@@ -409,6 +409,7 @@ import { type SheetPictureSpec, CharacterSheetModal } from './CharacterSheetModa
 import { ShotInpaintModal } from './ShotInpaintModal';
 import { DEFAULT_RELIGHT_SETTINGS, RelightModal } from './RelightModal';
 import { ShotTile } from './ShotTile';
+import { ShotTakeReviewPanel } from './ShotTakeReviewPanel';
 import { StyleReferencePicker } from './StyleReferencePicker';
 import MarketingPhase from './MarketingPhase';
 import ReviewPhase from './ReviewPhase';
@@ -443,6 +444,10 @@ export type FilmingPhaseProps = {
   formatContinuityStatusLabel: (status?: ShotContinuityReview["status"]) => "Drift" | "Watch" | "Aligned";
   formatShotLabel: (shot: { shot: number; sceneNumber?: number; sceneShotNumber?: number; shotLabel?: string; }) => string;
   geminiContinuityReviewRunning: boolean;
+  videoReviewRunningShots: number[];
+  handleReviewShotVideos: (shotNumbers: number[], options?: { compareVersions?: boolean; force?: boolean }) => Promise<void>;
+  selectShotTake: (shotNumber: number, videoUrl: string) => void;
+  appendToMotionPrompt: (shotNumber: number, fix: string) => void;
   geminiFilmingContextShotId: number;
   getCameraMovementPreset: (presetId?: string) => MovementPreset | (PresetOption & { prompt: string; group?: string; note?: string; caveat?: string; });
   getContinuityReviewTone: (status?: ShotContinuityReview["status"]) => { pill: string; text: string; accent: string; };
@@ -562,6 +567,10 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
   formatContinuityStatusLabel,
   formatShotLabel,
   geminiContinuityReviewRunning,
+  videoReviewRunningShots,
+  handleReviewShotVideos,
+  selectShotTake,
+  appendToMotionPrompt,
   geminiFilmingContextShotId,
   getCameraMovementPreset,
   getContinuityReviewTone,
@@ -1135,6 +1144,14 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                             className="app-button app-secondary"
                                         >
                                             <BrainIcon className="w-5 h-5" /> {geminiContinuityReviewRunning ? 'Reviewing...' : 'Run Continuity Review'}
+                                        </button>
+                                        <button
+                                            onClick={() => handleReviewShotVideos(filmingVisibleShots.filter((shot) => shot.videoUrl).map((shot) => shot.shot))}
+                                            disabled={videoReviewRunningShots.length > 0 || !filmingVisibleShots.some((shot) => shot.videoUrl)}
+                                            className="app-button app-secondary"
+                                            title="Gemini watches every filmed take with sound, scores it and picks the best take per shot."
+                                        >
+                                            <FilmIcon className="w-5 h-5" /> {videoReviewRunningShots.length > 0 ? 'Watching takes…' : 'Review all takes'}
                                         </button>
                                         {canGenerateFilming && (
                                             <button
@@ -1801,6 +1818,15 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                         <span className="text-[10px] text-fg-subtle">Copies into the project; no generation or approval change.</span>
                                                                     </div>
                                                                 </div>
+                                                                {shot.videoUrl && !shot.isFilming && (
+                                                                    <ShotTakeReviewPanel
+                                                                        shot={shot}
+                                                                        running={videoReviewRunningShots.includes(shot.shot)}
+                                                                        onReview={({ compareVersions, force }) => { void handleReviewShotVideos([shot.shot], { compareVersions, force }); }}
+                                                                        onUseTake={(url) => selectShotTake(shot.shot, url)}
+                                                                        onApplyFix={(fix) => appendToMotionPrompt(shot.shot, fix)}
+                                                                    />
+                                                                )}
                                                             </div>
 
                                                             {/* Video Result / Action Button */}
