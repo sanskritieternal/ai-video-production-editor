@@ -1,9 +1,12 @@
 import type { MediaItem } from '../types';
+import { generateVeoStudioVideo } from './veoStudioVideo.ts';
 import { localHttp, type LocalHttpResult } from './localLlmService.ts';
 import { normalizeCustomVideoBaseUrl, readCustomVideoField, resolveCustomVideoUrl, waitForCustomVideoJob, type CustomVideoJobState } from './customVideoEndpoint.ts';
 
 /** A declarative mapping for a self-hosted JSON video API. No executable user code is evaluated. */
 export type CustomVideoAdapterConfig = {
+  protocol?: 'json' | 'veo-studio';
+  quality?: '720' | '1080';
   baseUrl: string;
   model?: string;
   submitPath: string;
@@ -25,6 +28,7 @@ export type CustomVideoAdapterConfig = {
 };
 
 export type CustomVideoInput = {
+  resumeJobId?: string;
   prompt: string;
   model?: string;
   durationSeconds?: number;
@@ -51,7 +55,13 @@ export const setCustomVideoAdapterConfig = (config: CustomVideoAdapterConfig): v
   window.localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(config));
 };
 
+export const isCustomVideoAdapterReady = (config = getCustomVideoAdapterConfig()): boolean => {
+  try { validateCustomVideoAdapterConfig(config, true); return true; }
+  catch { return false; }
+};
+
 export const getCustomVideoDurationConfig = (config = getCustomVideoAdapterConfig()): { supported: true; options: number[]; fallback: number } => {
+  if (config.protocol === 'veo-studio') return { supported: true, options: [4, 6, 8], fallback: 8 };
   const configured = Array.isArray(config.durationOptions) ? config.durationOptions : [];
   const valid = configured.length > 0 && configured.length <= 100 && configured.every((seconds) => Number.isInteger(seconds) && seconds >= 1 && seconds <= 3600);
   const options = valid ? [...new Set(configured)].sort((a, b) => a - b) : [...DEFAULT_DURATION_OPTIONS];
@@ -87,6 +97,16 @@ const renderBody = (template: string, values: Record<string, string | number>): 
 
 /** Validate the saved mapping without sending a request to the user's server. */
 export const validateCustomVideoAdapterConfig = (config: CustomVideoAdapterConfig, requireComplete = false): void => {
+  if (config.protocol && !['json', 'veo-studio'].includes(config.protocol)) throw new Error('Unknown custom video API type.');
+  if (config.protocol === 'veo-studio') {
+    if (config.baseUrl?.trim()) normalizeCustomVideoBaseUrl(config.baseUrl);
+    else if (requireComplete) throw new Error('Set the VEO Studio base URL.');
+    if (requireComplete && !config.authValue?.trim()) throw new Error('Enter your VEO Studio API key.');
+    if (config.quality && !['720', '1080'].includes(config.quality)) throw new Error('VEO Studio supports 720 or 1080 quality.');
+    if (config.maxPolls !== undefined && (!Number.isInteger(config.maxPolls) || config.maxPolls < 1)) throw new Error('Polling limit must be a positive integer.');
+    if (config.pollIntervalMs !== undefined && (!Number.isFinite(config.pollIntervalMs) || config.pollIntervalMs < 10000)) throw new Error('VEO Studio polling must be at least 10 seconds.');
+    return;
+  }
   if (requireComplete && (!config.baseUrl?.trim() || !config.submitPath?.trim())) {
     throw new Error('Set the custom video base URL and submit path before using it.');
   }
@@ -156,6 +176,7 @@ export const generateWithCustomVideoAdapter = async (
 ): Promise<MediaItem> => {
   validateCustomVideoAdapterConfig(config, true);
   if (!input.prompt.trim()) throw new Error('Enter a video prompt.');
+  if (config.protocol === 'veo-studio') return generateVeoStudioVideo(config, input, options);
   const http = options.http || localHttp;
   const headers = config.authHeader ? { [config.authHeader]: config.authValue! } : undefined;
   const values: Record<string, string | number> = {

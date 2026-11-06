@@ -86,6 +86,7 @@ contextBridge.exposeInMainWorld('electron', {
     },
   },
   localAi: {
+    downloadVeoVideo: (payload) => ipcRenderer.invoke('localAi:downloadVeoVideo', payload),
     request: (payload) => ipcRenderer.invoke('localAi:request', payload),
     stream: (payload) => ipcRenderer.invoke('localAi:stream', payload),
     cancelStream: (payload) => ipcRenderer.invoke('localAi:cancelStream', payload),

@@ -81,6 +81,33 @@ try {
   assert.deepEqual(await custom.page.locator('.phase-bar__tools select').first().locator('option').evaluateAll((options) => options.map((option) => Number(option.value))), [7, 14, 60]);
   await custom.page.close();
 
+  const veo = await openStudioSettings(browser);
+  await videoProviderSelect(veo.dialog).selectOption('custom');
+  await veo.dialog.getByText('Custom self-hosted video API', { exact: true }).click();
+  const veoSettings = veo.dialog.locator('details').filter({ hasText: 'Custom self-hosted video API' });
+  await veoSettings.locator('select:has(option[value="veo-studio"])').selectOption('veo-studio');
+  assert.equal(await veoSettings.locator('input[placeholder="http://127.0.0.1:8000"]').inputValue(), 'http://127.0.0.1:51008/v1');
+  await veoSettings.locator('input[type="password"]').fill('veo_test_only');
+  await veoSettings.locator('select:has(option[value="1080"])').selectOption('1080');
+  await saveSettings(veo.dialog);
+  await veo.page.getByRole('button', { name: 'Make Video' }).click();
+  assert.equal(await veo.page.locator('select').first().inputValue(), 'custom-video');
+  assert.deepEqual(await veo.page.locator('select').nth(1).locator('option').evaluateAll((options) => options.map((option) => Number(option.value))), [4, 6, 8]);
+  assert.equal(await veo.page.locator('select').nth(1).inputValue(), '8');
+  assert.equal(await veo.page.getByRole('button', { name: '16:9', exact: true }).count(), 1);
+  assert.equal(await veo.page.getByRole('button', { name: '9:16', exact: true }).count(), 1);
+  assert.equal(await veo.page.getByRole('button', { name: '1:1', exact: true }).count(), 0);
+  await veo.page.getByRole('button', { name: 'My Project' }).first().click();
+  await veo.page.getByRole('button', { name: /Filming/ }).click();
+  assert.equal(await veo.page.locator('.phase-bar__tools select').first().inputValue(), '8', 'Project Hub starts VEO at eight seconds');
+  assert.deepEqual(await veo.page.locator('.phase-bar__tools select').first().locator('option').evaluateAll((options) => options.map((option) => Number(option.value))), [4, 6, 8]);
+  await veo.page.getByRole('button', { name: 'Settings' }).first().click();
+  await veo.page.getByRole('dialog').getByText('Custom self-hosted video API', { exact: true }).click();
+  const savedVeo = veo.page.getByRole('dialog').locator('details').filter({ hasText: 'Custom self-hosted video API' });
+  assert.equal(await savedVeo.locator('select:has(option[value="veo-studio"])').inputValue(), 'veo-studio');
+  assert.equal(await savedVeo.locator('select:has(option[value="1080"])').inputValue(), '1080');
+  await veo.page.close();
+
   const sound = await openStudioSettings(browser);
   await sound.dialog.locator('select:has(option[value="sonauto-v3"])').selectOption('sonauto-v3');
   await sound.dialog.locator('input[placeholder^="eleven_multilingual_v2"]').fill('eleven_turbo_v2');

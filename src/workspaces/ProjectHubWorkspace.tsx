@@ -4187,7 +4187,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [isFilmingModelDropdownOpen, setIsFilmingModelDropdownOpen] = useState(false);
     const [marketingImageModel, setMarketingImageModel] = useState<MarketingImageModel>(() => storedUiPrefs.marketingImageModel || getDefaultHubImageModel());
     const [videoModel, setVideoModel] = useState<FilmingVideoModel>(() => storedUiPrefs.videoModel || getDefaultHubVideoModel());
-    const [videoDurationSeconds, setVideoDurationSeconds] = useState<number>(5);
+    const [videoDurationSeconds, setVideoDurationSeconds] = useState<number>(() => videoModel === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio' ? 8 : 5);
+    useEffect(() => {
+        if (videoModel === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio') setVideoDurationSeconds(8);
+    }, [videoModel]);
     const [ltxAspectRatio, setLtxAspectRatio] = useState<'16:9' | '9:16'>('16:9');
     const [ltxResolution, setLtxResolution] = useState<'1080p' | '2k' | '4k'>('1080p');
     const [ltxFps, setLtxFps] = useState<24 | 25 | 48 | 50>(24);

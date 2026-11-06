@@ -559,6 +559,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   const lastSavedPrefsScope = useRef(uiPrefsScope);
   const [modelId, setModelId] = useState<VideoModelId>(() => storedUiPrefs.modelId || getDefaultVideoModel());
   const [prompt, setPrompt] = useState('');
+  const [veoResumeJobId, setVeoResumeJobId] = useState('');
   // Burst Frame (Phil Langer): prompt is sent verbatim, 5 s, audio off.
   const [burstMode, setBurstMode] = useState(false);
   const [smartPromptStructure, setSmartPromptStructure] = useState(true);
@@ -579,7 +580,10 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   const [elements, setElements] = useState<string[]>([]);
   const [elementReferenceAssets, setElementReferenceAssets] = useState<Array<{ id: string; name: string; url: string }>>([]);
   const [storyboardReferenceAssets, setStoryboardReferenceAssets] = useState<Array<{ id: string; name: string; url: string }>>([]);
-  const [videoDurationSeconds, setVideoDurationSeconds] = useState<number>(5);
+  const [videoDurationSeconds, setVideoDurationSeconds] = useState<number>(() => modelId === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio' ? 8 : 5);
+  useEffect(() => {
+    if (modelId === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio') setVideoDurationSeconds(8);
+  }, [modelId]);
   const [ltxResolution, setLtxResolution] = useState<'1080p' | '2k' | '4k'>('1080p');
   const [ltxFps, setLtxFps] = useState<24 | 25 | 48 | 50>(24);
   const [ltxCameraMotion, setLtxCameraMotion] = useState<'none' | 'low' | 'medium' | 'high'>('medium');
@@ -619,7 +623,8 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
 
   const modelOption = useMemo(() => MODEL_OPTIONS.find((option) => option.id === modelId), [modelId]);
   const readyForGeneration = apiKeyReady !== false;
-  const availableAspectRatios = MODEL_ASPECT_RATIOS[modelId] || ASPECT_RATIOS;
+  const availableAspectRatios = modelId === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio'
+    ? MODEL_ASPECT_RATIOS['veo-fast'] : MODEL_ASPECT_RATIOS[modelId] || ASPECT_RATIOS;
   const supportsVeoElements = modelId === 'veo-fast' || modelId === 'veo';
   const supportsKlingAdvanced = modelId === 'kling-o3-pro-fal' || modelId === 'kling-v3-pro-i2v-fal' || modelId === 'kling-v3-pro-t2v-fal';
   const supportsStoryboardRefs = modelId === 'seedance' || isSeedanceI2V(modelId) || isSeedanceOmni(modelId) || modelId === 'pixverse-c1-ref-fal';
@@ -938,7 +943,9 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
     const config = modelId === 'custom-video' ? getCustomVideoDurationConfig() : VIDEO_DURATION_OPTIONS[modelId];
     if (!config) return;
     const nextValue = config.supported
-      ? closestDurationOption(config.options, Number(videoDurationSeconds) || config.fallback, config.fallback)
+      ? modelId === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio' && !config.options.includes(videoDurationSeconds)
+        ? config.fallback
+        : closestDurationOption(config.options, Number(videoDurationSeconds) || config.fallback, config.fallback)
       : config.fallback;
     if (nextValue !== videoDurationSeconds) {
       setVideoDurationSeconds(nextValue);
@@ -1151,6 +1158,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
         case 'custom-video':
           item = await generateWithCustomVideoAdapter(getCustomVideoAdapterConfig(), {
             prompt: shapedPrompt,
+            resumeJobId: veoResumeJobId.trim() || undefined,
             durationSeconds: normalizedDurationSeconds,
             aspectRatio,
             imageBase64: reference?.base64,
@@ -2534,6 +2542,10 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                   )}
                   <div className="text-[11px] app-muted mt-1">{generationCostDetail}</div>
                 </div>
+                {modelId === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio' && <label className="block text-xs text-gray-500">Resume an existing VEO job (optional)
+                  <input className="app-input mt-1" placeholder="job_… (leave empty for a new video)" value={veoResumeJobId} onChange={(event) => setVeoResumeJobId(event.target.value)} />
+                  <span>Enter the job ID shown in the status to retry polling or downloading without generating again.</span>
+                </label>}
                 {status && (
                   <div className="rounded-xl border border-white/8 bg-black/10 px-4 py-3 text-sm text-gray-300">
                     {status}

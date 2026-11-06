@@ -1,5 +1,6 @@
 
 import { FAL_VIDEO_CATALOG } from './services/falVideoCatalog';
+import { isCustomVideoAdapterReady } from './services/customVideoAdapter';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
     Workspace,
@@ -872,7 +873,8 @@ const hasAnyLocalApiKey = () => {
         localStorage.getItem('sonauto_api_key') ||
         localStorage.getItem('sonilo_api_key') ||
         localStorage.getItem('machgen_api_key') ||
-        localStorage.getItem('unsplash_access_key')
+        localStorage.getItem('unsplash_access_key') ||
+        isCustomVideoAdapterReady()
     );
 };
 

@@ -4,6 +4,7 @@ const https = require('https');
 const fs = require('fs');
 const fsp = require('fs/promises');
 const path = require('path');
+const { downloadVeoVideo } = require('./veo-video-download');
 const {
   isAllowedLocalUrl,
   isAllowedDownloadUrl,
@@ -296,6 +297,7 @@ const openFolder = async ({ path: folder } = {}) => {
 };
 
 const register = (ipcMain) => {
+  ipcMain.handle('localAi:downloadVeoVideo', (_event, payload) => downloadVeoVideo(payload));
   ipcMain.handle('localAi:request', (_event, payload) => request(payload));
   ipcMain.handle('localAi:stream', (_event, payload) => stream(payload));
   ipcMain.handle('localAi:cancelStream', (_event, payload) => cancelStream(payload));

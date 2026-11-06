@@ -80,6 +80,7 @@ export const isLocalLlmReady = (config = getLocalLlmConfig()) => Boolean(config.
 // ---------------------------------------------------------------------------
 
 type LocalAiBridge = {
+  downloadVeoVideo?: (payload: { url: string }) => Promise<{ ok: boolean; status: number; base64?: string; contentType?: string; error?: string }>;
   request: (payload: { url: string; method?: string; headers?: Record<string, string>; body?: unknown; timeoutMs?: number }) => Promise<{ ok: boolean; status: number; body?: string; base64?: string; contentType?: string; error?: string }>;
   stream: (payload: { id: string; url: string; method?: string; body?: unknown }) => Promise<{ ok: boolean; error?: string }>;
   cancelStream: (payload: { id: string }) => Promise<{ ok: boolean }>;
