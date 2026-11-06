@@ -1,4 +1,4 @@
-import { GoogleGenAI, Modality, Type, GenerateContentResponse, Operation, Chat, FunctionDeclaration, GenerateImagesResponse } from "@google/genai";
+import { GoogleGenAI, Modality, Type, GenerateContentResponse, Chat, FunctionDeclaration, GenerateImagesResponse } from "@google/genai";
 import { withModelFallback } from './geminiModelFallback';
 import { isLocalLlmReady, withLocalLlm } from './localLlmService';
 import { MediaItem, ScriptAnalysisResult, StoryBible, ChatMessage, ShotPrompt, ReviewFeedback, ScriptLength, CinematographyCritique, AudioScoreRequest, TimelineClip, ReferenceItem, AudioCue, ScriptQualityReport, ScriptDoctorImprovement, NeurocinematicsAnalysisResult, AudioPsychoacousticsResult, DirectorShot, DirectorTreatment, SubtitleWordTiming, ShotContinuityReview } from '../types';
@@ -507,99 +507,40 @@ const generateVideoWithVeoInner = async (
     onProgress: (message: string) => void,
     aspectRatio: '16:9' | '9:16',
     referenceImage?: { base64: string; mimeType: string; },
-    model: string = 'veo-3.1-fast-generate-preview'
+    model: string = 'gemini-omni-1.1-flash'
 ): Promise<MediaItem> => {
-    if (shouldUseReplicateForGoogleModels()) {
+    if (model !== 'gemini-omni-1.1-flash' && (model === 'veo-3.1-fast-generate-preview' || model === 'veo-3.1-generate-preview')) {
         return generateVideoWithVeoReplicate(prompt, aspectRatio, model, referenceImage, onProgress);
     }
-    onProgress(`Initializing video generation (${model})...`);
-    const ai = getAiClient();
-
-    const requestPayload: any = {
-        model: model,
-        prompt,
-        config: {
-            numberOfVideos: 1,
-            resolution: '720p',
-            aspectRatio,
-        }
-    };
-
-    if (referenceImage) {
-        onProgress("Preparing image-to-video reference...");
-        requestPayload.image = {
-            imageBytes: referenceImage.base64,
-            mimeType: referenceImage.mimeType,
-        }
+    if (model !== 'gemini-omni-1.1-flash') {
+        throw new Error(`Unsupported Gemini video model: ${model}.`);
     }
-
-    let operation: Operation<any> = await withRetry(() => ai.models.generateVideos(requestPayload));
-
-    onProgress("Video generation started. This may take a few minutes...");
-    let checks = 0;
-    while (!operation.done) {
-        checks++;
-        const progressMessages = [
-            "Warming up the digital canvas...",
-            "Teaching pixels to dance...",
-            "Composing a symphony of light and sound...",
-            "Rendering dreams into reality frame by frame...",
-            "Almost there, adding the final touches of magic...",
-        ];
-        const messageIndex = Math.min(checks, progressMessages.length - 1);
-        onProgress(`Polling for results... (${progressMessages[messageIndex]})`);
-
-        await new Promise(resolve => setTimeout(resolve, 10000));
-        operation = await ai.operations.getVideosOperation({ operation: operation });
-    }
-
-    if (operation.error) {
-        throw new Error(`Video generation failed: ${operation.error.message}`);
-    }
-
-    onProgress("Fetching generated video...");
-    const downloadLink = operation.response?.generatedVideos?.[0]?.video?.uri;
-
-    if (!downloadLink) {
-        throw new Error("Could not retrieve video download link.");
-    }
-
-    // Note: For Veo, we might need the key in the fetch URL if strictly using REST,
-    // but the SDK usually handles this. If raw fetch is needed:
-    const apiKey = localStorage.getItem('gemini_api_key') || process.env.API_KEY;
-    const response = await fetch(`${downloadLink}&key=${apiKey}`);
-
-    if (!response.ok) {
-        throw new Error("Failed to download the generated video.");
-    }
-    const videoBlob = await response.blob();
-    const videoUrl = URL.createObjectURL(videoBlob);
-
-    let duration: number | undefined;
-    try {
-        duration = await getVideoDuration(videoUrl);
-    } catch (e) {
-        console.error("Could not get duration of generated video", e);
-        duration = 5; // Fallback duration
-    }
-
-    recordUsage({
-        provider: 'gemini',
+    onProgress('Generating video with Gemini Omni Flash...');
+    const input = referenceImage
+        ? [{ type: 'image' as const, data: referenceImage.base64, mime_type: referenceImage.mimeType as 'image/png' | 'image/jpeg' | 'image/webp' }, { type: 'text' as const, text: prompt }]
+        : prompt;
+    const interaction = await getAiClient().interactions.create({
         model,
-        kind: 'video',
-        units: duration || 5,
-        unitLabel: 'second',
-        note: 'Veo video generation',
+        input,
+        response_format: { type: 'video', aspect_ratio: aspectRatio },
     });
-
-    return {
-        id: `veo-${Date.now()}`,
-        name: `veo_video_${prompt.slice(0, 15)}.mp4`,
-        type: 'video',
-        url: videoUrl,
-        source: 'generated',
-        duration,
+    const result = interaction as typeof interaction & {
+        output_video?: { data?: string };
+        steps?: Array<{ type?: string; content?: Array<{ type?: string; data?: string }> }>;
     };
+    if (result.status === 'failed') throw new Error('Gemini Omni Flash video generation failed.');
+    const videoData = result.output_video?.data
+        || result.steps?.filter((step) => step.type === 'model_output').flatMap((step) => step.content || []).find((output) => output.type === 'video')?.data;
+    if (!videoData) throw new Error(`Gemini Omni Flash returned no video (status: ${result.status}).`);
+    const binary = atob(videoData);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
+    const videoUrl = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
+    let duration = 5;
+    try { duration = await getVideoDuration(videoUrl); } catch (error) { console.warn('Could not read generated video duration', error); }
+    recordUsage({ provider: 'gemini', model, kind: 'video', units: duration, unitLabel: 'second', note: 'Gemini Omni Flash video generation' });
+    return { id: `omni-${Date.now()}`, name: `gemini_omni_${prompt.slice(0, 15)}.mp4`, type: 'video', url: videoUrl, source: 'generated', duration };
+
 };
 
 export const generateVideoWithVeo = (
@@ -607,9 +548,9 @@ export const generateVideoWithVeo = (
     onProgress: (message: string) => void,
     aspectRatio: '16:9' | '9:16',
     referenceImage?: { base64: string; mimeType: string; },
-    model: string = 'veo-3.1-fast-generate-preview'
+    model: string = 'gemini-omni-1.1-flash'
 ): Promise<MediaItem> =>
-    trackTask({ label: model.includes('fast') ? 'Veo 3.1 Fast' : 'Veo 3.1', kind: 'video', provider: 'gemini', estimatedMs: 150_000, message: 'Generating…' }, (task) =>
+    trackTask({ label: model === 'gemini-omni-1.1-flash' ? 'Gemini Omni Flash' : model.includes('fast') ? 'Veo 3.1 Fast (Replicate)' : 'Veo 3.1 (Replicate)', kind: 'video', provider: model === 'gemini-omni-1.1-flash' ? 'gemini' : 'replicate', estimatedMs: 150_000, message: 'Generating…' }, (task) =>
         generateVideoWithVeoInner(prompt, (message) => { task.update({ message }); onProgress(message); }, aspectRatio, referenceImage, model));
 
 export const generateImageWithNano = async (

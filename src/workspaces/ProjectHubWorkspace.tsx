@@ -56,6 +56,8 @@ import { getLocalModel, runLocalModel, sizeForAspect } from '../services/localMo
 import { generateImageWithDrawThings, isDrawThingsEditModel, probeDrawThings } from '../services/drawThingsService';
 import { generateImageWithMachgen } from '../services/machgenService';
 import { getPreferredImageModel } from '../services/localSetupService';
+import { getDefaultHubImageModel, getDefaultHubVideoModel, subscribeAiProviderDefaults } from '../services/aiProviderDefaults';
+import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, getCustomVideoDurationConfig } from '../services/customVideoAdapter';
 import { adaptPromptForModel, promptStyleGuide } from '../services/promptStyle';
 import PromptPreview from '../components/PromptPreview';
 import { FAL_VIDEO_CATALOG, getFalVideoCatalogEntry, isFalCatalogVideoModel, pickCatalogAspect } from '../services/falVideoCatalog';
@@ -467,6 +469,9 @@ type ReferenceImageModel =
 type MarketingImageModel = ReferenceImageModel | 'nano-banana-pro';
 type FilmingVideoModel =
     | 'auto'
+    | 'custom-video'
+    | 'ltx-23-local'
+    | 'gemini-omni-1.1-flash'
     | 'veo-3.1-fast-generate-preview'
     | 'veo-3.1-generate-preview'
     | 'seedance-1.5-pro'
@@ -923,6 +928,9 @@ const PHASE_DESCRIPTIONS: Record<ProductionPhase, string> = {
 
 const FILMING_VIDEO_MODELS: FilmingVideoModel[] = [
     'auto',
+    'custom-video',
+    'ltx-23-local',
+    'gemini-omni-1.1-flash',
     'veo-3.1-fast-generate-preview',
     'veo-3.1-generate-preview',
     'seedance-1.5-pro',
@@ -954,9 +962,12 @@ const FILMING_VIDEO_MODELS: FilmingVideoModel[] = [
 ];
 
 const FILMING_VIDEO_MODEL_OPTIONS: Array<{ id: FilmingVideoModel; label: string; provider: string; icon?: string; goodFor?: string; badge?: string }> = [
+    { id: 'custom-video', label: 'Custom self-hosted video', provider: 'Local', goodFor: 'Uses the custom API mapping in Settings → AI providers' },
     { id: 'auto', label: 'Auto (best for the shot)', provider: 'Studio', goodFor: 'Veo for dialogue, Kling v3 for human performance, Seedance 2.5 for action, commercial and long takes, Omni engines when references must match', badge: '✨ Auto' },
-    { id: 'veo-3.1-fast-generate-preview', label: 'Veo 3.1 Fast', provider: 'Google', icon: logoGemini, goodFor: 'Fast cinematic video with audio generation' },
-    { id: 'veo-3.1-generate-preview', label: 'Veo 3.1 (High Quality)', provider: 'Google', icon: logoGemini, goodFor: 'Highest quality cinematic video with audio' },
+    { id: 'ltx-23-local', label: 'LTX-2.3 (Local ComfyUI)', provider: 'Local', goodFor: 'Self-hosted video through ComfyUI; install the model in Local AI first' },
+    { id: 'gemini-omni-1.1-flash', label: 'Gemini Omni Flash', provider: 'Google', icon: logoGemini, goodFor: 'Short video with audio from a prompt or image' },
+    { id: 'veo-3.1-fast-generate-preview', label: 'Veo 3.1 Fast (Replicate)', provider: 'Replicate', icon: logoGemini, goodFor: 'Fast cinematic video with audio generation' },
+    { id: 'veo-3.1-generate-preview', label: 'Veo 3.1 HQ (Replicate)', provider: 'Replicate', icon: logoGemini, goodFor: 'Highest quality cinematic video with audio' },
     { id: 'grok-imagine-video', label: 'Grok Imagine (Text)', provider: 'xAI', icon: logoGrok, goodFor: 'Creative text-to-video generation' },
     { id: 'seedance-1.5-pro', label: 'Seedance 1.5 Pro', provider: 'Bytedance', icon: logoBytedance, goodFor: 'Fluid motion and dance choreography' },
     { id: 'seedance-2.0-fal', label: 'Seedance 2.0 I2V (FAL)', provider: 'FAL', icon: logoBytedance, goodFor: 'Image-to-video with optional end frame and synced audio', badge: '⭐ Recommended' },
@@ -4121,6 +4132,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         [projectPath, storyBible.title],
     );
     const storedUiPrefs = useMemo(() => readProjectHubUiPrefs(uiPrefsScope), [uiPrefsScope]);
+    const lastSavedPrefsScope = useRef(uiPrefsScope);
 
     const [activePhase, setActivePhase] = useState<ProductionPhase>(() => {
         if (teamMode) return 'team';
@@ -4166,15 +4178,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [referenceImageModel, setReferenceImageModel] = useState<ReferenceImageModel>(() => {
         if (storedUiPrefs.referenceImageModel) return storedUiPrefs.referenceImageModel;
         const preferred = getPreferredImageModel();
-        return preferred && isReferenceImageModel(preferred) ? preferred : 'imagen';
+        return preferred && isReferenceImageModel(preferred) ? preferred : getDefaultHubImageModel();
     });
     const [environmentWorldModel, setEnvironmentWorldModel] = useState<MarbleModel>(DEFAULT_WORLD_MODEL_ID);
     const environmentWorldModelOptions = useMemo(() => getWorldModelOptionsForProvider('worldlabs'), []);
     const [isReferenceModelDropdownOpen, setIsReferenceModelDropdownOpen] = useState(false);
     const [isStoryboardModelDropdownOpen, setIsStoryboardModelDropdownOpen] = useState(false);
     const [isFilmingModelDropdownOpen, setIsFilmingModelDropdownOpen] = useState(false);
-    const [marketingImageModel, setMarketingImageModel] = useState<MarketingImageModel>(() => storedUiPrefs.marketingImageModel || 'nano-banana-pro');
-    const [videoModel, setVideoModel] = useState<FilmingVideoModel>(() => storedUiPrefs.videoModel || 'veo-3.1-fast-generate-preview');
+    const [marketingImageModel, setMarketingImageModel] = useState<MarketingImageModel>(() => storedUiPrefs.marketingImageModel || getDefaultHubImageModel());
+    const [videoModel, setVideoModel] = useState<FilmingVideoModel>(() => storedUiPrefs.videoModel || getDefaultHubVideoModel());
     const [videoDurationSeconds, setVideoDurationSeconds] = useState<number>(5);
     const [ltxAspectRatio, setLtxAspectRatio] = useState<'16:9' | '9:16'>('16:9');
     const [ltxResolution, setLtxResolution] = useState<'1080p' | '2k' | '4k'>('1080p');
@@ -4290,15 +4302,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         if (prefs.conceptBrandingSubtab) {
             setConceptBrandingSubtab(prefs.conceptBrandingSubtab);
         }
-        if (prefs.referenceImageModel) {
-            setReferenceImageModel(prefs.referenceImageModel);
-        }
-        if (prefs.marketingImageModel) {
-            setMarketingImageModel(prefs.marketingImageModel);
-        }
-        if (prefs.videoModel) {
-            setVideoModel(prefs.videoModel);
-        }
+        const preferredImageModel = getPreferredImageModel();
+        setReferenceImageModel(prefs.referenceImageModel || (preferredImageModel && isReferenceImageModel(preferredImageModel) ? preferredImageModel : getDefaultHubImageModel()));
+        setMarketingImageModel(prefs.marketingImageModel || getDefaultHubImageModel());
+        setVideoModel(prefs.videoModel || getDefaultHubVideoModel());
         if (prefs.directorSceneTargetMode) {
             setDirectorSceneTargetMode(prefs.directorSceneTargetMode);
         }
@@ -4322,8 +4329,25 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         }
     }, [allowedPhaseIds, uiPrefsScope]);
 
+    useEffect(() => subscribeAiProviderDefaults(() => {
+        const savedModels = readProjectHubUiPrefs(uiPrefsScope);
+        const preferredImageModel = getPreferredImageModel();
+        if (!savedModels.referenceImageModel) {
+            setReferenceImageModel(preferredImageModel && isReferenceImageModel(preferredImageModel) ? preferredImageModel : getDefaultHubImageModel());
+        }
+        if (!savedModels.marketingImageModel) setMarketingImageModel(getDefaultHubImageModel());
+        if (!savedModels.videoModel) setVideoModel(getDefaultHubVideoModel());
+    }), [uiPrefsScope]);
+
     useEffect(() => {
         if (teamMode) return;
+        if (lastSavedPrefsScope.current !== uiPrefsScope) {
+            lastSavedPrefsScope.current = uiPrefsScope;
+            return;
+        }
+        const savedModels = readProjectHubUiPrefs(uiPrefsScope);
+        const preferredImageModel = getPreferredImageModel();
+        const initialReferenceModel = preferredImageModel && isReferenceImageModel(preferredImageModel) ? preferredImageModel : getDefaultHubImageModel();
         writeProjectHubUiPrefs(uiPrefsScope, {
             activePhase,
             conceptEntityTab,
@@ -4331,9 +4355,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             conceptEnvironmentSubtab,
             conceptPropSubtab,
             conceptBrandingSubtab,
-            referenceImageModel,
-            marketingImageModel,
-            videoModel,
+            ...((savedModels.referenceImageModel || referenceImageModel !== initialReferenceModel) ? { referenceImageModel } : {}),
+            ...((savedModels.marketingImageModel || marketingImageModel !== getDefaultHubImageModel()) ? { marketingImageModel } : {}),
+            ...((savedModels.videoModel || videoModel !== getDefaultHubVideoModel()) ? { videoModel } : {}),
             directorSceneTargetMode,
             directorSceneRangeStart,
             directorSceneRangeEnd,
@@ -12251,6 +12275,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const catalogEntry = getFalVideoCatalogEntry(model) || (model === 'higgsfield-dop-lite' ? DOP_ENTRY : null);
         if (catalogEntry) return { supported: !catalogEntry.noDuration, options: catalogEntry.durations, fallback: catalogEntry.defaultDuration };
         switch (model) {
+            case 'custom-video':
+                return getCustomVideoDurationConfig();
             case 'grok-imagine-video':
                 return { supported: true, options: [3, 5, 8, 10, 12, 15], fallback: 5 };
             case 'wan-2.2-i2v-fast':
@@ -12279,6 +12305,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 return { supported: true, options: [1, 2, 3, 4, 5, 6, 8, 10], fallback: 5 };
             case 'aurora-fal':
                 return { supported: false, options: [8], fallback: 8 };
+            case 'ltx-23-local':
+                return { supported: true, options: [4, 5, 6, 8, 10, 12, 15, 20], fallback: 6 };
+            case 'gemini-omni-1.1-flash':
             case 'veo-3.1-fast-generate-preview':
             case 'veo-3.1-generate-preview':
             case 'seedance-1.5-pro':
@@ -12559,9 +12588,18 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         hasStartFrame: Boolean(referencePayload),
                         referenceCount: seedanceOmniImagePayloads.length,
                         durationSeconds: normalizedDurationSeconds,
-                    }, FILMING_VIDEO_MODELS.filter((id) => id !== 'auto'), 'seedance-2.5-i2v-fal').model
+                    }, FILMING_VIDEO_MODELS.filter((id) => id !== 'auto' && id !== 'custom-video'), 'seedance-2.5-i2v-fal').model
                     : videoModel;
                 if (videoModel === 'auto') console.info(`Auto video model for shot ${shot.shot}: ${activeVideoModel}`);
+                if (activeVideoModel === 'custom-video') {
+                    return generateWithCustomVideoAdapter(getCustomVideoAdapterConfig(), {
+                        prompt: candidateMotionPrompt,
+                        durationSeconds: normalizedDurationSeconds,
+                        aspectRatio: referenceAspectRatio,
+                        imageBase64: referencePayload?.base64,
+                        imageMimeType: referencePayload?.mimeType,
+                    }, { onProgress: (message) => console.log(`Filming Shot ${shot.shot}: ${message}`) });
+                }
                 if (activeVideoModel === 'grok-imagine-video') {
                     const publicImageUrl = referenceImageUrl && /^https?:\/\//.test(referenceImageUrl) ? referenceImageUrl : undefined;
                     return generateVideoWithGrok({
@@ -12606,7 +12644,17 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         referenceImages: resolvedKlingBindings.referenceImages,
                     });
                 }
-                if (activeVideoModel.startsWith('veo-')) {
+                if (activeVideoModel === 'ltx-23-local') {
+                    return runLocalModel('ltx-23-local', referencePayload ? 'i2v' : 't2v', {
+                        prompt: candidateMotionPrompt,
+                        width: 1280,
+                        height: 720,
+                        durationSeconds: normalizedDurationSeconds,
+                        fps: 24,
+                        images: referencePayload ? [referencePayload] : undefined,
+                    }, (message) => console.log(`Filming Shot ${shot.shot}: ${message}`));
+                }
+                if (activeVideoModel.startsWith('veo-') || activeVideoModel === 'gemini-omni-1.1-flash') {
                     return generateVideoWithVeo(
                         [candidateMotionPrompt, veoElementsHint].filter(Boolean).join(' '),
                         (msg) => console.log(`Filming Shot ${shot.shot}: ${msg}`),

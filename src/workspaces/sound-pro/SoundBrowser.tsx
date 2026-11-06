@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { MediaItem, RecentProject, ReferenceItem, ShotPrompt, TimelineClip } from '../../types';
 import AudioMasteringPanel, { type AudioMasteringSourceOption } from '../../components/AudioMasteringPanel';
 import { AudioIcon, MusicNoteIcon, SparklesIcon, AddIcon, SearchIcon, PlayIcon } from '../../components/icons';
@@ -12,6 +12,8 @@ import { generateMusicWithSonauto, hasSonautoApiKey } from '../../services/sonau
 import { fileToBase64, getBase64FromUrl } from '../../utils/helpers';
 import type { LibraryAsset } from '../../hooks/useLibraryAssets';
 import { formatTimecode } from '../../utils/timecode';
+import { resolveSoundProviders, saveSoundProviderPref, soundProviderScope } from '../../services/soundProviderPrefs';
+import { subscribeAiProviderDefaults } from '../../services/aiProviderDefaults';
 
 /**
  * Sound browser: AI generation (voice, music, SFX, stems), project and library
@@ -54,23 +56,26 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
     mediaItems,
     selectedClip,
     currentProjectPath,
+    currentProjectName,
     library,
   } = props;
+
+  const providerScope = soundProviderScope(currentProjectPath, currentProjectName);
 
   const [browserTab, setBrowserTab] = useState<BrowserTab>('generate');
   const [generateTool, setGenerateTool] = useState<GenerateTool>('voice');
 
-  const [voiceProvider, setVoiceProvider] = useState<VoiceProvider>('elevenlabs');
+  const [voiceProvider, setVoiceProvider] = useState<VoiceProvider>(() => resolveSoundProviders(providerScope).voice);
   const [voiceText, setVoiceText] = useState('');
   const [voiceId, setVoiceId] = useState('JBFqnCBsd6RMkjVDRZzb');
-  const [voiceModelId, setVoiceModelId] = useState('eleven_multilingual_v2');
+  const [voiceModelId, setVoiceModelId] = useState(() => resolveSoundProviders(providerScope).voiceModelId);
   const [voiceOutputFormat, setVoiceOutputFormat] = useState('mp3_44100_128');
   const [minimaxVoice, setMinimaxVoice] = useState('');
   const [minimaxSpeed, setMinimaxSpeed] = useState(1);
 
   const [musicPrompt, setMusicPrompt] = useState('');
   const [musicDuration, setMusicDuration] = useState(20);
-  const [musicProvider, setMusicProvider] = useState<MusicProvider>('lyria2');
+  const [musicProvider, setMusicProvider] = useState<MusicProvider>(() => resolveSoundProviders(providerScope).music);
   const [sonautoInstrumental, setSonautoInstrumental] = useState(true);
   const [sfxPrompt, setSfxPrompt] = useState('');
   const [sfxDuration, setSfxDuration] = useState(6);
@@ -83,6 +88,17 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
   const [isRunning, setIsRunning] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [generated, setGenerated] = useState<MediaItem[]>([]);
+
+  useEffect(() => {
+    const syncProviders = () => {
+      const providers = resolveSoundProviders(providerScope);
+      setVoiceProvider(providers.voice);
+      setMusicProvider(providers.music);
+      setVoiceModelId(providers.voiceModelId);
+    };
+    syncProviders();
+    return subscribeAiProviderDefaults(syncProviders);
+  }, [providerScope]);
 
   // loaded once by the Sound page (also serves the MCP tool sound_library_list)
   const { assets: libraryAssets, isLoading: libraryLoading, error: libraryError } = library;
@@ -220,7 +236,11 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
 
       {generateTool === 'voice' && (
         <div className="fl-form">
-          <select value={voiceProvider} onChange={(event) => setVoiceProvider(event.target.value as VoiceProvider)} className="app-select">
+          <select value={voiceProvider} onChange={(event) => {
+            const provider = event.target.value as VoiceProvider;
+            setVoiceProvider(provider);
+            saveSoundProviderPref(providerScope, { voice: provider });
+          }} className="app-select">
             <option value="elevenlabs">ElevenLabs</option>
             <option value="minimax">Minimax Speech 02 HD</option>
           </select>
@@ -229,7 +249,7 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
             <details className="fl-form__advanced">
               <summary>Stimmeinstellungen</summary>
               <label>Voice ID<input value={voiceId} onChange={(event) => setVoiceId(event.target.value)} className="app-input" /></label>
-              <label>Model<input value={voiceModelId} onChange={(event) => setVoiceModelId(event.target.value)} className="app-input" /></label>
+              <label>Model<input value={voiceModelId} maxLength={100} onChange={(event) => { setVoiceModelId(event.target.value); saveSoundProviderPref(providerScope, { voiceModelId: event.target.value }); }} onBlur={() => { if (!voiceModelId.trim()) setVoiceModelId(resolveSoundProviders(providerScope).voiceModelId); }} className="app-input" /></label>
               <label>Output<input value={voiceOutputFormat} onChange={(event) => setVoiceOutputFormat(event.target.value)} className="app-input" /></label>
             </details>
           ) : (
@@ -245,7 +265,11 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
 
       {generateTool === 'music' && (
         <div className="fl-form">
-          <select value={musicProvider} onChange={(event) => setMusicProvider(event.target.value as MusicProvider)} className="app-select">
+          <select value={musicProvider} onChange={(event) => {
+            const provider = event.target.value as MusicProvider;
+            setMusicProvider(provider);
+            saveSoundProviderPref(providerScope, { music: provider });
+          }} className="app-select">
             <option value="lyria2">Google Lyria 2 · short cue</option>
             <option value="sonauto-v3">Sonauto v3 · full song</option>
           </select>

@@ -5,6 +5,7 @@ import {
   cleanLocalText,
   geminiSchemaToJsonSchema,
   isLocalServable,
+  localHttp,
   shouldUseLocalLlm,
 } from './localLlmService.ts';
 
@@ -28,6 +29,44 @@ test('Gemini schemas become JSON Schema', () => {
     },
     required: ['shots'],
   });
+});
+
+test('local HTTP forwards custom headers through the desktop bridge', async () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  let received: unknown;
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: { electron: { localAi: { request: async (payload: unknown) => { received = payload; return { ok: true, status: 200, body: '{"ok":true}' }; } } } },
+  });
+  try {
+    const result = await localHttp('http://127.0.0.1:8080/generate', { method: 'POST', headers: { Authorization: 'Bearer test-only' }, body: { prompt: 'test' } });
+    assert.equal(result.ok, true);
+    assert.deepEqual(received, { url: 'http://127.0.0.1:8080/generate', method: 'POST', headers: { Authorization: 'Bearer test-only' }, body: { prompt: 'test' }, timeoutMs: undefined });
+  } finally {
+    if (previous) Object.defineProperty(globalThis, 'window', previous);
+    else delete (globalThis as { window?: unknown }).window;
+  }
+});
+
+test('browser local HTTP refuses redirects away from the local server', async () => {
+  const previousFetch = Object.getOwnPropertyDescriptor(globalThis, 'fetch');
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  let redirectMode: RequestRedirect | undefined;
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: {} });
+  Object.defineProperty(globalThis, 'fetch', { configurable: true, value: async (_url: string, init: RequestInit) => {
+    redirectMode = init.redirect;
+    return new Response('{"ok":true}', { status: 200, headers: { 'content-type': 'application/json' } });
+  } });
+  try {
+    const result = await localHttp('http://127.0.0.1:8080/generate');
+    assert.equal(result.ok, true);
+    assert.equal(redirectMode, 'error');
+  } finally {
+    if (previousFetch) Object.defineProperty(globalThis, 'fetch', previousFetch);
+    else delete (globalThis as { fetch?: unknown }).fetch;
+    if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow);
+    else delete (globalThis as { window?: unknown }).window;
+  }
 });
 
 test('a JSON request carries the system instruction, history and schema', () => {

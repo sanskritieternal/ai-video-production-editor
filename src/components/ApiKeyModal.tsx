@@ -5,6 +5,9 @@ import { ShortcutAction, ShortcutMap, StudioAgentApprovalMode, StudioAgentContro
 import { DEFAULT_SHORTCUTS, SHORTCUT_DEFINITIONS } from '../utils/shortcuts';
 import { clearCloudAuth, getCloudAuth, getCloudClientId, setCloudClientId, startCloudOAuth } from '../services/cloudAuthService';
 import { getGoogleModelProvider, setGoogleModelProvider, GoogleModelProvider } from '../services/googleModelProvider';
+import { getAiProviderDefaults, getAiModelDefaults, setAiProviderDefaults, setAiModelDefaults, IMAGE_DEFAULT_MODELS, VIDEO_DEFAULT_MODELS, type AiProviderDefaults, type AiModelDefaults } from '../services/aiProviderDefaults';
+import { getLocalLlmConfig, setLocalLlmConfig } from '../services/localLlmService';
+import { getCustomVideoAdapterConfig, setCustomVideoAdapterConfig, validateCustomVideoAdapterConfig } from '../services/customVideoAdapter';
 import { UNSPLASH_ACCESS_KEY_STORAGE_KEY } from '../services/unsplashService';
 import { connectMidjourney, disconnectMidjourney, getMidjourneyConcurrency, getMidjourneyStatus, isMidjourneyAgentAvailable, onMidjourneyEvent, setMidjourneyConcurrency, toggleMidjourneyWindow, type MidjourneyStatus } from '../services/midjourneyAgentService';
 import { isLocalAgentsAvailable, listLocalAgents, openLocalAgentLogin, stopLocalAgent, type LocalAgentInfo } from '../services/localAgentsService';
@@ -52,6 +55,10 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
 }) => {
     const [googleKey, setGoogleKey] = useState('');
     const [googleProvider, setGoogleProvider] = useState<GoogleModelProvider>('gemini');
+    const [aiDefaults, setAiDefaults] = useState<AiProviderDefaults>(() => ({ ...getAiProviderDefaults(), text: getLocalLlmConfig().textProvider }));
+    const [aiModels, setAiModels] = useState<AiModelDefaults>(() => getAiModelDefaults());
+    const [customVideo, setCustomVideo] = useState(() => getCustomVideoAdapterConfig());
+    const [customVideoDurationInput, setCustomVideoDurationInput] = useState(() => getCustomVideoAdapterConfig().durationOptions?.join(', ') || '');
     const [replicateKey, setReplicateKey] = useState('');
     const [xaiKey, setXaiKey] = useState('');
     const [elevenLabsKey, setElevenLabsKey] = useState('');
@@ -249,9 +256,17 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         setError('');
         setCloudError('');
 
-        const hasCloudConfig = dropboxClientId.trim() || googleDriveClientId.trim();
-        if (!googleKey.trim() && !replicateKey.trim() && !xaiKey.trim() && !elevenLabsKey.trim() && !sonautoKey.trim() && !soniloKey.trim() && !falKey.trim() && !ltxKey.trim() && !runwayKey.trim() && !worldLabsKey.trim() && !braveSearchKey.trim() && !unsplashKey.trim() && !hasCloudConfig) {
-            setError("Please enter at least one API Key to continue.");
+        try {
+            const customVideoToSave = {
+                ...customVideo,
+                durationOptions: customVideoDurationInput.trim()
+                    ? customVideoDurationInput.split(',').map((value) => Number(value.trim()))
+                    : undefined,
+            };
+            validateCustomVideoAdapterConfig(customVideoToSave, aiDefaults.video === 'custom');
+            setCustomVideoAdapterConfig(customVideoToSave);
+        } catch (cause) {
+            setError(cause instanceof Error ? cause.message : 'Invalid custom video configuration.');
             return;
         }
 
@@ -276,6 +291,9 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         }
 
         setGoogleModelProvider(googleProvider);
+        setAiProviderDefaults(aiDefaults);
+        setAiModelDefaults(aiModels);
+        setLocalLlmConfig({ textProvider: aiDefaults.text });
 
         if (elevenLabsKey.trim()) {
             localStorage.setItem('elevenlabs_api_key', elevenLabsKey.trim());
@@ -551,6 +569,37 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                             ? 'Everything essential is connected. Add more providers as you need their models.'
                                             : `Add ${essentialMissing === 4 ? 'a Gemini or fal.ai key' : 'the remaining recommended keys'} to unlock generation. Keys are stored locally and never sent anywhere but the provider.`}
                                     </p>
+                                </div>
+                                <div className="settings-provider">
+                                    <div className="settings-provider__head"><div className="settings-provider__name"><strong>Default AI providers</strong></div></div>
+                                    <div className="settings-provider__extra">
+                                        <label className="pk-field"><span>Script and assistant</span><select value={aiDefaults.text} onChange={(event) => setAiDefaults((current) => ({ ...current, text: event.target.value as AiProviderDefaults['text'] }))}><option value="gemini">Gemini</option><option value="local">Local / OpenAI-compatible (configure in Local AI)</option></select></label>
+                                        <label className="pk-field"><span>Images</span><select value={aiDefaults.image} onChange={(event) => { setAiDefaults((current) => ({ ...current, image: event.target.value as AiProviderDefaults['image'] })); setAiModels((current) => ({ ...current, image: '' })); }}><option value="gemini">Gemini</option><option value="fal">FAL</option><option value="replicate">Replicate</option><option value="xai">xAI</option><option value="local">Local ComfyUI</option><option value="auto">Auto</option></select></label>
+                                        {aiDefaults.image !== 'auto' && <label className="pk-field"><span>Image model</span><select value={aiModels.image} onChange={(event) => setAiModels((current) => ({ ...current, image: event.target.value }))}><option value="">Provider preset</option>{IMAGE_DEFAULT_MODELS.filter((option) => option.provider === aiDefaults.image).map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</select></label>}
+                                        <label className="pk-field"><span>Video</span><select value={aiDefaults.video} onChange={(event) => { setAiDefaults((current) => ({ ...current, video: event.target.value as AiProviderDefaults['video'] })); setAiModels((current) => ({ ...current, video: '' })); }}><option value="gemini">Gemini Omni Flash</option><option value="fal">FAL</option><option value="replicate">Replicate</option><option value="xai">xAI</option><option value="local">Local ComfyUI</option><option value="custom">Custom self-hosted API</option><option value="auto">Auto</option></select></label>
+                                        {aiDefaults.video !== 'auto' && <label className="pk-field"><span>Video model</span><select value={aiModels.video} onChange={(event) => setAiModels((current) => ({ ...current, video: event.target.value }))}><option value="">Provider preset</option>{VIDEO_DEFAULT_MODELS.filter((option) => option.provider === aiDefaults.video).map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</select></label>}
+                                        <label className="pk-field"><span>Voice</span><select value={aiDefaults.voice} onChange={(event) => { setAiDefaults((current) => ({ ...current, voice: event.target.value as AiProviderDefaults['voice'] })); setAiModels((current) => ({ ...current, voice: '' })); }}><option value="elevenlabs">ElevenLabs</option><option value="minimax">Minimax (Replicate)</option></select></label>
+                                        {aiDefaults.voice === 'elevenlabs' && <label className="pk-field"><span>ElevenLabs voice model</span><input value={aiModels.voice} maxLength={100} placeholder="eleven_multilingual_v2 (provider preset)" onChange={(event) => setAiModels((current) => ({ ...current, voice: event.target.value }))} /></label>}
+                                        <label className="pk-field"><span>Music</span><select value={aiDefaults.music} onChange={(event) => setAiDefaults((current) => ({ ...current, music: event.target.value as AiProviderDefaults['music'] }))}><option value="lyria2">Lyria 2 (Replicate)</option><option value="sonauto-v3">Sonauto v3</option></select></label>
+                                        <details className="pk-field"><summary>Custom self-hosted video API</summary>
+                                            <span className="pk-hint">Configure this from your API documentation. Requests stay on the configured loopback server. Supported placeholders: {'{{prompt}}'}, {'{{model}}'}, {'{{durationSeconds}}'}, {'{{aspectRatio}}'}, {'{{imageBase64}}'}, {'{{imageMimeType}}'}, and {'{{jobId}}'} in the status path.</span>
+                                            <label className="pk-field"><span>Base URL</span><input value={customVideo.baseUrl} placeholder="http://127.0.0.1:8000" onChange={(event) => setCustomVideo((current) => ({ ...current, baseUrl: event.target.value }))} /></label>
+                                            <label className="pk-field"><span>Model ID (optional)</span><input value={customVideo.model || ''} onChange={(event) => setCustomVideo((current) => ({ ...current, model: event.target.value }))} /></label>
+                                            <label className="pk-field"><span>Supported durations in seconds (comma-separated)</span><input value={customVideoDurationInput} placeholder="2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30" onChange={(event) => setCustomVideoDurationInput(event.target.value)} /></label>
+                                            <label className="pk-field"><span>Submit path</span><input value={customVideo.submitPath} placeholder="/generate" onChange={(event) => setCustomVideo((current) => ({ ...current, submitPath: event.target.value }))} /></label>
+                                            <label className="pk-field"><span>JSON request body</span><textarea value={customVideo.requestBody} rows={3} onChange={(event) => setCustomVideo((current) => ({ ...current, requestBody: event.target.value }))} /></label>
+                                            <label className="pk-field"><span>Status path (for queued jobs)</span><input value={customVideo.statusPath || ''} placeholder="/jobs/{{jobId}}" onChange={(event) => setCustomVideo((current) => ({ ...current, statusPath: event.target.value }))} /></label>
+                                            <label className="pk-field"><span>Download path (when the response has no video URL)</span><input value={customVideo.downloadPath || ''} placeholder="/jobs/{{jobId}}/download" onChange={(event) => setCustomVideo((current) => ({ ...current, downloadPath: event.target.value }))} /></label>
+                                            {(['jobIdField', 'statusField', 'videoUrlField', 'videoBase64Field', 'errorField'] as const).map((field) => <label className="pk-field" key={field}><span>{field}</span><input value={customVideo[field] || ''} placeholder={field === 'videoUrlField' ? 'data.output.url' : field === 'jobIdField' ? 'data.id' : ''} onChange={(event) => setCustomVideo((current) => ({ ...current, [field]: event.target.value }))} /></label>)}
+                                            <label className="pk-field"><span>Complete statuses (comma-separated)</span><input value={customVideo.completeValues?.join(', ') || ''} placeholder="complete, completed, succeeded, success" onChange={(event) => setCustomVideo((current) => ({ ...current, completeValues: event.target.value.split(',').map((value) => value.trim()).filter(Boolean) }))} /></label>
+                                            <label className="pk-field"><span>Failed statuses (comma-separated)</span><input value={customVideo.failureValues?.join(', ') || ''} placeholder="failed, error, cancelled" onChange={(event) => setCustomVideo((current) => ({ ...current, failureValues: event.target.value.split(',').map((value) => value.trim()).filter(Boolean) }))} /></label>
+                                            <label className="pk-field"><span>Auth header name</span><input value={customVideo.authHeader || ''} placeholder="Authorization" onChange={(event) => setCustomVideo((current) => ({ ...current, authHeader: event.target.value }))} /></label>
+                                            <label className="pk-field"><span>Auth header value</span><input type="password" value={customVideo.authValue || ''} placeholder="Bearer …" onChange={(event) => setCustomVideo((current) => ({ ...current, authValue: event.target.value }))} /></label>
+                                            <label className="pk-field"><span>Polling interval (seconds)</span><input type="number" min="0" step="0.5" value={customVideo.pollIntervalMs === undefined ? '' : customVideo.pollIntervalMs / 1000} placeholder="3" onChange={(event) => setCustomVideo((current) => ({ ...current, pollIntervalMs: event.target.value === '' ? undefined : Number(event.target.value) * 1000 }))} /></label>
+                                            <label className="pk-field"><span>Maximum status checks</span><input type="number" min="1" step="1" value={customVideo.maxPolls ?? ''} placeholder="120" onChange={(event) => setCustomVideo((current) => ({ ...current, maxPolls: event.target.value === '' ? undefined : Number(event.target.value) }))} /></label>
+                                        </details>
+                                        <span className="pk-hint" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>Defaults apply where supported. Saved project choices and manual picks take priority. A provider must support the task; connecting a key alone does not add a model.</span>
+                                    </div>
                                 </div>
                                 <div className="settings__providers">
                                     <div className={`settings-provider ${mjStatus.connected ? 'settings-provider--on' : ''}`}>

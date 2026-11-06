@@ -1,7 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CostRate, MediaItem, RecentProject, ReferenceItem, ShotPrompt } from '../types';
 import { UploadIcon, SparklesIcon, DownloadIcon, VideoIcon } from '../components/icons';
 import { generateVideoWithVeo } from '../services/geminiService';
+import { getDefaultVideoModel, subscribeAiProviderDefaults } from '../services/aiProviderDefaults';
+import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, getCustomVideoDurationConfig } from '../services/customVideoAdapter';
 import { generateVideoWithGrok } from '../services/xaiService';
 import {
   generateVideoWithSeedance,
@@ -89,6 +91,8 @@ interface VideoGenerationWorkspaceProps {
 
 type VideoModelId =
   | 'auto'
+  | 'custom-video'
+  | 'gemini-omni'
   | 'veo-fast'
   | 'veo'
   | 'grok-video'
@@ -151,8 +155,10 @@ const REQUIRED_GUIDE_READINESS_LABELS = new Set(['Start frame', 'Reference', 'Mo
 
 const MODEL_OPTIONS: ModelOption[] = [
   { id: 'auto', label: 'Auto (best for the shot)', provider: 'Studio', supportsImage: true, supportsAudio: true, supportsEndFrame: true },
-  { id: 'veo-fast', label: 'Veo 3.1 Fast', provider: 'Google/Replicate', supportsImage: true },
-  { id: 'veo', label: 'Veo 3.1', provider: 'Google/Replicate', supportsImage: true },
+  { id: 'custom-video', label: 'Custom self-hosted video', provider: 'Local', supportsImage: true },
+  { id: 'gemini-omni', label: 'Gemini Omni Flash', provider: 'Google', supportsImage: true },
+  { id: 'veo-fast', label: 'Veo 3.1 Fast (Replicate)', provider: 'Replicate', supportsImage: true },
+  { id: 'veo', label: 'Veo 3.1 (Replicate)', provider: 'Replicate', supportsImage: true },
   { id: 'grok-video', label: 'Grok Imagine Video', provider: 'xAI', supportsImage: false },
   { id: 'seedance', label: 'Seedance 1.5 Pro', provider: 'Replicate', supportsImage: true },
   { id: 'seedance-2-fal', label: 'Seedance 2.0 I2V', provider: 'FAL', supportsImage: true, requiresImage: true, supportsEndFrame: true },
@@ -244,6 +250,8 @@ const ASPECT_RATIOS = ['16:9', '9:16', '1:1', '4:3', '3:4', '3:2', '2:3', '21:9'
 type AspectRatioOption = (typeof ASPECT_RATIOS)[number];
 const MODEL_ASPECT_RATIOS: Record<VideoModelId, AspectRatioOption[]> = {
   auto: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'],
+  'custom-video': [...ASPECT_RATIOS],
+  'gemini-omni': ['16:9', '9:16'],
   'veo-fast': ['16:9', '9:16'],
   veo: ['16:9', '9:16'],
   'grok-video': ['16:9', '9:16', '1:1'],
@@ -294,8 +302,9 @@ type VideoModelPricing = {
 
 const VIDEO_MODEL_PRICING: Partial<Record<VideoModelId, VideoModelPricing>> = {
   auto: { provider: 'fal', kind: 'video', model: 'bytedance/seedance-2.5/image-to-video' },
-  'veo-fast': { provider: 'gemini', kind: 'video', model: 'veo-3.1-fast-generate-preview' },
-  veo: { provider: 'gemini', kind: 'video', model: 'veo-3.1-generate-preview' },
+  'gemini-omni': { provider: 'gemini', kind: 'video', model: 'gemini-omni-1.1-flash' },
+  'veo-fast': { provider: 'replicate', kind: 'video', model: 'google/veo-3.1-fast' },
+  veo: { provider: 'replicate', kind: 'video', model: 'google/veo-3.1' },
   'grok-video': { provider: 'xai', kind: 'video', model: 'grok-imagine-video' },
   seedance: { provider: 'replicate', kind: 'video', model: 'bytedance/seedance-1.5-pro' },
   'seedance-2-fal': { provider: 'fal', kind: 'video', model: 'bytedance/seedance-2.0/image-to-video' },
@@ -335,6 +344,8 @@ const VIDEO_MODEL_PRICING: Partial<Record<VideoModelId, VideoModelPricing>> = {
 
 const VIDEO_DURATION_OPTIONS: Record<VideoModelId, { supported: boolean; options: number[]; fallback: number }> = {
   auto: { supported: true, options: [4, 5, 6, 8, 10, 12, 15], fallback: 5 },
+  'custom-video': { supported: true, options: [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30], fallback: 5 },
+  'gemini-omni': { supported: false, options: [5], fallback: 5 },
   'veo-fast': { supported: false, options: [5], fallback: 5 },
   veo: { supported: false, options: [5], fallback: 5 },
   'grok-video': { supported: true, options: [3, 5, 8, 10, 12, 15], fallback: 5 },
@@ -545,7 +556,8 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
     [currentProjectName, currentProjectPath],
   );
   const storedUiPrefs = useMemo(() => readVideoWorkspaceUiPrefs(uiPrefsScope), [uiPrefsScope]);
-  const [modelId, setModelId] = useState<VideoModelId>(() => storedUiPrefs.modelId || 'veo-fast');
+  const lastSavedPrefsScope = useRef(uiPrefsScope);
+  const [modelId, setModelId] = useState<VideoModelId>(() => storedUiPrefs.modelId || getDefaultVideoModel());
   const [prompt, setPrompt] = useState('');
   // Burst Frame (Phil Langer): prompt is sent verbatim, 5 s, audio off.
   const [burstMode, setBurstMode] = useState(false);
@@ -618,7 +630,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   const needsAudio = modelOption?.requiresAudio === true || modelId === 'aurora-fal';
   const supportsAudioInput = modelOption?.supportsAudio === true || modelId === 'aurora-fal';
   const supportsEndFrame = modelOption?.supportsEndFrame === true || supportsKlingAdvanced;
-  const durationConfig = VIDEO_DURATION_OPTIONS[modelId];
+  const durationConfig = modelId === 'custom-video' ? getCustomVideoDurationConfig() : VIDEO_DURATION_OPTIONS[modelId];
   const hasPrompt = prompt.trim().length > 0;
   const hasStartFrame = Boolean(referenceFile || referenceUrl);
   const hasEndFrame = Boolean(endFrameFile || endFrameUrl);
@@ -680,6 +692,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   }, [durationConfig, modelId, modelOption, needsAudio, supportsAudioInput, supportsEndFrame]);
   const selectedModelGuidance = useMemo(() => {
     if (!modelOption) return 'Select a model to see required inputs before you generate.';
+    if (modelId === 'custom-video') return 'Uses your self-hosted API mapping in Settings → AI providers. Supported durations, ratios and reference images depend on your API.';
     if (modelId === 'wan-30-t2v-fal') {
       return 'Wan 3.0 renders 2–30 s in one pass at up to 1080p with native audio; describe the shot beat by beat for long takes.';
     }
@@ -898,13 +911,20 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   }, [generationGuideBlockers.length, modelId]);
 
   useEffect(() => {
-    const prefs = readVideoWorkspaceUiPrefs(uiPrefsScope);
-    if (prefs.modelId) {
-      setModelId(prefs.modelId);
-    }
+    const syncModel = () => {
+      const prefs = readVideoWorkspaceUiPrefs(uiPrefsScope);
+      setModelId(prefs.modelId || getDefaultVideoModel());
+    };
+    syncModel();
+    return subscribeAiProviderDefaults(syncModel);
   }, [uiPrefsScope]);
 
   useEffect(() => {
+    if (lastSavedPrefsScope.current !== uiPrefsScope) {
+      lastSavedPrefsScope.current = uiPrefsScope;
+      return;
+    }
+    if (!readVideoWorkspaceUiPrefs(uiPrefsScope).modelId && modelId === getDefaultVideoModel()) return;
     writeVideoWorkspaceUiPrefs(uiPrefsScope, { modelId });
   }, [modelId, uiPrefsScope]);
 
@@ -915,7 +935,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   }, [availableAspectRatios, aspectRatio]);
 
   useEffect(() => {
-    const config = VIDEO_DURATION_OPTIONS[modelId];
+    const config = modelId === 'custom-video' ? getCustomVideoDurationConfig() : VIDEO_DURATION_OPTIONS[modelId];
     if (!config) return;
     const nextValue = config.supported
       ? closestDurationOption(config.options, Number(videoDurationSeconds) || config.fallback, config.fallback)
@@ -1128,6 +1148,18 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
       const shapedPrompt = burstMode ? finalPrompt : adaptPromptForModel(resolvedModelId, finalPrompt, { kind: 'video', aspectRatio, hasReferences: Boolean(reference || seedanceStoryboardReference), durationSeconds: normalizedDurationSeconds });
       if (autoPick) setStatus(`Auto picked ${MODEL_OPTIONS.find((option) => option.id === resolvedModelId)?.label || resolvedModelId}: ${autoPick.reason}`);
       switch (resolvedModelId) {
+        case 'custom-video':
+          item = await generateWithCustomVideoAdapter(getCustomVideoAdapterConfig(), {
+            prompt: shapedPrompt,
+            durationSeconds: normalizedDurationSeconds,
+            aspectRatio,
+            imageBase64: reference?.base64,
+            imageMimeType: reference?.mimeType,
+          }, { onProgress: setStatus });
+          break;
+        case 'gemini-omni':
+          item = await generateVideoWithVeo(shapedPrompt, (message) => setStatus(message), aspectRatio === '9:16' ? '9:16' : '16:9', veoStartReference, 'gemini-omni-1.1-flash');
+          break;
         case 'veo-fast':
           item = await generateVideoWithVeo(
             shapedPrompt,
@@ -1534,7 +1566,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
       prompt: { value: prompt, set: setPrompt, type: 'string' },
       modelId: { value: modelId, set: setModelId, type: 'string', options: MODEL_OPTIONS.map((option) => option.id) },
       aspectRatio: { value: aspectRatio, set: setAspectRatio, type: 'string', options: ASPECT_RATIOS },
-      videoDurationSeconds: { value: videoDurationSeconds, set: setVideoDurationSeconds, type: 'number', min: 1, max: 60 },
+      videoDurationSeconds: { value: videoDurationSeconds, set: setVideoDurationSeconds, type: 'number', min: 1, max: modelId === 'custom-video' ? Math.max(...durationConfig.options) : 60 },
       burstMode: { value: burstMode, set: setBurstMode, type: 'boolean' },
       referenceUrl: { value: referenceFile ? 'local file' : referenceUrl, set: ((value: string) => { setReferenceFile(null); setReferenceUrl(value || null); }) as never, type: 'string' },
       endFrameUrl: { value: endFrameFile ? 'local file' : endFrameUrl, set: ((value: string) => { setEndFrameFile(null); setEndFrameUrl(value || null); }) as never, type: 'string' },
@@ -1734,8 +1766,11 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                 >
                   <option value="auto">✨ Auto (best for the shot)</option>
                   <optgroup label="Google">
-                    <option value="veo-fast">Veo 3.1 Fast</option>
-                    <option value="veo">Veo 3.1 (HQ)</option>
+                    <option value="gemini-omni">Gemini Omni Flash</option>
+                  </optgroup>
+                  <optgroup label="Replicate / Google models">
+                    <option value="veo-fast">Veo 3.1 Fast (Replicate)</option>
+                    <option value="veo">Veo 3.1 HQ (Replicate)</option>
                   </optgroup>
                   <optgroup label="xAI / Grok">
                     <option value="grok-video">Grok Imagine Video</option>
@@ -1770,6 +1805,12 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     <option value="ltx-23-pro">LTX 2.3 Pro</option>
                     <option value="ltx-audio">LTX Audio-to-Video</option>
                     <option value="p-video">P-Video</option>
+                  </optgroup>
+                  <optgroup label="Local / self-hosted">
+                    <option value="wan-22-5b-local">Wan 2.2 5B (Local)</option>
+                    <option value="ltx-23-local">LTX-2.3 with audio (Local)</option>
+                    <option value="ltx-25-local">LTX-2.5 with audio (Local)</option>
+                    <option value="custom-video">Custom self-hosted video</option>
                   </optgroup>
                 </select>
               </div>

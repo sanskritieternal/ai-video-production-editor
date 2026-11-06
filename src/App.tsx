@@ -490,7 +490,7 @@ const DEFAULT_MODEL_RATES: CostRate[] = [
     { id: 'gemini-nano-banana-21', provider: 'gemini', model: 'gemini-nano-banana-2.1', kind: 'image', unitCost: withMargin(0.059), unitLabel: 'image', label: 'Nano Banana 2.1 (Gemini API)' },
     { id: 'gemini-pro-image', provider: 'gemini', model: 'gemini-3-pro-image-preview', kind: 'image', unitCost: withMargin(0.134), unitLabel: 'image', label: 'Gemini 3 Pro Image Preview' },
     { id: 'gemini-imagen', provider: 'gemini', model: 'imagen-4.0-generate-001', kind: 'image', unitCost: withMargin(0.04), unitLabel: 'image', label: 'Imagen 4' },
-    { id: 'gemini-veo-fast', provider: 'gemini', model: 'veo-3.1-fast-generate-preview', kind: 'video', unitCost: withMargin(0.15), unitLabel: 'second', label: 'Veo 3.1 Fast' },
+    { id: 'gemini-omni-flash', provider: 'gemini', model: 'gemini-omni-1.1-flash', kind: 'video', unitCost: withMargin(0.10), unitLabel: 'second', label: 'Gemini Omni Flash' },
     { id: 'gemini-veo-hq', provider: 'gemini', model: 'veo-3.1-generate-preview', kind: 'video', unitCost: withMargin(0.4), unitLabel: 'second', label: 'Veo 3.1 HQ' },
     { id: 'gemini-tts', provider: 'gemini', model: 'gemini-2.5-flash-preview-tts', kind: 'audio', unitCost: withMargin(0.02), unitLabel: 'minute', label: 'Gemini TTS (estimated/min)' },
 
@@ -4929,10 +4929,9 @@ function App() {
                     label: 'Model',
                     type: 'select',
                     options: [
-                        { value: 'veo-3.1-fast-generate-preview', label: 'Veo 3.1 Fast' },
-                        { value: 'veo-3.1-generate-preview', label: 'Veo 3.1 HQ' },
+                        { value: 'gemini-omni-1.1-flash', label: 'Gemini Omni Flash' },
                     ],
-                    defaultValue: 'veo-3.1-fast-generate-preview',
+                    defaultValue: 'gemini-omni-1.1-flash',
                     required: true,
                 },
                 {
@@ -4974,7 +4973,7 @@ function App() {
                 label: 'Generation Cost',
                 compute: (values) => {
                     const selectedGap = smartFillGaps.find((gap) => gap.id === values.gapId) || defaultGap;
-                    const selectedModel = values.model || 'veo-3.1-fast-generate-preview';
+                    const selectedModel = values.model || 'gemini-omni-1.1-flash';
                     return buildModalPricing({
                         provider: 'gemini',
                         kind: 'video',
@@ -4993,7 +4992,7 @@ function App() {
                 const fillStyle = SMART_FILL_STYLE_OPTIONS.some((option) => option.value === values.fillStyle)
                     ? values.fillStyle as SmartFillStyle
                     : defaultStyle;
-                const model = values.model || 'veo-3.1-fast-generate-preview';
+                const model = values.model || 'gemini-omni-1.1-flash';
                 const aspectRatio = values.aspectRatio === '9:16' ? '9:16' : '16:9';
                 const useManualPrompt = values.promptMode === 'manual' && typeof values.prompt === 'string' && values.prompt.trim().length > 0;
                 const prompt = useManualPrompt
@@ -7942,13 +7941,12 @@ function App() {
                             },
                             {
                                 name: 'model', label: 'Model', type: 'select', options: [
-                                    { value: 'veo-3.1-fast-generate-preview', label: 'Veo 3.1 Fast' },
-                                    { value: 'veo-3.1-generate-preview', label: 'Veo 3.1 (High Quality)' }
-                                ], defaultValue: 'veo-3.1-fast-generate-preview'
+                                    { value: 'gemini-omni-1.1-flash', label: 'Gemini Omni Flash' }
+                                ], defaultValue: 'gemini-omni-1.1-flash'
                             }
                         ],
                         estimate: {
-                            label: 'Token Budget (Veo)',
+                            label: 'Token Budget (Gemini Omni)',
                             compute: (values) => {
                                 const multiplier = values.model === 'veo-3.1-generate-preview' ? 1.4 : 1;
                                 return buildCostEstimate(values.prompt || '', TOKEN_BUDGETS.video, multiplier);
@@ -7960,10 +7958,7 @@ function App() {
                                 buildModalPricing({
                                     provider: 'gemini',
                                     kind: 'video',
-                                    model:
-                                        values.model === 'veo-3.1-generate-preview'
-                                            ? 'veo-3.1-generate-preview'
-                                            : 'veo-3.1-fast-generate-preview',
+                                    model: 'gemini-omni-1.1-flash',
                                     units: 5,
                                     detail: 'Assumes a 5 second clip.',
                                 }),

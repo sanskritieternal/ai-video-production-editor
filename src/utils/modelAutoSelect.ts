@@ -197,6 +197,9 @@ export const pickVideoModel = <T extends string>(context: ShotContext, available
     ranked = VIDEO_RANKINGS[category];
     why = category === 'general' ? 'no clear subject' : `detected ${CATEGORY_LABELS[category]}`;
   }
+  ranked = ranked.flatMap((id) => id.startsWith('veo-3.1-')
+    ? ['gemini-omni-1.1-flash', 'gemini-omni', id]
+    : [id]);
   const filtered = ranked.filter((id, index, list) => list.indexOf(id) === index && availableSet.has(id)) as T[];
   const model = filtered[0] || fallback;
   return {

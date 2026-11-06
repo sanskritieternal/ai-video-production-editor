@@ -15,6 +15,33 @@
 | ComfyUI (local) | none, Hugging Face token for gated downloads | Open-weights image and video models from the Local AI catalog |
 | Draw Things (local) | none | Images with the model loaded in Draw Things |
 
+## Default providers and self-hosted video
+
+In **Settings → AI providers → Default AI providers**, choose a starting provider for
+text, image, video, voice, and music. Image and video also allow a specific model
+within the selected provider; ElevenLabs has an optional voice-model ID default.
+These are starting choices, not a replacement for
+every specialized model: a saved project choice or a manual workspace choice wins.
+Sound's manually selected voice and music providers are remembered separately for
+each project on this device, as is a manually entered ElevenLabs model ID;
+projects without a choice follow the current defaults.
+Open image, video, Project Hub, and Sound workspaces pick up changed defaults
+without replacing an explicit project selection.
+
+For a self-hosted video server, select **Custom self-hosted video** as the video
+provider or choose it manually in Video Generation or Project Hub. Enter the
+server's base URL and JSON request/response mapping in the same settings panel.
+The mapping supports a direct video response or an asynchronous job with a status
+endpoint and a download URL/path. A host address alone is not enough to infer
+those fields; use the server's actual API contract. The desktop app sends local
+requests through its Electron bridge. Browser-only use may require CORS support
+from the server. If the server supports different clip lengths, set its supported
+durations in the same mapping; both video workspaces use that list.
+
+To check default selection in the UI, run `npm run test:provider-defaults:ui`
+(requires Google Chrome). The smoke test verifies live default changes,
+project overrides in Image, Video, Project Hub, and Sound, and custom-video selection.
+
 ## The video catalog (`src/services/falVideoCatalog.ts`)
 
 Vendor-namespaced fal endpoints share one request shape (`prompt`, a start-image field,

@@ -91,6 +91,7 @@ import { generateImageWithMachgen } from '../services/machgenService';
 import { runLocalModel, sizeForAspect } from '../services/localModelService';
 import { generateImageWithDrawThings } from '../services/drawThingsService';
 import { getPreferredImageModel } from '../services/localSetupService';
+import { getDefaultImageModel, subscribeAiProviderDefaults } from '../services/aiProviderDefaults';
 
 import logoGemini from '../assets/logos/logo_gemini_1772276093848.png';
 import logoNanabanana from '../assets/logos/logo_nanabanana_1772276159682.png';
@@ -866,6 +867,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     [currentProjectName, currentProjectPath],
   );
   const storedUiPrefs = useMemo(() => readImageWorkspaceUiPrefs(uiPrefsScope), [uiPrefsScope]);
+  const lastSavedPrefsScope = useRef(uiPrefsScope);
   const [activeTab, setActiveTab] = useState<'generate' | 'moodboard' | 'relight' | 'photoreal' | 'director'>('generate');
   // Director Mode State
   const [directorScript, setDirectorScript] = useState('');
@@ -889,7 +891,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   const [modelId, setModelId] = useState<ImageModelId>(() => {
     if (storedUiPrefs.modelId) return storedUiPrefs.modelId;
     const preferred = getPreferredImageModel();
-    return preferred && isImageModelId(preferred) ? preferred : 'gemini-pro';
+    return preferred && isImageModelId(preferred) ? preferred : getDefaultImageModel();
   });
   const [smartRouterGoal, setSmartRouterGoal] = useState('');
   const [appliedSmartRoute, setAppliedSmartRoute] = useState<SmartModelRoute<ImageModelId> | null>(null);
@@ -1335,13 +1337,24 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   }, [currentProjectName, currentProjectPath]);
 
   useEffect(() => {
-    const prefs = readImageWorkspaceUiPrefs(uiPrefsScope);
-    if (prefs.modelId) {
-      setModelId(prefs.modelId);
-    }
+    const syncModel = () => {
+      const prefs = readImageWorkspaceUiPrefs(uiPrefsScope);
+      const preferred = getPreferredImageModel();
+      setModelId(prefs.modelId || (preferred && isImageModelId(preferred) ? preferred : getDefaultImageModel()));
+    };
+    syncModel();
+    return subscribeAiProviderDefaults(syncModel);
   }, [uiPrefsScope]);
 
   useEffect(() => {
+    if (lastSavedPrefsScope.current !== uiPrefsScope) {
+      lastSavedPrefsScope.current = uiPrefsScope;
+      return;
+    }
+    const prefs = readImageWorkspaceUiPrefs(uiPrefsScope);
+    const preferred = getPreferredImageModel();
+    const initialModel = preferred && isImageModelId(preferred) ? preferred : getDefaultImageModel();
+    if (!prefs.modelId && modelId === initialModel) return;
     writeImageWorkspaceUiPrefs(uiPrefsScope, { modelId });
   }, [modelId, uiPrefsScope]);
 

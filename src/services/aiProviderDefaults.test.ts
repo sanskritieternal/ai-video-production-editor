@@ -1,0 +1,115 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  getAiProviderDefaults,
+  getAiModelDefaults,
+  getDefaultHubImageModel,
+  getDefaultHubVideoModel,
+  getDefaultImageModel,
+  getDefaultVideoModel,
+  getDefaultVoiceModel,
+  setAiProviderDefaults,
+  setAiModelDefaults,
+  subscribeAiProviderDefaults,
+} from './aiProviderDefaults.ts';
+
+const withStorage = (values: Record<string, string>, run: () => void) => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const storage = new Map(Object.entries(values));
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: { localStorage: { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value) } },
+  });
+  try { run(); }
+  finally {
+    if (original) Object.defineProperty(globalThis, 'window', original);
+    else delete (globalThis as { window?: unknown }).window;
+  }
+};
+
+test('provider defaults migrate the earlier Auto choice', () => {
+  withStorage({ ai_default_mode_v1: 'auto' }, () => {
+    assert.equal(getAiProviderDefaults().image, 'auto');
+    assert.equal(getDefaultVideoModel(), 'auto');
+  });
+});
+
+test('provider choices map to supported models in both workspaces', () => {
+  withStorage({}, () => {
+    setAiProviderDefaults({ text: 'local', image: 'replicate', video: 'fal', voice: 'minimax', music: 'sonauto-v3' });
+    assert.deepEqual(getAiProviderDefaults(), { text: 'local', image: 'replicate', video: 'fal', voice: 'minimax', music: 'sonauto-v3' });
+    assert.equal(getDefaultImageModel(), 'flux-pro');
+    assert.equal(getDefaultHubImageModel(), 'flux');
+    assert.equal(getDefaultVideoModel(), 'seedance-25-t2v-fal');
+    assert.equal(getDefaultHubVideoModel(), 'seedance-2.5-t2v-fal');
+  });
+});
+
+test('invalid stored providers fall back to safe defaults', () => {
+  withStorage({ ai_provider_defaults_v1: JSON.stringify({ image: 'unknown', video: 'unknown' }) }, () => {
+    assert.equal(getAiProviderDefaults().image, 'gemini');
+    assert.equal(getDefaultVideoModel(), 'gemini-omni');
+  });
+});
+
+test('local video default resolves to local models in both video workflows', () => {
+  withStorage({}, () => {
+    setAiProviderDefaults({ text: 'local', image: 'local', video: 'local', voice: 'elevenlabs', music: 'lyria2' });
+    assert.equal(getDefaultVideoModel(), 'ltx-23-local');
+    assert.equal(getDefaultHubVideoModel(), 'ltx-23-local');
+  });
+});
+
+test('custom video default resolves to the configurable adapter in both workflows', () => {
+  withStorage({}, () => {
+    setAiProviderDefaults({ text: 'gemini', image: 'gemini', video: 'custom', voice: 'elevenlabs', music: 'lyria2' });
+    assert.equal(getDefaultVideoModel(), 'custom-video');
+    assert.equal(getDefaultHubVideoModel(), 'custom-video');
+  });
+});
+
+test('specific model defaults override provider presets and map to Hub model IDs', () => {
+  withStorage({}, () => {
+    setAiProviderDefaults({ text: 'gemini', image: 'replicate', video: 'fal', voice: 'elevenlabs', music: 'lyria2' });
+    setAiModelDefaults({ image: 'z-image', video: 'kling-v3-pro-t2v-fal', voice: 'eleven_turbo_v2' });
+    assert.deepEqual(getAiModelDefaults(), { image: 'z-image', video: 'kling-v3-pro-t2v-fal', voice: 'eleven_turbo_v2' });
+    assert.equal(getDefaultImageModel(), 'z-image');
+    assert.equal(getDefaultHubImageModel(), 'z-image');
+    assert.equal(getDefaultVideoModel(), 'kling-v3-pro-t2v-fal');
+    assert.equal(getDefaultHubVideoModel(), 'kling-v3-pro-t2v-fal');
+    assert.equal(getDefaultVoiceModel(), 'eleven_turbo_v2');
+    setAiProviderDefaults({ text: 'gemini', image: 'gemini', video: 'gemini', voice: 'elevenlabs', music: 'lyria2' });
+    assert.deepEqual(getAiModelDefaults(), { image: '', video: '', voice: 'eleven_turbo_v2' });
+  });
+});
+
+test('open workspaces are notified when provider or model defaults change', () => {
+  withStorage({}, () => {
+    const observed: string[] = [];
+    const unsubscribe = subscribeAiProviderDefaults(() => observed.push(getDefaultVideoModel()));
+    setAiProviderDefaults({ text: 'gemini', image: 'gemini', video: 'fal', voice: 'elevenlabs', music: 'lyria2' });
+    setAiModelDefaults({ image: '', video: 'kling-v3-pro-t2v-fal', voice: '' });
+    unsubscribe();
+    setAiModelDefaults({ image: '', video: '', voice: '' });
+    assert.deepEqual(observed, ['seedance-25-t2v-fal', 'kling-v3-pro-t2v-fal']);
+  });
+});
+
+test('ElevenLabs voice model default is ignored for a different voice provider', () => {
+  withStorage({}, () => {
+    setAiProviderDefaults({ text: 'gemini', image: 'gemini', video: 'gemini', voice: 'elevenlabs', music: 'lyria2' });
+    setAiModelDefaults({ image: '', video: '', voice: 'eleven_turbo_v2' });
+    setAiProviderDefaults({ text: 'gemini', image: 'gemini', video: 'gemini', voice: 'minimax', music: 'lyria2' });
+    assert.equal(getAiModelDefaults().voice, '');
+    assert.equal(getDefaultVoiceModel(), 'eleven_multilingual_v2');
+  });
+});
+
+test('oversized voice model defaults fall back to the provider preset', () => {
+  withStorage({}, () => {
+    setAiProviderDefaults({ text: 'gemini', image: 'gemini', video: 'gemini', voice: 'elevenlabs', music: 'lyria2' });
+    setAiModelDefaults({ image: '', video: '', voice: 'x'.repeat(101) });
+    assert.equal(getAiModelDefaults().voice, '');
+    assert.equal(getDefaultVoiceModel(), 'eleven_multilingual_v2');
+  });
+});

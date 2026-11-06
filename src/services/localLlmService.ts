@@ -80,7 +80,7 @@ export const isLocalLlmReady = (config = getLocalLlmConfig()) => Boolean(config.
 // ---------------------------------------------------------------------------
 
 type LocalAiBridge = {
-  request: (payload: { url: string; method?: string; body?: unknown; timeoutMs?: number }) => Promise<{ ok: boolean; status: number; body?: string; base64?: string; contentType?: string; error?: string }>;
+  request: (payload: { url: string; method?: string; headers?: Record<string, string>; body?: unknown; timeoutMs?: number }) => Promise<{ ok: boolean; status: number; body?: string; base64?: string; contentType?: string; error?: string }>;
   stream: (payload: { id: string; url: string; method?: string; body?: unknown }) => Promise<{ ok: boolean; error?: string }>;
   cancelStream: (payload: { id: string }) => Promise<{ ok: boolean }>;
   onStreamEvent: (callback: (event: { id: string; data?: any; done?: boolean; error?: string }) => void) => () => void;
@@ -94,24 +94,25 @@ const trimUrl = (url: string) => url.replace(/\/+$/, '');
 export type LocalHttpResult = { ok: boolean; status: number; text: string; base64?: string; contentType?: string };
 
 /** JSON request to a local server; returns the raw text so callers can report server errors verbatim. */
-export const localHttp = async (url: string, init: { method?: string; body?: unknown; timeoutMs?: number } = {}): Promise<LocalHttpResult> => {
+export const localHttp = async (url: string, init: { method?: string; headers?: Record<string, string>; body?: unknown; timeoutMs?: number } = {}): Promise<LocalHttpResult> => {
   const bridge = localAiBridge();
   if (bridge) {
-    const result = await bridge.request({ url, method: init.method || (init.body === undefined ? 'GET' : 'POST'), body: init.body, timeoutMs: init.timeoutMs });
+    const result = await bridge.request({ url, method: init.method || (init.body === undefined ? 'GET' : 'POST'), headers: init.headers, body: init.body, timeoutMs: init.timeoutMs });
     if (result.error && !result.status) throw new Error(result.error);
     return { ok: result.ok, status: result.status, text: result.body || '', base64: result.base64, contentType: result.contentType };
   }
   const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), init.timeoutMs || 120000);
+  const timer = globalThis.setTimeout(() => controller.abort(), init.timeoutMs || 120000);
   try {
     const response = await fetch(url, {
       method: init.method || (init.body === undefined ? 'GET' : 'POST'),
-      headers: init.body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      redirect: 'error',
+      headers: { ...(init.body === undefined ? {} : { 'Content-Type': 'application/json' }), ...init.headers },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
       signal: controller.signal,
     });
     const contentType = response.headers.get('content-type') || '';
-    if (/^image\//.test(contentType)) {
+    if (/^(image\/|video\/|application\/(octet-stream|mp4|x-mp4))/i.test(contentType)) {
       const buffer = new Uint8Array(await response.arrayBuffer());
       let binary = '';
       for (let i = 0; i < buffer.length; i += 1) binary += String.fromCharCode(buffer[i]);
@@ -122,7 +123,7 @@ export const localHttp = async (url: string, init: { method?: string; body?: unk
     if (error?.name === 'AbortError') throw new Error(`Local server did not answer in time (${url}).`);
     throw new Error(`Could not reach ${url}. Is the server running? (${error?.message || error})`);
   } finally {
-    window.clearTimeout(timer);
+    globalThis.clearTimeout(timer);
   }
 };
 
