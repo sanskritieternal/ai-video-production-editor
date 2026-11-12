@@ -3352,6 +3352,45 @@ function App() {
         await handleLoadProject(path);
     };
 
+    /** Create a brand-new, empty project at folderPath and switch into it. Refuses to clobber an existing project.json there. Returns true on success. */
+    const handleCreateNewProject = async (folderPath: string, name: string): Promise<boolean> => {
+        try {
+            const probe = await probeProjectFolder(folderPath);
+            if (probe.exists) {
+                const shouldLoad = window.confirm('A project already exists in this folder. Open it instead of creating a new one here?');
+                if (shouldLoad) {
+                    await handleLoadProject(folderPath);
+                } else {
+                    alert('Choose an empty folder to create a new project.');
+                }
+                return false;
+            }
+            if (projectPath) {
+                await saveProjectAt(undefined, { throwOnError: true });
+            }
+            handleCloseProject();
+            const trimmedName = name.trim() || 'Untitled Project';
+            setStoryBible({ ...INITIAL_BIBLE, title: trimmedName });
+            resetReferences([]);
+            resetMediaItems([]);
+            resetTimelineClips([]);
+            setTimelineTracks(INITIAL_TRACKS);
+            setActiveTrackId(INITIAL_TRACKS[0]?.id || null);
+            setWaveformCache({});
+            await nextPaint();
+            await nextPaint();
+            const saved = await saveProjectAt(folderPath, { name: trimmedName, throwOnError: true });
+            if (!saved) return false;
+            setActiveWorkspace('PROJECT');
+            setProjectHubRequestedPhase('script');
+            return true;
+        } catch (e) {
+            const msg = e instanceof Error ? e.message : String(e);
+            alert(`Could not create the new project: ${msg}`);
+            return false;
+        }
+    };
+
     const pushProjectToCloud = useCallback(async (folderPath: string) => {
         if (!projectSync.provider) return;
         try {
@@ -7709,6 +7748,10 @@ function App() {
     closeProjectRef.current = handleCloseProject;
     const resetReferencesRef = useRef(resetReferences);
     resetReferencesRef.current = resetReferences;
+    const resetMediaItemsRef = useRef(resetMediaItems);
+    resetMediaItemsRef.current = resetMediaItems;
+    const resetTimelineClipsRef = useRef(resetTimelineClips);
+    resetTimelineClipsRef.current = resetTimelineClips;
     const projectAgentExecutor = useMemo(() => createProjectAgentExecutor({
         getState: () => projectAgentStateRef.current as ProjectAgentState,
         setStoryBible: (update) => setStoryBible(update),
@@ -7748,6 +7791,11 @@ function App() {
             closeProjectRef.current();
             setStoryBible(INITIAL_BIBLE);
             resetReferencesRef.current([]);
+            resetMediaItemsRef.current([]);
+            resetTimelineClipsRef.current([]);
+            setTimelineTracks(INITIAL_TRACKS);
+            setActiveTrackId(INITIAL_TRACKS[0]?.id || null);
+            setWaveformCache({});
             await nextPaint();
             await nextPaint();
         },
@@ -9023,6 +9071,7 @@ function App() {
                         recentProjects={recentProjects}
                         onOpenRecentProject={handleOpenRecentProject}
                         onOpenProjectPicker={() => handleLoadProject()}
+                        onCreateNewProject={handleCreateNewProject}
                         onOpenSettings={() => setShowSettings(true)}
                         onOpenWorkspace={setActiveWorkspace}
                         canUseSceneWall={sceneWallFeatureAvailable}

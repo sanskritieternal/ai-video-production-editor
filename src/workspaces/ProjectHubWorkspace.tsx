@@ -231,6 +231,7 @@ interface ProjectHubWorkspaceProps {
     recentProjects: RecentProject[];
     onOpenRecentProject: (path: string) => void;
     onOpenProjectPicker: () => void;
+    onCreateNewProject?: (folderPath: string, name: string) => Promise<boolean> | boolean;
     onOpenSettings?: () => void;
     onOpenWorkspace?: (workspace: 'EXPORT') => void;
     canUseSceneWall?: boolean;
@@ -2262,6 +2263,63 @@ const LibraryPickerModal: React.FC<{
     );
 };
 
+const NewProjectModal: React.FC<{
+    isOpen: boolean;
+    isCreating: boolean;
+    error?: string | null;
+    onCreate: (name: string) => Promise<void> | void;
+    onClose: () => void;
+}> = ({ isOpen, isCreating, error, onCreate, onClose }) => {
+    const [name, setName] = useState('');
+    useEffect(() => {
+        if (isOpen) setName('');
+    }, [isOpen]);
+    if (!isOpen) return null;
+    return (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-6" onClick={isCreating ? undefined : onClose}>
+            <div className="bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden" onClick={(e) => e.stopPropagation()}>
+                <div className="p-4 border-b border-gray-800 flex items-center justify-between">
+                    <div>
+                        <div className="text-sm font-bold text-white">New Project</div>
+                        <div className="text-xs text-gray-400">Name it, then choose where to save it.</div>
+                    </div>
+                    <button onClick={onClose} disabled={isCreating} className="text-gray-400 hover:text-white text-xl font-bold disabled:opacity-40">&times;</button>
+                </div>
+                <div className="p-4 space-y-4">
+                    <div className="space-y-1.5">
+                        <label htmlFor="new-project-name" className="text-xs font-semibold text-gray-300">Project name</label>
+                        <input
+                            id="new-project-name"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            placeholder="Untitled Project"
+                            autoFocus
+                            disabled={isCreating}
+                            className="w-full bg-gray-800 border border-gray-700 rounded-lg p-2 text-sm text-white disabled:opacity-60"
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' && !isCreating) onCreate(name);
+                            }}
+                        />
+                    </div>
+                    <p className="text-xs text-gray-500">You'll be asked to pick or create a folder to save it in.</p>
+                    {error && <div className="text-xs text-amber-300">{error}</div>}
+                    <div className="flex justify-end gap-2 pt-1">
+                        <button type="button" onClick={onClose} disabled={isCreating} className="app-button app-tertiary text-sm disabled:opacity-60">Cancel</button>
+                        <button
+                            type="button"
+                            onClick={() => onCreate(name)}
+                            disabled={isCreating}
+                            className="app-button app-primary text-sm disabled:opacity-60"
+                        >
+                            {isCreating ? 'Creating…' : 'Choose Folder & Create'}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
 const CharacterSheetModal: React.FC<{
     character: ReferenceItem;
     onClose: () => void;
@@ -4118,6 +4176,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     recentProjects,
     onOpenRecentProject,
     onOpenProjectPicker,
+    onCreateNewProject,
     onOpenSettings,
     onOpenWorkspace,
     canUseSceneWall = false,
@@ -4224,6 +4283,27 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [burstShotNumber, setBurstShotNumber] = useState<number | null>(null);
     const [hubSceneNumber, setHubSceneNumber] = useState<number | null>(() => (typeof storedUiPrefs.selectedSceneNumber === 'number' ? storedUiPrefs.selectedSceneNumber : null));
     const [styleRefsOpen, setStyleRefsOpen] = useState(false);
+    const [newProjectModalOpen, setNewProjectModalOpen] = useState(false);
+    const [isCreatingNewProject, setIsCreatingNewProject] = useState(false);
+    const [newProjectError, setNewProjectError] = useState<string | null>(null);
+    const handleCreateNewProjectSubmit = useCallback(async (name: string) => {
+        if (!onCreateNewProject) return;
+        setNewProjectError(null);
+        setIsCreatingNewProject(true);
+        try {
+            const folderPath = await selectProjectFolder();
+            if (!folderPath) {
+                setIsCreatingNewProject(false);
+                return;
+            }
+            const success = await onCreateNewProject(folderPath, name.trim() || 'Untitled Project');
+            if (success) setNewProjectModalOpen(false);
+        } catch (e) {
+            setNewProjectError(e instanceof Error ? e.message : String(e));
+        } finally {
+            setIsCreatingNewProject(false);
+        }
+    }, [onCreateNewProject]);
     const [filmingFocusShot, setFilmingFocusShot] = useState<number | null>(null);
     const [conceptEntityTab, setConceptEntityTab] = useState<ConceptEntityTab>(() => storedUiPrefs.conceptEntityTab || 'characters');
     const [conceptCharacterSubtab, setConceptCharacterSubtab] = useState<ConceptCharacterSubtab>(() => storedUiPrefs.conceptCharacterSubtab || 'base_ref');
@@ -14880,12 +14960,22 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         <h2 className="text-2xl font-semibold text-white">Projects</h2>
                                         <p className="text-gray-400 text-sm">Open a saved workspace or switch to a different project folder.</p>
                                     </div>
-                                    <button
-                                        onClick={onOpenProjectPicker}
-                                        className="app-button app-primary"
-                                    >
-                                        Open Project Folder
-                                    </button>
+                                    <div className="flex items-center gap-2">
+                                        {onCreateNewProject && (
+                                            <button
+                                                onClick={() => { setNewProjectError(null); setNewProjectModalOpen(true); }}
+                                                className="app-button app-secondary"
+                                            >
+                                                New Project
+                                            </button>
+                                        )}
+                                        <button
+                                            onClick={onOpenProjectPicker}
+                                            className="app-button app-primary"
+                                        >
+                                            Open Project Folder
+                                        </button>
+                                    </div>
                                 </div>
                                 {recentProjects.length === 0 ? (
                                     <div className="app-panel flex flex-col items-center justify-center py-20 border-2 border-dashed border-gray-700">
@@ -21353,6 +21443,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 onSearch={setLibrarySearch}
                 onSelect={handleLibrarySelect}
                 onClose={closeLibraryPicker}
+            />
+            <NewProjectModal
+                isOpen={newProjectModalOpen}
+                isCreating={isCreatingNewProject}
+                error={newProjectError}
+                onCreate={handleCreateNewProjectSubmit}
+                onClose={() => setNewProjectModalOpen(false)}
             />
             {isDirectorVoiceOpen && (
                 <LiveConversation
