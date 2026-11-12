@@ -38,10 +38,10 @@ class ViewBoundary extends React.Component<{ children: React.ReactNode; label: s
     if (this.state.error)
       return (
         <div className="fsh-empty">
-          <strong>{this.props.label} konnte nicht angezeigt werden.</strong>
+          <strong>{this.props.label} could not be displayed.</strong>
           <small>{this.state.error}</small>
           <button type="button" className="fsh-btn" onClick={() => this.setState({ error: null })} data-automation-id="fusion-view-retry">
-            Erneut versuchen
+            Try Again
           </button>
         </div>
       );
@@ -167,7 +167,7 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
   const addComp = useCallback((next: CompositionExt) => {
     setStore((prev) => stamp({ ...prev, comps: [...prev.comps, next], activeId: next.id }));
     setTime(0);
-    setStatus(`Komposition „${next.name}“ angelegt.`);
+    setStatus(`Composition "${next.name}" created.`);
   }, []);
   const newFromClip = useCallback(() => {
     if (!clipMedia) {
@@ -183,10 +183,10 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
     },
     [mediaItems, addComp],
   );
-  const newEmpty = useCallback(() => addComp(createEmptyComp(`Komposition ${storeRef.current.comps.length + 1}`)), [addComp]);
+  const newEmpty = useCallback(() => addComp(createEmptyComp(`Composition ${storeRef.current.comps.length + 1}`)), [addComp]);
   const duplicateComp = useCallback(() => {
     if (!comp) return;
-    const copy: CompositionExt = { ...JSON.parse(JSON.stringify(comp)), id: `comp-${Date.now().toString(36)}`, name: `${comp.name} Kopie` };
+    const copy: CompositionExt = { ...JSON.parse(JSON.stringify(comp)), id: `comp-${Date.now().toString(36)}`, name: `${comp.name} copy` };
     addComp(copy);
   }, [comp, addComp]);
   const deleteComp = useCallback(() => {
@@ -226,7 +226,7 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
     async (target: CompositionExt | null = comp, range?: CompRange, addToTimeline = false) => {
       if (!target) throw new Error('No active composition.');
       setRendering({ frame: 0, frameCount: 1 });
-      setStatus('Rendere …');
+      setStatus('Rendering …');
       try {
         const item = await renderCompToMedia(target, {
           mediaItems,
@@ -238,10 +238,10 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
         onAddGeneratedMedia(item);
         if (addToTimeline) onAddToTimeline?.(item);
         setLastRender(item);
-        setStatus(item.type === 'video' ? `Video „${item.name}“ im Medienpool.` : `Standbild „${item.name}“ im Medienpool${window.electron?.fx ? '' : ' (Browser: nur PNG)'}.`);
+        setStatus(item.type === 'video' ? `Video "${item.name}" added to Media Bin.` : `Still "${item.name}" added to Media Bin${window.electron?.fx ? '' : ' (browser: PNG only)'}.`);
         return item;
       } catch (error) {
-        setStatus(`Render fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`);
+        setStatus(`Render failed: ${error instanceof Error ? error.message : String(error)}`);
         throw error;
       } finally {
         setRendering(null);
@@ -295,10 +295,10 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
         'fusion.render.frame': async (args) => {
           const s = storeRef.current;
           const target = s.comps.find((entry) => entry.id === (args.compId ?? s.activeId) || entry.name === args.compId);
-          if (!target) throw new Error('Komposition nicht gefunden.');
+          if (!target) throw new Error('Composition not found.');
           const t = typeof args.time === 'number' && Number.isFinite(args.time) ? clampTime(target, args.time) : live.current.time;
           const nodeId = typeof args.nodeId === 'string' ? target.nodes.find((node) => node.id === args.nodeId || node.name === args.nodeId)?.id : undefined;
-          if (typeof args.nodeId === 'string' && !nodeId) throw new Error(`Knoten ${args.nodeId} nicht gefunden.`);
+          if (typeof args.nodeId === 'string' && !nodeId) throw new Error(`Node ${args.nodeId} not found.`);
           const item = await live.current.renderFrame(target, t, nodeId);
           if (args.addToTimeline) live.current.onAddToTimeline?.(item);
           return { mediaId: item.id, name: item.name, type: item.type, time: t };
@@ -306,7 +306,7 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
         'fusion.render.media': async (args) => {
           const s = storeRef.current;
           const target = s.comps.find((entry) => entry.id === (args.compId ?? s.activeId) || entry.name === args.compId);
-          if (!target) throw new Error('Komposition nicht gefunden.');
+          if (!target) throw new Error('Composition not found.');
           const base = getRenderRange(target);
           const range = getRenderRange(setRenderRange(target, { start: typeof args.renderStart === 'number' ? args.renderStart : base.start, end: typeof args.renderEnd === 'number' ? args.renderEnd : base.end }));
           const item = await live.current.renderToMedia(target, range, Boolean(args.addToTimeline));
@@ -389,7 +389,7 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
             data-automation-id="fusion-comp-new-from-media"
             title="New composition from media"
           >
-            <option value="">Aus Medium …</option>
+            <option value="">From Media …</option>
             {visualMedia.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}

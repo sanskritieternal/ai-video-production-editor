@@ -89,7 +89,7 @@ const patchSettings = (settings: DeliverySettings, section: SettingsSection, pat
 const jobContext = (ctx?: ExportCommandContext): JobContext => ({
     timelineDuration: ctx?.timelineDuration ?? 0,
     stillTime: ctx?.stillTime ?? 0,
-    timelineName: ctx?.timelineName ?? 'Sequenz',
+    timelineName: ctx?.timelineName ?? 'Sequence',
     now: ctx?.now,
     makeId: ctx?.makeId,
 });
@@ -149,7 +149,7 @@ export const EXPORT_COMMANDS: { [K in ExportCommandId]: CommandSpec<K> } = {
     },
     'export.queue.retry': {
         title: 'Reset job',
-        description: 'Setzt einen fertigen oder fehlerhaften Job wieder auf „wartend“.',
+        description: 'Resets a finished or failed job back to "waiting".',
         run: (state, { jobId }) => resetJob(state, jobId),
     },
     'export.queue.clearFinished': {

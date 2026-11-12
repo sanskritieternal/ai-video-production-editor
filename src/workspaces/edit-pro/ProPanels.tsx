@@ -778,7 +778,7 @@ export const AudioMetersPanel: React.FC<{ levels: TrackLevel[] }> = ({ levels })
                 <MeterBar level={master} automationId="pp.meters.left" />
                 <MeterBar level={master} automationId="pp.meters.right" />
             </div>
-            <div className="ppx-meter__foot">{hasData ? 'L R' : 'ohne Daten'}</div>
+            <div className="ppx-meter__foot">{hasData ? 'L R' : 'no data'}</div>
         </div>
     );
 };
@@ -871,7 +871,7 @@ export const AudioMixerPanel: React.FC<{
                                 <MeterBar level={level?.level ?? null} automationId={`pp.mixer.${label}.meter`} />
                             </div>
                             <div className="ppx-strip__db">{clip ? `${volumeToDb(volume)} dB` : '—'}</div>
-                            <div className="ppx-strip__clip" title={media?.name}>{media?.name ?? 'kein Clip'}</div>
+                            <div className="ppx-strip__clip" title={media?.name}>{media?.name ?? 'no clip'}</div>
                         </div>
                     );
                 })}

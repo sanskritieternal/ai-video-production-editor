@@ -594,7 +594,7 @@ const Viewport3D = forwardRef<ViewportHandle, Props>(({ scene, ui, onToast, onCo
     const set = createSetScene({
       mode: 'viewport',
       onChange: () => { dirty.current = true; },
-      onModelError: (asset, error) => callbacks.current.onToast(`${asset.name}: Modell konnte nicht geladen werden (${error instanceof Error ? error.message : String(error)}).`),
+      onModelError: (asset, error) => callbacks.current.onToast(`${asset.name}: Model could not be loaded (${error instanceof Error ? error.message : String(error)}).`),
     });
     set.prepareEnvironment(renderer);
     const persp = new THREE.PerspectiveCamera(45, 1, 0.05, 2000);
@@ -1072,8 +1072,8 @@ const Viewport3D = forwardRef<ViewportHandle, Props>(({ scene, ui, onToast, onCo
       {modalText && <div className="sdx-vp-modal" data-automation-id="setdesign-modal-text">{modalText}</div>}
       <div className="sdx-navgizmo">
         <NavGizmo ref={gizmoRef} onPreset={(viewPreset) => setDesignBus.run('view.preset', { view: viewPreset })} onDrag={(dx, dy) => navigate('orbit', dx, dy)} />
-        <NavDragButton title="Zoomen (ziehen)" mode="zoom" onDrag={navigate}><ZoomIn size={15} /></NavDragButton>
-        <NavDragButton title="Verschieben (ziehen)" mode="pan" onDrag={navigate}><Hand size={15} /></NavDragButton>
+        <NavDragButton title="Zoom (drag)" mode="zoom" onDrag={navigate}><ZoomIn size={15} /></NavDragButton>
+        <NavDragButton title="Pan (drag)" mode="pan" onDrag={navigate}><Hand size={15} /></NavDragButton>
         <button type="button" className={`sdx-navgizmo__btn${ui.lookThroughCamera ? ' is-on' : ''}`} title="Look through camera (Num0)" data-automation-id="setdesign-view-camera" onClick={() => setDesignBus.run('view.camera')}><Video size={15} /></button>
         <button type="button" className={`sdx-navgizmo__btn${ui.ortho ? ' is-on' : ''}`} title="Perspektive/Orthografisch (Num5)" data-automation-id="setdesign-view-ortho" onClick={() => setDesignBus.run('view.toggle_ortho')}><Grid3x3 size={15} /></button>
       </div>

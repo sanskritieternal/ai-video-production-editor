@@ -22,11 +22,11 @@ const requireConfirm = (args: Record<string, unknown>, what: string) => {
   }
 };
 
-const CONFIRM: JsonSchema = { type: 'boolean', description: 'Muss true sein (verbraucht Provider-Credits).' };
+const CONFIRM: JsonSchema = { type: 'boolean', description: 'Must be true (consumes provider credits).' };
 const PLACE_PROPS: Record<string, JsonSchema> = {
-  placeOnTimeline: { type: 'boolean', description: 'Ergebnis in die Timeline legen (Standard: ja)' },
+  placeOnTimeline: { type: 'boolean', description: 'Place result in the timeline (default: yes)' },
   trackId: { type: 'string', description: 'Optional destination track (default: an available audio track, otherwise a new track)' },
-  start: { type: 'number', description: 'optional: Startzeit in Sekunden (Standard: Abspielposition)' },
+  start: { type: 'number', description: 'optional: start time in seconds (default: playhead position)' },
 };
 
 /** Media duration in seconds: from the item, else by decoding, else 5 s. */
@@ -187,10 +187,10 @@ const tools: StudioTool[] = [
     parameters: {
       type: 'object',
       properties: {
-        prompt: { type: 'string', description: 'Stil, Tempo, Stimmung, Instrumente' },
-        provider: { type: 'string', enum: ['lyria2', 'sonauto-v3'], description: 'Standard: lyria2' },
-        duration: { type: 'number', minimum: 4, maximum: 120, description: 'Lyria 2: Sekunden (Standard 20)' },
-        instrumental: { type: 'boolean', description: 'Sonauto: ohne Gesang (Standard: ja)' },
+        prompt: { type: 'string', description: 'Style, tempo, mood, instruments' },
+        provider: { type: 'string', enum: ['lyria2', 'sonauto-v3'], description: 'Default: lyria2' },
+        duration: { type: 'number', minimum: 4, maximum: 120, description: 'Lyria 2: seconds (default 20)' },
+        instrumental: { type: 'boolean', description: 'Sonauto: no vocals (default: yes)' },
         ...PLACE_PROPS,
         confirm: CONFIRM,
       },
@@ -217,7 +217,7 @@ const tools: StudioTool[] = [
       type: 'object',
       properties: {
         prompt: { type: 'string', description: 'z. B. „Whoosh, Einschlag, Regen auf Blechdach“' },
-        duration: { type: 'number', minimum: 2, maximum: 60, description: 'Sekunden (Standard 6)' },
+        duration: { type: 'number', minimum: 2, maximum: 60, description: 'seconds (default 6)' },
         ...PLACE_PROPS,
         confirm: CONFIRM,
       },
@@ -265,19 +265,19 @@ const tools: StudioTool[] = [
     parameters: {
       type: 'object',
       properties: {
-        mode: { type: 'string', enum: ['manual', 'spotify_auto'], description: 'Standard: manual' },
+        mode: { type: 'string', enum: ['manual', 'spotify_auto'], description: 'Default: manual' },
         ...SOURCE_PROPS,
         referenceClipId: { type: 'string', description: 'optional: Referenz-Clip' },
         referenceMediaId: { type: 'string', description: 'optional: Referenz-Medium' },
         referenceUrl: { type: 'string', description: 'optional: Referenz-URL' },
-        compressionStrength: { type: 'number', minimum: 0, maximum: 10, description: 'Standard 5' },
-        stereoWidthPercent: { type: 'number', minimum: 0, maximum: 200, description: 'Standard 100' },
-        targetLufs: { type: 'number', minimum: -30, maximum: -6, description: 'Standard −14' },
+        compressionStrength: { type: 'number', minimum: 0, maximum: 10, description: 'default 5' },
+        stereoWidthPercent: { type: 'number', minimum: 0, maximum: 200, description: 'default 100' },
+        targetLufs: { type: 'number', minimum: -30, maximum: -6, description: 'default −14' },
         eqMatchAmount: { type: 'number', minimum: 0, maximum: 1, description: 'optional' },
         limiterCeilingDbtp: { type: 'number', minimum: -6, maximum: 0, description: 'optional' },
         lowMidCrossoverHz: { type: 'number', description: 'optional' },
         midHighCrossoverHz: { type: 'number', description: 'optional' },
-        placeOnTimeline: { type: 'boolean', description: 'Ergebnis in die Timeline legen (Standard: nein)' },
+        placeOnTimeline: { type: 'boolean', description: 'Place result in the timeline (default: no)' },
         trackId: PLACE_PROPS.trackId,
         start: PLACE_PROPS.start,
       },
@@ -285,7 +285,7 @@ const tools: StudioTool[] = [
     handler: async (args, ctx) => {
       const s = getSoundAudioServices();
       const status = await s.masteringStatus();
-      if (!status.ready) throw new Error(`Mastering-Umgebung nicht bereit${status.error ? `: ${status.error}` : ''}. Erst sound_mastering_setup.`);
+      if (!status.ready) throw new Error(`Mastering environment not ready${status.error ? `: ${status.error}` : ''}. Run sound_mastering_setup first.`);
       const target = await resolveSource(ctx, args);
       const refArgs = { clipId: args.referenceClipId, mediaId: args.referenceMediaId, url: args.referenceUrl };
       const reference = refArgs.clipId || refArgs.mediaId || refArgs.url ? await resolveSource(ctx, refArgs) : null;
@@ -331,8 +331,8 @@ const tools: StudioTool[] = [
     parameters: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: 'optional: Suchtext (Name oder Projekt)' },
-        scope: { type: 'string', enum: ['project', 'library', 'all'], description: 'Standard: all' },
+        query: { type: 'string', description: 'optional: search text (name or project)' },
+        scope: { type: 'string', enum: ['project', 'library', 'all'], description: 'Default: all' },
       },
     },
     handler: async (args, ctx) => {

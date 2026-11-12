@@ -79,7 +79,7 @@ export const decodeWav = (input: Uint8Array): DecodedWav => {
         bits: view.getUint16(body + 14, true),
       };
     } else if (id === 'data') {
-      if (!fmt) throw new Error('WAV ohne fmt-Block');
+      if (!fmt) throw new Error('WAV missing fmt chunk');
       const bytesPer = fmt.bits / 8;
       const numCh = Math.max(1, fmt.channels);
       // streamed WAV (pipe) has no final size: 0 or 0xFFFFFFFF means "until the end"
@@ -106,5 +106,5 @@ export const decodeWav = (input: Uint8Array): DecodedWav => {
     if (size === 0xffffffff) break;
     offset = body + size + (size % 2);
   }
-  throw new Error('WAV ohne data-Block');
+  throw new Error('WAV missing data chunk');
 };

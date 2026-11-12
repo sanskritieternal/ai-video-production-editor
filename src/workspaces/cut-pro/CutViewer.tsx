@@ -76,7 +76,7 @@ export const MediaSurface: React.FC<{
         return () => element.removeEventListener('loadedmetadata', seek);
     }, [time, playing, media?.url]);
 
-    if (!media) return <div className="cutp-surface cutp-surface--empty" data-automation-id={automationId}>Kein Clip</div>;
+    if (!media) return <div className="cutp-surface cutp-surface--empty" data-automation-id={automationId}>No Clip</div>;
     if (media.type === 'image') {
         return <div className="cutp-surface" data-automation-id={automationId}><img src={media.url} alt="" draggable={false} /></div>;
     }
@@ -167,7 +167,7 @@ export const TrimFrames: React.FC<{ left: TrimFrame; right: TrimFrame; tool: str
         <div className="cutp-trimview__badge">
             <span>{tool}</span>
             <strong>{offsetFrames > 0 ? '+' : ''}{offsetFrames} Fr</strong>
-            <button type="button" className="cutp-btn cutp-btn--ghost" onClick={onClose} title="Trimmen beenden (Esc)" data-automation-id="cut-trim-close">Fertig</button>
+            <button type="button" className="cutp-btn cutp-btn--ghost" onClick={onClose} title="Exit trim (Esc)" data-automation-id="cut-trim-close">Done</button>
         </div>
     </div>
 );

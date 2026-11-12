@@ -500,7 +500,7 @@ export default function AeViewer(props: Props) {
             props.setUi({ viewerZoom: Number(e.target.value) || 0 });
           }}
         >
-          <option value="0">Einpassen</option>
+          <option value="0">Fit</option>
           {ZOOMS.map((z) => (
             <option key={z} value={String(z)}>
               {Math.round(z * 1000) / 10} %
@@ -521,7 +521,7 @@ export default function AeViewer(props: Props) {
             </option>
           ))}
         </select>
-        <button type="button" className={`aev-icon-btn${ui.transparency ? ' is-on' : ''}`} title="Transparenzraster ein/aus" data-automation-id="ae.viewer.transparency" onClick={() => props.setUi({ transparency: !ui.transparency })}>
+        <button type="button" className={`aev-icon-btn${ui.transparency ? ' is-on' : ''}`} title="Toggle transparency grid" data-automation-id="ae.viewer.transparency" onClick={() => props.setUi({ transparency: !ui.transparency })}>
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
             <rect x="1" y="1" width="12" height="12" fill="none" stroke="currentColor" />
             <rect x="1" y="1" width="4" height="4" fill="currentColor" />
@@ -531,7 +531,7 @@ export default function AeViewer(props: Props) {
             <rect x="9" y="9" width="4" height="4" fill="currentColor" />
           </svg>
         </button>
-        <button type="button" className={`aev-icon-btn${ui.showGrid ? ' is-on' : ''}`} title="Raster ein/aus" data-automation-id="ae.viewer.grid" onClick={() => props.setUi({ showGrid: !ui.showGrid })}>
+        <button type="button" className={`aev-icon-btn${ui.showGrid ? ' is-on' : ''}`} title="Toggle grid" data-automation-id="ae.viewer.grid" onClick={() => props.setUi({ showGrid: !ui.showGrid })}>
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden fill="none" stroke="currentColor">
             <rect x="1" y="1" width="12" height="12" />
             <path d="M5 1v12M9 1v12M1 5h12M1 9h12" />

@@ -49,7 +49,7 @@ const timelineDuration = (ctx: StudioToolContext) => ctx.getState().timelineClip
 const jobCtx = (ctx: StudioToolContext) => {
   const projectPath = ctx.getState().projectPath;
   const name = projectPath ? projectPath.replace(/[/\\]+$/, '').split(/[/\\]/).pop() : '';
-  return { timelineDuration: timelineDuration(ctx), stillTime: ctx.getState().playheadPosition, timelineName: name || 'Sequenz' };
+  return { timelineDuration: timelineDuration(ctx), stillTime: ctx.getState().playheadPosition, timelineName: name || 'Sequence' };
 };
 const findJob = (jobId: unknown) => {
   const job = getExportState().queue.find((entry) => entry.id === jobId);

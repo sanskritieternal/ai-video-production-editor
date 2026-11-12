@@ -197,7 +197,7 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
 }) => {
     const browseApi = useMemo(() => getBrowseApi(), []);
     const desktop = useMemo(() => hasDesktopProject(), []);
-    const projectLabel = projectName || currentProjectName || 'Unbenanntes Projekt';
+    const projectLabel = projectName || currentProjectName || 'Untitled Project';
 
     const [prefs, setPrefs] = useState<MediaPagePrefs>(() => loadPrefs());
     const updatePrefs = useCallback((patch: Partial<MediaPagePrefs>) => {
@@ -536,7 +536,7 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
             setBatch({ pending, resolved, beforeIds, order: ordered.map((entry) => entry.id), kinds, bin: options.bin, sequence: options.sequence, transcribe: canTranscribe && options.transcribe, startedAt: Date.now() });
             return await outcome;
         } catch (error) {
-            setStatus(error instanceof Error ? `Import fehlgeschlagen: ${error.message}` : 'Import fehlgeschlagen.');
+            setStatus(error instanceof Error ? `Import failed: ${error.message}` : 'Import failed.');
             setBusy(false);
             throw error;
         }
@@ -568,7 +568,7 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
         const ids: Record<string, string> = { ...batch.resolved };
         Object.entries(matched).forEach(([key, id]) => { if (id) ids[key] = id; });
         const mediaIds = batch.order.map((key) => ids[key]).filter((id): id is string => Boolean(id));
-        const sequenceBin = batch.sequence ? `Sequenz – ${batch.sequence}` : null;
+        const sequenceBin = batch.sequence ? `Sequence – ${batch.sequence}` : null;
         if (batch.bin || sequenceBin) {
             setBins((prev) => {
                 let next = prev;
@@ -586,7 +586,7 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
         }
         const parts = [`${mediaIds.length} ${mediaIds.length === 1 ? 'item' : 'items'} imported`];
         if (missing.length > 0) parts.push(`${missing.length} not confirmed`);
-        if (batch.bin) parts.push(`Ablage „${batch.bin}“`);
+        if (batch.bin) parts.push(`Bin "${batch.bin}"`);
         if (batch.sequence) parts.push(`Sequence “${batch.sequence}” will be appended to the timeline`);
         setStatus(parts.join(' · '));
         setSelection(EMPTY_SELECTION);
@@ -807,7 +807,7 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
                 entries = libraryEntries; setSource({ type: 'library' });
             } else if (requested === 'project') {
                 const bin = typeof args.bin === 'string' && args.bin ? args.bin : null;
-                if (bin && !liveBins[bin]) throw new Error(`Ablage "${bin}" gibt es nicht.`);
+                if (bin && !liveBins[bin]) throw new Error(`Bin "${bin}" does not exist.`);
                 entries = bin ? (liveBins[bin] || []).map((id) => projectEntryById.get(`project:${id}`)).filter((entry): entry is BrowserEntry => Boolean(entry)) : projectEntries;
                 setSource({ type: 'project', bin });
                 location = { type: 'project', bin };
@@ -892,7 +892,7 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
         bins: (args: Record<string, unknown>) => {
             const name = typeof args.bin === 'string' && args.bin ? args.bin : null;
             if (name) {
-                if (!liveBins[name]) throw new Error(`Ablage "${name}" gibt es nicht.`);
+                if (!liveBins[name]) throw new Error(`Bin "${name}" does not exist.`);
                 const byId = new Map(mediaItems.map((item) => [item.id, item]));
                 return { bin: name, items: liveBins[name].map((id) => byId.get(id)).filter((item): item is MediaItem => Boolean(item)).map((item) => ({ mediaId: item.id, name: item.name, type: item.type, duration: item.duration ?? null })) };
             }
@@ -900,7 +900,7 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
         },
         binUpdate: (args: Record<string, unknown>) => {
             const name = typeof args.bin === 'string' ? args.bin.trim() : '';
-            if (!name) throw new Error('Parameter "bin" fehlt.');
+            if (!name) throw new Error('Parameter "bin" is missing.');
             const ids = (key: string) => (Array.isArray(args[key]) ? (args[key] as unknown[]).filter((value): value is string => typeof value === 'string' && mediaIdSet.has(value)) : []);
             let next: BinAssignments = { ...bins };
             if (args.delete === true) {
@@ -921,7 +921,7 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
         },
         favorite: (args: Record<string, unknown>) => {
             const path = typeof args.path === 'string' && args.path.trim() ? normalizePath(args.path) : fsPath;
-            if (!path) throw new Error('Parameter "path" fehlt.');
+            if (!path) throw new Error('Parameter "path" is missing.');
             const has = prefs.favorites.includes(path);
             const wantAdd = args.action !== 'remove';
             const favorites = wantAdd === has ? prefs.favorites : toggleFavorite(prefs.favorites, path);
@@ -967,7 +967,7 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
             <header className="mpx-head">
                 <div className="mpx-head__title"><Upload className="w-4 h-4" /><strong>Import</strong></div>
                 <div className="mpx-head__project" title={currentProjectPath || undefined}>
-                    <span>Projekt</span><strong>{projectLabel}</strong>
+                    <span>Project</span><strong>{projectLabel}</strong>
                     <small>{currentProjectPath || 'No project folder selected'}</small>
                 </div>
             </header>
@@ -1027,10 +1027,10 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
                     )}
 
                     <section className="mpx-places__group">
-                        <h4>Diese App</h4>
+                        <h4>This App</h4>
                         {placeButton('picked', `Selected Files (${pickedEntries.length})`, <Upload className="w-3.5 h-3.5" />, source.type === 'picked', () => setSource({ type: 'picked' }))}
                         {placeButton('library', `Library (${libraryEntries.length})`, <Library className="w-3.5 h-3.5" />, source.type === 'library', () => setSource({ type: 'library' }), undefined, 'Media from recently opened projects')}
-                        {placeButton('project', `Projektmedien (${mediaItems.length})`, <Layers className="w-3.5 h-3.5" />, source.type === 'project' && !source.bin, () => setSource({ type: 'project', bin: null }))}
+                        {placeButton('project', `Project Media (${mediaItems.length})`, <Layers className="w-3.5 h-3.5" />, source.type === 'project' && !source.bin, () => setSource({ type: 'project', bin: null }))}
                         {binNames.map((name) => placeButton(`bin-${name}`, `${name} (${liveBins[name].length})`, <Folder className="w-3.5 h-3.5" />, source.type === 'project' && source.bin === name, () => setSource({ type: 'project', bin: name }), (
                             <button type="button" className="mpx-place__x" aria-label="Remove bin" title="Remove bin (media stays in the project)" onClick={() => setBins((prev) => { const next = { ...prev }; delete next[name]; saveBins(binKey, next); return next; })}><X className="w-3 h-3" /></button>
                         )))}
@@ -1189,25 +1189,25 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
             </main>
 
             {/* ── Right: import settings + preview ── */}
-            <aside className="mpx-side" aria-label="Importeinstellungen">
+            <aside className="mpx-side" aria-label="Import settings">
                 <section className="mpx-side__group">
-                    <h4>Importeinstellungen</h4>
-                    {toggleRow('copy', 'In Projektordner kopieren', prefs.copyToProject, (value) => updatePrefs({ copyToProject: value }), !canCopy,
+                    <h4>Import Settings</h4>
+                    {toggleRow('copy', 'Copy to project folder', prefs.copyToProject, (value) => updatePrefs({ copyToProject: value }), !canCopy,
                         canCopy ? 'Files will be copied to the project media folder.' : 'Available only in the desktop app with a saved project folder. Otherwise, media is imported by reference.')}
-                    {toggleRow('bin', 'Neue Ablage', prefs.binEnabled, (value) => updatePrefs({ binEnabled: value }), false, undefined, (
-                        <input className="mpx-input" value={prefs.binName} placeholder={cleanBinName('', Object.keys(bins))} onChange={(event) => updatePrefs({ binName: event.target.value })} aria-label="Name der Ablage" data-automation-id="media.setting.binName" />
+                    {toggleRow('bin', 'New bin', prefs.binEnabled, (value) => updatePrefs({ binEnabled: value }), false, undefined, (
+                        <input className="mpx-input" value={prefs.binName} placeholder={cleanBinName('', Object.keys(bins))} onChange={(event) => updatePrefs({ binName: event.target.value })} aria-label="Bin name" data-automation-id="media.setting.binName" />
                     ))}
                     {toggleRow('sequence', 'Create a new sequence from the selection', prefs.sequenceEnabled, (value) => updatePrefs({ sequenceEnabled: value }), false, prefs.sequenceEnabled ? 'Clips are appended to the end of the timeline in order.' : undefined, (
                         <>
-                            <input className="mpx-input" value={prefs.sequenceName} placeholder="Name der Sequenz" onChange={(event) => updatePrefs({ sequenceName: event.target.value })} aria-label="Name der Sequenz" data-automation-id="media.setting.sequenceName" />
-                            <select className="mpx-select mpx-select--block" value={prefs.sequenceOrder} onChange={(event) => updatePrefs({ sequenceOrder: event.target.value as MediaPagePrefs['sequenceOrder'] })} aria-label="Reihenfolge" data-automation-id="media.setting.sequenceOrder">
+                            <input className="mpx-input" value={prefs.sequenceName} placeholder="Sequence name" onChange={(event) => updatePrefs({ sequenceName: event.target.value })} aria-label="Sequence name" data-automation-id="media.setting.sequenceName" />
+                            <select className="mpx-select mpx-select--block" value={prefs.sequenceOrder} onChange={(event) => updatePrefs({ sequenceOrder: event.target.value as MediaPagePrefs['sequenceOrder'] })} aria-label="Order" data-automation-id="media.setting.sequenceOrder">
                                 <option value="selection">Selection order</option>
-                                <option value="name">Nach Name</option>
-                                <option value="date">Nach Datum</option>
+                                <option value="name">By Name</option>
+                                <option value="date">By Date</option>
                             </select>
                         </>
                     ))}
-                    {canTranscribe && toggleRow('transcribe', 'Automatisch transkribieren', prefs.transcribe, (value) => updatePrefs({ transcribe: value }), false, 'Video- und Audioclips werden nach dem Import transkribiert.')}
+                    {canTranscribe && toggleRow('transcribe', 'Transcribe automatically', prefs.transcribe, (value) => updatePrefs({ transcribe: value }), false, 'Video and audio clips are transcribed after import.')}
                 </section>
 
                 <section className="mpx-side__group mpx-side__group--grow">
@@ -1216,15 +1216,15 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
                     {focusedEntry && (
                         <dl className="mpx-meta" data-automation-id="media.metadata">
                             <div><dt>Name</dt><dd title={focusedEntry.name}>{focusedEntry.name}</dd></div>
-                            <div><dt>Typ</dt><dd>{entryKindLabel(focusedEntry)}</dd></div>
+                            <div><dt>Type</dt><dd>{entryKindLabel(focusedEntry)}</dd></div>
                             {formatDuration(focusedMeta?.duration ?? focusedEntry.duration) && <div><dt>Duration</dt><dd className="mpx-mono">{formatDuration(focusedMeta?.duration ?? focusedEntry.duration)}</dd></div>}
                             {focusedMeta?.width ? <div><dt>Resolution</dt><dd className="mpx-mono">{focusedMeta.width} × {focusedMeta.height}</dd></div> : null}
                             {focusedEntry.kind === 'video' && <div><dt>Frame rate</dt><dd className="mpx-mono">{focusedMeta?.fps ? `${String(focusedMeta.fps)} fps` : 'detected during playback'}</dd></div>}
                             {formatBytes(focusedEntry.size) && <div><dt>Size</dt><dd className="mpx-mono">{formatBytes(focusedEntry.size)}</dd></div>}
                             {formatDate(focusedEntry.mtime) && <div><dt>Modified</dt><dd className="mpx-mono">{formatDate(focusedEntry.mtime)}</dd></div>}
-                            {focusedEntry.detail && <div><dt>Herkunft</dt><dd title={focusedEntry.detail}>{focusedEntry.detail}</dd></div>}
-                            {focusedEntry.path && <div><dt>Pfad</dt><dd title={focusedEntry.path} className="mpx-meta__path">{focusedEntry.path}</dd></div>}
-                            {focusedMediaId && <div><dt>In Timeline</dt><dd>{focusedUsage === 0 ? 'nicht verwendet' : `${focusedUsage} Clip${focusedUsage === 1 ? '' : 's'}`}</dd></div>}
+                            {focusedEntry.detail && <div><dt>Source</dt><dd title={focusedEntry.detail}>{focusedEntry.detail}</dd></div>}
+                            {focusedEntry.path && <div><dt>Path</dt><dd title={focusedEntry.path} className="mpx-meta__path">{focusedEntry.path}</dd></div>}
+                            {focusedMediaId && <div><dt>In Timeline</dt><dd>{focusedUsage === 0 ? 'not used' : `${focusedUsage} Clip${focusedUsage === 1 ? '' : 's'}`}</dd></div>}
                         </dl>
                     )}
                     {focusedMediaId && (

@@ -47,7 +47,7 @@ export const Fader: React.FC<{ db: number; onChange: (db: number) => void; onCom
       aria-valuemax={MAX_FADER_DB}
       aria-valuenow={db}
       aria-label="Fader"
-      title={`${formatDb(db)} dB · Doppelklick: 0 dB · ⌥ ziehen: fein`}
+      title={`${formatDb(db)} dB · Double-click: 0 dB · ⌥ drag: fine`}
       onDoubleClick={() => { onChange(0); onCommit?.(); }}
       onWheel={(e) => { e.preventDefault(); onChange(clamp((db <= MIN_DB ? -60 : db) + (e.deltaY < 0 ? 0.5 : -0.5), MIN_DB, MAX_FADER_DB)); }}
       onPointerDown={(e) => {

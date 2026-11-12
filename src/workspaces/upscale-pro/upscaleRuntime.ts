@@ -84,7 +84,7 @@ const loadImage = (url: string): Promise<HTMLImageElement> => new Promise((resol
   const img = new Image();
   if (!url.startsWith('data:') && !url.startsWith('blob:')) img.crossOrigin = 'anonymous';
   img.onload = () => resolve(img);
-  img.onerror = () => reject(new Error('Bild konnte nicht geladen werden.'));
+  img.onerror = () => reject(new Error('Could not load image.'));
   img.src = url;
 });
 
@@ -96,7 +96,7 @@ const loadVideo = (url: string): Promise<HTMLVideoElement> => new Promise((resol
   if (!url.startsWith('data:') && !url.startsWith('blob:')) video.crossOrigin = 'anonymous';
   const timer = setTimeout(() => reject(new Error('Timed out reading video metadata.')), 15_000);
   video.onloadeddata = () => { clearTimeout(timer); resolve(video); };
-  video.onerror = () => { clearTimeout(timer); reject(new Error('Video konnte nicht geladen werden.')); };
+  video.onerror = () => { clearTimeout(timer); reject(new Error('Could not load video.')); };
   video.src = url;
 });
 
@@ -150,7 +150,7 @@ export const probeMedia = async (url: string, kind: UpscaleMediaKind): Promise<P
 // ---------------------------------------------------------------------------
 
 const canvasToBlob = (canvas: HTMLCanvasElement, type: string, quality?: number): Promise<Blob> =>
-  new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Kodieren fehlgeschlagen.'))), type, quality));
+  new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Encoding failed.'))), type, quality));
 
 const blobToPayload = async (blob: Blob, fallbackType: string): Promise<Payload> => ({
   base64: await fileToBase64(new File([blob], 'input', { type: blob.type || fallbackType })),
@@ -392,7 +392,7 @@ export type RunRequest = {
 export type RunResult = { item: MediaItem; savedPath?: string; notes: string[]; outputSize: Size | null };
 
 class CancelledError extends Error {
-  constructor() { super('Abgebrochen'); }
+  constructor() { super('Canceled'); }
 }
 
 export const runUpscaleJob = async (req: RunRequest): Promise<RunResult> => {
@@ -503,7 +503,7 @@ export const runUpscaleJob = async (req: RunRequest): Promise<RunResult> => {
     }
   }
 
-  if (!resultItem) throw new Error('Kein Ergebnis erzeugt.');
+  if (!resultItem) throw new Error('No result was produced.');
   if (req.isCancelled()) throw new CancelledError();
 
   const base = safeName(input.name.replace(/\.[^.]+$/, ''));
@@ -535,7 +535,7 @@ export const runUpscaleJob = async (req: RunRequest): Promise<RunResult> => {
       notes.push(`Save failed: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
-  req.onProgress(0.99, 'Fertig');
+  req.onProgress(0.99, 'Done');
   return { item, savedPath, notes, outputSize };
 };
 

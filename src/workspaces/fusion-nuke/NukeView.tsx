@@ -295,10 +295,10 @@ const NukeView: React.FC<FusionViewProps> = (props) => {
             </button>
           ))}
           <span className="nk-spacer" />
-          <button type="button" className="nk-btn" onClick={swapAB} disabled={active?.type !== 'merge'} title="A/B tauschen (Shift+X)" data-automation-id="nuke-swap-ab">A↔B</button>
-          <button type="button" className="nk-btn" onClick={disable} disabled={!selectedNodeIds.length} title="Deaktivieren (D)" data-automation-id="nuke-disable">D</button>
-          <button type="button" className="nk-btn" onClick={arrange} title="Automatisch anordnen" data-automation-id="nuke-arrange">Anordnen</button>
-          <button type="button" className="nk-btn" onClick={() => graphRef.current?.fit()} title="Einpassen (F)" data-automation-id="nuke-fit">
+          <button type="button" className="nk-btn" onClick={swapAB} disabled={active?.type !== 'merge'} title="Swap A/B (Shift+X)" data-automation-id="nuke-swap-ab">A↔B</button>
+          <button type="button" className="nk-btn" onClick={disable} disabled={!selectedNodeIds.length} title="Disable (D)" data-automation-id="nuke-disable">D</button>
+          <button type="button" className="nk-btn" onClick={arrange} title="Auto-arrange" data-automation-id="nuke-arrange">Arrange</button>
+          <button type="button" className="nk-btn" onClick={() => graphRef.current?.fit()} title="Fit (F)" data-automation-id="nuke-fit">
             <Maximize2 size={12} />
           </button>
         </div>

@@ -142,8 +142,8 @@ const rangeArgs = (ctx: StudioToolContext, args: Record<string, unknown>) => {
 const fmt = (value: number, digits = 1) => (Number.isFinite(value) ? Number(value.toFixed(digits)) : null);
 
 const RANGE_PROPS = {
-  start: { type: 'number', description: 'Start in Sekunden (Standard: 0)' },
-  end: { type: 'number', description: 'Ende in Sekunden (Standard: Ende des letzten Audio-Clips)' },
+  start: { type: 'number', description: 'Start in seconds (default: 0)' },
+  end: { type: 'number', description: 'End in seconds (default: end of the last audio clip)' },
   useSelection: { type: 'boolean', description: 'Use the Sound page selection range' },
 } as const;
 
@@ -189,7 +189,7 @@ const readTools: StudioTool[] = [
   {
     name: 'sound_get_meters',
     description: 'Measures levels at a time position (default: playhead) over a short window: peak and RMS in dBFS for each track, bus, and master; dynamics gain reduction; and master momentary loudness. Uses the same engine as playback.',
-    parameters: { type: 'object', properties: { time: { type: 'number', description: 'Sekunden, Standard: Abspielposition' }, window: { type: 'number', description: 'Messfenster in Sekunden (0.05–3, Standard 0.4)' } } },
+    parameters: { type: 'object', properties: { time: { type: 'number', description: 'Seconds, default: playhead position' }, window: { type: 'number', description: 'Measurement window in seconds (0.05–3, default 0.4)' } } },
     handler: async (args, ctx) => {
       const time = typeof args.time === 'number' && Number.isFinite(args.time) ? Math.max(0, args.time) : ctx.getState().playheadPosition;
       const windowSec = Math.min(3, Math.max(0.05, typeof args.window === 'number' ? args.window : 0.4));
@@ -231,7 +231,7 @@ const readTools: StudioTool[] = [
       const { missing } = await ensureSources(ctx, start, end);
       let mix = readSoundMix(ctx);
       if (typeof args.stem === 'string') {
-        if (!(STEM_ROLES as string[]).includes(args.stem)) throw new Error('stem muss dialog, music, effects oder ambience sein.');
+        if (!(STEM_ROLES as string[]).includes(args.stem)) throw new Error('stem must be dialog, music, effects, or ambience.');
         mix = stemMix(mix, STEM_BUS_IDS[args.stem as keyof typeof STEM_BUS_IDS], ctx.getState().timelineTracks.map((t) => t.id));
       }
       const result = bounceMix(engineDoc(ctx, mix), (id) => sourceCache.get(id), { sampleRate: ENGINE_SAMPLE_RATE, start, end });
@@ -259,9 +259,9 @@ const readTools: StudioTool[] = [
         ...RANGE_PROPS,
         stems: { type: 'boolean', description: 'Also create one file per stem bus (Dialog, Music, Effects, Ambience)' },
         normalize: { type: 'boolean', description: 'Normalize to the master target LUFS (default: off)' },
-        bitDepth: { type: 'number', description: '16, 24 (Standard) oder 32 (float)' },
-        name: { type: 'string', description: 'Dateiname ohne Endung (Standard: Mixdown)' },
-        addToMediaPool: { type: 'boolean', description: 'Ergebnis in den Medienpool legen (Standard: ja)' },
+        bitDepth: { type: 'number', description: '16, 24 (default) or 32 (float)' },
+        name: { type: 'string', description: 'File name without extension (default: Mixdown)' },
+        addToMediaPool: { type: 'boolean', description: 'Place result in the Media Pool (default: yes)' },
       },
     },
     handler: async (args, ctx) => {

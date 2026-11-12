@@ -128,7 +128,7 @@ const SequenceMarkersPanel: React.FC<Props> = ({
                         </div>
                     </div>
                     <div className="ppx-prop ppx-prop--top">
-                        <span className="ppx-prop__label">Kommentar</span>
+                        <span className="ppx-prop__label">Comment</span>
                         <textarea
                             className="ppx-input ppx-input--area"
                             rows={2}

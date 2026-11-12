@@ -249,7 +249,7 @@ const unlockedIds = (tracks: CutTrack[]) => new Set(tracks.filter((track) => !tr
 const checkTrack = (tracks: CutTrack[], trackId: string | null, source: EditSource): EditFailure | CutTrack => {
     const track = trackId ? tracks.find((entry) => entry.id === trackId) : null;
     if (!track || track.isLocked) return { ok: false, reason: 'no-track', message: 'No unlocked target track.' };
-    if ((source.mediaType === 'audio') !== (track.type === 'audio')) return { ok: false, reason: 'no-track', message: 'Die Zielspur passt nicht zum Medientyp.' };
+    if ((source.mediaType === 'audio') !== (track.type === 'audio')) return { ok: false, reason: 'no-track', message: 'The target track does not match the media type.' };
     return track;
 };
 
@@ -297,7 +297,7 @@ export function rippleOverwrite<T extends CutClip>(clips: T[], tracks: CutTrack[
     const track = checkTrack(tracks, trackId, source);
     if ('ok' in track) return track;
     const target = clipAt(clips, track.id, playhead);
-    if (!target) return { ok: false, reason: 'no-clip', message: 'Unter dem Playhead liegt auf der Zielspur kein Clip.' };
+    if (!target) return { ok: false, reason: 'no-clip', message: 'There is no clip under the playhead on the target track.' };
     const length = sourceLength(source);
     const delta = length - lengthOf(target);
     const unlocked = unlockedIds(tracks);
@@ -322,7 +322,7 @@ export function closeUp<T extends CutClip>(
     const visual = clips.filter((clip) => video.some((track) => track.id === clip.trackId));
     const topMost = [...video].reverse().map((track) => clipAt(visual, track.id, playhead)).find(Boolean) || null;
     const base = (baseTrackId ? clipAt(visual, baseTrackId, playhead) : null) || topMost;
-    if (!base) return { ok: false, reason: 'no-clip', message: 'Unter dem Playhead liegt kein Videoclip.' };
+    if (!base) return { ok: false, reason: 'no-clip', message: 'There is no video clip under the playhead.' };
     const from = Math.max(base.start, options.range ? options.range.start : playhead);
     const to = Math.min(base.end, options.range ? options.range.end : base.end);
     if (to - from < MIN_CLIP_LENGTH) return { ok: false, reason: 'invalid', message: 'The close-up range is too short.' };

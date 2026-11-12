@@ -79,7 +79,7 @@ const ColorViewer = forwardRef<ViewerHandle, Props>((props, ref) => {
         video.addEventListener('seeked', () => !disposed && requestRender());
         video.addEventListener('error', () => {
           if (disposed) return;
-          if (anonymous) { setTainted(true); load(false); } else setNotice('Video konnte nicht geladen werden.');
+          if (anonymous) { setTainted(true); load(false); } else setNotice('Video could not be loaded.');
         }, { once: true });
         video.src = media.url;
         try { video.currentTime = latest.current.sourceTime; } catch { /* not ready */ }
@@ -90,7 +90,7 @@ const ColorViewer = forwardRef<ViewerHandle, Props>((props, ref) => {
         image.onload = () => { if (!disposed) { setReady(true); requestRender(); } };
         image.onerror = () => {
           if (disposed) return;
-          if (anonymous) { setTainted(true); load(false); } else setNotice('Bild konnte nicht geladen werden.');
+          if (anonymous) { setTainted(true); load(false); } else setNotice('Image could not be loaded.');
         };
         image.src = media.url;
         sourceRef.current = image;

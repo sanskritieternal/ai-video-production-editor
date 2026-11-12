@@ -462,7 +462,7 @@ export const TeamGrid: React.FC = () => (
         <div className="team-name">Ludwig Maximillian Kienle</div>
         <div className="team-role">Founder · Creative Director</div>
       </div>
-      <p className="team-bio">Fokus auf cinematic AI production, Brand Storytelling und hochwertige visuelle Kampagnen.</p>
+      <p className="team-bio">Focused on cinematic AI production, brand storytelling and high-quality visual campaigns.</p>
     </article>
   </div>
 );
@@ -472,31 +472,31 @@ export const StudioShowcase: React.FC = () => {
   const studioFeatures = [
     {
       title: 'Infinite Scene Map',
-      description: 'Dein gesamter Film auf einer Canvas. Behalte den Ueberblick ueber Story-Arcs, Szenen und Assets.',
-      bullets: ['Story-Uebersicht', 'Szenen-Tagging'],
+      description: 'Your entire film on one canvas. Keep an overview of story arcs, scenes and assets.',
+      bullets: ['Story Overview', 'Scene Tagging'],
       image: '/assets/features/scene_map_v2.png',
       span: 2,
       icon: '🗺️',
     },
     {
       title: 'AI Avatar Studio',
-      description: 'Dirigiere digitale Darsteller mit praezisem Lip-Sync und emotionaler Tiefe.',
-      bullets: ['Custom Avatare', 'Multi-Language'],
+      description: 'Direct digital performers with precise lip-sync and emotional depth.',
+      bullets: ['Custom Avatars', 'Multi-Language'],
       image: '/assets/features/avatar_studio_v2.png',
       span: 1,
       icon: '👤',
     },
     {
       title: 'AI Director',
-      description: 'Text-to-Set in Echtzeit. Kontrolliere Licht, Kameraobjektive und Bewegungen.',
-      bullets: ['Virtuelle Linsen', 'Licht-Steuerung'],
+      description: 'Text-to-set in real time. Control lighting, camera lenses and movements.',
+      bullets: ['Virtual Lenses', 'Lighting Control'],
       image: '/assets/features/set_design_v2.png',
       span: 1,
       icon: '🎬',
     },
     {
       title: 'Concept & Casting',
-      description: 'Entwickle konsistente Charaktere und einzigartige Stilwelten.',
+      description: 'Develop consistent characters and unique visual worlds.',
       bullets: ['Face Consistency', 'Style Transfer'],
       image: '/assets/features/concept_casting.png',
       span: 2,

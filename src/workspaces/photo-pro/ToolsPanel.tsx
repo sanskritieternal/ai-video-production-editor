@@ -100,7 +100,7 @@ const ToolsPanel: React.FC<Props> = ({ tool, lastUsed, onSelect, fg, bg, onFg, o
         <label className="psx-swatch psx-swatch--bg" style={{ background: bg }} title="Hintergrundfarbe festlegen">
           <input type="color" value={bg} onChange={(e) => onBg(e.target.value)} data-automation-id="photo.color.bg" />
         </label>
-        <button type="button" className="psx-tools__mini" style={{ right: -2, top: 0 }} title="Vorder- und Hintergrundfarbe vertauschen (X)" onClick={onSwap} data-automation-id="photo.color.swap">
+        <button type="button" className="psx-tools__mini" style={{ right: -2, top: 0 }} title="Swap foreground and background color (X)" onClick={onSwap} data-automation-id="photo.color.swap">
           <ArrowLeftRight size={9} />
         </button>
         <button type="button" className="psx-tools__mini" style={{ left: 0, bottom: -2 }} title="Standardfarben (D)" onClick={onReset} data-automation-id="photo.color.default">

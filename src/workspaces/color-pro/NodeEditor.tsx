@@ -69,23 +69,23 @@ const NodeEditor: React.FC<Props> = ({ stack, selected, thumbnail, effects, disa
           data-automation-id="color.nodes.addEffect"
           style={{ maxWidth: 104 }}
         >
-          <option value="">+ Effekt…</option>
+          <option value="">+ Effect…</option>
           {effects.map((definition) => <option key={definition.id} value={definition.id}>{definition.name}</option>)}
         </select>
         <span className="cp-bar__spacer" />
-        <button type="button" className="cp-btn cp-btn--icon" disabled={disabled || !current || selected === 0} onClick={() => onMove(selected, selected - 1)} title="Node nach links" data-automation-id="color.nodes.moveLeft"><ArrowLeft /></button>
-        <button type="button" className="cp-btn cp-btn--icon" disabled={disabled || !current || selected >= stack.length - 1} onClick={() => onMove(selected, selected + 1)} title="Node nach rechts" data-automation-id="color.nodes.moveRight"><ArrowRight /></button>
-        <button type="button" className={`cp-btn cp-btn--icon ${current && !current.enabled ? 'cp-btn--on' : ''}`} disabled={disabled || !current} onClick={() => onToggle(selected)} title="Node aktivieren/deaktivieren (⌘D)" data-automation-id="color.nodes.toggle"><Power /></button>
+        <button type="button" className="cp-btn cp-btn--icon" disabled={disabled || !current || selected === 0} onClick={() => onMove(selected, selected - 1)} title="Move node left" data-automation-id="color.nodes.moveLeft"><ArrowLeft /></button>
+        <button type="button" className="cp-btn cp-btn--icon" disabled={disabled || !current || selected >= stack.length - 1} onClick={() => onMove(selected, selected + 1)} title="Move node right" data-automation-id="color.nodes.moveRight"><ArrowRight /></button>
+        <button type="button" className={`cp-btn cp-btn--icon ${current && !current.enabled ? 'cp-btn--on' : ''}`} disabled={disabled || !current} onClick={() => onToggle(selected)} title="Enable/disable node (⌘D)" data-automation-id="color.nodes.toggle"><Power /></button>
         <button type="button" className="cp-btn cp-btn--icon" disabled={disabled || !current || !isGradeNode(current)} onClick={() => onReset(selected)} title="Reset node grade" data-automation-id="color.nodes.reset"><RotateCcw /></button>
         <button type="button" className="cp-btn cp-btn--icon" disabled={disabled || !current} onClick={() => onRemove(selected)} title="Delete node (Delete)" data-automation-id="color.nodes.remove"><Trash2 /></button>
       </div>
-      <div className="cp-nodes" tabIndex={0} data-automation-id="color.nodes.canvas" aria-label="Node-Editor">
+      <div className="cp-nodes" tabIndex={0} data-automation-id="color.nodes.canvas" aria-label="Node Editor">
         <div className="cp-nodes__row" style={{ gap: 0 }}>
           <span className="cp-nodes__io" title="Source" />
           {(virtual ? [null] : stack).map((node, index) => {
             const definition = node ? getFxDefinition(node.effectId) : undefined;
             const grade = node ? isGradeNode(node) : true;
-            const fallback = grade ? '' : definition?.name ?? node?.effectId ?? 'Effekt';
+            const fallback = grade ? '' : definition?.name ?? node?.effectId ?? 'Effect';
             const flags = node ? nodeToolFlags(node) : [];
             return (
               <React.Fragment key={node?.id ?? 'virtual'}>
@@ -104,7 +104,7 @@ const NodeEditor: React.FC<Props> = ({ stack, selected, thumbnail, effects, disa
                   <span className="cp-node__out" />
                   <span className="cp-node__thumb" style={thumbnail && grade ? { backgroundImage: `url(${thumbnail})` } : undefined}>
                     {!grade && <span className="cp-node__fx">FX</span>}
-                    {node && !node.enabled && <span>aus</span>}
+                    {node && !node.enabled && <span>off</span>}
                   </span>
                   <span className="cp-node__foot">
                     <span className="cp-node__num">{pad(index + 1)}</span>

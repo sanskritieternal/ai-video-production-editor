@@ -246,9 +246,9 @@ const TrimWorkspace: React.FC<TrimWorkspaceProps> = (props) => {
         },
         blade: () => {
             const result = bladeAt(timelineClips, timelineTracks, playheadPosition, makeId);
-            if (result.cut === 0) { say('Unter dem Playhead liegt kein Clip.'); return; }
+            if (result.cut === 0) { say('There is no clip under the playhead.'); return; }
             onBatchUpdateClips(result.clips);
-            say(`${result.cut} Clip${result.cut > 1 ? 's' : ''} geschnitten`);
+            say(`${result.cut} clip${result.cut > 1 ? 's' : ''} cut`);
         },
         quickTransition: (kind: QuickTransition) => {
             const target = ui.trimTarget;
@@ -277,7 +277,7 @@ const TrimWorkspace: React.FC<TrimWorkspaceProps> = (props) => {
                 return;
             }
             const result = applyTrim(timelineClips, target, tool, frames * FRAME, mediaLength);
-            if (Math.abs(result.applied) < 1e-6) { say('Am Limit: kein Material mehr oder Nachbar im Weg.'); return; }
+            if (Math.abs(result.applied) < 1e-6) { say('At the limit: no more material, or a neighbor is in the way.'); return; }
             onBatchUpdateClips(result.clips);
             const next = retarget(result.clips, target);
             update({ trimTarget: next });
@@ -306,7 +306,7 @@ const TrimWorkspace: React.FC<TrimWorkspaceProps> = (props) => {
                 : ui.viewerMode === 'tape' ? (current ? sourceMediaLength(current.media) : 0) : (editMedia ? sourceMediaLength(editMedia) : 0);
             const rate = fastReviewRate(length);
             setShuttle(rate);
-            say(`Schnelldurchsicht ${rate}×`);
+            say(`Fast review ${rate}×`);
         },
         setZoom: (zoom: number) => update({ detailZoom: Math.max(DETAIL_ZOOM_MIN, Math.min(DETAIL_ZOOM_MAX, zoom)) }),
     };

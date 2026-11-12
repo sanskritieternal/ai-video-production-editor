@@ -52,7 +52,7 @@ const PortfolioPage: React.FC = () => {
         <div className="section-header">
           <h2>Adobe Portfolio Sync</h2>
           <p>
-            Dein Adobe Portfolio wird direkt auf dieser Portfolio-Domain angezeigt und bleibt zusaetzlich als externer Link erreichbar.
+            Your Adobe Portfolio is shown directly on this portfolio domain and also remains reachable as an external link.
           </p>
         </div>
         {HAS_CUSTOM_ADOBE_PORTFOLIO_URL ? (
@@ -66,11 +66,11 @@ const PortfolioPage: React.FC = () => {
           </div>
         ) : (
           <div className="adobe-portfolio-placeholder">
-            Setze <code>VITE_ADOBE_PORTFOLIO_URL</code>, damit dein echtes Adobe Portfolio hier eingebettet wird.
+            Set <code>VITE_ADOBE_PORTFOLIO_URL</code> so your real Adobe Portfolio is embedded here.
           </div>
         )}
         <p className="adobe-portfolio-hint">
-          Wenn ein Browser die Einbettung blockiert, kannst du es weiterhin direkt oeffnen:
+          If a browser blocks the embed, you can still open it directly:
         </p>
         <div className="adobe-portfolio-card">
           <div>

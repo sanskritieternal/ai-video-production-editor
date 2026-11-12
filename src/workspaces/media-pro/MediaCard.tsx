@@ -157,7 +157,7 @@ export const MediaCard: React.FC<CardProps> = ({ entry, meta, selected, focused,
                     </button>
                 )}
                 {duration && <span className="mpx-card__badge">{duration}</span>}
-                {imported && <span className="mpx-card__flag" title="Bereits im Projekt">Im Projekt</span>}
+                {imported && <span className="mpx-card__flag" title="Already in project">In Project</span>}
             </div>
             <div className="mpx-card__name">{entry.name}</div>
             {size >= 150 && (
@@ -195,7 +195,7 @@ export const MediaRow: React.FC<CardProps> = ({ entry, meta, selected, focused, 
                 )}
             </span>
             <span className="mpx-row__thumb"><EntryThumb entry={entry} onMeta={onMeta} scrub={false} /></span>
-            <span className="mpx-row__name">{entry.name}{imported && <em className="mpx-row__flag">im Projekt</em>}</span>
+            <span className="mpx-row__name">{entry.name}{imported && <em className="mpx-row__flag">in project</em>}</span>
             <span>{kindLabel[entry.kind]}</span>
             <span className="mpx-mono">{formatDuration(meta?.duration ?? entry.duration)}</span>
             <span className="mpx-mono">{meta?.width ? `${meta.width}×${meta.height}` : ''}</span>

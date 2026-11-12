@@ -338,10 +338,10 @@ export const planPipeline = (settings: UpscaleSettings, input: PipelineInput): P
     } else {
       outputFps *= INTERPOLATION_MODEL.factor;
       const maxFps = model.limits.maxFps ?? 120;
-      if (outputFps > maxFps * 2) warnings.push(`Sehr hohe Bildrate (${formatFps(outputFps)} fps).`);
+      if (outputFps > maxFps * 2) warnings.push(`Very high frame rate (${formatFps(outputFps)} fps).`);
       steps.push({
         id: 'interpolate',
-        label: `Bildinterpolation · ${INTERPOLATION_MODEL.label} ${INTERPOLATION_MODEL.factor}×`,
+        label: `Frame Interpolation · ${INTERPOLATION_MODEL.label} ${INTERPOLATION_MODEL.factor}×`,
         paid: true,
         provider: 'replicate',
         providerModel: INTERPOLATION_MODEL.providerModel,
@@ -391,7 +391,7 @@ export const planPipeline = (settings: UpscaleSettings, input: PipelineInput): P
     warnings.push('H.265/ProRes: Cloud-Ergebnis ist MP4 (H.264); Umkodieren im Export-Arbeitsbereich.');
   }
 
-  if (!steps.some((step) => step.paid)) errors.push('Kein KI-Modell aktiv.');
+  if (!steps.some((step) => step.paid)) errors.push('No AI model is active.');
   if (settings.export.outputFolder) steps.push({ id: 'save', label: 'Save to output folder', paid: false, estimatedMs: 800 });
 
   return { steps, target, outputFps, errors, warnings };
@@ -648,7 +648,7 @@ export const jobsReducer = (jobs: UpscaleJob[], action: JobAction): UpscaleJob[]
         : null));
     case 'done':
       return patch(action.id, (job) => (job.status === 'running'
-        ? { ...job, status: 'done', progress: 1, resultUrl: action.resultUrl, resultMediaId: action.resultMediaId, savedPath: action.savedPath, finishedAt: action.at, stepLabel: 'Fertig' }
+        ? { ...job, status: 'done', progress: 1, resultUrl: action.resultUrl, resultMediaId: action.resultMediaId, savedPath: action.savedPath, finishedAt: action.at, stepLabel: 'Done' }
         : null));
     case 'fail':
       return patch(action.id, (job) => (isActive(job.status)
@@ -656,7 +656,7 @@ export const jobsReducer = (jobs: UpscaleJob[], action: JobAction): UpscaleJob[]
         : null));
     case 'cancel':
       return patch(action.id, (job) => (isActive(job.status)
-        ? { ...job, status: 'cancelled', finishedAt: action.at, stepLabel: 'Abgebrochen' }
+        ? { ...job, status: 'cancelled', finishedAt: action.at, stepLabel: 'Canceled' }
         : null));
     case 'remove':
       return jobs.filter((job) => job.id !== action.id || isActive(job.status));

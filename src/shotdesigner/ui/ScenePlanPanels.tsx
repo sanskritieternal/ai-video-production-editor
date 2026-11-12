@@ -66,7 +66,7 @@ const Viewfinder: React.FC<PanelProps> = ({ host, session, run, flash }) => {
   const capture = async () => {
     if (!shot) return;
     const url = await renderFrameUrl(getHost(), cam.id, session.timeS, 960, `${shot.number}${shot.version}`);
-    if (!url) { flash('Sucherbild konnte nicht erzeugt werden.', true); return; }
+    if (!url) { flash('Viewfinder image could not be created.', true); return; }
     const out = run('shot.link', { id: shot.id, frameUrl: url });
     if (out.ok) flash(`Saved frame for ${shot.number}${shot.version}`);
   };
@@ -115,7 +115,7 @@ export const ScenePlanInspector: React.FC<PanelProps & { references: ReferenceIt
         </div>
       ))}
       {selKey && (
-        <div className="sp-row"><label>Zeit der Marke</label><NumField id="scene-plan-key-time" value={selKey.timeS} suffix="s" onCommit={(v) => run('key.update', { id, keyId: selKey.id, timeS: v })} /></div>
+        <div className="sp-row"><label>Marker Time</label><NumField id="scene-plan-key-time" value={selKey.timeS} suffix="s" onCommit={(v) => run('key.update', { id, keyId: selKey.id, timeS: v })} /></div>
       )}
       <div style={{ display: 'flex', gap: 4, marginTop: 6, flexWrap: 'wrap' }}>
         <button type="button" className="sp-btn sp-btn--small sp-btn--primary" data-automation-id="scene-plan-add-key" onClick={() => run('key.add', { id })}><Plus className="sp-icon" />Save Position (K)</button>
@@ -247,7 +247,7 @@ export const ScenePlanBottom: React.FC<PanelProps> = (props) => {
     <div className="sp-bottom">
       <div className="sp-tabs" role="tablist">
         <button type="button" role="tab" className="sp-tab" aria-selected={session.bottomTab === 'timeline'} data-automation-id="scene-plan-tab-timeline" onClick={() => updateSession({ bottomTab: 'timeline' })}>Blocking-Timeline</button>
-        <button type="button" role="tab" className="sp-tab" aria-selected={session.bottomTab === 'shots'} data-automation-id="scene-plan-tab-shots" onClick={() => updateSession({ bottomTab: 'shots' })}>Shot-Liste ({props.host.stage.shots.length})</button>
+        <button type="button" role="tab" className="sp-tab" aria-selected={session.bottomTab === 'shots'} data-automation-id="scene-plan-tab-shots" onClick={() => updateSession({ bottomTab: 'shots' })}>Shot List ({props.host.stage.shots.length})</button>
       </div>
       {session.bottomTab === 'timeline' ? <Timeline {...props} /> : <ShotList {...props} />}
     </div>
@@ -353,7 +353,7 @@ const ShotList: React.FC<PanelProps> = ({ host, session, run, flash, shotPrompts
   const warnFor = new Map(warnings.map((w) => [w.toShotId, w.message]));
   const sendAll = async () => {
     const b = getBridge();
-    if (!b?.getShotPrompts || !b.setShotPrompts) { flash('Storyboard ist nicht verbunden.', true); return; }
+    if (!b?.getShotPrompts || !b.setShotPrompts) { flash('Storyboard is not connected.', true); return; }
     const h = getHost();
     const frames: Record<string, string> = {};
     for (const s of h.stage.shots) {

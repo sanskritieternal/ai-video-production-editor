@@ -6,7 +6,7 @@
  * input, rendering and the AI services together.
  *
  * Kept from the previous editor: Lens & Film FX (now per-layer Smart Filters
- * rendered live on the GPU, "Effekte ins Bild übernehmen" bakes them, export
+ * rendered live on the GPU, "Apply Effects to Image" bakes them, export
  * renders them via renderFx), AI inpaint/expand (Replicate/FAL/Nano Banana),
  * neural looks, crop, text layers, mask painting (quick mask) and Save to
  * Media Bin.
@@ -844,7 +844,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
     }
   }, [dispatch, openImage, say, store]);
 
-  const newDocument = useCallback((width: number, height: number, background: string, name = 'Unbenannt-1') => {
+  const newDocument = useCallback((width: number, height: number, background: string, name = 'Untitled-1') => {
     const w = Math.max(1, Math.min(16000, Math.round(width)));
     const h = Math.max(1, Math.min(16000, Math.round(height)));
     const { key, canvas } = store.create(w, h);
@@ -964,7 +964,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
   const addAdjustment = useCallback((type: AdjustmentType) => {
     const d = docRef.current;
     if (!d) return;
-    dispatch({ type: 'add', layer: makeAdjustmentLayer(uid('A'), nextLayerName(d, ADJUSTMENT_LABELS[type]), defaultAdjustment(type)) }, `Neue Einstellungsebene: ${ADJUSTMENT_LABELS[type]}`);
+    dispatch({ type: 'add', layer: makeAdjustmentLayer(uid('A'), nextLayerName(d, ADJUSTMENT_LABELS[type]), defaultAdjustment(type)) }, `New Adjustment Layer: ${ADJUSTMENT_LABELS[type]}`);
     setDock((cur) => ({ ...cur, showProps: true, propsTab: 'properties' }));
     setAdjMenu(null);
   }, [dispatch]);
@@ -1137,7 +1137,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
         c.drawImage(subject, 0, 0);
       }
       const bounds = scanMaskBounds(mask);
-      if (!bounds) { say('Kein Motiv erkannt.'); return false; }
+      if (!bounds) { say('No subject detected.'); return false; }
       commitSelection(mask, bounds, 'Select subject');
       say('Subject selected.');
       return true;
@@ -1831,7 +1831,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
     id: 'new',
     title: 'New document',
     fields: [
-      { kind: 'text', id: 'name', label: 'Name', value: 'Unbenannt-1' },
+      { kind: 'text', id: 'name', label: 'Name', value: 'Untitled-1' },
       { kind: 'number', id: 'width', label: 'Width', value: 1920, min: 1, max: 16000, unit: 'px' },
       { kind: 'number', id: 'height', label: 'Height', value: 1080, min: 1, max: 16000, unit: 'px' },
       { kind: 'select', id: 'background', label: 'Background contents', value: '#ffffff', options: [{ value: '#ffffff', label: 'White' }, { value: '#000000', label: 'Black' }, { value: 'transparent', label: 'Transparent' }] },
@@ -1839,11 +1839,11 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
     presets: [
       { label: 'HD 1920 × 1080', values: { width: 1920, height: 1080 } },
       { label: 'UHD 3840 × 2160', values: { width: 3840, height: 2160 } },
-      { label: 'Hochformat 1080 × 1920', values: { width: 1080, height: 1920 } },
+      { label: 'Portrait 1080 × 1920', values: { width: 1080, height: 1920 } },
       { label: 'Quadrat 2048', values: { width: 2048, height: 2048 } },
     ],
     okLabel: 'Create',
-    onOk: (vals) => newDocument(Number(vals.width), Number(vals.height), String(vals.background), String(vals.name || 'Unbenannt-1')),
+    onOk: (vals) => newDocument(Number(vals.width), Number(vals.height), String(vals.background), String(vals.name || 'Untitled-1')),
   });
 
   const openImageSizeDialog = () => {
@@ -1875,7 +1875,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
 
   const openFeatherDialog = () => {
     if (!docRef.current?.selection) return;
-    setDialog({ id: 'feather', title: 'Auswahlkante verbessern: Weiche Kante', fields: [{ kind: 'number', id: 'radius', label: 'Radius', value: 8, min: 0.5, max: 250, step: 0.5, unit: 'Pixel' }], onOk: (vals) => featherSelection(Number(vals.radius)) });
+    setDialog({ id: 'feather', title: 'Refine Selection Edge: Feather', fields: [{ kind: 'number', id: 'radius', label: 'Radius', value: 8, min: 0.5, max: 250, step: 0.5, unit: 'px' }], onOk: (vals) => featherSelection(Number(vals.radius)) });
   };
 
   const openFly = (fly: FlyPanel) => setDock((cur) => ({ ...cur, fly: cur.fly === fly ? null : fly }));
@@ -2053,7 +2053,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
       return layersResult();
     },
     [PHOTO_LIVE.newDocument]: async (args) => {
-      newDocument(Number(args.width), Number(args.height), String(args.background || '#ffffff'), String(args.name || 'Unbenannt-1'));
+      newDocument(Number(args.width), Number(args.height), String(args.background || '#ffffff'), String(args.name || 'Untitled-1'));
       await settle();
       return layersResult();
     },
@@ -2115,7 +2115,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
       let layer: Layer = makeAdjustmentLayer(uid('A'), String(args.name || nextLayerName(d, ADJUSTMENT_LABELS[type])), args.adjustment);
       if (args.opacity !== undefined) layer = { ...layer, opacity: Number(args.opacity) };
       if (args.blendMode) layer = { ...layer, blendMode: args.blendMode };
-      dispatch({ type: 'add', layer }, `Neue Einstellungsebene: ${ADJUSTMENT_LABELS[type]}`);
+      dispatch({ type: 'add', layer }, `New Adjustment Layer: ${ADJUSTMENT_LABELS[type]}`);
       await settle();
       return { layerId: layer.id, ...layersResult() };
     },
@@ -2123,7 +2123,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
       const layer = resolveLayer(requireDoc(), args.layerId);
       if (layer.kind !== 'raster') throw new Error(`Layer ${layer.id} is not a pixel layer (smart filters work only on pixel layers).`);
       if (layer.locked) throw new Error(`Layer ${layer.id} is locked.`);
-      dispatch({ type: 'update', id: layer.id, patch: { fx: [...layer.fx, args.instance] } }, `Smartfilter: ${String(args.effectName ?? args.instance.effectId)}`);
+      dispatch({ type: 'update', id: layer.id, patch: { fx: [...layer.fx, args.instance] } }, `Smart Filter: ${String(args.effectName ?? args.instance.effectId)}`);
       await settle();
       return { layerId: layer.id, instanceId: args.instance.id };
     },
@@ -2337,7 +2337,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
         sep,
         item('adjustment', 'New Adjustment Layer', undefined, { disabled: !hasDoc, submenu: adjustmentSubmenu }),
         sep,
-        item('smart-filter', 'Smartfilter (Lens & Film FX) …', () => openFxPanel(), { disabled: activeLayer?.kind !== 'raster' }),
+        item('smart-filter', 'Smart Filter (Lens & Film FX) …', () => openFxPanel(), { disabled: activeLayer?.kind !== 'raster' }),
         item('rasterize', 'Rasterize', () => void rasterizeActive(), { disabled: activeLayer?.kind !== 'text' }),
         sep,
         item('arrange', 'Arrange', undefined, {
@@ -2376,7 +2376,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
       id: 'filter',
       label: 'Filter',
       items: [
-        item('lens-fx', 'Lens & Film FX (Smartfilter) …', () => openFxPanel(), { disabled: activeLayer?.kind !== 'raster' }),
+        item('lens-fx', 'Lens & Film FX (Smart Filter) …', () => openFxPanel(), { disabled: activeLayer?.kind !== 'raster' }),
         item('neural', 'Neural Filters …', () => openFly('neural'), { disabled: !hasDoc }),
         sep,
         item('blur', 'Blur', undefined, { disabled: !isRaster, submenu: [item('gaussian', 'Gaussian Blur …', openBlurDialog, { disabled: !isRaster })] }),
@@ -2740,7 +2740,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
           )}
           <div className="psx-dock__strip" role="toolbar" aria-label="Bedienfelder">
             <button type="button" aria-pressed={dock.fly === 'history'} title="Protokoll" onClick={() => openFly('history')} data-automation-id="photo.dock.history"><HistoryIcon size={16} /></button>
-            <button type="button" aria-pressed={dock.fly === 'fx'} title="Lens & Film FX (Smartfilter)" onClick={() => openFly('fx')} data-automation-id="photo.dock.fx"><Sparkles size={16} /></button>
+            <button type="button" aria-pressed={dock.fly === 'fx'} title="Lens & Film FX (Smart Filter)" onClick={() => openFly('fx')} data-automation-id="photo.dock.fx"><Sparkles size={16} /></button>
             <button type="button" aria-pressed={dock.fly === 'generative'} title="Generativ (KI)" onClick={() => openFly('generative')} data-automation-id="photo.dock.generative"><WandSparkles size={16} /></button>
             <button type="button" aria-pressed={dock.fly === 'neural'} title="Neural Filters" onClick={() => openFly('neural')} data-automation-id="photo.dock.neural"><Palette size={16} /></button>
           </div>

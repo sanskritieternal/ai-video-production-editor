@@ -41,7 +41,7 @@ export const LooksPalette: React.FC<LookProps> = ({ filters, onCommit, onNodePre
       const lut = parseCubeLut(await file.text());
       onCommit({ ...filters, lut: 'custom', customLut: lut, customLutName: file.name, colorWheels: null });
     } catch (error) {
-      alert((error as Error).message || 'LUT konnte nicht importiert werden.');
+      alert((error as Error).message || 'LUT could not be imported.');
     }
   };
   const selected = FILM_LUTS.find((lut) => lut.id === filters.lut);
@@ -132,7 +132,7 @@ export const AiColoristPalette: React.FC<AiProps> = ({ filters, onCommit, getFra
     const frame = await getFrame();
     if (!frame) { alert('No frame is available.'); return; }
     setBusy(label);
-    try { await task(split(frame)); } catch (error) { alert((error as Error).message || 'KI-Anfrage fehlgeschlagen.'); } finally { setBusy(false); }
+    try { await task(split(frame)); } catch (error) { alert((error as Error).message || 'AI request failed.'); } finally { setBusy(false); }
   };
   return (
     <div style={{ overflow: 'auto', height: '100%' }}>
@@ -153,9 +153,9 @@ export const AiColoristPalette: React.FC<AiProps> = ({ filters, onCommit, getFra
       <div className="cp-section">Referenz angleichen</div>
       <div className="cp-fieldrow">
         <input ref={refInput} type="file" accept="image/*" style={{ display: 'none' }} onChange={async (event) => { const file = event.target.files?.[0]; if (file) setReference({ base64: await fileToBase64(file), mimeType: file.type || 'image/jpeg', name: file.name }); event.currentTarget.value = ''; }} />
-        <button type="button" className="cp-btn cp-btn--outline" onClick={() => refInput.current?.click()} data-automation-id="color.ai.referenceUpload">Standbild hochladen</button>
-        <button type="button" className="cp-btn cp-btn--outline" disabled={!reference || Boolean(busy)} data-automation-id="color.ai.match" onClick={() => reference && void run('Gleiche Referenz an…', async ({ base64, mimeType }) => { const r = await matchReferenceGrade(base64, mimeType, reference.base64, reference.mimeType); onCommit({ ...filters, ...r.filters }); })}>Look angleichen</button>
-        <span className="cp-note" style={{ padding: 0 }}>{reference ? reference.name : 'Ein Frame aus einem Film oder ein Lieblingsstill.'}</span>
+        <button type="button" className="cp-btn cp-btn--outline" onClick={() => refInput.current?.click()} data-automation-id="color.ai.referenceUpload">Upload Still</button>
+        <button type="button" className="cp-btn cp-btn--outline" disabled={!reference || Boolean(busy)} data-automation-id="color.ai.match" onClick={() => reference && void run('Matching reference…', async ({ base64, mimeType }) => { const r = await matchReferenceGrade(base64, mimeType, reference.base64, reference.mimeType); onCommit({ ...filters, ...r.filters }); })}>Match Look</button>
+        <span className="cp-note" style={{ padding: 0 }}>{reference ? reference.name : 'A frame from a film or a favorite still.'}</span>
       </div>
       <div className="cp-section">Look beschreiben</div>
       <div className="cp-fieldrow">

@@ -70,8 +70,8 @@ test('setdesign_add_primitive places a wall on the floor and names it Blender-st
   const { call, scene } = setup();
   const first = await call('setdesign_add_primitive', { primitive: 'wall' });
   const second = await call('setdesign_add_primitive', { primitive: 'wall', location: [0, 3, 1.3], rotation: [0, 0, 90] });
-  assert.equal(first.name, 'Wand');
-  assert.equal(second.name, 'Wand.001');
+  assert.equal(first.name, 'Wall');
+  assert.equal(second.name, 'Wall.001');
   const wall = scene().assets.find((a) => a.id === first.id)!;
   close(wall.position.y, 1.3);
   const moved = scene().assets.find((a) => a.id === second.id)!;
@@ -141,7 +141,7 @@ test('setdesign_update_object changes material, camera sensor and light properti
   assert.equal(cam.lensMm, 85);
   assert.equal(cam.sensorWidthMm, 12.52);
   assert.equal(cam.shiftY, 0.1);
-  const sun = await call('setdesign_update_object', { object: 'Sonne', power: 5, color: '#ffeedd' });
+  const sun = await call('setdesign_update_object', { object: 'Sun', power: 5, color: '#ffeedd' });
   assert.equal(sun.power, 5);
   await assert.rejects(call('setdesign_update_object', { object: 'Camera', sensorPreset: 'imax' }), /sensorPreset must be one of/);
 });
@@ -278,7 +278,7 @@ test('setdesign_capture_frame renders the active camera and files it into media,
   assert.equal(result.__mcpContent[0].mimeType, 'image/png');
   const quiet = await call('setdesign_capture_frame', { returnImage: false, addToMedia: false });
   assert.equal(quiet.__mcpContent, undefined);
-  await assert.rejects(call('setdesign_capture_frame', { camera: 'Sonne' }), /No camera "Sonne"/);
+  await assert.rejects(call('setdesign_capture_frame', { camera: 'Sun' }), /No camera "Sun"/);
   await assert.rejects(call('setdesign_capture_frame', { pass: 'normal' }), /pass must be/);
 });
 

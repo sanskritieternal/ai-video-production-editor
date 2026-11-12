@@ -40,7 +40,7 @@ const r2 = (v: number) => Math.round(v * 100) / 100;
 export const toolNameForCommand = (id: string) => `scene_map_${id.replace(/\./g, '_').replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase()}`;
 
 const requireOk = (out: { ok: boolean; error?: string }) => {
-  if (!out.ok) throw new Error(out.error || 'Befehl fehlgeschlagen.');
+  if (!out.ok) throw new Error(out.error || 'Command failed.');
 };
 
 /** Compact, agent-friendly reading of the plan at a time. */
@@ -79,7 +79,7 @@ const withTime = (schema: ReturnType<typeof commandJsonSchema>): JsonSchema => (
 
 const COMMAND_TOOLS: StudioTool[] = BLOCKING_COMMANDS.map((command) => ({
   name: toolNameForCommand(command.id),
-  description: `Scene Map · ${command.group}: ${command.description}${command.shortcut ? ` (Taste ${command.shortcut})` : ''}`,
+  description: `Scene Map · ${command.group}: ${command.description}${command.shortcut ? ` (Key ${command.shortcut})` : ''}`,
   writes: true,
   destructive: command.id === 'object.delete' || command.id === 'shot.delete' || command.id === 'key.delete' || command.id === 'track.clear' || undefined,
   parameters: withTime(commandJsonSchema(command)),
@@ -173,7 +173,7 @@ const EXTRA_TOOLS: StudioTool[] = [
   },
   {
     name: 'scene_map_set_view_options',
-    description: 'Anzeige im Kameraplan: Sichtkegel, Bewegungspfade, Raster, Beschriftungen, Storyboard-Frames ein/aus.',
+    description: 'Display in the Camera Plan: view cones, motion paths, grid, labels, storyboard frames on/off.',
     parameters: { type: 'object', properties: { showCones: { type: 'boolean' }, showPaths: { type: 'boolean' }, showGrid: { type: 'boolean' }, showLabels: { type: 'boolean' }, showFrames: { type: 'boolean' } } },
     handler: (args) => {
       const patch: Record<string, boolean> = {};
@@ -245,7 +245,7 @@ const EXTRA_TOOLS: StudioTool[] = [
       const host = getHost();
       const keys = Array.isArray(args.shotIds) ? (args.shotIds as unknown[]).map(String) : [];
       const ids = keys.length ? host.stage.shots.filter((s) => keys.includes(s.id) || keys.map((k) => k.toUpperCase()).includes(`${s.number}${s.version}`)).map((s) => s.id) : [];
-      if (keys.length && !ids.length) throw new Error('Keiner der Shots gefunden.');
+      if (keys.length && !ids.length) throw new Error('None of the shots were found.');
       const frames: Record<string, string> = {};
       if (args.withFrames !== false) {
         for (const s of host.stage.shots.filter((x) => !ids.length || ids.includes(x.id))) {

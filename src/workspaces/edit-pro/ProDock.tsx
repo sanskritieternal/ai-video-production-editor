@@ -151,7 +151,7 @@ const PanelMenu: React.FC<{ node: DockGroup; ctx: DockContext }> = ({ node, ctx 
                             onClick={run(() => ctx.dispatch({ type: 'moveTab', panel: node.active, toGroupId: group.id }))}
                             data-automation-id={`pp.panel.${node.active}.menu.move.${group.id}`}
                         >
-                            <span className="ppx-menu__check" />Verschieben zu „{PRO_PANELS[group.active].label}“
+                            <span className="ppx-menu__check" />Move to "{PRO_PANELS[group.active].label}"
                         </button>
                     ))}
                 </div>
@@ -211,7 +211,7 @@ const GroupView: React.FC<{ node: DockGroup; ctx: DockContext }> = ({ node, ctx 
                                     dispatch({ type: 'focusPanel', panel });
                                 }}
                                 onDoubleClick={() => dispatch({ type: 'toggleMaximize', groupId: node.id })}
-                                title={`${PRO_PANELS[panel].hint} · ziehen zum Andocken, Doppelklick maximiert`}
+                                title={`${PRO_PANELS[panel].hint} · drag to dock, double-click to maximize`}
                                 data-automation-id={`pp.tab.${panel}`}
                             >
                                 {PRO_PANELS[panel].label}

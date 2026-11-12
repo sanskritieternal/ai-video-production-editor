@@ -301,7 +301,7 @@ export function addMaskToLayer(comp: Composition, layerId: string, shape: 'ellip
   if (!layer) return { comp, maskId: null };
   const n = layer.maskNodes.length + 1;
   const mask = createNode('mask', {
-    name: `Maske ${n}`,
+    name: `Mask ${n}`,
     x: layer.source.x + 240,
     y: layer.source.y + 60,
     params: { shape, feather: 0, ...(rect ? { cx: clamp(rect.cx, -1, 2), cy: clamp(rect.cy, -1, 2), w: clamp(rect.w, 0.001, 4), h: clamp(rect.h, 0.001, 4) } : {}) },
@@ -325,19 +325,19 @@ export function removeBranchNode(comp: Composition, nodeId: string): Composition
 // ---------------------------------------------------------------- new layers
 
 export const LABEL_COLORS: { id: string; name: string; color: string }[] = [
-  { id: 'none', name: 'Ohne', color: '#6a6a70' },
-  { id: 'red', name: 'Rot', color: '#c9565c' },
-  { id: 'yellow', name: 'Gelb', color: '#d3bf4c' },
+  { id: 'none', name: 'None', color: '#6a6a70' },
+  { id: 'red', name: 'Red', color: '#c9565c' },
+  { id: 'yellow', name: 'Yellow', color: '#d3bf4c' },
   { id: 'teal', name: 'Teal', color: '#4fb0ad' },
-  { id: 'rose', name: 'Rosa', color: '#d585b6' },
-  { id: 'lavender', name: 'Lavendel', color: '#a092d6' },
-  { id: 'peach', name: 'Pfirsich', color: '#dca57b' },
+  { id: 'rose', name: 'Rose', color: '#d585b6' },
+  { id: 'lavender', name: 'Lavender', color: '#a092d6' },
+  { id: 'peach', name: 'Peach', color: '#dca57b' },
   { id: 'mint', name: 'Mint', color: '#98cc97' },
-  { id: 'blue', name: 'Blau', color: '#5b7fd4' },
+  { id: 'blue', name: 'Blue', color: '#5b7fd4' },
   { id: 'green', name: 'Green', color: '#4aa457' },
-  { id: 'violet', name: 'Violett', color: '#8d5bb6' },
+  { id: 'violet', name: 'Violet', color: '#8d5bb6' },
   { id: 'orange', name: 'Orange', color: '#de8a3c' },
-  { id: 'brown', name: 'Braun', color: '#93694b' },
+  { id: 'brown', name: 'Brown', color: '#93694b' },
 ];
 
 export function defaultLabel(node: Pick<CompNode, 'type'>, mediaType?: string): string {

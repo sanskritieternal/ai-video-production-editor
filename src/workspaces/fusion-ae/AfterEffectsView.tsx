@@ -250,7 +250,7 @@ export default function AfterEffectsView(props: FusionViewProps) {
   const createText = useCallback(
     (position?: { x: number; y: number }, text = 'Text') => {
       const r = newTextLayer(compRef.current, { text, at: 0, position });
-      commit(r.comp, 'Neue Textebene');
+      commit(r.comp, 'New Text Layer');
       selectLayers([r.layerId]);
       return r.layerId;
     },
@@ -261,7 +261,7 @@ export default function AfterEffectsView(props: FusionViewProps) {
     (layerId: string, shape: 'ellipse' | 'rectangle', rect?: MaskRect) => {
       const r = addMaskToLayer(compRef.current, layerId, shape, rect);
       if (!r.maskId) return;
-      commit(r.comp, 'Neue Maske');
+      commit(r.comp, 'New Mask');
       setUi({ expanded: { ...ui.expanded, [layerId]: true, [`${layerId}:mask`]: true } });
     },
     [commit, setUi, ui.expanded],
@@ -380,7 +380,7 @@ export default function AfterEffectsView(props: FusionViewProps) {
         case 'time.nextKeyframe': {
           const nodes = all.filter((l) => targets.includes(l.sourceId)).map((l) => l.transform);
           const next = adjacentTime(collectKeyTimes(nodes), t, command === 'time.prevKeyframe' ? -1 : 1);
-          if (next === null) flash('Kein weiterer Keyframe.');
+          if (next === null) flash('No further keyframe.');
           else setT(next);
           return;
         }
@@ -752,10 +752,10 @@ export default function AfterEffectsView(props: FusionViewProps) {
         <div className="aev-col aev-left">
           <div className="aev-tabs">
             <button type="button" className={ui.leftTab === 'project' ? 'is-on' : ''} data-automation-id="ae.tab.project" onClick={() => setUi({ leftTab: 'project' })}>
-              Projekt
+              Project
             </button>
             <button type="button" className={ui.leftTab === 'effectControls' ? 'is-on' : ''} data-automation-id="ae.tab.effectControls" onClick={() => setUi({ leftTab: 'effectControls' })}>
-              Effekteinstellungen{primary ? `: ${primary.source.name}` : ''}
+              Effect Controls{primary ? `: ${primary.source.name}` : ''}
             </button>
           </div>
           <div className="aev-col-body">

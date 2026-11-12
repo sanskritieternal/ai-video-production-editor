@@ -39,7 +39,7 @@ const ClipStripPro: React.FC<Props> = ({ clips, tracks, mediaItems, selectedClip
   const total = Math.max(0.001, duration);
   return (
     <div className="cp-strip" data-automation-id="color.clips">
-      <div className="cp-strip__clips" role="listbox" aria-label="Clips der Timeline" tabIndex={0} data-automation-id="color.clips.list">
+      <div className="cp-strip__clips" role="listbox" aria-label="Timeline Clips" tabIndex={0} data-automation-id="color.clips.list">
         {ordered.length === 0 && <div className="cp-empty" style={{ height: 70 }}>No image or video clips in the timeline.</div>}
         {ordered.map((clip, index) => {
           const media = mediaItems.find((item) => item.id === clip.mediaId);

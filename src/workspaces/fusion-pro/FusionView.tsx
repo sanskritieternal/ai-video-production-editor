@@ -261,8 +261,8 @@ const FusionView: React.FC<FusionViewProps> = (props) => {
       <div className="fxp-viewer" data-automation-id={`fusion-viewer-${slot}`}>
         <div className="fxp-viewer__bar">
           <span className="fxp-viewer__slot">{slot}</span>
-          <select className="fxp-select" value={viewer.nodeId ?? ''} onChange={(event) => set({ nodeId: event.target.value || null })} data-automation-id={`fusion-viewer-${slot}-node`} title="Knoten im Viewer">
-            <option value="">– leer –</option>
+          <select className="fxp-select" value={viewer.nodeId ?? ''} onChange={(event) => set({ nodeId: event.target.value || null })} data-automation-id={`fusion-viewer-${slot}-node`} title="Node in viewer">
+            <option value="">– empty –</option>
             {comp.nodes.map((entry) => (
               <option key={entry.id} value={entry.id}>
                 {entry.name}
@@ -336,16 +336,16 @@ const FusionView: React.FC<FusionViewProps> = (props) => {
         <button type="button" className="fxp-tool" onClick={swapInputs} disabled={!active || active.type !== 'merge'} title="Swap inputs (Ctrl/⌘+T)" data-automation-id="fusion-swap-inputs">
           <Repeat size={14} />
         </button>
-        <button type="button" className="fxp-tool" onClick={passthrough} disabled={!selectedNodeIds.length} title="Durchleiten an/aus (Ctrl/⌘+P)" data-automation-id="fusion-passthrough">
+        <button type="button" className="fxp-tool" onClick={passthrough} disabled={!selectedNodeIds.length} title="Toggle passthrough (Ctrl/⌘+P)" data-automation-id="fusion-passthrough">
           <ToggleLeft size={14} />
         </button>
         <button type="button" className="fxp-tool" onClick={deleteSelected} disabled={!selectedNodeIds.length} title="Delete (Delete)" data-automation-id="fusion-delete">
           <Trash2 size={14} />
         </button>
-        <button type="button" className="fxp-tool fxp-tool--text" onClick={arrange} title="Knoten automatisch anordnen" data-automation-id="fusion-arrange">
-          Anordnen
+        <button type="button" className="fxp-tool fxp-tool--text" onClick={arrange} title="Auto-arrange nodes" data-automation-id="fusion-arrange">
+          Arrange
         </button>
-        <button type="button" className="fxp-tool" onClick={() => graphRef.current?.fit()} title="Einpassen (F)" data-automation-id="fusion-fit">
+        <button type="button" className="fxp-tool" onClick={() => graphRef.current?.fit()} title="Fit (F)" data-automation-id="fusion-fit">
           <Maximize2 size={14} />
         </button>
       </div>

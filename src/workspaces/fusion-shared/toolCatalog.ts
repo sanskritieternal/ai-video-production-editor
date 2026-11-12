@@ -41,14 +41,14 @@ const tool = (def: ToolDef) => def;
 /** Fusion-page tool set (names follow the Fusion vocabulary, descriptions German). */
 export const FUSION_TOOLS: ToolDef[] = [
   tool({ id: 'Background', label: 'Background', short: 'Bg', nameBase: 'Background', type: 'solid', cls: 'solid', keywords: ['color', 'surface', 'solid', 'background'], description: 'Color background' }),
-  tool({ id: 'TextPlus', label: 'Text+', short: 'Txt+', nameBase: 'Text', type: 'text', cls: 'text', keywords: ['text', 'titel', 'title', 'schrift'], description: 'Text-Generator' }),
+  tool({ id: 'TextPlus', label: 'Text+', short: 'Txt+', nameBase: 'Text', type: 'text', cls: 'text', keywords: ['text', 'titel', 'title', 'schrift'], description: 'Text generator' }),
   tool({ id: 'Merge', label: 'Merge', short: 'Mrg', nameBase: 'Merge', type: 'merge', cls: 'merge', keywords: ['composite', 'over', 'mix', 'blend', 'merge'], description: 'Foreground over background' }),
   tool({ id: 'Transform', label: 'Transform', short: 'Xf', nameBase: 'Transform', type: 'transform', cls: 'transform', keywords: ['position', 'move', 'scale', 'rotate', 'size'], description: 'Position, size, rotation' }),
-  tool({ id: 'EllipseMask', label: 'Ellipse', short: 'Elp', nameBase: 'Ellipse', type: 'mask', cls: 'mask', keywords: ['mask', 'maske', 'kreis', 'circle', 'oval'], description: 'Elliptische Maske', params: { shape: 'ellipse' }, mask: true }),
-  tool({ id: 'RectangleMask', label: 'Rectangle', short: 'Rct', nameBase: 'Rectangle', type: 'mask', cls: 'mask', keywords: ['mask', 'maske', 'rechteck', 'box', 'polygon'], description: 'Rechteckige Maske', params: { shape: 'rectangle', w: 0.6, h: 0.4 }, mask: true }),
+  tool({ id: 'EllipseMask', label: 'Ellipse', short: 'Elp', nameBase: 'Ellipse', type: 'mask', cls: 'mask', keywords: ['mask', 'maske', 'kreis', 'circle', 'oval'], description: 'Elliptical mask', params: { shape: 'ellipse' }, mask: true }),
+  tool({ id: 'RectangleMask', label: 'Rectangle', short: 'Rct', nameBase: 'Rectangle', type: 'mask', cls: 'mask', keywords: ['mask', 'maske', 'rechteck', 'box', 'polygon'], description: 'Rectangular mask', params: { shape: 'rectangle', w: 0.6, h: 0.4 }, mask: true }),
   tool({ id: 'ColorCorrector', label: 'Color Corrector', short: 'CC', nameBase: 'ColorCorrector', type: 'fx', cls: 'grade', keywords: ['grade', 'correction', 'color', 'primary'], description: 'Color correction (GPU)', fx: 'grade', params: { [CLASS_PARAM]: 'grade' } }),
   tool({ id: 'Blur', label: 'Blur', short: 'Blur', nameBase: 'Blur', type: 'fx', cls: 'blur', keywords: ['blur', 'gaussian', 'soft'], description: 'Blur (GPU)', fx: 'blur', params: { [CLASS_PARAM]: 'blur' } }),
-  tool({ id: 'FX', label: 'GPU-Effekt', short: 'FX', nameBase: 'FX', type: 'fx', cls: 'fx', keywords: ['effekt', 'effect', 'plugin', 'ofx', 'Buckswood Post Plugins', 'lens', 'film'], description: 'Beliebiger GPU-Effekt', fx: 'any' }),
+  tool({ id: 'FX', label: 'GPU Effect', short: 'FX', nameBase: 'FX', type: 'fx', cls: 'fx', keywords: ['effekt', 'effect', 'plugin', 'ofx', 'Buckswood Post Plugins', 'lens', 'film'], description: 'Any GPU effect', fx: 'any' }),
   tool({ id: 'MediaIn', label: 'MediaIn', short: 'MI', nameBase: 'MediaIn', type: 'media', cls: 'media', keywords: ['loader', 'read', 'clip', 'media', 'image', 'video'], description: 'Media from the project' }),
   tool({ id: 'MediaOut', label: 'MediaOut', short: 'MO', nameBase: 'MediaOut', type: 'output', cls: 'output', keywords: ['saver', 'output', 'write'], description: 'Composition output' }),
 ];
@@ -62,10 +62,10 @@ export const NUKE_TOOLS: ToolDef[] = [
   tool({ id: 'Transform', label: 'Transform', short: 'T', nameBase: 'Transform', type: 'transform', cls: 'transform', keywords: ['translate', 'scale', 'rotate', 'position'], description: 'Transform' }),
   tool({ id: 'Grade', label: 'Grade', short: 'G', nameBase: 'Grade', type: 'fx', cls: 'grade', keywords: ['color', 'lift', 'gamma', 'gain', 'primary'], description: 'Color correction (GPU)', fx: 'grade', params: { [CLASS_PARAM]: 'grade' } }),
   tool({ id: 'Blur', label: 'Blur', short: 'B', nameBase: 'Blur', type: 'fx', cls: 'blur', keywords: ['blur', 'defocus', 'gaussian', 'soft'], description: 'Blur (GPU)', fx: 'blur', params: { [CLASS_PARAM]: 'blur' } }),
-  tool({ id: 'Radial', label: 'Radial', short: 'Rad', nameBase: 'Radial', type: 'mask', cls: 'mask', keywords: ['roto', 'mask', 'ellipse', 'maske', 'kreis'], description: 'Elliptische Maske', params: { shape: 'ellipse' }, mask: true }),
-  tool({ id: 'Rectangle', label: 'Rectangle', short: 'Rect', nameBase: 'Rectangle', type: 'mask', cls: 'mask', keywords: ['roto', 'mask', 'maske', 'box'], description: 'Rechteckige Maske', params: { shape: 'rectangle', w: 0.6, h: 0.4 }, mask: true }),
-  tool({ id: 'OFX', label: 'GPU-Effekt', short: 'FX', nameBase: 'Effect', type: 'fx', cls: 'fx', keywords: ['ofx', 'plugin', 'effect', 'effekt', 'Buckswood Post Plugins', 'lens', 'film'], description: 'Beliebiger GPU-Effekt', fx: 'any' }),
-  tool({ id: 'Dot', label: 'Dot', short: '.', nameBase: 'Dot', type: 'fx', cls: 'dot', keywords: ['route', 'elbow', 'punkt', 'umleiten'], description: 'Leitungspunkt', params: { [CLASS_PARAM]: 'dot' } }),
+  tool({ id: 'Radial', label: 'Radial', short: 'Rad', nameBase: 'Radial', type: 'mask', cls: 'mask', keywords: ['roto', 'mask', 'ellipse', 'maske', 'kreis'], description: 'Elliptical mask', params: { shape: 'ellipse' }, mask: true }),
+  tool({ id: 'Rectangle', label: 'Rectangle', short: 'Rect', nameBase: 'Rectangle', type: 'mask', cls: 'mask', keywords: ['roto', 'mask', 'maske', 'box'], description: 'Rectangular mask', params: { shape: 'rectangle', w: 0.6, h: 0.4 }, mask: true }),
+  tool({ id: 'OFX', label: 'GPU Effect', short: 'FX', nameBase: 'Effect', type: 'fx', cls: 'fx', keywords: ['ofx', 'plugin', 'effect', 'effekt', 'Buckswood Post Plugins', 'lens', 'film'], description: 'Any GPU effect', fx: 'any' }),
+  tool({ id: 'Dot', label: 'Dot', short: '.', nameBase: 'Dot', type: 'fx', cls: 'dot', keywords: ['route', 'elbow', 'punkt', 'umleiten'], description: 'Routing point', params: { [CLASS_PARAM]: 'dot' } }),
   tool({ id: 'Write', label: 'Write', short: 'W', nameBase: 'Write', type: 'output', cls: 'output', keywords: ['output', 'saver', 'mediaout', 'render'], description: 'Composition output' }),
 ];
 

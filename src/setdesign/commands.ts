@@ -1047,7 +1047,7 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
   },
   {
     id: 'cameraPath.seek',
-    label: 'Kamerafahrt: Zeitpunkt zeigen',
+    label: 'Camera Move: Show Time',
     menu: ['View', 'Camera move'],
     description: 'Show the camera move at a time: the free viewport jumps to the pose at that second (leaves camera view).',
     params: { time: { type: 'number', description: 'Time in seconds.' } },

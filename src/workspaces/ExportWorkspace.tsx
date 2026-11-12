@@ -211,7 +211,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
             ocioConfigPath: s.interchange.ocioConfigPath,
         };
         if (job.interchangeFormat) assertInterchangeCompatible(job.interchangeFormat, { mediaItems, timelineClips, timelineTracks });
-        if (job.interchangeFormat !== 'ocio-manifest' && clips.length === 0) throw new Error('Timeline ist leer.');
+        if (job.interchangeFormat !== 'ocio-manifest' && clips.length === 0) throw new Error('The timeline is empty.');
         const vfx = () => buildVfxHandoffManifest({ ...base, handleFrames: s.interchange.vfxHandleFrames, mediaItems: media, timelineClips: clips, timelineTracks: tracks });
         switch (job.interchangeFormat) {
             case 'otio':
@@ -219,7 +219,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
                 return 'OpenTimelineIO editorial/VFX handoff; target import is not verified on this machine.';
             case 'nuke':
                 downloadTextFile(job.fileName, buildNukeScriptFromVfxHandoffManifest(vfx()), 'text/plain');
-                return 'Nuke-Skript mit Read-Nodes, Handles und OCIO-Hinweisen.';
+                return 'Nuke script with Read nodes, handles, and OCIO hints.';
             case 'natron':
                 downloadTextFile(job.fileName, buildNatronPythonScriptFromVfxHandoffManifest(vfx()), 'text/x-python');
                 return 'Natron Python script with project settings and Read nodes.';
@@ -290,9 +290,9 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         }
     };
 
-    /** Browser fallback for Einzelbild: PNG straight from the preview canvas. */
+    /** Browser fallback for Still: PNG straight from the preview canvas. */
     const snapshotInBrowser = async (job: ExportJob) => {
-        if (job.settings.still.format !== 'png') throw new Error('EXR, TIFF und DPX gibt es nur in der Desktop-App (FFmpeg).');
+        if (job.settings.still.format !== 'png') throw new Error('EXR, TIFF, and DPX are only available in the desktop app (FFmpeg).');
         const video = constrainVideo(job.settings.video);
         setPreviewPlaying(false);
         setRecordingSize({ width: video.width, height: video.height });
@@ -302,7 +302,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
             const canvas = playerRef.current?.getCanvas();
             if (!canvas) throw new Error('The render canvas is unavailable.');
             const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-            if (!blob) throw new Error('PNG konnte nicht erzeugt werden.');
+            if (!blob) throw new Error('Could not create PNG.');
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
@@ -320,7 +320,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
     /** FFmpeg render through project:exportVideo (renderTimeline with a `delivery` block). */
     const renderWithFfmpeg = async (job: ExportJob, onProgress: (percent: number, detail: string) => void) => {
         const ipc = electronProject();
-        if (!ipc?.exportVideo) throw new Error('Der FFmpeg-Export braucht die Desktop-App.');
+        if (!ipc?.exportVideo) throw new Error('The FFmpeg export requires the desktop app.');
         const { projectPath: folder, timelineClips: clips, timelineTracks: tracks, mediaItems: media, soundMix: mix } = live.current;
         if (!folder) throw new Error('Save the project in a folder before exporting.');
         if (job.kind === 'interchange') throw new Error('Interchange jobs are not rendered.');
@@ -495,7 +495,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
     };
     const relevantKinds = state.view === 'davinci' ? [state.davinciKind] : DESTINATION_KINDS.filter((kind) => state.enabledDestinations[kind]);
     const exportBlockReason = (() => {
-        if (timelineClips.length === 0) return 'Die Timeline ist leer.';
+        if (timelineClips.length === 0) return 'The timeline is empty.';
         const desktopKinds = relevantKinds.filter((kind) => needsDesktop(kind, settings));
         if (desktopKinds.length > 0 && !hasElectron) return 'FFmpeg export is available only in the desktop app. In the browser, use Fast (Browser), a PNG still, or interchange files.';
         if (desktopKinds.length > 0 && !projectPath) return 'Save the project in a folder first.';

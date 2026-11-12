@@ -1360,7 +1360,7 @@ const Timeline: React.FC<TimelineProps> = (props) => {
           <button
             type="button"
             className="edit-icon-btn"
-            title={isPro ? 'Clip an der Abspielposition teilen (Cmd/Ctrl+K)' : 'Split clip at playhead (C)'}
+            title={isPro ? 'Split clip at playhead (Cmd/Ctrl+K)' : 'Split clip at playhead (C)'}
             data-automation-id="pp.timeline.split"
             onClick={() => clipAtPlayhead && onSplitClip(clipAtPlayhead.id, playheadPosition)}
             disabled={!clipAtPlayhead}

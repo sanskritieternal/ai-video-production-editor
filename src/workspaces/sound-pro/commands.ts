@@ -308,7 +308,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
     run: (st) => ({ trackUpdates: st.tracks.filter((t) => t.isSolo).map((t) => ({ trackId: t.id, updates: { isSolo: false } })) }),
   },
   {
-    id: 'mixer.togglePhase', label: 'Phase drehen', group: 'Mixer', shortcut: 'Ø',
+    id: 'mixer.togglePhase', label: 'Toggle Phase', group: 'Mixer', shortcut: 'Ø',
     description: 'Inverts the track polarity.',
     params: schema({ trackId: TRACK }, ['trackId']),
     run: (st, p) => {
@@ -339,7 +339,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
     },
   },
   {
-    id: 'mixer.setRole', label: 'Stem-Rolle setzen', group: 'Mixer',
+    id: 'mixer.setRole', label: 'Set Stem Role', group: 'Mixer',
     description: 'Assigns a stem role (dialog, music, effects, or ambience) and routes the track to the matching submix.',
     params: schema({ trackId: TRACK, role: s('string', 'dialog | music | effects | ambience | none') }, ['trackId', 'role']),
     run: (st, p) => {
@@ -492,7 +492,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
   },
   {
     id: 'track.add', label: 'Add audio track', group: 'Mixer',
-    description: 'Legt eine neue Audiospur im gemeinsamen Timeline-Modell an.',
+    description: 'Creates a new audio track in the shared timeline model.',
     params: schema({}),
     run: () => ({ addTrack: 'audio' }),
   },
@@ -519,10 +519,10 @@ export const SOUND_COMMANDS: SoundCommand[] = [
   {
     id: 'bus.remove', label: 'Remove bus', group: 'Bus',
     description: 'Removes a bus and reroutes its tracks, sends, and buses to the Main bus.',
-    params: schema({ busId: s('string', 'Bus-ID') }, ['busId']),
+    params: schema({ busId: s('string', 'Bus ID') }, ['busId']),
     run: (st, p) => {
       const bus = requireBus(st.mix, text(p, 'busId'));
-      if (bus.kind === 'main' && st.mix.buses.filter((b) => b.kind === 'main').length === 1) fail('Der letzte Main-Bus bleibt.');
+      if (bus.kind === 'main' && st.mix.buses.filter((b) => b.kind === 'main').length === 1) fail('The last Main bus must remain.');
       const buses = st.mix.buses.filter((b) => b.id !== bus.id);
       const main = buses.find((b) => b.kind === 'main')!.id;
       const tracks: SoundMix['tracks'] = {};
@@ -578,9 +578,9 @@ export const SOUND_COMMANDS: SoundCommand[] = [
 
   /* Clips */
   {
-    id: 'clip.setGain', label: 'Clip-Gain setzen', group: 'Clip',
-    description: 'Setzt den Clip-Gain in dB (schreibt clip.volume, wie der Editor).',
-    params: schema({ clipIds: s('array', 'Clip-IDs', { items: { type: 'string' } }), db: s('number', 'dB') }, ['clipIds', 'db']),
+    id: 'clip.setGain', label: 'Set Clip Gain', group: 'Clip',
+    description: 'Sets the clip gain in dB (writes clip.volume, like the editor).',
+    params: schema({ clipIds: s('array', 'Clip IDs', { items: { type: 'string' } }), db: s('number', 'dB') }, ['clipIds', 'db']),
     run: (st, p) => {
       const list = ids(p, 'clipIds');
       assertUnlocked(st, clipTracks(st, list));
@@ -608,7 +608,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
   {
     id: 'clip.setFade', label: 'Fade setzen', group: 'Clip',
     description: 'Set a clip fade-in or fade-out in seconds, using linear, equal-power, exponential, or s-curve.',
-    params: schema({ clipIds: s('array', 'Clip-IDs', { items: { type: 'string' } }), side: s('string', 'in | out'), duration: s('number', 'Sekunden'), curve: s('string', 'optional') }, ['clipIds', 'side', 'duration']),
+    params: schema({ clipIds: s('array', 'Clip-IDs', { items: { type: 'string' } }), side: s('string', 'in | out'), duration: s('number', 'seconds'), curve: s('string', 'optional') }, ['clipIds', 'side', 'duration']),
     run: (st, p) => {
       const list = ids(p, 'clipIds');
       assertUnlocked(st, clipTracks(st, list));
@@ -640,7 +640,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
   {
     id: 'clip.crossfade', label: 'Crossfade', group: 'Clip', shortcut: '⌘F',
     description: 'Crossfades an edit between a clip and the immediately following clip on the same track (duration in seconds).',
-    params: schema({ clipId: CLIP, duration: s('number', 'Sekunden'), curve: s('string', 'optional') }, ['clipId', 'duration']),
+    params: schema({ clipId: CLIP, duration: s('number', 'seconds'), curve: s('string', 'optional') }, ['clipId', 'duration']),
     run: (st, p) => {
       const clipId = text(p, 'clipId');
       assertUnlocked(st, [requireClip(st, clipId).trackId]);
@@ -658,7 +658,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
   {
     id: 'clip.move', label: 'Move clip', group: 'Edit',
     description: 'Moves a clip according to the edit mode (shuffle, slip, spot, or grid), optionally to another track.',
-    params: schema({ clipId: CLIP, start: s('number', 'neue Startzeit, Sekunden'), trackId: s('string', 'optional: Zielspur'), mode: s('string', 'optional: Edit-Modus') }, ['clipId', 'start']),
+    params: schema({ clipId: CLIP, start: s('number', 'new start time, seconds'), trackId: s('string', 'optional: target track'), mode: s('string', 'optional: edit mode') }, ['clipId', 'start']),
     run: (st, p) => {
       const clip = requireClip(st, text(p, 'clipId'));
       const trackId = typeof p.trackId === 'string' ? requireTrack(st, p.trackId).id : clip.trackId;
@@ -670,7 +670,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
   {
     id: 'clip.trim', label: 'Trim clip', group: 'Edit',
     description: 'Trim a clip start or end to a time, respecting edit mode; Shuffle moves following clips.',
-    params: schema({ clipId: CLIP, edge: s('string', 'start | end'), time: s('number', 'Sekunden'), mode: s('string', 'optional') }, ['clipId', 'edge', 'time']),
+    params: schema({ clipId: CLIP, edge: s('string', 'start | end'), time: s('number', 'seconds'), mode: s('string', 'optional') }, ['clipId', 'edge', 'time']),
     run: (st, p) => {
       const clip = requireClip(st, text(p, 'clipId'));
       assertUnlocked(st, [clip.trackId]);
@@ -681,7 +681,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
   {
     id: 'clip.split', label: 'Split clip', group: 'Edit', shortcut: 'B',
     description: 'Splits clips at a time (default: playhead). Without clipIds, splits every clip at that time on the selected track.',
-    params: schema({ clipIds: s('array', 'optional', { items: { type: 'string' } }), time: s('number', 'optional, Sekunden') }),
+    params: schema({ clipIds: s('array', 'optional', { items: { type: 'string' } }), time: s('number', 'optional, seconds') }),
     run: (st, p) => {
       const time = optNum(p, 'time', 0, 1e6) ?? st.playhead;
       const list = p.clipIds !== undefined ? ids(p, 'clipIds')
@@ -756,7 +756,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
   {
     id: 'automation.addPoint', label: 'Automationspunkt setzen', group: 'Automation',
     description: 'Set a point on an automation lane (volume in dB, pan −1…1, mute 0/1, or send:<busId> in dB).',
-    params: schema({ trackId: TRACK, param: s('string', 'volume | pan | mute | send:<busId>'), time: s('number', 'Sekunden'), value: s('number', 'Wert') }, ['trackId', 'param', 'time', 'value']),
+    params: schema({ trackId: TRACK, param: s('string', 'volume | pan | mute | send:<busId>'), time: s('number', 'seconds'), value: s('number', 'value') }, ['trackId', 'param', 'time', 'value']),
     run: (st, p) => {
       const trackId = text(p, 'trackId');
       requireTrack(st, trackId);
@@ -794,7 +794,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
   {
     id: 'automation.writeRange', label: 'Write value to range', group: 'Automation',
     description: 'Writes a fixed value across [start, end], like Write to Selection, while preserving the rest of the track.',
-    params: schema({ trackId: TRACK, param: s('string', 'volume | pan | mute | send:<busId>'), start: s('number', 'Sekunden'), end: s('number', 'Sekunden'), value: s('number', 'Wert') }, ['trackId', 'param', 'start', 'end', 'value']),
+    params: schema({ trackId: TRACK, param: s('string', 'volume | pan | mute | send:<busId>'), start: s('number', 'seconds'), end: s('number', 'seconds'), value: s('number', 'value') }, ['trackId', 'param', 'start', 'end', 'value']),
     run: (st, p) => {
       const trackId = text(p, 'trackId');
       requireTrack(st, trackId);
@@ -857,7 +857,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
   {
     id: 'view.zoom', label: 'Zoom', group: 'View', shortcut: 'R / T',
     description: 'Sets or changes the horizontal zoom factor.',
-    params: schema({ zoom: s('number', 'optional: absoluter Wert'), factor: s('number', 'optional: Multiplikator') }),
+    params: schema({ zoom: s('number', 'optional: absolute value'), factor: s('number', 'optional: multiplier') }),
     run: (st, p) => {
       const abs = optNum(p, 'zoom', 0.05, 64);
       const factor = optNum(p, 'factor', 0.1, 10) ?? 1;
@@ -917,9 +917,9 @@ export const SOUND_COMMANDS: SoundCommand[] = [
     run: () => ({ transport: 'toggle' }),
   },
   {
-    id: 'transport.locate', label: 'Position setzen', group: 'Transport', shortcut: 'Pos1 / Ende',
-    description: 'Setzt die Abspielposition (Sekunden).',
-    params: schema({ time: s('number', 'Sekunden') }, ['time']),
+    id: 'transport.locate', label: 'Set Position', group: 'Transport', shortcut: 'Home / End',
+    description: 'Sets the playback position (seconds).',
+    params: schema({ time: s('number', 'seconds') }, ['time']),
     run: (_st, p) => ({ playhead: num(p, 'time', 0, 1e6) }),
   },
 
@@ -927,7 +927,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
   {
     id: 'adr.addCue', label: 'ADR-Cue anlegen', group: 'ADR',
     description: 'Creates an ADR cue with role, text, and range; defaults to the selected range or two seconds from the playhead.',
-    params: schema({ character: s('string', 'Rolle'), line: s('string', 'Text'), start: s('number', 'optional'), end: s('number', 'optional'), trackId: s('string', 'optional') }),
+    params: schema({ character: s('string', 'Role'), line: s('string', 'Text'), start: s('number', 'optional'), end: s('number', 'optional'), trackId: s('string', 'optional') }),
     run: (st, p) => {
       const sel = st.mix.ui.selection;
       const start = optNum(p, 'start', 0, 1e6) ?? sel?.start ?? st.playhead;
@@ -973,7 +973,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
 
   /* Studio */
   {
-    id: 'studio.autoRoute', label: 'Stems automatisch zuordnen', group: 'Studio',
+    id: 'studio.autoRoute', label: 'Auto-Assign Stems', group: 'Studio',
     description: 'Assigns each unassigned track to a stem role based on its name and media, then routes it to the matching submix.',
     params: schema({ overwrite: s('boolean', 'optional: also reassign tracks that already have a role') }),
     run: (st, p) => {
@@ -995,7 +995,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
   {
     id: 'studio.duckMusic', label: 'Duck Music Under Dialog', group: 'Studio',
     description: 'Writes editable volume automation to all music tracks, reducing them by amountDb while dialog clips play.',
-    params: schema({ amountDb: s('number', 'Absenkung, Standard −10'), attack: s('number', 'Sekunden, Standard 0.3'), release: s('number', 'Sekunden, Standard 0.6') }),
+    params: schema({ amountDb: s('number', 'reduction, default −10'), attack: s('number', 'seconds, default 0.3'), release: s('number', 'seconds, default 0.6') }),
     run: (st, p) => {
       const amount = -Math.abs(num(p, 'amountDb', -40, 40, -10));
       const attack = num(p, 'attack', 0, 5, 0.3);

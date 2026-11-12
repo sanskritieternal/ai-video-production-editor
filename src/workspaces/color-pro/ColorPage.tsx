@@ -55,7 +55,7 @@ export type ColorPageProps = SharedSequenceProps & {
   selectedMedia: MediaItem | null;
   onUpdateFilters: (clipId: string, filters: TimelineClip['filters']) => void;
   onSwitchToEdit?: () => void;
-  /** Page switch (Farbe / Audio) rendered at the left of the top bar. */
+  /** Page switch (Color / Audio) rendered at the left of the top bar. */
   pageTabs?: React.ReactNode;
   /** When set, replaces the grading layout (e.g. the audio analyzer). */
   altContent?: React.ReactNode;
@@ -363,8 +363,8 @@ const ColorPage: React.FC<ColorPageProps> = (props) => {
         {pageTabs}
         {!altContent && (
           <>
-            <span className="cp-bar__title" style={{ marginLeft: 8 }}>{selectedMedia?.name ?? 'Kein Clip'}</span>
-            <span className="cp-bar__meta">{clipNumber ? `Clip ${String(clipNumber).padStart(2, '0')} · ${stack.length} Node(s)` : ''}{inClip || !selectedClip ? '' : ' · erster Frame'}</span>
+            <span className="cp-bar__title" style={{ marginLeft: 8 }}>{selectedMedia?.name ?? 'No Clip'}</span>
+            <span className="cp-bar__meta">{clipNumber ? `Clip ${String(clipNumber).padStart(2, '0')} · ${stack.length} Node(s)` : ''}{inClip || !selectedClip ? '' : ' · first frame'}</span>
           </>
         )}
         <span className="cp-bar__spacer" />
@@ -416,7 +416,7 @@ const ColorPage: React.FC<ColorPageProps> = (props) => {
                 windowOverlay={windowOverlay}
                 onWindowMove={(x, y) => patchNode({ winX: Math.round(x * 1000) / 1000, winY: Math.round(y * 1000) / 1000 })}
                 onScopes={setScopes}
-                label={bypass ? 'Bypass' : highlight ? 'Maske' : `Node ${stack.length ? String(nodeIndex + 1).padStart(2, '0') : '–'}`}
+                label={bypass ? 'Bypass' : highlight ? 'Mask' : `Node ${stack.length ? String(nodeIndex + 1).padStart(2, '0') : '–'}`}
               />
               <div className="cp-viewer__foot">
                 <EditTransportBar
@@ -477,7 +477,7 @@ const ColorPage: React.FC<ColorPageProps> = (props) => {
             <div style={{ position: 'fixed', inset: 0, zIndex: 9990 }} onPointerDown={() => setMenu(null)} onContextMenu={(event) => { event.preventDefault(); setMenu(null); }}>
               <div className="cp-panel" style={{ position: 'fixed', left: menu.x, top: Math.max(8, menu.y - 150), minWidth: 190, padding: 4, boxShadow: '0 8px 24px rgb(0 0 0 / 0.5)', border: '1px solid var(--cp-line-strong)' }} onPointerDown={(event) => event.stopPropagation()}>
                 {[
-                  { id: 'copy', label: 'Grade kopieren (⌘C)', run: () => { setClipboard(extractGrade(menu.clip)); setToast('Grade kopiert'); } },
+                  { id: 'copy', label: 'Copy grade (⌘C)', run: () => { setClipboard(extractGrade(menu.clip)); setToast('Grade copied'); } },
                   { id: 'paste', label: 'Paste grade (⌘V)', disabled: !clipboard, run: () => clipboard && applyGrade(clipboard, [menu.clip.id], 'Grade pasted') },
                   { id: 'applyCurrent', label: 'Apply current grade', disabled: !selectedClip || selectedClip.id === menu.clip.id, run: () => selectedClip && applyGrade(extractGrade(selectedClip), [menu.clip.id], 'Grade applied') },
                   { id: 'still', label: 'Grab still', run: () => { const next = createStill(loadGallery(), extractGrade(menu.clip), '', { sourceClipName: mediaItems.find((m) => m.id === menu.clip.mediaId)?.name }); saveGallery(next); setStills(next); setToast(`${next[0].name} captured`); } },
@@ -539,7 +539,7 @@ const ColorPage: React.FC<ColorPageProps> = (props) => {
                 <div className="cp-panel__head">
                   <span className="cp-panel__title">{CENTER_TABS.find((t) => t.id === centerTab)?.label}</span>
                   <span className="cp-bar__spacer" />
-                  <button type="button" className="cp-btn" onClick={copyGrade} disabled={!selectedClip} data-automation-id="color.grade.copy" title="Grade kopieren (⌘C)">Kopieren</button>
+                  <button type="button" className="cp-btn" onClick={copyGrade} disabled={!selectedClip} data-automation-id="color.grade.copy" title="Copy grade (⌘C)">Copy</button>
                   <button type="button" className="cp-btn" onClick={pasteGrade} disabled={!clipboard || !selectedClip} data-automation-id="color.grade.paste" title="Paste grade (⌘V)">Paste</button>
                   <button type="button" className="cp-btn" onClick={applyToAll} disabled={!selectedClip} data-automation-id="color.grade.applyAll" title="Apply grade to all clips">Apply to all</button>
                 </div>

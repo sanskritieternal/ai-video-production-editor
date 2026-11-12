@@ -21,7 +21,7 @@ const baseState = (clips: TimelineClip[]): SoundState => ({
   playhead: 0,
 });
 
-test('every command has a unique id, German label and an object schema', () => {
+test('every command has a unique id, a label and an object schema', () => {
   const ids = new Set<string>();
   for (const c of SOUND_COMMANDS) {
     assert.ok(!ids.has(c.id), c.id);

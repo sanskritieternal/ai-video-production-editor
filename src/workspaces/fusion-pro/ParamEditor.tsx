@@ -187,7 +187,7 @@ const FxStackEditor: React.FC<{ node: CompNode; onNodeChange: ParamEditorProps['
                   automationId={`${automationId}-fx-${index}-${def.id}`}
                 />
               ))}
-            {definition && definition.params.filter((def) => !def.hidden).length > 40 && <p className="pe-hint">Weitere Parameter im Effekt-Panel der Edit-Seite.</p>}
+            {definition && definition.params.filter((def) => !def.hidden).length > 40 && <p className="pe-hint">More parameters in the Edit page's effect panel.</p>}
           </div>
         );
       })}
@@ -330,25 +330,25 @@ const ParamEditor: React.FC<ParamEditorProps> = ({ comp, node, time, mediaItems,
     <div className={`pe pe--${variant}`}>
       {node.type === 'media' && (
         <div className="pe-group">
-          <div className="pe-group__title">{variant === 'nuke' ? 'file' : 'Medium'}</div>
+          <div className="pe-group__title">{variant === 'nuke' ? 'file' : 'Media'}</div>
           <label className="pe-row" data-automation-id={`${id}-media`}>
             <span className="pe-key pe-key--off" />
             <span className="pe-label">Clip</span>
             <select className="pe-select" value={node.mediaId ?? ''} onChange={(event) => onNodeChange({ ...node, mediaId: event.target.value || undefined })}>
-              <option value="">– kein Medium –</option>
+              <option value="">– no media –</option>
               {visualMedia.map((item) => (
                 <option key={item.id} value={item.id}>
-                  {item.name} ({item.type === 'video' ? 'Video' : 'Bild'})
+                  {item.name} ({item.type === 'video' ? 'Video' : 'Image'})
                 </option>
               ))}
             </select>
           </label>
-          <NumberRow label="Startzeit" value={node.inPoint ?? 0} min={0} max={Math.max(1, comp.durationSeconds)} step={1 / comp.fps} unit="s" onChange={(inPoint) => onNodeChange({ ...node, inPoint: inPoint > 0 ? inPoint : undefined }, `${node.id}:in`)} automationId={`${id}-inpoint`} />
+          <NumberRow label="Start time" value={node.inPoint ?? 0} min={0} max={Math.max(1, comp.durationSeconds)} step={1 / comp.fps} unit="s" onChange={(inPoint) => onNodeChange({ ...node, inPoint: inPoint > 0 ? inPoint : undefined }, `${node.id}:in`)} automationId={`${id}-inpoint`} />
         </div>
       )}
       {PARAM_SCHEMA[node.type].length > 0 && (
         <div className="pe-group">
-          <div className="pe-group__title">{variant === 'nuke' ? node.type : 'Steuerung'}</div>
+          <div className="pe-group__title">{variant === 'nuke' ? node.type : 'Controls'}</div>
           {PARAM_SCHEMA[node.type].map(renderControl)}
         </div>
       )}
@@ -358,7 +358,7 @@ const ParamEditor: React.FC<ParamEditorProps> = ({ comp, node, time, mediaItems,
           <FxStackEditor node={node} onNodeChange={onNodeChange} automationId={id} />
         </div>
       )}
-      {cls === 'dot' && <p className="pe-hint">Dot – Leitungspunkt ohne Parameter.</p>}
+      {cls === 'dot' && <p className="pe-hint">Dot – routing point with no parameters.</p>}
       {node.type === 'output' && <CompSettings comp={comp} onCompChange={onCompChange} automationId={id} />}
     </div>
   );

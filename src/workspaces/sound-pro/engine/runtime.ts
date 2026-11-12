@@ -37,7 +37,7 @@ export const createBrowserRuntime = (): SoundRuntime => ({
     const Ctx = (globalThis as { OfflineAudioContext?: typeof OfflineAudioContext }).OfflineAudioContext;
     if (!Ctx || typeof fetch !== 'function') return null;
     const response = await fetch(media.url);
-    if (!response.ok) throw new Error(`Audio konnte nicht geladen werden (${response.status}).`);
+    if (!response.ok) throw new Error(`Audio could not be loaded (${response.status}).`);
     const data = await response.arrayBuffer();
     const ctx = new Ctx(2, 1, ENGINE_SAMPLE_RATE);
     try {

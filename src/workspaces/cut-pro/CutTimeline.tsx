@@ -86,7 +86,7 @@ const Overview: React.FC<Pick<CutTimelineProps, 'clips' | 'tracks' | 'mediaItems
     for (let t = 0; t * pps <= width && ticks.length < 400; t += step) ticks.push(t);
     return (
         <div className="cutp-ov" data-automation-id="cut-timeline-overview">
-            <div className="cutp-ov__label">Gesamt</div>
+            <div className="cutp-ov__label">Total</div>
             <div
                 ref={ref}
                 className="cutp-ov__lanes"

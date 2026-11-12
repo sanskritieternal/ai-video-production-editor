@@ -206,7 +206,7 @@ export const VideoFields: React.FC<FieldEnv & { sourceLabel?: string }> = ({ set
                 />
             </Field>
             {prores ? (
-                <Field label="ProRes-Variante" hint={video.proresProfile === '4444' ? '4444 nutzt den CPU-Encoder (prores_ks).' : undefined}>
+                <Field label="ProRes Variant" hint={video.proresProfile === '4444' ? '4444 uses the CPU encoder (prores_ks).' : undefined}>
                     <Select
                         aid="export.settings.video.proresProfile"
                         value={video.proresProfile}
@@ -346,7 +346,7 @@ export const AudioFields: React.FC<FieldEnv> = ({ settings, dispatch }) => {
                             <Select aid="export.settings.audio.bitrate" value={String(audio.bitrateKbps)} options={[128, 192, 256, 320].map((k) => ({ value: String(k), label: `${k} kbit/s` }))} onChange={(value) => a({ bitrateKbps: Number(value) })} />
                         </Field>
                     ) : null}
-                    <Check aid="export.settings.audio.fromMixer" label="Audio aus Mixer (Sound-Mixdown)" checked={audio.fromMixer} onChange={(fromMixer) => a({ fromMixer })} />
+                    <Check aid="export.settings.audio.fromMixer" label="Audio from Mixer (Sound Mixdown)" checked={audio.fromMixer} onChange={(fromMixer) => a({ fromMixer })} />
                     <span className="xp-field__hint" style={{ gridColumn: 1 }}>Uses the Sound page mixdown when installed; otherwise uses clip levels and volume keyframes.</span>
                 </>
             ) : null}
@@ -383,7 +383,7 @@ export const AudioOnlyFields: React.FC<FieldEnv> = ({ settings, dispatch }) => {
                     <Select aid="export.settings.audioOnly.bitrate" value={String(audio.bitrateKbps)} options={[128, 192, 256, 320].map((k) => ({ value: String(k), label: `${k} kbit/s` }))} onChange={(value) => a({ bitrateKbps: Number(value) })} />
                 </Field>
             ) : null}
-            <Check aid="export.settings.audioOnly.fromMixer" label="Audio aus Mixer (Sound-Mixdown)" checked={audio.fromMixer} onChange={(fromMixer) => a({ fromMixer })} />
+            <Check aid="export.settings.audioOnly.fromMixer" label="Audio from Mixer (Sound Mixdown)" checked={audio.fromMixer} onChange={(fromMixer) => a({ fromMixer })} />
         </>
     );
 };
@@ -516,9 +516,9 @@ export const EffectsFields: React.FC<FieldEnv> = ({ settings, dispatch, hasElect
 
 export const MetadataFields: React.FC<FieldEnv> = ({ settings, dispatch }) => (
     <>
-        <Field label="Titel"><TextInput aid="export.settings.metadata.title" value={settings.metadata.title} onChange={(title) => patch(dispatch, 'metadata', { title })} /></Field>
-        <Field label="Autor"><TextInput aid="export.settings.metadata.author" value={settings.metadata.author} onChange={(author) => patch(dispatch, 'metadata', { author })} /></Field>
-        <Field label="Kommentar"><TextInput aid="export.settings.metadata.comment" multiline value={settings.metadata.comment} onChange={(comment) => patch(dispatch, 'metadata', { comment })} /></Field>
+        <Field label="Title"><TextInput aid="export.settings.metadata.title" value={settings.metadata.title} onChange={(title) => patch(dispatch, 'metadata', { title })} /></Field>
+        <Field label="Author"><TextInput aid="export.settings.metadata.author" value={settings.metadata.author} onChange={(author) => patch(dispatch, 'metadata', { author })} /></Field>
+        <Field label="Comment"><TextInput aid="export.settings.metadata.comment" multiline value={settings.metadata.comment} onChange={(comment) => patch(dispatch, 'metadata', { comment })} /></Field>
     </>
 );
 

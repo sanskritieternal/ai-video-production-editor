@@ -251,8 +251,8 @@ const EffectCard: React.FC<{
           <span className="fxp-vendor">{definition.vendor}</span>
         </button>
         <span className="fxp-card__tools">
-          <button type="button" className="fxp-icon" disabled={index === 0} onClick={() => onMove(-1)} title="Nach oben">↑</button>
-          <button type="button" className="fxp-icon" disabled={index === count - 1} onClick={() => onMove(1)} title="Nach unten">↓</button>
+          <button type="button" className="fxp-icon" disabled={index === 0} onClick={() => onMove(-1)} title="Move up">↑</button>
+          <button type="button" className="fxp-icon" disabled={index === count - 1} onClick={() => onMove(1)} title="Move down">↓</button>
           <button
             type="button"
             className="fxp-icon"

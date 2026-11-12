@@ -235,7 +235,7 @@ for (const tool of SOUND_TOOLS) {
   });
 }
 
-test('MCP sound tools report bad input as ok:false with a German message', async () => {
+test('MCP sound tools report bad input as ok:false with a descriptive message', async () => {
   const { mcp } = await setup();
   try {
     const bad = await mcp.call('sound_mixer_set_fader', { trackId: 'zzz', db: 0 });

@@ -477,10 +477,10 @@ const SHORTCUT_SECTIONS: Array<{ title: string; shortcuts: Array<{ keys: string;
         shortcuts: [
             { keys: 'V / A / B / C', desc: 'Selection / Track Select Forward / Ripple / Razor' },
             { keys: 'Y / H / T', desc: 'Slip / Hand / Text' },
-            { keys: 'Cmd/Ctrl+K', desc: 'Clip an der Abspielposition teilen' },
+            { keys: 'Cmd/Ctrl+K', desc: 'Split clip at playhead' },
             { keys: 'I / O', desc: 'In/Out (source when Source Monitor is focused)' },
             { keys: 'Space', desc: 'Play (focused monitor)' },
-            { keys: '`', desc: 'Panel maximieren' },
+            { keys: '`', desc: 'Maximize panel' },
         ],
     },
     {
@@ -684,7 +684,7 @@ const LINKED_SELECTION_KEY = 'edit_pro_linked_selection_v1';
 const PLAYBACK_RES_KEY = 'edit_pro_playback_resolution_v1';
 
 const MONITOR_ZOOM_OPTIONS: Array<{ value: MonitorZoom; label: string }> = [
-    { value: 'fit', label: 'Einpassen' },
+    { value: 'fit', label: 'Fit' },
     { value: 25, label: '25 %' },
     { value: 50, label: '50 %' },
     { value: 75, label: '75 %' },
@@ -1493,7 +1493,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
     const liftOrExtract = useCallback((mode: 'lift' | 'extract') => {
         const sequenceEnd = timelineClipsRef.current.reduce((max, clip) => Math.max(max, clip.end), 0);
         if (pgmIn === null && pgmOut === null) {
-            setProNotice('Erst In (I) und Out (O) im Programm setzen');
+            setProNotice('Set In (I) and Out (O) in the Program monitor first');
             return;
         }
         const start = pgmIn ?? 0;
@@ -1788,7 +1788,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
         event.stopPropagation();
         const rect = event.currentTarget.getBoundingClientRect();
         props.onCreateTextClip({
-            content: 'Neuer Text',
+            content: 'New Text',
             position: textPositionForPoint((event.clientX - rect.left) / Math.max(1, rect.width), (event.clientY - rect.top) / Math.max(1, rect.height)),
             startTime: props.playheadPosition,
         });
@@ -2067,7 +2067,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
                 </div>
                 {timelineClips.length === 0 && (
                     <div className="edit-monitor-empty">
-                        <strong>Die Sequenz ist leer</strong>
+                        <strong>Your sequence is empty</strong>
                         <span>Drag media from the Project panel onto a track, or set In/Out in the Source monitor and press Insert.</span>
                     </div>
                 )}
@@ -2115,15 +2115,15 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
                     {MASK_PRESETS.map((preset) => <option key={preset.id} value={preset.id}>{preset.id === 'none' ? 'No mask' : preset.label}</option>)}
                 </select>
                 <span className="ppx-monitor__spacer" />
-                <span className="ppx-monitor__name">{props.projectName || 'Unbenannte Sequenz'}</span>
+                <span className="ppx-monitor__name">{props.projectName || 'Untitled Sequence'}</span>
                 <button type="button" className="ppx-icon" onClick={() => setIsFullscreen(true)} title="Full screen (F11)" data-automation-id="pp.program.fullscreen">
                     <Maximize size={13} />
                 </button>
-                <span className="ppx-monitor__dur" title="Sequenzdauer">{formatTimecode(sequenceDuration)}</span>
+                <span className="ppx-monitor__dur" title="Sequence duration">{formatTimecode(sequenceDuration)}</span>
             </div>
             <div className="ppx-transport-wrap">
             {markers.length > 0 && sequenceDuration > 0 && (
-                <div className="ppx-scrub-markers" aria-label="Sequenzmarken" data-automation-id="pp.program.markers">
+                <div className="ppx-scrub-markers" aria-label="Sequence markers" data-automation-id="pp.program.markers">
                     {markers.map((marker, index) => (
                         <button
                             key={marker.id}

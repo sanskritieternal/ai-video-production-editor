@@ -117,7 +117,7 @@ const LayersPanel: React.FC<Props> = ({ doc, store, onSelect, onPatch, onReorder
             className="psx-icon-btn"
             aria-pressed={Boolean(active?.locked)}
             disabled={!active}
-            title="Alles fixieren"
+            title="Lock All"
             data-automation-id="photo.layers.lock"
             onClick={() => active && onPatch(active.id, { locked: !active.locked }, active.locked ? 'Unlock layer' : 'Lock layer')}
           >
@@ -154,7 +154,7 @@ const LayersPanel: React.FC<Props> = ({ doc, store, onSelect, onPatch, onReorder
                 <button
                   type="button"
                   className="psx-layer__eye"
-                  title="Sichtbarkeit ein/aus"
+                  title="Toggle visibility"
                   data-automation-id={`photo.layer.${layer.id}.visible`}
                   onClick={(e) => { e.stopPropagation(); onPatch(layer.id, { visible: !layer.visible }, layer.visible ? 'Hide layer' : 'Show layer'); }}
                 >
@@ -192,7 +192,7 @@ const LayersPanel: React.FC<Props> = ({ doc, store, onSelect, onPatch, onReorder
                     <button
                       type="button"
                       className="psx-icon-btn"
-                      title="Smartfilter ein/aus"
+                      title="Toggle Smart Filter"
                       data-automation-id={`photo.layer.${layer.id}.fx-toggle`}
                       onClick={() => onPatch(layer.id, { fxEnabled: !layer.fxEnabled }, layer.fxEnabled ? 'Hide smart filters' : 'Show smart filters')}
                     >

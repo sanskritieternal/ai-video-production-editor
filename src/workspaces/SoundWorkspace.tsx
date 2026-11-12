@@ -43,7 +43,7 @@ interface SoundWorkspaceProps extends SharedSequenceProps {
 }
 
 const VIEWS: Array<[SoundView, string, string]> = [
-  ['fairlight', 'Fairlight', 'Konsole mit EQ, Dynamik, Bus-Zuweisung und Loudness'],
+  ['fairlight', 'Fairlight', 'Console with EQ, dynamics, bus assignment, and loudness'],
   ['protools', 'Pro Tools', 'Edit and Mix windows, tools, edit modes, automation'],
   ['studio', 'Studio', 'Dedicated view for AI audio, stems, mix checks, and output'],
 ];
@@ -108,7 +108,7 @@ const SoundWorkspace: React.FC<SoundWorkspaceProps> = (props) => {
   }), []);
   const callTool = useCallback(async (name: string, args: Record<string, unknown>) => {
     const tool = SOUND_TOOLS.find((t) => t.name === name);
-    if (!tool) return { ok: false, message: `Tool ${name} fehlt.` };
+    if (!tool) return { ok: false, message: `Tool ${name} is missing.` };
     try {
       return { ok: true, ...(await tool.handler(args, toolContext)) };
     } catch (error) {
@@ -216,8 +216,8 @@ const SoundWorkspace: React.FC<SoundWorkspaceProps> = (props) => {
         </button>
         <span className="snd-bar__tc" data-automation-id="sound-timecode">{formatTime(playheadPosition)}</span>
         <button type="button" className="snd-btn" data-automation-id="sound-track-add" onClick={() => run('track.add')}>+ Track</button>
-        {loading.pending && <span className="snd-hint">Lade Audio…</span>}
-        {loading.missing.length > 0 && <span className="snd-error" title={loading.missing.join(', ')}>{loading.missing.length} Audiodatei(en) nicht ladbar</span>}
+        {loading.pending && <span className="snd-hint">Loading audio…</span>}
+        {loading.missing.length > 0 && <span className="snd-error" title={loading.missing.join(', ')}>{loading.missing.length} audio file(s) could not be loaded</span>}
         {audioError && <span className="snd-error">{audioError}</span>}
         {lastError && <span className="snd-error" role="alert" onClick={clearError} title={lastError}>{lastError}</span>}
         <span className="snd-bar__spacer" />

@@ -103,7 +103,7 @@ const SettingsPanel: React.FC<Props> = ({
             id="upscale-size-mode"
             value={settings.output.mode}
             onChange={(mode) => update((d) => { d.output.mode = mode; })}
-            options={[{ value: 'scale', label: 'Faktor' }, { value: 'preset', label: 'Preset' }, { value: 'custom', label: 'Eigene' }]}
+            options={[{ value: 'scale', label: 'Factor' }, { value: 'preset', label: 'Preset' }, { value: 'custom', label: 'Custom' }]}
           />
           {settings.output.mode === 'scale' && (
             <>
@@ -113,7 +113,7 @@ const SettingsPanel: React.FC<Props> = ({
                 onChange={(scale) => update((d) => { d.output.scale = scale; })}
                 options={scaleOptions.map((s) => ({ value: s, label: `${s}×` }))}
               />
-              <Slider id="upscale-scale-slider" label="Faktor" value={settings.output.scale} min={1} max={8} step={0.25} onChange={(scale) => update((d) => { d.output.scale = scale; })} format={(v) => `${v}×`} />
+              <Slider id="upscale-scale-slider" label="Factor" value={settings.output.scale} min={1} max={8} step={0.25} onChange={(scale) => update((d) => { d.output.scale = scale; })} format={(v) => `${v}×`} />
             </>
           )}
           {settings.output.mode === 'preset' && (
@@ -126,7 +126,7 @@ const SettingsPanel: React.FC<Props> = ({
           )}
           {settings.output.mode === 'custom' && (
             <div className="ups-row">
-              <label>B × H</label>
+              <label>W × H</label>
               <input className="ups-input is-num" type="number" min={2} max={16384} value={settings.output.customWidth} onChange={(event) => update((d) => { d.output.customWidth = Number(event.target.value) || 2; })} aria-label="Width" data-automation-id="upscale-custom-width" />
               <span className="ups-faint">×</span>
               <input className="ups-input is-num" type="number" min={2} max={16384} value={settings.output.customHeight} onChange={(event) => update((d) => { d.output.customHeight = Number(event.target.value) || 2; })} aria-label="Height" data-automation-id="upscale-custom-height" />
@@ -145,11 +145,11 @@ const SettingsPanel: React.FC<Props> = ({
         </Group>
 
         {isVideo && (
-          <Group id="framerate" title="Bildrate">
+          <Group id="framerate" title="Frame Rate">
             <div className={`ups-card${settings.interpolation.enabled ? '' : ' is-off'}`}>
               <div className="ups-card-head">
-                <strong>Bildinterpolation</strong>
-                <Switch id="upscale-interpolation-toggle" label="Bildinterpolation" checked={settings.interpolation.enabled} onChange={(v) => update((d) => { d.interpolation.enabled = v; })} />
+                <strong>Frame Interpolation</strong>
+                <Switch id="upscale-interpolation-toggle" label="Frame Interpolation" checked={settings.interpolation.enabled} onChange={(v) => update((d) => { d.interpolation.enabled = v; })} />
               </div>
               <div className="ups-card-body">
                 <div className="ups-hint">{INTERPOLATION_MODEL.label}: {INTERPOLATION_MODEL.description}</div>
@@ -159,7 +159,7 @@ const SettingsPanel: React.FC<Props> = ({
           </Group>
         )}
 
-        <Group id="models" title="KI-Modelle">
+        <Group id="models" title="AI Models">
           <div className={`ups-card${settings.enhance.enabled ? '' : ' is-off'}`} data-automation-id="upscale-card-enhance">
             <div className="ups-card-head">
               <Sparkles size={14} />
@@ -179,7 +179,7 @@ const SettingsPanel: React.FC<Props> = ({
                 {modelsForKind(modelKind).map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
               </select>
               {model && <div className="ups-hint">{model.description} Max. {model.limits.maxScale}× / {model.limits.maxLongEdge} px.</div>}
-              <div className="ups-hint"><Info size={10} /> Detail-/Entrausch-Regler bietet die Cloud-API dieser Modelle in der App nicht an.</div>
+              <div className="ups-hint"><Info size={10} /> The cloud API for these models does not offer detail/denoise controls in the app.</div>
             </div>
           </div>
 
@@ -260,7 +260,7 @@ const SettingsPanel: React.FC<Props> = ({
           <div className="ups-row">
             <label>Output</label>
             <span className="ups-faint" style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={settings.export.outputFolder ?? undefined} data-automation-id="upscale-output-folder">
-              {settings.export.outputFolder ?? 'Media-Bin (Projekt)'}
+              {settings.export.outputFolder ?? 'Media Bin (Project)'}
             </span>
             {settings.export.outputFolder && (
               <button type="button" className="ups-icon-btn" title="Remove folder" onClick={() => update((d) => { d.export.outputFolder = null; })} data-automation-id="upscale-output-folder-clear"><X /></button>

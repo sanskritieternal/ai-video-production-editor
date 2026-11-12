@@ -173,14 +173,14 @@ export const ProToolsView: React.FC<ViewProps> = (p) => {
             {selectedClip && (
               <>
                 <button type="button" className="snd-btn" data-automation-id="sound-crossfade" onClick={() => p.run('clip.crossfade', { clipId: selectedClip.id, duration: 0.5 })}>Crossfade</button>
-                <button type="button" className="snd-btn" data-automation-id="sound-split" onClick={() => p.run('clip.split', { clipIds: [selectedClip.id], time: p.playhead })}>Teilen</button>
+                <button type="button" className="snd-btn" data-automation-id="sound-split" onClick={() => p.run('clip.split', { clipIds: [selectedClip.id], time: p.playhead })}>Split</button>
               </>
             )}
             {ui.editMode === 'spot' && selectedClip && (
               <span className="snd-hint" data-automation-id="sound-spot-dialog" style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
-                Spot „{p.media.find((m) => m.id === selectedClip.mediaId)?.name ?? selectedClip.id}“ auf
+                Spot "{p.media.find((m) => m.id === selectedClip.mediaId)?.name ?? selectedClip.id}" at
                 <input className="snd-input" style={{ width: 70 }} placeholder={selectedClip.start.toFixed(3)} value={spotTime} onChange={(e) => setSpotTime(e.target.value)} data-automation-id="sound-spot-time" />s
-                <button type="button" className="snd-btn snd-btn--primary" data-automation-id="sound-spot-apply" onClick={() => { const t = Number(spotTime.replace(',', '.')); if (Number.isFinite(t)) p.run('clip.move', { clipId: selectedClip.id, start: t, mode: 'spot' }); setSpotTime(''); }}>Platzieren</button>
+                <button type="button" className="snd-btn snd-btn--primary" data-automation-id="sound-spot-apply" onClick={() => { const t = Number(spotTime); if (Number.isFinite(t)) p.run('clip.move', { clipId: selectedClip.id, start: t, mode: 'spot' }); setSpotTime(''); }}>Place</button>
               </span>
             )}
           </>
@@ -224,9 +224,9 @@ export const StudioView: React.FC<ViewProps> = (p) => {
         const off = lufs - target;
         list.push({ level: Math.abs(off) <= 1 ? 'ok' : Math.abs(off) <= 3 ? 'warn' : 'bad', text: `Loudness ${formatLufs(lufs)} LUFS, target ${target} (${off > 0 ? '+' : ''}${off.toFixed(1)} LU)` });
       }
-      if (tp !== null) list.push({ level: tp > p.mix.master.truePeakLimitDb ? 'bad' : 'ok', text: `True Peak ${tp.toFixed(1)} dBTP (Grenze ${p.mix.master.truePeakLimitDb})` });
+      if (tp !== null) list.push({ level: tp > p.mix.master.truePeakLimitDb ? 'bad' : 'ok', text: `True Peak ${tp.toFixed(1)} dBTP (limit ${p.mix.master.truePeakLimitDb})` });
       list.push({ level: 'ok', text: `Loudness Range ${measure.rangeLu} LU` });
-    } else list.push({ level: 'warn', text: 'Noch nicht gemessen: „Mischung messen“.' });
+    } else list.push({ level: 'warn', text: 'Not measured yet: "Measure Mix".' });
     const music = tracks.filter((t) => trackMixOf(p.mix, t.id).role === 'music');
     if (music.length && tracks.some((t) => trackMixOf(p.mix, t.id).role === 'dialog')) {
       const ducked = music.some((t) => (trackMixOf(p.mix, t.id).automation.volume?.length ?? 0) > 0);
@@ -270,7 +270,7 @@ export const StudioView: React.FC<ViewProps> = (p) => {
                     <input type="range" min={-40} max={12} step={0.5} value={Math.max(-40, bus.gainDb)} data-automation-id={`sound-stem-${role}-fader`} onChange={(e) => p.run('bus.set', { busId: bus.id, gainDb: Number(e.target.value) <= -40 ? MIN_DB : Number(e.target.value) })} onDoubleClick={() => p.run('bus.set', { busId: bus.id, gainDb: 0 })} />
                     <span style={{ width: 44, textAlign: 'right' }}>{formatDb(bus.gainDb)}</span>
                   </div>
-                ) : <span className="snd-hint">Bus fehlt – „Stems zuordnen“ legt ihn an.</span>}
+                ) : <span className="snd-hint">Bus missing – "Assign Stems" creates it.</span>}
                 <div className="snd-loud__bar"><div className="snd-loud__fill" style={{ width: `${m ? Math.max(0, Math.min(1, (m.rmsDb[0] + 60) / 66)) * 100 : 0}%` }} /></div>
               </div>
             );
@@ -280,7 +280,7 @@ export const StudioView: React.FC<ViewProps> = (p) => {
           renderHeader={(track) => (
             <div className="snd-tl__head-row">
               <select className="snd-select" style={{ width: 80 }} value={trackMixOf(p.mix, track.id).role ?? 'none'} data-automation-id={`sound-studio-role-${track.id}`} onChange={(e) => p.run('mixer.setRole', { trackId: track.id, role: e.target.value })}>
-                <option value="none">Rolle –</option>
+                <option value="none">Role –</option>
                 {STEM_ROLES.map((r) => <option key={r} value={r}>{STEM_LABELS[r]}</option>)}
               </select>
               <button type="button" className="snd-tog snd-tog--s" aria-pressed={Boolean(track.isSolo)} onClick={() => p.run('mixer.toggleSolo', { trackId: track.id })}>S</button>
@@ -295,9 +295,9 @@ export const StudioView: React.FC<ViewProps> = (p) => {
           <div className="snd-panel__head">Mix Check</div>
           <div className="snd-check">
             <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-              <button type="button" className="snd-btn" data-automation-id="sound-studio-autoroute" onClick={() => p.run('studio.autoRoute')}>Stems zuordnen</button>
+              <button type="button" className="snd-btn" data-automation-id="sound-studio-autoroute" onClick={() => p.run('studio.autoRoute')}>Assign Stems</button>
               <button type="button" className="snd-btn" data-automation-id="sound-studio-duck" onClick={() => p.run('studio.duckMusic', { amountDb: -10 })}>Duck Music Under Dialog −10 dB</button>
-              <button type="button" className="snd-btn snd-btn--primary" disabled={Boolean(busy)} data-automation-id="sound-studio-measure" onClick={() => call('measure', 'sound_measure_loudness', {}, setMeasure)}>{busy === 'measure' ? 'Messe…' : 'Mischung messen'}</button>
+              <button type="button" className="snd-btn snd-btn--primary" disabled={Boolean(busy)} data-automation-id="sound-studio-measure" onClick={() => call('measure', 'sound_measure_loudness', {}, setMeasure)}>{busy === 'measure' ? 'Measuring…' : 'Measure Mix'}</button>
             </div>
             {checks.map((c, i) => (
               <div key={i} className="snd-check__item"><span className={`snd-check__dot snd-check__dot--${c.level}`} /><span>{c.text}</span></div>

@@ -404,12 +404,12 @@ export const Billing: React.FC = () => {
     const { path, params } = readHashQuery();
     let changed = false;
     if (params.get('success') === '1') {
-      showStatus('success', 'Checkout erfolgreich gestartet. Abo/Payment wurde in Stripe verarbeitet.');
+      showStatus('success', 'Checkout started successfully. Subscription/payment was processed in Stripe.');
       params.delete('success');
       changed = true;
     }
     if (params.get('canceled') === '1') {
-      showStatus('info', 'Checkout wurde abgebrochen.');
+      showStatus('info', 'Checkout was canceled.');
       params.delete('canceled');
       changed = true;
     }
@@ -436,7 +436,7 @@ export const Billing: React.FC = () => {
       if (!session) return;
       const resolvedTeamId = teamId || await ensureTeamId();
       if (!resolvedTeamId) return;
-      showStatus('info', 'Stripe Checkout wird gestartet...');
+      showStatus('info', 'Starting Stripe checkout...');
 
       const response = await fetch('/api/stripe/checkout', {
         method: 'POST',
@@ -639,7 +639,7 @@ export const Billing: React.FC = () => {
       }
 
       await loadByokData(resolvedTeamId, session.token);
-      showStatus('success', `${provider} key wurde entfernt.`);
+      showStatus('success', `${provider} key was removed.`);
     } finally {
       setBusyAction((current) => (current === busyKey ? null : current));
     }
@@ -813,14 +813,14 @@ export const Billing: React.FC = () => {
       <section className="billing-section">
         <div className="billing-section-head">
           <h3>Credit packs & Auto Top-up</h3>
-          <p>Kaufe Credits on-demand oder halte dein Guthaben automatisch ueber einem Schwellwert.</p>
+          <p>Buy credits on-demand, or keep your balance automatically above a threshold.</p>
         </div>
         <div className="billing-pack-grid">
           {CREDIT_PACKS.map((pack) => (
             <article className="billing-pack-card" key={pack.id}>
               <h4>{pack.name}</h4>
               <div className="billing-price">{formatEur(pack.price)}</div>
-              <p>Fuegt {formatCents(pack.includedCreditsCents)} zum Team-Guthaben hinzu.</p>
+              <p>Adds {formatCents(pack.includedCreditsCents)} to the team balance.</p>
               <button
                 className="button secondary"
                 onClick={() => handleCheckout(pack.id)}
@@ -835,7 +835,7 @@ export const Billing: React.FC = () => {
         <div className="billing-settings-grid">
           <div className="card">
             <h4>Auto Top-up</h4>
-            <p>Automatischer Kauf eines Credit-Packs, sobald dein Guthaben unter den Schwellwert faellt.</p>
+            <p>Automatically purchase a credit pack as soon as your balance falls below the threshold.</p>
             <div className="field">
               <label>Enable auto top-up</label>
               <select
@@ -878,7 +878,7 @@ export const Billing: React.FC = () => {
 
           <div className="card">
             <h4>Subscription service</h4>
-            <p>Rechnungen, Zahlungsarten, Kuendigungen und Upgrades erfolgen direkt im Stripe Customer Portal.</p>
+            <p>Invoices, payment methods, cancellations and upgrades happen directly in the Stripe Customer Portal.</p>
             <div className="button-row">
               <button
                 className="button primary"
@@ -896,7 +896,7 @@ export const Billing: React.FC = () => {
               </button>
             </div>
             <p className="billing-helper-text">
-              Falls noch kein Stripe-Kunde existiert, speichere zuerst die Kundendaten unten.
+              If no Stripe customer exists yet, save the customer data below first.
             </p>
           </div>
         </div>
@@ -906,7 +906,7 @@ export const Billing: React.FC = () => {
         <div className="billing-section-head">
           <h3>BYOK Vault & Guardrails</h3>
           <p>
-            Provider-Keys liegen verschluesselt serverseitig. Daily Caps stoppen neue Requests hart, bevor Kosten entgleisen.
+            Provider keys are stored encrypted server-side. Daily caps hard-stop new requests before costs run away.
           </p>
         </div>
         <div className="billing-settings-grid">
@@ -962,7 +962,7 @@ export const Billing: React.FC = () => {
 
           <div className="card">
             <h4>Daily spend limit (USD)</h4>
-            <p>Wenn Hard Stop aktiv ist, blockiert die API neue billable Requests nach Erreichen des Tageslimits.</p>
+            <p>When Hard Stop is active, the API blocks new billable requests once the daily limit is reached.</p>
             <div className="byok-usage-grid">
               <div>
                 <span>Usage today</span>
@@ -1016,7 +1016,7 @@ export const Billing: React.FC = () => {
               {busyAction === 'save-byok-limit' ? 'Saving...' : 'Save BYOK limit'}
             </button>
             <p className="billing-helper-text">
-              Empfehlung: Hard Stop eingeschaltet lassen und nur ein Tagesbudget setzen, das du bewusst riskieren willst.
+              Recommendation: leave Hard Stop enabled and only set a daily budget you're deliberately willing to risk.
             </p>
           </div>
         </div>

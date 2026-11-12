@@ -244,7 +244,7 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
             <option value="elevenlabs">ElevenLabs</option>
             <option value="minimax">Minimax Speech 02 HD</option>
           </select>
-          <textarea value={voiceText} onChange={(event) => setVoiceText(event.target.value)} placeholder="Was soll die Stimme sagen?" rows={5} className="app-textarea" />
+          <textarea value={voiceText} onChange={(event) => setVoiceText(event.target.value)} placeholder="What should the voice say?" rows={5} className="app-textarea" />
           {voiceProvider === 'elevenlabs' ? (
             <details className="fl-form__advanced">
               <summary>Stimmeinstellungen</summary>
@@ -308,7 +308,7 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
 
       <label className="fl-form__check fl-gen__place">
         <input type="checkbox" checked={placeOnTimeline} onChange={(event) => setPlaceOnTimeline(event.target.checked)} disabled={!onAddToTimeline} />
-        Ergebnis an der Abspielposition in die Timeline legen
+        Place result at the playhead in the timeline
       </label>
     </div>
   );
@@ -320,7 +320,7 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
         <input type="search" value={librarySearch} onChange={(event) => setLibrarySearch(event.target.value)} placeholder="Search audio" aria-label="Search audio" />
       </label>
       {libraryError && <div className="fl-form__hint" style={{ color: 'var(--app-warm)' }}>{libraryError}</div>}
-      <div className="fl-library__section">Projekt</div>
+      <div className="fl-library__section">Project</div>
       <div className="fl-library__list">
         {projectAudio.map((item) => (
           <div key={item.id} className="fl-library__item">

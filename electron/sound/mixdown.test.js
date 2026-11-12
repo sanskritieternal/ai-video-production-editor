@@ -40,7 +40,7 @@ test('resolveMediaPath handles relative, file:// and absolute paths and skips bl
     assert.equal(resolveMediaPath('/p', 'https://x/y.wav'), null);
 });
 
-test('mixdownAudio renders the range to a WAV with the sound mix applied', { skip: !hasFfmpeg && 'ffmpeg-static fehlt' }, async () => {
+test('mixdownAudio renders the range to a WAV with the sound mix applied', { skip: !hasFfmpeg && 'ffmpeg-static missing' }, async () => {
     const dir = makeProjectFolder();
     const project = {
         mediaItems: [
@@ -87,7 +87,7 @@ test('mixdownAudio renders the range to a WAV with the sound mix applied', { ski
     }
 });
 
-test('mixdownAudio rejects an empty range and honours abort', { skip: !hasFfmpeg && 'ffmpeg-static fehlt' }, async () => {
+test('mixdownAudio rejects an empty range and honours abort', { skip: !hasFfmpeg && 'ffmpeg-static missing' }, async () => {
     await assert.rejects(() => mixdownAudio({ project: {}, range: { start: 2, end: 1 } }), /range/);
     const dir = makeProjectFolder();
     const controller = new AbortController();
@@ -99,12 +99,12 @@ test('mixdownAudio rejects an empty range and honours abort', { skip: !hasFfmpeg
             range: { start: 0, end: 3 },
             signal: controller.signal,
         }),
-        /abgebrochen/,
+        /canceled/,
     );
     fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test('mixdownAudio without soundMix still mixes clip volume and mono output', { skip: !hasFfmpeg && 'ffmpeg-static fehlt' }, async () => {
+test('mixdownAudio without soundMix still mixes clip volume and mono output', { skip: !hasFfmpeg && 'ffmpeg-static missing' }, async () => {
     const dir = makeProjectFolder();
     const result = await mixdownAudio({
         folderPath: dir,

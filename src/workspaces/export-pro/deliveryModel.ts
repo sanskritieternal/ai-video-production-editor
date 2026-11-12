@@ -87,7 +87,7 @@ export type DeliverySettings = {
 export type SourceInfo = { width: number; height: number; fps?: number } | null;
 
 export const DEFAULT_DELIVERY_SETTINGS: DeliverySettings = {
-    filename: 'sequenz-01',
+    filename: 'sequence-01',
     outputDirectory: null,
     presetId: 'hq-1080-h264',
     engine: 'ffmpeg',
@@ -184,7 +184,7 @@ export const DELIVERY_PRESETS: DeliveryPreset[] = [
         audio: { enabled: true, codec: 'aac', sampleRate: 48000, channels: 2, bitrateKbps: 320 },
     },
     {
-        id: 'instagram-916', label: 'Instagram 9:16 (1080×1920)', tile: 'Hochformat 9:16', kind: 'media', engine: 'ffmpeg',
+        id: 'instagram-916', label: 'Instagram 9:16 (1080×1920)', tile: 'Portrait 9:16', kind: 'media', engine: 'ffmpeg',
         description: 'H.264 1080×1920, Fill, VBR 10 Mbps',
         video: { codec: 'h264', container: 'mp4', width: 1080, height: 1920, bitrateMode: 'vbr', bitrateKbps: 10000, maxBitrateKbps: 12000, bitDepth: 8, profile: 'high', level: '4.2', scaleMode: 'fill' },
         audio: { enabled: true, codec: 'aac', sampleRate: 48000, channels: 2, bitrateKbps: 256 },
@@ -439,10 +439,10 @@ export type EffectCapability = { id: string; label: string; supported: boolean; 
 
 export const EFFECT_CAPABILITIES: EffectCapability[] = [
     { id: 'imageOverlay', label: 'Image overlay', supported: true },
-    { id: 'timecode', label: 'Timecode-Einblendung', supported: true },
-    { id: 'name', label: 'Namenseinblendung', supported: true },
+    { id: 'timecode', label: 'Timecode burn-in', supported: true },
+    { id: 'name', label: 'Name burn-in', supported: true },
     { id: 'outputLut', label: 'Output LUT (.cube)', supported: true },
-    { id: 'hdr', label: 'HDR-zu-SDR-Konvertierung', supported: false, reason: 'Kein Tonemapping im Render-Pfad – Farbtags unter „Video“ setzen.' },
-    { id: 'loudness', label: 'Lautheitsnormalisierung', supported: false, reason: 'Kommt mit dem Sound-Mixdown (project.soundMix).' },
-    { id: 'captions', label: 'Untertitel einbrennen', supported: false, reason: 'Text-Clips werden im HQ-Export noch nicht gerendert.' },
+    { id: 'hdr', label: 'HDR-to-SDR conversion', supported: false, reason: 'No tonemapping in the render path – set color tags under "Video".' },
+    { id: 'loudness', label: 'Loudness normalization', supported: false, reason: "Comes with the sound mixdown (project.soundMix)." },
+    { id: 'captions', label: 'Burn in subtitles', supported: false, reason: 'Text clips are not yet rendered in the HQ export.' },
 ];

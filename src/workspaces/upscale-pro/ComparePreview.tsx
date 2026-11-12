@@ -111,7 +111,7 @@ const ComparePreview: React.FC<Props> = ({
     || (!preview.frame && (!preview.range || (time >= preview.range.start - 1e-3 && time <= preview.range.end + 1e-3)))
   ));
   const afterKind: 'image' | 'video' | 'sim' = previewMatches ? (preview!.kind === 'video' ? 'video' : 'image') : 'sim';
-  const afterLabel = afterKind === 'sim' ? 'Simulation (lokal, ohne KI)' : preview!.label;
+  const afterLabel = afterKind === 'sim' ? 'Simulation (local, no AI)' : preview!.label;
 
   // --- playback clock -----------------------------------------------------
   useEffect(() => {
@@ -373,7 +373,7 @@ const ComparePreview: React.FC<Props> = ({
       {input && (
         <div className="ups-zoombar" onPointerDown={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
           <button type="button" className="ups-icon-btn" title="Verkleinern" onClick={() => setZoom(Math.max(0.05, rect.scale / 1.5))} data-automation-id="upscale-zoom-out"><ZoomOut /></button>
-          <button type="button" className="ups-icon-btn" aria-pressed={view.zoom === 'fit'} title="Einpassen" onClick={() => setZoom('fit')} data-automation-id="upscale-zoom-fit"><Maximize /></button>
+          <button type="button" className="ups-icon-btn" aria-pressed={view.zoom === 'fit'} title="Fit" onClick={() => setZoom('fit')} data-automation-id="upscale-zoom-fit"><Maximize /></button>
           <button type="button" className="ups-icon-btn" aria-pressed={view.zoom === 1} onClick={() => setZoom(1)} data-automation-id="upscale-zoom-100">100 %</button>
           <button type="button" className="ups-icon-btn" aria-pressed={view.zoom === 2} onClick={() => setZoom(2)} data-automation-id="upscale-zoom-200">200 %</button>
           <button type="button" className="ups-icon-btn" title="Zoom in" onClick={() => setZoom(Math.min(16, rect.scale * 1.5))} data-automation-id="upscale-zoom-in"><ZoomIn /></button>

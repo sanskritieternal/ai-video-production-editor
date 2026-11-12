@@ -26,7 +26,7 @@ const timelineDuration = (ctx: StudioToolContext) => ctx.getState().timelineClip
 const timelineName = (ctx: StudioToolContext) => {
     const projectPath = ctx.getState().projectPath;
     const base = projectPath ? projectPath.replace(/[/\\]+$/, '').split(/[/\\]/).pop() : '';
-    return base || 'Sequenz';
+    return base || 'Sequence';
 };
 const jobCtx = (ctx: StudioToolContext) => ({
     timelineDuration: timelineDuration(ctx),

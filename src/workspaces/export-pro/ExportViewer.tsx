@@ -115,10 +115,10 @@ const ExportViewer: React.FC<ExportViewerProps> = (props) => {
             </div>
             <div className="xp-transport">
                 <span className="xp-transport__tc" data-automation-id={`${automationPrefix}.timecode`}>{formatTimecode(time, fps)}</span>
-                <button type="button" className="xp-btn xp-btn--icon" title="Zum Anfang (Pos1)" data-automation-id={`${automationPrefix}.home`} onClick={() => onSeek(showRange ? rangeStart : 0)}><SkipBack size={13} /></button>
+                <button type="button" className="xp-btn xp-btn--icon" title="Go to start (Home)" data-automation-id={`${automationPrefix}.home`} onClick={() => onSeek(showRange ? rangeStart : 0)}><SkipBack size={13} /></button>
                 <button type="button" className="xp-btn xp-btn--icon" title="Previous frame (←)" data-automation-id={`${automationPrefix}.stepBack`} onClick={() => onSeek(Math.max(0, time - frame))}><StepBack size={13} /></button>
                 <button type="button" className="xp-btn xp-btn--icon" title="Play (Space)" data-automation-id={`${automationPrefix}.play`} disabled={recording} onClick={onTogglePlay}>{playing ? <Pause size={13} /> : <Play size={13} />}</button>
-                <button type="button" className="xp-btn xp-btn--icon" title="Ein Bild vor (→)" data-automation-id={`${automationPrefix}.stepForward`} onClick={() => onSeek(Math.min(duration, time + frame))}><StepForward size={13} /></button>
+                <button type="button" className="xp-btn xp-btn--icon" title="Next frame (→)" data-automation-id={`${automationPrefix}.stepForward`} onClick={() => onSeek(Math.min(duration, time + frame))}><StepForward size={13} /></button>
                 <button type="button" className="xp-btn xp-btn--icon" title="Go to end (End)" data-automation-id={`${automationPrefix}.end`} onClick={() => onSeek(showRange ? rangeEnd : duration)}><SkipForward size={13} /></button>
                 <div
                     className="xp-scrub"

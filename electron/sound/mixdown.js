@@ -75,7 +75,7 @@ const decodeRange = (ffmpegPath, filePath, { sampleRate, offsetSec, durationSec,
         });
         proc.on('close', (code) => {
             if (signal) signal.removeEventListener('abort', onAbort);
-            if (signal && signal.aborted) return reject(new Error('Mixdown abgebrochen'));
+            if (signal && signal.aborted) return reject(new Error('Mixdown canceled'));
             if (code !== 0 && size === 0) return reject(new Error(`ffmpeg (${code}): ${stderr.trim() || 'Decoding failed'}`));
             try {
                 const buffer = Buffer.concat(chunks, size);
@@ -129,7 +129,7 @@ const mixdownAudio = async (options = {}) => {
     const spans = neededSourceSpans(clips, media, { start, end });
     let decoded = 0;
     for (const [mediaId, span] of spans) {
-        if (signal && signal.aborted) throw new Error('Mixdown abgebrochen');
+        if (signal && signal.aborted) throw new Error('Mixdown canceled');
         const item = media.find((m) => m.id === mediaId);
         const filePath = resolveMediaPath(folderPath, item && item.url);
         if (!filePath || !fs.existsSync(filePath)) {
@@ -165,7 +165,7 @@ const mixdownAudio = async (options = {}) => {
             },
         },
     );
-    if (result.aborted) throw new Error('Mixdown abgebrochen');
+    if (result.aborted) throw new Error('Mixdown canceled');
 
     let channels = result.channels;
     if (outChannels === 1) {

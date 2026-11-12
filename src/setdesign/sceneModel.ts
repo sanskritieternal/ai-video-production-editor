@@ -38,18 +38,18 @@ export const DEFAULT_WORLD = { color: '#3d3d40', strength: 1 };
 
 export const PRIMITIVES: Array<{ id: SetDesignPrimitive; label: string; size: SetDesignTransform; hint: string }> = [
   { id: 'box', label: 'Cube', size: { x: 1, y: 1, z: 1 }, hint: '1 × 1 × 1 m' },
-  { id: 'plane', label: 'Ebene', size: { x: 2, y: 0, z: 2 }, hint: '2 × 2 m, liegt auf dem Boden' },
-  { id: 'sphere', label: 'Kugel', size: { x: 1, y: 1, z: 1 }, hint: 'Durchmesser 1 m' },
+  { id: 'plane', label: 'Plane', size: { x: 2, y: 0, z: 2 }, hint: '2 × 2 m, lies on the ground' },
+  { id: 'sphere', label: 'Sphere', size: { x: 1, y: 1, z: 1 }, hint: '1 m diameter' },
   { id: 'cylinder', label: 'Cylinder', size: { x: 1, y: 1, z: 1 }, hint: '1 m diameter, 1 m high' },
   { id: 'cone', label: 'Cone', size: { x: 1, y: 1, z: 1 }, hint: '1 m diameter, 1 m high' },
   { id: 'torus', label: 'Torus', size: { x: 1.3, y: 0.3, z: 1.3 }, hint: 'Ring, 1.3 m outer diameter' },
-  { id: 'wall', label: 'Wand', size: { x: 4, y: 2.6, z: 0.12 }, hint: '4 m breit, 2,60 m hoch, 12 cm stark' },
+  { id: 'wall', label: 'Wall', size: { x: 4, y: 2.6, z: 0.12 }, hint: '4 m wide, 2.60 m tall, 12 cm thick' },
   { id: 'person', label: 'Stand-in', size: { x: 0.5, y: 1.75, z: 0.3 }, hint: 'Placeholder character, 1.75 m tall' },
 ];
 
 export const LIGHT_TYPES: Array<{ id: SetDesignLight['type']; label: string; defaultPower: number }> = [
-  { id: 'point', label: 'Punktlicht', defaultPower: 1000 },
-  { id: 'sun', label: 'Sonne', defaultPower: 3 },
+  { id: 'point', label: 'Point Light', defaultPower: 1000 },
+  { id: 'sun', label: 'Sun', defaultPower: 3 },
   { id: 'spot', label: 'Spot', defaultPower: 1000 },
   { id: 'area', label: 'Area light', defaultPower: 200 },
 ];
@@ -95,7 +95,7 @@ export const createDefaultSetDesignState = (): SetDesignState => {
   return {
     assets: [],
     lights: [
-      { id: 'light-key', name: 'Sonne', type: 'directional', color: '#ffffff', intensity: 1.2, position: { x: 5, y: 8, z: 5 }, rotation: lookAtRotation({ x: 5, y: 8, z: 5 }, zero()), power: 3, castShadow: true },
+      { id: 'light-key', name: 'Sun', type: 'directional', color: '#ffffff', intensity: 1.2, position: { x: 5, y: 8, z: 5 }, rotation: lookAtRotation({ x: 5, y: 8, z: 5 }, zero()), power: 3, castShadow: true },
     ],
     grid: { enabled: true, size: 30, divisions: 30, snapEnabled: false, snap: 0.5 },
     camera: view,
@@ -108,7 +108,7 @@ export const createDefaultSetDesignState = (): SetDesignState => {
 };
 
 const lightLabel = (type: SetDesignLight['type']) =>
-  type === 'ambient' ? 'Umgebungslicht' : type === 'directional' ? 'Sonne' : LIGHT_TYPES.find((entry) => entry.id === type)?.label || 'Licht';
+  type === 'ambient' ? 'Ambient Light' : type === 'directional' ? 'Sun' : LIGHT_TYPES.find((entry) => entry.id === type)?.label || 'Light';
 
 /**
  * Bring any stored set design (older projects included) into the current shape without
@@ -187,9 +187,9 @@ export const findSceneObject = (state: SetDesignState, key: string | { id?: stri
   return null;
 };
 
-/** Blender-style unique names: "Würfel", "Würfel.001", "Würfel.002" … */
+/** Blender-style unique names: "Cube", "Cube.001", "Cube.002" … */
 export const uniqueName = (state: SetDesignState, wanted: string) => {
-  const base = wanted.trim().replace(/\.\d{3}$/, '') || 'Objekt';
+  const base = wanted.trim().replace(/\.\d{3}$/, '') || 'Object';
   const taken = new Set([...state.assets, ...(state.cameras || []), ...state.lights].map((o) => (o.name || '').toLowerCase()));
   if (!taken.has(base.toLowerCase())) return base;
   for (let n = 1; n < 1000; n += 1) {

@@ -75,8 +75,8 @@ const Transport: React.FC<Props> = ({
           <div className="ups-track-ticks" />
           <div className="ups-track-range" style={{ left: pct(range.start), width: `calc(${pct(range.end)} - ${pct(range.start)})` }} />
           {previewSpan && <div className="ups-track-preview" style={{ left: pct(previewSpan.start), width: `max(2px, calc(${pct(previewSpan.end)} - ${pct(previewSpan.start)}))` }} />}
-          <div className="ups-track-handle" style={{ left: pct(range.start) }} onPointerDown={(event) => dragFrom(event, setIn)} title="In-Punkt ziehen" data-automation-id="upscale-in-handle" />
-          <div className="ups-track-handle" style={{ left: pct(range.end) }} onPointerDown={(event) => dragFrom(event, setOut)} title="Out-Punkt ziehen" data-automation-id="upscale-out-handle" />
+          <div className="ups-track-handle" style={{ left: pct(range.start) }} onPointerDown={(event) => dragFrom(event, setIn)} title="Drag in point" data-automation-id="upscale-in-handle" />
+          <div className="ups-track-handle" style={{ left: pct(range.end) }} onPointerDown={(event) => dragFrom(event, setOut)} title="Drag out point" data-automation-id="upscale-out-handle" />
           <div className="ups-track-head" style={{ left: pct(time) }} />
         </div>
       )}

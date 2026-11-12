@@ -1,6 +1,6 @@
 /**
- * Properties editor with a vertical tab strip, like Blender's: Ausgabe, Szene, Welt, Objekt,
- * Objektdaten (Kamera/Licht) and Material. Every field runs a command, so it is undoable
+ * Properties editor with a vertical tab strip, like Blender's: Output, Scene, World, Object,
+ * Object Data (Camera/Light) and Material. Every field runs a command, so it is undoable
  * and reachable by agents with the same names.
  */
 import React, { useState } from 'react';
@@ -19,8 +19,8 @@ type Tab = 'output' | 'scene' | 'world' | 'object' | 'data' | 'material';
 export const OUTPUT_PRESETS = [
   { label: '16:9 · 1920 × 1080', width: 1920, height: 1080 },
   { label: '16:9 · 3840 × 2160 (UHD)', width: 3840, height: 2160 },
-  { label: '2,39:1 · 2048 × 858', width: 2048, height: 858 },
-  { label: '1,85:1 · 1998 × 1080', width: 1998, height: 1080 },
+  { label: '2.39:1 · 2048 × 858', width: 2048, height: 858 },
+  { label: '1.85:1 · 1998 × 1080', width: 1998, height: 1080 },
   { label: '4:3 · 1440 × 1080', width: 1440, height: 1080 },
   { label: '1:1 · 1080 × 1080', width: 1080, height: 1080 },
   { label: '4:5 · 1080 × 1350', width: 1080, height: 1350 },
@@ -316,8 +316,8 @@ const MaterialTab: React.FC<{ objectRef: Extract<SceneObjectRef, { kind: 'asset'
     <>
       <Crumb type={asset.kind === 'model' ? 'model' : asset.primitive || 'box'} name={asset.name} />
       <Panel title="Surface" automationId="setdesign-props-material">
-        {asset.kind === 'model' && <div className="sdx-note">Importierte Modelle behalten ihre eigenen Materialien; diese Werte wirken im Solid-Shading und als Grundfarbe.</div>}
-        <Prop label="Grundfarbe"><input type="color" value={material.color || '#b4b4b8'} onChange={(event) => update({ color: event.target.value })} style={{ width: '100%', height: 22 }} data-automation-id="setdesign-material-color" /></Prop>
+        {asset.kind === 'model' && <div className="sdx-note">Imported models keep their own materials; these values apply in Solid Shading and as the base color.</div>}
+        <Prop label="Base Color"><input type="color" value={material.color || '#b4b4b8'} onChange={(event) => update({ color: event.target.value })} style={{ width: '100%', height: 22 }} data-automation-id="setdesign-material-color" /></Prop>
         <Prop label="Rauheit"><NumberField value={material.roughness ?? 0.8} digits={3} step={0.01} min={0} max={1} slider {...edit('Material')} onChange={(v) => update({ roughness: v })} automationId="setdesign-material-roughness" /></Prop>
         <Prop label="Metallisch"><NumberField value={material.metalness ?? 0} digits={3} step={0.01} min={0} max={1} slider {...edit('Material')} onChange={(v) => update({ metalness: v })} /></Prop>
         <Prop label="Opacity"><NumberField value={material.opacity ?? 1} digits={3} step={0.01} min={0} max={1} slider {...edit('Material')} onChange={(v) => update({ opacity: v })} /></Prop>

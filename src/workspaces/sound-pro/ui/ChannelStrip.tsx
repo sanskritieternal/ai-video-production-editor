@@ -15,7 +15,7 @@ export type InsertTarget = { target: string; insertId: string } | null;
 
 const INSERT_LABEL: Record<InsertSlot['kind'], string> = { eq: 'EQ', compressor: 'Comp', gate: 'Gate', limiter: 'Limit', delay: 'Delay' };
 const SLOT_LETTERS = ['A', 'B', 'C', 'D', 'E'];
-const AUTOMATION_LABEL: Record<AutomationMode, string> = { off: 'Aus', read: 'Read', touch: 'Touch', latch: 'Latch', write: 'Write' };
+const AUTOMATION_LABEL: Record<AutomationMode, string> = { off: 'Off', read: 'Read', touch: 'Touch', latch: 'Latch', write: 'Write' };
 
 type Variant = 'fairlight' | 'protools' | 'studio';
 
@@ -168,7 +168,7 @@ export const TrackStrip: React.FC<{
 
       {variant === 'studio' && (
         <div className="snd-strip__section">
-          <span className="snd-strip__label">Rolle</span>
+          <span className="snd-strip__label">Role</span>
           <select className="snd-select" data-automation-id={`${id}-role`} value={t.role ?? 'none'} onChange={(e) => run('mixer.setRole', { trackId: track.id, role: e.target.value })}>
             <option value="none">–</option>
             {(Object.keys(STEM_LABELS) as StemRole[]).map((r) => <option key={r} value={r}>{STEM_LABELS[r]}</option>)}
@@ -190,7 +190,7 @@ export const TrackStrip: React.FC<{
         {variant !== 'studio' && <button type="button" className="snd-tog snd-tog--r" aria-pressed={t.recordArm} data-automation-id={`${id}-arm`} title="Aufnahmebereit" onClick={() => run('mixer.toggleRecordArm', { trackId: track.id })}>R</button>}
         <button type="button" className="snd-tog snd-tog--s" aria-pressed={Boolean(track.isSolo)} data-automation-id={`${id}-solo`} title="Solo" onClick={() => run('mixer.toggleSolo', { trackId: track.id })}>S</button>
         <button type="button" className="snd-tog snd-tog--m" aria-pressed={track.isMuted} data-automation-id={`${id}-mute`} title="Mute" onClick={() => run('mixer.toggleMute', { trackId: track.id })}>M</button>
-        {variant === 'fairlight' && <button type="button" className="snd-tog snd-tog--p" aria-pressed={t.phaseInvert} data-automation-id={`${id}-phase`} title="Phase drehen" onClick={() => run('mixer.togglePhase', { trackId: track.id })}>Ø</button>}
+        {variant === 'fairlight' && <button type="button" className="snd-tog snd-tog--p" aria-pressed={t.phaseInvert} data-automation-id={`${id}-phase`} title="Toggle Phase" onClick={() => run('mixer.togglePhase', { trackId: track.id })}>Ø</button>}
       </div>
       <div className="snd-strip__faderzone">
         <Fader db={t.gainDb} id={`${id}-fader`} onChange={(db) => run('mixer.setFader', { trackId: track.id, db })} />

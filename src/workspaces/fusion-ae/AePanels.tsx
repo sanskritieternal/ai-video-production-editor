@@ -42,11 +42,11 @@ export function ProjectPanel(props: {
           <strong className="aev-ellipsis">{sel ? sel.name : comp.name}</strong>
           {sel ? (
             <span className="aev-dim">
-              {sel.type === 'video' ? 'Video' : sel.type === 'image' ? 'Bild' : 'Audio'} · Δ {fmtDur(sel.duration, comp.fps)}
+              {sel.type === 'video' ? 'Video' : sel.type === 'image' ? 'Image' : 'Audio'} · Δ {fmtDur(sel.duration, comp.fps)}
             </span>
           ) : (
             <span className="aev-dim">
-              {comp.width} × {comp.height} (1,00) · Δ {formatTimecode(comp.durationSeconds, comp.fps)}, {comp.fps} fps
+              {comp.width} × {comp.height} (1.00) · Δ {formatTimecode(comp.durationSeconds, comp.fps)}, {comp.fps} fps
             </span>
           )}
         </div>
@@ -57,7 +57,7 @@ export function ProjectPanel(props: {
       </label>
       <div className="aev-list-head">
         <span>Name</span>
-        <span>Typ</span>
+        <span>Type</span>
         <span>Duration</span>
       </div>
       <div className="aev-list">
@@ -65,7 +65,7 @@ export function ProjectPanel(props: {
           <span className="aev-ellipsis">
             <span className="aev-comp-glyph sm" /> {comp.name}
           </span>
-          <span>Komposition</span>
+          <span>Composition</span>
           <span>{formatTimecode(comp.durationSeconds, comp.fps)}</span>
         </div>
         {items.map((item) => (
@@ -85,7 +85,7 @@ export function ProjectPanel(props: {
             <span className="aev-ellipsis">
               {item.type === 'image' ? <ImageIcon size={11} /> : item.type === 'audio' ? <Music size={11} /> : <Film size={11} />} {item.name}
             </span>
-            <span>{item.type === 'video' ? 'Video' : item.type === 'image' ? 'Bild' : 'Audio'}</span>
+            <span>{item.type === 'video' ? 'Video' : item.type === 'image' ? 'Image' : 'Audio'}</span>
             <span>{fmtDur(item.duration, comp.fps)}</span>
           </div>
         ))}
@@ -93,7 +93,7 @@ export function ProjectPanel(props: {
       </div>
       <div className="aev-project-actions">
         <button type="button" className="aev-chip" disabled={!sel || sel.type === 'audio'} data-automation-id="ae.project.addToComp" onClick={() => sel && props.onAddMedia(sel)}>
-          Zur Komposition
+          Add to Composition
         </button>
         {props.onAddToTimeline && (
           <button type="button" className="aev-chip" disabled={!sel} data-automation-id="ae.project.addToTimeline" onClick={() => sel && props.onAddToTimeline?.(sel)}>
@@ -170,17 +170,17 @@ export function EffectControlsPanel(props: { comp: Composition; layer: AeLayer |
       {layer.maskNodes.map((mask: CompNode) => (
         <section className="aev-ec-section" key={mask.id}>
           <div className="aev-ec-title">
-            {mask.name} <span className="aev-dim">({mask.params.shape === 'rectangle' ? 'Rechteck' : 'Ellipse'})</span>
+            {mask.name} <span className="aev-dim">({mask.params.shape === 'rectangle' ? 'Rectangle' : 'Ellipse'})</span>
             <button type="button" className="aev-link" data-automation-id={`ae.ec.mask.${mask.id}.delete`} onClick={() => props.commit(removeBranchNode(props.comp, mask.id), 'Delete mask')}>
               Delete
             </button>
           </div>
           <label className="aev-ec-row">
-            <span>Weiche Maskenkante</span>
+            <span>Mask Feather</span>
             <ScrubNumber value={Number(mask.params.feather ?? 0) * Math.max(comp.width, comp.height)} min={0} digits={1} suffix=" px" automationId={`ae.ec.mask.${mask.id}.feather`} onChange={(v) => props.commit(patchParams(props.comp, mask.id, { feather: v / Math.max(comp.width, comp.height) }), 'Change mask')} />
           </label>
           <label className="aev-ec-row">
-            <span>Umgekehrt</span>
+            <span>Invert</span>
             <input type="checkbox" checked={mask.params.invert === true} data-automation-id={`ae.ec.mask.${mask.id}.invert`} onChange={(e) => props.commit(patchParams(props.comp, mask.id, { invert: e.target.checked }), 'Change mask')} />
           </label>
         </section>
@@ -199,8 +199,8 @@ const CATEGORY_LABELS: Record<FxCategory, string> = { lens: 'Lens', film: 'Film'
 export const BUILTINS = [
   { id: 'builtin:solid', name: 'Solid (new layer)' },
   { id: 'builtin:text', name: 'Text (new layer)' },
-  { id: 'builtin:mask-ellipse', name: 'Maske: Ellipse' },
-  { id: 'builtin:mask-rect', name: 'Maske: Rechteck' },
+  { id: 'builtin:mask-ellipse', name: 'Mask: Ellipse' },
+  { id: 'builtin:mask-rect', name: 'Mask: Rectangle' },
 ];
 
 export function EffectsPresetsPanel(props: { onApply(effectId: string): void; hasSelection: boolean }) {

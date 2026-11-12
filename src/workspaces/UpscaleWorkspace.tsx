@@ -228,7 +228,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
   const exportBlocked = !activeInput
     ? 'Select an input.'
     : activeInput.status !== 'ready'
-      ? 'Eingang wird noch gelesen.'
+      ? 'Input is still being read.'
       : keysMissing
         ? 'Connect API keys to render, or enable Test mode.'
         : null;
@@ -304,7 +304,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
     }
     const assetJson = event.dataTransfer.getData('application/x-library-asset');
     if (assetJson) {
-      try { addLibraryAsset(JSON.parse(assetJson) as LibraryAsset); } catch { setNotice('Bibliotheks-Asset nicht lesbar.'); }
+      try { addLibraryAsset(JSON.parse(assetJson) as LibraryAsset); } catch { setNotice('Library asset is unreadable.'); }
       return;
     }
     const files = Array.from(event.dataTransfer.files ?? []);
@@ -374,8 +374,8 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
   }, [planFor, stepCost, previewEstimate, previewLength, mock]);
 
   const exportInput = useCallback((input: QueueInput, s: UpscaleSettings = settingsRef.current) => {
-    if (input.status !== 'ready') throw new Error('Eingang ist noch nicht bereit.');
-    if (apiKeyReady === false && !mock) throw new Error('API-Keys fehlen.');
+    if (input.status !== 'ready') throw new Error('Input is not ready yet.');
+    if (apiKeyReady === false && !mock) throw new Error('API keys are missing.');
     const io = input.kind === 'video' ? ioFor(input) : null;
     const partial = io && !isFullRange(io, input.duration, input.fps || 24);
     return enqueue(input, 'export', partial ? io : null, s);
@@ -387,8 +387,8 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
   }, [activeInput, exportInput]);
 
   const renderPreviewFor = useCallback((input: QueueInput, length: number, at: number) => {
-    if (input.status !== 'ready') throw new Error('Eingang ist noch nicht bereit.');
-    if (apiKeyReady === false && !mock) throw new Error('API-Keys fehlen.');
+    if (input.status !== 'ready') throw new Error('Input is not ready yet.');
+    if (apiKeyReady === false && !mock) throw new Error('API keys are missing.');
     const s = settingsRef.current;
     if (input.kind === 'image') return enqueue(input, 'preview', null, s);
     const io = ioFor(input);
@@ -455,7 +455,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
     const job = nextRunnableJob(jobs);
     if (!job) return;
     const context = jobContextRef.current.get(job.id);
-    if (!context) { dispatch({ type: 'fail', id: job.id, error: 'Auftragsdaten fehlen.', at: Date.now() }); return; }
+    if (!context) { dispatch({ type: 'fail', id: job.id, error: 'Job data is missing.', at: Date.now() }); return; }
     dispatch({ type: 'start', id: job.id });
     const task = startTask({ label: `Upscale · ${job.name}`, kind: job.kind, provider: job.mock ? 'test' : 'replicate', message: 'Startet…', progress: 0, cancel: () => { cancelledRef.current.add(job.id); dispatch({ type: 'cancel', id: job.id, at: Date.now() }); } });
     tasksRef.current.set(job.id, task);
@@ -480,7 +480,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
         jobResultsRef.current.set(job.id, item);
         jobSizesRef.current.set(job.id, outputSize);
         dispatch({ type: 'done', id: job.id, resultUrl: item.url, resultMediaId: job.purpose === 'export' ? item.id : undefined, savedPath, at: Date.now() });
-        task.complete(notes.join(' ') || 'Fertig');
+        task.complete(notes.join(' ') || 'Done');
         if (job.purpose === 'export') {
           onAddGeneratedMedia(item);
           setInBin((prev) => new Set(prev).add(job.id));
@@ -688,7 +688,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
         <div className="ups-top-right">
           {notice && <span className="ups-badge is-warn" title={notice} style={{ maxWidth: 380, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} data-automation-id="upscale-notice">{notice}</span>}
           {mock && <span className="ups-badge is-warn" data-automation-id="upscale-mock-badge"><FlaskConical size={10} /> Test mode — no credits</span>}
-          {keysMissing && <span className="ups-badge is-err">API-Keys fehlen</span>}
+          {keysMissing && <span className="ups-badge is-err">API keys missing</span>}
         </div>
       </header>
 

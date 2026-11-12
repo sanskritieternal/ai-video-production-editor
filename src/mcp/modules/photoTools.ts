@@ -91,7 +91,7 @@ export const PHOTO_TOOL_MODULE: StudioToolModule = {
         properties: { width: { type: 'integer', minimum: 1, maximum: 16000 }, height: { type: 'integer', minimum: 1, maximum: 16000 }, background: { type: 'string', description: '"#ffffff", "#000000", any hex colour or "transparent".' }, name: { type: 'string' } },
         required: ['width', 'height'],
       },
-      handler: (args, ctx) => live(ctx, PHOTO_LIVE.newDocument, { width: Math.round(numArg(args, 'width')), height: Math.round(numArg(args, 'height')), background: str(args, 'background', '#ffffff'), name: str(args, 'name', 'Unbenannt-1') }),
+      handler: (args, ctx) => live(ctx, PHOTO_LIVE.newDocument, { width: Math.round(numArg(args, 'width')), height: Math.round(numArg(args, 'height')), background: str(args, 'background', '#ffffff'), name: str(args, 'name', 'Untitled-1') }),
     },
     {
       name: 'photo_layers_list',

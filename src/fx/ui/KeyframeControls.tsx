@@ -1,6 +1,6 @@
 /**
  * Row-level keyframe controls of the Effect Controls panel: stopwatch
- * ("Animation ein/aus") and the keyframe navigator (◀ ◆ ▶). Used by the
+ * ("Animation on/off") and the keyframe navigator (◀ ◆ ▶). Used by the
  * Motion/Opacity/Volume rows (edit-pro/ProPanels.tsx) and by FX param rows
  * (FxStackPanel). Own inline-SVG icons; every control has a data-automation-id.
  */
@@ -58,7 +58,7 @@ export const Stopwatch: React.FC<{
         aria-pressed={animated}
         disabled={disabled}
         title={animated ? `Disable “${label}” animation (deletes ${keyCount} keyframe${keyCount === 1 ? '' : 's'})` : `Enable “${label}” animation (keyframe at playhead)`}
-        aria-label={animated ? `Animation ${label} aus` : `Animation ${label} ein`}
+        aria-label={animated ? `Animation ${label} off` : `Animation ${label} on`}
         data-automation-id={automationId}
         onClick={() => {
           if (!animated) onToggle(true);
@@ -103,7 +103,7 @@ export const KeyNavigator: React.FC<{
   onToggleKey: () => void;
 }> = ({ automationId, label, atKey, canKey, prevTime, nextTime, onSeek, onToggleKey }) => (
   <span className="kfx-nav" data-automation-id={automationId}>
-    <button type="button" className="kfx-nav__btn" disabled={prevTime === null} onClick={() => prevTime !== null && onSeek(prevTime)} title="Zum vorherigen Keyframe" aria-label={`${label}: vorheriger Keyframe`} data-automation-id={`${automationId}.prev`}>
+    <button type="button" className="kfx-nav__btn" disabled={prevTime === null} onClick={() => prevTime !== null && onSeek(prevTime)} title="Go to previous keyframe" aria-label={`${label}: previous keyframe`} data-automation-id={`${automationId}.prev`}>
       <Arrow dir="left" />
     </button>
     <button

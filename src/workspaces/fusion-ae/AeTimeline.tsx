@@ -514,7 +514,7 @@ export default function AeTimeline(props: Props) {
             {ui.showParentColumn && (
               <span className="aev-col-parent">
                 <select className="aev-select aev-select-sm" disabled value="none" title="Parent layers are not supported yet" data-automation-id={`${aid}.parent`}>
-                  <option value="none">Ohne</option>
+                  <option value="none">None</option>
                 </select>
               </span>
             )}
@@ -552,7 +552,7 @@ export default function AeTimeline(props: Props) {
             <span className="aev-kfnav">
               {animated && (
                 <>
-                  <button type="button" title="Zum vorherigen Keyframe" data-automation-id={`${aid}.prevKey`} disabled={adjacentTime(times, time, -1) === null} onClick={() => { const t = adjacentTime(times, time, -1); if (t !== null) props.onTimeChange(t); }}>
+                  <button type="button" title="Go to previous keyframe" data-automation-id={`${aid}.prevKey`} disabled={adjacentTime(times, time, -1) === null} onClick={() => { const t = adjacentTime(times, time, -1); if (t !== null) props.onTimeChange(t); }}>
                     ‹
                   </button>
                   <button type="button" title="Add/remove keyframe" data-automation-id={`${aid}.toggleKey`} onClick={() => withTransform(layer, (node) => toggleKeyframeAt(node, row.prop, snapToFrame(time, comp.fps)), 'Keyframe')}>
@@ -583,7 +583,7 @@ export default function AeTimeline(props: Props) {
             <button
               type="button"
               className={`aev-fx-btn${row.inst.enabled ? ' is-on' : ''}`}
-              title="Effekt ein/aus"
+              title="Toggle effect on/off"
               data-automation-id={`ae.tl.layer.${layer.index}.fx.${row.inst.id}.enabled`}
               onClick={() => {
                 const node = getNode(props.comp, row.node.id);
@@ -646,7 +646,7 @@ export default function AeTimeline(props: Props) {
           const px = Number(p.feather ?? 0) * Math.max(comp.width, comp.height);
           return (
             <span className="aev-prop-left" style={indent(3)}>
-              <span className="aev-prop-label">Weiche Maskenkante</span>
+              <span className="aev-prop-label">Mask Feather</span>
               <span className="aev-prop-values">
                 <ScrubNumber value={px} min={0} digits={1} suffix=" px" automationId={aid} onChange={(v, ph) => setMaskParams(row.node, { feather: v / Math.max(comp.width, comp.height) }, ph)} />
               </span>
@@ -751,12 +751,12 @@ export default function AeTimeline(props: Props) {
               }}
             />
           ) : (
-            <button type="button" className="aev-tc" title="Aktuelle Zeit (klicken zum Eingeben)" data-automation-id="ae.tl.timecode" onClick={() => setTcEdit(formatTimecode(time, comp.fps))}>
+            <button type="button" className="aev-tc" title="Current time (click to type)" data-automation-id="ae.tl.timecode" onClick={() => setTcEdit(formatTimecode(time, comp.fps))}>
               {formatTimecode(time, comp.fps)}
             </button>
           )}
           <span className="aev-dim aev-tc-frames">
-            {String(Math.round(time * comp.fps)).padStart(5, '0')} ({comp.fps.toFixed(2).replace('.', ',')} fps)
+            {String(Math.round(time * comp.fps)).padStart(5, '0')} ({comp.fps.toFixed(2)} fps)
           </span>
           <span className="aev-spacer" />
           <button type="button" className={`aev-chip${ui.showParentColumn ? ' is-on' : ''}`} data-automation-id="ae.tl.parentColumn" onClick={() => props.setUi({ showParentColumn: !ui.showParentColumn })} title="Toggle Parent column">
@@ -768,17 +768,17 @@ export default function AeTimeline(props: Props) {
         <div className="aev-tl-grid" style={{ width: left + width + 40, ['--left' as string]: `${left}px` }}>
           <div className="aev-tl-row aev-tl-head">
             <div className="aev-tl-left aev-tl-colheads" style={{ width: left }}>
-              <span className="aev-sw aev-colhead" title="Video / Solo / Sperren">
+              <span className="aev-sw aev-colhead" title="Video / Solo / Lock">
                 <Eye size={11} />
                 <SoloIcon />
                 <Lock size={10} />
               </span>
               <span className="aev-twirl-space" />
               <span className="aev-label-space" />
-              <span className="aev-col-nr aev-colhead">Nr.</span>
-              <span className="aev-col-name aev-colhead">Quellenname</span>
+              <span className="aev-col-nr aev-colhead">#</span>
+              <span className="aev-col-name aev-colhead">Source Name</span>
               <span className="aev-col-switch aev-colhead">fx</span>
-              <span className="aev-col-mode aev-colhead">Modus</span>
+              <span className="aev-col-mode aev-colhead">Mode</span>
               {ui.showParentColumn && <span className="aev-col-parent aev-colhead">Parent</span>}
             </div>
             <div className="aev-tl-right aev-ruler" style={{ width }} onPointerDown={startScrub} data-automation-id="ae.tl.ruler">
@@ -838,7 +838,7 @@ export default function AeTimeline(props: Props) {
           Frame render time: {Math.round(props.renderMs)} ms
         </span>
         <span className="aev-spacer" />
-        <button type="button" className="aev-icon-btn" title="Auszoomen (-)" data-automation-id="ae.tl.zoomOut" onClick={() => props.run('timeline.zoomOut')}>
+        <button type="button" className="aev-icon-btn" title="Zoom out (-)" data-automation-id="ae.tl.zoomOut" onClick={() => props.run('timeline.zoomOut')}>
           −
         </button>
         <input
@@ -851,7 +851,7 @@ export default function AeTimeline(props: Props) {
           data-automation-id="ae.tl.zoom"
           onChange={(e) => props.setUi({ pxPerSecond: Math.exp(Number(e.target.value)) })}
         />
-        <button type="button" className="aev-icon-btn" title="Einzoomen (=)" data-automation-id="ae.tl.zoomIn" onClick={() => props.run('timeline.zoomIn')}>
+        <button type="button" className="aev-icon-btn" title="Zoom in (=)" data-automation-id="ae.tl.zoomIn" onClick={() => props.run('timeline.zoomIn')}>
           +
         </button>
         <button
@@ -863,7 +863,7 @@ export default function AeTimeline(props: Props) {
             props.setUi({ pxPerSecond: Math.max(5, w / Math.max(0.1, comp.durationSeconds)) });
           }}
         >
-          Einpassen
+          Fit
         </button>
       </div>
       {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} onPick={menu.onPick} onClose={() => setMenu(null)} automationId="ae.tl.menu" />}

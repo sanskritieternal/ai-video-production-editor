@@ -231,7 +231,7 @@ export async function bakeFxForExport(
 
       if (native && !animated) {
         const ofx = ofxBridge();
-        if (!ofx) throw new Error('OFX-Export braucht die Desktop-App.');
+        if (!ofx) throw new Error('OFX export requires the desktop app.');
         const source = await bridge.resolveSource({ folderPath: options.folderPath, media });
         if (!source.ok || !source.path) throw new Error(source.error || `Source for ${media.name} is missing.`);
         const target = await bridge.bakeDir({ folderPath: options.folderPath, name, extension: 'mov' });

@@ -412,7 +412,7 @@ const parseTimemark = (timemark) => {
     return Math.max(0, Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]));
 };
 
-const CANCELLED_MESSAGE = 'Export abgebrochen.';
+const CANCELLED_MESSAGE = 'Export canceled.';
 const cancelSentinelName = (jobId) => `.cancel-${jobId}`;
 
 module.exports = {

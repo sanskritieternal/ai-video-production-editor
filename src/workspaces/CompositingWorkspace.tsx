@@ -1681,7 +1681,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
 
   const toolbarEnd = (
     <button type="button" className="edit-text-btn edit-text-btn--primary" onClick={() => setPageMode('comp')} data-automation-id="fusion-back-to-comp" title="Back to composition (Fusion / After Effects / Nuke)">
-      Zur Komposition
+      To Composition
     </button>
   );
 
