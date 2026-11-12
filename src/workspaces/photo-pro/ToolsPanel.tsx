@@ -63,7 +63,7 @@ const ToolsPanel: React.FC<Props> = ({ tool, lastUsed, onSelect, fg, bg, onFg, o
   };
 
   return (
-    <div className="psx-tools" role="toolbar" aria-label="Werkzeuge" aria-orientation="vertical" data-automation-id="photo.tools">
+    <div className="psx-tools" role="toolbar" aria-label="Tools" aria-orientation="vertical" data-automation-id="photo.tools">
       {TOOL_GROUPS.map((group) => {
         const shown = group.tools.includes(tool) ? tool : (lastUsed[group.id] ?? group.tools[0]);
         const Icon = TOOL_ICONS[shown];
@@ -112,7 +112,7 @@ const ToolsPanel: React.FC<Props> = ({ tool, lastUsed, onSelect, fg, bg, onFg, o
         className="psx-tools__btn"
         style={{ marginTop: 6 }}
         aria-pressed={quickMask}
-        title="Im Maskierungsmodus bearbeiten (Q)"
+        title="Edit in Quick Mask mode (Q)"
         onClick={onToggleQuickMask}
         data-automation-id="photo.quickmask"
       >

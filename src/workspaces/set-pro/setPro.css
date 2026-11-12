@@ -13,8 +13,8 @@
   --sdx-line-strong: rgb(0 0 0 / 0.45);
   --sdx-text: #dcdcde;
   --sdx-dim: #9b9ba1;
-  --sdx-faint: #6f6f75;
-  --sdx-accent: #4772b3;
+  --sdx-faint: #b5b6bc;
+  --sdx-accent: #355d9b;
   --sdx-accent-soft: rgb(71 114 179 / 0.35);
   --sdx-select: #f29d38;
   --sdx-active: #ffd27a;
@@ -58,6 +58,11 @@
 .sdx-seg > button + button { border-left: 1px solid var(--sdx-line-strong); }
 .sdx-seg > button:hover { background: var(--sdx-field-hover); }
 .sdx-seg > button.is-on { background: var(--sdx-accent); color: #fff; }
+
+@media (max-width: 1100px), (max-height: 750px) {
+  .sdx-seg { max-width: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+  .sdx-seg > button { flex: 0 0 auto; }
+}
 .sdx-select, .sdx-input { height: 22px; border-radius: 4px; border: 1px solid var(--sdx-line-strong); background: var(--sdx-field-dim); color: var(--sdx-text); padding: 0 6px; min-width: 0; }
 .sdx-input:focus, .sdx-select:focus { outline: 1px solid var(--sdx-accent); }
 .sdx-check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }

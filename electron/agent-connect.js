@@ -13,7 +13,7 @@ const studioMcp = require('./studio-mcp-server');
 const execFileAsync = promisify(execFile);
 const HOME = os.homedir();
 const SERVER_NAME = 'ai-video-studio';
-const EXTRA_PATHS = [path.join(HOME, '.local', 'bin'), '/opt/homebrew/bin', '/usr/local/bin', path.join(HOME, '.npm-global', 'bin'), path.join(HOME, 'bin')];
+const { findBinary, pathWithExtras } = require('./agent-binary');
 const BRIDGE_FILE = path.join(path.dirname(studioMcp.DISCOVERY_FILE), 'studio-mcp-stdio.js');
 const CLAUDE_DESKTOP_CONFIG = path.join(HOME, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json');
 const CODEX_CONFIG = path.join(process.env.CODEX_HOME || path.join(HOME, '.codex'), 'config.toml');
@@ -25,22 +25,7 @@ const CLIENTS = {
   'claude-desktop': { label: 'Claude Desktop', binary: null },
 };
 
-const findBinary = (name) => {
-  const dirs = [...(process.env.PATH || '').split(path.delimiter), ...EXTRA_PATHS];
-  for (const dir of dirs) {
-    if (!dir) continue;
-    const candidate = path.join(dir, name);
-    try {
-      fs.accessSync(candidate, fs.constants.X_OK);
-      return candidate;
-    } catch {
-      /* keep looking */
-    }
-  }
-  return null;
-};
-
-const execEnv = () => ({ ...process.env, PATH: [...EXTRA_PATHS, process.env.PATH || ''].join(path.delimiter) });
+const execEnv = () => ({ ...process.env, PATH: pathWithExtras() });
 
 /** Copy the bridge next to the discovery file: a stable path outside the app bundle (and outside app.asar). */
 const installBridge = () => {

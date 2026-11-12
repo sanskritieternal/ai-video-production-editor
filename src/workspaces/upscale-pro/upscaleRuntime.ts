@@ -94,7 +94,7 @@ const loadVideo = (url: string): Promise<HTMLVideoElement> => new Promise((resol
   video.playsInline = true;
   video.preload = 'auto';
   if (!url.startsWith('data:') && !url.startsWith('blob:')) video.crossOrigin = 'anonymous';
-  const timer = setTimeout(() => reject(new Error('Video-Metadaten: Zeitüberschreitung.')), 15_000);
+  const timer = setTimeout(() => reject(new Error('Timed out reading video metadata.')), 15_000);
   video.onloadeddata = () => { clearTimeout(timer); resolve(video); };
   video.onerror = () => { clearTimeout(timer); reject(new Error('Video konnte nicht geladen werden.')); };
   video.src = url;
@@ -177,7 +177,7 @@ export const captureRange = async (url: string, range: Range, onProgress: (p: nu
   const video = await loadVideo(url);
   const capture = (video as HTMLVideoElement & { captureStream?: () => MediaStream }).captureStream;
   if (typeof capture !== 'function' || typeof MediaRecorder === 'undefined') {
-    throw new Error('Dieser Browser kann keinen Ausschnitt aufnehmen.');
+    throw new Error('This browser cannot capture a crop.');
   }
   await seek(video, range.start);
   const stream = capture.call(video);
@@ -274,13 +274,13 @@ export const renderPost = (
       unsharpMask(data.data, size.width, size.height, post.sharpen);
       ctx.putImageData(data, 0, 0);
     } else {
-      notes.push('Schärfen übersprungen (Bild über 40 MP).');
+      notes.push('Skipped sharpening because the image exceeds 40 MP.');
     }
   }
   if (post.grain > 0) {
     const grained = applyGrain(canvas, post.grain, post.grainSize);
     if (grained) canvas = grained;
-    else notes.push(`Körnung übersprungen (GPU nicht verfügbar oder über ${FX_MAX} px).`);
+    else notes.push(`Skipped grain because the GPU is unavailable or the image exceeds ${FX_MAX} px.`);
   }
   return canvas;
 };
@@ -400,9 +400,9 @@ export const runUpscaleJob = async (req: RunRequest): Promise<RunResult> => {
   const notes: string[] = [];
   const isFramePreview = input.kind === 'video' && req.frameTime !== undefined;
   const steps: PipelineStep[] = isFramePreview
-    ? req.plan.steps.filter((s) => s.id === 'enhance').concat([{ id: 'post', label: 'Lokal: Zielgröße', paid: false, estimatedMs: 800 }])
+    ? req.plan.steps.filter((s) => s.id === 'enhance').concat([{ id: 'post', label: 'Local: target size', paid: false, estimatedMs: 800 }])
     : req.plan.steps.filter((s) => !(job.purpose === 'preview' && (s.id === 'hdr' || s.id === 'save')));
-  if (job.purpose === 'preview' && req.plan.steps.some((s) => s.id === 'hdr')) notes.push('SDR→HDR wird in der Vorschau ausgelassen.');
+  if (job.purpose === 'preview' && req.plan.steps.some((s) => s.id === 'hdr')) notes.push('SDR→HDR is skipped in previews.');
 
   let currentUrl = input.url;
   let currentPayload: Payload | null = null;
@@ -450,7 +450,7 @@ export const runUpscaleJob = async (req: RunRequest): Promise<RunResult> => {
           ? IMAGE_FALLBACK_FOR_VIDEO[kindModel.id] ?? 'crystal'
           : kindModel.id;
         const model = getEnhanceModel(modelId)!;
-        if (isFramePreview) notes.push(`Einzelbild-Vorschau mit dem Bildmodell ${model.label}.`);
+        if (isFramePreview) notes.push(`Still-frame preview using the ${model.label} image model.`);
         const target = computeTargetSize(sourceSize, settings.output, model.limits);
         const opts = toServiceOptions(target, currentKind);
         if (mock) {
@@ -522,7 +522,7 @@ export const runUpscaleJob = async (req: RunRequest): Promise<RunResult> => {
     name: fileName,
     url: currentUrl,
     source: 'generated',
-    generatedBy: `Upscale${job.purpose === 'preview' ? '-Vorschau' : ''} • ${label}`,
+    generatedBy: `Upscale${job.purpose === 'preview' ? '-Preview' : ''} • ${label}`,
     duration: resultItem.type === 'video' ? (job.range ? job.range.end - job.range.start : input.duration) : undefined,
   };
 
@@ -530,9 +530,9 @@ export const runUpscaleJob = async (req: RunRequest): Promise<RunResult> => {
   if (job.purpose === 'export' && settings.export.outputFolder) {
     try {
       savedPath = await saveToFolder(settings.export.outputFolder, fileName, item.url);
-      if (!savedPath) notes.push('Ausgabeordner nur in der Desktop-App verfügbar.');
+      if (!savedPath) notes.push('Output folders are available only in the desktop app.');
     } catch (error) {
-      notes.push(`Speichern fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`);
+      notes.push(`Save failed: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
   req.onProgress(0.99, 'Fertig');

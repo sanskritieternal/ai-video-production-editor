@@ -1,0 +1,9941 @@
+{
+  "summary": {
+    "views": 165,
+    "viewsWithFadedBorders": 6,
+    "totalFadedBorderSides": 31,
+    "viewsWithFadedStructuralBorders": 0,
+    "totalFadedStructuralBorderSides": 0
+  },
+  "results": [
+    {
+      "workspace": "PROJECT",
+      "view": "Project",
+      "visible": 350,
+      "bordered": 39,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "w-full bg-gray-900 border",
+          36
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "app-button app-primary text-xs",
+          8
+        ],
+        [
+          "script-section",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-tertiary text-xs",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Library",
+      "visible": 278,
+      "bordered": 24,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ],
+        [
+          "app-button app-tertiary text-xs",
+          4
+        ],
+        [
+          "phase-bar phase-bar__row",
+          4
+        ],
+        [
+          "app-button app-primary",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Script",
+      "visible": 350,
+      "bordered": 39,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "w-full bg-gray-900 border",
+          36
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "app-button app-primary text-xs",
+          8
+        ],
+        [
+          "script-section",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-tertiary text-xs",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Worldbuilding",
+      "visible": 385,
+      "bordered": 39,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "wb-template ",
+          40
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ],
+        [
+          "app-button app-tertiary text-xs",
+          4
+        ],
+        [
+          "wb-bar",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Director",
+      "visible": 314,
+      "bordered": 35,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "text-xs px-3 py-1",
+          16
+        ],
+        [
+          "bg-gray-900/60 border border-gray-700",
+          8
+        ],
+        [
+          "text-xs px-3 py-2",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Concept",
+      "visible": 355,
+      "bordered": 48,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "inline-flex items-center justify-center",
+          36
+        ],
+        [
+          "text-xs px-3 py-1.5",
+          32
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ],
+        [
+          "app-button app-tertiary text-xs",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Scene Wall",
+      "visible": 280,
+      "bordered": 28,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "px-2 py-1 rounded-full",
+          16
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ],
+        [
+          "app-button app-tertiary text-xs",
+          4
+        ],
+        [
+          "phase-bar phase-bar__row",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Storyboard",
+      "visible": 439,
+      "bordered": 69,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "flex items-center gap-1.5",
+          80
+        ],
+        [
+          "inline-flex items-center justify-center",
+          36
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "bg-gray-700 text-white text-xs",
+          8
+        ],
+        [
+          "scene-strip__chip ",
+          8
+        ],
+        [
+          "inline-flex items-center gap-2",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Filming",
+      "visible": 340,
+      "bordered": 38,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "bg-gray-700 text-white text-xs",
+          8
+        ],
+        [
+          "scene-strip__chip ",
+          8
+        ],
+        [
+          "phase-settings",
+          8
+        ],
+        [
+          "inline-flex items-center gap-2",
+          8
+        ],
+        [
+          "app-button app-secondary",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Review",
+      "visible": 325,
+      "bordered": 40,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "app-button app-secondary",
+          16
+        ],
+        [
+          "px-2 py-1 rounded-full",
+          16
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ],
+        [
+          "app-button app-tertiary text-xs",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Marketing",
+      "visible": 334,
+      "bordered": 55,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "px-2.5 py-0.5 rounded-full",
+          104
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "category-tab ",
+          16
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ],
+        [
+          "pk-card mb-4",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / World / Universe",
+      "visible": 385,
+      "bordered": 39,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "wb-template ",
+          40
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ],
+        [
+          "app-button app-tertiary text-xs",
+          4
+        ],
+        [
+          "wb-bar",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / World / Map",
+      "visible": 341,
+      "bordered": 36,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "wb-btn",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ],
+        [
+          "app-button app-tertiary text-xs",
+          4
+        ],
+        [
+          "wb-bar",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / World / Map presets",
+      "visible": 481,
+      "bordered": 56,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "wb-preset",
+          72
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "wb-btn",
+          8
+        ],
+        [
+          "wb-icon-btn",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / World / Factions",
+      "visible": 326,
+      "bordered": 34,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "wb-btn",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ],
+        [
+          "app-button app-tertiary text-xs",
+          4
+        ],
+        [
+          "wb-bar",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / World / Factions presets",
+      "visible": 445,
+      "bordered": 51,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "wb-preset",
+          60
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "wb-btn",
+          8
+        ],
+        [
+          "wb-icon-btn",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / World / Places",
+      "visible": 321,
+      "bordered": 32,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "wb-btn",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ],
+        [
+          "app-button app-tertiary text-xs",
+          4
+        ],
+        [
+          "wb-bar",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / World / Places presets",
+      "visible": 461,
+      "bordered": 52,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "wb-preset",
+          72
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "wb-btn",
+          8
+        ],
+        [
+          "wb-icon-btn",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / World / Lore",
+      "visible": 340,
+      "bordered": 36,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "wb-pack",
+          24
+        ],
+        [
+          "wb-btn wb-btn--quiet",
+          8
+        ],
+        [
+          "wb-btn",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / World / Lore presets",
+      "visible": 396,
+      "bordered": 44,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "wb-pack",
+          24
+        ],
+        [
+          "wb-preset",
+          24
+        ],
+        [
+          "wb-btn wb-btn--quiet",
+          8
+        ],
+        [
+          "wb-btn",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / World / Look",
+      "visible": 409,
+      "bordered": 60,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "wb-style ",
+          120
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "wb-sheet wb-sheet--tight",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ],
+        [
+          "app-button app-tertiary text-xs",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / World / Universe templates",
+      "visible": 469,
+      "bordered": 51,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "wb-template ",
+          40
+        ],
+        [
+          "wb-preset",
+          40
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ],
+        [
+          "app-button app-tertiary text-xs",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Concept / Characters / Base Ref",
+      "visible": 355,
+      "bordered": 48,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "inline-flex items-center justify-center",
+          36
+        ],
+        [
+          "text-xs px-3 py-1.5",
+          32
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ],
+        [
+          "app-button app-tertiary text-xs",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Concept / Characters / Angles",
+      "visible": 357,
+      "bordered": 49,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "inline-flex items-center justify-center",
+          36
+        ],
+        [
+          "text-xs px-3 py-1.5",
+          32
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ],
+        [
+          "app-button app-tertiary text-xs",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Concept / Characters / Outfits",
+      "visible": 358,
+      "bordered": 50,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "inline-flex items-center justify-center",
+          36
+        ],
+        [
+          "text-xs px-3 py-1.5",
+          32
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ],
+        [
+          "app-button app-tertiary text-xs",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Concept / Characters / Ages",
+      "visible": 358,
+      "bordered": 47,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "inline-flex items-center justify-center",
+          36
+        ],
+        [
+          "text-xs px-3 py-1.5",
+          32
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ],
+        [
+          "app-button app-tertiary text-xs",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Concept / Environments / Base Ref",
+      "visible": 361,
+      "bordered": 51,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "inline-flex items-center justify-center",
+          36
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "text-xs px-3 py-1.5",
+          28
+        ],
+        [
+          "bg-gray-700 text-white text-xs",
+          12
+        ],
+        [
+          "flex items-center gap-2",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Concept / Environments / Angles",
+      "visible": 364,
+      "bordered": 53,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "inline-flex items-center justify-center",
+          36
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "text-xs px-3 py-1.5",
+          28
+        ],
+        [
+          "bg-gray-700 text-white text-xs",
+          12
+        ],
+        [
+          "flex items-center gap-2",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Concept / Environments / Time Of Day",
+      "visible": 361,
+      "bordered": 51,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "inline-flex items-center justify-center",
+          36
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "text-xs px-3 py-1.5",
+          28
+        ],
+        [
+          "bg-gray-700 text-white text-xs",
+          12
+        ],
+        [
+          "flex items-center gap-2",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Concept / Props / Base Ref",
+      "visible": 354,
+      "bordered": 47,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "inline-flex items-center justify-center",
+          36
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "text-xs px-3 py-1.5",
+          28
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ],
+        [
+          "app-button app-tertiary text-xs",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Concept / Props / Angles",
+      "visible": 357,
+      "bordered": 48,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "inline-flex items-center justify-center",
+          36
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "text-xs px-3 py-1.5",
+          28
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ],
+        [
+          "app-button app-tertiary text-xs",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Concept / Props / State",
+      "visible": 355,
+      "bordered": 48,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "inline-flex items-center justify-center",
+          36
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "text-xs px-3 py-1.5",
+          28
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ],
+        [
+          "app-button app-tertiary text-xs",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Concept / Branding / Base Ref",
+      "visible": 355,
+      "bordered": 47,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "inline-flex items-center justify-center",
+          36
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "text-xs px-3 py-1.5",
+          24
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ],
+        [
+          "app-button app-tertiary text-xs",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Concept / Branding / Angles",
+      "visible": 350,
+      "bordered": 45,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "inline-flex items-center justify-center",
+          36
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "text-xs px-3 py-1.5",
+          24
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ],
+        [
+          "app-button app-tertiary text-xs",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Script / Editor",
+      "visible": 350,
+      "bordered": 39,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "w-full bg-gray-900 border",
+          36
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "app-button app-primary text-xs",
+          8
+        ],
+        [
+          "script-section",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-tertiary text-xs",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Script / AI Writer",
+      "visible": 359,
+      "bordered": 44,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "w-full bg-gray-900 border",
+          36
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "app-button app-primary text-xs",
+          8
+        ],
+        [
+          "script-section",
+          8
+        ],
+        [
+          "bg-gray-800 border border-gray-600",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Script / Moodboard expanded",
+      "visible": 350,
+      "bordered": 39,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "w-full bg-gray-900 border",
+          36
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "app-button app-primary text-xs",
+          8
+        ],
+        [
+          "script-section",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-tertiary text-xs",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Script / Style presets",
+      "visible": 446,
+      "bordered": 63,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "relative group rounded-lg",
+          100
+        ],
+        [
+          "w-full bg-gray-900 border",
+          32
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "app-button app-primary text-xs",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "project-hub__nav",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "project-hub__next project-hub__next--attention",
+          4
+        ],
+        [
+          "app-button app-tertiary text-xs",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Storyboard / Model menu",
+      "visible": 509,
+      "bordered": 98,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "flex items-center gap-1.5",
+          80
+        ],
+        [
+          "inline-flex items-center justify-center",
+          36
+        ],
+        [
+          "w-8 h-8 rounded",
+          32
+        ],
+        [
+          "text-[8px] uppercase tracking-wider",
+          32
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "text-[8px] font-bold px-1.5",
+          16
+        ],
+        [
+          "bg-gray-700 text-white text-xs",
+          8
+        ],
+        [
+          "p-2.5 cursor-pointer hover:bg-indigo-900/40",
+          8
+        ],
+        [
+          "scene-strip__chip ",
+          8
+        ],
+        [
+          "inline-flex items-center gap-2",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PROJECT",
+      "view": "Project / Filming / Model menu",
+      "visible": 415,
+      "bordered": 68,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "w-8 h-8 rounded",
+          36
+        ],
+        [
+          "text-[8px] uppercase tracking-wider",
+          36
+        ],
+        [
+          "project-hub__phase-step",
+          28
+        ],
+        [
+          "p-2 cursor-pointer hover:bg-indigo-900/40",
+          9
+        ],
+        [
+          "text-[8px] font-bold px-1.5",
+          8
+        ],
+        [
+          "bg-gray-700 text-white text-xs",
+          8
+        ],
+        [
+          "scene-strip__chip ",
+          8
+        ],
+        [
+          "phase-settings",
+          8
+        ],
+        [
+          "inline-flex items-center gap-2",
+          8
+        ],
+        [
+          "app-button app-secondary",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "MICRODRAMA",
+      "view": "Microdrama",
+      "visible": 254,
+      "bordered": 27,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "py-1 text-[10px] uppercase",
+          20
+        ],
+        [
+          "flex items-start gap-3",
+          12
+        ],
+        [
+          "px-2.5 py-1 text-[11px]",
+          8
+        ],
+        [
+          "w-full h-32 bg-gray-950",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "lg:col-span-2 space-y-4 bg-gray-900/40",
+          4
+        ],
+        [
+          "w-full h-40 bg-gray-950",
+          4
+        ],
+        [
+          "w-full bg-red-600 hover:bg-red-500",
+          4
+        ],
+        [
+          "bg-gray-900/40 border border-gray-800",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "MICRODRAMA",
+      "view": "Microdrama / Active Tab / Script",
+      "visible": 254,
+      "bordered": 27,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "py-1 text-[10px] uppercase",
+          20
+        ],
+        [
+          "flex items-start gap-3",
+          12
+        ],
+        [
+          "px-2.5 py-1 text-[11px]",
+          8
+        ],
+        [
+          "w-full h-32 bg-gray-950",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "lg:col-span-2 space-y-4 bg-gray-900/40",
+          4
+        ],
+        [
+          "w-full h-40 bg-gray-950",
+          4
+        ],
+        [
+          "w-full bg-red-600 hover:bg-red-500",
+          4
+        ],
+        [
+          "bg-gray-900/40 border border-gray-800",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "MICRODRAMA",
+      "view": "Microdrama / Active Tab / Video",
+      "visible": 292,
+      "bordered": 34,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "p-2 text-[11px] text-left",
+          40
+        ],
+        [
+          "w-full bg-gray-950 border",
+          12
+        ],
+        [
+          "py-2 text-xs font-bold",
+          12
+        ],
+        [
+          "bg-gray-900/40 border border-gray-800",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "lg:col-span-2 space-y-4 bg-gray-900/40",
+          4
+        ],
+        [
+          "p-4 bg-gray-950/60 border",
+          4
+        ],
+        [
+          "w-14 bg-gray-900 border",
+          4
+        ],
+        [
+          "w-full h-20 bg-gray-950",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "MICRODRAMA",
+      "view": "Microdrama / Active Tab / Audio",
+      "visible": 264,
+      "bordered": 25,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "border-r border-gray-600 h-full",
+          5
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "lg:col-span-2 space-y-5 bg-gray-900/40",
+          4
+        ],
+        [
+          "flex items-center justify-between",
+          4
+        ],
+        [
+          "w-full bg-gray-950 border",
+          4
+        ],
+        [
+          "bg-gray-900/40 border border-gray-800",
+          4
+        ],
+        [
+          "relative w-full h-44",
+          4
+        ],
+        [
+          "border-b border-gray-600 w-full",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "ASSET_LIBRARY",
+      "view": "Library",
+      "visible": 254,
+      "bordered": 13,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "lib-sidebar__search",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ],
+        [
+          "app-sidebar__footer",
+          1
+        ],
+        [
+          "lib-sidebar",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "ASSET_LIBRARY",
+      "view": "Library / Collection / All",
+      "visible": 254,
+      "bordered": 13,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "lib-sidebar__search",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ],
+        [
+          "app-sidebar__footer",
+          1
+        ],
+        [
+          "lib-sidebar",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "ASSET_LIBRARY",
+      "view": "Library / Collection / Image",
+      "visible": 254,
+      "bordered": 13,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "lib-sidebar__search",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ],
+        [
+          "app-sidebar__footer",
+          1
+        ],
+        [
+          "lib-sidebar",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "ASSET_LIBRARY",
+      "view": "Library / Collection / Video",
+      "visible": 254,
+      "bordered": 13,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "lib-sidebar__search",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ],
+        [
+          "app-sidebar__footer",
+          1
+        ],
+        [
+          "lib-sidebar",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "ASSET_LIBRARY",
+      "view": "Library / Collection / Audio",
+      "visible": 254,
+      "bordered": 13,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "lib-sidebar__search",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ],
+        [
+          "app-sidebar__footer",
+          1
+        ],
+        [
+          "lib-sidebar",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "ASSET_LIBRARY",
+      "view": "Library / Collection / Reference",
+      "visible": 254,
+      "bordered": 13,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "lib-sidebar__search",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ],
+        [
+          "app-sidebar__footer",
+          1
+        ],
+        [
+          "lib-sidebar",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "ASSET_LIBRARY",
+      "view": "Library / Collection / Shots",
+      "visible": 254,
+      "bordered": 13,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "lib-sidebar__search",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ],
+        [
+          "app-sidebar__footer",
+          1
+        ],
+        [
+          "lib-sidebar",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "ASSET_LIBRARY",
+      "view": "Library / Collection / Generated",
+      "visible": 254,
+      "bordered": 13,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "lib-sidebar__search",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ],
+        [
+          "app-sidebar__footer",
+          1
+        ],
+        [
+          "lib-sidebar",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "ASSET_LIBRARY",
+      "view": "Library / Collection / Stock",
+      "visible": 254,
+      "bordered": 15,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "lib-sidebar__search",
+          4
+        ],
+        [
+          "app-input app-input--compact flex-1",
+          4
+        ],
+        [
+          "app-select app-select--compact",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "ASSET_LIBRARY",
+      "view": "Library / Collection / Packs",
+      "visible": 329,
+      "bordered": 19,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "lib-packs__item ",
+          8
+        ],
+        [
+          "app-button app-secondary text-xs",
+          8
+        ],
+        [
+          "app-button app-tertiary text-xs",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "lib-sidebar__search",
+          4
+        ],
+        [
+          "lib-packs__item lib-packs__item--active",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "MOODBOARD",
+      "view": "Moodboard",
+      "visible": 309,
+      "bordered": 17,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "mood-toolbar",
+          4
+        ],
+        [
+          "mood-zoom",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ],
+        [
+          "app-button app-secondary text-xs",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "NOTEBOOKLM",
+      "view": "Research",
+      "visible": 246,
+      "bordered": 27,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "inline-flex items-center gap-2",
+          12
+        ],
+        [
+          "rounded-xl border border-white/10",
+          12
+        ],
+        [
+          "rounded-2xl border border-white/10",
+          8
+        ],
+        [
+          "w-full rounded-xl border",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "rounded-xl border border-cyan-400/20",
+          4
+        ],
+        [
+          "rounded-xl border border-amber-400/20",
+          4
+        ],
+        [
+          "mt-2 rounded-full border",
+          4
+        ],
+        [
+          "flex w-full items-center",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "NOTEBOOKLM",
+      "view": "Research / Tab / Internal",
+      "visible": 246,
+      "bordered": 27,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "inline-flex items-center gap-2",
+          12
+        ],
+        [
+          "rounded-xl border border-white/10",
+          12
+        ],
+        [
+          "rounded-2xl border border-white/10",
+          8
+        ],
+        [
+          "w-full rounded-xl border",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "rounded-xl border border-cyan-400/20",
+          4
+        ],
+        [
+          "rounded-xl border border-amber-400/20",
+          4
+        ],
+        [
+          "mt-2 rounded-full border",
+          4
+        ],
+        [
+          "flex w-full items-center",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "NOTEBOOKLM",
+      "view": "Research / Tab / Graph",
+      "visible": 246,
+      "bordered": 23,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "app-input app-input--compact",
+          16
+        ],
+        [
+          "inline-flex items-center gap-2",
+          12
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "app-button app-primary text-xs",
+          4
+        ],
+        [
+          "mood-zoom",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "kgraph__section",
+          2
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "NOTEBOOKLM",
+      "view": "Research / Tab / Notebooklm",
+      "visible": 202,
+      "bordered": 13,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "inline-flex items-center gap-2",
+          12
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ],
+        [
+          "app-sidebar__footer",
+          1
+        ],
+        [
+          "border-b border-white/10 px-4",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "TEAM",
+      "view": "Team",
+      "visible": 284,
+      "bordered": 32,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "text-xs text-gray-500 border",
+          16
+        ],
+        [
+          "bg-gray-900 border border-gray-700",
+          16
+        ],
+        [
+          "flex-1 min-w-[180px] bg-gray-900",
+          12
+        ],
+        [
+          "script-section",
+          8
+        ],
+        [
+          "px-2 py-1 rounded-full",
+          8
+        ],
+        [
+          "flex-1 min-w-[160px] bg-gray-900",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "status-card",
+          4
+        ],
+        [
+          "status-person",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PLUGINS",
+      "view": "Plugins",
+      "visible": 229,
+      "bordered": 20,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "status-chip",
+          20
+        ],
+        [
+          "app-button app-primary text-xs",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "plugin-install__form",
+          4
+        ],
+        [
+          "plugin-card",
+          4
+        ],
+        [
+          "plugin-help",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "LOCAL_AI",
+      "view": "Local AI",
+      "visible": 279,
+      "bordered": 26,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "app-button app-primary text-xs",
+          16
+        ],
+        [
+          "local-ai-item",
+          16
+        ],
+        [
+          "local-ai-card",
+          12
+        ],
+        [
+          "app-input",
+          12
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "app-button app-secondary text-xs",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "LOCAL_AI",
+      "view": "Settings / Providers",
+      "visible": 391,
+      "bordered": 44,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "select",
+          32
+        ],
+        [
+          "app-button app-primary text-xs",
+          16
+        ],
+        [
+          "local-ai-item",
+          16
+        ],
+        [
+          "local-ai-card",
+          12
+        ],
+        [
+          "app-input",
+          12
+        ],
+        [
+          "input",
+          8
+        ],
+        [
+          "settings-provider ",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "app-button app-secondary text-xs",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "LOCAL_AI",
+      "view": "Settings / Agents",
+      "visible": 345,
+      "bordered": 33,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "app-button app-primary text-xs",
+          16
+        ],
+        [
+          "local-ai-item",
+          16
+        ],
+        [
+          "local-ai-card",
+          12
+        ],
+        [
+          "app-input",
+          12
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "app-button app-secondary text-xs",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "settings",
+          4
+        ],
+        [
+          "edit-text-btn edit-text-btn--outline",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "LOCAL_AI",
+      "view": "Settings / Connect",
+      "visible": 335,
+      "bordered": 31,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "app-button app-primary text-xs",
+          16
+        ],
+        [
+          "local-ai-item",
+          16
+        ],
+        [
+          "local-ai-card",
+          12
+        ],
+        [
+          "app-input",
+          12
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "app-button app-secondary text-xs",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "settings",
+          4
+        ],
+        [
+          "pk-alert pk-alert--info",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "LOCAL_AI",
+      "view": "Settings / Cloud",
+      "visible": 365,
+      "bordered": 34,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "app-button app-primary text-xs",
+          16
+        ],
+        [
+          "local-ai-item",
+          16
+        ],
+        [
+          "local-ai-card",
+          12
+        ],
+        [
+          "app-input",
+          12
+        ],
+        [
+          "settings-provider ",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "app-button app-secondary text-xs",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "settings",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "LOCAL_AI",
+      "view": "Settings / Shortcuts",
+      "visible": 381,
+      "bordered": 47,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "pk-row settings__shortcut",
+          32
+        ],
+        [
+          "pk-mono",
+          32
+        ],
+        [
+          "app-button app-primary text-xs",
+          16
+        ],
+        [
+          "local-ai-item",
+          16
+        ],
+        [
+          "local-ai-card",
+          12
+        ],
+        [
+          "app-input",
+          12
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "app-button app-secondary text-xs",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "LOCAL_AI",
+      "view": "Settings / Startup",
+      "visible": 396,
+      "bordered": 42,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "app-button app-primary text-xs",
+          16
+        ],
+        [
+          "local-ai-item",
+          16
+        ],
+        [
+          "pk-seg",
+          16
+        ],
+        [
+          "local-ai-card",
+          12
+        ],
+        [
+          "app-input",
+          12
+        ],
+        [
+          "pk-card",
+          12
+        ],
+        [
+          "edit-text-btn edit-text-btn--outline",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "app-button app-secondary text-xs",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "LOCAL_AI",
+      "view": "Settings / Autosave",
+      "visible": 354,
+      "bordered": 34,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "app-button app-primary text-xs",
+          16
+        ],
+        [
+          "local-ai-item",
+          16
+        ],
+        [
+          "local-ai-card",
+          12
+        ],
+        [
+          "app-input",
+          12
+        ],
+        [
+          "pk-card",
+          8
+        ],
+        [
+          "input",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "app-button app-secondary text-xs",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "LOCAL_AI",
+      "view": "Settings / All AI providers",
+      "visible": 391,
+      "bordered": 44,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "select",
+          32
+        ],
+        [
+          "app-button app-primary text-xs",
+          16
+        ],
+        [
+          "local-ai-item",
+          16
+        ],
+        [
+          "local-ai-card",
+          12
+        ],
+        [
+          "app-input",
+          12
+        ],
+        [
+          "input",
+          8
+        ],
+        [
+          "settings-provider ",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "app-button app-secondary text-xs",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "LOCAL_AI",
+      "view": "Local AI / Text",
+      "visible": 279,
+      "bordered": 26,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "app-button app-primary text-xs",
+          16
+        ],
+        [
+          "local-ai-item",
+          16
+        ],
+        [
+          "local-ai-card",
+          12
+        ],
+        [
+          "app-input",
+          12
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "app-button app-secondary text-xs",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "LOCAL_AI",
+      "view": "Local AI / Images",
+      "visible": 219,
+      "bordered": 11,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ],
+        [
+          "app-sidebar__footer",
+          1
+        ],
+        [
+          "plugins-sidebar",
+          1
+        ],
+        [
+          "plugins-sidebar__foot",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "LOCAL_AI",
+      "view": "Local AI / Draw-Things",
+      "visible": 229,
+      "bordered": 15,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "local-ai-card",
+          4
+        ],
+        [
+          "app-input",
+          4
+        ],
+        [
+          "app-button app-secondary text-xs",
+          4
+        ],
+        [
+          "plugin-help",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "LOCAL_AI",
+      "view": "Local AI / Section / Text",
+      "visible": 279,
+      "bordered": 26,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "app-button app-primary text-xs",
+          16
+        ],
+        [
+          "local-ai-item",
+          16
+        ],
+        [
+          "local-ai-card",
+          12
+        ],
+        [
+          "app-input",
+          12
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "app-button app-secondary text-xs",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "LOCAL_AI",
+      "view": "Local AI / Section / Images",
+      "visible": 219,
+      "bordered": 11,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ],
+        [
+          "app-sidebar__footer",
+          1
+        ],
+        [
+          "plugins-sidebar",
+          1
+        ],
+        [
+          "plugins-sidebar__foot",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "LOCAL_AI",
+      "view": "Local AI / Section / Draw-Things",
+      "visible": 229,
+      "bordered": 15,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "local-ai-card",
+          4
+        ],
+        [
+          "app-input",
+          4
+        ],
+        [
+          "app-button app-secondary text-xs",
+          4
+        ],
+        [
+          "plugin-help",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "IMPORT",
+      "view": "Import",
+      "visible": 323,
+      "bordered": 31,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "mpx-seg",
+          12
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "mpx-drop ",
+          4
+        ],
+        [
+          "mpx-btn mpx-btn--primary mpx-btn--block",
+          4
+        ],
+        [
+          "mpx-btn mpx-btn--block",
+          4
+        ],
+        [
+          "mpx-search",
+          4
+        ],
+        [
+          "mpx-btn mpx-btn--ghost",
+          4
+        ],
+        [
+          "mpx-select",
+          4
+        ],
+        [
+          "mpx-btn mpx-btn--primary",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "DESIGN",
+      "view": "Design",
+      "visible": 251,
+      "bordered": 22,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "px-3 py-2 rounded-lg",
+          16
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "w-full rounded-lg border",
+          4
+        ],
+        [
+          "mt-2 w-full flex",
+          4
+        ],
+        [
+          "col-span-2 rounded-lg border",
+          4
+        ],
+        [
+          "relative shadow-2xl border",
+          4
+        ],
+        [
+          "rounded-lg border border-dashed",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "IMAGE_GEN",
+      "view": "Images",
+      "visible": 272,
+      "bordered": 40,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "app-button ",
+          16
+        ],
+        [
+          "rounded-full border border-white/10",
+          12
+        ],
+        [
+          "app-panel p-5 space-y-3",
+          12
+        ],
+        [
+          "app-button text-xs app-secondary",
+          12
+        ],
+        [
+          "app-card p-5 space-y-4",
+          8
+        ],
+        [
+          "app-select mt-1",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "app-button workspace-tab--active",
+          4
+        ],
+        [
+          "app-panel p-6 space-y-5",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "IMAGE_GEN",
+      "view": "Images / Active Tab / Generate",
+      "visible": 272,
+      "bordered": 40,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "app-button ",
+          16
+        ],
+        [
+          "rounded-full border border-white/10",
+          12
+        ],
+        [
+          "app-panel p-5 space-y-3",
+          12
+        ],
+        [
+          "app-button text-xs app-secondary",
+          12
+        ],
+        [
+          "app-card p-5 space-y-4",
+          8
+        ],
+        [
+          "app-select mt-1",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "app-button workspace-tab--active",
+          4
+        ],
+        [
+          "app-panel p-6 space-y-5",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "IMAGE_GEN",
+      "view": "Images / Active Tab / Moodboard",
+      "visible": 223,
+      "bordered": 25,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "app-button ",
+          16
+        ],
+        [
+          "app-panel p-5 space-y-3",
+          12
+        ],
+        [
+          "app-button text-xs app-secondary",
+          12
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "app-button workspace-tab--active",
+          4
+        ],
+        [
+          "app-panel p-6 space-y-5",
+          4
+        ],
+        [
+          "app-panel p-6 text-center",
+          4
+        ],
+        [
+          "app-button text-xs app-primary",
+          4
+        ],
+        [
+          "app-input",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "IMAGE_GEN",
+      "view": "Images / Active Tab / Relight",
+      "visible": 303,
+      "bordered": 44,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "relative group overflow-hidden",
+          48
+        ],
+        [
+          "app-button ",
+          16
+        ],
+        [
+          "app-panel p-5 space-y-3",
+          12
+        ],
+        [
+          "app-button text-xs app-secondary",
+          12
+        ],
+        [
+          "app-input",
+          8
+        ],
+        [
+          "app-select mt-1",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "app-button workspace-tab--active",
+          4
+        ],
+        [
+          "app-panel p-6 space-y-5",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "IMAGE_GEN",
+      "view": "Images / Active Tab / Photoreal",
+      "visible": 230,
+      "bordered": 30,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "app-button ",
+          16
+        ],
+        [
+          "app-panel p-5 space-y-3",
+          12
+        ],
+        [
+          "app-button text-xs app-secondary",
+          12
+        ],
+        [
+          "app-input",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "app-button workspace-tab--active",
+          4
+        ],
+        [
+          "app-panel p-6 space-y-5",
+          4
+        ],
+        [
+          "app-panel p-4 space-y-3",
+          4
+        ],
+        [
+          "app-button app-tertiary text-xs",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "IMAGE_GEN",
+      "view": "Images / Active Tab / Director",
+      "visible": 202,
+      "bordered": 17,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "app-button ",
+          16
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "app-button workspace-tab--active",
+          4
+        ],
+        [
+          "md:col-span-2 app-panel p-6",
+          4
+        ],
+        [
+          "app-input min-h-[150px] font-mono",
+          4
+        ],
+        [
+          "app-button w-full py-4",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "VIDEO_GEN",
+      "view": "Video",
+      "visible": 271,
+      "bordered": 33,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "workspace-stat",
+          16
+        ],
+        [
+          "video-model-tag",
+          12
+        ],
+        [
+          "app-card p-5 space-y-4",
+          8
+        ],
+        [
+          "app-panel p-5 space-y-3",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "review-video-adjust",
+          4
+        ],
+        [
+          "app-panel p-6 space-y-5",
+          4
+        ],
+        [
+          "workspace-hero",
+          4
+        ],
+        [
+          "workspace-hero__icon apple-symbol",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "NODES",
+      "view": "Nodes",
+      "visible": 352,
+      "bordered": 58,
+      "faded": [
+        [
+          "flex h-12 w-12",
+          4
+        ]
+      ],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "rounded-md border px-2",
+          28
+        ],
+        [
+          "rounded-lg border border-white/10",
+          28
+        ],
+        [
+          "rounded border border-white/10",
+          24
+        ],
+        [
+          "rounded-md border px-2.5",
+          24
+        ],
+        [
+          "app-panel flex min-h-0",
+          12
+        ],
+        [
+          "rounded-md border border-white/10",
+          12
+        ],
+        [
+          "flex items-center gap-2",
+          8
+        ],
+        [
+          "app-button app-secondary justify-center",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ]
+      ],
+      "fadedTotal": 4,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "SET_DESIGN",
+      "view": "Set Design",
+      "visible": 339,
+      "bordered": 28,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "sdx-btn sdx-btn--icon",
+          12
+        ],
+        [
+          "sdx-seg",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "sdx-btn sdx-btn--primary",
+          4
+        ],
+        [
+          "sdx-mode",
+          4
+        ],
+        [
+          "sdx-toolbar",
+          4
+        ],
+        [
+          "sdx-input",
+          4
+        ],
+        [
+          "sdx-panel",
+          4
+        ],
+        [
+          "sdx-select",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "SCENE_MAP",
+      "view": "Scene Map",
+      "visible": 368,
+      "bordered": 108,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "sp-lib__item",
+          92
+        ],
+        [
+          "sp-btn",
+          84
+        ],
+        [
+          "sp-lib__swatch",
+          76
+        ],
+        [
+          "sp-hud__chip",
+          12
+        ],
+        [
+          "sp-btn sp-btn--small",
+          12
+        ],
+        [
+          "sp-tl-tick",
+          11
+        ],
+        [
+          "sp-btn sp-btn--primary",
+          8
+        ],
+        [
+          "sp-select",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "SCENE_MAP",
+      "view": "Scene Map / Plan",
+      "visible": 368,
+      "bordered": 108,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "sp-lib__item",
+          92
+        ],
+        [
+          "sp-btn",
+          84
+        ],
+        [
+          "sp-lib__swatch",
+          76
+        ],
+        [
+          "sp-hud__chip",
+          12
+        ],
+        [
+          "sp-btn sp-btn--small",
+          12
+        ],
+        [
+          "sp-tl-tick",
+          11
+        ],
+        [
+          "sp-btn sp-btn--primary",
+          8
+        ],
+        [
+          "sp-select",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "SCENE_MAP",
+      "view": "Scene Map / Overview",
+      "visible": 219,
+      "bordered": 14,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "scene-tab active",
+          4
+        ],
+        [
+          "scene-tab add-tab",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ],
+        [
+          "app-sidebar__footer",
+          1
+        ],
+        [
+          "scene-tabs",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "SCENE_MAP",
+      "view": "Scene Map / 3d",
+      "visible": 228,
+      "bordered": 14,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "scene-tab active",
+          4
+        ],
+        [
+          "scene-tab add-tab",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ],
+        [
+          "app-sidebar__footer",
+          1
+        ],
+        [
+          "scene-tabs",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "WORLD_GEN",
+      "view": "World",
+      "visible": 218,
+      "bordered": 20,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "app-button text-xs app-secondary",
+          8
+        ],
+        [
+          "app-panel p-4 space-y-3",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "app-panel p-3 text-sm",
+          4
+        ],
+        [
+          "app-panel p-6 space-y-5",
+          4
+        ],
+        [
+          "app-button text-xs app-primary",
+          4
+        ],
+        [
+          "app-input mt-2",
+          4
+        ],
+        [
+          "app-select mt-2",
+          4
+        ],
+        [
+          "app-textarea mt-2 h-28",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "WORLD_GEN",
+      "view": "World / Mode / Text",
+      "visible": 218,
+      "bordered": 20,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "app-button text-xs app-secondary",
+          8
+        ],
+        [
+          "app-panel p-4 space-y-3",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "app-panel p-3 text-sm",
+          4
+        ],
+        [
+          "app-panel p-6 space-y-5",
+          4
+        ],
+        [
+          "app-button text-xs app-primary",
+          4
+        ],
+        [
+          "app-input mt-2",
+          4
+        ],
+        [
+          "app-select mt-2",
+          4
+        ],
+        [
+          "app-textarea mt-2 h-28",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "WORLD_GEN",
+      "view": "World / Mode / Image",
+      "visible": 228,
+      "bordered": 23,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "app-button text-xs app-secondary",
+          8
+        ],
+        [
+          "app-panel p-4 space-y-3",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "app-panel p-3 text-sm",
+          4
+        ],
+        [
+          "app-panel p-6 space-y-5",
+          4
+        ],
+        [
+          "app-button text-xs app-primary",
+          4
+        ],
+        [
+          "app-input mt-2",
+          4
+        ],
+        [
+          "app-select mt-2",
+          4
+        ],
+        [
+          "app-textarea mt-2 h-28",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "WORLD_GEN",
+      "view": "World / Mode / Video",
+      "visible": 222,
+      "bordered": 22,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "app-button text-xs app-secondary",
+          8
+        ],
+        [
+          "app-panel p-4 space-y-3",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "app-panel p-3 text-sm",
+          4
+        ],
+        [
+          "app-panel p-6 space-y-5",
+          4
+        ],
+        [
+          "app-button text-xs app-primary",
+          4
+        ],
+        [
+          "app-input mt-2",
+          4
+        ],
+        [
+          "app-select mt-2",
+          4
+        ],
+        [
+          "app-textarea mt-2 h-28",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "AVATAR",
+      "view": "Avatar",
+      "visible": 242,
+      "bordered": 19,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "mt-1 w-full bg-gray-900",
+          20
+        ],
+        [
+          "bg-gray-800/70 border border-gray-700",
+          12
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "w-full bg-gray-900 border",
+          4
+        ],
+        [
+          "w-full bg-indigo-600 hover:bg-indigo-500",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "SOUND",
+      "view": "Sound",
+      "visible": 377,
+      "bordered": 75,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "snd-tog snd-tog--s",
+          20
+        ],
+        [
+          "snd-tog snd-tog--m",
+          20
+        ],
+        [
+          "snd-btn",
+          16
+        ],
+        [
+          "snd-stem",
+          16
+        ],
+        [
+          "snd-tl__tick",
+          16
+        ],
+        [
+          "app-input",
+          12
+        ],
+        [
+          "snd-panel",
+          12
+        ],
+        [
+          "snd-select",
+          8
+        ],
+        [
+          "snd-btn snd-btn--primary",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "SOUND",
+      "view": "Sound / Studio",
+      "visible": 377,
+      "bordered": 75,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "snd-tog snd-tog--s",
+          20
+        ],
+        [
+          "snd-tog snd-tog--m",
+          20
+        ],
+        [
+          "snd-btn",
+          16
+        ],
+        [
+          "snd-stem",
+          16
+        ],
+        [
+          "snd-tl__tick",
+          16
+        ],
+        [
+          "app-input",
+          12
+        ],
+        [
+          "snd-panel",
+          12
+        ],
+        [
+          "snd-select",
+          8
+        ],
+        [
+          "snd-btn snd-btn--primary",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "SOUND",
+      "view": "Sound / Fairlight",
+      "visible": 440,
+      "bordered": 100,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "snd-tog snd-tog--m",
+          32
+        ],
+        [
+          "snd-select",
+          28
+        ],
+        [
+          "snd-tog snd-tog--s",
+          28
+        ],
+        [
+          "snd-strip snd-strip--bus",
+          24
+        ],
+        [
+          "snd-btn",
+          16
+        ],
+        [
+          "snd-tl__tick",
+          16
+        ],
+        [
+          "th",
+          9
+        ],
+        [
+          "snd-panel snd-col",
+          8
+        ],
+        [
+          "snd-tog snd-tog--r",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "SOUND",
+      "view": "Sound / Protools",
+      "visible": 283,
+      "bordered": 57,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "snd-seg",
+          16
+        ],
+        [
+          "snd-btn",
+          16
+        ],
+        [
+          "snd-tl__tick",
+          16
+        ],
+        [
+          "button",
+          9
+        ],
+        [
+          "snd-btn ",
+          8
+        ],
+        [
+          "snd-select",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "snd-tog snd-tog--r",
+          4
+        ],
+        [
+          "snd-tog snd-tog--s",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "SOUND",
+      "view": "Sound / Browser / Generate / Voice",
+      "visible": 377,
+      "bordered": 75,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "snd-tog snd-tog--s",
+          20
+        ],
+        [
+          "snd-tog snd-tog--m",
+          20
+        ],
+        [
+          "snd-btn",
+          16
+        ],
+        [
+          "snd-stem",
+          16
+        ],
+        [
+          "snd-tl__tick",
+          16
+        ],
+        [
+          "app-input",
+          12
+        ],
+        [
+          "snd-panel",
+          12
+        ],
+        [
+          "snd-select",
+          8
+        ],
+        [
+          "snd-btn snd-btn--primary",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "SOUND",
+      "view": "Sound / Browser / Generate / Music",
+      "visible": 371,
+      "bordered": 72,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "snd-tog snd-tog--s",
+          20
+        ],
+        [
+          "snd-tog snd-tog--m",
+          20
+        ],
+        [
+          "snd-btn",
+          16
+        ],
+        [
+          "snd-stem",
+          16
+        ],
+        [
+          "snd-tl__tick",
+          16
+        ],
+        [
+          "snd-panel",
+          12
+        ],
+        [
+          "snd-select",
+          8
+        ],
+        [
+          "snd-btn snd-btn--primary",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "SOUND",
+      "view": "Sound / Browser / Generate / Sfx",
+      "visible": 370,
+      "bordered": 71,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "snd-tog snd-tog--s",
+          20
+        ],
+        [
+          "snd-tog snd-tog--m",
+          20
+        ],
+        [
+          "snd-btn",
+          16
+        ],
+        [
+          "snd-stem",
+          16
+        ],
+        [
+          "snd-tl__tick",
+          16
+        ],
+        [
+          "snd-panel",
+          12
+        ],
+        [
+          "snd-select",
+          8
+        ],
+        [
+          "snd-btn snd-btn--primary",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "SOUND",
+      "view": "Sound / Browser / Generate / Demucs",
+      "visible": 365,
+      "bordered": 68,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "snd-tog snd-tog--s",
+          20
+        ],
+        [
+          "snd-tog snd-tog--m",
+          20
+        ],
+        [
+          "snd-btn",
+          16
+        ],
+        [
+          "snd-stem",
+          16
+        ],
+        [
+          "snd-tl__tick",
+          16
+        ],
+        [
+          "snd-panel",
+          12
+        ],
+        [
+          "snd-select",
+          8
+        ],
+        [
+          "snd-btn snd-btn--primary",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "SOUND",
+      "view": "Sound / Browser / Library / Voice",
+      "visible": 368,
+      "bordered": 68,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "snd-tog snd-tog--s",
+          20
+        ],
+        [
+          "snd-tog snd-tog--m",
+          20
+        ],
+        [
+          "snd-btn",
+          16
+        ],
+        [
+          "snd-stem",
+          16
+        ],
+        [
+          "snd-tl__tick",
+          16
+        ],
+        [
+          "snd-panel",
+          12
+        ],
+        [
+          "snd-select",
+          8
+        ],
+        [
+          "snd-btn snd-btn--primary",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "SOUND",
+      "view": "Sound / Browser / Library / Music",
+      "visible": 368,
+      "bordered": 68,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "snd-tog snd-tog--s",
+          20
+        ],
+        [
+          "snd-tog snd-tog--m",
+          20
+        ],
+        [
+          "snd-btn",
+          16
+        ],
+        [
+          "snd-stem",
+          16
+        ],
+        [
+          "snd-tl__tick",
+          16
+        ],
+        [
+          "snd-panel",
+          12
+        ],
+        [
+          "snd-select",
+          8
+        ],
+        [
+          "snd-btn snd-btn--primary",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "SOUND",
+      "view": "Sound / Browser / Library / Sfx",
+      "visible": 368,
+      "bordered": 68,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "snd-tog snd-tog--s",
+          20
+        ],
+        [
+          "snd-tog snd-tog--m",
+          20
+        ],
+        [
+          "snd-btn",
+          16
+        ],
+        [
+          "snd-stem",
+          16
+        ],
+        [
+          "snd-tl__tick",
+          16
+        ],
+        [
+          "snd-panel",
+          12
+        ],
+        [
+          "snd-select",
+          8
+        ],
+        [
+          "snd-btn snd-btn--primary",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "SOUND",
+      "view": "Sound / Browser / Library / Demucs",
+      "visible": 368,
+      "bordered": 68,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "snd-tog snd-tog--s",
+          20
+        ],
+        [
+          "snd-tog snd-tog--m",
+          20
+        ],
+        [
+          "snd-btn",
+          16
+        ],
+        [
+          "snd-stem",
+          16
+        ],
+        [
+          "snd-tl__tick",
+          16
+        ],
+        [
+          "snd-panel",
+          12
+        ],
+        [
+          "snd-select",
+          8
+        ],
+        [
+          "snd-btn snd-btn--primary",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "SOUND",
+      "view": "Sound / Browser Tab / Generate",
+      "visible": 377,
+      "bordered": 75,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "snd-tog snd-tog--s",
+          20
+        ],
+        [
+          "snd-tog snd-tog--m",
+          20
+        ],
+        [
+          "snd-btn",
+          16
+        ],
+        [
+          "snd-stem",
+          16
+        ],
+        [
+          "snd-tl__tick",
+          16
+        ],
+        [
+          "app-input",
+          12
+        ],
+        [
+          "snd-panel",
+          12
+        ],
+        [
+          "snd-select",
+          8
+        ],
+        [
+          "snd-btn snd-btn--primary",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "SOUND",
+      "view": "Sound / Browser Tab / Library",
+      "visible": 368,
+      "bordered": 68,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "snd-tog snd-tog--s",
+          20
+        ],
+        [
+          "snd-tog snd-tog--m",
+          20
+        ],
+        [
+          "snd-btn",
+          16
+        ],
+        [
+          "snd-stem",
+          16
+        ],
+        [
+          "snd-tl__tick",
+          16
+        ],
+        [
+          "snd-panel",
+          12
+        ],
+        [
+          "snd-select",
+          8
+        ],
+        [
+          "snd-btn snd-btn--primary",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "SOUND",
+      "view": "Sound / Browser Tab / Master",
+      "visible": 388,
+      "bordered": 79,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "snd-tog snd-tog--s",
+          20
+        ],
+        [
+          "snd-tog snd-tog--m",
+          20
+        ],
+        [
+          "snd-btn",
+          16
+        ],
+        [
+          "snd-stem",
+          16
+        ],
+        [
+          "snd-tl__tick",
+          16
+        ],
+        [
+          "snd-panel",
+          12
+        ],
+        [
+          "app-card p-4 space-y-3",
+          8
+        ],
+        [
+          "app-input-file",
+          8
+        ],
+        [
+          "app-select",
+          8
+        ],
+        [
+          "app-card p-4 space-y-4",
+          8
+        ],
+        [
+          "app-button",
+          8
+        ],
+        [
+          "snd-select",
+          8
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "SOUND",
+      "view": "Sound / Generate Tool / Voice",
+      "visible": 377,
+      "bordered": 75,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "snd-tog snd-tog--s",
+          20
+        ],
+        [
+          "snd-tog snd-tog--m",
+          20
+        ],
+        [
+          "snd-btn",
+          16
+        ],
+        [
+          "snd-stem",
+          16
+        ],
+        [
+          "snd-tl__tick",
+          16
+        ],
+        [
+          "app-input",
+          12
+        ],
+        [
+          "snd-panel",
+          12
+        ],
+        [
+          "snd-select",
+          8
+        ],
+        [
+          "snd-btn snd-btn--primary",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "SOUND",
+      "view": "Sound / Generate Tool / Music",
+      "visible": 371,
+      "bordered": 72,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "snd-tog snd-tog--s",
+          20
+        ],
+        [
+          "snd-tog snd-tog--m",
+          20
+        ],
+        [
+          "snd-btn",
+          16
+        ],
+        [
+          "snd-stem",
+          16
+        ],
+        [
+          "snd-tl__tick",
+          16
+        ],
+        [
+          "snd-panel",
+          12
+        ],
+        [
+          "snd-select",
+          8
+        ],
+        [
+          "snd-btn snd-btn--primary",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "SOUND",
+      "view": "Sound / Generate Tool / Sfx",
+      "visible": 370,
+      "bordered": 71,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "snd-tog snd-tog--s",
+          20
+        ],
+        [
+          "snd-tog snd-tog--m",
+          20
+        ],
+        [
+          "snd-btn",
+          16
+        ],
+        [
+          "snd-stem",
+          16
+        ],
+        [
+          "snd-tl__tick",
+          16
+        ],
+        [
+          "snd-panel",
+          12
+        ],
+        [
+          "snd-select",
+          8
+        ],
+        [
+          "snd-btn snd-btn--primary",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "SOUND",
+      "view": "Sound / Generate Tool / Stems",
+      "visible": 371,
+      "bordered": 71,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "snd-tog snd-tog--s",
+          20
+        ],
+        [
+          "snd-tog snd-tog--m",
+          20
+        ],
+        [
+          "snd-btn",
+          16
+        ],
+        [
+          "snd-stem",
+          16
+        ],
+        [
+          "snd-tl__tick",
+          16
+        ],
+        [
+          "snd-panel",
+          12
+        ],
+        [
+          "snd-select",
+          8
+        ],
+        [
+          "snd-btn snd-btn--primary",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "EDIT",
+      "view": "Timeline",
+      "visible": 577,
+      "bordered": 57,
+      "faded": [
+        [
+          "edit-transport__actions",
+          2
+        ],
+        [
+          "tl-corner",
+          1
+        ]
+      ],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "px-2.5 py-1 rounded",
+          36
+        ],
+        [
+          "ppx-select",
+          20
+        ],
+        [
+          "ppx-btn",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "edit-select",
+          4
+        ],
+        [
+          "ppx-group__head",
+          4
+        ],
+        [
+          "edit-select max-w-[190px]",
+          4
+        ],
+        [
+          "edit-text-btn edit-text-btn--outline",
+          4
+        ],
+        [
+          "ppx-tcfield ppx-monitor__tc",
+          4
+        ]
+      ],
+      "fadedTotal": 3,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "EDIT",
+      "view": "Timeline / Mon View / Program",
+      "visible": 577,
+      "bordered": 57,
+      "faded": [
+        [
+          "edit-transport__actions",
+          2
+        ],
+        [
+          "tl-corner",
+          1
+        ]
+      ],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "px-2.5 py-1 rounded",
+          36
+        ],
+        [
+          "ppx-select",
+          20
+        ],
+        [
+          "ppx-btn",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "edit-select",
+          4
+        ],
+        [
+          "ppx-group__head",
+          4
+        ],
+        [
+          "edit-select max-w-[190px]",
+          4
+        ],
+        [
+          "edit-text-btn edit-text-btn--outline",
+          4
+        ],
+        [
+          "ppx-tcfield ppx-monitor__tc",
+          4
+        ]
+      ],
+      "fadedTotal": 3,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "EDIT",
+      "view": "Timeline / Mon View / Source",
+      "visible": 577,
+      "bordered": 57,
+      "faded": [
+        [
+          "edit-transport__actions",
+          2
+        ],
+        [
+          "tl-corner",
+          1
+        ]
+      ],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "px-2.5 py-1 rounded",
+          36
+        ],
+        [
+          "ppx-select",
+          20
+        ],
+        [
+          "ppx-btn",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "edit-select",
+          4
+        ],
+        [
+          "ppx-group__head",
+          4
+        ],
+        [
+          "edit-select max-w-[190px]",
+          4
+        ],
+        [
+          "edit-text-btn edit-text-btn--outline",
+          4
+        ],
+        [
+          "ppx-tcfield ppx-monitor__tc",
+          4
+        ]
+      ],
+      "fadedTotal": 3,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "EDIT",
+      "view": "Timeline / Mon View / Split",
+      "visible": 577,
+      "bordered": 57,
+      "faded": [
+        [
+          "edit-transport__actions",
+          2
+        ],
+        [
+          "tl-corner",
+          1
+        ]
+      ],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "px-2.5 py-1 rounded",
+          36
+        ],
+        [
+          "ppx-select",
+          20
+        ],
+        [
+          "ppx-btn",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "edit-select",
+          4
+        ],
+        [
+          "ppx-group__head",
+          4
+        ],
+        [
+          "edit-select max-w-[190px]",
+          4
+        ],
+        [
+          "edit-text-btn edit-text-btn--outline",
+          4
+        ],
+        [
+          "ppx-tcfield ppx-monitor__tc",
+          4
+        ]
+      ],
+      "fadedTotal": 3,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "PHOTO",
+      "view": "Photo",
+      "visible": 371,
+      "bordered": 27,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "psx-start__card",
+          8
+        ],
+        [
+          "label",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "psx-btn",
+          4
+        ],
+        [
+          "psx-btn psx-btn--primary",
+          4
+        ],
+        [
+          "psx-swatch psx-swatch--fg",
+          4
+        ],
+        [
+          "psx-swatch psx-swatch--bg",
+          4
+        ],
+        [
+          "psx-input",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "UPSCALE",
+      "view": "Upscale",
+      "visible": 315,
+      "bordered": 29,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "ups-seg",
+          12
+        ],
+        [
+          "ups-card",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "ups-badge is-err",
+          4
+        ],
+        [
+          "ups-drop",
+          4
+        ],
+        [
+          "ups-select",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "ups-section-head",
+          3
+        ],
+        [
+          "ups-group",
+          3
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "COMPOSITING",
+      "view": "Composite",
+      "visible": 253,
+      "bordered": 26,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "fsh-btn",
+          32
+        ],
+        [
+          "fsh-select",
+          8
+        ],
+        [
+          "fsh-btn fsh-btn--primary",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "fsh-views",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "COMPOSITING",
+      "view": "Composite / Composite Tab / Layer",
+      "visible": 253,
+      "bordered": 26,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "fsh-btn",
+          32
+        ],
+        [
+          "fsh-select",
+          8
+        ],
+        [
+          "fsh-btn fsh-btn--primary",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "fsh-views",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "COMPOSITING",
+      "view": "Composite / Composite Tab / Key",
+      "visible": 253,
+      "bordered": 26,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "fsh-btn",
+          32
+        ],
+        [
+          "fsh-select",
+          8
+        ],
+        [
+          "fsh-btn fsh-btn--primary",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "fsh-views",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "COMPOSITING",
+      "view": "Composite / Composite Tab / Relight",
+      "visible": 253,
+      "bordered": 26,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "fsh-btn",
+          32
+        ],
+        [
+          "fsh-select",
+          8
+        ],
+        [
+          "fsh-btn fsh-btn--primary",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "fsh-views",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "COMPOSITING",
+      "view": "Composite / Composite Tab / Pose",
+      "visible": 253,
+      "bordered": 26,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "fsh-btn",
+          32
+        ],
+        [
+          "fsh-select",
+          8
+        ],
+        [
+          "fsh-btn fsh-btn--primary",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "fsh-views",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "COMPOSITING",
+      "view": "Composite / Composite Tab / Reframe",
+      "visible": 253,
+      "bordered": 26,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "fsh-btn",
+          32
+        ],
+        [
+          "fsh-select",
+          8
+        ],
+        [
+          "fsh-btn fsh-btn--primary",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "fsh-views",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "COMPOSITING",
+      "view": "Composite / Composite Tab / Kling",
+      "visible": 253,
+      "bordered": 26,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "fsh-btn",
+          32
+        ],
+        [
+          "fsh-select",
+          8
+        ],
+        [
+          "fsh-btn fsh-btn--primary",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "fsh-views",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "COMPOSITING",
+      "view": "Composite / Page Mode / Comp",
+      "visible": 253,
+      "bordered": 26,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "fsh-btn",
+          32
+        ],
+        [
+          "fsh-select",
+          8
+        ],
+        [
+          "fsh-btn fsh-btn--primary",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "fsh-views",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "COMPOSITING",
+      "view": "Composite / Page Mode / Tools",
+      "visible": 380,
+      "bordered": 39,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "fusion-tools__item ",
+          24
+        ],
+        [
+          "fusion-viewer",
+          8
+        ],
+        [
+          "app-button app-secondary text-xs",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "edit-toolbar page-shell__bar",
+          4
+        ],
+        [
+          "page-shell__side",
+          4
+        ],
+        [
+          "fusion-tools__item fusion-tools__item--active",
+          4
+        ],
+        [
+          "fusion-tools__notice",
+          4
+        ],
+        [
+          "bg-black aspect-video rounded-lg",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "TRIM",
+      "view": "Trim",
+      "visible": 379,
+      "bordered": 75,
+      "faded": [
+        [
+          "span",
+          11
+        ],
+        [
+          "cutp-ov__window",
+          4
+        ]
+      ],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "cutp-btn cutp-btn--icon",
+          48
+        ],
+        [
+          "cutp-smart__btn",
+          24
+        ],
+        [
+          "cutp-btn ",
+          24
+        ],
+        [
+          "cutp-btn cutp-btn--icon ",
+          16
+        ],
+        [
+          "cutp-btn",
+          12
+        ],
+        [
+          "cutp-btn cutp-btn--on",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "cutp-pool",
+          4
+        ],
+        [
+          "cutp-btn cutp-btn--icon cutp-btn--on",
+          4
+        ]
+      ],
+      "fadedTotal": 15,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "POST",
+      "view": "Color",
+      "visible": 380,
+      "bordered": 42,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "cp-btn cp-btn--icon",
+          32
+        ],
+        [
+          "cp-btn ",
+          20
+        ],
+        [
+          "cp-btn",
+          20
+        ],
+        [
+          "cp-btn cp-btn--on",
+          12
+        ],
+        [
+          "cp-panel__head",
+          6
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "cp-btn cp-btn--outline",
+          4
+        ],
+        [
+          "cp-select",
+          4
+        ],
+        [
+          "cp-btn cp-btn--icon ",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "POST",
+      "view": "Color / Active Tab / Color",
+      "visible": 380,
+      "bordered": 42,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "cp-btn cp-btn--icon",
+          32
+        ],
+        [
+          "cp-btn ",
+          20
+        ],
+        [
+          "cp-btn",
+          20
+        ],
+        [
+          "cp-btn cp-btn--on",
+          12
+        ],
+        [
+          "cp-panel__head",
+          6
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "cp-btn cp-btn--outline",
+          4
+        ],
+        [
+          "cp-select",
+          4
+        ],
+        [
+          "cp-btn cp-btn--icon ",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "POST",
+      "view": "Color / Active Tab / Audio",
+      "visible": 242,
+      "bordered": 15,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "cp-btn ",
+          4
+        ],
+        [
+          "cp-btn cp-btn--on",
+          4
+        ],
+        [
+          "cp-btn cp-btn--outline",
+          4
+        ],
+        [
+          "color-panel",
+          4
+        ],
+        [
+          "app-button app-primary w-full",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "POST",
+      "view": "Color / Center Tab / Curves",
+      "visible": 380,
+      "bordered": 42,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "cp-btn cp-btn--icon",
+          32
+        ],
+        [
+          "cp-btn ",
+          20
+        ],
+        [
+          "cp-btn",
+          20
+        ],
+        [
+          "cp-btn cp-btn--on",
+          12
+        ],
+        [
+          "cp-panel__head",
+          6
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "cp-btn cp-btn--outline",
+          4
+        ],
+        [
+          "cp-select",
+          4
+        ],
+        [
+          "cp-btn cp-btn--icon ",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "POST",
+      "view": "Color / Center Tab / Qualifier",
+      "visible": 380,
+      "bordered": 42,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "cp-btn cp-btn--icon",
+          32
+        ],
+        [
+          "cp-btn ",
+          20
+        ],
+        [
+          "cp-btn",
+          20
+        ],
+        [
+          "cp-btn cp-btn--on",
+          12
+        ],
+        [
+          "cp-panel__head",
+          6
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "cp-btn cp-btn--outline",
+          4
+        ],
+        [
+          "cp-select",
+          4
+        ],
+        [
+          "cp-btn cp-btn--icon ",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "POST",
+      "view": "Color / Center Tab / Window",
+      "visible": 380,
+      "bordered": 42,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "cp-btn cp-btn--icon",
+          32
+        ],
+        [
+          "cp-btn ",
+          20
+        ],
+        [
+          "cp-btn",
+          20
+        ],
+        [
+          "cp-btn cp-btn--on",
+          12
+        ],
+        [
+          "cp-panel__head",
+          6
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "cp-btn cp-btn--outline",
+          4
+        ],
+        [
+          "cp-select",
+          4
+        ],
+        [
+          "cp-btn cp-btn--icon ",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "POST",
+      "view": "Color / Center Tab / Blur",
+      "visible": 380,
+      "bordered": 42,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "cp-btn cp-btn--icon",
+          32
+        ],
+        [
+          "cp-btn ",
+          20
+        ],
+        [
+          "cp-btn",
+          20
+        ],
+        [
+          "cp-btn cp-btn--on",
+          12
+        ],
+        [
+          "cp-panel__head",
+          6
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "cp-btn cp-btn--outline",
+          4
+        ],
+        [
+          "cp-select",
+          4
+        ],
+        [
+          "cp-btn cp-btn--icon ",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "POST",
+      "view": "Color / Center Tab / Key",
+      "visible": 380,
+      "bordered": 42,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "cp-btn cp-btn--icon",
+          32
+        ],
+        [
+          "cp-btn ",
+          20
+        ],
+        [
+          "cp-btn",
+          20
+        ],
+        [
+          "cp-btn cp-btn--on",
+          12
+        ],
+        [
+          "cp-panel__head",
+          6
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "cp-btn cp-btn--outline",
+          4
+        ],
+        [
+          "cp-select",
+          4
+        ],
+        [
+          "cp-btn cp-btn--icon ",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "POST",
+      "view": "Color / Center Tab / Sizing",
+      "visible": 380,
+      "bordered": 42,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "cp-btn cp-btn--icon",
+          32
+        ],
+        [
+          "cp-btn ",
+          20
+        ],
+        [
+          "cp-btn",
+          20
+        ],
+        [
+          "cp-btn cp-btn--on",
+          12
+        ],
+        [
+          "cp-panel__head",
+          6
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "cp-btn cp-btn--outline",
+          4
+        ],
+        [
+          "cp-select",
+          4
+        ],
+        [
+          "cp-btn cp-btn--icon ",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "POST",
+      "view": "Color / Center Tab / Looks",
+      "visible": 380,
+      "bordered": 42,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "cp-btn cp-btn--icon",
+          32
+        ],
+        [
+          "cp-btn ",
+          20
+        ],
+        [
+          "cp-btn",
+          20
+        ],
+        [
+          "cp-btn cp-btn--on",
+          12
+        ],
+        [
+          "cp-panel__head",
+          6
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "cp-btn cp-btn--outline",
+          4
+        ],
+        [
+          "cp-select",
+          4
+        ],
+        [
+          "cp-btn cp-btn--icon ",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "POST",
+      "view": "Color / Center Tab / Ai",
+      "visible": 380,
+      "bordered": 42,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "cp-btn cp-btn--icon",
+          32
+        ],
+        [
+          "cp-btn ",
+          20
+        ],
+        [
+          "cp-btn",
+          20
+        ],
+        [
+          "cp-btn cp-btn--on",
+          12
+        ],
+        [
+          "cp-panel__head",
+          6
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "cp-btn cp-btn--outline",
+          4
+        ],
+        [
+          "cp-select",
+          4
+        ],
+        [
+          "cp-btn cp-btn--icon ",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "ANALYSIS",
+      "view": "Analysis",
+      "visible": 208,
+      "bordered": 16,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "bg-neutral-800 rounded-lg p-4",
+          8
+        ],
+        [
+          "px-3 py-1 text-xs",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "flex-1 flex flex-col",
+          4
+        ],
+        [
+          "w-full bg-neutral-900/50 border",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "REVIEW",
+      "view": "Director",
+      "visible": 237,
+      "bordered": 25,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "app-card p-4",
+          20
+        ],
+        [
+          "rounded-full border px-3",
+          12
+        ],
+        [
+          "app-select text-sm",
+          8
+        ],
+        [
+          "app-input text-sm",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "app-input w-20 text-center",
+          4
+        ],
+        [
+          "rounded-lg border border-slate-500/20",
+          4
+        ],
+        [
+          "app-textarea text-sm",
+          4
+        ],
+        [
+          "app-button border border-slate-500/40",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "REQUESTS",
+      "view": "Requests",
+      "visible": 193,
+      "bordered": 11,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "app-button border border-slate-500/40",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ],
+        [
+          "app-sidebar__footer",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "EXPORT",
+      "view": "Export",
+      "visible": 429,
+      "bordered": 59,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "xp-select",
+          52
+        ],
+        [
+          "xp-btn xp-btn--icon",
+          20
+        ],
+        [
+          "xp-btn xp-btn--sm",
+          16
+        ],
+        [
+          "xp-input xp-input--num",
+          16
+        ],
+        [
+          "xp-input xp-input--tc",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "xp-seg",
+          4
+        ],
+        [
+          "xp-section",
+          4
+        ],
+        [
+          "xp-input",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "EXPORT",
+      "view": "Export / Premiere / Media",
+      "visible": 429,
+      "bordered": 59,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "xp-select",
+          52
+        ],
+        [
+          "xp-btn xp-btn--icon",
+          20
+        ],
+        [
+          "xp-btn xp-btn--sm",
+          16
+        ],
+        [
+          "xp-input xp-input--num",
+          16
+        ],
+        [
+          "xp-input xp-input--tc",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "xp-seg",
+          4
+        ],
+        [
+          "xp-section",
+          4
+        ],
+        [
+          "xp-input",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "EXPORT",
+      "view": "Export / Premiere / Interchange",
+      "visible": 384,
+      "bordered": 44,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "xp-btn xp-btn--icon",
+          20
+        ],
+        [
+          "xp-btn xp-btn--sm",
+          16
+        ],
+        [
+          "xp-select",
+          12
+        ],
+        [
+          "xp-input xp-input--tc",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "xp-seg",
+          4
+        ],
+        [
+          "xp-input",
+          4
+        ],
+        [
+          "xp-input xp-input--num",
+          4
+        ],
+        [
+          "xp-btn",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "EXPORT",
+      "view": "Export / Premiere / Still",
+      "visible": 419,
+      "bordered": 49,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "xp-select",
+          20
+        ],
+        [
+          "xp-btn xp-btn--icon",
+          20
+        ],
+        [
+          "xp-btn xp-btn--sm",
+          16
+        ],
+        [
+          "xp-input xp-input--num",
+          8
+        ],
+        [
+          "xp-input xp-input--tc",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "xp-seg",
+          4
+        ],
+        [
+          "xp-section",
+          4
+        ],
+        [
+          "xp-input",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "EXPORT",
+      "view": "Export / Premiere / Sequence",
+      "visible": 422,
+      "bordered": 50,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "xp-select",
+          24
+        ],
+        [
+          "xp-btn xp-btn--icon",
+          20
+        ],
+        [
+          "xp-btn xp-btn--sm",
+          16
+        ],
+        [
+          "xp-input xp-input--num",
+          8
+        ],
+        [
+          "xp-input xp-input--tc",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "xp-seg",
+          4
+        ],
+        [
+          "xp-section",
+          4
+        ],
+        [
+          "xp-input",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "EXPORT",
+      "view": "Export / Premiere / Audio",
+      "visible": 399,
+      "bordered": 50,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "xp-select",
+          20
+        ],
+        [
+          "xp-btn xp-btn--icon",
+          20
+        ],
+        [
+          "xp-input",
+          16
+        ],
+        [
+          "xp-btn xp-btn--sm",
+          16
+        ],
+        [
+          "xp-input xp-input--tc",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "xp-seg",
+          4
+        ],
+        [
+          "xp-section",
+          4
+        ],
+        [
+          "xp-btn",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "EXPORT",
+      "view": "Export / Davinci / Media",
+      "visible": 394,
+      "bordered": 64,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "xp-tile",
+          52
+        ],
+        [
+          "xp-select",
+          40
+        ],
+        [
+          "xp-btn xp-btn--icon",
+          20
+        ],
+        [
+          "xp-input xp-input--num",
+          12
+        ],
+        [
+          "xp-btn xp-btn--sm",
+          12
+        ],
+        [
+          "xp-seg",
+          8
+        ],
+        [
+          "xp-btn xp-btn--primary",
+          8
+        ],
+        [
+          "xp-input xp-input--tc",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "EXPORT",
+      "view": "Export / Davinci / Interchange",
+      "visible": 338,
+      "bordered": 50,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "xp-tile",
+          52
+        ],
+        [
+          "xp-btn xp-btn--icon",
+          20
+        ],
+        [
+          "xp-btn xp-btn--sm",
+          12
+        ],
+        [
+          "xp-seg",
+          8
+        ],
+        [
+          "xp-btn xp-btn--primary",
+          8
+        ],
+        [
+          "xp-input xp-input--tc",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "xp-btn",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "EXPORT",
+      "view": "Export / Davinci / Still",
+      "visible": 388,
+      "bordered": 56,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "xp-tile",
+          52
+        ],
+        [
+          "xp-btn xp-btn--icon",
+          20
+        ],
+        [
+          "xp-select",
+          12
+        ],
+        [
+          "xp-btn xp-btn--sm",
+          12
+        ],
+        [
+          "xp-seg",
+          8
+        ],
+        [
+          "xp-input xp-input--num",
+          8
+        ],
+        [
+          "xp-btn xp-btn--primary",
+          8
+        ],
+        [
+          "xp-input xp-input--tc",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "EXPORT",
+      "view": "Export / Davinci / Sequence",
+      "visible": 388,
+      "bordered": 57,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "xp-tile",
+          52
+        ],
+        [
+          "xp-btn xp-btn--icon",
+          20
+        ],
+        [
+          "xp-select",
+          16
+        ],
+        [
+          "xp-btn xp-btn--sm",
+          12
+        ],
+        [
+          "xp-seg",
+          8
+        ],
+        [
+          "xp-input xp-input--num",
+          8
+        ],
+        [
+          "xp-btn xp-btn--primary",
+          8
+        ],
+        [
+          "xp-input xp-input--tc",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "EXPORT",
+      "view": "Export / Davinci / Audio",
+      "visible": 340,
+      "bordered": 50,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "xp-tile",
+          52
+        ],
+        [
+          "xp-btn xp-btn--icon",
+          20
+        ],
+        [
+          "xp-btn xp-btn--sm",
+          12
+        ],
+        [
+          "xp-seg",
+          8
+        ],
+        [
+          "xp-btn xp-btn--primary",
+          8
+        ],
+        [
+          "xp-input xp-input--tc",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "xp-btn",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "EXPORT",
+      "view": "Export / DaVinci / Video",
+      "visible": 394,
+      "bordered": 64,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "xp-tile",
+          52
+        ],
+        [
+          "xp-select",
+          40
+        ],
+        [
+          "xp-btn xp-btn--icon",
+          20
+        ],
+        [
+          "xp-input xp-input--num",
+          12
+        ],
+        [
+          "xp-btn xp-btn--sm",
+          12
+        ],
+        [
+          "xp-seg",
+          8
+        ],
+        [
+          "xp-btn xp-btn--primary",
+          8
+        ],
+        [
+          "xp-input xp-input--tc",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "EXPORT",
+      "view": "Export / DaVinci / Audio",
+      "visible": 365,
+      "bordered": 55,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "xp-tile",
+          52
+        ],
+        [
+          "xp-btn xp-btn--icon",
+          20
+        ],
+        [
+          "xp-select",
+          16
+        ],
+        [
+          "xp-btn xp-btn--sm",
+          12
+        ],
+        [
+          "xp-seg",
+          8
+        ],
+        [
+          "xp-btn xp-btn--primary",
+          8
+        ],
+        [
+          "xp-input xp-input--tc",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "xp-btn",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "EXPORT",
+      "view": "Export / DaVinci / File",
+      "visible": 382,
+      "bordered": 58,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "xp-tile",
+          52
+        ],
+        [
+          "xp-btn xp-btn--icon",
+          20
+        ],
+        [
+          "xp-input",
+          16
+        ],
+        [
+          "xp-btn xp-btn--sm",
+          16
+        ],
+        [
+          "xp-seg",
+          8
+        ],
+        [
+          "xp-btn xp-btn--primary",
+          8
+        ],
+        [
+          "xp-input xp-input--tc",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "xp-btn",
+          4
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "AI_ASSISTANT",
+      "view": "AI Assistant",
+      "visible": 207,
+      "bordered": 25,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "button",
+          32
+        ],
+        [
+          "select",
+          12
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "input",
+          4
+        ],
+        [
+          "review-right-message ",
+          4
+        ],
+        [
+          "textarea",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "DESIGN_STUDY",
+      "view": "Design study / Video",
+      "visible": 218,
+      "bordered": 22,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "review-design-button",
+          17
+        ],
+        [
+          "div",
+          12
+        ],
+        [
+          "review-design-pane",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "review-design-lab",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "DESIGN_STUDY",
+      "view": "Design study / Sound",
+      "visible": 218,
+      "bordered": 22,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "review-design-button",
+          17
+        ],
+        [
+          "div",
+          12
+        ],
+        [
+          "review-design-pane",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "review-design-lab",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "DESIGN_STUDY",
+      "view": "Design study / Timeline",
+      "visible": 218,
+      "bordered": 22,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "review-design-button",
+          17
+        ],
+        [
+          "div",
+          12
+        ],
+        [
+          "review-design-pane",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "review-design-lab",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "DESIGN_STUDY",
+      "view": "Design study / Export",
+      "visible": 218,
+      "bordered": 22,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "review-design-button",
+          17
+        ],
+        [
+          "div",
+          12
+        ],
+        [
+          "review-design-pane",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "review-design-lab",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    },
+    {
+      "workspace": "DESIGN_STUDY",
+      "view": "Design study / AI Assistant",
+      "visible": 218,
+      "bordered": 22,
+      "faded": [],
+      "fadedStructural": [],
+      "strong": [
+        [
+          "review-design-button",
+          17
+        ],
+        [
+          "div",
+          12
+        ],
+        [
+          "review-design-pane",
+          8
+        ],
+        [
+          "toolbar-project",
+          4
+        ],
+        [
+          "toolbar-activity toolbar-activity--idle ",
+          4
+        ],
+        [
+          "toolbar-avatar",
+          4
+        ],
+        [
+          "app-sidebar__project",
+          4
+        ],
+        [
+          "review-design-lab",
+          4
+        ],
+        [
+          "ai-tool-dock__trigger",
+          4
+        ],
+        [
+          "app-toolbar",
+          1
+        ],
+        [
+          "toolbar-project__status toolbar-project__status--attention",
+          1
+        ],
+        [
+          "app-sidebar ",
+          1
+        ]
+      ],
+      "fadedTotal": 0,
+      "fadedStructuralTotal": 0
+    }
+  ]
+}

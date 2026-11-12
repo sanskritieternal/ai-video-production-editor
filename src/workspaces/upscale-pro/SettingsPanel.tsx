@@ -94,11 +94,11 @@ const SettingsPanel: React.FC<Props> = ({
   return (
     <aside className="ups-settings" data-automation-id="upscale-settings">
       <div className="ups-section-head">
-        <span>Einstellungen</span>
-        {mock && <span className="ups-badge is-warn" title="Keine Cloud-Aufrufe, keine Credits"><FlaskConical size={10} /> Testmodus</span>}
+        <span>Settings</span>
+        {mock && <span className="ups-badge is-warn" title="No cloud calls and no credits"><FlaskConical size={10} /> Test mode</span>}
       </div>
       <div className="ups-settings-scroll">
-        <Group id="output" title="Ausgabegröße">
+        <Group id="output" title="Output size">
           <Seg
             id="upscale-size-mode"
             value={settings.output.mode}
@@ -118,7 +118,7 @@ const SettingsPanel: React.FC<Props> = ({
           )}
           {settings.output.mode === 'preset' && (
             <div className="ups-row">
-              <label htmlFor="ups-preset">Ziel</label>
+              <label htmlFor="ups-preset">Target</label>
               <select id="ups-preset" className="ups-select" style={{ flex: 1 }} value={settings.output.preset} onChange={(event) => update((d) => { d.output.preset = event.target.value as UpscaleSettings['output']['preset']; })} data-automation-id="upscale-preset">
                 {OUTPUT_PRESETS.map((preset) => <option key={preset.id} value={preset.id}>{preset.label} ({preset.width}×{preset.height})</option>)}
               </select>
@@ -127,20 +127,20 @@ const SettingsPanel: React.FC<Props> = ({
           {settings.output.mode === 'custom' && (
             <div className="ups-row">
               <label>B × H</label>
-              <input className="ups-input is-num" type="number" min={2} max={16384} value={settings.output.customWidth} onChange={(event) => update((d) => { d.output.customWidth = Number(event.target.value) || 2; })} aria-label="Breite" data-automation-id="upscale-custom-width" />
+              <input className="ups-input is-num" type="number" min={2} max={16384} value={settings.output.customWidth} onChange={(event) => update((d) => { d.output.customWidth = Number(event.target.value) || 2; })} aria-label="Width" data-automation-id="upscale-custom-width" />
               <span className="ups-faint">×</span>
-              <input className="ups-input is-num" type="number" min={2} max={16384} value={settings.output.customHeight} onChange={(event) => update((d) => { d.output.customHeight = Number(event.target.value) || 2; })} aria-label="Höhe" data-automation-id="upscale-custom-height" />
+              <input className="ups-input is-num" type="number" min={2} max={16384} value={settings.output.customHeight} onChange={(event) => update((d) => { d.output.customHeight = Number(event.target.value) || 2; })} aria-label="Height" data-automation-id="upscale-custom-height" />
             </div>
           )}
           {settings.output.mode !== 'scale' && (
             <div className="ups-row">
-              <label>Auf Füllen zuschneiden</label>
+              <label>Crop to fill</label>
               <span className="ups-spacer" />
-              <Switch id="upscale-crop-fill" label="Auf Füllen zuschneiden" checked={settings.output.cropToFill} onChange={(v) => update((d) => { d.output.cropToFill = v; })} />
+              <Switch id="upscale-crop-fill" label="Crop to fill" checked={settings.output.cropToFill} onChange={(v) => update((d) => { d.output.cropToFill = v; })} />
             </div>
           )}
           <div className="ups-hint" data-automation-id="upscale-size-readout">
-            {sourceLabel && target ? `${sourceLabel} → ${target.width}×${target.height} (${target.scale}×)` : 'Eingang wählen, um die Zielgröße zu sehen.'}
+            {sourceLabel && target ? `${sourceLabel} → ${target.width}×${target.height} (${target.scale}×)` : 'Select an input to see the target size.'}
           </div>
         </Group>
 
@@ -153,7 +153,7 @@ const SettingsPanel: React.FC<Props> = ({
               </div>
               <div className="ups-card-body">
                 <div className="ups-hint">{INTERPOLATION_MODEL.label}: {INTERPOLATION_MODEL.description}</div>
-                <div className="ups-hint">Ausgabe: {formatFps(plan?.outputFps ?? 0)} fps</div>
+                <div className="ups-hint">Output: {formatFps(plan?.outputFps ?? 0)} fps</div>
               </div>
             </div>
           </Group>
@@ -186,10 +186,10 @@ const SettingsPanel: React.FC<Props> = ({
           <div className="ups-card" data-automation-id="upscale-card-post">
             <div className="ups-card-head"><strong>Nachbearbeitung (lokal)</strong></div>
             <div className="ups-card-body">
-              <Slider id="upscale-sharpen" label="Schärfen" value={settings.post.sharpen} min={0} max={1} step={0.01} onChange={(v) => update((d) => { d.post.sharpen = v; })} />
-              <Slider id="upscale-grain" label="Körnung" value={settings.post.grain} min={0} max={1} step={0.01} onChange={(v) => update((d) => { d.post.grain = v; })} />
-              <Slider id="upscale-grain-size" label="Korngröße" value={settings.post.grainSize} min={0.5} max={4} step={0.05} onChange={(v) => update((d) => { d.post.grainSize = v; })} format={(v) => v.toFixed(2)} />
-              <div className="ups-hint">Körnung: Optics-Lab-Sensorkorn (GPU). {isVideo ? 'Bei Videos nur Vorschau.' : 'Wird ins Bild eingerechnet.'}</div>
+              <Slider id="upscale-sharpen" label="Sharpen" value={settings.post.sharpen} min={0} max={1} step={0.01} onChange={(v) => update((d) => { d.post.sharpen = v; })} />
+              <Slider id="upscale-grain" label="Grain" value={settings.post.grain} min={0} max={1} step={0.01} onChange={(v) => update((d) => { d.post.grain = v; })} />
+              <Slider id="upscale-grain-size" label="Grain size" value={settings.post.grainSize} min={0.5} max={4} step={0.05} onChange={(v) => update((d) => { d.post.grainSize = v; })} format={(v) => v.toFixed(2)} />
+              <div className="ups-hint">Grain: Optics Lab sensor grain (GPU). {isVideo ? 'Preview only for video.' : 'Baked into the image.'}</div>
             </div>
           </div>
 
@@ -214,7 +214,7 @@ const SettingsPanel: React.FC<Props> = ({
                         <option value="4444">ProRes 4444</option>
                       </select>
                     )}
-                    {!runwayKey && <div className="ups-msg is-warn"><TriangleAlert /> Runway-API-Key in den Einstellungen hinterlegen.</div>}
+                    {!runwayKey && <div className="ups-msg is-warn"><TriangleAlert /> Add a Runway API key in Settings.</div>}
                   </>
                 )}
               </div>
@@ -234,7 +234,7 @@ const SettingsPanel: React.FC<Props> = ({
                 </select>
               </div>
               <div className="ups-row">
-                <label>Qualität</label>
+                <label>Quality</label>
                 <Seg id="upscale-quality" value={settings.export.quality} onChange={(quality) => update((d) => { d.export.quality = quality; })} options={[{ value: 'low', label: 'Niedrig' }, { value: 'medium', label: 'Mittel' }, { value: 'high', label: 'Hoch' }]} />
               </div>
               <div className="ups-row">
@@ -251,37 +251,37 @@ const SettingsPanel: React.FC<Props> = ({
               </div>
               {settings.export.imageFormat !== 'png' && (
                 <div className="ups-row">
-                  <label>Qualität</label>
+                  <label>Quality</label>
                   <Seg id="upscale-quality" value={settings.export.quality} onChange={(quality) => update((d) => { d.export.quality = quality; })} options={[{ value: 'low', label: 'Niedrig' }, { value: 'medium', label: 'Mittel' }, { value: 'high', label: 'Hoch' }]} />
                 </div>
               )}
             </>
           )}
           <div className="ups-row">
-            <label>Ausgabe</label>
+            <label>Output</label>
             <span className="ups-faint" style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={settings.export.outputFolder ?? undefined} data-automation-id="upscale-output-folder">
               {settings.export.outputFolder ?? 'Media-Bin (Projekt)'}
             </span>
             {settings.export.outputFolder && (
-              <button type="button" className="ups-icon-btn" title="Ordner entfernen" onClick={() => update((d) => { d.export.outputFolder = null; })} data-automation-id="upscale-output-folder-clear"><X /></button>
+              <button type="button" className="ups-icon-btn" title="Remove folder" onClick={() => update((d) => { d.export.outputFolder = null; })} data-automation-id="upscale-output-folder-clear"><X /></button>
             )}
-            <button type="button" className="ups-icon-btn" title={electron ? 'Ordner wählen' : 'Nur in der Desktop-App'} disabled={!electron} onClick={onChooseFolder} data-automation-id="upscale-output-folder-choose"><FolderOpen /></button>
+            <button type="button" className="ups-icon-btn" title={electron ? 'Choose folder' : 'Desktop app only'} disabled={!electron} onClick={onChooseFolder} data-automation-id="upscale-output-folder-choose"><FolderOpen /></button>
           </div>
         </Group>
       </div>
 
       <div className="ups-summary" data-automation-id="upscale-summary">
         <dl className="ups-summary-grid">
-          <dt>Ausgabe</dt><dd data-automation-id="upscale-summary-size">{target ? `${target.width}×${target.height}` : '–'}{isVideo && plan ? ` · ${formatFps(plan.outputFps)} fps` : ''}</dd>
-          {isVideo && <><dt>Bereich</dt><dd>{rangeLabel ?? '–'}</dd></>}
-          <dt>Dateigröße ca.</dt><dd data-automation-id="upscale-summary-bytes">{sizeLabel ?? '–'}</dd>
+          <dt>Output</dt><dd data-automation-id="upscale-summary-size">{target ? `${target.width}×${target.height}` : '–'}{isVideo && plan ? ` · ${formatFps(plan.outputFps)} fps` : ''}</dd>
+          {isVideo && <><dt>Range</dt><dd>{rangeLabel ?? '–'}</dd></>}
+          <dt>Estimated file size</dt><dd data-automation-id="upscale-summary-bytes">{sizeLabel ?? '–'}</dd>
           <dt>Kosten ca.</dt><dd data-automation-id="upscale-summary-cost">{costLabel ?? '–'}</dd>
         </dl>
         {plan?.errors.map((message) => <div key={message} className="ups-msg is-err"><CircleAlert /> {message}</div>)}
         {plan?.warnings.map((message) => <div key={message} className="ups-msg is-warn"><TriangleAlert /> {message}</div>)}
         {blockedReason && <div className="ups-msg is-info"><Info /> {blockedReason}</div>}
         <button type="button" className="ups-btn is-primary" disabled={!canExport} onClick={onExport} data-automation-id="upscale-export">
-          Exportieren{mock ? ' (Testmodus)' : ''}
+          Export{mock ? ' (test mode)' : ''}
         </button>
       </div>
     </aside>

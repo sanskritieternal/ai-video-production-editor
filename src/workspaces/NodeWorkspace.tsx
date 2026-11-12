@@ -16,6 +16,7 @@ import {
   Activity,
   Boxes,
   CheckCircle2,
+  Clapperboard,
   Cloud,
   Copy,
   Database,
@@ -25,6 +26,7 @@ import {
   Play,
   Search,
   ShieldCheck,
+  Square,
   Sparkles,
   Trash2,
   Wand2,
@@ -33,8 +35,16 @@ import {
 } from 'lucide-react';
 import { LayersIcon } from '../components/icons';
 import 'reactflow/dist/style.css';
-import { ClipFilters, LutId, MediaItem, NodeGraphState, NodeGraphViewport, RecentProject, ReferenceItem, ShotPrompt } from '../types';
-import { generateImageWithGemini3Pro, generateImageWithImagen, generateImageWithNano, generateImageWithReferences, generateVideoWithVeo } from '../services/geminiService';
+import { ClipFilters, LutId, MediaItem, NodeGraphState, NodeGraphViewport, NodeJobRecord, RecentProject, ReferenceItem, ShotPrompt } from '../types';
+import { generateImageWithGemini3Pro, generateImageWithImagen, generateImageWithNano, generateImageWithReferences, generateVideoWithVeo, generateTextWithGemini3Pro } from '../services/geminiService';
+import { generateVeoStudioImage, getVeoStudioJobSummary } from '../services/veoStudioImage';
+import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, isCustomVideoAdapterReady } from '../services/customVideoAdapter';
+import { isCodexTextReady } from '../services/pipelineTextService';
+import { UGC_DEMO_LINES, UGC_PRESENTER_PROMPT, ugcScenePrompt } from '../data/ugcAdDemo';
+import { buildNodeCapabilityAudit, buildLocalUgcFinish } from '../data/nodeCapabilityAudit';
+import { nodeReviewGateAction, nodeRunBlockedReason, NODE_EXECUTION_MODE_COPY, NODE_PROVIDER_KINDS, NODE_SAFETY_MODE_COPY } from '../services/nodeRunPolicy';
+import { createNodeJob, normalizeNodeJobs, recoverInterruptedNodeJobs, updateNodeJob } from '../services/nodeJobQueue';
+import { defineModelCatalog, describeModelAvailabilityRequirement, describeModelStatus, findModelCapability } from '../services/modelCapabilityRegistry';
 import {
   generateImageWithControlNet,
   generateImageWithControlNetNormal,
@@ -72,7 +82,7 @@ import {
 } from '../services/replicateService';
 import { generateImageWithFalGrokImagine, generateImageWithFalQwenImageMax } from '../services/falAiService';
 import { generateMusicFromVideoWithSonilo, generateSfxFromVideoWithSonilo, hasSoniloApiKey } from '../services/soniloService';
-import { getBase64FromUrl } from '../utils/helpers';
+import { getBase64FromUrl, getVideoDuration } from '../utils/helpers';
 import { FILM_LUTS, buildFilterString, getBloomStrength, getGrainStrength, getHalationStrength, getVignetteStrength, normalizeFilters } from '../utils/colorGrading';
 import { applyCubeLutToImageData, parseCubeLut } from '../utils/lut';
 import { LibraryAsset, useLibraryAssets } from '../hooks/useLibraryAssets';
@@ -161,7 +171,7 @@ const ImageInputNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
       <div className="mt-3 space-y-2">
         {hasImage ? (
           isVideo ? (
-            <video src={data.value} className="w-full h-24 rounded object-cover border border-gray-700" />
+            <video controls playsInline preload="metadata" src={data.value} className="nodrag nowheel w-full h-24 rounded object-cover border border-gray-700" />
           ) : (
             <img src={data.value} alt="Input preview" className="w-full h-24 rounded object-cover border border-gray-700" />
           )
@@ -234,6 +244,7 @@ const ModelNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
         className="mt-2 w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-emerald-500"
       >
         {(data.options || [
+          'VEO Studio Image',
           'Imagen',
           'Gemini 3 Pro',
           'Nano Banana 2',
@@ -326,6 +337,9 @@ const SamplerNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
       <div className="text-xs uppercase tracking-[0.2em] text-amber-300">Sampler</div>
       <select
         value={data.selected || ''}
+        disabled
+        aria-describedby="node-sampler-truth"
+        title="Compatibility value only. Sampling is controlled by the selected model/provider."
         onChange={(event) => data.onChange?.({ selected: event.target.value })}
         className="mt-2 w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-amber-500"
       >
@@ -335,10 +349,11 @@ const SamplerNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
           </option>
         ))}
       </select>
-      <div className="mt-2 flex items-center gap-2 text-[10px] text-gray-400">
-        Steps
-        <input type="range" min={10} max={50} defaultValue={28} className="flex-1" />
+      <div className="mt-2 flex items-center justify-between gap-2 rounded border border-amber-400/20 bg-amber-400/5 px-2 py-1.5 text-[10px] text-gray-400">
+        <span>Steps</span>
+        <span className="font-medium text-amber-200">Model controlled</span>
       </div>
+      <div id="node-sampler-truth" data-testid="sampler-truth" className="mt-2 max-w-[200px] text-[10px] leading-relaxed text-gray-400">Pass-through connector. The saved preset is retained for compatibility but is not submitted to a provider.</div>
       <Handle type="target" position={Position.Left} id="model" />
       <Handle type="target" position={Position.Left} id="prompt" style={{ top: '70%' }} />
       <Handle type="source" position={Position.Right} id="sampled" />
@@ -355,7 +370,7 @@ const OutputNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
       <div className="mt-3 h-24 rounded border border-dashed border-gray-700 flex items-center justify-center text-[10px] text-gray-500">
         {previewUrl ? (
           previewType === 'video' ? (
-            <video src={previewUrl} className="w-full h-full object-cover rounded" />
+            <video controls playsInline preload="metadata" src={previewUrl} className="nodrag nowheel w-full h-full object-cover rounded" />
           ) : isLikelyImageUrl(previewUrl) ? (
             <img src={previewUrl} alt="Output preview" className="w-full h-full object-cover rounded" />
           ) : (
@@ -390,7 +405,7 @@ const VideoNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
         onChange={(event) => data.onChange?.({ selected: event.target.value })}
         className="mt-2 w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-rose-500"
       >
-        {(data.options || ['Veo 3.1 Fast', 'Veo 3.1', 'Seedance 1.5', 'Kling 2.6', 'Wan I2V']).map((option) => (
+        {(data.options || ['VEO Studio Video (8s)', 'Veo 3.1 Fast', 'Veo 3.1', 'Seedance 1.5', 'Kling 2.6', 'Wan I2V']).map((option) => (
           <option key={option} value={option}>
             {option}
           </option>
@@ -427,7 +442,7 @@ const VideoNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
       </div>
       <div className="mt-2 h-24 rounded border border-dashed border-gray-700 flex items-center justify-center text-[10px] text-gray-500 overflow-hidden">
         {previewUrl ? (
-          <video src={previewUrl} className="w-full h-full object-cover" />
+          <video controls playsInline preload="metadata" src={previewUrl} className="nodrag nowheel w-full h-full object-cover" />
         ) : (
           <span>Rendered video</span>
         )}
@@ -966,6 +981,7 @@ const LlmNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
         className="w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-teal-500"
       >
         <option value="gemini-3-pro-replicate">Gemini 3 Pro (Replicate)</option>
+        <option value="codex">Codex CLI (signed in)</option>
         <option value="gpt-5-nano">GPT-5 Nano (Replicate)</option>
       </select>
       <textarea
@@ -1013,6 +1029,7 @@ type NodeWorkspaceProps = {
   nodeGraph?: NodeGraphState | null;
   onNodeGraphChange?: (graph: NodeGraphState) => void;
   onAddGeneratedMedia?: (item: MediaItem) => void;
+  onUpdateMediaItem?: (item: MediaItem) => void;
   apiKeyReady?: boolean;
   mediaItems?: MediaItem[];
   references?: ReferenceItem[];
@@ -1055,7 +1072,8 @@ const initialEdges: Edge[] = [
   { id: 'e3', source: 'sampler-1', sourceHandle: 'sampled', target: 'output-1', targetHandle: 'image' },
 ];
 
-const IMAGE_MODEL_SET = new Set<string>([
+const IMAGE_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'assistant'], 'image', [
+  'VEO Studio Image',
   'Imagen',
   'Gemini 3 Pro',
   'Nano Banana 2',
@@ -1077,7 +1095,13 @@ const IMAGE_MODEL_SET = new Set<string>([
   'ControlNet Scribble',
   'ControlNet Normal',
   'Rodin 3D',
-]);
+].map((id) => ({ id, label: id, provider: id.startsWith('VEO Studio') ? 'VEO Studio' : 'Node provider' })), (option) => ({
+  tasks: option.id.startsWith('ControlNet') || option.id === 'Rodin 3D' ? ['image-edit'] : ['text-to-image'],
+  inputs: { prompt: true, ...(option.id.startsWith('ControlNet') || option.id === 'Rodin 3D' ? { image: 'required' as const } : {}) },
+  verification: option.id.startsWith('VEO Studio') ? 'live-output-verified' : 'not-verified',
+  ...(option.id.startsWith('VEO Studio') ? { evidence: { checkedAt: '2026-11-07', entryPoint: 'project-hub' as const, source: 'future-improve/provider-output-retest.md', artifactChecks: ['real provider artifact', 'validated media payload', 'project persistence'] } } : {}),
+  availability: { kind: 'provider-configuration' as const, providerSetting: option.provider },
+})).map((option) => option.id));
 
 const MODEL_REQUIRES_IMAGE = new Set<string>([
   'ControlNet',
@@ -1086,21 +1110,48 @@ const MODEL_REQUIRES_IMAGE = new Set<string>([
   'Rodin 3D',
 ]);
 
-const VIDEO_MODEL_SET = new Set<string>([
+const VIDEO_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'assistant'], 'video', [
+  'VEO Studio Video (8s)',
   'Veo 3.1 Fast',
   'Veo 3.1',
   'Seedance 1.5',
   'Kling 2.6',
   'Wan I2V',
-]);
+].map((id) => ({ id, label: id, provider: id.startsWith('VEO Studio') ? 'VEO Studio' : 'Node provider' })), (option) => ({
+  tasks: option.id === 'Wan I2V' ? ['image-to-video'] : ['text-to-video', 'image-to-video'],
+  inputs: { prompt: true, image: option.id === 'Wan I2V' ? 'required' as const : 'optional' as const },
+  verification: option.id.startsWith('VEO Studio') ? 'live-output-verified' : 'not-verified',
+  ...(option.id.startsWith('VEO Studio') ? { evidence: { checkedAt: '2026-11-07', entryPoint: 'project-hub' as const, source: 'future-improve/pipeline-feature-audit.md', artifactChecks: ['decoded 1080p video', 'audio/video stream validation', 'save and reopen'] } } : {}),
+  availability: { kind: 'provider-configuration' as const, providerSetting: option.provider },
+})).map((option) => option.id));
 
-const MUSIC_MODEL_SET = new Set<string>([
+const MUSIC_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'sound-workspace', 'assistant'], 'music', [
   'Sonilo Video-to-Music',
-]);
+].map((id) => ({ id, label: id, provider: 'Sonilo' })), () => ({
+  tasks: ['video-to-music'], inputs: { prompt: true, video: 'required' },
+  availability: { kind: 'provider-configuration', providerSetting: 'sonilo' },
+})).map((option) => option.id));
 
-const SFX_MODEL_SET = new Set<string>([
+const SFX_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'sound-workspace', 'assistant'], 'sound', [
   'Sonilo Video-to-SFX',
-]);
+].map((id) => ({ id, label: id, provider: 'Sonilo' })), () => ({
+  tasks: ['video-to-sfx'], inputs: { prompt: true, video: 'required' },
+  availability: { kind: 'provider-configuration', providerSetting: 'sonilo' },
+})).map((option) => option.id));
+
+defineModelCatalog('nodes', 'text', [
+  { id: 'gemini-3-pro-replicate', label: 'Gemini 3 Pro (Replicate)', provider: 'replicate' },
+  { id: 'codex', label: 'Codex CLI (signed in)', provider: 'codex' },
+  { id: 'gpt-5-nano', label: 'GPT-5 Nano (Replicate)', provider: 'replicate' },
+], (option) => ({
+  tasks: ['text-generation'],
+  inputs: { prompt: true },
+  verification: option.id === 'codex' ? 'live-output-verified' : 'not-verified',
+  availability: option.id === 'codex'
+    ? { kind: 'local-setup', providerSetting: 'codex' }
+    : { kind: 'provider-configuration', providerSetting: 'replicate' },
+  notes: option.id === 'codex' ? 'Uses the selected signed-in Codex text route.' : 'Provider route is checked immediately before submission.',
+}));
 
 const UPSCALE_IMAGE_SET = new Set<string>([
   'Crystal Upscaler',
@@ -1148,6 +1199,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
   nodeGraph,
   onNodeGraphChange,
   onAddGeneratedMedia,
+  onUpdateMediaItem,
   apiKeyReady,
   mediaItems = [],
   references = [],
@@ -1156,8 +1208,11 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
   currentProjectName,
   currentProjectPath,
 }) => {
-  const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
-  const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
+  const [nodes, setNodes, onNodesChange] = useNodesState((nodeGraph?.nodes ?? initialNodes) as Node<NodeData>[]);
+  // `apiKeyReady` is intentionally not treated as proof that every node route
+  // is configured. Each provider adapter performs its own preflight before a
+  // request, so mixed graphs can still complete local branches truthfully.
+  const [edges, setEdges, onEdgesChange] = useEdgesState((nodeGraph?.edges ?? initialEdges) as Edge[]);
   const [viewport, setViewportState] = useState<NodeGraphViewport>({ x: -120, y: -40, zoom: 0.9 });
   const [runStatus, setRunStatus] = useState<string | null>(null);
   const [isRunning, setIsRunning] = useState(false);
@@ -1166,9 +1221,13 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
   const [librarySearch, setLibrarySearch] = useState('');
   const [paletteSearch, setPaletteSearch] = useState('');
   const [activePaletteGroup, setActivePaletteGroup] = useState<PaletteGroupId | 'all'>('all');
-  const [executionMode, setExecutionMode] = useState<ExecutionMode>('hybrid');
-  const [safetyMode, setSafetyMode] = useState<SafetyMode>('review');
+  const [executionMode, setExecutionMode] = useState<ExecutionMode>(nodeGraph?.executionMode || 'hybrid');
+  const [safetyMode, setSafetyMode] = useState<SafetyMode>(nodeGraph?.safetyMode || 'review');
+  const [reviewedGraphFingerprint, setReviewedGraphFingerprint] = useState<string | null>(null);
   const [runTrace, setRunTrace] = useState<RunTraceEntry[]>([]);
+  const [jobs, setJobs] = useState<NodeJobRecord[]>(() => recoverInterruptedNodeJobs(normalizeNodeJobs(nodeGraph?.jobs)));
+  const [finishFormat, setFinishFormat] = useState<'portrait' | 'landscape'>('portrait');
+  const [finishSlotMode, setFinishSlotMode] = useState<'source' | '8s'>('source');
   const [selectedImageNodeId, setSelectedImageNodeId] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const flowWrapperRef = useRef<HTMLDivElement>(null);
@@ -1177,6 +1236,8 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
   const scratchCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const saveTimerRef = useRef<number | null>(null);
   const lastEmittedGraphRef = useRef<string | null>(null);
+  const cancelRequestedRef = useRef(false);
+  const pendingRetryOfRef = useRef<string | null>(null);
   const { setViewport, getViewport, fitView } = useReactFlow();
 
   const { assets: libraryAssets, isLoading: libraryLoading, error: libraryError } = useLibraryAssets({
@@ -1187,6 +1248,22 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     shotPrompts,
     recentProjects,
   });
+
+  useEffect(() => {
+    const bridge = window.electron?.nodes;
+    if (!bridge) return;
+    bridge.onFinishProgress((progress) => {
+      setJobs((prev) => {
+        const current = prev.find((job) => job.id === progress.jobId);
+        if (!current) return prev;
+        return updateNodeJob(prev, progress.jobId, {
+          status: progress.stage === 'complete' ? 'completed' : 'running',
+          steps: current.steps.map((step) => ({ ...step, status: progress.stage === 'complete' ? 'completed' : 'running', detail: `${progress.stage} · ${progress.percent}% · ${progress.completed}/${progress.total}` })),
+        });
+      });
+    });
+    return () => bridge.removeFinishProgressListener();
+  }, []);
 
   const buildNodeData = useCallback((type: NodeKind | undefined, data?: NodeData): NodeData => {
     let defaults: NodeData = { label: 'Node' };
@@ -1335,14 +1412,19 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
   }, [buildNodeData, handleNodeDataChange]);
 
   useEffect(() => {
-    const graphNodes = nodeGraph?.nodes?.length ? nodeGraph.nodes : initialNodes;
-    const graphEdges = nodeGraph?.edges?.length ? nodeGraph.edges : initialEdges;
+    const graphNodes = nodeGraph?.nodes ?? initialNodes;
+    const graphEdges = nodeGraph?.edges ?? initialEdges;
     const graphViewport = nodeGraph?.viewport;
-    const serialized = JSON.stringify({ nodes: graphNodes, edges: graphEdges, viewport: graphViewport });
+    const nextExecutionMode = nodeGraph?.executionMode || 'hybrid';
+    const nextSafetyMode = nodeGraph?.safetyMode || 'review';
+    const serialized = JSON.stringify({ nodes: graphNodes, edges: graphEdges, viewport: graphViewport, executionMode: nextExecutionMode, safetyMode: nextSafetyMode, jobs: nodeGraph?.jobs || [] });
     if (serialized === lastEmittedGraphRef.current) return;
 
     setNodes(attachNodeHandlers(graphNodes as Node<NodeData>[]));
     setEdges(graphEdges as Edge[]);
+    setExecutionMode(nextExecutionMode);
+    setSafetyMode(nextSafetyMode);
+    setReviewedGraphFingerprint(null);
     if (graphViewport) {
       setViewport(graphViewport);
       setViewportState(graphViewport);
@@ -1393,8 +1475,11 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         type: edge.type,
       })),
       viewport: nextViewport,
+      executionMode,
+      safetyMode,
+      jobs,
     } as NodeGraphState;
-  }, []);
+  }, [executionMode, safetyMode, jobs]);
 
   useEffect(() => {
     if (!onNodeGraphChange) return;
@@ -1412,7 +1497,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         saveTimerRef.current = null;
       }
     };
-  }, [nodes, edges, viewport, onNodeGraphChange, buildGraphState]);
+  }, [nodes, edges, viewport, executionMode, safetyMode, jobs, onNodeGraphChange, buildGraphState]);
 
   const onConnect = useCallback((params: Connection) => {
     setEdges((eds) => addEdge({ ...params, animated: true }, eds));
@@ -1575,6 +1660,34 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     const startY = Math.round((120 - currentViewport.y) / currentViewport.zoom);
     const created: Node<NodeData>[] = [];
     const nextEdges: Edge[] = [];
+    const pristineStarter = nodes.length === initialNodes.length && nodes.every(node => {
+      const initial = initialNodes.find(candidate => candidate.id === node.id && candidate.type === node.type);
+      if (!initial) return false;
+      const expected = buildNodeData(initial.type as NodeKind, initial.data);
+      const comparable = (data: NodeData) => JSON.stringify([
+        data.label, data.value, data.selected, data.options,
+        Object.entries(data.params || {}).sort(([a], [b]) => a.localeCompare(b)),
+      ]);
+      return comparable(node.data) === comparable(expected);
+    }) && edges.length === initialEdges.length && initialEdges.every(initial => edges.some(edge => edge.source === initial.source && edge.target === initial.target && edge.sourceHandle === initial.sourceHandle && edge.targetHandle === initial.targetHandle));
+
+    if (templateId === 'capability-audit' || templateId === 'ugc-local-finish') {
+      if (!pristineStarter) {
+        setRunStatus('Open a separate test project with an empty starter graph before inserting the capability check. Existing work was preserved.');
+        return;
+      }
+      const image = mediaItems.find(item => item.type === 'image' && item.prompt === UGC_PRESENTER_PROMPT);
+      const video = mediaItems.find(item => item.type === 'video' && item.prompt?.startsWith('Scene 01 of a fictional Sanstan'));
+      if (!image?.url || (templateId === 'capability-audit' && !video?.url)) { setRunStatus('Generate the UGC presenter and first video scene before inserting this check.'); return; }
+      const audit = templateId === 'ugc-local-finish' ? buildLocalUgcFinish(image.url) : buildNodeCapabilityAudit(image.url, video!.url);
+      setNodes(attachNodeHandlers(audit.nodes as Node<NodeData>[]));
+      setEdges(audit.edges);
+      setSelectedNodeId(audit.nodes[0].id);
+      setSelectedImageNodeId(audit.nodes[0].id);
+      setExecutionMode(templateId === 'ugc-local-finish' ? 'local' : 'hybrid');
+      setRunStatus(templateId === 'ugc-local-finish' ? 'Local finishing graph ready. Uses existing images without provider calls.' : 'Capability graph inserted. Local outputs should render; unconfigured providers should report clear errors.');
+      return;
+    }
 
     const add = (type: NodeKind, dx: number, dy: number, data?: NodeData) => {
       const node = createNodeInstance(type, { x: startX + dx, y: startY + dy }, data);
@@ -1600,6 +1713,25 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       link(prompt, 'prompt', model, 'prompt');
       link(model, 'model', sampler, 'model');
       link(sampler, 'sampled', output, 'image');
+    }
+
+    if (templateId === 'ugc-demo') {
+      const brief = add('prompt', 0, 0, { label: 'Presenter reference brief', value: UGC_PRESENTER_PROMPT });
+      const presenter = add('model', 360, 0, { label: 'Consistent presenter', selected: 'VEO Studio Image', params: { aspectRatio: '9:16', aspectRatioMode: 'preset' } });
+      const sampler = add('sampler', 720, 0, { label: 'Reference pass-through', selected: 'Standard' });
+      const output = add('output', 1080, 0, { label: 'Presenter reference output' });
+      link(brief, 'prompt', presenter, 'prompt');
+      link(presenter, 'model', sampler, 'model');
+      link(sampler, 'sampled', output, 'image');
+      const reviewBrief = add('prompt', 0, -350, { label: 'English demo script', value: `Review this fictional community-app UGC ad for English clarity, timing (15 scenes of 8 seconds) and unsupported claims. Do not invent real product availability. Return a concise review.\n${UGC_DEMO_LINES.map((line, index) => `${index + 1}. ${line}`).join('\n')}` });
+      const review = add('llm', 360, -350, { label: 'Codex script review', params: { model: 'codex' } });
+      link(reviewBrief, 'prompt', review, 'prompt');
+      UGC_DEMO_LINES.forEach((_, index) => {
+        const prompt = add('prompt', 720, 350 + index * 330, { label: `Scene ${String(index + 1).padStart(2, '0')} dialogue`, value: ugcScenePrompt(index) });
+        const video = add('video', 1080, 350 + index * 330, { label: `Sanstan scene ${String(index + 1).padStart(2, '0')}`, selected: 'VEO Studio Video (8s)', params: { aspectRatio: '9:16', aspectRatioMode: 'preset' } });
+        link(prompt, 'prompt', video, 'prompt');
+        link(presenter, 'model', video, 'image');
+      });
     }
 
     if (templateId === 'image-video') {
@@ -1737,8 +1869,8 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
 
     if (created.length === 0) return;
     const withHandlers = attachNodeHandlers(created);
-    setNodes((prev) => prev.concat(withHandlers));
-    setEdges((prev) => prev.concat(nextEdges));
+    setNodes((prev) => pristineStarter ? withHandlers : prev.concat(withHandlers));
+    setEdges((prev) => pristineStarter ? nextEdges : prev.concat(nextEdges));
     setSelectedNodeId(withHandlers[0]?.id || null);
     if (withHandlers.some((node) => node.type === 'imageInput')) {
       const firstImageNode = withHandlers.find((node) => node.type === 'imageInput');
@@ -1749,7 +1881,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     if (template?.backend === 'Cloud') setExecutionMode('cloud');
     if (template?.backend === 'Hybrid') setExecutionMode('hybrid');
     setRunStatus(`Template inserted: ${template?.label || templateId}`);
-  }, [attachNodeHandlers, createNodeInstance, getViewport, setEdges, setExecutionMode, setNodes]);
+  }, [attachNodeHandlers, createNodeInstance, getViewport, setEdges, setExecutionMode, setNodes, nodes, edges, mediaItems, buildNodeData]);
 
   const validation = useMemo(() => {
     const errors: string[] = [];
@@ -1847,9 +1979,13 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
 
       if (node.type === 'output') {
         const hasImageInput = hasHandleConnection(node.id, 'image');
-        if (!hasImageInput) {
-          const promptNode = findUpstreamNode(node.id, 'prompt');
-          const modelNode = findUpstreamNode(node.id, 'model');
+        const directImageSource = findHandleSource(node.id, 'image');
+        const promptNode = findUpstreamNode(node.id, 'prompt');
+        const modelNode = findUpstreamNode(node.id, 'model');
+        if (directImageSource?.type === 'imageInput' && !directImageSource.data.value?.trim()) {
+          addError(`Output ${node.id} image input is empty.`);
+        }
+        if (!hasImageInput || modelNode) {
           const promptValue = promptNode?.data.value?.trim() || '';
           const modelLabel = modelNode?.data.selected?.trim() || '';
 
@@ -2197,7 +2333,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         if (!promptValue) {
           addError(`LLM ${node.id} needs a prompt.`);
         }
-        const llmModel = node.data.params?.model === 'gpt-5-nano'
+        const llmModel = node.data.params?.model === 'codex' ? 'Codex CLI' : node.data.params?.model === 'gpt-5-nano'
           ? 'GPT-5 Nano (Replicate)'
           : 'Gemini 3 Pro (Replicate)';
         if (isSink) {
@@ -2275,7 +2411,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       if (visited.has(current)) continue;
       visited.add(current);
       const node = nodeMap.get(current);
-      if (node?.type && ['model', 'video', 'upscale', 'openpose', 'depth', 'faceRestore', 'bgRemove', 'rife', 'llm'].includes(node.type)) {
+      if (node?.type && NODE_PROVIDER_KINDS.has(node.type)) {
         return true;
       }
       const sources = incomingMap.get(current) || [];
@@ -2562,6 +2698,8 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
   ) => {
     const ratio = aspectRatio || '16:9';
     switch (modelLabel) {
+      case 'VEO Studio Image':
+        return generateVeoStudioImage({ prompt, aspectRatio: ratio, images: reference ? [reference] : [] });
       case 'Imagen':
         return generateImageWithImagen(prompt, ratio as any);
       case 'Gemini 3 Pro':
@@ -2655,6 +2793,16 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     const ratio = aspectRatio || '16:9';
     const reference = await resolveAssetPayload(imageInput);
     switch (modelLabel) {
+      case 'VEO Studio Video (8s)': {
+        const config = getCustomVideoAdapterConfig();
+        if (config.protocol !== 'veo-studio') throw new Error('Configure the VEO Studio connection in Settings before using this video node.');
+        const item = await generateWithCustomVideoAdapter(config, { prompt, aspectRatio: ratio, durationSeconds: 8, imageBase64: reference?.base64, imageMimeType: reference?.mimeType }, { onProgress: setRunStatus });
+        try {
+          const measured = await getVideoDuration(item.url);
+          if (Number.isFinite(measured) && measured > 0) return { ...item, duration: measured };
+        } catch { /* Keep the output available if metadata decoding is unsupported. */ }
+        return item;
+      }
       case 'Veo 3.1 Fast':
         return generateVideoWithVeo(
           prompt,
@@ -2827,6 +2975,10 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
 
   const runLlmPipeline = useCallback(async (promptText: string, params?: Record<string, any>) => {
     const model = params?.model || 'gemini-3-pro-replicate';
+    if (model === 'codex') {
+      if (!isCodexTextReady()) throw new Error('Select the signed-in Codex text provider in Settings > Local agents.');
+      return generateTextWithGemini3Pro([params?.systemPrompt, promptText].filter(Boolean).join('\n\n'));
+    }
     const options = {
       systemPrompt: params?.systemPrompt,
       temperature: 0.4,
@@ -3143,17 +3295,61 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     setNodePreview,
   ]);
 
-  const handleRun = useCallback(async () => {
+  const handleRun = useCallback(async (retryOf?: string) => {
+    if (isRunning) return;
     const needsApi = validation.pipelines.some((pipeline) => pipelineNeedsApi(pipeline.nodeId));
-    if (needsApi && apiKeyReady === false) {
-      setRunStatus('Connect your API keys to run pipelines.');
-      return;
-    }
+    const blocked = nodeRunBlockedReason(safetyMode, executionMode, needsApi);
+    if (blocked) { setRunStatus(blocked); return; }
     if (validation.pipelines.length === 0) {
       setRunStatus('No valid pipeline. Fix the validation errors and try again.');
       return;
     }
+    if (validation.errors.length > 0) {
+      setRunStatus(`Fix ${validation.errors.length} graph issue${validation.errors.length > 1 ? 's' : ''} before review or submission.`);
+      return;
+    }
 
+    const graphFingerprint = JSON.stringify({
+      nodes: nodes.map((node) => ({ id: node.id, type: node.type, position: node.position, data: { label: node.data.label, value: node.data.value, selected: node.data.selected, params: node.data.params } })),
+      edges: edges.map(({ id, source, target, sourceHandle, targetHandle }) => ({ id, source, target, sourceHandle, targetHandle })),
+      executionMode,
+    });
+    const gateAction = nodeReviewGateAction(safetyMode, reviewedGraphFingerprint === graphFingerprint);
+    if (gateAction === 'stage') {
+      setReviewedGraphFingerprint(graphFingerprint);
+      setRunStatus(`Review prepared for ${validation.pipelines.length} pipeline${validation.pipelines.length > 1 ? 's' : ''}. Check routes and inputs, then select Approve & run.`);
+      setRunTrace(validation.pipelines.map((pipeline) => ({ id: `review-${pipeline.nodeId}`, nodeId: pipeline.nodeId, label: pipeline.model || pipeline.nodeId, status: 'queued', detail: `Validated ${pipeline.kind} ${pipeline.task || 'run'} · not submitted` })));
+      return;
+    }
+    setReviewedGraphFingerprint(null);
+
+    const jobId = `nodes-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const retrySource = typeof retryOf === 'string' ? retryOf : pendingRetryOfRef.current || undefined;
+    if (retrySource) {
+      const sourceJob = jobs.find((entry) => entry.id === retrySource);
+      if (!sourceJob || sourceJob.graphFingerprint !== graphFingerprint) {
+        pendingRetryOfRef.current = null;
+        setReviewedGraphFingerprint(null);
+        setRunStatus('Retry stopped because the graph changed. Review and run the current graph as a new job.');
+        return;
+      }
+    }
+    const job = createNodeJob({
+      id: jobId,
+      graphFingerprint,
+      executionMode,
+      steps: validation.pipelines.map((pipeline) => ({
+        id: `${jobId}-${pipeline.nodeId}`,
+        nodeId: pipeline.nodeId,
+        label: pipeline.model || pipeline.nodeId,
+        detail: `${pipeline.kind} ${pipeline.task || 'run'}`,
+      })),
+      retryOf: retrySource,
+    });
+    pendingRetryOfRef.current = null;
+    cancelRequestedRef.current = false;
+    const startedAt = new Date().toISOString();
+    setJobs((prev) => [{ ...job, status: 'running' as const, startedAt, updatedAt: startedAt }, ...prev].slice(0, 50));
     setIsRunning(true);
     setRunStatus(`Running ${validation.pipelines.length} pipeline${validation.pipelines.length > 1 ? 's' : ''}...`);
     setRunTrace(
@@ -3172,7 +3368,19 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     const inProgress = new Set<string>();
 
     for (const pipeline of validation.pipelines) {
+      if (cancelRequestedRef.current) {
+        setRunTrace((prev) => prev.map((entry) => entry.status === 'queued' ? { ...entry, status: 'error', detail: 'Cancelled before submission.' } : entry));
+        break;
+      }
       try {
+        setJobs((prev) => {
+          const current = prev.find((entry) => entry.id === jobId);
+          if (!current) return prev;
+          return updateNodeJob(prev, jobId, {
+            status: 'running',
+            steps: current.steps.map((step) => step.nodeId === pipeline.nodeId ? { ...step, status: 'running', detail: `${pipeline.kind} pipeline active` } : step),
+          });
+        });
         setRunTrace((prev) =>
           prev.map((entry) =>
             entry.nodeId === pipeline.nodeId
@@ -3194,6 +3402,14 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                 : entry
             )
           );
+          setJobs((prev) => {
+            const current = prev.find((entry) => entry.id === jobId);
+            if (!current) return prev;
+            return updateNodeJob(prev, jobId, {
+              textOutputs: [...(current.textOutputs || []), newTextResults[newTextResults.length - 1]],
+              steps: current.steps.map((step) => step.nodeId === pipeline.nodeId ? { ...step, status: 'completed', detail: 'Text output captured' } : step),
+            });
+          });
           continue;
         }
         if (output.item) {
@@ -3207,6 +3423,14 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                 : entry
             )
           );
+          setJobs((prev) => {
+            const current = prev.find((entry) => entry.id === jobId);
+            if (!current) return prev;
+            return updateNodeJob(prev, jobId, {
+              outputMediaIds: current.outputMediaIds.includes(itemWithMeta.id) ? current.outputMediaIds : [...current.outputMediaIds, itemWithMeta.id],
+              steps: current.steps.map((step) => step.nodeId === pipeline.nodeId ? { ...step, status: 'completed', detail: `${itemWithMeta.type} output captured`, outputMediaId: itemWithMeta.id } : step),
+            });
+          });
         }
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Pipeline failed.';
@@ -3218,6 +3442,18 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
               : entry
           )
         );
+        setJobs((prev) => {
+          const current = prev.find((entry) => entry.id === jobId);
+          if (!current) return prev;
+          return updateNodeJob(prev, jobId, {
+            error: message,
+            steps: current.steps.map((step) => step.nodeId === pipeline.nodeId ? { ...step, status: 'failed', detail: message } : step),
+          });
+        });
+        if (message.includes('PUBLIC_ERROR_UNUSUAL_ACTIVITY')) {
+          setRunTrace(prev => prev.map(entry => entry.status === 'queued' ? { ...entry, status: 'error', detail: 'Not submitted after a provider activity restriction. Check the provider before running again.' } : entry));
+          break;
+        }
       }
     }
 
@@ -3228,7 +3464,10 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       setRunTextResults((prev) => [...newTextResults, ...prev].slice(0, 6));
     }
 
-    if (failures.length > 0) {
+    const cancelled = cancelRequestedRef.current;
+    if (cancelled) {
+      setRunStatus('Run cancelled. An active provider step was allowed to settle; remaining steps were not submitted.');
+    } else if (failures.length > 0) {
       const errorSummary = failures.slice(0, 2).join(' | ');
       setRunStatus(
         `Completed with ${failures.length} error${failures.length > 1 ? 's' : ''}. ${errorSummary}`
@@ -3245,8 +3484,83 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       setRunStatus('No new outputs were produced.');
     }
 
+    const finishedAt = new Date().toISOString();
+    setJobs((prev) => {
+      const current = prev.find((entry) => entry.id === jobId);
+      if (!current) return prev;
+      return updateNodeJob(prev, jobId, {
+        status: cancelled ? 'cancelled' : failures.length > 0 ? 'failed' : 'completed',
+        completedAt: finishedAt,
+        error: cancelled ? 'Cancelled by the user; remaining steps were not submitted.' : failures.length > 0 ? failures.slice(0, 2).join(' | ') : undefined,
+        steps: current.steps.map((step) => step.status === 'queued' || step.status === 'running'
+          ? { ...step, status: cancelled ? 'cancelled' : failures.length > 0 ? 'failed' : 'completed', detail: cancelled ? 'Cancelled; not submitted.' : failures.length > 0 ? 'Not completed after an earlier route failure.' : step.detail }
+          : step),
+      }, finishedAt);
+    });
     setIsRunning(false);
-  }, [apiKeyReady, onAddGeneratedMedia, pipelineNeedsApi, resolveNodeOutput, validation.pipelines]);
+  }, [onAddGeneratedMedia, pipelineNeedsApi, resolveNodeOutput, validation.pipelines, validation.errors.length, safetyMode, executionMode, isRunning, nodes, edges, jobs, reviewedGraphFingerprint]);
+
+  const finishableVideos = useMemo(() => {
+    const isSavedLocalVideo = (item: MediaItem | undefined): item is MediaItem => Boolean(item?.type === 'video' && (/^file:/i.test(item.url) || /^[a-zA-Z]:[\\/]/.test(item.url)));
+    const sourceJob = jobs.find((job) => job.kind !== 'finish' && job.outputMediaIds.length >= 2);
+    const ids = sourceJob?.outputMediaIds || [];
+    const stored = ids.map((id) => mediaItems.find((item) => item.id === id)).filter(isSavedLocalVideo);
+    if (stored.length >= 2) return stored;
+    return runResults.filter(isSavedLocalVideo);
+  }, [jobs, mediaItems, runResults]);
+
+  const handleNativeFinish = useCallback(async () => {
+    if (!currentProjectPath) { setRunStatus('Save the project before native finishing.'); return; }
+    if (!window.electron?.nodes) { setRunStatus('Native finishing is available in the Electron app.'); return; }
+    if (finishableVideos.length < 2) { setRunStatus('Native finishing needs at least two saved video outputs from one Nodes run.'); return; }
+    const jobId = `finish-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const now = new Date().toISOString();
+    const finishJob: NodeJobRecord = {
+      id: jobId, graphFingerprint: '', kind: 'finish', status: 'running', createdAt: now, updatedAt: now, startedAt: now,
+      executionMode: 'local', sourceMediaIds: finishableVideos.map((item) => item.id), outputMediaIds: [],
+      steps: [{ id: `${jobId}-finish`, nodeId: 'native-finish', label: 'Native video finish', status: 'running', detail: `Preparing ${finishableVideos.length} saved videos` }],
+    };
+    setJobs((prev) => [finishJob, ...prev].slice(0, 50));
+    setRunStatus(`Native finishing ${finishableVideos.length} videos…`);
+    const result = await window.electron.nodes.finishVideos({
+      jobId, projectPath: currentProjectPath, outputName: `nodes-finished-${Date.now()}.mp4`,
+      sources: finishableVideos.map((item) => ({ id: item.id, url: item.url, slotDuration: finishSlotMode === '8s' ? 8 : null })), settings: finishFormat === 'portrait' ? { width: 1080, height: 1920, fps: 24 } : { width: 1920, height: 1080, fps: 24 },
+    });
+    const finishedAt = new Date().toISOString();
+    if (!result.ok || !result.outputUrl) {
+      setJobs((prev) => updateNodeJob(prev, jobId, { status: result.cancelled ? 'cancelled' : 'failed', completedAt: finishedAt, error: result.error || 'Native finishing failed.', steps: prev.find((job) => job.id === jobId)?.steps.map((step) => ({ ...step, status: result.cancelled ? 'cancelled' : 'failed', detail: result.error || 'Native finishing failed.' })) || [] }, finishedAt));
+      setRunStatus(result.cancelled ? 'Native finishing cancelled.' : `Native finishing failed: ${result.error || 'Unknown error'}`);
+      return;
+    }
+    const item: MediaItem = { id: `nodes-finish-${Date.now()}`, name: result.outputName || 'Nodes finished video.mp4', type: 'video', url: result.outputUrl, source: 'generated', generatedBy: 'Nodes native finishing', duration: finishSlotMode === '8s' ? finishableVideos.length * 8 : finishableVideos.reduce((sum, source) => sum + (source.duration || 0), 0) || undefined };
+    onAddGeneratedMedia?.(item);
+    setRunResults((prev) => [item, ...prev].slice(0, 6));
+    setJobs((prev) => updateNodeJob(prev, jobId, { status: 'completed', completedAt: finishedAt, outputMediaIds: [item.id], steps: prev.find((job) => job.id === jobId)?.steps.map((step) => ({ ...step, status: 'completed', detail: 'Saved into project exports', outputMediaId: item.id })) || [] }, finishedAt));
+    setRunStatus(`Native finish saved as ${item.name}.`);
+  }, [currentProjectPath, finishFormat, finishSlotMode, finishableVideos, onAddGeneratedMedia]);
+
+  const handleCancelJob = useCallback(async (job: NodeJobRecord) => {
+    if (job.kind === 'finish') {
+      const result = await window.electron?.nodes?.cancelFinish({ jobId: job.id });
+      setRunStatus(result?.ok ? 'Cancelling native finishing…' : result?.error || 'Finishing job is no longer running.');
+      return;
+    }
+    cancelRequestedRef.current = true;
+    setRunStatus('Cancellation requested. The active provider request cannot be revoked; no remaining step will be submitted.');
+  }, []);
+
+  const handlePrepareRetry = useCallback((job: NodeJobRecord) => {
+    if (job.kind === 'finish') { void handleNativeFinish(); return; }
+    const currentFingerprint = JSON.stringify({
+      nodes: nodes.map((node) => ({ id: node.id, type: node.type, position: node.position, data: { label: node.data.label, value: node.data.value, selected: node.data.selected, params: node.data.params } })),
+      edges: edges.map(({ id, source, target, sourceHandle, targetHandle }) => ({ id, source, target, sourceHandle, targetHandle })), executionMode,
+    });
+    if (job.graphFingerprint !== currentFingerprint) { setRunStatus('This job belongs to an earlier graph revision. Restore that graph or run the current graph as a new job.'); return; }
+    pendingRetryOfRef.current = job.id;
+    setReviewedGraphFingerprint(null);
+    if (safetyMode === 'draft') void handleRun(job.id);
+    else setRunStatus('Retry prepared without submission. Review the unchanged graph, then approve it explicitly.');
+  }, [edges, executionMode, handleNativeFinish, handleRun, nodes, safetyMode]);
 
   const handleAutoSpace = useCallback(() => {
     setNodes((prev) => {
@@ -3291,17 +3605,18 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
 
       const orderedLevels = Array.from(layers.keys()).sort((a, b) => a - b);
       const xGap = 360;
-      const yGap = 190;
       const startX = 80;
       const startY = 80;
       const nextPosition = new Map<string, { x: number; y: number }>();
       orderedLevels.forEach((layerLevel) => {
         const layerNodes = (layers.get(layerLevel) || []).sort((a, b) => a.position.y - b.position.y);
-        layerNodes.forEach((node, index) => {
+        let nextY = startY;
+        layerNodes.forEach((node) => {
           nextPosition.set(node.id, {
             x: startX + layerLevel * xGap,
-            y: startY + index * yGap,
+            y: nextY,
           });
+          nextY += Math.max(190, node.height || 240) + 40;
         });
       });
 
@@ -3319,7 +3634,9 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     return validation.pipelines.some((pipeline) => pipelineNeedsApi(pipeline.nodeId));
   }, [pipelineNeedsApi, validation.pipelines]);
 
-  const readyForRun = validation.pipelines.length > 0 && (apiKeyReady !== false || !requiresApi);
+  const readyForRun = validation.pipelines.length > 0 && validation.errors.length === 0;
+  const runBlockedReason = nodeRunBlockedReason(safetyMode, executionMode, requiresApi);
+  const runActionEnabled = readyForRun && !runBlockedReason;
 
   // MCP (nodes_* tools): graph editing, templates, layout and Run as live commands.
   const nodeById = (id: unknown) => {
@@ -3364,6 +3681,10 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         templates: quickTemplateOptions,
         imageModels: [...IMAGE_MODEL_SET],
         videoModels: [...VIDEO_MODEL_SET],
+        modelCapabilities: [...IMAGE_MODEL_SET, ...VIDEO_MODEL_SET].map((id) => {
+          const capability = findModelCapability(id, 'nodes');
+          return { id, media: capability?.media, tasks: capability?.tasks || [], inputs: capability?.inputs || null, availability: capability?.availability || null, verification: capability ? describeModelStatus(capability) : 'Capability not recorded' };
+        }),
         imageUpscalers: [...UPSCALE_IMAGE_SET],
         videoUpscalers: [...UPSCALE_VIDEO_SET],
       },
@@ -3475,23 +3796,38 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         value: typeof value === 'number' ? value.toFixed(Number.isInteger(value) ? 0 : 2) : String(value || 'none'),
       }));
   }, [selectedNode]);
+  const selectedCapability = useMemo(() => {
+    if (!selectedNode) return null;
+    const routeId = selectedNode.type === 'llm'
+      ? String(selectedNode.data.params?.model || 'gemini-3-pro-replicate')
+      : String(selectedNode.data.selected || '');
+    return routeId ? findModelCapability(routeId, 'nodes') || null : null;
+  }, [selectedNode]);
   const graphHealth = useMemo(() => {
+    if (isRunning) return { label: 'Running', tone: 'text-sky-300', icon: Activity };
+    if (safetyMode === 'locked') return { label: 'Locked', tone: 'text-amber-300', icon: ShieldCheck };
+    if (runTrace.some(entry => entry.status === 'error')) return { label: 'Run errors', tone: 'text-amber-300', icon: Activity };
     if (validation.errors.length > 0) return { label: 'Needs review', tone: 'text-amber-300', icon: Activity };
-    if (!readyForRun) return { label: 'Waiting for keys', tone: 'text-amber-300', icon: ShieldCheck };
+    if (!readyForRun) return { label: 'Not ready', tone: 'text-amber-300', icon: ShieldCheck };
     return { label: 'Ready', tone: 'text-emerald-300', icon: CheckCircle2 };
-  }, [readyForRun, validation.errors.length]);
+  }, [readyForRun, validation.errors.length, isRunning, safetyMode, runTrace]);
   const executionModeMeta = useMemo(() => {
     const icon = executionMode === 'local' ? HardDrive : executionMode === 'cloud' ? Cloud : Zap;
-    const label = executionMode === 'local' ? 'Local first' : executionMode === 'cloud' ? 'Cloud run' : 'Hybrid run';
-    return { icon, label };
+    return { icon, ...NODE_EXECUTION_MODE_COPY[executionMode] };
   }, [executionMode]);
-  const safetyModeLabel = safetyMode === 'draft' ? 'Draft' : safetyMode === 'review' ? 'Review gate' : 'Locked';
-  const runTracePreview = runTrace.slice(0, 5);
+  const safetyModeMeta = NODE_SAFETY_MODE_COPY[safetyMode];
+  const graphFingerprint = useMemo(() => JSON.stringify({
+    nodes: nodes.map((node) => ({ id: node.id, type: node.type, position: node.position, data: { label: node.data.label, value: node.data.value, selected: node.data.selected, params: node.data.params } })),
+    edges: edges.map(({ id, source, target, sourceHandle, targetHandle }) => ({ id, source, target, sourceHandle, targetHandle })),
+    executionMode,
+  }), [nodes, edges, executionMode]);
+  const reviewGateReady = safetyMode === 'review' && reviewedGraphFingerprint === graphFingerprint;
+  const runTracePreview = runTrace;
   const HealthIcon = graphHealth.icon;
   const ExecutionIcon = executionModeMeta.icon;
 
   return (
-    <div className="studio-workspace h-full overflow-hidden p-4 lg:p-6">
+    <div className="studio-workspace node-workspace h-full overflow-hidden p-4 lg:p-6">
       <div className="mx-auto flex h-full max-w-[1800px] flex-col gap-4">
         <div className="app-panel flex flex-col gap-4 p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-center gap-4">
@@ -3518,15 +3854,16 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
             </div>
             <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-xs text-gray-300">
               <ExecutionIcon className="h-4 w-4 text-sky-200" />
-              <span>{executionModeMeta.label}</span>
+              <span title={executionModeMeta.description}>{executionModeMeta.label}</span>
             </div>
             <button
               className="app-button app-primary justify-center text-xs disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={!readyForRun || isRunning}
-              onClick={handleRun}
+              disabled={!runActionEnabled || isRunning}
+              onClick={() => { void handleRun(); }}
+              title={runBlockedReason || (validation.errors[0] ?? undefined)}
             >
               <Play className="h-4 w-4" />
-              {isRunning ? 'Running' : 'Run graph'}
+              {isRunning ? 'Running' : safetyMode === 'locked' ? 'Locked' : reviewGateReady ? 'Approve & run' : safetyMode === 'review' ? 'Review graph' : 'Run graph'}
             </button>
             <button
               className="app-button app-secondary justify-center text-xs"
@@ -3535,6 +3872,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
               <GitBranch className="h-4 w-4" />
               Auto space
             </button>
+            <button className="app-button app-secondary justify-center text-xs" onClick={() => { void getVeoStudioJobSummary().then(setRunStatus).catch(error => setRunStatus(error instanceof Error ? error.message : String(error))); }}>VEO jobs</button>
           </div>
         </div>
 
@@ -3587,7 +3925,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
             </div>
 
             <div className="min-h-0 flex-1 overflow-auto p-4">
-              <div className="mb-5 space-y-2">
+              <div className={`mb-5 space-y-2 ${paletteSearch.trim() || activePaletteGroup !== 'all' ? 'hidden' : ''}`}>
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-gray-400">
                   <LayoutTemplate className="h-4 w-4 text-amber-200" />
                   Blueprints
@@ -3712,7 +4050,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
             </div>
           </aside>
 
-          <main className="app-panel flex min-h-[560px] min-w-0 flex-col overflow-hidden">
+          <main className="app-panel flex min-h-0 min-w-0 flex-col overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-md border border-white/10 bg-black/20 px-2.5 py-1.5 text-xs text-gray-300">
@@ -3731,13 +4069,16 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                     key={mode}
                     type="button"
                     onClick={() => setExecutionMode(mode)}
+                    aria-pressed={executionMode === mode}
+                    aria-label={`Execution mode: ${NODE_EXECUTION_MODE_COPY[mode].label}`}
+                    title={NODE_EXECUTION_MODE_COPY[mode].description}
                     className={`rounded-md border px-2.5 py-1.5 text-xs font-semibold capitalize ${
                       executionMode === mode
                         ? 'border-sky-400/50 bg-sky-500/15 text-sky-100'
                         : 'border-white/10 bg-white/5 text-gray-400 hover:text-gray-200'
                     }`}
                   >
-                    {mode}
+                    {NODE_EXECUTION_MODE_COPY[mode].label}
                   </button>
                 ))}
                 {(['draft', 'review', 'locked'] as SafetyMode[]).map((mode) => (
@@ -3745,25 +4086,33 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                     key={mode}
                     type="button"
                     onClick={() => setSafetyMode(mode)}
+                    aria-pressed={safetyMode === mode}
+                    aria-label={`Run mode: ${NODE_SAFETY_MODE_COPY[mode].label}`}
+                    title={NODE_SAFETY_MODE_COPY[mode].description}
                     className={`rounded-md border px-2.5 py-1.5 text-xs font-semibold capitalize ${
                       safetyMode === mode
                         ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-100'
                         : 'border-white/10 bg-white/5 text-gray-400 hover:text-gray-200'
                     }`}
                   >
-                    {mode}
+                    {NODE_SAFETY_MODE_COPY[mode].label}
                   </button>
                 ))}
               </div>
             </div>
 
-            {apiKeyReady === false && requiresApi && (
+            <div data-testid="node-mode-truth" className="grid gap-1 border-b border-sky-400/15 bg-sky-400/5 px-4 py-2 text-[11px] text-gray-400 sm:grid-cols-2">
+              <div><span className="font-semibold text-sky-200">Routing · {executionModeMeta.label}:</span> {executionModeMeta.description}</div>
+              <div><span className="font-semibold text-emerald-200">Run policy · {safetyModeMeta.label}:</span> {safetyModeMeta.description}</div>
+            </div>
+
+            {requiresApi && (
               <div className="border-b border-amber-400/20 bg-amber-400/10 px-4 py-2 text-xs text-amber-200">
-                Connect API keys to execute this graph.
+                Provider-backed nodes check their own setup before submission. Missing setup fails only that route; local branches remain available.
               </div>
             )}
             {validation.errors.length > 0 && (
-              <div className="grid gap-1 border-b border-amber-400/20 bg-amber-400/8 px-4 py-2 text-xs text-amber-100">
+              <div className="node-validation-errors grid gap-1 border-b border-amber-400/20 bg-amber-400/8 px-4 py-2 text-xs text-amber-100">
                 {validation.errors.slice(0, 3).map((error) => (
                   <div key={error}>{error}</div>
                 ))}
@@ -3775,8 +4124,8 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
 
             <div
               ref={flowWrapperRef}
-              className="overflow-hidden p-2"
-              style={{ height: 'min(68vh, 760px)', minHeight: 520 }}
+              className="min-h-0 flex-1 overflow-hidden p-2"
+              style={{ minHeight: 180 }}
             >
               <ReactFlow
                 nodes={nodes}
@@ -3791,6 +4140,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                 onNodeClick={handleNodeClick}
                 onPaneClick={() => setSelectedNodeId(null)}
                 nodeTypes={nodeTypes}
+                minZoom={0.05}
                 fitView={shouldFitView}
                 fitViewOptions={{ padding: 0.24 }}
                 snapToGrid
@@ -3820,8 +4170,21 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                   <Activity className="h-4 w-4 text-emerald-200" />
                   Inspector
                 </div>
-                <span className="text-[10px] text-gray-500">{safetyModeLabel}</span>
+                <span className="text-[10px] text-gray-500">{safetyModeMeta.label}</span>
               </div>
+                    {onUpdateMediaItem && mediaItems.some(item => item.type === 'video') && (
+                      <button className="app-button app-secondary mb-3 text-xs" disabled={isRunning} onClick={async () => {
+                        let verified = 0;
+                        const videos = mediaItems.filter(item => item.type === 'video');
+                        await Promise.all(videos.map(async item => {
+                          try {
+                            const duration = await getVideoDuration(item.url);
+                            if (Number.isFinite(duration) && duration > 0) { onUpdateMediaItem({ ...item, duration }); verified++; }
+                          } catch { /* Report the number that could be measured below. */ }
+                        }));
+                        setRunStatus(`Verified actual durations for ${verified}/${videos.length} videos. Original media files were preserved.`);
+                      }}>Verify output durations</button>
+                    )}
               {selectedNode ? (
                 <div className="mt-4 rounded-lg border border-white/10 bg-white/[0.045] p-3">
                   <div className="flex items-start justify-between gap-3">
@@ -3925,6 +4288,61 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                   </div>
                 )}
 
+                {selectedCapability && (
+                  <div data-testid="node-capability-contract" className="rounded-lg border border-white/10 bg-white/[0.045] p-3">
+                    <div className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-gray-400">Execution contract</div>
+                    <div className="grid gap-2 text-xs">
+                      <div className="flex justify-between gap-3"><span className="text-gray-500">Provider</span><span className="text-right text-gray-200">{selectedCapability.provider}</span></div>
+                      <div className="flex justify-between gap-3"><span className="text-gray-500">Tasks</span><span className="text-right text-gray-200">{selectedCapability.tasks.join(', ')}</span></div>
+                      <div className="flex justify-between gap-3"><span className="text-gray-500">Inputs</span><span className="text-right text-gray-200">{Object.entries(selectedCapability.inputs).filter(([, value]) => Boolean(value)).map(([key, value]) => `${key}${value === 'required' ? ' required' : value === 'optional' ? ' optional' : ''}`).join(', ')}</span></div>
+                      <div className="flex justify-between gap-3"><span className="text-gray-500">Setup</span><span className="text-right text-gray-200">{describeModelAvailabilityRequirement(selectedCapability)}</span></div>
+                      <div className="flex justify-between gap-3"><span className="text-gray-500">Output evidence</span><span className="text-right text-gray-200">{describeModelStatus(selectedCapability)}</span></div>
+                    </div>
+                  </div>
+                )}
+
+                <div data-testid="node-native-finishing" className="rounded-lg border border-white/10 bg-white/[0.045] p-3">
+                  <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-gray-400"><Clapperboard className="h-4 w-4 text-sky-200" />Native finishing</div>
+                  <p className="mb-3 text-[10px] leading-4 text-gray-500">Uses 2–100 saved videos from the latest Nodes run, in run order. Sources are normalized to the selected frame, 24 fps, H.264/AAC; source audio is kept and silent tracks are added only when absent. Remote-only URLs are rejected.</p>
+                  <div className="mb-3 grid grid-cols-2 gap-2">
+                    <label className="text-[10px] text-gray-500">Frame<select aria-label="Native finish frame" value={finishFormat} onChange={(event) => setFinishFormat(event.target.value as 'portrait' | 'landscape')} className="mt-1 w-full rounded border border-white/10 bg-black/20 p-1.5 text-xs text-gray-200"><option value="portrait">1080 × 1920</option><option value="landscape">1920 × 1080</option></select></label>
+                    <label className="text-[10px] text-gray-500">Timing<select aria-label="Native finish timing" value={finishSlotMode} onChange={(event) => setFinishSlotMode(event.target.value as 'source' | '8s')} className="mt-1 w-full rounded border border-white/10 bg-black/20 p-1.5 text-xs text-gray-200"><option value="source">Source length</option><option value="8s">8-second slots</option></select></label>
+                  </div>
+                  <button className="app-button app-secondary w-full justify-center text-xs disabled:cursor-not-allowed disabled:opacity-50" disabled={finishableVideos.length < 2 || jobs.some((job) => job.kind === 'finish' && job.status === 'running')} onClick={() => { void handleNativeFinish(); }}>
+                    <Clapperboard className="h-4 w-4" /> Finish {finishableVideos.length} videos
+                  </button>
+                </div>
+
+                <div data-testid="node-job-queue" className="rounded-lg border border-white/10 bg-white/[0.045] p-3">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <div className="text-xs font-semibold uppercase tracking-[0.16em] text-gray-400">Durable jobs</div>
+                    <span className="text-[10px] text-gray-500">{jobs.length} saved</span>
+                  </div>
+                  <div className="grid gap-2">
+                    {jobs.length ? jobs.slice(0, 8).map((job) => (
+                      <div key={job.id} className="rounded-md border border-white/10 bg-black/20 p-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <button className="truncate text-left text-xs font-semibold text-gray-200 hover:text-sky-200" onClick={() => { const nodeId = job.steps.find((step) => nodes.some((node) => node.id === step.nodeId))?.nodeId; if (nodeId) setSelectedNodeId(nodeId); }}>{job.kind === 'finish' ? 'Native finish' : `Graph · ${job.steps.length} steps`}</button>
+                          <span className={`rounded px-1.5 py-0.5 text-[10px] ${job.status === 'completed' ? 'bg-emerald-400/15 text-emerald-200' : job.status === 'running' ? 'bg-sky-400/15 text-sky-200' : job.status === 'failed' || job.status === 'interrupted' ? 'bg-red-400/15 text-red-200' : 'bg-white/10 text-gray-400'}`}>{job.status}</span>
+                        </div>
+                        <div className="mt-1 text-[10px] text-gray-500">{job.steps.filter((step) => step.status === 'completed').length}/{job.steps.length} complete · {new Date(job.updatedAt).toLocaleString()}</div>
+                        {(job.error || job.steps[0]?.detail) && <div className="mt-1 line-clamp-2 text-[10px] text-gray-500">{job.error || job.steps[0]?.detail}</div>}
+                        <details className="mt-2 text-[10px] text-gray-500">
+                          <summary className="cursor-pointer select-none hover:text-gray-300">Trace · {job.steps.length} step{job.steps.length === 1 ? '' : 's'}</summary>
+                          <div className="mt-1 grid gap-1">
+                            {job.steps.map((step) => <button key={step.id} className="flex w-full items-start justify-between gap-2 rounded bg-white/[0.035] px-1.5 py-1 text-left" onClick={() => { if (nodes.some((node) => node.id === step.nodeId)) setSelectedNodeId(step.nodeId); }}><span className="min-w-0"><span className="block truncate text-gray-300">{step.label}</span><span className="block line-clamp-2">{step.detail}</span></span><span className="shrink-0">{step.status}</span></button>)}
+                          </div>
+                        </details>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {(job.status === 'running' || job.status === 'queued') && <button className="app-button app-secondary px-2 py-1 text-[10px]" onClick={() => { void handleCancelJob(job); }}><Square className="h-3 w-3" />{job.kind === 'finish' ? 'Cancel now' : 'Stop after step'}</button>}
+                          {(job.status === 'failed' || job.status === 'cancelled' || job.status === 'interrupted') && <button className="app-button app-secondary px-2 py-1 text-[10px]" onClick={() => handlePrepareRetry(job)}>Prepare retry</button>}
+                          {job.outputMediaIds.length > 0 && <button className="app-button app-secondary px-2 py-1 text-[10px]" onClick={() => { const item = mediaItems.find((media) => job.outputMediaIds.includes(media.id)); if (item) { setRunResults((prev) => [item, ...prev.filter((entry) => entry.id !== item.id)].slice(0, 6)); setRunStatus(`Opened output ${item.name}.`); } }}>Open output</button>}
+                        </div>
+                      </div>
+                    )) : <div className="text-xs text-gray-500">No saved jobs yet. Runs appear here and recover safely after restart.</div>}
+                  </div>
+                </div>
+
                 <div className="rounded-lg border border-white/10 bg-white/[0.045] p-3">
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <div className="text-xs font-semibold uppercase tracking-[0.16em] text-gray-400">Run trace</div>
@@ -3967,7 +4385,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                         <div key={item.id} className="rounded-md border border-white/10 bg-black/20 p-2">
                           <div className="aspect-video overflow-hidden rounded bg-black/50">
                             {item.type === 'video' ? (
-                              <video src={item.url} className="h-full w-full object-cover" />
+                              <video controls playsInline preload="metadata" src={item.url} className="h-full w-full object-cover" />
                             ) : item.type === 'audio' ? (
                               <div className="flex h-full items-center justify-center px-2">
                                 <audio controls src={item.url} className="w-full" />

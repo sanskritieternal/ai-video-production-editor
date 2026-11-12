@@ -66,7 +66,7 @@ type CenterTab = 'curves' | 'qualifier' | 'window' | 'blur' | 'key' | 'sizing' |
 const CENTER_TABS: Array<{ id: CenterTab; label: string; icon: React.ReactNode }> = [
   { id: 'curves', label: 'Kurven', icon: <Spline /> },
   { id: 'qualifier', label: 'Qualifier', icon: <Pipette /> },
-  { id: 'window', label: 'Fenster', icon: <Circle /> },
+  { id: 'window', label: 'Window', icon: <Circle /> },
   { id: 'blur', label: 'Weichzeichnen', icon: <Droplet /> },
   { id: 'key', label: 'Key', icon: <KeyRound /> },
   { id: 'sizing', label: 'Sizing', icon: <Crop /> },
@@ -75,7 +75,7 @@ const CENTER_TABS: Array<{ id: CenterTab; label: string; icon: React.ReactNode }
 ];
 
 const PRIMARY_TABS: Array<{ id: PrimariesMode; label: string; icon: React.ReactNode }> = [
-  { id: 'wheels', label: 'Farbräder', icon: <Aperture /> },
+  { id: 'wheels', label: 'Color Wheels', icon: <Aperture /> },
   { id: 'bars', label: 'Balken', icon: <Columns2 /> },
   { id: 'log', label: 'Log', icon: <SunMedium /> },
 ];
@@ -183,7 +183,7 @@ const ColorPage: React.FC<ColorPageProps> = (props) => {
     const base = stack.length ? stack : [createGradeNode()];
     const { stack: next, index } = addSerialNode(base, stack.length ? nodeIndex : 0);
     commitStack(next, index);
-    setToast(`Node ${String(index + 1).padStart(2, '0')} hinzugefügt`);
+    setToast(`Node ${String(index + 1).padStart(2, '0')} added`);
   }, [commitStack, nodeIndex, selectedClip, stack]);
 
   const addEffectNode = (effectId: string) => {
@@ -227,12 +227,12 @@ const ColorPage: React.FC<ColorPageProps> = (props) => {
 
   const pasteGrade = useCallback(() => {
     if (!clipboard) return;
-    applyGrade(clipboard, targetIds(), 'Grade eingefügt');
+    applyGrade(clipboard, targetIds(), 'Grade pasted');
   }, [applyGrade, clipboard, targetIds]);
 
   const applyToAll = () => {
     if (!selectedClip) return;
-    applyGrade(extractGrade(selectedClip), visualClips.filter((clip) => clip.id !== selectedClip.id).map((clip) => clip.id), 'Grade auf alle');
+    applyGrade(extractGrade(selectedClip), visualClips.filter((clip) => clip.id !== selectedClip.id).map((clip) => clip.id), 'Grade all');
   };
 
   const grabStill = useCallback(() => {
@@ -337,7 +337,7 @@ const ColorPage: React.FC<ColorPageProps> = (props) => {
     </div>
   ) : null;
 
-  const disabledNote = !selectedClip ? <div className="cp-empty">Wähle unten einen Clip aus.</div> : null;
+  const disabledNote = !selectedClip ? <div className="cp-empty">Select a clip below.</div> : null;
 
   const centerPalette = () => {
     if (disabledNote) return disabledNote;
@@ -370,12 +370,12 @@ const ColorPage: React.FC<ColorPageProps> = (props) => {
         <span className="cp-bar__spacer" />
         {!altContent && (
           <>
-            <button type="button" className={`cp-btn ${showGallery ? 'cp-btn--on' : ''}`} onClick={() => setShowGallery((v) => !v)} data-automation-id="color.toggle.gallery">Galerie</button>
+            <button type="button" className={`cp-btn ${showGallery ? 'cp-btn--on' : ''}`} onClick={() => setShowGallery((v) => !v)} data-automation-id="color.toggle.gallery">Gallery</button>
             <button type="button" className={`cp-btn ${showNodes ? 'cp-btn--on' : ''}`} onClick={() => setShowNodes((v) => !v)} data-automation-id="color.toggle.nodes">Nodes</button>
             <button type="button" className={`cp-btn ${showTimeline ? 'cp-btn--on' : ''}`} onClick={() => setShowTimeline((v) => !v)} data-automation-id="color.toggle.timeline">Timeline</button>
           </>
         )}
-        {onSwitchToEdit && <button type="button" className="cp-btn cp-btn--outline" onClick={onSwitchToEdit} data-automation-id="color.openEdit" title="Edit-Seite öffnen">Edit-Seite</button>}
+        {onSwitchToEdit && <button type="button" className="cp-btn cp-btn--outline" onClick={onSwitchToEdit} data-automation-id="color.openEdit" title="Open Edit page">Edit page</button>}
       </div>
 
       {altContent ? <div className="cp-audio">{altContent}</div> : (
@@ -395,11 +395,11 @@ const ColorPage: React.FC<ColorPageProps> = (props) => {
             <div className="cp-panel" data-automation-id="color.viewerPanel">
               <div className="cp-panel__head">
                 <span className="cp-panel__title">Viewer</span>
-                <button type="button" className={`cp-btn ${bypass ? 'cp-btn--on' : ''}`} onClick={() => setBypass((v) => !v)} title="Alle Grades umgehen (⇧D)" data-automation-id="color.viewer.bypass">{bypass ? <EyeOff /> : <Eye />} Bypass</button>
+                <button type="button" className={`cp-btn ${bypass ? 'cp-btn--on' : ''}`} onClick={() => setBypass((v) => !v)} title="Bypass all grades (⇧D)" data-automation-id="color.viewer.bypass">{bypass ? <EyeOff /> : <Eye />} Bypass</button>
                 <button type="button" className={`cp-btn ${wipe ? 'cp-btn--on' : ''}`} onClick={() => setWipe((v) => !v)} title="Split-Screen: Original | Graded" data-automation-id="color.viewer.wipe"><Blend /> Wipe</button>
-                <button type="button" className={`cp-btn ${highlight ? 'cp-btn--on' : ''}`} onClick={() => setHighlight((v) => !v)} disabled={!currentIsGrade} title="Key des Nodes als Maske zeigen" data-automation-id="color.viewer.highlight"><KeyRound /> Maske</button>
+                <button type="button" className={`cp-btn ${highlight ? 'cp-btn--on' : ''}`} onClick={() => setHighlight((v) => !v)} disabled={!currentIsGrade} title="Show the node key as a mask" data-automation-id="color.viewer.highlight"><KeyRound /> Mask</button>
                 <span className="cp-bar__spacer" />
-                <button type="button" className="cp-btn" onClick={grabStill} disabled={!selectedClip} title="Still aufnehmen (⌥⌘G)" data-automation-id="color.viewer.grab">Still aufnehmen</button>
+                <button type="button" className="cp-btn" onClick={grabStill} disabled={!selectedClip} title="Grab still (⌥⌘G)" data-automation-id="color.viewer.grab">Grab still</button>
               </div>
               <ColorViewer
                 ref={viewerRef}
@@ -412,7 +412,7 @@ const ColorPage: React.FC<ColorPageProps> = (props) => {
                 wipePos={wipePos}
                 onWipePos={setWipePos}
                 mode={viewerMode}
-                onPick={(rgb) => { patchNode(qualifierFromPick(rgb)); setPicking(false); setToast('Qualifier auf Farbe gesetzt'); }}
+                onPick={(rgb) => { patchNode(qualifierFromPick(rgb)); setPicking(false); setToast('Qualifier set from color'); }}
                 windowOverlay={windowOverlay}
                 onWindowMove={(x, y) => patchNode({ winX: Math.round(x * 1000) / 1000, winY: Math.round(y * 1000) / 1000 })}
                 onScopes={setScopes}
@@ -478,10 +478,10 @@ const ColorPage: React.FC<ColorPageProps> = (props) => {
               <div className="cp-panel" style={{ position: 'fixed', left: menu.x, top: Math.max(8, menu.y - 150), minWidth: 190, padding: 4, boxShadow: '0 8px 24px rgb(0 0 0 / 0.5)', border: '1px solid var(--cp-line-strong)' }} onPointerDown={(event) => event.stopPropagation()}>
                 {[
                   { id: 'copy', label: 'Grade kopieren (⌘C)', run: () => { setClipboard(extractGrade(menu.clip)); setToast('Grade kopiert'); } },
-                  { id: 'paste', label: 'Grade einfügen (⌘V)', disabled: !clipboard, run: () => clipboard && applyGrade(clipboard, [menu.clip.id], 'Grade eingefügt') },
-                  { id: 'applyCurrent', label: 'Aktuellen Grade anwenden', disabled: !selectedClip || selectedClip.id === menu.clip.id, run: () => selectedClip && applyGrade(extractGrade(selectedClip), [menu.clip.id], 'Grade angewendet') },
-                  { id: 'still', label: 'Still aufnehmen', run: () => { const next = createStill(loadGallery(), extractGrade(menu.clip), '', { sourceClipName: mediaItems.find((m) => m.id === menu.clip.mediaId)?.name }); saveGallery(next); setStills(next); setToast(`${next[0].name} aufgenommen`); } },
-                  { id: 'reset', label: 'Grade zurücksetzen', run: () => onBatchUpdateClips(timelineClips.map((clip) => (clip.id === menu.clip.id ? { ...clip, fxStack: (clip.fxStack ?? []).filter((node) => !isGradeNode(node)) } : clip))) },
+                  { id: 'paste', label: 'Paste grade (⌘V)', disabled: !clipboard, run: () => clipboard && applyGrade(clipboard, [menu.clip.id], 'Grade pasted') },
+                  { id: 'applyCurrent', label: 'Apply current grade', disabled: !selectedClip || selectedClip.id === menu.clip.id, run: () => selectedClip && applyGrade(extractGrade(selectedClip), [menu.clip.id], 'Grade applied') },
+                  { id: 'still', label: 'Grab still', run: () => { const next = createStill(loadGallery(), extractGrade(menu.clip), '', { sourceClipName: mediaItems.find((m) => m.id === menu.clip.mediaId)?.name }); saveGallery(next); setStills(next); setToast(`${next[0].name} captured`); } },
+                  { id: 'reset', label: 'Reset grade', run: () => onBatchUpdateClips(timelineClips.map((clip) => (clip.id === menu.clip.id ? { ...clip, fxStack: (clip.fxStack ?? []).filter((node) => !isGradeNode(node)) } : clip))) },
                 ].map((item) => (
                   <button key={item.id} type="button" className="cp-btn" style={{ width: '100%', justifyContent: 'flex-start' }} disabled={item.disabled} data-automation-id={`color.clips.menu.${item.id}`} onClick={() => { item.run(); setMenu(null); }}>{item.label}</button>
                 ))}
@@ -531,17 +531,17 @@ const ColorPage: React.FC<ColorPageProps> = (props) => {
                 <div className="cp-panel__head">
                   <span className="cp-panel__title">Primaries – {PRIMARY_TABS.find((t) => t.id === primaryMode)?.label}</span>
                   <span className="cp-bar__spacer" />
-                  <button type="button" className="cp-btn" disabled={!selectedClip || !currentIsGrade} onClick={() => currentNode ? commitStack(resetNode(stack, nodeIndex)) : undefined} data-automation-id="color.primaries.resetNode" title="Node zurücksetzen">Node zurücksetzen</button>
+                  <button type="button" className="cp-btn" disabled={!selectedClip || !currentIsGrade} onClick={() => currentNode ? commitStack(resetNode(stack, nodeIndex)) : undefined} data-automation-id="color.primaries.resetNode" title="Reset node">Reset node</button>
                 </div>
-                <div className="cp-panel__body">{disabledNote ?? (nonGradePanel ? <p className="cp-note">Effekt-Node – die Parameter stehen in der mittleren Palette. Primaries gelten nur für Farb-Nodes.</p> : null) ?? <PrimariesPalette values={nodeValues} onPatch={patchNode} mode={primaryMode} />}</div>
+                <div className="cp-panel__body">{disabledNote ?? (nonGradePanel ? <p className="cp-note">Effect node — its parameters are in the middle palette. Primaries apply only to color nodes.</p> : null) ?? <PrimariesPalette values={nodeValues} onPatch={patchNode} mode={primaryMode} />}</div>
               </div>
               <div className="cp-panel" data-automation-id="color.palette.center">
                 <div className="cp-panel__head">
                   <span className="cp-panel__title">{CENTER_TABS.find((t) => t.id === centerTab)?.label}</span>
                   <span className="cp-bar__spacer" />
                   <button type="button" className="cp-btn" onClick={copyGrade} disabled={!selectedClip} data-automation-id="color.grade.copy" title="Grade kopieren (⌘C)">Kopieren</button>
-                  <button type="button" className="cp-btn" onClick={pasteGrade} disabled={!clipboard || !selectedClip} data-automation-id="color.grade.paste" title="Grade einfügen (⌘V)">Einfügen</button>
-                  <button type="button" className="cp-btn" onClick={applyToAll} disabled={!selectedClip} data-automation-id="color.grade.applyAll" title="Grade auf alle Clips anwenden">Auf alle</button>
+                  <button type="button" className="cp-btn" onClick={pasteGrade} disabled={!clipboard || !selectedClip} data-automation-id="color.grade.paste" title="Paste grade (⌘V)">Paste</button>
+                  <button type="button" className="cp-btn" onClick={applyToAll} disabled={!selectedClip} data-automation-id="color.grade.applyAll" title="Apply grade to all clips">Apply to all</button>
                 </div>
                 <div className="cp-panel__body">{centerPalette()}</div>
               </div>

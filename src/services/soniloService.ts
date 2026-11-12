@@ -1,4 +1,5 @@
 import type { MediaItem, UsageEntry } from '../types';
+import { trackTask } from './taskCenter.ts';
 
 export const SONILO_API_BASE_URL = 'https://api.sonilo.com';
 export const SONILO_VIDEO_TO_MUSIC_PATH = '/v1/video-to-music';
@@ -369,7 +370,14 @@ export const createSoniloVideoToMusicClient = (deps: SoniloClientDeps = {}) => {
 };
 
 export const generateMusicFromVideoWithSonilo = (input: SoniloVideoToMusicInput) =>
-  createSoniloVideoToMusicClient().generateMusicFromVideo(input);
+  trackTask({ label: 'Sonilo · Video to music', kind: 'audio', provider: 'sonilo', estimatedMs: 180_000, message: 'Starting…' }, (task) =>
+    createSoniloVideoToMusicClient().generateMusicFromVideo({
+      ...input,
+      onStatus: (message) => {
+        task.update({ message });
+        input.onStatus?.(message);
+      },
+    }));
 
 // content_type -> file extension for SFX audio artifacts. The backend sets
 // content_type from the requested audio format; the default is AAC (.m4a).
@@ -584,4 +592,11 @@ export const createSoniloVideoToSfxClient = (deps: SoniloSfxClientDeps = {}) => 
 };
 
 export const generateSfxFromVideoWithSonilo = (input: SoniloVideoToSfxInput) =>
-  createSoniloVideoToSfxClient().generateSfxFromVideo(input);
+  trackTask({ label: 'Sonilo · Video to sound effects', kind: 'audio', provider: 'sonilo', estimatedMs: 180_000, message: 'Starting…' }, (task) =>
+    createSoniloVideoToSfxClient().generateSfxFromVideo({
+      ...input,
+      onStatus: (message) => {
+        task.update({ message });
+        input.onStatus?.(message);
+      },
+    }));

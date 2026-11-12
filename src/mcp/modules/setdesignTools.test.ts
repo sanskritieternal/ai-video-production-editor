@@ -120,7 +120,7 @@ test('setdesign tools are published over the MCP bridge and every one answers', 
     assert.deepEqual(liveCalls.sort(), ['setdesign.classic.aiDirector', 'setdesign.classic.playback', 'setdesign.classic.record', 'setdesign.classic.renderPreset', 'setdesign.classic.renderSettings', 'setdesign.libraryModels']);
     assert.equal(fetched.filter((url) => url.includes('sketchfab')).length, 2);
     assert.ok(stored!.assets.some((asset) => asset.attribution?.author === 'Jane'), 'Sketchfab credit kept');
-    const paid = listed.filter((tool) => tool.description.startsWith('[KOSTET CREDITS]')).map((tool) => tool.name).sort();
+    const paid = listed.filter((tool) => tool.description.startsWith('[COSTS CREDITS]')).map((tool) => tool.name).sort();
     assert.deepEqual(paid, ['setdesign_ai_director', 'setdesign_generate_blockout', 'setdesign_generate_world']);
     assert.deepEqual([...called].sort(), listed.map((tool) => tool.name).sort());
     assert.equal(state.activeWorkspace, 'SET_DESIGN');

@@ -1,0 +1,25 @@
+{
+  "generatedAt": "2026-11-07T08:53:10.154Z",
+  "pages": 28,
+  "views": 159,
+  "assistantUsesProductionComponent": true,
+  "fictionalConversations": true,
+  "videoLiteralCapabilities": 35,
+  "productionFilesChecked": 464,
+  "productionUnchanged": true,
+  "originalPreviewPreserved": true,
+  "htmlBytes": 43472707,
+  "visualChecks": [],
+  "limitations": [
+    "Conversation changes and chat replies are in-memory demonstrations, not provider output.",
+    "Source capability tables are not independent provider verification.",
+    "Full feature documentation is planned; this preview contains contextual review help."
+  ],
+  "artifactChecks": {
+    "v3Default": true,
+    "improvementRuntimeInjected": true,
+    "embeddedScriptsParse": true,
+    "defaultPage": "Microdrama",
+    "visualVerification": "Pending"
+  }
+}

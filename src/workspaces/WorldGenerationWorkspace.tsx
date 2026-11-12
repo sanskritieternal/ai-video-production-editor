@@ -22,6 +22,7 @@ import {
 } from '../services/worldModelProviderRegistry';
 import { addWorldEntry, buildWorldEntry, worldMeshToSetDesignAsset } from '../services/worldHistory';
 import { MagicWandIcon, MapIcon, UploadIcon } from '../components/icons';
+import { defineModelCatalog } from '../services/modelCapabilityRegistry';
 
 type WorldMode = 'text' | 'image' | 'video';
 
@@ -33,6 +34,12 @@ type WorldGenerationWorkspaceProps = {
 };
 
 const DEFAULT_WORLD_STATE: WorldGenerationState = { history: [] };
+const WORLD_MODEL_OPTIONS = defineModelCatalog(['world-workspace', 'project-hub', 'assistant'], 'world', getWorldModelOptionsForProvider('worldlabs'), () => ({
+  tasks: ['world-generation'],
+  inputs: { prompt: true, image: 'optional', video: 'optional' },
+  availability: { kind: 'provider-configuration', providerSetting: 'worldlabs' },
+  notes: 'World Labs output remains live-output unverified until a real returned world and its viewer assets pass persistence checks.',
+}));
 
 const buildId = () => {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
@@ -70,7 +77,7 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
   const [hasKey, setHasKey] = useState(() => hasWorldLabsApiKey());
   const [viewerUrl, setViewerUrl] = useState<string | null>(null);
   const [viewerTitle, setViewerTitle] = useState<string>('Splat Viewer');
-  const worldModelOptions = useMemo(() => getWorldModelOptionsForProvider('worldlabs'), []);
+  const worldModelOptions = useMemo(() => WORLD_MODEL_OPTIONS, []);
 
   const emitChange = useCallback((next: WorldGenerationState) => {
     setWorldState(next);

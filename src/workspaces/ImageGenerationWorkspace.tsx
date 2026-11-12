@@ -92,6 +92,7 @@ import { runLocalModel, sizeForAspect } from '../services/localModelService';
 import { generateImageWithDrawThings } from '../services/drawThingsService';
 import { getPreferredImageModel } from '../services/localSetupService';
 import { getDefaultImageModel, subscribeAiProviderDefaults } from '../services/aiProviderDefaults';
+import { defineModelCatalog, describeModelStatus, findModelCapability, isModelTaskSupported } from '../services/modelCapabilityRegistry';
 
 import logoGemini from '../assets/logos/logo_gemini_1772276093848.png';
 import logoNanabanana from '../assets/logos/logo_nanabanana_1772276159682.png';
@@ -178,7 +179,7 @@ type ImageModelId =
   | 'flux-2-klein-4b-local'
   | 'draw-things';
 
-const MODEL_OPTIONS: Array<{ id: ImageModelId; label: string; provider: string; icon?: string; goodFor?: string }> = [
+const MODEL_OPTIONS: Array<{ id: ImageModelId; label: string; provider: string; icon?: string; goodFor?: string }> = defineModelCatalog(['image-workspace', 'auto-routing'], 'image', [
   { id: 'auto', label: 'Auto (best for the shot)', provider: 'Studio', goodFor: 'People → Nano Banana / GPT Image 2, creatures and stylised art → Krea 2, environments → Seedream 5 Pro, typography → Ideogram 4' },
   { id: 'gemini-flash', label: 'Nano Banana 2 (fast)', provider: 'Gemini API', icon: logoNanabanana, goodFor: 'Speed, realism and detailed context adherence' },
   { id: 'gemini-pro', label: 'Gemini 3 Pro', provider: 'Gemini', icon: logoGemini, goodFor: 'Prompt adherence, complex reasoning and text layout' },
@@ -231,7 +232,18 @@ const MODEL_OPTIONS: Array<{ id: ImageModelId; label: string; provider: string; 
   { id: 'z-image-turbo-local', label: 'Z-Image Turbo (Local)', provider: 'Local', goodFor: 'Fast 8-step photoreal images on 8 GB GPUs; Apache 2.0' },
   { id: 'flux-2-klein-4b-local', label: 'FLUX.2 Klein 4B (Local)', provider: 'Local', goodFor: 'Small 4-step FLUX.2 for drafts and single-reference edits on 8 GB GPUs; Apache 2.0' },
   { id: 'draw-things', label: 'Draw Things (Local, Mac)', provider: 'Local', goodFor: 'Whatever model is loaded in Draw Things on Apple silicon; optional start image' },
-];
+], (option) => {
+  const editOnly = option.id.includes('edit') || option.id === 'firered' || option.id.endsWith('img2img');
+  return {
+    tasks: editOnly ? ['image-edit'] : ['text-to-image'],
+    inputs: { prompt: true, ...(editOnly ? { image: 'required' as const, references: true } : {}) },
+    availability: option.id === 'auto'
+      ? { kind: 'built-in-routing' as const }
+      : option.provider === 'Local'
+        ? { kind: 'local-setup' as const, providerSetting: option.provider }
+        : { kind: 'provider-configuration' as const, providerSetting: option.provider },
+  };
+});
 
 const LOCAL_IMAGE_MODEL_IDS = new Set<ImageModelId>(['flux-3-klein-local', 'qwen-image-21-local', 'qwen-image-21-turbo-local', 'z-image-turbo-local', 'flux-2-klein-4b-local', 'draw-things']);
 
@@ -405,9 +417,9 @@ const IMAGE_MODEL_PRICING: Partial<Record<ImageModelId, ImageModelPricing>> = {
 };
 
 const SMART_ROUTER_GOAL_PRESETS = [
-  'realistischer Produktshot',
-  'schnelle Vorschau',
-  'billige Variation',
+  'realistic product shot',
+  'fast preview',
+  'low-cost variation',
 ] as const;
 
 const SMART_ROUTER_MODEL_CANDIDATES: SmartModelCandidate<ImageModelId>[] = [
@@ -2424,7 +2436,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
           : '16:9'
       ) as '21:9' | '16:9' | '9:16' | '1:1' | '4:3' | '3:4';
       const autoPick = modelId === 'auto'
-        ? pickImageModel({ prompt: finalPrompt, hasReferences: referenceImages.length > 0 }, MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto' && id !== 'comfyui' && !LOCAL_IMAGE_MODEL_IDS.has(id)), 'seedream-v5-pro-fal')
+        ? pickImageModel({ prompt: finalPrompt, hasReferences: referenceImages.length > 0 }, MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto' && id !== 'comfyui' && !LOCAL_IMAGE_MODEL_IDS.has(id)), 'seedream-v5-pro-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing'))
         : null;
       const resolvedModelId: ImageModelId = autoPick ? autoPick.model : modelId;
       if (autoPick) setStatus(`Auto picked ${MODEL_OPTIONS.find((option) => option.id === resolvedModelId)?.label || resolvedModelId}: ${autoPick.reason}`);
@@ -3172,7 +3184,10 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       comfy: { status: comfyStatus, launchStatus: comfyLaunchStatus, health: comfyHealth, healthStatus: comfyHealthStatus, models: comfyModels, presets: comfyPresets.map(({ id, name }) => ({ id, name })), favorites: comfyFavorites, logLines: comfyLogLines.slice(-50), workflowError: comfyWorkflowError },
       library: filteredLibraryAssets.slice(0, 40).map(({ id, name, url, projectName, prompt: assetPrompt }) => ({ id, name, url, projectName, prompt: assetPrompt })),
       catalogs: {
-        models: MODEL_OPTIONS.map(({ id, label, provider, goodFor }) => ({ id, label, provider, goodFor, aspectRatios: MODEL_ASPECT_RATIOS[id] ?? ASPECT_RATIOS, referenceLimit: MODEL_REFERENCE_LIMITS[id] ?? 0, pricing: IMAGE_MODEL_PRICING[id] ?? null })),
+        models: MODEL_OPTIONS.map(({ id, label, provider, goodFor }) => {
+          const capability = findModelCapability(id, 'image-workspace');
+          return { id, label, provider, goodFor, tasks: capability?.tasks || [], availability: capability?.availability || null, verification: capability ? describeModelStatus(capability) : 'Capability not recorded', aspectRatios: MODEL_ASPECT_RATIOS[id] ?? ASPECT_RATIOS, referenceLimit: MODEL_REFERENCE_LIMITS[id] ?? 0, pricing: IMAGE_MODEL_PRICING[id] ?? null };
+        }),
         styles: STYLE_PRESETS.map(({ id, label }) => ({ id, label })),
         shotTypes: SHOT_TYPE_PRESETS.map(({ id, label }) => ({ id, label })),
         lighting: LIGHTING_PRESETS.map(({ id, label }) => ({ id, label })),
@@ -3377,7 +3392,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                       <SparklesIcon className="w-8 h-8 text-indigo-300" />
                     </div>
 
-                    <div className="rounded-2xl border border-gray-700/80 bg-gray-950/50 p-4">
+                    <div className="image-quick-flow rounded-2xl border border-gray-700/80 bg-gray-950/50 p-4">
                       <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-gray-400">
                         <span>Quick Flow</span>
                         <span className="text-gray-600">1. Describe</span>
@@ -3455,7 +3470,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                   handleApplySmartRoute();
                                 }
                               }}
-                              placeholder="Goal: realistischer Produktshot, schnelle Vorschau, billige Variation..."
+                              placeholder="Goal: realistic product shot, fast preview, low-cost variation..."
                               className="app-input flex-1"
                             />
                             <button
@@ -3518,6 +3533,9 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                               </div>
                             )}
                             <span className="text-gray-200 text-sm font-medium">{MODEL_OPTIONS.find(o => o.id === modelId)?.label}</span>
+                            {findModelCapability(modelId, 'image-workspace') && (
+                              <span className="model-capability-status">{describeModelStatus(findModelCapability(modelId, 'image-workspace')!)}</span>
+                            )}
                           </div>
                           <span className="text-gray-500 text-xs text-opacity-70">▼</span>
                         </div>
@@ -3545,6 +3563,9 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                   </div>
                                   {option.goodFor && (
                                     <span className="text-xs text-gray-400 mt-1 leading-snug break-words pr-2">{option.goodFor}</span>
+                                  )}
+                                  {findModelCapability(option.id, 'image-workspace') && (
+                                    <span className="model-capability-status mt-1 self-start">{describeModelStatus(findModelCapability(option.id, 'image-workspace')!)}</span>
                                   )}
                                 </div>
                               </div>

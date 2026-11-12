@@ -1,3 +1,7 @@
+import { persistCharacterAgeVariants, restoreAngleMetadata } from './imageUrlPersistence';
+import { persistMarketingImages } from './marketingAssetPersistence';
+import { getFileExtension } from '../utils/fileExtension';
+import { decodeDataUrl } from './dataUrl';
 import {
   ElectronProjectApi,
   AngleMetadata,
@@ -91,6 +95,7 @@ type ProjectShotRecord = Omit<
   | 'imageUrl'
   | 'imageVersions'
   | 'videoUrl'
+  | 'videoVersions'
   | 'sketchUrl'
   | 'startFrameUrl'
   | 'endFrameUrl'
@@ -110,6 +115,7 @@ type ProjectShotRecord = Omit<
   imagePath?: string | null;
   imageVersionPaths?: string[];
   videoPath?: string | null;
+  videoVersionPaths?: string[];
   sketchPath?: string | null;
   startFramePath?: string | null;
   endFramePath?: string | null;
@@ -183,6 +189,16 @@ type ProjectLoadResult = {
   worldGen?: WorldGenerationState | null;
 };
 
+export type ProjectRecoveryInfo = {
+  source: string;
+  primaryError: string;
+  readOnlyUntilExplicitSave: boolean;
+};
+
+export type LoadedProject = ProjectLoadResult & {
+  recovery?: ProjectRecoveryInfo | null;
+};
+
 type CollectProjectMediaInput = {
   folderPath: string;
   item: Pick<MediaItem, 'id' | 'name' | 'type' | 'url' | 'source' | 'generatedBy' | 'prompt' | 'duration'>;
@@ -252,6 +268,12 @@ const toArrayBuffer = (value: ArrayBuffer | SharedArrayBuffer) => {
 };
 
 const fetchAsset = async (url: string, api: ElectronProjectApi) => {
+  // Chromium's fetch() can reject very large data URLs even though the same URL
+  // renders correctly in an <img>. Decode embedded assets directly so generated
+  // frames can always be materialized into the project folder.
+  if (url.startsWith('data:')) {
+    return decodeDataUrl(url);
+  }
   try {
     const response = await fetch(url);
     if (!response.ok) {
@@ -272,14 +294,8 @@ const fetchAsset = async (url: string, api: ElectronProjectApi) => {
 };
 
 const resolveExtension = (name: string, mime: string, fallback: string) => {
-  const lower = name.toLowerCase();
-  const parts = lower.split('.');
-  if (parts.length > 1) {
-    const ext = parts[parts.length - 1];
-    if (ext.length <= 5) {
-      return ext;
-    }
-  }
+  const ext = getFileExtension(name);
+  if (ext) return ext;
   if (mime && MIME_EXTENSION[mime]) {
     return MIME_EXTENSION[mime];
   }
@@ -421,6 +437,11 @@ const buildStoryboardEndFramePath = (shotNumber: number, ext: string) => {
 const buildStoryboardVideoPath = (shotNumber: number, ext: string) => {
   const id = String(shotNumber).padStart(2, '0');
   return `media/videos/storyboards/shot_${id}_video.${ext}`;
+};
+
+const buildStoryboardVideoVersionPath = (shotNumber: number, ext: string, versionIndex: number) => {
+  const id = String(shotNumber).padStart(2, '0');
+  return `media/videos/storyboards/shot_${id}_video_v${versionIndex + 1}.${ext}`;
 };
 
 const buildStoryboardMotionRefPath = (shotNumber: number, ext: string) => {
@@ -875,15 +896,21 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
           clothingReferencePaths,
           garmentPieces: savedGarmentPieces,
           multiAnglePaths: outfitMultiAnglePaths,
+          multiAngleMeta: restoreAngleMetadata(outfitRest.multiAngleMeta, outfitMultiAnglePaths || []),
         });
       }
     }
 
     references.push({
       ...rest,
+      isGenerating: false,
+      isGeneratingAngles: false,
+      isGeneratingOutfits: false,
+      ...(rest.ageVariants ? { ageVariants: await persistCharacterAgeVariants(rest.ageVariants) } : {}),
       imagePath,
       imageVersionPaths,
       multiAnglePaths,
+      multiAngleMeta: restoreAngleMetadata(rest.multiAngleMeta, multiAnglePaths || []),
       swimsuitBasePath,
       outfits: savedOutfits,
     });
@@ -984,6 +1011,7 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
       const {
         imageUrl,
         videoUrl,
+        videoVersions,
         sketchUrl,
         startFrameUrl,
         endFrameUrl,
@@ -1076,20 +1104,36 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
         record.endFramePath = path;
       }
 
-      if (videoUrl) {
-        const { buffer, mime } = await fetchAsset(videoUrl, api);
-        const ext = resolveExtension(`shot_${shot.shot}_video`, mime, 'mp4');
-        const fallbackPath = buildStoryboardVideoPath(shot.shot, ext);
-        const path = applyNamingTemplate(fallbackPath, {
-          ...baseTokens,
-          type: 'storyboard_video',
-          shot: shot.shot,
-          scene: shot.shot,
-          name: `shot_${shot.shot}`,
-          version: 1,
-        });
-        assets.push({ relativePath: path, data: buffer });
-        record.videoPath = path;
+      const videoVersionList = (videoVersions || [])
+        .filter(Boolean)
+        .filter((url) => !url.startsWith('blob:') && !url.includes('/blob:http'));
+      if (videoUrl && !videoVersionList.includes(videoUrl)) {
+        videoVersionList.push(videoUrl);
+      }
+      if (videoVersionList.length > 0) {
+        record.videoVersionPaths = [];
+        for (let v = 0; v < videoVersionList.length; v++) {
+          const versionUrl = videoVersionList[v];
+          const { buffer, mime } = await fetchAsset(versionUrl, api);
+          const ext = resolveExtension(`shot_${shot.shot}_video`, mime, 'mp4');
+          const fallbackPath = videoVersionList.length === 1
+            ? buildStoryboardVideoPath(shot.shot, ext)
+            : buildStoryboardVideoVersionPath(shot.shot, ext, v);
+          const path = applyNamingTemplate(fallbackPath, {
+            ...baseTokens,
+            type: 'storyboard_video',
+            shot: shot.shot,
+            scene: shot.shot,
+            name: `shot_${shot.shot}`,
+            version: v + 1,
+          });
+          assets.push({ relativePath: path, data: buffer });
+          record.videoVersionPaths.push(path);
+        }
+        const selectedIndex = shot.selectedVideoIndex ?? record.videoVersionPaths.length - 1;
+        record.videoPath = record.videoVersionPaths[selectedIndex]
+          || record.videoVersionPaths[record.videoVersionPaths.length - 1]
+          || null;
       }
 
       if (voiceoverUrl) {
@@ -1217,8 +1261,9 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
     encoding: 'utf8',
   });
 
+  const extraAssets = snapshot.storyBible.extraAssets ? await persistMarketingImages(snapshot.storyBible.extraAssets) : undefined;
   const storyBible = (() => {
-    let next = snapshot.storyBible;
+    let next = extraAssets ? { ...snapshot.storyBible, extraAssets } : snapshot.storyBible;
     if (posterPath) {
       next = { ...next, posterUrl: posterPath };
     }
@@ -1266,7 +1311,10 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
 export const loadProjectFromFolder = async (folderPath: string) => {
   const api = ensureProjectApi();
   const resolvedFolderPath = resolveProjectFolderPath(folderPath);
-  const { project } = (await api.loadProject({ folderPath: resolvedFolderPath })) as { project: ProjectLoadResult };
+  const { project, recovery } = (await api.loadProject({ folderPath: resolvedFolderPath })) as {
+    project: ProjectLoadResult;
+    recovery?: ProjectRecoveryInfo | null;
+  };
   const resolveAssetUrl = (value?: string | null) => {
     if (!value) return null;
     if (/^https?:|^data:|^file:/.test(value)) return value;
@@ -1312,6 +1360,7 @@ export const loadProjectFromFolder = async (folderPath: string) => {
         multiAngleUrls: (outfit.multiAnglePaths || [])
           .map((path) => resolveAssetUrl(path) || null)
           .filter((value): value is string => Boolean(value)),
+        multiAngleMeta: restoreAngleMetadata(outfit.multiAngleMeta, (outfit.multiAnglePaths || []).map(path => resolveAssetUrl(path) || '').filter(Boolean)),
       };
     });
     return {
@@ -1319,6 +1368,7 @@ export const loadProjectFromFolder = async (folderPath: string) => {
       imageUrl,
       imageVersions: imageVersions.length > 0 ? imageVersions : undefined,
       multiAngleUrls: multiAngleUrls.length > 0 ? multiAngleUrls : undefined,
+      multiAngleMeta: restoreAngleMetadata(ref.multiAngleMeta, multiAngleUrls),
       swimsuitBaseUrl: resolveAssetUrl(ref.swimsuitBasePath || null) || undefined,
       outfits,
     };
@@ -1333,6 +1383,9 @@ export const loadProjectFromFolder = async (folderPath: string) => {
     ? {
       shotPrompts: (project.projectHub.shotPrompts || []).map((shot: ProjectShotRecord) => {
         const imageVersions = (shot.imageVersionPaths || [])
+          .map((path) => resolveAssetUrl(path) || null)
+          .filter((value): value is string => Boolean(value));
+        const videoVersions = (shot.videoVersionPaths || [])
           .map((path) => resolveAssetUrl(path) || null)
           .filter((value): value is string => Boolean(value));
         let imageUrl = resolveAssetUrl(shot.imagePath || null) || undefined;
@@ -1351,6 +1404,7 @@ export const loadProjectFromFolder = async (folderPath: string) => {
           startFrameUrl: resolveAssetUrl(shot.startFramePath || null) || undefined,
           endFrameUrl: resolveAssetUrl(shot.endFramePath || null) || undefined,
           videoUrl: resolveAssetUrl(shot.videoPath || null) || undefined,
+          videoVersions: videoVersions.length > 0 ? videoVersions : undefined,
           voiceoverUrl: resolveAssetUrl(shot.voiceoverPath || null) || undefined,
           motionReferenceUrl: resolveAssetUrl(shot.motionReferencePath || null) || undefined,
           openPoseSourceUrl: resolveAssetUrl(shot.openPoseSourcePath || null) || undefined,
@@ -1447,6 +1501,7 @@ export const loadProjectFromFolder = async (folderPath: string) => {
     sceneMap: project.sceneMap,
     sceneWall: project.sceneWall,
     worldGen: project.worldGen,
+    recovery: recovery || null,
   };
 };
 

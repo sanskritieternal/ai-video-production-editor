@@ -1,0 +1,8 @@
+{
+  "workspaceCount": 27,
+  "renderedStates": 182,
+  "compareFrames": 2,
+  "isolatedActions": "pass",
+  "productionFilesUnchanged": "pass",
+  "scope": "Syntax and pure rendering checks, not browser geometry or production feature verification."
+}

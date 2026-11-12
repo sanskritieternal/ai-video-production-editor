@@ -1,4 +1,5 @@
 import { getAiProviderDefaults, getDefaultVoiceModel, type MusicProviderDefault, type VoiceProviderDefault } from './aiProviderDefaults.ts';
+import { getConfiguredProviderIds, resolveAppWideProvider } from './appWidePreferredProvider.ts';
 
 type SoundProviderPrefs = { voice?: VoiceProviderDefault; music?: MusicProviderDefault; voiceModelId?: string };
 const STORAGE_KEY = 'sound_provider_prefs_v1';
@@ -22,7 +23,21 @@ export const readSoundProviderPrefs = (scope: string): SoundProviderPrefs => {
 
 export const resolveSoundProviders = (scope: string): { voice: VoiceProviderDefault; music: MusicProviderDefault; voiceModelId: string } => {
   const defaults = getAiProviderDefaults();
-  return { voice: defaults.voice, music: defaults.music, voiceModelId: getDefaultVoiceModel(), ...readSoundProviderPrefs(scope) };
+  const voice = resolveAppWideProvider({
+    workflow: 'voice',
+    fallbackProvider: defaults.voice === 'minimax' ? 'replicate' : defaults.voice,
+    fallbackModelId: getDefaultVoiceModel(),
+    configuredProviders: getConfiguredProviderIds(),
+  });
+  const music = resolveAppWideProvider({
+    workflow: 'music',
+    fallbackProvider: defaults.music === 'lyria2' ? 'replicate' : 'sonauto',
+    fallbackModelId: defaults.music,
+    configuredProviders: getConfiguredProviderIds(),
+  });
+  const resolvedVoice: VoiceProviderDefault = voice.source === 'preferred-provider' && voice.provider === 'replicate' ? 'minimax' : defaults.voice;
+  const resolvedMusic: MusicProviderDefault = music.source === 'preferred-provider' && music.provider === 'replicate' ? 'lyria2' : music.source === 'preferred-provider' && music.provider === 'sonauto' ? 'sonauto-v3' : defaults.music;
+  return { voice: resolvedVoice, music: resolvedMusic, voiceModelId: voice.modelId, ...readSoundProviderPrefs(scope) };
 };
 
 export const saveSoundProviderPref = (scope: string, patch: SoundProviderPrefs): void => {

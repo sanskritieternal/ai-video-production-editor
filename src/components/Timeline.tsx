@@ -222,6 +222,13 @@ const Timeline: React.FC<TimelineProps> = (props) => {
   );
   const [clipMenu, setClipMenu] = useState<{ x: number; y: number; clipId: string } | null>(null);
   const [containerWidth, setContainerWidth] = useState<number>(() => (typeof window === 'undefined' ? 1200 : window.innerWidth));
+  const [visibleHorizontalRange, setVisibleHorizontalRange] = useState(() => ({ left: 0, right: typeof window === 'undefined' ? 1200 : window.innerWidth }));
+  const updateVisibleHorizontalRange = useCallback(() => {
+    const container = timelineContainerRef.current;
+    if (!container) return;
+    setVisibleHorizontalRange({ left: container.scrollLeft, right: container.scrollLeft + container.clientWidth });
+  }, []);
+  useEffect(() => { updateVisibleHorizontalRange(); }, [containerWidth, pxPerSec, updateVisibleHorizontalRange]);
   const getMediaForItem = (mediaId: string) => mediaItems.find((media) => media.id === mediaId);
   const getMediaDuration = (mediaId: string, fallback = 5) => Math.max(MIN_CLIP_DURATION, getMediaForItem(mediaId)?.duration || fallback);
 
@@ -1374,7 +1381,7 @@ const Timeline: React.FC<TimelineProps> = (props) => {
             <button
               type="button"
               className={`edit-icon-btn ${linkedSelection ? 'edit-icon-btn--accent' : ''}`}
-              title={`Verknüpfte Auswahl ${linkedSelection ? 'an' : 'aus'}: Bild- und Tonclip desselben Mediums gemeinsam verschieben`}
+              title={`Linked selection ${linkedSelection ? 'on' : 'off'}: move the video and audio clips from the same media together`}
               aria-pressed={linkedSelection}
               data-automation-id="pp.timeline.linked"
               onClick={onToggleLinkedSelection}
@@ -1386,7 +1393,7 @@ const Timeline: React.FC<TimelineProps> = (props) => {
             <button
               type="button"
               className="edit-icon-btn"
-              title="Marke an der Abspielposition hinzufügen (M)"
+              title="Add marker at the playhead (M)"
               data-automation-id="pp.timeline.add-marker"
               onClick={onAddMarker}
             >
@@ -1441,6 +1448,7 @@ const Timeline: React.FC<TimelineProps> = (props) => {
       <div
         className="tl-scroll"
         ref={timelineContainerRef}
+        onScroll={updateVisibleHorizontalRange}
         onClick={handleTimelineClick}
         onMouseDown={handleScrollMouseDown}
         onMouseMove={tool === 'razor' ? (event) => {
@@ -1571,7 +1579,7 @@ const Timeline: React.FC<TimelineProps> = (props) => {
                             onToggleTrackVisibility(track.id);
                           }}
                           className={`tl-toggle ${isHiddenTrack ? 'tl-toggle--hidden' : ''}`}
-                          title={isHiddenTrack ? 'Spur im Programmmonitor einblenden' : 'Spur im Programmmonitor ausblenden (nur Vorschau, nicht Export)'}
+                          title={isHiddenTrack ? 'Show track in the Program monitor' : 'Hide track in the Program monitor (preview only, not export)'}
                           aria-pressed={!isHiddenTrack}
                           data-automation-id={`pp.timeline.track.${targetLabel}.eye`}
                         >
@@ -1633,7 +1641,7 @@ const Timeline: React.FC<TimelineProps> = (props) => {
                           return next;
                         });
                       }}
-                      title="Ziehen: Spurhöhe ändern · Doppelklick: minimieren / zurücksetzen"
+                      title="Drag to change track height · Double-click to minimize or reset"
                       data-automation-id={`pp.timeline.track.${targetLabel}.resize`}
                     />
                   </div>
@@ -1689,6 +1697,12 @@ const Timeline: React.FC<TimelineProps> = (props) => {
                       const kind = media.type === 'audio' ? 'audio' : media.type === 'image' ? 'image' : clip.textConfig ? 'title' : 'video';
                       const showLabel = clipWidth > 56;
                       const speedLabel = clip.speed && Math.abs(clip.speed - 1) > 0.01 ? `${clip.speed.toFixed(2)}×` : null;
+                      const mediaLeft = TRACK_HEADER_WIDTH + clip.start * pxPerSec;
+                      const mediaRight = mediaLeft + clipWidth;
+                      const mediaBuffer = Math.max(400, containerWidth);
+                      const profileMountAllMedia = (window as Window & { __P2_20_MOUNT_ALL_TIMELINE_MEDIA__?: boolean }).__P2_20_MOUNT_ALL_TIMELINE_MEDIA__ === true;
+                      const mountMediaPreview = profileMountAllMedia || mediaRight >= visibleHorizontalRange.left - mediaBuffer
+                        && mediaLeft <= visibleHorizontalRange.right + mediaBuffer;
 
                       return (
                         <div
@@ -1734,17 +1748,18 @@ const Timeline: React.FC<TimelineProps> = (props) => {
                           }}
                           style={{ width: `${clipWidth}px`, left: `${clip.start * pxPerSec}px`, height: `${laneHeight}px` }}
                           className={`clip-item tl-clip tl-clip--${kind} ${isSelected ? 'tl-clip--selected' : ''} ${linkedIds.has(clip.id) ? 'tl-clip--linked' : ''} ${track.isLocked ? 'tl-clip--locked' : ''} ${laneHeight < 40 ? 'tl-clip--compact' : ''}`}
+                          data-timeline-clip-id={clip.id}
                           data-automation-id={`pp.timeline.clip.${clip.id}`}
                           title={`${media.name} · ${formatTimecode(clip.start)} → ${formatTimecode(clip.end)}`}
                         >
                           <div className="tl-clip__media">
-                            {media.type === 'image' ? (
+                            {mountMediaPreview && (media.type === 'image' ? (
                               <img src={media.url} className="w-full h-full object-cover" draggable={false} alt="" />
                             ) : media.type === 'video' ? (
                               <video src={media.url} className="w-full h-full object-cover" muted preload="metadata" />
                             ) : (
                               waveformCache[media.id] && <Waveform data={waveformCache[media.id]} width={clipWidth} height={laneHeight} />
-                            )}
+                            ))}
                           </div>
                           <div className="tl-clip__scrim" />
                           {showLabel && (
@@ -1753,7 +1768,7 @@ const Timeline: React.FC<TimelineProps> = (props) => {
                               <span className="tl-clip__meta">
                                 {speedLabel && <span>{speedLabel}</span>}
                                 {effectCount > 0 && <span>FX {effectCount}</span>}
-                                {(clip.fxStack?.length ?? 0) > 0 && <span className="tl-clip__gpu" title="GPU-Effekte">GPU {clip.fxStack?.length}</span>}
+                                {(clip.fxStack?.length ?? 0) > 0 && <span className="tl-clip__gpu" title="GPU effects">GPU {clip.fxStack?.length}</span>}
                                 {clip.transitionOut && <span>{clip.transitionOut.type} {clip.transitionOut.duration.toFixed(1)}s</span>}
                               </span>
                             </div>

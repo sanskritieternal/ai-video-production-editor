@@ -12,12 +12,12 @@ test('empty query lists every tool in catalogue order', () => {
   assert.deepEqual(ids(searchTools(FUSION_TOOLS, '')), ids(FUSION_TOOLS));
 });
 
-test('prefix, initials, short code and German keywords find Fusion tools', () => {
+test('prefix, initials, short code and English keywords find Fusion tools', () => {
   assert.equal(searchTools(FUSION_TOOLS, 'mer')[0].id, 'Merge');
   assert.equal(searchTools(FUSION_TOOLS, 'cc')[0].id, 'ColorCorrector');
   assert.equal(searchTools(FUSION_TOOLS, 'xf')[0].id, 'Transform');
   assert.equal(searchTools(FUSION_TOOLS, 'text')[0].id, 'TextPlus');
-  assert.equal(searchTools(FUSION_TOOLS, 'weichz')[0].id, 'Blur');
+  assert.equal(searchTools(FUSION_TOOLS, 'blur')[0].id, 'Blur');
   assert.equal(searchTools(FUSION_TOOLS, 'maske').length >= 2, true);
   assert.deepEqual(searchTools(FUSION_TOOLS, 'zzzz'), []);
 });

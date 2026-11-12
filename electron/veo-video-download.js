@@ -12,7 +12,8 @@ const validateVeoDownloadUrl = (value) => {
   return url;
 };
 
-const downloadVeoVideo = async ({ url } = {}) => {
+const downloadVeoVideo = async ({ url, kind = 'video' } = {}) => {
+  if (!['video', 'image'].includes(kind)) return { ok: false, status: 0, error: 'Unsupported VEO media kind.' };
   const deadline = Date.now() + 300000;
   const open = (value, redirects = 0) => new Promise((resolve, reject) => {
     let target;
@@ -30,8 +31,8 @@ const downloadVeoVideo = async ({ url } = {}) => {
       }
       if (res.statusCode !== 200) { res.resume(); reject(new Error(`VEO download returned HTTP ${res.statusCode}.`)); return; }
       const contentType = String(res.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
-      if (!/^(video\/[a-z0-9.+-]+|application\/(octet-stream|mp4|x-mp4))$/.test(contentType)) {
-        res.resume(); reject(new Error('VEO download did not return video data.')); return;
+      if (!(kind === 'image' ? /^image\/(png|jpeg|webp)$/.test(contentType) : /^(video\/[a-z0-9.+-]+|application\/(octet-stream|mp4|x-mp4))$/.test(contentType))) {
+        res.resume(); reject(new Error(`VEO download did not return ${kind} data.`)); return;
       }
       const chunks = [];
       let size = 0;

@@ -197,5 +197,8 @@
 .snd-browser { width: 300px; flex: none; border-right: 1px solid var(--snd-line); overflow: auto; background: var(--snd-panel); }
 .snd-drawer { position: absolute; right: 10px; top: 46px; z-index: 30; max-height: calc(100% - 60px); overflow: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
 /* the generation browser keeps its app styles; make active tabs readable on the dark sound surface */
-.snd-browser .fl-gen__tool--active, .snd-browser .edit-seg__item--active { background: var(--snd-accent); color: #0d1012; }
+.snd-browser .fl-gen__tool--active, .snd-browser .edit-seg__item--active { background: #b87322; color: #0d1012; }
+.snd-browser .fl-form__advanced summary,
+.snd-browser .fl-form__advanced label { color: #b5b7bf; }
+.snd-browser .fl-form__check { color: var(--snd-text); }
 .snd-browser .fl-gen__tool, .snd-browser .edit-seg__item { color: var(--snd-text); }

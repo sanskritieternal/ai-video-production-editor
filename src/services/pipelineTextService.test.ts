@@ -1,0 +1,130 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  withPipelineText,
+  canUseCodexText,
+  getPipelineTextSelection,
+  getResolvedPipelineTextSelection,
+  setCurrentProjectTextOverride,
+  setPipelineTextSelection,
+  classifyPipelineTextError,
+} from './pipelineTextService.ts';
+
+test('text-only routing excludes media and tool requests', () => {
+  assert.equal(canUseCodexText({model:'gemini-flash',contents:'Write a logline'}), true);
+  assert.equal(canUseCodexText({model:'imagen',contents:'Draw a castle'}), false);
+  assert.equal(canUseCodexText({contents:[{parts:[{inlineData:{mimeType:'image/png',data:'AA=='}}]}]}), false);
+  assert.equal(canUseCodexText({contents:'Text',config:{tools:[{functionDeclarations:[]}]}}), false);
+});
+
+test('signed-in text bridge preserves JSON responses and rejects invalid JSON', async () => {
+  const previousStorage = globalThis.localStorage;
+  const previousWindow = (globalThis as any).window;
+  let calls = 0, output = '```json\n{"beats":["Protect the village"]}\n```';
+  (globalThis as any).localStorage = {getItem: () => 'codex'};
+  (globalThis as any).window = {electron:{localAgents:{generateText: async ({prompt}: {prompt:string}) => {
+    calls++; assert.match(prompt, /Write beats/); return {text:output};
+  }}}};
+  try {
+    const ai = withPipelineText({models:{generateContent:async () => ({text:'original-provider'})}} as any);
+    const params = {contents:'Write beats',config:{responseMimeType:'application/json'}};
+    const result = await ai.models.generateContent(params);
+    assert.deepEqual(JSON.parse(result.text!), {beats:['Protect the village']});
+    assert.equal(calls,1);
+    const image = await ai.models.generateContent({model:'imagen',contents:'Draw'});
+    assert.equal(image.text,'original-provider');
+    assert.equal(calls,1);
+    output = 'not JSON';
+    await assert.rejects(() => ai.models.generateContent(params), /malformed structured output/);
+  } finally {
+    (globalThis as any).localStorage = previousStorage;
+    (globalThis as any).window = previousWindow;
+  }
+});
+
+test('legacy Codex choice migrates without changing connection type', () => {
+  const previousStorage = globalThis.localStorage;
+  (globalThis as any).localStorage = { getItem: (key: string) => key === 'pipeline_text_provider' ? 'codex' : null };
+  try { assert.deepEqual(getPipelineTextSelection(), { providerId: 'codex-agent' }); }
+  finally { (globalThis as any).localStorage = previousStorage; }
+});
+
+test('project override wins without overwriting the global preference', () => {
+  const previousStorage = globalThis.localStorage;
+  const values = new Map<string, string>();
+  (globalThis as any).localStorage = { getItem: (key: string) => values.get(key) || null, setItem: (key: string, value: string) => values.set(key, value) };
+  try {
+    setPipelineTextSelection({ providerId: 'gemini-api' });
+    setCurrentProjectTextOverride({ enabled: true, selection: { providerId: 'local-server', modelId: 'qwen-local' } });
+    assert.deepEqual(getResolvedPipelineTextSelection(), { selection: { providerId: 'local-server', modelId: 'qwen-local' }, source: 'project' });
+    assert.deepEqual(getPipelineTextSelection(), { providerId: 'gemini-api' });
+    assert.equal(JSON.stringify(getResolvedPipelineTextSelection()).includes('key'), false);
+  } finally {
+    setCurrentProjectTextOverride(null);
+    (globalThis as any).localStorage = previousStorage;
+  }
+});
+
+test('an explicit unavailable Gemini route never falls back to another connection', async () => {
+  const previousStorage = globalThis.localStorage;
+  const previousWindow = (globalThis as any).window;
+  const values = new Map<string, string>();
+  (globalThis as any).localStorage = { getItem: (key: string) => values.get(key) || null, setItem: (key: string, value: string) => values.set(key, value) };
+  (globalThis as any).window = {};
+  try {
+    setPipelineTextSelection({ providerId: 'gemini-api' });
+    const ai = withPipelineText({ models: { generateContent: async () => ({ text: 'unexpected fallback' }) } } as any);
+    await assert.rejects(() => ai.models.generateContent({ contents: 'Write a scene' }), /Gemini API key/);
+  } finally {
+    (globalThis as any).localStorage = previousStorage;
+    (globalThis as any).window = previousWindow;
+  }
+});
+
+test('Codex text requests forward bounded cancellation to the desktop bridge', async () => {
+  const previousStorage = globalThis.localStorage;
+  const previousWindow = (globalThis as any).window;
+  const values = new Map([['pipeline_text_provider_v2', JSON.stringify({ providerId: 'codex-agent' })]]);
+  let cancelledId = '';
+  let rejectRequest: (error: Error) => void = () => {};
+  (globalThis as any).localStorage = { getItem: (key: string) => values.get(key) || null };
+  (globalThis as any).window = { electron: { localAgents: {
+    generateText: ({ requestId }: any) => new Promise((_resolve, reject) => { rejectRequest = reject; assert.match(requestId, /^pipeline-text-/); }),
+    cancelText: ({ requestId }: any) => { cancelledId = requestId; rejectRequest(new Error('Pipeline text request cancelled.')); },
+  } } };
+  try {
+    const controller = new AbortController();
+    const ai = withPipelineText({ models: { generateContent: async () => ({ text: 'wrong' }) } } as any);
+    const pending = ai.models.generateContent({ contents: 'Plan scene', config: { abortSignal: controller.signal, timeoutMs: 2000 } });
+    controller.abort();
+    await assert.rejects(() => pending, /cancelled/);
+    assert.match(cancelledId, /^pipeline-text-/);
+  } finally {
+    (globalThis as any).localStorage = previousStorage;
+    (globalThis as any).window = previousWindow;
+  }
+});
+
+test('pipeline errors expose recoverable categories', () => {
+  assert.equal(classifyPipelineTextError(new Error('429 quota exceeded')).kind, 'quota');
+  assert.equal(classifyPipelineTextError(new Error('invalid JSON')).kind, 'malformed-output');
+  assert.equal(classifyPipelineTextError(new Error('request timed out')).kind, 'timeout');
+  assert.equal(classifyPipelineTextError(new Error('request cancelled')).kind, 'cancelled');
+});
+
+test('structured output must satisfy required fields before it reaches callers', async () => {
+  const previousStorage = globalThis.localStorage;
+  const previousWindow = (globalThis as any).window;
+  (globalThis as any).localStorage = { getItem: (key: string) => key === 'pipeline_text_provider_v2' ? JSON.stringify({ providerId: 'codex-agent' }) : null };
+  (globalThis as any).window = { electron: { localAgents: { generateText: async () => ({ text: '{"shots":[]}' }) } } };
+  try {
+    const ai = withPipelineText({ models: { generateContent: async () => ({ text: 'wrong' }) } } as any);
+    await assert.rejects(() => ai.models.generateContent({
+      contents: 'Plan',
+      config: { responseMimeType: 'application/json', responseJsonSchema: { type: 'object', required: ['analysis'], properties: { analysis: { type: 'object' } } } },
+    }), /analysis is required/);
+  } finally {
+    (globalThis as any).localStorage = previousStorage;
+    (globalThis as any).window = previousWindow;
+  }
+});

@@ -62,7 +62,7 @@ const assetLines = (asset: SetDesignAsset, index: number): string[] => {
 const cameraLines = (camera: SetDesignCameraObject, index: number, active: boolean): string[] => {
   const v = `c${index}`;
   const lines = [
-    `# Kamera ${camera.name}`,
+    `# Camera ${camera.name}`,
     `cd = bpy.data.cameras.new(${str(camera.name)})`,
     `cd.lens = ${num(camera.lensMm)}`,
     `cd.sensor_width = ${num(camera.sensorWidthMm)}`,

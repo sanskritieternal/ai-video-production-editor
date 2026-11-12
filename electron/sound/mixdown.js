@@ -76,7 +76,7 @@ const decodeRange = (ffmpegPath, filePath, { sampleRate, offsetSec, durationSec,
         proc.on('close', (code) => {
             if (signal) signal.removeEventListener('abort', onAbort);
             if (signal && signal.aborted) return reject(new Error('Mixdown abgebrochen'));
-            if (code !== 0 && size === 0) return reject(new Error(`ffmpeg (${code}): ${stderr.trim() || 'Dekodierung fehlgeschlagen'}`));
+            if (code !== 0 && size === 0) return reject(new Error(`ffmpeg (${code}): ${stderr.trim() || 'Decoding failed'}`));
             try {
                 const buffer = Buffer.concat(chunks, size);
                 const wav = decodeWav(new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength));
@@ -116,7 +116,7 @@ const mixdownAudio = async (options = {}) => {
     const bitDepth = options.bitDepth === 16 ? 16 : options.bitDepth === 32 ? 32 : 24;
     const start = Math.max(0, Number(range.start) || 0);
     const end = Number(range.end);
-    if (!Number.isFinite(end) || end <= start) throw new Error('mixdownAudio: range.end muss nach range.start liegen.');
+    if (!Number.isFinite(end) || end <= start) throw new Error('mixdownAudio: range.end must be after range.start.');
 
     const clips = Array.isArray(project.timelineClips) ? project.timelineClips : [];
     const tracks = Array.isArray(project.timelineTracks) ? project.timelineTracks : [];
@@ -133,7 +133,7 @@ const mixdownAudio = async (options = {}) => {
         const item = media.find((m) => m.id === mediaId);
         const filePath = resolveMediaPath(folderPath, item && item.url);
         if (!filePath || !fs.existsSync(filePath)) {
-            warnings.push(`Audio von „${(item && item.name) || mediaId}“ nicht als lokale Datei gefunden, Clip bleibt stumm.`);
+            warnings.push(`Audio for “${(item && item.name) || mediaId}” was not found as a local file; the clip will remain silent.`);
             continue;
         }
         const offsetSec = Math.max(0, span.from - 0.5);
@@ -144,7 +144,7 @@ const mixdownAudio = async (options = {}) => {
             // video without an audio stream is normal; anything else is reported
             const message = String(error && error.message || error);
             if (!/does not contain any stream|Output file #0 does not contain|matches no streams/i.test(message)) {
-                warnings.push(`„${(item && item.name) || mediaId}“: ${message.slice(0, 200)}`);
+                warnings.push(`“${(item && item.name) || mediaId}”: ${message.slice(0, 200)}`);
             }
         }
         decoded += 1;

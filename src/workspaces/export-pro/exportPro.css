@@ -11,8 +11,8 @@
   --xp-line: rgb(255 255 255 / 0.07);
   --xp-line-strong: rgb(255 255 255 / 0.14);
   --xp-text: #d6d6d9;
-  --xp-dim: #8d8d93;
-  --xp-faint: #5f5f65;
+  --xp-dim: #aeb0b8;
+  --xp-faint: #aeb0b8;
   --xp-accent: var(--app-accent, #7c8cff);
   --xp-accent-rgb: var(--app-accent-rgb, 124 140 255);
   --xp-ok: #4fc27a;

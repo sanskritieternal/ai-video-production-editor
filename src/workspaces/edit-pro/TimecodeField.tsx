@@ -74,7 +74,7 @@ const TimecodeField: React.FC<Props> = ({ value, onCommit, fps = DEFAULT_TIMELIN
             className={`ppx-tcfield ${className}`}
             onClick={begin}
             disabled={disabled}
-            title={title ?? 'Klicken und Timecode eingeben (z. B. 00:00:05:12, 512, +12 Bilder, -1:00)'}
+            title={title ?? 'Click and enter timecode (for example 00:00:05:12, 512, +12 frames, -1:00)'}
             data-automation-id={automationId}
         >
             {formatTimecode(value, fps)}

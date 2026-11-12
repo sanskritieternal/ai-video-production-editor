@@ -2,6 +2,7 @@ import type { MediaItem } from '../types';
 import { generateVeoStudioVideo } from './veoStudioVideo.ts';
 import { localHttp, type LocalHttpResult } from './localLlmService.ts';
 import { normalizeCustomVideoBaseUrl, readCustomVideoField, resolveCustomVideoUrl, waitForCustomVideoJob, type CustomVideoJobState } from './customVideoEndpoint.ts';
+import { trackTask } from './taskCenter.ts';
 
 /** A declarative mapping for a self-hosted JSON video API. No executable user code is evaluated. */
 export type CustomVideoAdapterConfig = {
@@ -169,7 +170,7 @@ const parseState = (payload: unknown, config: CustomVideoAdapterConfig, previous
   return { status: 'pending', id, message };
 };
 
-export const generateWithCustomVideoAdapter = async (
+const generateWithCustomVideoAdapterInner = async (
   config: CustomVideoAdapterConfig,
   input: CustomVideoInput,
   options: { http?: Http; sleep?: (ms: number) => Promise<void>; onProgress?: (message: string) => void } = {},
@@ -248,3 +249,21 @@ export const generateWithCustomVideoAdapter = async (
     url,
   };
 };
+
+export const generateWithCustomVideoAdapter = async (
+  config: CustomVideoAdapterConfig,
+  input: CustomVideoInput,
+  options: { http?: Http; sleep?: (ms: number) => Promise<void>; onProgress?: (message: string) => void } = {},
+): Promise<MediaItem> => trackTask({
+  label: config.protocol === 'veo-studio' ? 'VEO Studio video' : `Custom video${config.model ? ` · ${config.model}` : ''}`,
+  kind: 'video',
+  provider: config.protocol === 'veo-studio' ? 'veo-studio' : 'custom',
+  estimatedMs: 180_000,
+  message: input.resumeJobId ? 'Resuming existing job…' : 'Preparing request…',
+}, (task) => generateWithCustomVideoAdapterInner(config, input, {
+  ...options,
+  onProgress: (message) => {
+    task.update({ message });
+    options.onProgress?.(message);
+  },
+}));

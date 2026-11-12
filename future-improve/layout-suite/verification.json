@@ -1,0 +1,27 @@
+{
+  "generatedAt": "2026-11-07T08:05:57.125Z",
+  "workspaces": 28,
+  "snapshots": 159,
+  "distinctMarkup": 121,
+  "renderFailures": [],
+  "suppressedSsrWarnings": 18,
+  "productionSourcesUnchanged": true,
+  "cssSha256": "03a47ed69da07368f662f900bf2f51c2753dd0e1ab4be698cf7b097ed06088e1",
+  "htmlBytes": 43340934,
+  "checks": {
+    "allWorkspacesRendered": true,
+    "allSevenMainProductionStages": true,
+    "settingsSections": 8,
+    "usesProductionApp": true,
+    "productionEffectsNotExecuted": true,
+    "iframeSandbox": "allow-scripts (no same-origin, downloads, forms, popups or top navigation)",
+    "networkOperationsDisabledDuringRendering": true
+  },
+  "visualCoverage": [],
+  "limitations": [
+    "Static DOM only: canvas/WebGL, playback and provider output are not executed.",
+    "Only captured states appear in View. Other operations show a review notice.",
+    "Programmatic rendering does not establish browser geometry or full accessibility compliance."
+  ],
+  "sharedImageAssets": 82
+}

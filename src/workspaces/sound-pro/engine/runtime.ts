@@ -52,7 +52,7 @@ export const createBrowserRuntime = (): SoundRuntime => ({
   },
   writeProjectFile: async (projectPath, relativePath, bytes) => {
     const api = (globalThis as { window?: { electron?: { project?: { writeProjectFile?: (p: unknown) => Promise<unknown> } } } }).window?.electron?.project;
-    if (!api?.writeProjectFile) throw new Error('Dateien speichern geht nur in der Desktop-App.');
+    if (!api?.writeProjectFile) throw new Error('Saving files is available only in the desktop app.');
     await api.writeProjectFile({ folderPath: projectPath, relativePath, data: toBase64(bytes), encoding: 'base64' });
     const absolute = `${projectPath.replace(/\/+$/, '')}/${relativePath}`;
     return { path: absolute, url: toFileUrl(absolute) };

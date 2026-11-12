@@ -62,17 +62,17 @@ import type { MenuItem } from './aeWidgets';
 import './aeView.css';
 
 const UI_KEY = 'avpe.fusionAe.ui.v1';
-const MENUS = ['Bearbeiten', 'Komposition', 'Ebene', 'Animation', 'Ansicht'];
+const MENUS = ['Edit', 'Composition', 'Layer', 'Animation', 'View'];
 const STRUCTURAL: AeCommandId[] = ['layer.duplicate', 'layer.split', 'layer.forward', 'layer.backward', 'layer.front', 'layer.back', 'edit.delete'];
 
 const TOOLS: { id: AeToolId; label: string; key: string; icon: React.ReactNode }[] = [
-  { id: 'selection', label: 'Auswahl-Werkzeug', key: 'V', icon: <MousePointer2 size={14} /> },
-  { id: 'hand', label: 'Hand-Werkzeug', key: 'H', icon: <Hand size={14} /> },
-  { id: 'zoom', label: 'Zoom-Werkzeug', key: 'Z', icon: <Search size={14} /> },
-  { id: 'rotate', label: 'Drehen-Werkzeug', key: 'W', icon: <RotateCw size={14} /> },
-  { id: 'anchor', label: 'Ausschnitt-dahinter-Werkzeug (Ankerpunkt)', key: 'Y', icon: <Move size={14} /> },
-  { id: 'mask', label: 'Form-/Masken-Werkzeug', key: 'Q', icon: <PenTool size={14} /> },
-  { id: 'text', label: 'Text-Werkzeug', key: '⌘T', icon: <Type size={14} /> },
+  { id: 'selection', label: 'Selection tool', key: 'V', icon: <MousePointer2 size={14} /> },
+  { id: 'hand', label: 'Hand tool', key: 'H', icon: <Hand size={14} /> },
+  { id: 'zoom', label: 'Zoom tool', key: 'Z', icon: <Search size={14} /> },
+  { id: 'rotate', label: 'Rotation tool', key: 'W', icon: <RotateCw size={14} /> },
+  { id: 'anchor', label: 'Pan-Behind tool (Anchor Point)', key: 'Y', icon: <Move size={14} /> },
+  { id: 'mask', label: 'Shape/Mask tool', key: 'Q', icon: <PenTool size={14} /> },
+  { id: 'text', label: 'Text tool', key: '⌘T', icon: <Type size={14} /> },
 ];
 
 function loadUi(): AeUiState {
@@ -234,15 +234,15 @@ export default function AfterEffectsView(props: FusionViewProps) {
   const addMedia = useCallback(
     (item: MediaItem, at = 0, index?: number) => {
       if (item.type === 'audio') {
-        flash('Audio-Ebenen werden in der Komposition nicht unterstützt.');
+        flash('Audio layers are not supported in the composition.');
         return;
       }
       const r = newMediaLayer(compRef.current, item, { at });
       let next = r.comp;
       if (index && index > 1) next = moveLayersToIndex(next, [r.layerId], index);
-      commit(next, 'Footage hinzufügen');
+      commit(next, 'Add footage');
       selectLayers([r.layerId]);
-      flash(`„${item.name}“ als Ebene hinzugefügt.`);
+      flash(`Added “${item.name}” as a layer.`);
     },
     [commit, flash, selectLayers],
   );
@@ -280,11 +280,11 @@ export default function AfterEffectsView(props: FusionViewProps) {
       const target = layerId ?? selRef.current[0] ?? null;
       const layer = aeLayers(compRef.current).find((l) => l.sourceId === target);
       if (!layer) {
-        flash('Zuerst eine Ebene auswählen.');
+        flash('Select a layer first.');
         return;
       }
       if (layer.locked) {
-        flash('Die Ebene ist gesperrt.');
+        flash('The layer is locked.');
         return;
       }
       if (effectId === 'builtin:mask-ellipse' || effectId === 'builtin:mask-rect') {
@@ -296,7 +296,7 @@ export default function AfterEffectsView(props: FusionViewProps) {
         return;
       }
       const r = addFxInstanceToLayer(compRef.current, layer.sourceId, createFxInstance(effectId));
-      commit(r.comp, 'Effekt anwenden');
+      commit(r.comp, 'Apply effect');
       selectLayers([layer.sourceId]);
       setUi({ leftTab: 'effectControls' });
       flash(`${getFxDefinition(effectId)?.name ?? effectId} → ${layer.source.name}`);
@@ -312,7 +312,7 @@ export default function AfterEffectsView(props: FusionViewProps) {
     (fn: (node: NonNullable<ReturnType<typeof getNode>>, refs: { prop: AePropId; time: number }[]) => NonNullable<ReturnType<typeof getNode>>, label: string) => {
       const refs = keyRefs();
       if (!refs.length) {
-        flash('Keine Keyframes ausgewählt.');
+        flash('No keyframes are selected.');
         return false;
       }
       let next = compRef.current;
@@ -339,11 +339,11 @@ export default function AfterEffectsView(props: FusionViewProps) {
       const fps = c.fps;
       const setT = (v: number) => props.onTimeChange(Math.max(0, Math.min(c.durationSeconds, snapToFrame(v, fps))));
       const needSel = () => {
-        if (!editable.length) flash(sel.length ? 'Die ausgewählten Ebenen sind gesperrt.' : 'Keine Ebene ausgewählt.');
+        if (!editable.length) flash(sel.length ? 'The selected layers are locked.' : 'No layer is selected.');
         return editable.length > 0;
       };
       if (STRUCTURAL.includes(command as AeCommandId) && !(command === 'edit.delete' && selectedKeys.length) && !isLayerGraph(c)) {
-        flash('Diese Komposition enthält Knoten außerhalb der Ebenenstruktur (z. B. verschachtelte Merges) – bitte in der Fusion-Ansicht bearbeiten.');
+        flash('This composition contains nodes outside the layer structure, such as nested merges. Edit it in Fusion view.');
         return;
       }
       const forEach = (label: string, fn: (comp: Composition, id: string) => Composition) => {
@@ -387,7 +387,7 @@ export default function AfterEffectsView(props: FusionViewProps) {
         case 'time.layerIn':
         case 'time.layerOut': {
           const layer = all.find((l) => l.sourceId === sel[0]);
-          if (!layer) return flash('Keine Ebene ausgewählt.');
+          if (!layer) return flash('No layer is selected.');
           return setT(command === 'time.layerIn' ? layer.inPoint : layer.outPoint - frameDuration(fps));
         }
         case 'workArea.start':
@@ -435,8 +435,8 @@ export default function AfterEffectsView(props: FusionViewProps) {
             next = r.comp;
             if (r.layerId) created.push(r.layerId);
           }
-          if (!created.length) return flash('Die aktuelle Zeit liegt nicht innerhalb der ausgewählten Ebenen.');
-          commit(next, 'Ebene teilen');
+          if (!created.length) return flash('The current time is outside the selected layers.');
+          commit(next, 'Split layer');
           selectLayers(created);
           return;
         }
@@ -446,11 +446,11 @@ export default function AfterEffectsView(props: FusionViewProps) {
         case 'layer.back': {
           if (!needSel()) return;
           const mode = command.split('.')[1] as 'forward';
-          commit(reorderLayers(c, editable, mode), 'Ebenenreihenfolge');
+          commit(reorderLayers(c, editable, mode), 'Layer order');
           return;
         }
         case 'layer.precompose':
-          return flash('Vorkomponieren ist in dieser Version nicht verfügbar (verschachtelte Kompositionen fehlen im gemeinsamen Modell).');
+          return flash('Pre-compose is unavailable because the shared model does not support nested compositions yet.');
         case 'layer.maskEllipse':
         case 'layer.maskRect':
           if (!needSel()) return;
@@ -458,11 +458,11 @@ export default function AfterEffectsView(props: FusionViewProps) {
           return;
         case 'edit.delete':
           if (selectedKeys.length) {
-            if (editKeys((node, refs) => deleteKeyframes(node, refs), 'Keyframes löschen')) setSelectedKeys([]);
+            if (editKeys((node, refs) => deleteKeyframes(node, refs), 'Delete keyframes')) setSelectedKeys([]);
             return;
           }
           if (!needSel()) return;
-          commit(deleteLayers(c, editable), 'Ebenen löschen');
+          commit(deleteLayers(c, editable), 'Delete layers');
           selectLayers([]);
           return;
         case 'edit.undo':
@@ -474,19 +474,19 @@ export default function AfterEffectsView(props: FusionViewProps) {
           }
           if (command === 'edit.redo') {
             const next = redo.current.pop();
-            if (!next) return flash('Nichts zu wiederholen.');
-            undo.current.push({ comp: c, label: 'Wiederholen', at: 0 });
+            if (!next) return flash('Nothing to redo.');
+            undo.current.push({ comp: c, label: 'Redo', at: 0 });
             compRef.current = next;
             props.onChange(next);
             return;
           }
           {
           const entry = undo.current.pop();
-          if (!entry) return flash('Nichts rückgängig zu machen.');
+          if (!entry) return flash('Nothing to undo.');
           redo.current.push(c);
           compRef.current = entry.comp;
           props.onChange(entry.comp);
-          return flash(`Rückgängig: ${entry.label}`);
+          return flash(`Undo: ${entry.label}`);
           }
         case 'select.all':
           return selectLayers(all.filter((l) => !l.locked).map((l) => l.sourceId));
@@ -532,7 +532,7 @@ export default function AfterEffectsView(props: FusionViewProps) {
             const node = ensured.transformId ? getNode(ensured.comp, ensured.transformId) : null;
             next = node ? replaceNode(ensured.comp, addKeyframeAt(node, prop, snapToFrame(t, fps))) : ensured.comp;
           }
-          commit(next, 'Keyframe hinzufügen');
+          commit(next, 'Add keyframe');
           const nextReveal = { ...ui.reveal };
           for (const id of editable) if (!(nextReveal[id] ?? []).includes(prop)) nextReveal[id] = [...(nextReveal[id] ?? []), prop];
           setUi({ reveal: nextReveal });
@@ -547,7 +547,7 @@ export default function AfterEffectsView(props: FusionViewProps) {
         case 'ease.linear':
           return void ease('linear', 'Linear');
         case 'ease.hold':
-          return void ease('hold', 'Halten');
+          return void ease('hold', 'Hold');
         case 'tool.selection':
         case 'tool.hand':
         case 'tool.zoom':
@@ -570,7 +570,7 @@ export default function AfterEffectsView(props: FusionViewProps) {
           return setUi({ pxPerSecond: Math.max(5, ui.pxPerSecond / 1.5) });
         case 'comp.render':
           if (props.onRenderToMedia) props.onRenderToMedia();
-          else flash('Rendern ist in dieser Umgebung nicht verfügbar.');
+          else flash('Rendering is unavailable in this environment.');
           return;
         default:
           flash(`Unbekannter Befehl: ${command}`);
@@ -667,15 +667,15 @@ export default function AfterEffectsView(props: FusionViewProps) {
       shortcut: c.shortcut,
       disabled: c.id === 'layer.precompose' || (c.id === 'comp.render' && !props.onRenderToMedia),
     }));
-    if (menu === 'Ansicht') {
+    if (menu === 'View') {
       items.push({ id: 'sep', label: '', separator: true });
-      items.push({ id: 'ui.grid', label: 'Raster einblenden', checked: ui.showGrid });
-      items.push({ id: 'ui.safe', label: 'Titel-/aktionssichere Ränder', checked: ui.showSafe });
-      items.push({ id: 'ui.transparency', label: 'Transparenzraster', checked: ui.transparency });
+      items.push({ id: 'ui.grid', label: 'Show grid', checked: ui.showGrid });
+      items.push({ id: 'ui.safe', label: 'Title/action safe margins', checked: ui.showSafe });
+      items.push({ id: 'ui.transparency', label: 'Transparency grid', checked: ui.transparency });
     }
-    if (menu === 'Komposition') {
+    if (menu === 'Composition') {
       items.push({ id: 'sep', label: '', separator: true });
-      for (const r of [1, 2, 3, 4] as const) items.push({ id: `ui.res.${r}`, label: `Auflösung: ${['Voll', 'Halb', 'Drittel', 'Viertel'][r - 1]}`, checked: ui.resolution === r });
+      for (const r of [1, 2, 3, 4] as const) items.push({ id: `ui.res.${r}`, label: `Resolution: ${['Full', 'Half', 'Third', 'Quarter'][r - 1]}`, checked: ui.resolution === r });
     }
     return items;
   };
@@ -745,7 +745,7 @@ export default function AfterEffectsView(props: FusionViewProps) {
       </div>
       {!layerGraph && (
         <div className="aev-banner" data-automation-id="ae.banner.nonLayer">
-          Diese Komposition enthält Knoten, die nicht als einfache Ebenen darstellbar sind (z. B. verschachtelte Merges). Reihenfolge, Löschen, Duplizieren und Teilen sind hier gesperrt – bitte in der Fusion-Ansicht bearbeiten.
+          This composition contains nodes that cannot be represented as simple layers, such as nested merges. Reordering, deleting, duplicating, and splitting are locked here; edit them in Fusion view.
         </div>
       )}
       <div className="aev-main">
@@ -781,7 +781,7 @@ export default function AfterEffectsView(props: FusionViewProps) {
             onCreateText={(pos) => createText(pos)}
             onTextCommit={(id, text) => {
               window.setTimeout(() => rootRef.current?.focus({ preventScroll: true }), 0);
-              commit(patchParams({ ...compRef.current, nodes: compRef.current.nodes.map((n) => (n.id === id ? { ...n, name: text } : n)) }, id, { text }), 'Text ändern');
+              commit(patchParams({ ...compRef.current, nodes: compRef.current.nodes.map((n) => (n.id === id ? { ...n, name: text } : n)) }, id, { text }), 'Change text');
             }}
             onCreateMask={(id, rect, shape) => addMask(id, shape, rect)}
             onDropMedia={(mediaId) => {
@@ -799,7 +799,7 @@ export default function AfterEffectsView(props: FusionViewProps) {
         </div>
         <div className="aev-col aev-right">
           <div className="aev-panel-head">
-            <span className="aev-panel-title">Vorschau</span>
+            <span className="aev-panel-title">Preview</span>
           </div>
           <PreviewPanel playing={playing} run={run} loop={loop} onLoop={setLoop} />
           <div className="aev-panel-head">
@@ -807,7 +807,7 @@ export default function AfterEffectsView(props: FusionViewProps) {
           </div>
           <InfoPanel pixel={pixel} layer={primary} comp={comp} time={time} />
           <div className="aev-panel-head aev-head-sep">
-            <span className="aev-panel-title">Effekte und Vorgaben</span>
+            <span className="aev-panel-title">Effects & Presets</span>
           </div>
           <div className="aev-col-body">
             <EffectsPresetsPanel onApply={(id) => applyEffect(id, null)} hasSelection={selectedIds.length > 0} />
@@ -856,33 +856,33 @@ export default function AfterEffectsView(props: FusionViewProps) {
           }}
           onDropEffect={(effectId, layerId) => applyEffect(effectId, layerId)}
           onReorder={(ids, index) => {
-            if (!isLayerGraph(compRef.current)) return flash('Reihenfolge ist für diese Komposition gesperrt.');
-            commit(moveLayersToIndex(compRef.current, ids, index), 'Ebenenreihenfolge');
+            if (!isLayerGraph(compRef.current)) return flash('Layer order is locked for this composition.');
+            commit(moveLayersToIndex(compRef.current, ids, index), 'Layer order');
           }}
           renderMs={renderMs}
         />
       </div>
       {solidDialog && (
-        <div className="aev-modal" role="dialog" aria-label="Einstellungen für Farbfläche" data-automation-id="ae.solidDialog">
+        <div className="aev-modal" role="dialog" aria-label="Solid settings" data-automation-id="ae.solidDialog">
           <div className="aev-modal-box">
-            <div className="aev-modal-title">Einstellungen für Farbfläche</div>
+            <div className="aev-modal-title">Solid settings</div>
             <label className="aev-ec-row">
               <span>Name</span>
-              <input className="aev-input" autoFocus value={solidDialog.name} placeholder={`Farbfläche ${comp.nodes.filter((n) => n.type === 'solid').length + 1}`} data-automation-id="ae.solidDialog.name" onKeyDown={(e) => e.stopPropagation()} onChange={(e) => setSolidDialog({ ...solidDialog, name: e.target.value })} />
+              <input className="aev-input" autoFocus value={solidDialog.name} placeholder={`Solid ${comp.nodes.filter((n) => n.type === 'solid').length + 1}`} data-automation-id="ae.solidDialog.name" onKeyDown={(e) => e.stopPropagation()} onChange={(e) => setSolidDialog({ ...solidDialog, name: e.target.value })} />
             </label>
             <label className="aev-ec-row">
-              <span>Größe</span>
+              <span>Size</span>
               <span className="aev-dim">
-                {comp.width} × {comp.height} (Kompositionsgröße)
+                {comp.width} × {comp.height} (composition size)
               </span>
             </label>
             <label className="aev-ec-row">
-              <span>Farbe</span>
+              <span>Color</span>
               <input type="color" value={solidDialog.color} data-automation-id="ae.solidDialog.color" onChange={(e) => setSolidDialog({ ...solidDialog, color: e.target.value })} />
             </label>
             <div className="aev-modal-actions">
               <button type="button" className="aev-chip" data-automation-id="ae.solidDialog.cancel" onClick={() => setSolidDialog(null)}>
-                Abbrechen
+                Cancel
               </button>
               <button
                 type="button"
@@ -890,7 +890,7 @@ export default function AfterEffectsView(props: FusionViewProps) {
                 data-automation-id="ae.solidDialog.ok"
                 onClick={() => {
                   const r = newSolidLayer(compRef.current, { name: solidDialog.name.trim() || undefined, color: solidDialog.color, at: 0 });
-                  commit(r.comp, 'Neue Farbfläche');
+                  commit(r.comp, 'New solid');
                   selectLayers([r.layerId]);
                   setSolidDialog(null);
                 }}

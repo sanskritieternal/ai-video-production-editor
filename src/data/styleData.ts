@@ -61,7 +61,7 @@ export const STYLE_PRESETS: StylePreset[] = [
   {
     id: 'historical-drama',
     label: 'Historical Drama',
-    prompt: 'historical drama aesthetic, 19th century Berlin, warm candlelight, detailed period costumes, rich textures, soft cinematic lighting',
+    prompt: 'historical drama aesthetic, era-appropriate architecture and costumes matching the story setting, natural and candlelit interiors, rich textures, soft cinematic lighting',
     image: historicalDrama,
   },
   {

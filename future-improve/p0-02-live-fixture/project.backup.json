@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "name": "P0-02 Recovery Fixture",
+  "savedAt": "2026-11-09T12:30:00.000Z",
+  "storyBible": {
+    "title": "P0-02 Recovery Fixture",
+    "logline": "A disposable project used to verify non-destructive backup recovery.",
+    "script": "INT. RECOVERY LAB - DAY\n\nA known-good backup opens while the damaged primary remains untouched.",
+    "characters": [],
+    "locations": [],
+    "moodboard": []
+  },
+  "references": [],
+  "avatars": [],
+  "mediaItems": [
+    {
+      "id": "recovery-media-1",
+      "name": "Recovery reference",
+      "type": "image",
+      "path": "media/images/recovery-reference.svg"
+    }
+  ],
+  "timelineClips": [],
+  "timelineTracks": [],
+  "waveformCache": {},
+  "projectHub": { "shotPrompts": [] }
+}

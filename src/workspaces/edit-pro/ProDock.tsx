@@ -128,7 +128,7 @@ const PanelMenu: React.FC<{ node: DockGroup; ctx: DockContext }> = ({ node, ctx 
                 }}
                 aria-haspopup="menu"
                 aria-expanded={open}
-                title={`Menü: ${PRO_PANELS[node.active].label}`}
+                title={`Menu: ${PRO_PANELS[node.active].label}`}
                 data-automation-id={`pp.panel.${node.active}.menu`}
             >
                 <Menu size={12} />
@@ -139,7 +139,7 @@ const PanelMenu: React.FC<{ node: DockGroup; ctx: DockContext }> = ({ node, ctx 
                         <span className="ppx-menu__check" />{ctx.state.maximizedGroupId === node.id ? 'Wiederherstellen' : 'Bedienfeld maximieren'}
                     </button>
                     <button type="button" role="menuitem" className="ppx-menu__item" onClick={run(() => ctx.dispatch({ type: 'closePanel', panel: node.active }))} data-automation-id={`pp.panel.${node.active}.menu.close`}>
-                        <span className="ppx-menu__check" />Bedienfeld schließen
+                        <span className="ppx-menu__check" />Close panel
                     </button>
                     {targets.length > 0 && <div className="ppx-menu__sep" />}
                     {targets.map((group) => (
@@ -235,7 +235,7 @@ const GroupView: React.FC<{ node: DockGroup; ctx: DockContext }> = ({ node, ctx 
                             type="button"
                             className="ppx-icon"
                             onClick={() => dispatch({ type: 'closePanel', panel: node.active })}
-                            title={`${PRO_PANELS[node.active].label} schließen (über „Fenster“ wieder öffnen)`}
+                            title={`Close ${PRO_PANELS[node.active].label} (reopen it from Window)`}
                             data-automation-id={`pp.panel.${node.active}.close`}
                         >
                             <X size={12} />

@@ -29,6 +29,7 @@ export type StudioAgentRuntimeState = {
   snapshotSummary: string;
   updatedAt: string;
   pendingApproval?: StudioAgentApprovalRequest | null;
+  pendingInput?: Record<string, unknown> | null;
 };
 
 type UseStudioAgentRuntimeParams = {
@@ -195,6 +196,7 @@ export const useStudioAgentRuntime = ({
           detail,
           updatedAt: nowIso(),
           pendingApproval: null,
+          pendingInput: null,
         }));
         return { ok: false, detail };
       }
@@ -239,10 +241,12 @@ export const useStudioAgentRuntime = ({
           snapshotSummary: summarizeStudioAgentSnapshot(snapshotRef.current),
           updatedAt: nowIso(),
           pendingApproval: approvalRequest,
+          pendingInput: input,
         });
         return {
           ok: false,
           needsApproval: true,
+          approvalRequest,
           detail: approvalRequest.reason,
         };
       }
@@ -256,6 +260,7 @@ export const useStudioAgentRuntime = ({
         snapshotSummary: summarizeStudioAgentSnapshot(before),
         updatedAt: nowIso(),
         pendingApproval: null,
+        pendingInput: null,
       });
 
       try {
@@ -469,6 +474,7 @@ export const useStudioAgentRuntime = ({
           snapshotSummary: summarizeStudioAgentSnapshot(after),
           updatedAt: nowIso(),
           pendingApproval: null,
+          pendingInput: null,
         });
         cancelledReasonRef.current = null;
 
@@ -511,6 +517,7 @@ export const useStudioAgentRuntime = ({
           snapshotSummary: summarizeStudioAgentSnapshot(snapshotRef.current),
           updatedAt: nowIso(),
           pendingApproval: null,
+          pendingInput: null,
         });
         onAgentActivity?.({
           status: 'error',
@@ -564,6 +571,7 @@ export const useStudioAgentRuntime = ({
       detail: reason || 'Approval rejected. No action executed.',
       updatedAt: nowIso(),
       pendingApproval: null,
+      pendingInput: null,
     }));
     return { ok: false, detail: reason || 'Approval rejected.' };
   }, []);
@@ -578,8 +586,24 @@ export const useStudioAgentRuntime = ({
       detail,
       updatedAt: nowIso(),
       pendingApproval: null,
+      pendingInput: null,
     }));
     return { ok: false, detail };
+  }, []);
+
+  const restorePending = useCallback((approval: StudioAgentApprovalRequest, input: Record<string, unknown>) => {
+    pendingExecutionRef.current = { capabilityId: approval.capabilityId, input, taskId: approval.taskId };
+    const capability = getStudioAgentCapability(approval.capabilityId);
+    setState((prev) => ({
+      ...prev,
+      status: 'awaiting_approval',
+      capabilityId: approval.capabilityId,
+      capabilityTitle: capability?.title || approval.capabilityId,
+      detail: approval.reason,
+      updatedAt: approval.createdAt,
+      pendingApproval: approval,
+      pendingInput: input,
+    }));
   }, []);
 
   return {
@@ -588,5 +612,6 @@ export const useStudioAgentRuntime = ({
     approvePending,
     rejectPending,
     cancelCurrent,
+    restorePending,
   };
 };

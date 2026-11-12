@@ -147,7 +147,7 @@ export const filterEntries = (entries: BrowserEntry[], filter: EntryFilter = {})
     });
 };
 
-const collator = typeof Intl !== 'undefined' ? new Intl.Collator('de', { numeric: true, sensitivity: 'base' }) : null;
+const collator = typeof Intl !== 'undefined' ? new Intl.Collator('en', { numeric: true, sensitivity: 'base' }) : null;
 const compareNames = (a: string, b: string) => (collator ? collator.compare(a, b) : a.localeCompare(b));
 const KIND_RANK: Record<MediaKind, number> = { folder: 0, video: 1, image: 2, audio: 3, other: 4 };
 
@@ -347,7 +347,7 @@ export const formatDuration = (seconds?: number) => {
 export const formatDate = (ms?: number) => {
     if (!ms) return '';
     try {
-        return new Date(ms).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        return new Date(ms).toLocaleDateString('en-US', { day: '2-digit', month: '2-digit', year: 'numeric' });
     } catch {
         return '';
     }

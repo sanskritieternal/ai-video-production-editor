@@ -342,7 +342,7 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
     ];
 
     return (
-        <div className="studio-workspace h-full flex flex-col bg-gray-950 text-gray-100 overflow-hidden">
+        <div className="studio-workspace microdrama-workspace h-full flex flex-col bg-gray-950 text-gray-100 overflow-hidden">
             {/* Workspace Header banner */}
             <div className="px-6 py-4 bg-gradient-to-r from-red-950/40 via-purple-950/30 to-gray-900 border-b border-red-900/30 flex justify-between items-center">
                 <div>

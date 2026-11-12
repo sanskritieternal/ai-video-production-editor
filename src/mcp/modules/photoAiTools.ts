@@ -24,7 +24,7 @@ const base = createLivePageModule({
   actions: [
     {
       name: 'inpaint',
-      description: 'Generative fill of the current selection with an explicit model and resolution (nano-banana-pro/nano-banana-2-fal: 1K|2K|4K, flux-2-pro: match_input_image|0.5-4 MP, z-turbo-inpaint: automatic). heal:true reconstructs the area instead ("Bereich reparieren"). Adds a layer. photo_generative_fill does the same at fixed 2K.',
+      description: 'Generative fill of the current selection with an explicit model and resolution (nano-banana-pro/nano-banana-2-fal: 1K|2K|4K, flux-2-pro: match_input_image|0.5-4 MP, z-turbo-inpaint: automatic). heal:true reconstructs the area instead (Repair Selection). Adds a layer. photo_generative_fill does the same at fixed 2K.',
       cost: 'paid',
       parameters: {
         prompt: { type: 'string' },
@@ -33,10 +33,10 @@ const base = createLivePageModule({
         heal: { type: 'boolean' },
       },
     },
-    { name: 'expand_canvas', description: 'Grow the canvas by padding px on every side and select the new border, without AI ("Arbeitsfläche erweitern").', parameters: { padding: { type: 'number', minimum: 1 } } },
-    { name: 'expand_and_fill', description: 'Expand by settings.expandPadding and fill the new border generatively with settings.expandPrompt ("Erweitern und füllen").', cost: 'paid' },
+    { name: 'expand_canvas', description: 'Grow the canvas by padding px on every side and select the new border, without AI (Expand Canvas).', parameters: { padding: { type: 'number', minimum: 1 } } },
+    { name: 'expand_and_fill', description: 'Expand by settings.expandPadding and fill the new border generatively with settings.expandPrompt (Expand and Fill).', cost: 'paid' },
     { name: 'set_neural_reference', description: 'Load the reference image for the "harmonize" look (empty clears it).', parameters: { url: { type: 'string' }, imagePath: { type: 'string' } } },
-    { name: 'resize_image', description: 'Set the image size in pixels (Bild › Bildgröße).', parameters: { width: { type: 'number' }, height: { type: 'number' } }, required: ['width', 'height'] },
+    { name: 'resize_image', description: 'Set the image size in pixels (Image › Image Size).', parameters: { width: { type: 'number' }, height: { type: 'number' } }, required: ['width', 'height'] },
     { name: 'export_png', description: 'Return the flattened image as PNG data URL (instead of the download button; photo_export_to_media saves it to the media bin).', writes: false },
   ],
 });

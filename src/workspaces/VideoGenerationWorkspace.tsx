@@ -3,6 +3,7 @@ import { CostRate, MediaItem, RecentProject, ReferenceItem, ShotPrompt } from '.
 import { UploadIcon, SparklesIcon, DownloadIcon, VideoIcon } from '../components/icons';
 import { generateVideoWithVeo } from '../services/geminiService';
 import { getDefaultVideoModel, subscribeAiProviderDefaults } from '../services/aiProviderDefaults';
+import { defineModelCatalog, describeModelStatus, findModelCapability, isModelTaskSupported } from '../services/modelCapabilityRegistry';
 import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, getCustomVideoDurationConfig } from '../services/customVideoAdapter';
 import { generateVideoWithGrok } from '../services/xaiService';
 import {
@@ -153,7 +154,7 @@ type GenerationReadinessItem = {
 
 const REQUIRED_GUIDE_READINESS_LABELS = new Set(['Start frame', 'Reference', 'Motion ref', 'Ref video', 'Audio']);
 
-const MODEL_OPTIONS: ModelOption[] = [
+const MODEL_OPTIONS: ModelOption[] = defineModelCatalog(['video-workspace', 'auto-routing'], 'video', [
   { id: 'auto', label: 'Auto (best for the shot)', provider: 'Studio', supportsImage: true, supportsAudio: true, supportsEndFrame: true },
   { id: 'custom-video', label: 'Custom self-hosted video', provider: 'Local', supportsImage: true },
   { id: 'gemini-omni', label: 'Gemini Omni Flash', provider: 'Google', supportsImage: true },
@@ -197,7 +198,37 @@ const MODEL_OPTIONS: ModelOption[] = [
   { id: 'ltx-23-pro', label: 'LTX 2.3 Pro', provider: 'Replicate', supportsImage: true, supportsAudio: true, supportsEndFrame: true },
   { id: 'ltx-audio', label: 'LTX Audio-to-Video', provider: 'Replicate', supportsImage: true, supportsAudio: true, requiresAudio: true },
   { id: 'p-video', label: 'P-Video', provider: 'Replicate', supportsImage: true, supportsAudio: true },
-];
+], (option) => ({
+  tasks: option.requiresAudio
+    ? ['audio-to-video']
+    : option.requiresImage
+      ? ['image-to-video']
+      : option.supportsImage
+        ? ['text-to-video', 'image-to-video']
+        : ['text-to-video'],
+  inputs: {
+    prompt: true,
+    ...(option.supportsImage ? { image: option.requiresImage ? 'required' as const : 'optional' as const } : {}),
+    ...(option.supportsAudio ? { audio: option.requiresAudio ? 'required' as const : 'optional' as const } : {}),
+    endFrame: option.supportsEndFrame,
+  },
+  availability: option.id === 'auto'
+    ? { kind: 'built-in-routing' as const }
+    : option.id === 'custom-video'
+      ? { kind: 'custom-configuration' as const, providerSetting: option.provider }
+      : option.provider === 'Local'
+        ? { kind: 'local-setup' as const, providerSetting: option.provider }
+        : { kind: 'provider-configuration' as const, providerSetting: option.provider },
+}));
+
+const MODEL_OPTION_GROUPS = Array.from(
+  MODEL_OPTIONS.filter((option) => option.id !== 'auto').reduce((groups, option) => {
+    const list = groups.get(option.provider) || [];
+    list.push(option);
+    groups.set(option.provider, list);
+    return groups;
+  }, new Map<string, ModelOption[]>()),
+);
 
 const isSeedanceI2V = (modelId: VideoModelId) => modelId === 'seedance-2-fal' || modelId === 'seedance-25-i2v-fal';
 const isSeedanceOmni = (modelId: VideoModelId) => modelId === 'seedance-2-omni-fal' || modelId === 'seedance-25-ref-fal';
@@ -292,6 +323,30 @@ const MODEL_ASPECT_RATIOS: Record<VideoModelId, AspectRatioOption[]> = {
   'ltx-23-pro': ['16:9', '9:16'],
   'ltx-audio': ['16:9'],
   'p-video': ['16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '1:1'],
+};
+
+// Only models whose provider request actually accepts an aspect-ratio field belong here.
+// Source-driven models must not show a selector whose value would be silently ignored.
+const MODELS_WITH_ASPECT_RATIO_CONTROL = new Set<VideoModelId>([
+  'auto', 'custom-video', 'gemini-omni', 'veo-fast', 'veo', 'grok-video',
+  'seedance-2-fal', 'seedance-2-omni-fal', 'seedance-25-t2v-fal', 'seedance-25-ref-fal',
+  'wan-v27-t2v-fal', 'wan-v27-i2v-fal', 'wan-30-t2v-fal', 'wan-30-i2v-fal',
+  'flux-3-t2v-fal', 'flux-3-i2v-fal', 'machgen-minimax-h3-turbo',
+  'machgen-minimax-h3', 'machgen-ltx-23-pro', 'machgen-vidu-q3-turbo',
+  'machgen-wan22-a14b', 'wan-22-5b-local', 'ltx-23-local', 'ltx-25-local',
+  'happy-horse-t2v-fal', 'kling-26', 'kling-o3-pro-fal',
+  'kling-v3-pro-i2v-fal', 'kling-v3-pro-t2v-fal', 'pixverse-c1-ref-fal',
+  'grok-imagine-i2v-fal', 'ltx-23-fast', 'ltx-23-pro', 'p-video',
+]);
+
+const getFixedVideoOutputLabel = (modelId: VideoModelId) => {
+  if (modelId === 'seedance' || modelId === 'kling-25' || modelId === 'kling-motion') return 'Provider default';
+  if (modelId === 'aurora-fal' || modelId === 'pixverse-c1-ref-fal' || modelId === 'grok-imagine-i2v-fal') return '720p';
+  if (modelId === 'seedance-2-fal' || modelId === 'seedance-2-omni-fal') return '720p';
+  if (modelId === 'wan-i2v') return 'Source-driven';
+  if (modelId === 'ltx' || modelId.startsWith('wan-v27-') || modelId.startsWith('wan-30-') || modelId.startsWith('flux-3-') || modelId.startsWith('happy-horse-')) return '1080p';
+  if (modelId.endsWith('-local')) return 'Derived from format';
+  return 'Provider default';
 };
 
 type VideoModelPricing = {
@@ -605,7 +660,9 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   const [klingMultiPromptText, setKlingMultiPromptText] = useState<string>('');
   const [klingUseReferenceVideoForO3, setKlingUseReferenceVideoForO3] = useState<boolean>(false);
   const [status, setStatus] = useState<string | null>(null);
+  const [generationError, setGenerationError] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const generationOperationRef = useRef(0);
   const [generated, setGenerated] = useState<MediaItem[]>([]);
   const [librarySearch, setLibrarySearch] = useState('');
   const [libraryFrameTarget, setLibraryFrameTarget] = useState<'start' | 'end'>('start');
@@ -625,6 +682,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   const readyForGeneration = apiKeyReady !== false;
   const availableAspectRatios = modelId === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio'
     ? MODEL_ASPECT_RATIOS['veo-fast'] : MODEL_ASPECT_RATIOS[modelId] || ASPECT_RATIOS;
+  const supportsAspectRatioControl = MODELS_WITH_ASPECT_RATIO_CONTROL.has(modelId);
   const supportsVeoElements = modelId === 'veo-fast' || modelId === 'veo';
   const supportsKlingAdvanced = modelId === 'kling-o3-pro-fal' || modelId === 'kling-v3-pro-i2v-fal' || modelId === 'kling-v3-pro-t2v-fal';
   const supportsStoryboardRefs = modelId === 'seedance' || isSeedanceI2V(modelId) || isSeedanceOmni(modelId) || modelId === 'pixverse-c1-ref-fal';
@@ -634,7 +692,9 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   const supportsMotionReference = needsMotionRef || modelId === 'kling-o3-pro-fal' || isSeedanceOmni(modelId);
   const needsAudio = modelOption?.requiresAudio === true || modelId === 'aurora-fal';
   const supportsAudioInput = modelOption?.supportsAudio === true || modelId === 'aurora-fal';
-  const supportsEndFrame = modelOption?.supportsEndFrame === true || supportsKlingAdvanced;
+  const supportsEndFrame = modelOption?.supportsEndFrame === true
+    || modelId === 'kling-o3-pro-fal'
+    || modelId === 'kling-v3-pro-i2v-fal';
   const durationConfig = modelId === 'custom-video' ? getCustomVideoDurationConfig() : VIDEO_DURATION_OPTIONS[modelId];
   const hasPrompt = prompt.trim().length > 0;
   const hasStartFrame = Boolean(referenceFile || referenceUrl);
@@ -647,6 +707,46 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   const normalizedDurationSeconds = durationConfig.supported
     ? closestDurationOption(durationConfig.options, Number(videoDurationSeconds) || durationConfig.fallback, durationConfig.fallback)
     : durationConfig.fallback;
+  const submittedResolution = modelId === 'ltx-23-fast' || modelId === 'ltx-23-pro'
+    ? ltxResolution
+    : modelId === 'ltx-audio'
+      ? ltxAudioResolution
+      : modelId === 'p-video'
+        ? pVideoResolution
+        : isSeedance25(modelId)
+          ? seedanceResolution
+          : getFixedVideoOutputLabel(modelId);
+  const submittedFps = modelId === 'ltx-23-fast' || modelId === 'ltx-23-pro'
+    ? `${ltxFps} fps`
+    : modelId === 'p-video'
+      ? `${pVideoFps} fps`
+      : modelId === 'wan-i2v'
+        ? '16 fps'
+        : modelId.endsWith('-local')
+          ? '24 fps'
+          : 'Provider default';
+  const submittedAudio = audioFile
+    ? `${needsAudio ? 'required' : 'optional'} input: ${audioFile.name}`
+    : modelId === 'seedance-25-t2v-fal' || isSeedanceI2V(modelId)
+      ? (seedanceGenerateAudio ? 'generate synced audio' : 'off')
+      : isSeedanceOmni(modelId)
+        ? (seedanceOmniGenerateAudio ? 'generate synced audio' : 'off')
+        : supportsKlingAdvanced
+          ? (klingGenerateAudio ? 'generate audio' : 'off')
+          : modelId === 'pixverse-c1-ref-fal'
+            ? (pixverseGenerateAudio ? 'generate audio' : 'off')
+            : modelId === 'ltx-23-pro'
+              ? (ltxGenerateAudio ? 'generate audio' : 'off')
+              : modelId === 'kling-26' || modelId === 'ltx' || modelId.startsWith('wan-30-') || modelId.startsWith('flux-3-') || modelId.startsWith('happy-horse-')
+                ? 'native audio'
+                : 'provider default';
+  const submittedReferences = [
+    hasStartFrame ? 'start' : null,
+    supportsEndFrame && hasEndFrame ? 'end' : null,
+    supportsMotionReference && hasMotionReference ? 'video' : null,
+    hasStoryboardReferences ? `${storyboardReferenceAssets.length} storyboard` : null,
+    supportsVeoElements && elementReferenceAssets.length ? `${elementReferenceAssets.length} element` : null,
+  ].filter(Boolean).join(', ') || 'none';
   const estimatedDurationSeconds = useMemo(() => {
     return normalizedDurationSeconds;
   }, [normalizedDurationSeconds]);
@@ -960,6 +1060,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   }, [seedImage, onConsumeSeed]);
 
   const handleGenerate = async () => {
+    const operationId = ++generationOperationRef.current;
     const parseKlingMultiPrompt = (value: string): Array<{ prompt: string; duration?: number }> => {
       const lines = (value || '')
         .split('\n')
@@ -1036,6 +1137,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
       return;
     }
 
+    setGenerationError(null);
     setIsGenerating(true);
     setStatus('Starting video generation...');
     try {
@@ -1148,7 +1250,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
           hasStartFrame: Boolean(reference || seedanceStoryboardReference),
           referenceCount: storyboardReferencePayloads.length,
           durationSeconds: normalizedDurationSeconds,
-        }, MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto' && option_isCloud(id)), 'seedance-25-i2v-fal')
+        }, MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto' && option_isCloud(id)), 'seedance-25-i2v-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing'))
         : null;
       const resolvedModelId: VideoModelId = autoPick ? autoPick.model : modelId;
       // Per-model shaping happens last, once the model is known (see PromptPreview under the prompt box).
@@ -1511,15 +1613,25 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
           throw new Error('Unsupported model selection.');
       }
 
+      if (generationOperationRef.current !== operationId) return;
       const itemWithMeta = { ...item, generatedBy: modelOption?.label };
       onAddGeneratedMedia(itemWithMeta);
       setGenerated((prev) => [itemWithMeta, ...prev].slice(0, 12));
       setStatus('Video generated and added to your project.');
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Video generation failed.');
+      if (generationOperationRef.current !== operationId) return;
+      const message = error instanceof Error ? error.message : 'Video generation failed.';
+      setGenerationError(message);
+      setStatus(message);
     } finally {
-      setIsGenerating(false);
+      if (generationOperationRef.current === operationId) setIsGenerating(false);
     }
+  };
+
+  const stopWaitingForGeneration = () => {
+    generationOperationRef.current += 1;
+    setIsGenerating(false);
+    setStatus('Stopped waiting in the editor. A provider job already submitted may continue in the provider account.');
   };
 
   const latestResults = useMemo(() => {
@@ -1614,7 +1726,10 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
       latestResults: latestResults.map(({ id, name, url, generatedBy }) => ({ id, name, url, generatedBy })),
       library: filteredLibraryAssets.slice(0, 40).map(({ id, name, url, kind, projectName }) => ({ id, name, url, kind, projectName })),
       catalogs: {
-        models: MODEL_OPTIONS.map((option) => ({ ...option, aspectRatios: MODEL_ASPECT_RATIOS[option.id] ?? ASPECT_RATIOS, durations: VIDEO_DURATION_OPTIONS[option.id] ?? null, pricing: VIDEO_MODEL_PRICING[option.id] ?? null })),
+        models: MODEL_OPTIONS.map((option) => {
+          const capability = findModelCapability(option.id, 'video-workspace');
+          return { ...option, tasks: capability?.tasks || [], availability: capability?.availability || null, verification: capability ? describeModelStatus(capability) : 'Capability not recorded', aspectRatios: MODEL_ASPECT_RATIOS[option.id] ?? ASPECT_RATIOS, durations: VIDEO_DURATION_OPTIONS[option.id] ?? null, pricing: VIDEO_MODEL_PRICING[option.id] ?? null };
+        }),
       },
     }),
     actions: {
@@ -1732,7 +1847,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                 </div>
                 <label className="flex items-center gap-2 text-xs text-gray-300" data-automation-id="burst-frame.toggle">
                   <input type="checkbox" checked={burstMode} onChange={(event) => setBurstMode(event.target.checked)} />
-                  Burst Frame (Phil Langer): 20 Einstellungen aus einem Startbild
+                  Burst Frame (Phil Langer): 20 settings from one start image
                 </label>
                 {burstMode && (
                   <BurstFramePanel
@@ -1772,54 +1887,14 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                   onChange={(event) => setModelId(event.target.value as VideoModelId)}
                   className="app-select mt-2"
                 >
-                  <option value="auto">✨ Auto (best for the shot)</option>
-                  <optgroup label="Google">
-                    <option value="gemini-omni">Gemini Omni Flash</option>
-                  </optgroup>
-                  <optgroup label="Replicate / Google models">
-                    <option value="veo-fast">Veo 3.1 Fast (Replicate)</option>
-                    <option value="veo">Veo 3.1 HQ (Replicate)</option>
-                  </optgroup>
-                  <optgroup label="xAI / Grok">
-                    <option value="grok-video">Grok Imagine Video</option>
-                    <option value="grok-imagine-i2v-fal">Grok Imagine I2V (FAL)</option>
-                  </optgroup>
-                  <optgroup label="FAL / Alibaba">
-                    <option value="happy-horse-t2v-fal">Happy Horse 1.0 T2V</option>
-                    <option value="happy-horse-i2v-fal">Happy Horse 1.0 I2V</option>
-                    <option value="wan-v27-t2v-fal">WAN 2.7 T2V</option>
-                    <option value="wan-v27-i2v-fal">WAN 2.7 I2V</option>
-                  </optgroup>
-                  <optgroup label="Kling">
-                    <option value="kling-26">Kling 2.6</option>
-                    <option value="kling-25">Kling 2.5 Turbo</option>
-                    <option value="kling-o3-pro-fal">Kling O3 Pro (FAL)</option>
-                    <option value="kling-v3-pro-i2v-fal">Kling v3 Pro I2V (FAL)</option>
-                    <option value="kling-v3-pro-t2v-fal">Kling v3 Pro T2V (FAL)</option>
-                    <option value="kling-motion">Kling 2.6 Motion Control</option>
-                  </optgroup>
-                  <optgroup label="Other">
-                    <option value="seedance">Seedance 1.5 Pro</option>
-                    <option value="seedance-2-fal">Seedance 2.0 I2V (FAL)</option>
-                    <option value="seedance-2-omni-fal">Seedance 2.0 Omni (FAL)</option>
-                    <option value="seedance-25-t2v-fal">Seedance 2.5 T2V (FAL)</option>
-                    <option value="seedance-25-i2v-fal">Seedance 2.5 I2V (FAL)</option>
-                    <option value="seedance-25-ref-fal">Seedance 2.5 Omni (FAL)</option>
-                    <option value="wan-i2v">Wan 2.2 I2V Fast</option>
-                    <option value="pixverse-c1-ref-fal">PixVerse C1 Reference (FAL)</option>
-                    <option value="aurora-fal">Creatify Aurora (Avatar)</option>
-                    <option value="ltx">LTX 2 Fast</option>
-                    <option value="ltx-23-fast">LTX 2.3 Fast</option>
-                    <option value="ltx-23-pro">LTX 2.3 Pro</option>
-                    <option value="ltx-audio">LTX Audio-to-Video</option>
-                    <option value="p-video">P-Video</option>
-                  </optgroup>
-                  <optgroup label="Local / self-hosted">
-                    <option value="wan-22-5b-local">Wan 2.2 5B (Local)</option>
-                    <option value="ltx-23-local">LTX-2.3 with audio (Local)</option>
-                    <option value="ltx-25-local">LTX-2.5 with audio (Local)</option>
-                    <option value="custom-video">Custom self-hosted video</option>
-                  </optgroup>
+                  <option value="auto">✨ {MODEL_OPTIONS.find((option) => option.id === 'auto')?.label || 'Auto (best for the shot)'}</option>
+                  {MODEL_OPTION_GROUPS.map(([provider, options]) => (
+                    <optgroup key={provider} label={provider}>
+                      {options.map((option) => (
+                        <option key={option.id} value={option.id}>{option.label}</option>
+                      ))}
+                    </optgroup>
+                  ))}
                 </select>
               </div>
               <div className="video-model-summary">
@@ -1827,6 +1902,9 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                   <div>
                     <div className="text-[10px] uppercase tracking-[0.14em] text-gray-500">Selected model</div>
                     <div className="text-sm font-semibold text-gray-100">{modelOption?.label || 'Unknown model'}</div>
+                    {findModelCapability(modelId, 'video-workspace') && (
+                      <div className="model-capability-status mt-1">{describeModelStatus(findModelCapability(modelId, 'video-workspace')!)}</div>
+                    )}
                   </div>
                   {generationCostEstimate && (
                     <div className="text-right text-xs text-gray-400">
@@ -1846,20 +1924,28 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
               <div className="grid gap-4 md:grid-cols-2">
               <div>
                 <label className="text-xs uppercase tracking-[0.12em] text-gray-500">Format</label>
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {availableAspectRatios.map((ratio) => (
-                    <button
-                      key={ratio}
-                      type="button"
-                      onClick={() => setAspectRatio(ratio)}
-                      className={`app-button ${aspectRatio === ratio ? 'app-primary' : 'app-secondary'} text-xs`}
-                    >
-                      {ratio}
-                    </button>
-                  ))}
-                </div>
-                {MODEL_ASPECT_RATIOS[modelId]?.length !== ASPECT_RATIOS.length && (
-                  <p className="text-[11px] text-gray-500 mt-2">Aspect ratios vary by model.</p>
+                {supportsAspectRatioControl ? (
+                  <>
+                    <div className="flex flex-wrap gap-2 mt-2" data-testid="video-aspect-ratio-controls">
+                      {availableAspectRatios.map((ratio) => (
+                        <button
+                          key={ratio}
+                          type="button"
+                          onClick={() => setAspectRatio(ratio)}
+                          className={`app-button ${aspectRatio === ratio ? 'app-primary' : 'app-secondary'} text-xs`}
+                        >
+                          {ratio}
+                        </button>
+                      ))}
+                    </div>
+                    {MODEL_ASPECT_RATIOS[modelId]?.length !== ASPECT_RATIOS.length && (
+                      <p className="text-[11px] text-gray-500 mt-2">Only ratios accepted by this model are shown.</p>
+                    )}
+                  </>
+                ) : (
+                  <div className="mt-2 rounded-lg border border-white/8 bg-black/10 px-3 py-2 text-sm text-gray-300" data-testid="video-aspect-ratio-controlled">
+                    Source or provider controlled
+                  </div>
                 )}
               </div>
               <div>
@@ -1882,6 +1968,17 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     : `Fixed by provider (uses ${durationConfig.fallback}s).`}
                 </p>
               </div>
+              </div>
+              <div className="rounded-xl border border-white/8 bg-black/10 p-3" data-testid="video-request-summary">
+                <div className="text-[10px] uppercase tracking-[0.14em] text-gray-500">Request that will be sent</div>
+                <div className="mt-2 grid gap-2 text-xs text-gray-300 sm:grid-cols-2 xl:grid-cols-3">
+                  <span><strong className="text-gray-100">Duration:</strong> {normalizedDurationSeconds}s</span>
+                  <span><strong className="text-gray-100">Format:</strong> {supportsAspectRatioControl ? aspectRatio : 'source/provider controlled'}</span>
+                  <span><strong className="text-gray-100">Resolution:</strong> {submittedResolution}</span>
+                  <span><strong className="text-gray-100">Frame rate:</strong> {submittedFps}</span>
+                  <span><strong className="text-gray-100">Audio:</strong> {submittedAudio}</span>
+                  <span><strong className="text-gray-100">References:</strong> {submittedReferences}</span>
+                </div>
               </div>
               {generationCostEstimate && (
                 <div className="rounded-xl border border-white/8 bg-black/10 px-3 py-2 text-sm text-gray-300">
@@ -2292,7 +2389,8 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
               </div>
             )}
 
-            <div className="grid gap-4 md:grid-cols-2">
+            {(modelOption?.supportsImage !== false || supportsEndFrame) && <div className="grid gap-4 md:grid-cols-2">
+              {modelOption?.supportsImage !== false && (
               <div>
                 <label className="text-xs uppercase tracking-[0.12em] text-gray-500">Start Frame</label>
                 <div className="mt-2 app-panel p-4 border border-dashed border-gray-600 space-y-3">
@@ -2333,16 +2431,14 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     </label>
                   )}
                 </div>
-                {modelOption?.supportsImage === false ? (
-                  <p className="text-xs text-gray-500 mt-2">Frame guides are not used by this model.</p>
-                ) : (
-                  <p className="text-xs text-gray-500 mt-2">
-                    {modelOption?.requiresImage
-                      ? 'This model requires a start frame.'
-                      : 'Optional: add a start frame for composition.'}
-                  </p>
-                )}
+                <p className="text-xs text-gray-500 mt-2">
+                  {modelOption?.requiresImage
+                    ? 'This model requires a start frame.'
+                    : 'Optional: add a start frame for composition.'}
+                </p>
               </div>
+              )}
+              {supportsEndFrame && (
               <div>
                 <label className="text-xs uppercase tracking-[0.12em] text-gray-500">End Frame</label>
                 <div className="mt-2 app-panel p-4 border border-dashed border-gray-600 space-y-3">
@@ -2383,9 +2479,10 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     </label>
                   )}
                 </div>
-                <p className="text-xs text-gray-500 mt-2">Used when supported by the model.</p>
+                <p className="text-xs text-gray-500 mt-2">Optional ending composition for this model.</p>
               </div>
-            </div>
+              )}
+            </div>}
 
             {supportsMotionReference && (
               <div>
@@ -2482,7 +2579,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
               </div>
             </details>
 
-            <div className="generation-action-bar sticky bottom-0 z-10 -mx-6 px-6 py-4">
+            <div className="generation-action-bar -mx-6 px-6 py-4">
               <div className="flex flex-col gap-3">
                 <div className="generation-readiness">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2508,18 +2605,22 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     ))}
                   </div>
                 </div>
-                <button
-                  onClick={handleGenerate}
-                  disabled={!canStartGeneration}
-                  className="app-button app-primary w-full disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <SparklesIcon className="w-4 h-4" />
-                  {isGenerating
-                    ? 'Generating...'
-                    : generationBlockers.length > 0
+                {isGenerating ? (
+                  <button type="button" onClick={stopWaitingForGeneration} className="app-button app-secondary w-full" data-testid="video-stop-waiting">
+                    Stop waiting
+                  </button>
+                ) : (
+                  <button
+                    onClick={handleGenerate}
+                    disabled={!canStartGeneration}
+                    className="app-button app-primary w-full disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <SparklesIcon className="w-4 h-4" />
+                    {generationBlockers.length > 0
                       ? `Complete ${generationBlockers.length} item${generationBlockers.length === 1 ? '' : 's'}`
-                      : 'Generate Video'}
-                </button>
+                      : generationError ? 'Retry Generation' : 'Generate Video'}
+                  </button>
+                )}
                 <div className="rounded-lg border border-sky-500/30 bg-sky-500/10 p-3 text-xs text-sky-100">
                   <div className="flex items-center justify-between text-[10px] uppercase tracking-wide">
                     <span>Estimated Cost</span>

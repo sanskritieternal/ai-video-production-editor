@@ -52,7 +52,7 @@ export const describePlan = (timeS?: number) => {
   const cams = camerasAt(stage, t, chars);
   const aspect = stage.aspectRatio || 16 / 9;
   return {
-    units: 'Meter; Draufsicht x nach rechts, z nach unten (Süden); yawDeg 0 = Blick nach oben/Norden (-z), positiv = gegen den Uhrzeigersinn',
+    units: 'Meters; top view x points right, z points down (south); yawDeg 0 faces up/north (-z), positive is counterclockwise',
     timeS: r2(t),
     durationS: stage.animation.durationS,
     fps: stage.animation.fps,
@@ -73,7 +73,7 @@ export const describePlan = (timeS?: number) => {
 
 const withTime = (schema: ReturnType<typeof commandJsonSchema>): JsonSchema => ({
   type: 'object',
-  properties: { ...(schema.properties as Record<string, JsonSchema>), atTimeS: { type: 'number', description: 'Optional: Playhead vorher auf diese Zeit (s) setzen.' } },
+  properties: { ...(schema.properties as Record<string, JsonSchema>), atTimeS: { type: 'number', description: 'Optional: set the playhead to this time (s) first.' } },
   required: schema.required,
 });
 
@@ -98,7 +98,7 @@ const overviewState = (): SceneMapState => {
 };
 const setOverview = (next: SceneMapState) => {
   const b = getBridge();
-  if (!b?.setSceneMap) throw new Error('Scene-Map-Übersicht ist nicht verbunden.');
+  if (!b?.setSceneMap) throw new Error('Scene Map overview is not connected.');
   b.setSceneMap(next);
 };
 const OVERVIEW_TYPES: SceneMapElementType[] = ['character', 'prop', 'environment', 'camera', 'light', 'area'];
@@ -106,21 +106,21 @@ const OVERVIEW_TYPES: SceneMapElementType[] = ['character', 'prop', 'environment
 const EXTRA_TOOLS: StudioTool[] = [
   {
     name: 'scene_map_get_plan',
-    description: 'Scene Map (Kameraplan) lesen: Set-Elemente, Figuren, Kameras mit Brennweite und Bildwinkel, Bewegungsmarken, 180°-Linie, Shot-Liste, Achssprung-Warnungen, Playhead, Auswahl. Zuerst aufrufen. timeS liest den Stand zu einer anderen Zeit.',
+    description: 'Read the Scene Map camera plan: set elements, characters, cameras with focal length and field of view, motion keys, 180° line, shot list, line-crossing warnings, playhead, and selection. Call this first. timeS reads the state at another time.',
     parameters: { type: 'object', properties: { timeS: { type: 'number', description: 'Zeitpunkt in s (Standard: Playhead).' } } },
     handler: (args) => describePlan(args.timeS === undefined ? undefined : finite(args.timeS, 0)),
   },
   {
     name: 'scene_map_list_commands',
-    description: 'Alle Scene-Map-Befehle mit Gruppe, Tastenkürzel und Parametern; jeder Befehl hat auch ein eigenes Tool scene_map_<gruppe>_<aktion>.',
+    description: 'List all Scene Map commands with their group, shortcut, and parameters. Each command also has a dedicated scene_map_<group>_<action> tool.',
     parameters: { type: 'object', properties: {} },
     handler: () => ({ commands: describeCommands().map((c) => ({ ...c, tool: toolNameForCommand(c.id) })), elementCategories: PLAN_LIBRARY.map((e) => ({ category: e.category, label: e.label, w: e.w, d: e.d, h: e.h })), templates: TEMPLATES }),
   },
   {
     name: 'scene_map_run_commands',
-    description: 'Mehrere Scene-Map-Befehle als ein Schritt (ein Rückgängig-Eintrag), z. B. Raum + Figuren + Kameras auf einmal. Bricht beim ersten Fehler ab, ohne etwas zu ändern.',
+    description: 'Run multiple Scene Map commands as one step (one Undo entry), such as a room, characters, and cameras together. Stops at the first error without changing anything.',
     writes: true,
-    parameters: { type: 'object', properties: { commands: { type: 'array', description: 'Liste von { command: "character.add", params: {…} }.', items: { type: 'object' } } }, required: ['commands'] },
+    parameters: { type: 'object', properties: { commands: { type: 'array', description: 'List of { command: "character.add", params: {…} }.', items: { type: 'object' } } }, required: ['commands'] },
     handler: (args) => {
       const list = Array.isArray(args.commands) ? (args.commands as Array<{ command: string; params?: Record<string, unknown> }>) : [];
       const out = dispatchBatch(list);
@@ -130,40 +130,40 @@ const EXTRA_TOOLS: StudioTool[] = [
   },
   {
     name: 'scene_map_set_time',
-    description: 'Playhead der Szene setzen (s). Verschieben/Drehen setzt bei animierten Objekten die Marke zu dieser Zeit.',
+    description: 'Set the scene playhead in seconds. Moving or rotating an animated object sets a key at this time.',
     parameters: { type: 'object', properties: { timeS: { type: 'number', description: 'Zeit in Sekunden.' } }, required: ['timeS'] },
     handler: (args) => { setTime(finite(args.timeS, 0)); return { timeS: getSession().timeS }; },
   },
   {
     name: 'scene_map_play',
-    description: 'Blocking abspielen oder anhalten (Vorschau in der Scene Map). speed ändert das Abspieltempo.',
-    parameters: { type: 'object', properties: { playing: { type: 'boolean', description: 'true = abspielen, false = anhalten.' }, speed: { type: 'number', description: 'Abspieltempo, 1 = Echtzeit.' } }, required: ['playing'] },
+    description: 'Play or pause blocking in the Scene Map preview. speed changes playback speed.',
+    parameters: { type: 'object', properties: { playing: { type: 'boolean', description: 'true = play, false = pause.' }, speed: { type: 'number', description: 'Playback speed; 1 = real time.' } }, required: ['playing'] },
     handler: (args) => { updateSession({ playing: args.playing === true, ...(args.speed !== undefined ? { speed: finite(args.speed, 1, 0.1, 8) } : {}) }); return { playing: getSession().playing, speed: getSession().speed }; },
   },
   {
     name: 'scene_map_select',
-    description: 'Objekte in der Scene Map auswählen (IDs von Figuren, Kameras, Elementen). Leere Liste hebt die Auswahl auf.',
-    parameters: { type: 'object', properties: { ids: { type: 'array', items: { type: 'string' }, description: 'Objekt-IDs.' } }, required: ['ids'] },
+    description: 'Select objects in the Scene Map by character, camera, or element IDs. An empty list clears the selection.',
+    parameters: { type: 'object', properties: { ids: { type: 'array', items: { type: 'string' }, description: 'Object IDs.' } }, required: ['ids'] },
     handler: (args) => { updateSession({ selection: Array.isArray(args.ids) ? (args.ids as unknown[]).filter((v): v is string => typeof v === 'string') : [], selectedKeyId: null }); return { selection: getSession().selection }; },
   },
   {
     name: 'scene_map_undo',
-    description: 'Letzte Änderung am Kameraplan rückgängig machen (gilt für Benutzer und Agent gleich).',
+    description: 'Undo the last camera-plan change. This applies equally to user and assistant changes.',
     writes: true,
     parameters: { type: 'object', properties: {} },
     handler: () => ({ undone: undo(), ...historyState() }),
   },
   {
     name: 'scene_map_redo',
-    description: 'Rückgängig gemachte Änderung am Kameraplan wiederholen.',
+    description: 'Redo the last undone camera-plan change.',
     writes: true,
     parameters: { type: 'object', properties: {} },
     handler: () => ({ redone: redo(), ...historyState() }),
   },
   {
     name: 'scene_map_open',
-    description: 'Scene Map öffnen und Ansicht wählen: plan (Kameraplan/Shot Designer), overview (klassische Übersicht), 3d (3D-Blockout).',
-    parameters: { type: 'object', properties: { view: { type: 'string', enum: ['plan', 'overview', '3d'], description: 'Ansicht.' } } },
+    description: 'Open Scene Map and choose a view: plan (camera plan/Shot Designer), overview (classic overview), or 3d (3D blockout).',
+    parameters: { type: 'object', properties: { view: { type: 'string', enum: ['plan', 'overview', '3d'], description: 'View.' } } },
     handler: (args) => {
       const view = (['plan', 'overview', '3d'].includes(String(args.view)) ? args.view : 'plan') as SceneMapView;
       updateSession({ view });
@@ -185,7 +185,7 @@ const EXTRA_TOOLS: StudioTool[] = [
   },
   {
     name: 'scene_map_list_shots',
-    description: 'Shot-Liste aus dem Kameraplan: Code (1A, 1B …), Kamera, Einstellungsgröße, Objektiv, Bewegung, Perspektive, Figuren im Bild, Zeitbereich, Beschreibung, Storyboard-Verknüpfung; order=shoot (Drehfolge) oder setup.',
+    description: 'Read the camera-plan shot list: code (1A, 1B…), camera, shot size, lens, movement, perspective, characters in frame, time range, description, and storyboard link. order=shoot uses shooting order; order=setup groups by setup.',
     parameters: { type: 'object', properties: { order: { type: 'string', enum: ['shoot', 'setup'] } } },
     handler: (args) => {
       const stage = getHost().stage;
@@ -197,13 +197,13 @@ const EXTRA_TOOLS: StudioTool[] = [
   },
   {
     name: 'scene_map_render_view',
-    description: 'Sucherbild einer Kamera (schematische Perspektive mit echter Brennweite) als SVG plus PNG-data-URL in der App. Zum Prüfen der Kadrierung.',
-    parameters: { type: 'object', properties: { cameraId: { type: 'string', description: 'Kamera-ID (Standard: aktive Kamera).' }, timeS: { type: 'number' }, widthPx: { type: 'number', description: 'Breite in px (Standard 960).' }, includePng: { type: 'boolean' } } },
+    description: 'Render a camera viewfinder image (schematic perspective with the real focal length) as SVG and an in-app PNG data URL for checking framing.',
+    parameters: { type: 'object', properties: { cameraId: { type: 'string', description: 'Camera ID (default: active camera).' }, timeS: { type: 'number' }, widthPx: { type: 'number', description: 'Width in px (default 960).' }, includePng: { type: 'boolean' } } },
     handler: async (args) => {
       const host = getHost();
       const t = args.timeS === undefined ? getSession().timeS : finite(args.timeS, 0);
       const frame = renderCameraView(host, typeof args.cameraId === 'string' ? args.cameraId : null, t, finite(args.widthPx, 960, 64, 4096));
-      if (!frame) throw new Error('Keine Kamera im Plan.');
+      if (!frame) throw new Error('There is no camera in the plan.');
       const svg = cameraViewToSvg(frame, { info: `${frame.camera.name} · ${Math.round(frame.camera.focalLengthMm)} mm` });
       const png = args.includePng === false ? null : await renderFrameUrl(host, frame.camera.id, t, frame.width);
       return { cameraId: frame.camera.id, widthPx: frame.width, heightPx: frame.height, horizontalFovDeg: r2(frame.hFov), visible: frame.labels.map((l) => l.text), svg, pngDataUrl: png && png.startsWith('data:image/png') ? png : null };
@@ -211,7 +211,7 @@ const EXTRA_TOOLS: StudioTool[] = [
   },
   {
     name: 'scene_map_render_plan',
-    description: 'Grundriss als SVG (Draufsicht mit Maßstab, Sichtkegeln, Pfaden) zu einem Zeitpunkt.',
+    description: 'Render the floor plan as SVG at a given time, including scale, view cones, and paths.',
     parameters: { type: 'object', properties: { timeS: { type: 'number' }, widthPx: { type: 'number' }, theme: { type: 'string', enum: ['light', 'dark'] } } },
     handler: (args) => {
       const out = planToSvg(getHost(), { timeS: args.timeS === undefined ? getSession().timeS : finite(args.timeS, 0), widthPx: finite(args.widthPx, 1600, 200, 8000), theme: args.theme === 'dark' ? 'dark' : 'light', title: getBridge()?.getProjectName?.() || 'Kameraplan' });
@@ -220,28 +220,28 @@ const EXTRA_TOOLS: StudioTool[] = [
   },
   {
     name: 'scene_map_capture_frame',
-    description: 'Sucherbild einer Kamera als Storyboard-Frame am Shot speichern (wird im Plan neben der Kamera und in der Shot-Liste gezeigt).',
+    description: 'Save a camera viewfinder image as a shot’s storyboard frame. It appears beside the camera in the plan and in the shot list.',
     writes: true,
-    parameters: { type: 'object', properties: { shotId: { type: 'string', description: 'Shot-ID oder Code wie 1A.' } }, required: ['shotId'] },
+    parameters: { type: 'object', properties: { shotId: { type: 'string', description: 'Shot ID or code such as 1A.' } }, required: ['shotId'] },
     handler: async (args) => {
       const host = getHost();
       const key = String(args.shotId || '');
       const shot = host.stage.shots.find((s) => s.id === key || `${s.number}${s.version}`.toUpperCase() === key.toUpperCase());
-      if (!shot) throw new Error(`Kein Shot „${key}“.`);
+      if (!shot) throw new Error(`No shot “${key}”.`);
       const url = await renderFrameUrl(host, shot.cameraId, shot.startS, 960, `${shot.number}${shot.version}`);
-      if (!url) throw new Error('Sucherbild konnte nicht erzeugt werden.');
+      if (!url) throw new Error('The viewfinder image could not be created.');
       requireOk(dispatch('shot.link', { id: shot.id, frameUrl: url }));
       return { shotId: shot.id, frame: url.slice(0, 40) };
     },
   },
   {
     name: 'scene_map_send_to_storyboard',
-    description: 'Shots ins Storyboard übernehmen: legt Storyboard-Shots an oder aktualisiert verknüpfte (Beschreibung, Kamerawinkel, Objektiv, Figuren) und setzt das Sucherbild als Kompositionsreferenz. Ohne shotIds alle Shots.',
+    description: 'Send shots to the storyboard: create storyboard shots or update linked shots (description, camera angle, lens, and characters), and use the viewfinder image as a composition reference. Without shotIds, sends all shots.',
     writes: true,
-    parameters: { type: 'object', properties: { shotIds: { type: 'array', items: { type: 'string' }, description: 'Shot-IDs oder Codes.' }, withFrames: { type: 'boolean', description: 'Sucherbild als Referenz mitgeben (Standard true).' } } },
+    parameters: { type: 'object', properties: { shotIds: { type: 'array', items: { type: 'string' }, description: 'Shot IDs or codes.' }, withFrames: { type: 'boolean', description: 'Include the viewfinder image as a reference (default true).' } } },
     handler: async (args) => {
       const b = getBridge();
-      if (!b?.getShotPrompts || !b.setShotPrompts) throw new Error('Storyboard ist nicht verbunden.');
+      if (!b?.getShotPrompts || !b.setShotPrompts) throw new Error('Storyboard is not connected.');
       const host = getHost();
       const keys = Array.isArray(args.shotIds) ? (args.shotIds as unknown[]).map(String) : [];
       const ids = keys.length ? host.stage.shots.filter((s) => keys.includes(s.id) || keys.map((k) => k.toUpperCase()).includes(`${s.number}${s.version}`)).map((s) => s.id) : [];
@@ -263,11 +263,11 @@ const EXTRA_TOOLS: StudioTool[] = [
   },
   {
     name: 'scene_map_export',
-    description: 'Kameraplan exportieren: pdf (Grundriss + Shot-Liste + Storyboard), png/svg (Grundriss), csv/xlsx (Shot-Liste), json (ganze Szene). saveToProject legt die Datei im Projektordner unter exports/scene-map ab, sonst kommt der Inhalt zurück (Text oder base64).',
-    parameters: { type: 'object', properties: { format: { type: 'string', enum: ['pdf', 'png', 'svg', 'csv', 'xlsx', 'json'] }, title: { type: 'string' }, saveToProject: { type: 'boolean' }, timeS: { type: 'number', description: 'Zeitpunkt für den Grundriss.' } }, required: ['format'] },
+    description: 'Export the camera plan: pdf (floor plan + shot list + storyboard), png/svg (floor plan), csv/xlsx (shot list), or json (entire scene). saveToProject writes the file under exports/scene-map in the project folder; otherwise the content is returned as text or base64.',
+    parameters: { type: 'object', properties: { format: { type: 'string', enum: ['pdf', 'png', 'svg', 'csv', 'xlsx', 'json'] }, title: { type: 'string' }, saveToProject: { type: 'boolean' }, timeS: { type: 'number', description: 'Time for the floor plan.' } }, required: ['format'] },
     handler: async (args) => {
       const format = String(args.format) as SceneMapExportFormat;
-      if (!['pdf', 'png', 'svg', 'csv', 'xlsx', 'json'].includes(format)) throw new Error('Format: pdf, png, svg, csv, xlsx oder json.');
+      if (!['pdf', 'png', 'svg', 'csv', 'xlsx', 'json'].includes(format)) throw new Error('Format must be pdf, png, svg, csv, xlsx, or json.');
       const b = getBridge();
       const out = await exportSceneMap(getHost(), format, { title: typeof args.title === 'string' ? args.title : b?.getProjectName?.(), timeS: args.timeS === undefined ? 0 : finite(args.timeS, 0) });
       const isText = typeof out.data === 'string';
@@ -275,13 +275,13 @@ const EXTRA_TOOLS: StudioTool[] = [
       if (args.saveToProject) {
         const folderPath = b?.getProjectPath?.();
         const api = (globalThis as { window?: { electron?: { writeProjectFile?: (p: unknown) => Promise<unknown> } } }).window?.electron;
-        if (!folderPath || !api?.writeProjectFile) throw new Error('Speichern braucht ein gespeichertes Projekt in der Desktop-App.');
+        if (!folderPath || !api?.writeProjectFile) throw new Error('Saving requires a saved project in the desktop app.');
         const relativePath = `exports/scene-map/${out.fileName}`;
         await api.writeProjectFile({ folderPath, relativePath, data: isText ? out.data : bytesToBase64(out.data as Uint8Array), encoding: isText ? 'utf8' : 'base64' });
         return { saved: true, path: `${folderPath}/${relativePath}`, fileName: out.fileName, bytes: size, note: out.note };
       }
       const limit = 4_000_000;
-      if (size > limit) throw new Error(`Export ist ${size} Byte groß – bitte saveToProject nutzen.`);
+      if (size > limit) throw new Error(`Export is ${size} bytes; use saveToProject.`);
       return isText
         ? { fileName: out.fileName, mime: out.mime, text: out.data, note: out.note }
         : { fileName: out.fileName, mime: out.mime, base64: bytesToBase64(out.data as Uint8Array), bytes: size, note: out.note };
@@ -289,13 +289,13 @@ const EXTRA_TOOLS: StudioTool[] = [
   },
   {
     name: 'scene_map_import_overview',
-    description: 'Elemente der klassischen Scene-Map-Übersicht (Figuren, Kameras, Requisiten, Licht, Bereiche) in den Kameraplan übernehmen (50 px = 1 m). Die Übersicht bleibt unverändert.',
+    description: 'Copy elements from the classic Scene Map overview (characters, cameras, props, lights, and areas) into the camera plan (50 px = 1 m). The overview remains unchanged.',
     writes: true,
-    parameters: { type: 'object', properties: { sceneId: { type: 'string', description: 'Szene der Übersicht (Standard: aktive).' } } },
+    parameters: { type: 'object', properties: { sceneId: { type: 'string', description: 'Overview scene (default: active).' } } },
     handler: (args) => {
       const state = overviewState();
       const scene = state.scenes.find((s) => s.id === args.sceneId) ?? state.scenes.find((s) => s.id === state.activeSceneId) ?? state.scenes[0];
-      if (!scene) throw new Error('Keine Szene in der Übersicht.');
+      if (!scene) throw new Error('There is no scene in the overview.');
       const commands = importOverviewScene(scene);
       if (!commands.length) return { imported: 0 };
       const out = dispatchBatch(commands);
@@ -306,7 +306,7 @@ const EXTRA_TOOLS: StudioTool[] = [
   // Classic overview (beats and locations map)
   {
     name: 'scene_map_overview_get',
-    description: 'Klassische Scene-Map-Übersicht lesen: Szenen-Tabs und ihre Elemente (Figur, Requisite, Umgebung, Kamera, Licht, Bereich) mit Pixel-Lage, Größe, Drehung, Cast-Referenz und verknüpften Storyboard-Shots.',
+    description: 'Read the classic Scene Map overview: scene tabs and their elements (character, prop, environment, camera, light, and area), including pixel position, size, rotation, cast reference, and linked storyboard shots.',
     parameters: { type: 'object', properties: {} },
     handler: () => {
       const state = overviewState();
@@ -315,7 +315,7 @@ const EXTRA_TOOLS: StudioTool[] = [
   },
   {
     name: 'scene_map_overview_add_scene',
-    description: 'Neuen Szenen-Tab in der Scene-Map-Übersicht anlegen und aktivieren.',
+    description: 'Create and activate a new scene tab in the Scene Map overview.',
     writes: true,
     parameters: { type: 'object', properties: { name: { type: 'string' }, description: { type: 'string' } } },
     handler: (args) => {
@@ -327,18 +327,18 @@ const EXTRA_TOOLS: StudioTool[] = [
   },
   {
     name: 'scene_map_overview_select_scene',
-    description: 'Szenen-Tab der Übersicht aktivieren.',
+    description: 'Activate a scene tab in the overview.',
     parameters: { type: 'object', properties: { sceneId: { type: 'string' } }, required: ['sceneId'] },
     handler: (args) => {
       const state = overviewState();
-      if (!state.scenes.some((s) => s.id === args.sceneId)) throw new Error('Szene nicht gefunden.');
+      if (!state.scenes.some((s) => s.id === args.sceneId)) throw new Error('Scene not found.');
       setOverview({ ...state, activeSceneId: String(args.sceneId) });
       return { activeSceneId: args.sceneId };
     },
   },
   {
     name: 'scene_map_overview_add_element',
-    description: 'Element in die Übersicht setzen (type character|prop|environment|camera|light|area, Lage in Pixel, optional Cast-/Location-Referenz).',
+    description: 'Place an element in the overview (type character|prop|environment|camera|light|area, position in pixels, optional cast/location reference).',
     writes: true,
     parameters: { type: 'object', properties: { type: { type: 'string', enum: OVERVIEW_TYPES }, x: { type: 'number' }, y: { type: 'number' }, label: { type: 'string' }, referenceId: { type: 'string' }, sceneId: { type: 'string' } }, required: ['type'] },
     handler: (args) => {
@@ -347,14 +347,14 @@ const EXTRA_TOOLS: StudioTool[] = [
       const type = (OVERVIEW_TYPES.includes(args.type as SceneMapElementType) ? args.type : 'prop') as SceneMapElementType;
       const ref = typeof args.referenceId === 'string' ? getBridge()?.getReferences?.().find((r) => r.id === args.referenceId) : undefined;
       const el = createSceneMapElement(type, { x: finite(args.x, 200), y: finite(args.y, 200) }, { ...(args.label || ref?.name ? { label: String(args.label || ref?.name) } : {}), ...(ref ? { referenceId: ref.id, imageUrl: ref.imageUrl || undefined } : {}) });
-      if (!state.scenes.some((s) => s.id === sceneId)) throw new Error('Szene nicht gefunden.');
+      if (!state.scenes.some((s) => s.id === sceneId)) throw new Error('Scene not found.');
       setOverview({ ...state, activeSceneId: state.activeSceneId ?? sceneId, scenes: state.scenes.map((s) => (s.id === sceneId ? { ...s, elements: [...s.elements, el] } : s)) });
       return { elementId: el.id, sceneId };
     },
   },
   {
     name: 'scene_map_overview_update_element',
-    description: 'Übersichts-Element ändern: Lage, Größe, Drehung, Beschriftung, Farbe, verknüpfte Storyboard-Shots.',
+    description: 'Update an overview element: position, size, rotation, label, color, and linked storyboard shots.',
     writes: true,
     parameters: { type: 'object', properties: { elementId: { type: 'string' }, x: { type: 'number' }, y: { type: 'number' }, width: { type: 'number' }, height: { type: 'number' }, rotation: { type: 'number' }, label: { type: 'string' }, color: { type: 'string' }, linkedShotNumbers: { type: 'array', items: { type: 'number' } } }, required: ['elementId'] },
     handler: (args) => {
@@ -376,14 +376,14 @@ const EXTRA_TOOLS: StudioTool[] = [
           };
         }),
       }));
-      if (!found) throw new Error('Element nicht gefunden.');
+      if (!found) throw new Error('Element not found.');
       setOverview({ ...state, scenes });
       return { elementId: args.elementId };
     },
   },
   {
     name: 'scene_map_overview_delete_element',
-    description: 'Element aus der Scene-Map-Übersicht entfernen.',
+    description: 'Remove an element from the Scene Map overview.',
     writes: true,
     destructive: true,
     parameters: { type: 'object', properties: { elementId: { type: 'string' } }, required: ['elementId'] },
@@ -391,7 +391,7 @@ const EXTRA_TOOLS: StudioTool[] = [
       const state = overviewState();
       const before = state.scenes.reduce((n, s) => n + s.elements.length, 0);
       const scenes = state.scenes.map((s) => ({ ...s, elements: s.elements.filter((e) => e.id !== args.elementId) }));
-      if (scenes.reduce((n, s) => n + s.elements.length, 0) === before) throw new Error('Element nicht gefunden.');
+      if (scenes.reduce((n, s) => n + s.elements.length, 0) === before) throw new Error('Element not found.');
       setOverview({ ...state, scenes });
       return { deleted: args.elementId };
     },

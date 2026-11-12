@@ -8,7 +8,7 @@
   --cutp-line: rgb(255 255 255 / 0.07);
   --cutp-line-strong: rgb(255 255 255 / 0.14);
   --cutp-text: #d6d6d9;
-  --cutp-dim: #8d8d93;
+  --cutp-dim: #b5b7bf;
   --cutp-hover: rgb(255 255 255 / 0.07);
   --cutp-accent: var(--app-accent, #7c8cff);
   --cutp-accent-rgb: var(--app-accent-rgb, 124 140 255);
@@ -167,6 +167,13 @@
 .cutp-divider { height: 5px; cursor: row-resize; background: var(--cutp-gap); }
 .cutp-divider:hover { background: rgb(var(--cutp-accent-rgb) / 0.35); }
 .cutp-tlbar { display: flex; align-items: center; gap: 4px; padding: 3px 6px; background: var(--cutp-head); border-top: 1px solid var(--cutp-line); border-bottom: 1px solid var(--cutp-line); min-width: 0; }
+
+@media (max-width: 760px), (max-height: 520px) {
+  .cutp-bar,
+  .cutp-tlbar { min-height: 40px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+  .cutp-bar > *,
+  .cutp-tlbar > * { flex: 0 0 auto; }
+}
 .cutp-zoom { width: 110px; accent-color: var(--cutp-accent); }
 
 /* Dual timeline */

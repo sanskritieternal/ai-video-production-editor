@@ -10,7 +10,7 @@
   --fx-line: rgb(255 255 255 / 0.08);
   --fx-line-strong: rgb(255 255 255 / 0.16);
   --fx-text: #d6d6d9;
-  --fx-dim: #8d8d93;
+  --fx-dim: #aeb0b8;
   --fx-accent: var(--app-accent, #7c8cff);
   --fx-accent-rgb: var(--app-accent-rgb, 124 140 255);
   --fx-sel: #f0c24b;

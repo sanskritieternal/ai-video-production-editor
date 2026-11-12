@@ -90,7 +90,8 @@ const fakeHostPath = path.join(tmpRoot, 'fake-ofx-host');
 fs.writeFileSync(fakeHostPath, FAKE_HOST, { mode: 0o755 });
 
 function fakeClient(extra = {}) {
-  return new OfxHostClient({ binaryPath: fakeHostPath, ...extra });
+  // Windows does not execute Unix shebang scripts directly.
+  return new OfxHostClient({ binaryPath: process.execPath, args: [fakeHostPath], ...extra });
 }
 
 // ---- unit tests ------------------------------------------------------------------

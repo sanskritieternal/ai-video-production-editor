@@ -112,7 +112,7 @@ export const eqCurvePath = (bands: EqBand[], width: number, height: number, rang
 export const EqMini: React.FC<{ bands: EqBand[] | null; onClick: () => void; id: string }> = ({ bands, onClick, id }) => {
   const path = useMemo(() => (bands ? eqCurvePath(bands, 76, 34) : ''), [bands]);
   return (
-    <svg className="snd-eqmini" viewBox="0 0 76 34" onClick={onClick} data-automation-id={id} role="button" aria-label="EQ öffnen">
+    <svg className="snd-eqmini" viewBox="0 0 76 34" onClick={onClick} data-automation-id={id} role="button" aria-label="Open EQ">
       <line x1="0" x2="76" y1="17" y2="17" />
       {bands ? <path d={path} /> : <text x="38" y="21" textAnchor="middle" fill="#4d5560" fontSize="9">EQ +</text>}
     </svg>

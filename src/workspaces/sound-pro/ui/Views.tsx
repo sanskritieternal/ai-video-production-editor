@@ -64,8 +64,8 @@ const HeaderButtons: React.FC<{ track: TimelineTrack; mix: SoundMix; run: RunCom
     <div className="snd-tl__head-row">
       <button type="button" className="snd-tog snd-tog--r" aria-pressed={t.recordArm} title="Aufnahmebereit" onClick={() => run('mixer.toggleRecordArm', { trackId: track.id })}>R</button>
       <button type="button" className="snd-tog snd-tog--s" aria-pressed={Boolean(track.isSolo)} title="Solo" data-automation-id={`sound-head-solo-${track.id}`} onClick={() => run('mixer.toggleSolo', { trackId: track.id })}>S</button>
-      <button type="button" className="snd-tog snd-tog--m" aria-pressed={track.isMuted} title="Stumm" data-automation-id={`sound-head-mute-${track.id}`} onClick={() => run('mixer.toggleMute', { trackId: track.id })}>M</button>
-      <button type="button" className="snd-tog snd-tog--l" aria-pressed={track.isLocked} title="Spur sperren" data-automation-id={`sound-head-lock-${track.id}`} onClick={() => run('mixer.toggleLock', { trackId: track.id })}>L</button>
+      <button type="button" className="snd-tog snd-tog--m" aria-pressed={track.isMuted} title="Mute" data-automation-id={`sound-head-mute-${track.id}`} onClick={() => run('mixer.toggleMute', { trackId: track.id })}>M</button>
+      <button type="button" className="snd-tog snd-tog--l" aria-pressed={track.isLocked} title="Lock track" data-automation-id={`sound-head-lock-${track.id}`} onClick={() => run('mixer.toggleLock', { trackId: track.id })}>L</button>
       {automation ? (
         <select className="snd-select" style={{ width: 62 }} value={t.automationMode} data-automation-id={`sound-head-auto-${track.id}`} onChange={(e) => run('automation.setMode', { trackId: track.id, mode: e.target.value as AutomationMode })}>
           {['off', 'read', 'touch', 'latch', 'write'].map((m) => <option key={m} value={m}>{m}</option>)}
@@ -89,10 +89,10 @@ export const FairlightView: React.FC<ViewProps> = (p) => {
         <MiniViewer clips={p.clips} tracks={p.tracks} media={p.media} playhead={p.playhead} isPlaying={p.isPlaying} />
         <LoudnessPanel meters={p.meters} mix={p.mix} run={p.run} />
         <div className="snd-panel snd-col" style={{ minHeight: 0, maxHeight: 160 }} data-automation-id="sound-index">
-          <div className="snd-panel__head">Spuren-Index</div>
+          <div className="snd-panel__head">Track index</div>
           <div className="snd-index">
             <table>
-              <thead><tr><th>Spur</th><th>Bus</th><th>Fader</th><th>Clips</th></tr></thead>
+              <thead><tr><th>Track</th><th>Bus</th><th>Fader</th><th>Clips</th></tr></thead>
               <tbody>
                 {tracks.map((t) => {
                   const tm = trackMixOf(p.mix, t.id);
@@ -144,7 +144,7 @@ export const ProToolsView: React.FC<ViewProps> = (p) => {
   return (
     <div className="snd-body snd-col" style={{ position: 'relative' }}>
       <div className="snd-bar" style={{ background: 'var(--snd-panel-2)' }}>
-        <div className="snd-seg" role="group" aria-label="Fenster">
+        <div className="snd-seg" role="group" aria-label="Window">
           <button type="button" aria-pressed={ui.proToolsWindow === 'edit'} data-automation-id="sound-pt-window-edit" onClick={() => p.run('view.toggleMixWindow', { window: 'edit' })}>Edit</button>
           <button type="button" aria-pressed={ui.proToolsWindow === 'mix'} data-automation-id="sound-pt-window-mix" onClick={() => p.run('view.toggleMixWindow', { window: 'mix' })}>Mix</button>
         </div>
@@ -155,7 +155,7 @@ export const ProToolsView: React.FC<ViewProps> = (p) => {
                 <button key={mode} type="button" aria-pressed={ui.editMode === mode} title={`${label} (${key})`} data-automation-id={`sound-edit-mode-${mode}`} onClick={() => p.run('edit.setMode', { mode })}>{label}</button>
               ))}
             </div>
-            <div className="snd-seg" role="group" aria-label="Werkzeug">
+            <div className="snd-seg" role="group" aria-label="Tool">
               {TOOLS.map(([tool, label, key]) => (
                 <button key={tool} type="button" aria-pressed={ui.tool === tool} title={`${label} (${key})`} data-automation-id={`sound-tool-${tool}`} onClick={() => p.run('edit.setTool', { tool })}>{label}</button>
               ))}
@@ -168,8 +168,8 @@ export const ProToolsView: React.FC<ViewProps> = (p) => {
             <button type="button" className={`snd-btn ${ui.showAutomation ? 'snd-btn--on' : ''}`} data-automation-id="sound-toggle-automation" onClick={() => p.run('view.toggleAutomation')}>Automation</button>
             <button type="button" className="snd-btn" data-automation-id="sound-zoom-out" onClick={() => p.run('view.zoom', { factor: 0.7 })}>−</button>
             <button type="button" className="snd-btn" data-automation-id="sound-zoom-in" onClick={() => p.run('view.zoom', { factor: 1.4 })}>+</button>
-            {ui.selection && <span className="snd-hint">Auswahl {formatTime(ui.selection.start)} – {formatTime(ui.selection.end)}</span>}
-            {ui.selection && <button type="button" className="snd-btn" data-automation-id="sound-delete-selection" onClick={() => p.run('edit.deleteSelection')}>Auswahl löschen</button>}
+            {ui.selection && <span className="snd-hint">Selection {formatTime(ui.selection.start)} – {formatTime(ui.selection.end)}</span>}
+            {ui.selection && <button type="button" className="snd-btn" data-automation-id="sound-delete-selection" onClick={() => p.run('edit.deleteSelection')}>Delete selection</button>}
             {selectedClip && (
               <>
                 <button type="button" className="snd-btn" data-automation-id="sound-crossfade" onClick={() => p.run('clip.crossfade', { clipId: selectedClip.id, duration: 0.5 })}>Crossfade</button>
@@ -213,16 +213,16 @@ export const StudioView: React.FC<ViewProps> = (p) => {
 
   const checks = useMemo<CheckItem[]>(() => {
     const list: CheckItem[] = [];
-    if (unrouted.length) list.push({ level: 'warn', text: `${unrouted.length} Spur(en) ohne Stem-Rolle: ${unrouted.map((t) => t.name ?? t.id).join(', ')}` });
-    else if (tracks.length) list.push({ level: 'ok', text: 'Alle Spuren sind Stems zugeordnet.' });
+    if (unrouted.length) list.push({ level: 'warn', text: `${unrouted.length} track(s) without a stem role: ${unrouted.map((t) => t.name ?? t.id).join(', ')}` });
+    else if (tracks.length) list.push({ level: 'ok', text: 'All tracks are assigned to stems.' });
     if (measure) {
       const lufs = measure.integratedLufs as number | null;
       const tp = measure.truePeakDbtp as number | null;
       const target = p.mix.master.targetLufs;
-      if (lufs === null) list.push({ level: 'warn', text: 'Im Bereich ist nur Stille.' });
+      if (lufs === null) list.push({ level: 'warn', text: 'The range contains only silence.' });
       else {
         const off = lufs - target;
-        list.push({ level: Math.abs(off) <= 1 ? 'ok' : Math.abs(off) <= 3 ? 'warn' : 'bad', text: `Loudness ${formatLufs(lufs)} LUFS, Ziel ${target} (${off > 0 ? '+' : ''}${off.toFixed(1)} LU)` });
+        list.push({ level: Math.abs(off) <= 1 ? 'ok' : Math.abs(off) <= 3 ? 'warn' : 'bad', text: `Loudness ${formatLufs(lufs)} LUFS, target ${target} (${off > 0 ? '+' : ''}${off.toFixed(1)} LU)` });
       }
       if (tp !== null) list.push({ level: tp > p.mix.master.truePeakLimitDb ? 'bad' : 'ok', text: `True Peak ${tp.toFixed(1)} dBTP (Grenze ${p.mix.master.truePeakLimitDb})` });
       list.push({ level: 'ok', text: `Loudness Range ${measure.rangeLu} LU` });
@@ -230,7 +230,7 @@ export const StudioView: React.FC<ViewProps> = (p) => {
     const music = tracks.filter((t) => trackMixOf(p.mix, t.id).role === 'music');
     if (music.length && tracks.some((t) => trackMixOf(p.mix, t.id).role === 'dialog')) {
       const ducked = music.some((t) => (trackMixOf(p.mix, t.id).automation.volume?.length ?? 0) > 0);
-      list.push({ level: ducked ? 'ok' : 'warn', text: ducked ? 'Musik wird unter Dialog abgesenkt.' : 'Musik läuft unter Dialog in voller Lautstärke.' });
+      list.push({ level: ducked ? 'ok' : 'warn', text: ducked ? 'Music is ducked under dialog.' : 'Music plays at full level under dialog.' });
     }
     return list;
   }, [unrouted, tracks, measure, p.mix]);
@@ -260,7 +260,7 @@ export const StudioView: React.FC<ViewProps> = (p) => {
               <div key={role} className="snd-stem" style={{ ['--snd-role' as string]: `var(--snd-role-${role})` }} data-automation-id={`sound-stem-${role}`}>
                 <div className="snd-stem__head">
                   <span>{STEM_LABELS[role]}</span>
-                  <span className="snd-hint">{members.length} Spur{members.length === 1 ? '' : 'en'}</span>
+                  <span className="snd-hint">{members.length} track{members.length === 1 ? '' : 's'}</span>
                   <span style={{ flex: 1 }} />
                   {bus && <button type="button" className="snd-tog snd-tog--s" aria-pressed={bus.solo} onClick={() => p.run('bus.set', { busId: bus.id, solo: !bus.solo })}>S</button>}
                   {bus && <button type="button" className="snd-tog snd-tog--m" aria-pressed={bus.mute} onClick={() => p.run('bus.set', { busId: bus.id, mute: !bus.mute })}>M</button>}
@@ -285,18 +285,18 @@ export const StudioView: React.FC<ViewProps> = (p) => {
               </select>
               <button type="button" className="snd-tog snd-tog--s" aria-pressed={Boolean(track.isSolo)} onClick={() => p.run('mixer.toggleSolo', { trackId: track.id })}>S</button>
               <button type="button" className="snd-tog snd-tog--m" aria-pressed={track.isMuted} onClick={() => p.run('mixer.toggleMute', { trackId: track.id })}>M</button>
-              <button type="button" className="snd-tog snd-tog--l" aria-pressed={track.isLocked} title="Spur sperren" data-automation-id={`sound-studio-lock-${track.id}`} onClick={() => p.run('mixer.toggleLock', { trackId: track.id })}>L</button>
+              <button type="button" className="snd-tog snd-tog--l" aria-pressed={track.isLocked} title="Lock track" data-automation-id={`sound-studio-lock-${track.id}`} onClick={() => p.run('mixer.toggleLock', { trackId: track.id })}>L</button>
             </div>
           )} />
       </div>
       <div className="snd-col" style={{ width: 300, flex: 'none', borderLeft: '1px solid var(--snd-line)', padding: 6, gap: 6, overflow: 'auto' }}>
         <LoudnessPanel meters={p.meters} mix={p.mix} run={p.run} compact />
         <div className="snd-panel" data-automation-id="sound-studio-check">
-          <div className="snd-panel__head">Mischung prüfen</div>
+          <div className="snd-panel__head">Mix Check</div>
           <div className="snd-check">
             <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
               <button type="button" className="snd-btn" data-automation-id="sound-studio-autoroute" onClick={() => p.run('studio.autoRoute')}>Stems zuordnen</button>
-              <button type="button" className="snd-btn" data-automation-id="sound-studio-duck" onClick={() => p.run('studio.duckMusic', { amountDb: -10 })}>Musik unter Dialog −10 dB</button>
+              <button type="button" className="snd-btn" data-automation-id="sound-studio-duck" onClick={() => p.run('studio.duckMusic', { amountDb: -10 })}>Duck Music Under Dialog −10 dB</button>
               <button type="button" className="snd-btn snd-btn--primary" disabled={Boolean(busy)} data-automation-id="sound-studio-measure" onClick={() => call('measure', 'sound_measure_loudness', {}, setMeasure)}>{busy === 'measure' ? 'Messe…' : 'Mischung messen'}</button>
             </div>
             {checks.map((c, i) => (
@@ -305,10 +305,10 @@ export const StudioView: React.FC<ViewProps> = (p) => {
           </div>
         </div>
         <div className="snd-panel" data-automation-id="sound-studio-delivery">
-          <div className="snd-panel__head">Ausgabe</div>
+          <div className="snd-panel__head">Output</div>
           <div className="snd-check">
             <label><input type="checkbox" checked={normalize} onChange={(e) => setNormalize(e.target.checked)} data-automation-id="sound-studio-normalize" /> auf {p.mix.master.targetLufs} LUFS normalisieren</label>
-            <label><input type="checkbox" checked={stems} onChange={(e) => setStems(e.target.checked)} data-automation-id="sound-studio-stems" /> Stems mitliefern (Dialog, Musik, Effekte, Atmo)</label>
+            <label><input type="checkbox" checked={stems} onChange={(e) => setStems(e.target.checked)} data-automation-id="sound-studio-stems" /> Include stems (dialogue, music, effects, ambience)</label>
             <button type="button" className="snd-btn snd-btn--primary" disabled={Boolean(busy)} data-automation-id="sound-studio-mixdown" onClick={() => call('mixdown', 'sound_mixdown', { normalize, stems }, setDelivery)}>{busy === 'mixdown' ? 'Rendere…' : 'Mixdown als WAV'}</button>
             {delivery && (
               <div className="snd-hint">

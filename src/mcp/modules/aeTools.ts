@@ -177,7 +177,7 @@ const compIdSchema = { type: 'string' as const, description: 'Composition id (de
 
 export const AE_TOOL_MODULE: StudioToolModule = {
   id: 'ae',
-  label: 'Fusion · After-Effects-Ansicht',
+  label: 'Fusion · After Effects View',
   tools: [
     {
       name: 'ae_layers_list',

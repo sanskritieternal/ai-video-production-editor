@@ -8,6 +8,7 @@ import { withModelFallback } from './geminiModelFallback';
 import { isLocalLlmReady, withLocalLlm } from './localLlmService';
 import { recordUsage } from '../utils/usageTracker';
 import { prepareVideoFileDataForGemini } from './geminiService';
+import { trackTask } from './taskCenter';
 
 const AUTO_CUT_MODEL_PRO = 'gemini-3.1-pro-preview';
 const AUTO_CUT_EMBEDDING_MODEL = 'gemini-embedding-001';
@@ -929,7 +930,7 @@ export const verifySegmentTransitions = async (
     return { verificationResults, avgScore };
 };
 
-export const runAutoCutPipeline = async (
+const runAutoCutPipelineInner = async (
     videoFileUri: string,
     mimeType: string,
     config: AutoCutConfig = DEFAULT_AUTO_CUT_CONFIG,
@@ -1002,6 +1003,20 @@ export const runAutoCutPipeline = async (
         status,
     };
 };
+
+export const runAutoCutPipeline = async (
+    videoFileUri: string,
+    mimeType: string,
+    config: AutoCutConfig = DEFAULT_AUTO_CUT_CONFIG,
+    extractFrame: (videoUrl: string, time: number) => Promise<{ base64: string; mimeType: string }>,
+    context?: AutoCutContext,
+    onProgress?: (message: string) => void
+): Promise<AutoCutPipelineResult> => trackTask({
+    label: 'Auto Cut analysis', kind: 'analysis', provider: 'gemini', estimatedMs: 120_000, message: 'Analyzing video…',
+}, (task) => runAutoCutPipelineInner(videoFileUri, mimeType, config, extractFrame, context, (message) => {
+    task.update({ message });
+    onProgress?.(message);
+}));
 
 export const runAutoCutSourcePipeline = async (
     video: File | string,

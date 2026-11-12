@@ -15,9 +15,22 @@ import {
   type LocalAgentId,
   type LocalAgentInfo,
 } from '../services/localAgentsService';
+import {
+  archiveAssistantThread,
+  createAssistantThread,
+  ensureAssistantProject,
+  exportAssistantThread,
+  importLegacyAssistantThread,
+  loadAssistantConversationStore,
+  saveAssistantConversationStore,
+  setActiveAssistantThread,
+  updateAssistantThread,
+  type AssistantAttachment,
+  type AssistantConversationStore,
+  type AssistantThread,
+} from '../services/assistantConversations';
 
 type AgentChoice = 'gemini' | LocalAgentId;
-const AGENT_CHOICE_KEY = 'assistant_agent_choice_v1';
 
 interface AIAssistantProps {
   apiKeyReady: boolean;
@@ -27,6 +40,14 @@ interface AIAssistantProps {
   onUserTurnStart?: (message: string) => void;
   /** Text placed in the input for the user to review and send (nonce re-applies the same text). */
   prefill?: { text: string; nonce: number } | null;
+  surface?: 'workspace' | 'popup' | 'embedded';
+  projectLabel?: string;
+  projectId?: string;
+  onOpenWorkspace?: () => void;
+  onOpenPopup?: () => void;
+  onClose?: () => void;
+  agentControl?: React.ReactNode;
+  onConversationContextChange?: (context: { projectId: string; threadId: string; contextId: string; title: string }) => void;
 }
 
 type AssistantMode = 'chat' | 'search' | 'maps' | 'thinking';
@@ -49,7 +70,6 @@ const STORAGE_KEYS = {
   step: 'assistant_walkthrough_step_v1',
   tip: 'assistant_tip_index_v1',
   intro: 'assistant_intro_v1',
-  messages: 'assistant_messages_v2',
   memory: 'assistant_behavior_memory_v1',
 };
 
@@ -193,24 +213,69 @@ const extractGrounding = (response: any): ChatMessage['grounding'] => {
   return links.length > 0 ? links : undefined;
 };
 
-const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecutor, context, onUserTurnStart, prefill }) => {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [input, setInput] = useState('');
+const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecutor, context, onUserTurnStart, prefill, surface = 'embedded', projectLabel, projectId = 'embedded-shared', onOpenWorkspace, onOpenPopup, onClose, agentControl, onConversationContextChange }) => {
+  const [conversationStore, setConversationStore] = useState<AssistantConversationStore>(() => {
+    const loaded = loadAssistantConversationStore(localStorage);
+    const ensured = ensureAssistantProject(loaded, projectId, projectLabel || 'Untitled project');
+    saveAssistantConversationStore(localStorage, ensured);
+    return ensured;
+  });
+  const projectChats = conversationStore.projects[projectId];
+  const activeThread = projectChats?.threads.find((thread) => thread.id === projectChats.activeThreadId) || projectChats?.threads[0];
+  const activeThreadId = activeThread?.id || '';
+  const assistantContextId = `${projectId}::${activeThreadId}`;
+  const messages = activeThread?.messages || [];
+  const input = activeThread?.draft || '';
+  const mode: AssistantMode = activeThread?.mode || 'chat';
+  const agentChoice: AgentChoice = activeThread?.provider || 'gemini';
+  const [threadSearch, setThreadSearch] = useState('');
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const commitStore = (updater: (current: AssistantConversationStore) => AssistantConversationStore) => {
+    setConversationStore((current) => {
+      const next = updater(current);
+      saveAssistantConversationStore(localStorage, next);
+      return next;
+    });
+  };
+  const patchActiveThread = (patch: Partial<AssistantThread>) => {
+    if (!activeThreadId) return;
+    commitStore((current) => updateAssistantThread(current, projectId, activeThreadId, patch));
+  };
+  const setMessages = (value: ChatMessage[] | ((previous: ChatMessage[]) => ChatMessage[])) => {
+    if (!activeThreadId) return;
+    commitStore((current) => {
+      const currentThread = current.projects[projectId]?.threads.find((thread) => thread.id === activeThreadId);
+      const next = typeof value === 'function' ? value(currentThread?.messages || []) : value;
+      return updateAssistantThread(current, projectId, activeThreadId, { messages: next.slice(-200) });
+    });
+  };
+  const setInput = (value: string | ((previous: string) => string)) => {
+    if (!activeThreadId) return;
+    commitStore((current) => {
+      const currentDraft = current.projects[projectId]?.threads.find((thread) => thread.id === activeThreadId)?.draft || '';
+      return updateAssistantThread(current, projectId, activeThreadId, { draft: typeof value === 'function' ? value(currentDraft) : value });
+    });
+  };
+  const setMode = (value: AssistantMode) => patchActiveThread({ mode: value === 'search' || value === 'thinking' ? value : 'chat' });
+  const setAgentChoice = (value: AgentChoice) => patchActiveThread({ provider: value });
+
+  useEffect(() => {
+    commitStore((current) => ensureAssistantProject(current, projectId, projectLabel || 'Untitled project'));
+    setImageFile(null);
+  }, [projectId, projectLabel]);
+  useEffect(() => {
+    if (!activeThreadId) return;
+    onConversationContextChange?.({ projectId, threadId: activeThreadId, contextId: assistantContextId, title: activeThread?.title || 'Conversation' });
+  }, [activeThread?.title, activeThreadId, assistantContextId, onConversationContextChange, projectId]);
   useEffect(() => {
     if (prefill?.text) setInput(prefill.text);
   }, [prefill?.nonce, prefill?.text]);
-  const [mode, setMode] = useState<AssistantMode>('chat');
   const [isLoading, setIsLoading] = useState(false);
-  const [agentChoice, setAgentChoice] = useState<AgentChoice>(() => {
-    try { const raw = localStorage.getItem(AGENT_CHOICE_KEY); return raw === 'claude-code' || raw === 'codex' ? raw : 'gemini'; } catch { return 'gemini'; }
-  });
   const [localAgents, setLocalAgents] = useState<LocalAgentInfo[]>([]);
   const [pendingPermission, setPendingPermission] = useState<Extract<LocalAgentEvent, { type: 'permission' }> | null>(null);
   const [agentActivity, setAgentActivity] = useState<string | null>(null);
   const streamingIdRef = useRef<string | null>(null);
   const toolLinesRef = useRef<Map<string, string>>(new Map());
-
-  useEffect(() => { try { localStorage.setItem(AGENT_CHOICE_KEY, agentChoice); } catch { /* ignore */ } }, [agentChoice]);
 
   // The tools themselves are published to local agents by App (studio MCP server), whether or not this panel is open.
   useEffect(() => {
@@ -250,6 +315,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
     };
     return onLocalAgentEvent((event) => {
       if (event.agent !== agentChoice) return;
+      if (event.contextId && event.contextId !== assistantContextId) return;
       if (event.type === 'update') {
         const update = event.update as any;
         if (update.sessionUpdate === 'agent_message_chunk' && update.content?.type === 'text') appendToStream(update.content.text);
@@ -262,6 +328,8 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
         }
       } else if (event.type === 'permission') {
         setPendingPermission(event);
+      } else if (event.type === 'session') {
+        patchActiveThread({ agentSessionIds: { ...(activeThread?.agentSessionIds || {}), [event.agent]: event.sessionId } });
       } else if (event.type === 'turn') {
         if (event.phase === 'start') { streamingIdRef.current = null; toolLinesRef.current.clear(); setAgentActivity('Starting…'); }
         else { setAgentActivity(null); setIsLoading(false); streamingIdRef.current = null; }
@@ -271,7 +339,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
         listLocalAgents().then(setLocalAgents);
       }
     });
-  }, [agentChoice]);
+  }, [agentChoice, assistantContextId]);
 
   const activeLocalAgent = agentChoice === 'gemini' ? null : localAgents.find((a) => a.id === agentChoice) || null;
   const agentLabel = agentChoice === 'gemini' ? 'Gemini' : activeLocalAgent?.label || agentChoice;
@@ -287,7 +355,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
     setIsLoading(true);
     setAgentActivity('Starting…');
     try {
-      await promptLocalAgent({ agent: agentChoice as LocalAgentId, text: context ? `${text}\n\n<studio_context>\n${context}\n</studio_context>` : text, permissionPolicy: 'ask' });
+      await promptLocalAgent({ agent: agentChoice as LocalAgentId, text: context ? `${text}\n\n<studio_context>\n${context}\n</studio_context>` : text, permissionPolicy: 'ask', contextId: assistantContextId });
     } catch (error) {
       appendAssistantMessage(`⚠️ ${error instanceof Error ? error.message : String(error)}`);
     } finally {
@@ -295,13 +363,14 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
       setAgentActivity(null);
     }
   };
-  const [image, setImage] = useState<{ file: File; url: string } | null>(null);
+  const image = activeThread?.attachments[0] || null;
   const [coachEnabled, setCoachEnabled] = useState(true);
   const [walkthroughStep, setWalkthroughStep] = useState(0);
   const [tipIndex, setTipIndex] = useState(0);
   const [behaviorMemory, setBehaviorMemory] = useState('');
   const [memoryDraft, setMemoryDraft] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const messagesScrollRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const feedbackStats = useMemo(() => {
@@ -368,32 +437,6 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
       setMemoryDraft(storedMemory);
     }
 
-    const storedMessagesRaw = window.localStorage.getItem(STORAGE_KEYS.messages);
-    if (storedMessagesRaw) {
-      try {
-        const parsed = JSON.parse(storedMessagesRaw);
-        if (Array.isArray(parsed)) {
-          const safe = parsed
-            .filter((entry: any) => entry && (entry.role === 'user' || entry.role === 'model' || entry.role === 'tool'))
-            .map((entry: any) => ({
-              id: typeof entry.id === 'string' ? entry.id : undefined,
-              role: entry.role,
-              text: typeof entry.text === 'string' ? entry.text : '',
-              toolCalls: entry.toolCalls,
-              toolResponses: entry.toolResponses,
-              grounding: Array.isArray(entry.grounding) ? entry.grounding : undefined,
-              rating: entry.rating === 'up' || entry.rating === 'down' ? entry.rating : undefined,
-              createdAt: typeof entry.createdAt === 'string' ? entry.createdAt : undefined,
-            })) as ChatMessage[];
-          if (safe.length > 0) {
-            setMessages(safe);
-          }
-        }
-      } catch {
-        setMessages([]);
-      }
-    }
-
     const hasIntro = window.localStorage.getItem(STORAGE_KEYS.intro);
     if (!hasIntro) {
       setMessages((prev) => prev.length > 0
@@ -424,14 +467,16 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
   }, [behaviorMemory]);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const trimmed = messages.slice(-80);
-    window.localStorage.setItem(STORAGE_KEYS.messages, JSON.stringify(trimmed));
-  }, [messages]);
+    const scroller = messagesScrollRef.current;
+    if (!scroller) return;
+    const requested = activeThread?.scrollTop || 0;
+    scroller.scrollTo({ top: requested > 0 ? requested : scroller.scrollHeight, behavior: 'auto' });
+  }, [activeThreadId]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isLoading]);
+    const scroller = messagesScrollRef.current;
+    if (scroller) scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'smooth' });
+  }, [messages.length, isLoading]);
 
   const appendAssistantMessage = (text: string, extras?: Partial<ChatMessage>) => {
     setMessages((prev) => [...prev, buildMessage('model', text, extras)]);
@@ -452,7 +497,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
       return;
     }
     try {
-      const result = await tool(action.args || {});
+      const result = await tool(action.args || {}, { assistantProjectId: projectId, threadId: activeThreadId, contextId: assistantContextId });
       if (result?.message) {
         const links = Array.isArray(result.links)
           ? result.links
@@ -561,10 +606,11 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
 
     try {
       if (image) {
-        const base64 = await fileToBase64(image.file);
-        const responseText = await analyzeImage(userMessageText || 'Analyze this image.', { base64, mimeType: image.file.type });
+        const base64 = imageFile ? await fileToBase64(imageFile) : String(image.dataUrl || '').split(',')[1] || '';
+        const responseText = await analyzeImage(userMessageText || 'Analyze this image.', { base64, mimeType: image.type });
         setMessages((prev) => [...prev, buildMessage('model', responseText)]);
-        setImage(null);
+        patchActiveThread({ attachments: [] });
+        setImageFile(null);
       } else {
         let currentHistory = [...newHistory];
         while (true) {
@@ -583,7 +629,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
           for (const call of functionCalls) {
             const tool = toolExecutor[call.name];
             if (tool) {
-              const result = await tool(call.args);
+              const result = await tool(call.args, { assistantProjectId: projectId, threadId: activeThreadId, contextId: assistantContextId });
               toolResponses.push({
                 id: call.id,
                 name: call.name,
@@ -614,16 +660,53 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      setImage({ file, url: URL.createObjectURL(file) });
+      setImageFile(file);
+      const reader = new FileReader();
+      reader.onload = () => {
+        const attachment: AssistantAttachment = { id: `attachment-${Date.now()}`, name: file.name, type: file.type, size: file.size, dataUrl: typeof reader.result === 'string' ? reader.result : undefined };
+        patchActiveThread({ attachments: [attachment] });
+      };
+      reader.readAsDataURL(file);
     }
   };
 
+  const visibleThreads = (projectChats?.threads || []).filter((thread) => !thread.archived && (
+    thread.id === activeThreadId || !threadSearch.trim() || thread.title.toLowerCase().includes(threadSearch.trim().toLowerCase())
+  ));
+  const handleNewThread = () => commitStore((current) => createAssistantThread(current, projectId));
+  const handleSelectThread = (threadId: string) => { setImageFile(null); commitStore((current) => setActiveAssistantThread(current, projectId, threadId)); };
+  const handleRenameThread = () => {
+    if (!activeThread) return;
+    const title = window.prompt('Rename conversation', activeThread.title)?.trim();
+    if (title) patchActiveThread({ title });
+  };
+  const handleArchiveThread = () => {
+    if (!activeThread || !window.confirm(`Archive “${activeThread.title}”?`)) return;
+    commitStore((current) => archiveAssistantThread(current, projectId, activeThread.id));
+  };
+  const handleExportThread = () => {
+    if (!activeThread) return;
+    const blob = new Blob([exportAssistantThread(activeThread)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url; link.download = `${activeThread.title.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'assistant-chat'}.json`; link.click();
+    URL.revokeObjectURL(url);
+  };
+  const handleImportLegacy = () => {
+    if (!conversationStore.legacyMessages.length && !conversationStore.legacyDraft) return;
+    if (!window.confirm('Import the legacy shared chat into this project as a new conversation? The original legacy history will remain unchanged.')) return;
+    commitStore((current) => importLegacyAssistantThread(current, projectId));
+  };
+
   return (
-    <div className="w-full h-full flex flex-col overflow-hidden">
-      <header className="flex items-center justify-between p-4 border-b border-gray-700 flex-shrink-0">
+    <div className={`assistant-surface assistant-surface--${surface} w-full h-full flex flex-col overflow-hidden`} data-assistant-surface={surface}>
+      <header className="assistant-header flex items-center justify-between gap-3 p-4 border-b border-gray-700 flex-shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <MagicWandIcon className="w-6 h-6 text-indigo-400 flex-shrink-0" />
-          <h2 className="text-xl font-bold">Assistant</h2>
+          <div className="min-w-0">
+            <h2 className="text-xl font-bold leading-tight">AI Assistant</h2>
+            {projectLabel && <p className="assistant-project-label truncate text-[11px] text-gray-400">Project: {projectLabel} · {activeThread?.title || 'Conversation'}</p>}
+          </div>
           {localAgents.length > 0 && (
             <div className="edit-seg" role="tablist" aria-label="Agent">
               {([{ id: 'gemini' as AgentChoice, label: 'Gemini', ok: true }, ...localAgents.map((a) => ({ id: a.id as AgentChoice, label: a.label, ok: a.installed && a.adapterAvailable }))]).map((entry) => (
@@ -634,14 +717,39 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
             </div>
           )}
         </div>
-        <button
-          type="button"
-          onClick={() => setMessages([])}
-          className="text-[11px] text-gray-400 hover:text-gray-200"
-        >
-          Clear Chat
-        </button>
+        <div className="assistant-header__actions flex flex-wrap items-center justify-end gap-2">
+          {surface === 'popup' && onOpenWorkspace && <button type="button" onClick={onOpenWorkspace} className="assistant-header__button">Full view</button>}
+          {surface === 'workspace' && onOpenPopup && <button type="button" onClick={onOpenPopup} className="assistant-header__button">Quick popup</button>}
+          <button type="button" onClick={() => setMessages([])} className="assistant-header__button">Clear chat</button>
+          {surface === 'popup' && onClose && <button type="button" onClick={onClose} className="assistant-header__button assistant-header__button--primary">Close</button>}
+        </div>
       </header>
+
+      <section className={`assistant-conversations assistant-conversations--${surface}`} aria-label="Assistant conversations">
+        <div className="assistant-conversations__row">
+          <input value={threadSearch} onChange={(event) => setThreadSearch(event.target.value)} placeholder="Search conversations" aria-label="Search conversations" />
+          <select value={activeThreadId} onChange={(event) => handleSelectThread(event.target.value)} aria-label="Current conversation">
+            {visibleThreads.map((thread) => <option key={thread.id} value={thread.id}>{thread.title}</option>)}
+          </select>
+          <button type="button" onClick={handleNewThread}>New chat</button>
+          <button type="button" onClick={handleRenameThread}>Rename</button>
+          <button type="button" onClick={handleArchiveThread}>Archive</button>
+          <button type="button" onClick={handleExportThread}>Export</button>
+        </div>
+        {(conversationStore.legacyMessages.length > 0 || Boolean(conversationStore.legacyDraft)) && (
+          <details className="assistant-legacy">
+            <summary>Legacy shared chat · {conversationStore.legacyMessages.length} messages</summary>
+            <div className="assistant-legacy__body">
+              <p>This history predates project-specific conversations. It has not been copied into this project.</p>
+              {conversationStore.legacyDraft && <p>Saved draft: {conversationStore.legacyDraft.slice(0, 180)}</p>}
+              <div className="assistant-legacy__preview">{conversationStore.legacyMessages.slice(-3).map((message) => <p key={message.id}>{message.role === 'user' ? 'You' : 'Assistant'}: {message.text.slice(0, 180)}</p>)}</div>
+              <button type="button" onClick={handleImportLegacy}>Import into this project</button>
+            </div>
+          </details>
+        )}
+      </section>
+
+      {agentControl && <div className="assistant-agent-control">{agentControl}</div>}
 
       {coachEnabled ? (
         <div className="p-4 border-b border-gray-700 bg-gray-900/40 max-h-[42vh] overflow-y-auto">
@@ -780,7 +888,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
         </div>
       )}
 
-      <div className="flex-grow min-h-0 p-4 overflow-y-auto">
+      <div ref={messagesScrollRef} className="assistant-messages flex-grow min-h-0 p-4 overflow-y-auto" aria-live="polite" onScroll={(event) => patchActiveThread({ scrollTop: event.currentTarget.scrollTop })}>
         {messages.map((msg, index) => {
           if (msg.role === 'tool') return null;
           const text = msg.role === 'model' && msg.toolCalls
@@ -789,8 +897,8 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
           const isModelReply = msg.role === 'model' && !msg.toolCalls;
           return (
             <div key={msg.id || index} className={`mb-4 ${msg.role === 'user' ? 'text-right' : 'text-left'}`}>
-              <div className={`inline-block p-3 rounded-lg max-w-[92%] ${msg.role === 'user' ? 'bg-indigo-600 text-white' : 'bg-gray-700'}`}>
-                <p className="whitespace-pre-wrap">{text}</p>
+              <div className={`assistant-message inline-block p-3 rounded-lg max-w-[92%] ${msg.role === 'user' ? 'assistant-message--user bg-indigo-600 text-white' : 'assistant-message--model bg-gray-700'}`}>
+                <p className="assistant-message__text whitespace-pre-wrap">{text}</p>
                 {msg.grounding && msg.grounding.length > 0 && (
                   <div className="mt-2 border-t border-gray-600 pt-2">
                     <p className="text-xs text-gray-400 mb-1">Sources:</p>
@@ -829,7 +937,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
             <p className="pk-body">{pendingPermission.toolCall?.title || pendingPermission.toolCall?.kind || 'Run a tool'}</p>
             <div className="pk-actions">
               {pendingPermission.options.map((option) => (
-                <button key={option.optionId} type="button" className={`edit-text-btn ${option.kind.startsWith('allow') ? 'edit-text-btn--primary' : 'edit-text-btn--outline'}`} onClick={() => { void answerLocalAgentPermission(pendingPermission.agent, pendingPermission.requestId, option.optionId); setPendingPermission(null); }}>
+                <button key={option.optionId} type="button" className={`edit-text-btn ${option.kind.startsWith('allow') ? 'edit-text-btn--primary' : 'edit-text-btn--outline'}`} onClick={() => { void answerLocalAgentPermission(pendingPermission.agent, pendingPermission.requestId, option.optionId, assistantContextId); setPendingPermission(null); }}>
                   {option.name}
                 </button>
               ))}
@@ -839,13 +947,13 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
         {isLoading && (
           <div className="text-center text-gray-400 flex items-center justify-center gap-2">
             <span>{agentActivity || `${agentLabel} is thinking…`}</span>
-            {agentChoice !== 'gemini' && <button type="button" className="edit-text-btn" onClick={() => { void cancelLocalAgent(agentChoice as LocalAgentId); }}>Stop</button>}
+            {agentChoice !== 'gemini' && <button type="button" className="edit-text-btn" onClick={() => { void cancelLocalAgent(agentChoice as LocalAgentId, assistantContextId); }}>Stop</button>}
           </div>
         )}
         <div ref={messagesEndRef} />
       </div>
 
-      <div className="p-4 border-t border-gray-700 flex-shrink-0">
+      <div className="assistant-composer p-4 border-t border-gray-700 flex-shrink-0">
         <div className="flex items-center justify-center gap-2 mb-2">
           {(['chat', 'search', 'thinking'] as AssistantMode[]).map((m) => (
             <button type="button" key={m} onClick={() => setMode(m)} className={`px-3 py-1 text-xs rounded-full ${mode === m ? 'bg-indigo-500 text-white' : 'bg-gray-700 hover:bg-gray-600'}`}>
@@ -855,13 +963,13 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
         </div>
         {image && (
           <div className="relative w-24 h-24 mb-2">
-            <img src={image.url} alt="upload preview" className="w-full h-full object-cover rounded" />
-            <button type="button" onClick={() => setImage(null)} className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-5 h-5 text-xs">&times;</button>
+            <img src={image.dataUrl} alt={image.name || 'upload preview'} className="w-full h-full object-cover rounded" />
+            <button type="button" onClick={() => { patchActiveThread({ attachments: [] }); setImageFile(null); }} className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-5 h-5 text-xs" aria-label="Remove attachment">&times;</button>
           </div>
         )}
         <div className="flex items-center gap-2">
           <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
-          <button type="button" onClick={handleUploadClick} className="p-2 bg-gray-700 rounded-lg hover:bg-gray-600">
+          <button type="button" onClick={handleUploadClick} className="p-2 bg-gray-700 rounded-lg hover:bg-gray-600" aria-label="Attach image">
             <UploadIcon className="w-5 h-5" />
           </button>
           <textarea
@@ -876,6 +984,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
             placeholder="Ask anything — e.g. 'Make me a cinematic image of a sunset'"
             className="flex-grow bg-gray-900 border border-gray-600 rounded-lg p-2 focus:ring-2 focus:ring-indigo-500 resize-none"
             rows={2}
+            aria-label="Assistant message"
           />
           <button onClick={() => handleSubmit()} disabled={isLoading} className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2 px-4 rounded-lg disabled:bg-gray-600 self-stretch">
             Send

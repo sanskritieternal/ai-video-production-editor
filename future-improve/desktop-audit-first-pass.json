@@ -1,0 +1,6197 @@
+{
+  "createdAt": "2026-11-07T09:59:46.779Z",
+  "passed": 124,
+  "total": 159,
+  "results": [
+    {
+      "label": "Project",
+      "id": "9328689daa7e5a",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 142,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "1",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 888,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 781,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Microdrama",
+      "id": "9965e64acef7f8",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "MICRODRAMA",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 76,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Library",
+      "id": "ae279047459e4b",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "ASSET_LIBRARY",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 76,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Moodboard",
+      "id": "cbd34fa84057e3",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "MOODBOARD",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 102,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Research",
+      "id": "d43ca65c394b1c",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "NOTEBOOKLM",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 76,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Research settings and saved dossiers scroll area",
+            "clientHeight": 719,
+            "scrollHeight": 753,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Team",
+      "id": "411671cf66162a",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "TEAM",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 103,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 621,
+            "scrollHeight": 830,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Plugins",
+      "id": "7b4d6da892529b",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PLUGINS",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 66,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Local AI",
+      "id": "ffe609f3dd8e79",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "LOCAL_AI",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 102,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "plugins-main",
+            "clientHeight": 800,
+            "scrollHeight": 1169,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Import",
+      "id": "0dacf82f3c81a9",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "IMPORT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 100,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Design",
+      "id": "8c4097b9716a81",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "DESIGN",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 76,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Images",
+      "id": "a11711fa2de4fd",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "IMAGE_GEN",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 127,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "studio-workspace p-6 h-full overflow-auto",
+            "clientHeight": 800,
+            "scrollHeight": 1059,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Video",
+      "id": "dcb79c9f75c52d",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "VIDEO_GEN",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 122,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "studio-workspace p-6 h-full overflow-auto",
+            "clientHeight": 800,
+            "scrollHeight": 1454,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Nodes",
+      "id": "09078ed90fc4e5",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "NODES",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 224,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "min-h-0 flex-1 overflow-auto p-4",
+            "clientHeight": 346,
+            "scrollHeight": 3386,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Set Design",
+      "id": "305e2560bf9b67",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "SET_DESIGN",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 91,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Scene Map",
+      "id": "c8a4d9deee54d2",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "SCENE_MAP",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 122,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "sp-left",
+            "clientHeight": 441,
+            "scrollHeight": 693,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "World",
+      "id": "a4bed7290d5650",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "WORLD_GEN",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 64,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Avatar",
+      "id": "6673d25b877c43",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "AVATAR",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 71,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Sound",
+      "id": "e53b5a85cc82e1",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "SOUND",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 153,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "snd-tl snd-tool--smart",
+            "clientWidth": 606,
+            "scrollWidth": 1970,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Timeline",
+      "id": "649d5a20a0f2aa",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "EDIT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 141,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "flex-grow overflow-y-auto pr-2 -mr-2",
+            "clientHeight": 175,
+            "scrollHeight": 304,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "ppx-tabs",
+            "clientWidth": 234,
+            "scrollWidth": 554,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "flex flex-wrap gap-2 media-bin__bins",
+            "clientWidth": 286,
+            "scrollWidth": 847,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "tl-scroll",
+            "clientWidth": 759,
+            "scrollWidth": 1176,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Photo",
+      "id": "5079235135e1fe",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PHOTO",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 95,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Upscale",
+      "id": "d762907ebdec51",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "UPSCALE",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 96,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "ups-settings-scroll",
+            "clientHeight": 599,
+            "scrollHeight": 625,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Composite",
+      "id": "32f202d7709468",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "COMPOSITING",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 68,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Trim",
+      "id": "552df71b333123",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "TRIM",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 105,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Color",
+      "id": "05f08335d3ed79",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "POST",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 102,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Analysis",
+      "id": "a2f50d0ac28884",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "ANALYSIS",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 61,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Director",
+      "id": "f8a9d868367026",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "REVIEW",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 80,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto px-6 py-6",
+            "clientHeight": 800,
+            "scrollHeight": 911,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Requests",
+      "id": "c1e84dee827f8b",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "REQUESTS",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 52,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Export",
+      "id": "82541edd9d2922",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "EXPORT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 203,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "xp-panel__scroll",
+            "clientHeight": 636,
+            "scrollHeight": 1791,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Library",
+      "id": "dc4641255756fe",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 102,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "1",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 868,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 781,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Script",
+      "id": "205500ef1fa7cf",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 142,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "1",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 888,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 781,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Worldbuilding",
+      "id": "79d409de3b67d5",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 217,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "2",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 1744,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Director",
+      "id": "bccab609fe3ab3",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 119,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "4",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 868,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Concept",
+      "id": "dda2c772e97a0a",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 132,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "3",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 1715,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Scene Wall",
+      "id": "d79b1e8aad2b21",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 107,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "4",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 868,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Storyboard",
+      "id": "017065e1a2c06d",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 164,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "4",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 868,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "flex gap-1.5 overflow-x-auto py-0.5",
+            "clientWidth": 831,
+            "scrollWidth": 1082,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "flex gap-1.5 overflow-x-auto py-0.5",
+            "clientWidth": 831,
+            "scrollWidth": 1368,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Filming",
+      "id": "27432258182bdb",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 134,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "5",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 928,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Review",
+      "id": "3d82771cbbea64",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 125,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "6",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 955,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Marketing",
+      "id": "150049d1798c3b",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 147,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "7",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 868,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 781,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "mt-3 flex flex-wrap gap-1.5 max-h-[80px] overflow-y-auto scrollbar-none",
+            "clientHeight": 80,
+            "scrollHeight": 101,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / World / Universe",
+      "id": "bd6e669dbb44dd",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 217,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "2",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 1744,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / World / Map",
+      "id": "60628976c065b4",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 129,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "2",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            },
+            {
+              "text": "Drag markers to place them \u00c2\u00b7 double-click to add",
+              "ratio": 3.79,
+              "required": 4.5,
+              "className": "wb-map__hint"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 868,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / World / Map presets",
+      "id": "46525b0746acdb",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 75,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 868,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / World / Factions",
+      "id": "8a0ece08925392",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 119,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "2",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 868,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / World / Factions presets",
+      "id": "92a49cb9743047",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 63,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 868,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / World / Places",
+      "id": "b471612d7a5c39",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 116,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "2",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 868,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / World / Places presets",
+      "id": "5ab2f5dc86b324",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 75,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 868,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / World / Lore",
+      "id": "bee4f56eade10a",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 129,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "2",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 868,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / World / Lore presets",
+      "id": "211591f9c9ab87",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 27,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 868,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / World / Look",
+      "id": "8cd454e6357411",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 166,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "2",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 1728,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / World / Universe templates",
+      "id": "ed68d9d70f8f0e",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 43,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 1744,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Concept / Characters / Base Ref",
+      "id": "56ad7db33921de",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 132,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "3",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 1715,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Concept / Characters / Angles",
+      "id": "03d277160cf10e",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 134,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "3",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 1788,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Concept / Characters / Outfits",
+      "id": "c430c7dbd281d8",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 133,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "3",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 868,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Concept / Characters / Ages",
+      "id": "acd27e4cc6a8fe",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 133,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "3",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 868,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Concept / Environments / Base Ref",
+      "id": "079f2c0844574a",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 135,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "3",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 1203,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Concept / Environments / Angles",
+      "id": "8d44ec38fd1f0c",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 138,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "3",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 1312,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Concept / Environments / Time Of Day",
+      "id": "3df692252ae3c8",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 1,
+        "textContrast": {
+          "checked": 134,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "3",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 868,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Concept / Props / Base Ref",
+      "id": "59d9eacd29cee2",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 131,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "3",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 1203,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Concept / Props / Angles",
+      "id": "44f573d814d717",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 133,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "3",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 1203,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Concept / Props / State",
+      "id": "4edbb6af5af3e9",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 131,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "3",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 868,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Concept / Branding / Base Ref",
+      "id": "96d88a0a69be5a",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 130,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "3",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 868,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Concept / Branding / Angles",
+      "id": "fa14acd34773ab",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 128,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "3",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 868,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Script / Editor",
+      "id": "d475e50e81d386",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 142,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "1",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 888,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 781,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Script / AI Writer",
+      "id": "63ba7d0edb3511",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 148,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "1",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 888,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 781,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Script / Moodboard expanded",
+      "id": "bff07191b478f0",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 145,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "1",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 888,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 781,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Script / Style presets",
+      "id": "fc0813a728be27",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 193,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "1",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 1173,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 781,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 max-h-[300px] overflow-y-auto pr-1",
+            "clientHeight": 300,
+            "scrollHeight": 315,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Storyboard / Model menu",
+      "id": "0778c6be635912",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 354,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "4",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 868,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "absolute top-full left-0 mt-1 w-[320px] max-h-[340px] overflow-y-auto bg-gray-900 border border-indigo-500/30 rounded-lg shadow-2xl shadow-indigo-900/10",
+            "clientHeight": 338,
+            "scrollHeight": 3107,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "flex gap-1.5 overflow-x-auto py-0.5",
+            "clientWidth": 831,
+            "scrollWidth": 1082,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "flex gap-1.5 overflow-x-auto py-0.5",
+            "clientWidth": 831,
+            "scrollWidth": 1368,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Project / Filming / Model menu",
+      "id": "05eb58cf06a1b1",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "PROJECT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 283,
+          "repaired": 0,
+          "issues": [
+            {
+              "text": "5",
+              "ratio": 1.31,
+              "required": 4.5,
+              "className": "project-hub__phase-step"
+            }
+          ]
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "h-full overflow-y-auto project-hub__scroll custom-scrollbar",
+            "clientHeight": 800,
+            "scrollHeight": 928,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Project navigation",
+            "clientHeight": 758,
+            "scrollHeight": 814,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "absolute top-full left-0 mt-1 w-[340px] max-h-[340px] overflow-y-auto bg-gray-900 border border-indigo-500/30 rounded shadow-2xl shadow-indigo-900/10",
+            "clientHeight": 338,
+            "scrollHeight": 2210,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": false,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Settings / Providers",
+      "id": "70d35eb42d2da6",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "LOCAL_AI",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 106,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "plugins-main",
+            "clientHeight": 800,
+            "scrollHeight": 1169,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "settings__scroll",
+            "clientHeight": 574,
+            "scrollHeight": 1270,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Settings / Agents",
+      "id": "ebf40a7a10e24e",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "LOCAL_AI",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 27,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "plugins-main",
+            "clientHeight": 800,
+            "scrollHeight": 1169,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Settings / Connect",
+      "id": "e426720c25a19a",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "LOCAL_AI",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 20,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "plugins-main",
+            "clientHeight": 800,
+            "scrollHeight": 1169,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Settings / Cloud",
+      "id": "180b7eeb69f2c1",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "LOCAL_AI",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 31,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "plugins-main",
+            "clientHeight": 800,
+            "scrollHeight": 1169,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Settings / Shortcuts",
+      "id": "5f76e130d98e5a",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "LOCAL_AI",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 46,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "plugins-main",
+            "clientHeight": 800,
+            "scrollHeight": 1169,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Settings / Startup",
+      "id": "8d7ab052b8e6e5",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "LOCAL_AI",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 56,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "plugins-main",
+            "clientHeight": 800,
+            "scrollHeight": 1169,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "settings__scroll",
+            "clientHeight": 574,
+            "scrollHeight": 698,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Settings / Autosave",
+      "id": "2966c21fe9177a",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "LOCAL_AI",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 31,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "plugins-main",
+            "clientHeight": 800,
+            "scrollHeight": 1169,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Settings / All AI providers",
+      "id": "627aee619e4396",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "LOCAL_AI",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 151,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "plugins-main",
+            "clientHeight": 800,
+            "scrollHeight": 1169,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "settings__scroll",
+            "clientHeight": 574,
+            "scrollHeight": 2423,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Local AI / Text",
+      "id": "c70c48835394ec",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "LOCAL_AI",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 102,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "plugins-main",
+            "clientHeight": 800,
+            "scrollHeight": 1169,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Local AI / Images",
+      "id": "b9452aae8db154",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "LOCAL_AI",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 57,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Local AI / Draw-Things",
+      "id": "e92aec693985e4",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "LOCAL_AI",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 63,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Sound / Studio",
+      "id": "ca457eb65b4c4b",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "SOUND",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 153,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "snd-tl snd-tool--smart",
+            "clientWidth": 606,
+            "scrollWidth": 1970,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Sound / Fairlight",
+      "id": "972a79a94be04d",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "SOUND",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 167,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "snd-mixer",
+            "clientHeight": 330,
+            "scrollHeight": 375,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "snd-tl snd-tool--smart",
+            "clientWidth": 1206,
+            "scrollWidth": 1990,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Sound / Protools",
+      "id": "e9a7358507731f",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "SOUND",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 102,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "snd-tl snd-tool--smart",
+            "clientWidth": 1206,
+            "scrollWidth": 2010,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Sound / Browser / Generate / Voice",
+      "id": "0f6e9e06ed8e7e",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "SOUND",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 153,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "snd-tl snd-tool--smart",
+            "clientWidth": 606,
+            "scrollWidth": 1970,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Sound / Browser / Generate / Music",
+      "id": "6d100ac29359b3",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "SOUND",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 149,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "snd-tl snd-tool--smart",
+            "clientWidth": 606,
+            "scrollWidth": 1970,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Sound / Browser / Generate / Sfx",
+      "id": "5818fc4ab2e1a8",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "SOUND",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 148,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "snd-tl snd-tool--smart",
+            "clientWidth": 606,
+            "scrollWidth": 1970,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Sound / Browser / Generate / Demucs",
+      "id": "2329ebddd79d53",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "SOUND",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 143,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "snd-tl snd-tool--smart",
+            "clientWidth": 606,
+            "scrollWidth": 1970,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Sound / Browser / Library / Voice",
+      "id": "92cbfcc4246c2b",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "SOUND",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 142,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "snd-tl snd-tool--smart",
+            "clientWidth": 606,
+            "scrollWidth": 1970,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Sound / Browser / Library / Music",
+      "id": "3d66d180ba54a2",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "SOUND",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 142,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "snd-tl snd-tool--smart",
+            "clientWidth": 606,
+            "scrollWidth": 1970,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Sound / Browser / Library / Sfx",
+      "id": "7dcfb654c2c1ba",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "SOUND",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 142,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "snd-tl snd-tool--smart",
+            "clientWidth": 606,
+            "scrollWidth": 1970,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Sound / Browser / Library / Demucs",
+      "id": "2613dde88a4741",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "SOUND",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 142,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "snd-tl snd-tool--smart",
+            "clientWidth": 606,
+            "scrollWidth": 1970,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Export / Premiere / Media",
+      "id": "ab1cbaa9c9a8ce",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "EXPORT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 203,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "xp-panel__scroll",
+            "clientHeight": 636,
+            "scrollHeight": 1791,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Export / Premiere / Interchange",
+      "id": "485d6e64ad5432",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "EXPORT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 122,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Export / Premiere / Still",
+      "id": "318a352ed4adfa",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "EXPORT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 143,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "xp-panel__scroll",
+            "clientHeight": 636,
+            "scrollHeight": 779,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Export / Premiere / Sequence",
+      "id": "c3bcf6fddd0ce7",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "EXPORT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 145,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "xp-panel__scroll",
+            "clientHeight": 636,
+            "scrollHeight": 794,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Export / Premiere / Audio",
+      "id": "f5bfd88fd0a6c5",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "EXPORT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 126,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Export / Davinci / Media",
+      "id": "c57499411984ae",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "EXPORT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 157,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "xp-panel__scroll",
+            "clientHeight": 275,
+            "scrollHeight": 889,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Export / Davinci / Interchange",
+      "id": "88368cd347f857",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "EXPORT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 99,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Export / Davinci / Still",
+      "id": "f4e809319911d8",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "EXPORT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 131,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "xp-panel__scroll",
+            "clientHeight": 275,
+            "scrollHeight": 478,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Export / Davinci / Sequence",
+      "id": "b3ce6bc11502b4",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "EXPORT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 133,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "xp-panel__scroll",
+            "clientHeight": 275,
+            "scrollHeight": 508,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Export / Davinci / Audio",
+      "id": "3e049a978aa878",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "EXPORT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 101,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Export / DaVinci / Video",
+      "id": "0f419ef1b3b235",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "EXPORT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 157,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "xp-panel__scroll",
+            "clientHeight": 275,
+            "scrollHeight": 889,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Export / DaVinci / Audio",
+      "id": "71d04bec77472c",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "EXPORT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 114,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Export / DaVinci / File",
+      "id": "3dbb8587eb8a08",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "EXPORT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 122,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "xp-panel__scroll",
+            "clientHeight": 275,
+            "scrollHeight": 467,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Scene Map / Plan",
+      "id": "4b9159bd68b293",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "SCENE_MAP",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 122,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "sp-left",
+            "clientHeight": 441,
+            "scrollHeight": 693,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Scene Map / Overview",
+      "id": "1b5f8ed3476c9b",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "SCENE_MAP",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 69,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Scene Map / 3d",
+      "id": "f4e7277b49b00a",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "SCENE_MAP",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 73,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Microdrama / Active Tab / Script",
+      "id": "61c378a46ef6c1",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "MICRODRAMA",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 76,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Microdrama / Active Tab / Video",
+      "id": "2fdf5375645893",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "MICRODRAMA",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 105,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "flex-1 overflow-y-auto p-6 space-y-6",
+            "clientHeight": 720,
+            "scrollHeight": 806,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Microdrama / Active Tab / Audio",
+      "id": "b17ea493030884",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "MICRODRAMA",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 82,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Library / Collection / All",
+      "id": "44f162e96cc0f2",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "ASSET_LIBRARY",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 76,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Library / Collection / Image",
+      "id": "98b3dd2b9c893e",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "ASSET_LIBRARY",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 76,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Library / Collection / Video",
+      "id": "2fb646f6d1380e",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "ASSET_LIBRARY",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 76,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Library / Collection / Audio",
+      "id": "778b7f5be00706",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "ASSET_LIBRARY",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 76,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Library / Collection / Reference",
+      "id": "6075ead52e9b2b",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "ASSET_LIBRARY",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 76,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Library / Collection / Shots",
+      "id": "8089dd5e608400",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "ASSET_LIBRARY",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 76,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Library / Collection / Generated",
+      "id": "0fb2fbde69b2b1",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "ASSET_LIBRARY",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 76,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Library / Collection / Stock",
+      "id": "452dc9624c0d07",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "ASSET_LIBRARY",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 77,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Library / Collection / Packs",
+      "id": "86365f4eb52dc4",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "ASSET_LIBRARY",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 110,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Research / Tab / Internal",
+      "id": "58561c81265dce",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "NOTEBOOKLM",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 76,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "Research settings and saved dossiers scroll area",
+            "clientHeight": 719,
+            "scrollHeight": 753,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Research / Tab / Graph",
+      "id": "7b0ef10c2836f0",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "NOTEBOOKLM",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 79,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Research / Tab / Notebooklm",
+      "id": "e18e92f3c29aaf",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "NOTEBOOKLM",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 53,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Local AI / Section / Text",
+      "id": "192e96199b1f02",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "LOCAL_AI",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 102,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "plugins-main",
+            "clientHeight": 800,
+            "scrollHeight": 1169,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Local AI / Section / Images",
+      "id": "daf440d07ed496",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "LOCAL_AI",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 57,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Local AI / Section / Draw-Things",
+      "id": "a443b8aab4b2d7",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "LOCAL_AI",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 63,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Images / Active Tab / Generate",
+      "id": "1ad004d3f5656a",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "IMAGE_GEN",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 127,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "studio-workspace p-6 h-full overflow-auto",
+            "clientHeight": 800,
+            "scrollHeight": 1059,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Images / Active Tab / Moodboard",
+      "id": "ca949771337943",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "IMAGE_GEN",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 68,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Images / Active Tab / Relight",
+      "id": "5a9e04205390ba",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "IMAGE_GEN",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 109,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "studio-workspace p-6 h-full overflow-auto",
+            "clientHeight": 800,
+            "scrollHeight": 956,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Images / Active Tab / Photoreal",
+      "id": "bec615e739ed45",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "IMAGE_GEN",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 72,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Images / Active Tab / Director",
+      "id": "b69370d7daf459",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "IMAGE_GEN",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 58,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "World / Mode / Text",
+      "id": "3e9c5822635c66",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "WORLD_GEN",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 64,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "World / Mode / Image",
+      "id": "adc7babd9bb59a",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "WORLD_GEN",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 70,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "World / Mode / Video",
+      "id": "20c43efc6ab5db",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "WORLD_GEN",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 67,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Sound / Browser Tab / Generate",
+      "id": "068ec37c990ad7",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "SOUND",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 153,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "snd-tl snd-tool--smart",
+            "clientWidth": 606,
+            "scrollWidth": 1970,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Sound / Browser Tab / Library",
+      "id": "8fa2a57fb55420",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "SOUND",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 142,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "snd-tl snd-tool--smart",
+            "clientWidth": 606,
+            "scrollWidth": 1970,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Sound / Browser Tab / Master",
+      "id": "50afd70f50b349",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "SOUND",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 156,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "fl-browser__body",
+            "clientHeight": 665,
+            "scrollHeight": 772,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "snd-tl snd-tool--smart",
+            "clientWidth": 606,
+            "scrollWidth": 1970,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Sound / Generate Tool / Voice",
+      "id": "1940d246d08bc5",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "SOUND",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 153,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "snd-tl snd-tool--smart",
+            "clientWidth": 606,
+            "scrollWidth": 1970,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Sound / Generate Tool / Music",
+      "id": "d4195820dd649c",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "SOUND",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 149,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "snd-tl snd-tool--smart",
+            "clientWidth": 606,
+            "scrollWidth": 1970,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Sound / Generate Tool / Sfx",
+      "id": "dc54529216ce9f",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "SOUND",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 148,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "snd-tl snd-tool--smart",
+            "clientWidth": 606,
+            "scrollWidth": 1970,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Sound / Generate Tool / Stems",
+      "id": "61ae3fda7470c8",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "SOUND",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 147,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "snd-tl snd-tool--smart",
+            "clientWidth": 606,
+            "scrollWidth": 1970,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Timeline / Mon View / Program",
+      "id": "f32d8d1fc452cf",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "EDIT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 141,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "flex-grow overflow-y-auto pr-2 -mr-2",
+            "clientHeight": 175,
+            "scrollHeight": 304,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "ppx-tabs",
+            "clientWidth": 234,
+            "scrollWidth": 554,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "flex flex-wrap gap-2 media-bin__bins",
+            "clientWidth": 286,
+            "scrollWidth": 847,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "tl-scroll",
+            "clientWidth": 759,
+            "scrollWidth": 1176,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Timeline / Mon View / Source",
+      "id": "4b3b4117dc7657",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "EDIT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 141,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "flex-grow overflow-y-auto pr-2 -mr-2",
+            "clientHeight": 175,
+            "scrollHeight": 304,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "ppx-tabs",
+            "clientWidth": 234,
+            "scrollWidth": 554,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "flex flex-wrap gap-2 media-bin__bins",
+            "clientWidth": 286,
+            "scrollWidth": 847,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "tl-scroll",
+            "clientWidth": 759,
+            "scrollWidth": 1176,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Timeline / Mon View / Split",
+      "id": "c7b658c1da205f",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "EDIT",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 141,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "flex-grow overflow-y-auto pr-2 -mr-2",
+            "clientHeight": 175,
+            "scrollHeight": 304,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "ppx-tabs",
+            "clientWidth": 234,
+            "scrollWidth": 554,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "flex flex-wrap gap-2 media-bin__bins",
+            "clientWidth": 286,
+            "scrollWidth": 847,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "axis": "horizontal",
+            "name": "tl-scroll",
+            "clientWidth": 759,
+            "scrollWidth": 1176,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Composite / Composite Tab / Layer",
+      "id": "68ac19c8216f44",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "COMPOSITING",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 68,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Composite / Composite Tab / Key",
+      "id": "7bb660a03f9b7d",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "COMPOSITING",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 68,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Composite / Composite Tab / Relight",
+      "id": "cfbeafd7fce937",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "COMPOSITING",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 68,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Composite / Composite Tab / Pose",
+      "id": "22efca0b84ffc0",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "COMPOSITING",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 68,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Composite / Composite Tab / Reframe",
+      "id": "d044a904407a7a",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "COMPOSITING",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 68,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Composite / Composite Tab / Kling",
+      "id": "b1ef9a0905939a",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "COMPOSITING",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 68,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Composite / Page Mode / Comp",
+      "id": "2426d7c85b49ce",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "COMPOSITING",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 68,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Composite / Page Mode / Tools",
+      "id": "b2f9b870cb8bd7",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "COMPOSITING",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 127,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          },
+          {
+            "name": "fusion-page__work page-shell__scroll",
+            "clientHeight": 316,
+            "scrollHeight": 1046,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Color / Active Tab / Color",
+      "id": "19d0e7cd97dbb9",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "POST",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 102,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Color / Active Tab / Audio",
+      "id": "5e247164512e90",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "POST",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 64,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Color / Center Tab / Curves",
+      "id": "d75a84a6038b37",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "POST",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 102,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Color / Center Tab / Qualifier",
+      "id": "4ca4f0143a2f09",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "POST",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 102,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Color / Center Tab / Window",
+      "id": "9e3142735ef1e9",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "POST",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 102,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Color / Center Tab / Blur",
+      "id": "cbde8b26f4d306",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "POST",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 102,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Color / Center Tab / Key",
+      "id": "4c5c6ecc9176cd",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "POST",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 102,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Color / Center Tab / Sizing",
+      "id": "a52c1b311a8d8c",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "POST",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 102,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Color / Center Tab / Looks",
+      "id": "b7aa9a7aae7f51",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "POST",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 102,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    },
+    {
+      "label": "Color / Center Tab / Ai",
+      "id": "58c3145d041ac1",
+      "screen": "1440x850",
+      "report": {
+        "workspace": "POST",
+        "repairs": 0,
+        "textRepairs": 0,
+        "textContrast": {
+          "checked": 102,
+          "repaired": 0,
+          "issues": []
+        },
+        "tests": [
+          {
+            "name": "app-sidebar__scroll",
+            "clientHeight": 704,
+            "scrollHeight": 1027,
+            "scrollable": true,
+            "moved": true
+          }
+        ],
+        "clipped": [],
+        "passed": true,
+        "viewport": {
+          "width": 1438,
+          "height": 850
+        }
+      }
+    }
+  ]
+}

@@ -105,7 +105,7 @@ const recordActivity = (entry) => {
   broadcast(activity[0]);
 };
 
-const callTool = (name, args, source = 'agent', client = null) => new Promise((resolve, reject) => {
+const callTool = (name, args, source = 'agent', client = null, contextId = null) => new Promise((resolve, reject) => {
   const target = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible()) || BrowserWindow.getAllWindows()[0];
   if (!target) return reject(new Error('No editor window to run the tool in.'));
   let resolvedArgs;
@@ -133,7 +133,7 @@ const callTool = (name, args, source = 'agent', client = null) => new Promise((r
     reject: (error) => { recordActivity({ callId, tool: name, source, client: clientLabel, ok: false, error: error.message }); reject(error); },
     timer,
   });
-  target.webContents.send('studioTools:call', { callId, name, args: resolvedArgs, source });
+  target.webContents.send('studioTools:call', { callId, name, args: resolvedArgs, source, contextId });
 });
 
 const readBody = (req) => new Promise((resolve, reject) => {
@@ -166,7 +166,7 @@ const handleRpc = async (message, context = {}) => {
   const { id, method, params } = message;
   switch (method) {
     case 'initialize':
-      if (context.sessionId) sessions.set(context.sessionId, (params && params.clientInfo && params.clientInfo.name) || null);
+      if (context.sessionId) sessions.set(context.sessionId, { name: (params && params.clientInfo && params.clientInfo.name) || null, contextId: context.contextId || null });
       return rpcResult(id, {
         protocolVersion: (params && params.protocolVersion) || '2025-06-18',
         capabilities: { tools: { listChanged: false } },
@@ -187,7 +187,8 @@ const handleRpc = async (message, context = {}) => {
       const known = tools.find((tool) => tool.name === name);
       if (!known) return rpcError(id, -32602, `Unknown tool: ${name}`);
       try {
-        const result = await callTool(name, params.arguments, 'mcp', sessions.get(context.sessionId) || null);
+        const session = sessions.get(context.sessionId) || {};
+        const result = await callTool(name, params.arguments, 'mcp', session.name || null, session.contextId || context.contextId || null);
         // Tools may return MCP content blocks directly (e.g. project_view_image returns an image).
         const content = result && Array.isArray(result.__mcpContent) ? result.__mcpContent : [{ type: 'text', text: textResult(result) }];
         return rpcResult(id, { content, isError: false });
@@ -240,7 +241,7 @@ const handleRest = async (req, res, url) => {
   return sendJson(res, 404, { ok: false, error: 'Not found' });
 };
 
-const handleMcp = async (req, res) => {
+const handleMcp = async (req, res, url) => {
   if (req.method === 'GET') {
     // No server-initiated stream; agents fall back to plain POST/JSON.
     res.writeHead(405, { Allow: 'POST' }); res.end(); return;
@@ -257,7 +258,7 @@ const handleMcp = async (req, res) => {
   const responses = [];
   for (const message of messages) {
     if (!message || typeof message !== 'object') continue;
-    const response = await handleRpc(message, { sessionId });
+    const response = await handleRpc(message, { sessionId, contextId: url.searchParams.get('contextId') || null });
     if (response && message.id !== undefined) responses.push(response);
   }
   if (responses.length === 0) { res.writeHead(202, { 'Mcp-Session-Id': sessionId }); res.end(); return; }
@@ -275,7 +276,7 @@ const handleRequest = async (req, res) => {
     return sendJson(res, 401, { ok: false, error: 'Missing or wrong token. Copy it from the editor: Settings → Claude & Codex.' });
   }
   try {
-    if (url.pathname === '/mcp' || url.pathname.startsWith('/mcp/')) return await handleMcp(req, res);
+    if (url.pathname === '/mcp' || url.pathname.startsWith('/mcp/')) return await handleMcp(req, res, url);
     if (url.pathname.startsWith('/api/')) return await handleRest(req, res, url);
     return sendJson(res, 404, { ok: false, error: 'Not found' });
   } catch (error) {

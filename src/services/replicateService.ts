@@ -547,7 +547,7 @@ const replicateTaskKind = (model: string): TaskKind => {
 
 const runReplicate = async (model: string, input: any): Promise<any> => {
     const kind = replicateTaskKind(model);
-    const task = startTask({ label: describeReplicateModel(model), kind, provider: 'replicate', estimatedMs: kind === 'video' ? 120_000 : 30_000, message: 'Running…' });
+    const task = startTask({ label: describeReplicateModel(model), kind, provider: 'replicate', modelId: model, estimatedMs: kind === 'video' ? 120_000 : 30_000, message: 'Running…' });
     try {
         const output = await runReplicateInner(model, input);
         task.complete();
@@ -2675,6 +2675,7 @@ export const generateVideoWithVeoReplicate = async (
         prompt,
         aspect_ratio: normalizedRatio,
         resolution: '720p',
+        duration: 8,
     };
     if (imageUri) {
         basePayload.image = imageUri;
@@ -2699,14 +2700,14 @@ export const generateVideoWithVeoReplicate = async (
     try {
         duration = await getVideoDuration(videoUrl);
     } catch (e) {
-        duration = 5;
+        duration = 8;
     }
 
     recordUsage({
         provider: 'replicate',
         model: modelId,
         kind: 'video',
-        units: duration || 5,
+        units: duration || 8,
         unitLabel: 'second',
         note: 'Veo video generation (Replicate)',
     });

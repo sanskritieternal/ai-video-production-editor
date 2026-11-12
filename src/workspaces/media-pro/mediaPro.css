@@ -75,8 +75,8 @@
 .mpx-btn:disabled { opacity: 0.45; cursor: default; }
 .mpx-btn--block { width: 100%; }
 .mpx-btn--ghost { border-color: transparent; background: none; }
-.mpx-btn--primary { background: var(--mpx-accent); border-color: transparent; color: #fff; font-weight: 600; }
-.mpx-btn--primary:hover:not(:disabled) { background: var(--mpx-accent); filter: brightness(1.12); }
+.mpx-btn--primary { background: var(--app-action-bg, #4f46e5); border-color: transparent; color: #fff; font-weight: 600; }
+.mpx-btn--primary:hover:not(:disabled) { background: var(--app-action-hover, #4338ca); filter: none; }
 .mpx-btn--import { height: 32px; min-width: 9rem; font-size: 13px; }
 .mpx-link { background: none; border: 0; color: var(--mpx-accent); cursor: pointer; font-size: 11px; padding: 0; }
 .mpx-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 3px; border: 0; background: none; color: var(--mpx-dim); cursor: pointer; flex: none; }

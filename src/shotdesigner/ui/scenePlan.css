@@ -36,6 +36,11 @@
 .sp-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .sp-empty__card { pointer-events: auto; background: rgba(28,31,35,.95); border: 1px solid var(--sp-line); border-radius: 8px; padding: 16px 18px; max-width: 420px; text-align: center; }
 .sp-empty__card p { color: var(--sp-muted); margin: 6px 0 12px; }
+
+@media (max-width: 760px), (max-height: 520px) {
+  .sp-empty { align-items: flex-start; justify-content: flex-start; overflow: auto; padding: 12px; }
+  .sp-empty__card { margin: auto; max-height: 100%; overflow: auto; }
+}
 .sp-section { padding: 10px 12px; border-bottom: 1px solid var(--sp-line); }
 .sp-row { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 6px; margin: 4px 0; }
 .sp-row label { color: var(--sp-muted); }

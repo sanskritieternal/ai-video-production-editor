@@ -1,0 +1,246 @@
+import type { GoogleGenAI } from '@google/genai';
+import {
+  buildChatCompletionRequest,
+  generateContentWithLocalLlm,
+  getLocalLlmConfig,
+  isLocalLlmReady,
+  isLocalServable,
+  setLocalLlmConfig,
+} from './localLlmService.ts';
+
+const LEGACY_KEY = 'pipeline_text_provider';
+const SETTINGS_KEY = 'pipeline_text_provider_v2';
+
+export type PipelineTextProviderId = 'gemini-api' | 'local-server' | 'codex-agent';
+export type PipelineTextConnectionType = 'api-key' | 'local-server' | 'subscription-agent';
+export type PipelineTextTask = 'plain-text' | 'structured-output' | 'script-writing' | 'script-analysis' | 'shot-planning' | 'concept-writing' | 'review-analysis';
+export type PipelineTextSelection = { providerId: PipelineTextProviderId; modelId?: string };
+export type PipelineTextProjectOverride = { enabled: boolean; selection: PipelineTextSelection };
+
+export type PipelineTextProviderCapability = {
+  id: PipelineTextProviderId;
+  label: string;
+  connectionType: PipelineTextConnectionType;
+  structuredOutput: true;
+  streaming: boolean;
+  cancellation: boolean;
+  modelSource: 'provider-default' | 'local-configuration' | 'agent-login';
+  billingNote: string;
+  tasks: readonly PipelineTextTask[];
+};
+
+const PIPELINE_TASKS: readonly PipelineTextTask[] = ['plain-text', 'structured-output', 'script-writing', 'script-analysis', 'shot-planning', 'concept-writing', 'review-analysis'];
+
+export const PIPELINE_TEXT_PROVIDERS: readonly PipelineTextProviderCapability[] = [
+  {
+    id: 'gemini-api', label: 'Gemini API', connectionType: 'api-key', structuredOutput: true,
+    streaming: false, cancellation: false, modelSource: 'provider-default',
+    billingNote: 'Uses the configured Gemini API key and its API billing.',
+    tasks: PIPELINE_TASKS,
+  },
+  {
+    id: 'local-server', label: 'Local / OpenAI-compatible', connectionType: 'local-server', structuredOutput: true,
+    streaming: false, cancellation: false, modelSource: 'local-configuration',
+    billingNote: 'Uses the configured local server; the Studio does not switch to a paid API.',
+    tasks: PIPELINE_TASKS,
+  },
+  {
+    id: 'codex-agent', label: 'Codex CLI', connectionType: 'subscription-agent', structuredOutput: true,
+    streaming: false, cancellation: true, modelSource: 'agent-login',
+    billingNote: 'Uses the official Codex CLI login and its applicable account limits.',
+    tasks: PIPELINE_TASKS,
+  },
+] as const;
+
+const providerIds = new Set<PipelineTextProviderId>(PIPELINE_TEXT_PROVIDERS.map((provider) => provider.id));
+let currentProjectOverride: PipelineTextProjectOverride | null = null;
+const activeCodexRequests = new Set<string>();
+
+const safeStorage = () => typeof localStorage === 'undefined' ? null : localStorage;
+
+const normalizeSelection = (value: unknown): PipelineTextSelection | null => {
+  if (!value || typeof value !== 'object') return null;
+  const input = value as Partial<PipelineTextSelection>;
+  if (!input.providerId || !providerIds.has(input.providerId)) return null;
+  const modelId = typeof input.modelId === 'string' && input.modelId.trim() ? input.modelId.trim() : undefined;
+  return { providerId: input.providerId, ...(modelId ? { modelId } : {}) };
+};
+
+/** Global preference, with lossless migration from the earlier default/codex switch. */
+export const getPipelineTextSelection = (): PipelineTextSelection => {
+  try {
+    const stored = safeStorage()?.getItem(SETTINGS_KEY);
+    let parsed: PipelineTextSelection | null = null;
+    try { parsed = stored ? normalizeSelection(JSON.parse(stored)) : null; } catch { /* migrate legacy value */ }
+    if (parsed) return parsed;
+    if (safeStorage()?.getItem(LEGACY_KEY) === 'codex') return { providerId: 'codex-agent' };
+  } catch { /* use the established provider below */ }
+  const local = getLocalLlmConfig();
+  return local.textProvider === 'local'
+    ? { providerId: 'local-server', modelId: local.model || undefined }
+    : { providerId: 'gemini-api' };
+};
+
+export const setPipelineTextSelection = (selection: PipelineTextSelection): PipelineTextSelection => {
+  const next = normalizeSelection(selection);
+  if (!next) throw new Error('Unsupported pipeline text provider.');
+  try {
+    safeStorage()?.setItem(SETTINGS_KEY, JSON.stringify(next));
+    safeStorage()?.setItem(LEGACY_KEY, next.providerId === 'codex-agent' ? 'codex' : 'default');
+  } catch { /* in-memory/test environments may not expose storage */ }
+  if (next.providerId === 'local-server') setLocalLlmConfig({ textProvider: 'local', ...(next.modelId ? { model: next.modelId } : {}) });
+  if (next.providerId === 'gemini-api') setLocalLlmConfig({ textProvider: 'gemini' });
+  return next;
+};
+
+/** Kept for saved preferences and callers introduced before P1-10. */
+export const getPipelineTextProvider = (): 'default' | 'codex' => getPipelineTextSelection().providerId === 'codex-agent' ? 'codex' : 'default';
+export const setPipelineTextProvider = (provider: 'default' | 'codex') => setPipelineTextSelection(
+  provider === 'codex' ? { providerId: 'codex-agent' } : (getLocalLlmConfig().textProvider === 'local'
+    ? { providerId: 'local-server', modelId: getLocalLlmConfig().model || undefined }
+    : { providerId: 'gemini-api' }),
+);
+
+export const setCurrentProjectTextOverride = (override: PipelineTextProjectOverride | null | undefined) => {
+  currentProjectOverride = override?.enabled && normalizeSelection(override.selection)
+    ? { enabled: true, selection: normalizeSelection(override.selection)! }
+    : null;
+};
+
+export const getResolvedPipelineTextSelection = (): { selection: PipelineTextSelection; source: 'project' | 'global' } => currentProjectOverride
+  ? { selection: currentProjectOverride.selection, source: 'project' }
+  : { selection: getPipelineTextSelection(), source: 'global' };
+
+export const describePipelineTextSelection = (selection = getResolvedPipelineTextSelection().selection) => {
+  const provider = PIPELINE_TEXT_PROVIDERS.find((entry) => entry.id === selection.providerId)!;
+  const local = getLocalLlmConfig();
+  const model = selection.modelId || (selection.providerId === 'local-server' ? local.model : selection.providerId === 'codex-agent' ? 'CLI selected model' : 'Studio Gemini model');
+  return `${provider.label} · ${model || 'model not selected'} · ${provider.connectionType}`;
+};
+
+export const getPipelineTextAvailability = (selection = getResolvedPipelineTextSelection().selection) => {
+  if (selection.providerId === 'gemini-api') {
+    const configured = typeof localStorage !== 'undefined' && Boolean(localStorage.getItem('gemini_api_key'));
+    return { available: configured || Boolean(process.env.API_KEY), reason: configured || process.env.API_KEY ? '' : 'Add a Gemini API key in Settings.' };
+  }
+  if (selection.providerId === 'local-server') {
+    const config = getLocalLlmConfig();
+    return { available: isLocalLlmReady(config), reason: isLocalLlmReady(config) ? '' : 'Choose and test a model in Local AI.' };
+  }
+  const bridge = typeof window !== 'undefined' && Boolean((window as any).electron?.localAgents?.generateText);
+  return { available: bridge, reason: bridge ? '' : 'Install and sign in to Codex from Settings → Local agents.' };
+};
+
+export const supportsPipelineTextTask = (selection: PipelineTextSelection, task: PipelineTextTask) => PIPELINE_TEXT_PROVIDERS
+  .find((provider) => provider.id === selection.providerId)?.tasks.includes(task) === true;
+
+export const isCodexTextReady = () => getResolvedPipelineTextSelection().selection.providerId === 'codex-agent'
+  && getPipelineTextAvailability({ providerId: 'codex-agent' }).available;
+
+export const canUsePipelineText = (params: any) => isLocalServable(params)
+  && !params.config?.tools?.length
+  && !JSON.stringify(params.contents || '').match(/"(?:inlineData|fileData|functionCall|functionResponse)"\s*:/);
+export const canUseCodexText = canUsePipelineText;
+
+export type PipelineTextErrorKind = 'cancelled' | 'timeout' | 'quota' | 'disconnected' | 'malformed-output' | 'provider';
+export const classifyPipelineTextError = (error: unknown): { kind: PipelineTextErrorKind; message: string; recoverable: true } => {
+  const message = error instanceof Error ? error.message : String(error);
+  const lower = message.toLowerCase();
+  const kind: PipelineTextErrorKind = /cancel/.test(lower) ? 'cancelled'
+    : /timed out|timeout/.test(lower) ? 'timeout'
+      : /quota|429|resource_exhausted|limit/.test(lower) ? 'quota'
+        : /sign in|not installed|disconnect|econn|network|fetch/.test(lower) ? 'disconnected'
+          : /invalid json|malformed/.test(lower) ? 'malformed-output'
+            : 'provider';
+  return { kind, message, recoverable: true };
+};
+
+export const cancelActivePipelineTextRequests = async () => {
+  const api = typeof window !== 'undefined' ? (window as any).electron?.localAgents : null;
+  const ids = [...activeCodexRequests];
+  await Promise.all(ids.map((requestId) => api?.cancelText?.({ requestId })));
+  return ids.length;
+};
+
+const validateJsonValue = (value: unknown, schema: any, path = 'result'): string[] => {
+  if (!schema || typeof schema !== 'object') return [];
+  const expected = String(schema.type || '').toLowerCase();
+  if (expected === 'object') {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return [`${path} must be an object.`];
+    const errors: string[] = [];
+    for (const key of Array.isArray(schema.required) ? schema.required : []) if (!(key in (value as any))) errors.push(`${path}.${key} is required.`);
+    for (const [key, child] of Object.entries(schema.properties || {})) if (key in (value as any)) errors.push(...validateJsonValue((value as any)[key], child, `${path}.${key}`));
+    return errors;
+  }
+  if (expected === 'array') return Array.isArray(value) ? value.flatMap((entry, index) => validateJsonValue(entry, schema.items, `${path}[${index}]`)) : [`${path} must be an array.`];
+  if (expected === 'string' && typeof value !== 'string') return [`${path} must be a string.`];
+  if ((expected === 'number' || expected === 'integer') && (typeof value !== 'number' || !Number.isFinite(value))) return [`${path} must be a number.`];
+  if (expected === 'boolean' && typeof value !== 'boolean') return [`${path} must be true or false.`];
+  return [];
+};
+
+const cleanJsonText = (text: string, expectJson: boolean, schema?: any) => {
+  const cleaned = expectJson ? text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim() : text;
+  if (expectJson) {
+    try {
+      const parsed = JSON.parse(cleaned);
+      const errors = validateJsonValue(parsed, schema);
+      if (errors.length) throw new Error(errors.slice(0, 5).join(' '));
+    } catch (error) {
+      throw new Error(`The selected text provider returned malformed structured output. The existing production plan was not changed. ${error instanceof Error ? error.message : ''}`.trim());
+    }
+  }
+  return cleaned;
+};
+
+const toGeminiResponse = (text: string, modelVersion: string) => ({
+  text,
+  candidates: [{ content: { role: 'model', parts: [{ text }] }, finishReason: 'STOP' }],
+  modelVersion,
+});
+
+/** Route eligible text-only calls through the explicit selection, without paid fallback. */
+export const withPipelineText = (ai: GoogleGenAI): GoogleGenAI => {
+  const marked = ai as GoogleGenAI & { __pipelineText?: boolean };
+  if (marked.__pipelineText) return ai;
+  const original = ai.models.generateContent.bind(ai.models);
+  (ai.models as any).generateContent = async (params: any) => {
+    if (!canUsePipelineText(params)) return original(params);
+    const { selection } = getResolvedPipelineTextSelection();
+    const availability = getPipelineTextAvailability(selection);
+    if (!availability.available) throw new Error(availability.reason);
+    const expectJson = params.config?.responseMimeType === 'application/json';
+    if (selection.providerId === 'local-server') {
+      const response = await generateContentWithLocalLlm(params, { ...getLocalLlmConfig(), ...(selection.modelId ? { model: selection.modelId } : {}), textProvider: 'local' });
+      if (!expectJson) return response;
+      const request = buildChatCompletionRequest(params, selection.modelId || getLocalLlmConfig().model, getLocalLlmConfig().provider);
+      const cleaned = cleanJsonText(response.text || '', true, request.response_format?.json_schema?.schema);
+      return { ...response, text: cleaned };
+    }
+    if (selection.providerId === 'codex-agent') {
+      const request = buildChatCompletionRequest(params, selection.modelId || 'codex', 'openai-compatible');
+      const requestId = `pipeline-text-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      activeCodexRequests.add(requestId);
+      const signal: AbortSignal | undefined = params.config?.abortSignal;
+      if (signal?.aborted) throw new Error('Pipeline text request cancelled.');
+      const cancel = () => { void (window as any).electron.localAgents.cancelText?.({ requestId }); };
+      signal?.addEventListener('abort', cancel, { once: true });
+      try {
+        const { text } = await (window as any).electron.localAgents.generateText({
+          prompt: JSON.stringify({ messages: request.messages, response_format: request.response_format }),
+          requestId,
+          timeoutMs: Math.min(600000, Math.max(1000, Number(params.config?.timeoutMs) || 600000)),
+        });
+        const schema = request.response_format?.json_schema?.schema;
+        const cleaned = cleanJsonText(text, expectJson, schema);
+        return toGeminiResponse(cleaned, selection.modelId || 'codex-cli');
+      } finally {
+        activeCodexRequests.delete(requestId);
+        signal?.removeEventListener('abort', cancel);
+      }
+    }
+    return original({ ...params, config: { ...(params.config || {}), __pipelineTextProvider: 'gemini-api' } });
+  };
+  marked.__pipelineText = true;
+  return ai;
+};

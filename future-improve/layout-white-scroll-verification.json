@@ -1,0 +1,32 @@
+{
+  "version": 5,
+  "pages": 30,
+  "views": 165,
+  "whiteBackground": true,
+  "primaryColour": "#1d4ed8",
+  "researchScrollColumns": true,
+  "scrollChecksAvailableForEveryView": true,
+  "actualBrowserScrollResults": null,
+  "productionUnchanged": true,
+  "productionFilesChecked": 464,
+  "v4Preserved": "layout-playful-review-v4.html",
+  "existingOpenFileUpdated": true,
+  "artifactChecks": {
+    "viewsConstructed": 165,
+    "embeddedScriptsParse": true,
+    "assistantMarkupValid": true,
+    "currentModeIsolated": true
+  },
+  "paletteContrastRatios": {
+    "body": 14.78,
+    "secondary": 6.34,
+    "primary": 6.7,
+    "primaryHover": 8.88,
+    "selected": 7.79,
+    "teal": 6.17,
+    "warning": 7.28,
+    "danger": 6.5,
+    "success": 6.56,
+    "disabled": 4.82
+  }
+}

@@ -1,11 +1,40 @@
 
 const { app, BrowserWindow, shell, ipcMain, dialog } = require('electron');
+// Isolated profiles keep packaged recovery/release checks away from a user's live Studio data.
+if (process.env.STUDIO_USER_DATA_DIR) {
+  app.setPath('userData', require('path').resolve(process.env.STUDIO_USER_DATA_DIR));
+}
+// A second main process cannot safely share Chromium's settings database.
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+  process.exit(0);
+}
+let studioWindow = null;
+// Every renderer-facing IPC handler, including handlers registered by modules,
+// must originate from the Studio main frame. Helper and provider windows are untrusted.
+require('./ipc-sender-guard').installIpcSenderGuard(ipcMain, () => studioWindow?.webContents);
+app.on('second-instance', () => {
+  if (!studioWindow || studioWindow.isDestroyed()) return createWindow();
+  if (studioWindow.isMinimized()) studioWindow.restore();
+  studioWindow.show();
+  studioWindow.focus();
+});
 const path = require('path');
 const fs = require('fs/promises');
 const fsSync = require('fs');
 const { pathToFileURL } = require('url');
+const { writeProjectAssetIfChanged } = require('./project-asset-writer');
+const {
+  PROJECT_FILE_NAME,
+  parseProjectJson,
+  projectFilePath,
+  projectBackupFilePath,
+  writeProjectJsonAtomic,
+  loadProjectJsonWithRecovery,
+} = require('./project-file-recovery');
 const { spawn } = require('child_process');
 const { renderTimeline, prepareVideoProxy, resolveSourcePath, ffmpegBinaryPath } = require('./ffmpeg-handler');
+const { finishNodeVideos, cancelNodeFinish } = require('./nodes-finishing');
 const { registerFxBakeIpc } = require('./fx-bake');
 const { registerOfxIpc } = require('./ofx/registerOfxIpc');
 const { registerMediaBrowseIpc } = require('./media-browse');
@@ -35,6 +64,9 @@ const localAgents = require('./local-agents');
 const studioMcp = require('./studio-mcp-server');
 const agentConnect = require('./agent-connect');
 const localAi = require('./local-ai');
+const { startSecureNetworkProxy } = require('./secure-network-proxy');
+const { safeExternalUrl, isStudioNavigation } = require('./navigation-guard');
+let secureNetworkProxy = null;
 
 process.on('uncaughtException', (error) => {
   console.error('Uncaught exception:', error);
@@ -62,50 +94,6 @@ const ensureProjectFolders = async (rootPath) => {
   );
 };
 
-const PROJECT_FILE_NAME = 'project.json';
-const PROJECT_FILE_BACKUP_NAME = 'project.backup.json';
-const PROJECT_FILE_TEMP_NAME = 'project.json.tmp';
-
-const projectFilePath = (rootPath) => path.join(rootPath, PROJECT_FILE_NAME);
-const projectBackupFilePath = (rootPath) => path.join(rootPath, PROJECT_FILE_BACKUP_NAME);
-const projectTempFilePath = (rootPath) => path.join(rootPath, PROJECT_FILE_TEMP_NAME);
-
-const stripBom = (value) => (value && value.charCodeAt(0) === 0xfeff ? value.slice(1) : value);
-
-const parseProjectJson = (raw, sourceLabel = PROJECT_FILE_NAME) => {
-  try {
-    return JSON.parse(stripBom(raw));
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`Invalid JSON in ${sourceLabel}: ${reason}`);
-  }
-};
-
-const safeUnlink = async (targetPath) => {
-  try {
-    await fs.unlink(targetPath);
-  } catch (error) {
-    if (!error || error.code !== 'ENOENT') {
-      throw error;
-    }
-  }
-};
-
-const writeProjectJsonAtomic = async (rootPath, project) => {
-  const payload = JSON.stringify(project, null, 2);
-  const tempPath = projectTempFilePath(rootPath);
-  const primaryPath = projectFilePath(rootPath);
-  const backupPath = projectBackupFilePath(rootPath);
-  try {
-    await fs.writeFile(tempPath, payload, 'utf8');
-    await fs.rename(tempPath, primaryPath);
-  } finally {
-    await safeUnlink(tempPath).catch(() => undefined);
-  }
-  await fs.writeFile(backupPath, payload, 'utf8');
-  return payload;
-};
-
 const toFileUrl = (rootPath, relativePath) => {
   return pathToFileURL(path.join(rootPath, relativePath)).toString();
 };
@@ -127,12 +115,25 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
       contextIsolation: true,
-      webSecurity: false, // Disabled to allow direct calls to Replicate API from localhost/file protocol
+      webSecurity: true,
     },
   });
 
   // Remove the default menu bar for a cinematic look
+  studioWindow = win;
+  win.on('closed', () => {
+    studioWindow = null;
+    // Hidden helper windows must not keep the Windows/Linux app and its
+    // settings database alive after the studio window is closed.
+    if (process.platform !== 'darwin') app.quit();
+  });
   win.setMenuBarVisibility(false);
+  win.webContents.session.setPermissionRequestHandler((contents, permission, callback, details) => {
+    const fromStudio = contents === win.webContents;
+    const audioOnly = permission === 'media' && Array.isArray(details.mediaTypes)
+      && details.mediaTypes.length > 0 && details.mediaTypes.every((type) => type === 'audio');
+    callback(fromStudio && (audioOnly || permission === 'clipboard-sanitized-write'));
+  });
 
   const resetZoom = () => {
     if (win.isDestroyed()) return;
@@ -162,7 +163,7 @@ function createWindow() {
 
   // In production, load the built index.html
   // In development, load the Vite dev server
-  const isDev = !app.isPackaged;
+  const isDev = !app.isPackaged && process.env.STUDIO_PACKAGED_TEST !== '1';
 
   const devServerCandidates = [
     process.env.ELECTRON_START_URL,
@@ -219,17 +220,25 @@ function createWindow() {
   win.webContents.on('did-finish-load', resetZoom);
   win.on('focus', resetZoom);
 
-  // Open external links (like Gumroad) in the default browser, not the app window
+  win.webContents.on('will-navigate', (event, url) => {
+    if (isStudioNavigation(url, win.webContents.getURL())) return;
+    event.preventDefault();
+    const external = safeExternalUrl(url);
+    if (external) void shell.openExternal(external);
+  });
+
+  // External links belong in the system browser; never create a second privileged window.
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('https:')) {
-      shell.openExternal(url);
-      return { action: 'deny' };
-    }
-    return { action: 'allow' };
+    const external = safeExternalUrl(url);
+    if (external) void shell.openExternal(external);
+    return { action: 'deny' };
   });
 }
 
 ipcMain.handle('project:selectFolder', async () => {
+  if (process.env.STUDIO_PACKAGED_TEST === '1' && process.env.STUDIO_TEST_PROJECT_FOLDER) {
+    return path.resolve(process.env.STUDIO_TEST_PROJECT_FOLDER);
+  }
   const result = await dialog.showOpenDialog({
     properties: ['openDirectory', 'createDirectory'],
   });
@@ -269,12 +278,7 @@ ipcMain.handle('project:save', async (_event, { folderPath, project, assets }) =
   if (Array.isArray(assets)) {
     for (const asset of assets) {
       const targetPath = path.join(folderPath, asset.relativePath);
-      await fs.mkdir(path.dirname(targetPath), { recursive: true });
-      if (typeof asset.data === 'string') {
-        await fs.writeFile(targetPath, asset.data, asset.encoding || 'utf8');
-      } else {
-        await fs.writeFile(targetPath, Buffer.from(asset.data));
-      }
+      await writeProjectAssetIfChanged(targetPath, asset.data, asset.encoding || 'utf8');
     }
   }
 
@@ -283,25 +287,7 @@ ipcMain.handle('project:save', async (_event, { folderPath, project, assets }) =
 });
 
 ipcMain.handle('project:load', async (_event, { folderPath }) => {
-  const primaryPath = projectFilePath(folderPath);
-  const backupPath = projectBackupFilePath(folderPath);
-  let project;
-  let recoveredFromBackup = false;
-  try {
-    const raw = await fs.readFile(primaryPath, 'utf8');
-    project = parseProjectJson(raw, PROJECT_FILE_NAME);
-  } catch (primaryError) {
-    try {
-      const backupRaw = await fs.readFile(backupPath, 'utf8');
-      project = parseProjectJson(backupRaw, PROJECT_FILE_BACKUP_NAME);
-      recoveredFromBackup = true;
-      await writeProjectJsonAtomic(folderPath, project).catch(() => undefined);
-    } catch (backupError) {
-      const primaryReason = primaryError instanceof Error ? primaryError.message : String(primaryError);
-      const backupReason = backupError instanceof Error ? backupError.message : String(backupError);
-      throw new Error(`Failed to load project JSON. Primary: ${primaryReason}. Backup: ${backupReason}.`);
-    }
-  }
+  const { project, recovery } = await loadProjectJsonWithRecovery(folderPath);
 
   const mediaItems = (project.mediaItems || []).map((item) => ({
     ...item,
@@ -329,7 +315,8 @@ ipcMain.handle('project:load', async (_event, { folderPath }) => {
       mediaItems,
       references,
     },
-    recoveredFromBackup,
+    recoveredFromBackup: Boolean(recovery),
+    recovery,
   };
 });
 
@@ -458,6 +445,12 @@ ipcMain.handle('project:exportVideo', async (event, { folderPath, project, setti
   }
 });
 
+ipcMain.handle('nodes:finishVideos', async (event, payload) => finishNodeVideos(payload, {
+  ffmpegPath: ffmpegBinaryPath,
+  onProgress: (progress) => event.sender.send('nodes:finishProgress', progress),
+}));
+ipcMain.handle('nodes:cancelFinish', async (_event, { jobId }) => cancelNodeFinish(jobId));
+
 ipcMain.handle('project:exportStoryboardPdf', async (_event, { folderPath, defaultFileName, html }) => {
   let tempHtmlPath = null;
   let pdfWindow = null;
@@ -487,8 +480,12 @@ ipcMain.handle('project:exportStoryboardPdf', async (_event, { folderPath, defau
       return { ok: false, canceled: true };
     }
 
+    const pdfCsp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob: file: https:; style-src 'unsafe-inline'; font-src data: file: https:; script-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'">`;
+    const isolatedHtml = /<head(?:\s[^>]*)?>/i.test(html)
+      ? html.replace(/<head(?:\s[^>]*)?>/i, (head) => `${head}${pdfCsp}`)
+      : html.replace(/<html(?:\s[^>]*)?>/i, (root) => `${root}<head>${pdfCsp}</head>`);
     tempHtmlPath = path.join(app.getPath('temp'), `storyboard-export-${Date.now()}.html`);
-    await fs.writeFile(tempHtmlPath, html, 'utf8');
+    await fs.writeFile(tempHtmlPath, isolatedHtml, 'utf8');
 
     pdfWindow = new BrowserWindow({
       show: false,
@@ -496,11 +493,16 @@ ipcMain.handle('project:exportStoryboardPdf', async (_event, { folderPath, defau
       height: 1024,
       backgroundColor: '#ffffff',
       webPreferences: {
-        sandbox: false,
+        sandbox: true,
         contextIsolation: true,
-        webSecurity: false,
+        webSecurity: true,
+        partition: 'pdf-export',
       },
     });
+
+    pdfWindow.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+    pdfWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    pdfWindow.webContents.on('will-navigate', (event) => event.preventDefault());
 
     await pdfWindow.loadFile(tempHtmlPath);
     await pdfWindow.webContents.executeJavaScript(`
@@ -580,6 +582,8 @@ ipcMain.handle('corridorKey:process', async (_event, payload) => {
 // Local coding agents over ACP (see local-agents.js); the editor's tools reach them through studio-mcp-server.js
 localAi.register(ipcMain);
 ipcMain.handle('localAgents:list', async () => localAgents.list());
+ipcMain.handle('localAgents:generateText', async (_event, payload) => require('./codex-text').generate(payload));
+ipcMain.handle('localAgents:cancelText', async (_event, payload) => require('./codex-text').cancel(payload));
 ipcMain.handle('localAgents:prompt', async (_event, payload) => localAgents.prompt(payload));
 ipcMain.handle('localAgents:cancel', async (_event, payload) => localAgents.cancel(payload));
 ipcMain.handle('localAgents:stop', async (_event, payload) => localAgents.stop(payload));
@@ -759,7 +763,15 @@ ipcMain.handle('comfyui:clearLogs', async () => {
   return { ok: true };
 });
 
-app.whenReady().then(() => {
+ipcMain.handle('networkProxy:config', (event) => {
+  if (!studioWindow || event.sender !== studioWindow.webContents || event.senderFrame !== studioWindow.webContents.mainFrame || !secureNetworkProxy) {
+    throw new Error('Desktop request bridge is unavailable to this frame.');
+  }
+  return { origin: secureNetworkProxy.origin, token: secureNetworkProxy.token };
+});
+
+app.whenReady().then(async () => {
+  secureNetworkProxy = await startSecureNetworkProxy();
   createWindow();
   studioMcp.start().catch((error) => console.warn('[studio-mcp] could not start', error));
 
@@ -784,6 +796,7 @@ app.on('before-quit', () => {
 });
 
 app.on('will-quit', () => {
+  if (secureNetworkProxy) void secureNetworkProxy.close();
   if (mcpClient) {
     mcpClient.stop();
   }

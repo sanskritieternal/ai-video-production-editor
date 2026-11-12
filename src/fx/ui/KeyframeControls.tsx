@@ -57,7 +57,7 @@ export const Stopwatch: React.FC<{
         className={`kfx-stopwatch ${animated ? 'kfx-stopwatch--on' : ''}`}
         aria-pressed={animated}
         disabled={disabled}
-        title={animated ? `Animation von „${label}“ ausschalten (löscht ${keyCount} Keyframe${keyCount === 1 ? '' : 's'})` : `Animation von „${label}“ einschalten (Keyframe am Playhead)`}
+        title={animated ? `Disable “${label}” animation (deletes ${keyCount} keyframe${keyCount === 1 ? '' : 's'})` : `Enable “${label}” animation (keyframe at playhead)`}
         aria-label={animated ? `Animation ${label} aus` : `Animation ${label} ein`}
         data-automation-id={automationId}
         onClick={() => {
@@ -69,8 +69,8 @@ export const Stopwatch: React.FC<{
         <StopwatchIcon on={animated} />
       </button>
       {confirming && (
-        <span className="kfx-confirm" role="dialog" aria-label="Keyframes löschen" data-automation-id={`${automationId}.confirm`}>
-          <span>Alle {keyCount} Keyframes von „{label}“ löschen?</span>
+        <span className="kfx-confirm" role="dialog" aria-label="Delete keyframes" data-automation-id={`${automationId}.confirm`}>
+          <span>Delete all {keyCount} “{label}” keyframes?</span>
           <button
             type="button"
             className="kfx-confirm__danger"
@@ -80,10 +80,10 @@ export const Stopwatch: React.FC<{
               onToggle(false);
             }}
           >
-            Löschen
+            Delete
           </button>
           <button type="button" data-automation-id={`${automationId}.confirm.cancel`} onClick={() => setConfirming(false)}>
-            Abbrechen
+            Cancel
           </button>
         </span>
       )}
@@ -111,14 +111,14 @@ export const KeyNavigator: React.FC<{
       className={`kfx-nav__btn kfx-nav__key ${atKey ? 'kfx-nav__key--on' : ''}`}
       disabled={!canKey}
       onClick={onToggleKey}
-      title={canKey ? (atKey ? 'Keyframe am Playhead entfernen' : 'Keyframe am Playhead hinzufügen') : 'Playhead liegt außerhalb des Clips'}
-      aria-label={`${label}: Keyframe ${atKey ? 'entfernen' : 'hinzufügen'}`}
+      title={canKey ? (atKey ? 'Remove keyframe at playhead' : 'Add keyframe at playhead') : 'Playhead is outside the clip'}
+      aria-label={`${label}: ${atKey ? 'remove' : 'add'} keyframe`}
       aria-pressed={atKey}
       data-automation-id={`${automationId}.toggle`}
     >
       <DiamondIcon filled={atKey} />
     </button>
-    <button type="button" className="kfx-nav__btn" disabled={nextTime === null} onClick={() => nextTime !== null && onSeek(nextTime)} title="Zum nächsten Keyframe" aria-label={`${label}: nächster Keyframe`} data-automation-id={`${automationId}.next`}>
+    <button type="button" className="kfx-nav__btn" disabled={nextTime === null} onClick={() => nextTime !== null && onSeek(nextTime)} title="Go to next keyframe" aria-label={`${label}: next keyframe`} data-automation-id={`${automationId}.next`}>
       <Arrow dir="right" />
     </button>
   </span>

@@ -17,7 +17,7 @@ test('opacity and blend mode parsing', () => {
   assert.equal(parseOpacity(-3), 0);
   assert.equal(parseBlendMode('multiply'), 'multiply');
   assert.equal(parseBlendMode('soft_light'), 'soft-light');
-  assert.equal(parseBlendMode('Negativ multiplizieren'), 'screen');
+  assert.equal(parseBlendMode('Screen'), 'screen');
   assert.throws(() => parseBlendMode('nope'), /Unknown blend mode/);
 });
 

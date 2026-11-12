@@ -31,7 +31,7 @@ const InsertSlots: React.FC<{ target: string; inserts: InsertSlot[]; run: RunCom
             className="snd-strip__slot snd-strip__slot--empty"
             data-automation-id={`${idPrefix}-insert-add-${SLOT_LETTERS[i]}`}
             value=""
-            aria-label={`Insert ${SLOT_LETTERS[i]} hinzufügen`}
+            aria-label={`Add insert ${SLOT_LETTERS[i]}`}
             onChange={(e) => {
               const result = run('mixer.addInsert', { target, kind: e.target.value, index: i }) as { insertId?: string } | null;
               if (result && typeof result === 'object' && result.insertId) onEdit({ target, insertId: result.insertId });
@@ -52,7 +52,7 @@ const InsertSlots: React.FC<{ target: string; inserts: InsertSlot[]; run: RunCom
           key={slot.id}
           className={`snd-strip__slot ${slot.bypass ? 'snd-strip__slot--bypass' : ''} ${active ? 'snd-strip__slot--active' : ''}`}
           data-automation-id={`${idPrefix}-insert-${SLOT_LETTERS[i]}`}
-          title="Klick: bearbeiten · ⌘-Klick: Bypass · ⌥-Klick: entfernen"
+          title="Click: edit · ⌘-click: bypass · ⌥-click: remove"
           onClick={(e) => {
             if (e.altKey) run('mixer.removeInsert', { target, insertId: slot.id });
             else if (e.metaKey || e.ctrlKey) run('mixer.bypassInsert', { target, insertId: slot.id });
@@ -144,7 +144,7 @@ export const TrackStrip: React.FC<{
               const bus = mix.buses.find((b) => b.id === send.busId);
               return (
                 <div key={send.busId} className={`snd-strip__slot ${send.enabled ? '' : 'snd-strip__slot--bypass'}`} data-automation-id={`${id}-send-${SLOT_LETTERS[i]}`}
-                  title="Rad: Pegel · Klick: an/aus · ⌥-Klick: entfernen · ⇧-Klick: pre/post"
+                  title="Wheel: level · Click: on/off · ⌥-click: remove · ⇧-click: pre/post"
                   onClick={(e) => {
                     if (e.altKey) run('mixer.removeSend', { trackId: track.id, busId: send.busId });
                     else if (e.shiftKey) run('mixer.setSend', { trackId: track.id, busId: send.busId, preFader: !send.preFader });
@@ -189,7 +189,7 @@ export const TrackStrip: React.FC<{
       <div className="snd-strip__toggles">
         {variant !== 'studio' && <button type="button" className="snd-tog snd-tog--r" aria-pressed={t.recordArm} data-automation-id={`${id}-arm`} title="Aufnahmebereit" onClick={() => run('mixer.toggleRecordArm', { trackId: track.id })}>R</button>}
         <button type="button" className="snd-tog snd-tog--s" aria-pressed={Boolean(track.isSolo)} data-automation-id={`${id}-solo`} title="Solo" onClick={() => run('mixer.toggleSolo', { trackId: track.id })}>S</button>
-        <button type="button" className="snd-tog snd-tog--m" aria-pressed={track.isMuted} data-automation-id={`${id}-mute`} title="Stumm" onClick={() => run('mixer.toggleMute', { trackId: track.id })}>M</button>
+        <button type="button" className="snd-tog snd-tog--m" aria-pressed={track.isMuted} data-automation-id={`${id}-mute`} title="Mute" onClick={() => run('mixer.toggleMute', { trackId: track.id })}>M</button>
         {variant === 'fairlight' && <button type="button" className="snd-tog snd-tog--p" aria-pressed={t.phaseInvert} data-automation-id={`${id}-phase`} title="Phase drehen" onClick={() => run('mixer.togglePhase', { trackId: track.id })}>Ø</button>}
       </div>
       <div className="snd-strip__faderzone">

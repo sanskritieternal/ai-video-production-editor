@@ -66,6 +66,9 @@ export const generateVeoStudioVideo = async (
   const extension = mimeType === 'video/webm' ? 'webm' : mimeType === 'video/quicktime' ? 'mov' : 'mp4';
   return { id: `veo-studio-${id}`, name: `veo_studio_${id}.${extension}`, type: 'video', source: 'generated',
     generatedBy: 'VEO Studio', prompt: input.prompt, duration,
-    url: URL.createObjectURL(new Blob([bytes], { type: mimeType })),
+    // Keep the downloaded bytes fetchable until the project collector has copied them to disk.
+    // A renderer blob URL can become unreachable across live-tool/isolated-world boundaries,
+    // which made successful VEO jobs impossible to save after generation.
+    url: `data:${mimeType};base64,${downloaded.base64}`,
   };
 };

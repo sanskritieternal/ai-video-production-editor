@@ -1,4 +1,4 @@
-import { Workspace } from '../types';
+import type { Workspace } from '../types';
 
 export type UIMode = 'beginner' | 'advanced' | 'pro';
 
@@ -37,6 +37,7 @@ const MODE_WORKSPACES: Record<UIMode, Workspace[]> = {
         'PLUGINS',
         'LOCAL_AI',
         'TEAM',
+        'AI_ASSISTANT',
     ],
     advanced: [
         'PROJECT',
@@ -62,6 +63,7 @@ const MODE_WORKSPACES: Record<UIMode, Workspace[]> = {
         'TRIM',
         'POST',
         'ANALYSIS',
+        'AI_ASSISTANT',
         'REVIEW',
         'REQUESTS',
         'EXPORT',
@@ -92,6 +94,7 @@ const MODE_WORKSPACES: Record<UIMode, Workspace[]> = {
         'TRIM',
         'POST',
         'ANALYSIS',
+        'AI_ASSISTANT',
         'REVIEW',
         'REQUESTS',
         'EXPORT',

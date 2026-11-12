@@ -1,6 +1,9 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('electron', {
+  networkProxy: {
+    config: () => ipcRenderer.invoke('networkProxy:config'),
+  },
   project: {
     selectFolder: () => ipcRenderer.invoke('project:selectFolder'),
     selectFile: () => ipcRenderer.invoke('project:selectFile'),
@@ -21,6 +24,12 @@ contextBridge.exposeInMainWorld('electron', {
     exportStoryboardPdf: (payload) => ipcRenderer.invoke('project:exportStoryboardPdf', payload),
     onExportProgress: (callback) => ipcRenderer.on('export:progress', (_event, value) => callback(value)),
     removeExportProgressListener: () => ipcRenderer.removeAllListeners('export:progress'),
+  },
+  nodes: {
+    finishVideos: (payload) => ipcRenderer.invoke('nodes:finishVideos', payload),
+    cancelFinish: (payload) => ipcRenderer.invoke('nodes:cancelFinish', payload),
+    onFinishProgress: (callback) => ipcRenderer.on('nodes:finishProgress', (_event, value) => callback(value)),
+    removeFinishProgressListener: () => ipcRenderer.removeAllListeners('nodes:finishProgress'),
   },
   fx: {
     bakeDir: (payload) => ipcRenderer.invoke('fx:bakeDir', payload),
@@ -73,6 +82,8 @@ contextBridge.exposeInMainWorld('electron', {
     process: (payload) => ipcRenderer.invoke('audioMastering:process', payload),
   },
   localAgents: {
+    generateText: (payload) => ipcRenderer.invoke('localAgents:generateText', payload),
+    cancelText: (payload) => ipcRenderer.invoke('localAgents:cancelText', payload),
     list: () => ipcRenderer.invoke('localAgents:list'),
     prompt: (payload) => ipcRenderer.invoke('localAgents:prompt', payload),
     cancel: (payload) => ipcRenderer.invoke('localAgents:cancel', payload),

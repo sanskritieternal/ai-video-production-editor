@@ -1,0 +1,15 @@
+{
+  "page": "Local AI → Text models",
+  "rendering": "Production React components rendered to static HTML; effects are not run",
+  "productionCssSha256": "03a47ed69da07368f662f900bf2f51c2753dd0e1ab4be698cf7b097ed06088e1",
+  "scope": "One page only; no production files modified",
+  "checks": {
+    "actualHeader": true,
+    "actualSidebar": true,
+    "actualWorkspace": true,
+    "actualModelCards": true,
+    "noReactClientBundle": true,
+    "layoutCorrectionsSeparate": true
+  },
+  "snapshot": "Default empty setup, illustrative disconnected status, sample project name; not a live provider test"
+}

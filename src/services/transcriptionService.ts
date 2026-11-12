@@ -1,0 +1,89 @@
+import type { SubtitleWordTiming } from '../types.ts';
+import { recordUsage } from '../utils/usageTracker.ts';
+import { assertProviderOutputReady } from './providerOutputPreflight.ts';
+import { startTask } from './taskCenter.ts';
+
+export type TranscriptionProvider = 'gemini' | 'elevenlabs-scribe-v3';
+export type TranscriptionAudioInput = { base64: string; mimeType: string; durationSeconds?: number };
+export type TimedTranscript = { transcript: string; words: SubtitleWordTiming[]; languageCode?: string; provider: string; modelId: string };
+export const TRANSCRIPTION_PROVIDER_KEY = 'transcription_provider_v1';
+export const ELEVENLABS_SCRIBE_MODEL_ID = 'scribe_v3';
+
+export const getTranscriptionProvider = (): TranscriptionProvider => {
+  if (typeof window === 'undefined') return 'gemini';
+  return window.localStorage.getItem(TRANSCRIPTION_PROVIDER_KEY) === 'elevenlabs-scribe-v3' ? 'elevenlabs-scribe-v3' : 'gemini';
+};
+
+export const setTranscriptionProvider = (provider: TranscriptionProvider): void => {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(TRANSCRIPTION_PROVIDER_KEY, provider === 'elevenlabs-scribe-v3' ? provider : 'gemini');
+};
+
+export const isTranscriptionProviderConfigured = (geminiReady = false): boolean => {
+  if (getTranscriptionProvider() === 'gemini') return geminiReady;
+  return typeof window !== 'undefined' && Boolean(window.localStorage.getItem('elevenlabs_api_key')?.trim());
+};
+
+type ScribeWord = { text?: string; start?: number | null; end?: number | null; type?: string; speaker_id?: string | null };
+type ScribeResponse = { text?: string; words?: ScribeWord[]; language_code?: string };
+const MAX_SCRIBE_BYTES = 3 * 1024 * 1024 * 1024;
+const SCRIBE_MIME_EXTENSIONS: Record<string, string> = {
+  'audio/aac': 'aac', 'audio/x-aac': 'aac', 'audio/x-aiff': 'aiff', 'audio/aiff': 'aiff',
+  'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/mpeg3': 'mp3',
+  'audio/x-mpeg-3': 'mp3', 'audio/opus': 'opus', 'audio/wav': 'wav', 'audio/x-wav': 'wav',
+  'audio/webm': 'webm', 'audio/flac': 'flac', 'audio/x-flac': 'flac', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a',
+  'video/mp4': 'mp4', 'video/x-msvideo': 'avi', 'video/x-matroska': 'mkv', 'video/quicktime': 'mov',
+  'video/x-ms-wmv': 'wmv', 'video/x-flv': 'flv', 'video/webm': 'webm', 'video/mpeg': 'mpeg', 'video/3gpp': '3gp',
+};
+
+const describeScribeFailure = (status: number, body: string, statusText: string): string => {
+  const detail = body.trim() || statusText || 'Unknown provider error';
+  if (status === 401 || status === 403) return `ElevenLabs rejected the API key or access tier (${status}): ${detail}`;
+  if (status === 402) return `ElevenLabs reports insufficient credits (${status}): ${detail}`;
+  if (status === 413) return `The media exceeds ElevenLabs upload limits (${status}): ${detail}`;
+  if (status === 429) return `ElevenLabs rate or concurrency limit reached (${status}): ${detail}`;
+  if (status >= 500) return `ElevenLabs processing is temporarily unavailable (${status}): ${detail}`;
+  return `ElevenLabs transcription failed (${status}): ${detail}`;
+};
+
+export const normalizeScribeTranscript = (payload: ScribeResponse): TimedTranscript => {
+  const words = (Array.isArray(payload.words) ? payload.words : [])
+    .filter((entry) => entry?.type === 'word' && typeof entry.start === 'number' && typeof entry.end === 'number')
+    .map((entry) => ({ text: String(entry.text || '').trim(), start: Math.max(0, entry.start!), end: Math.max(0, entry.end!), ...(entry.speaker_id ? { speakerId: entry.speaker_id } : {}) }))
+    .filter((entry) => entry.text && entry.end >= entry.start)
+    .sort((left, right) => left.start - right.start);
+  return { transcript: String(payload.text || words.map((word) => word.text).join(' ')).trim(), words, languageCode: payload.language_code, provider: 'elevenlabs', modelId: ELEVENLABS_SCRIBE_MODEL_ID };
+};
+
+export const transcribeWithScribe = async (audio: TranscriptionAudioInput, fetchImpl: typeof fetch = fetch, timeoutMs = 10 * 60_000): Promise<TimedTranscript> => {
+  const key = typeof window !== 'undefined' ? window.localStorage.getItem('elevenlabs_api_key')?.trim() : '';
+  assertProviderOutputReady('elevenlabs', Boolean(key), false);
+  const normalizedMime = String(audio.mimeType || '').split(';')[0].trim().toLowerCase();
+  const extension = SCRIBE_MIME_EXTENSIONS[normalizedMime];
+  if (!extension) throw new Error(`ElevenLabs Scribe does not support ${audio.mimeType || 'this media type'}. Use WAV, MP3, M4A, FLAC, WebM, MP4, MOV, MKV, AVI, WMV, FLV, MPEG or 3GP.`);
+  const estimatedBytes = Math.floor((audio.base64.length * 3) / 4) - (audio.base64.endsWith('==') ? 2 : audio.base64.endsWith('=') ? 1 : 0);
+  if (estimatedBytes > MAX_SCRIBE_BYTES) throw new Error('ElevenLabs Scribe accepts files up to 3 GB in this Studio integration.');
+  if (audio.durationSeconds && audio.durationSeconds > 10 * 60 * 60) throw new Error('ElevenLabs Scribe standard transcription supports media up to 10 hours.');
+  const binary = atob(audio.base64); const bytes = new Uint8Array(binary.length); for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  const form = new FormData(); form.append('file', new Blob([bytes], { type: normalizedMime }), `studio-transcript.${extension}`); form.append('model_id', ELEVENLABS_SCRIBE_MODEL_ID); form.append('timestamps_granularity', 'word'); form.append('diarize', 'true'); form.append('tag_audio_events', 'false');
+  const controller = new AbortController();
+  let timedOut = false;
+  const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, Math.max(1, timeoutMs));
+  const task = startTask({ label: 'Scribe v3 transcription', kind: 'audio', provider: 'elevenlabs', modelId: ELEVENLABS_SCRIBE_MODEL_ID, message: 'Transcribing…', estimatedMs: 60_000, cancel: () => controller.abort(), cancelMessage: 'Transcription cancelled.' });
+  try {
+    const response = await fetchImpl('https://api.elevenlabs.io/v1/speech-to-text', { method: 'POST', headers: { 'xi-api-key': key! }, body: form, signal: controller.signal });
+    if (!response.ok) { const body = await response.text().catch(() => ''); throw new Error(describeScribeFailure(response.status, body, response.statusText)); }
+    const result = normalizeScribeTranscript(await response.json() as ScribeResponse); if (!result.transcript) throw new Error('ElevenLabs transcription returned no spoken words.');
+    const duration = result.words.reduce((max, word) => Math.max(max, word.end), 0); recordUsage({ provider: 'elevenlabs', model: ELEVENLABS_SCRIBE_MODEL_ID, kind: 'audio', units: Math.max(0.01, duration / 60), unitLabel: 'minute', note: 'Scribe transcription' }); task.complete('Transcript ready'); return result;
+  } catch (error) {
+    if (timedOut) { const timeoutError = new Error('ElevenLabs transcription timed out after 10 minutes. No provider fallback was attempted.'); task.fail(timeoutError); throw timeoutError; }
+    if (controller.signal.aborted) task.cancel(); else task.fail(error);
+    throw error;
+  } finally { clearTimeout(timeout); }
+};
+
+export const transcribeAudioWithSelectedProvider = async (audio: TranscriptionAudioInput): Promise<TimedTranscript> => {
+  if (getTranscriptionProvider() === 'elevenlabs-scribe-v3') return transcribeWithScribe(audio);
+  const { transcribeAudioWithWordTimings: transcribeWithGemini } = await import('./geminiService.ts');
+  const result = await transcribeWithGemini(audio); return { ...result, provider: 'gemini', modelId: 'gemini-3.1-flash-preview' };
+};

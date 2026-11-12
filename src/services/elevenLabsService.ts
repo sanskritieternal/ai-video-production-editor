@@ -2,6 +2,8 @@ import { MediaItem } from '../types';
 import { getVideoDuration } from '../utils/helpers';
 import { recordUsage } from '../utils/usageTracker';
 import { byokProxyBinaryUrl, byokProxyJson, shouldUseByokProxy } from './byokProxyClient';
+import { assertProviderOutputReady } from './providerOutputPreflight';
+import { trackTask } from './taskCenter';
 
 const ELEVENLABS_API_BASE = 'https://api.elevenlabs.io/v1';
 const DEFAULT_VOICE_ID = 'JBFqnCBsd6RMkjVDRZzb';
@@ -21,7 +23,9 @@ export type ElevenLabsVoice = {
 
 export const fetchElevenLabsVoices = async (): Promise<ElevenLabsVoice[]> => {
   const key = getElevenLabsKeyOptional();
-  if (!key && shouldUseByokProxy('elevenlabs')) {
+  const managedProxy = shouldUseByokProxy('elevenlabs');
+  assertProviderOutputReady('elevenlabs', Boolean(key), managedProxy);
+  if (!key && managedProxy) {
     const data = await byokProxyJson<{ voices?: ElevenLabsVoice[] }>({
       provider: 'elevenlabs',
       url: `${ELEVENLABS_API_BASE}/voices`,
@@ -37,9 +41,6 @@ export const fetchElevenLabsVoices = async (): Promise<ElevenLabsVoice[]> => {
       },
     });
     return (data?.voices || []) as ElevenLabsVoice[];
-  }
-  if (!key) {
-    throw new Error('ElevenLabs API Key is missing. Please add it in settings.');
   }
 
   const response = await fetch(`${ELEVENLABS_API_BASE}/voices`, {
@@ -58,11 +59,13 @@ export const fetchElevenLabsVoices = async (): Promise<ElevenLabsVoice[]> => {
   return (data?.voices || []) as ElevenLabsVoice[];
 };
 
-export const generateSpeechWithElevenLabs = async (
+const generateSpeechWithElevenLabsInner = async (
   text: string,
   opts?: { voiceId?: string; modelId?: string; outputFormat?: string },
 ): Promise<MediaItem> => {
   const key = getElevenLabsKeyOptional();
+  const managedProxy = shouldUseByokProxy('elevenlabs');
+  assertProviderOutputReady('elevenlabs', Boolean(key), managedProxy);
   const voiceId = opts?.voiceId || DEFAULT_VOICE_ID;
   const modelId = opts?.modelId || DEFAULT_MODEL_ID;
   const outputFormat = opts?.outputFormat || DEFAULT_OUTPUT_FORMAT;
@@ -72,7 +75,7 @@ export const generateSpeechWithElevenLabs = async (
     output_format: outputFormat,
   };
 
-  if (!key && shouldUseByokProxy('elevenlabs')) {
+  if (!key && managedProxy) {
     const audioUrl = await byokProxyBinaryUrl({
       provider: 'elevenlabs',
       url: `${ELEVENLABS_API_BASE}/text-to-speech/${voiceId}`,
@@ -116,9 +119,6 @@ export const generateSpeechWithElevenLabs = async (
       source: 'generated',
       duration,
     };
-  }
-  if (!key) {
-    throw new Error('ElevenLabs API Key is missing. Please add it in settings.');
   }
 
   const response = await fetch(`${ELEVENLABS_API_BASE}/text-to-speech/${voiceId}`, {
@@ -164,3 +164,10 @@ export const generateSpeechWithElevenLabs = async (
     duration,
   };
 };
+
+export const generateSpeechWithElevenLabs = async (
+  text: string,
+  opts?: { voiceId?: string; modelId?: string; outputFormat?: string },
+): Promise<MediaItem> => trackTask({
+  label: 'ElevenLabs voice', kind: 'audio', provider: 'elevenlabs', estimatedMs: 45_000, message: 'Generating voice…',
+}, () => generateSpeechWithElevenLabsInner(text, opts));

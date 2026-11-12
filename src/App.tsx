@@ -20,6 +20,7 @@ import {
     ShotPrompt,
     StudioAgentApprovalMode,
     StudioAgentApprovalBundle,
+    StudioAgentApprovalRequest,
     StudioAgentCapabilityId,
     StudioAgentControlMode,
     StudioAgentSnapshot,
@@ -74,12 +75,15 @@ import { STUDIO_AGENT_STATUS_STYLES } from './components/StudioAgentStrip';
 import ActivityCenter from './components/ActivityCenter';
 import { useTaskCenter } from './hooks/useTaskCenter';
 import { useAgentTaskBridge } from './hooks/useAgentTaskBridge';
-import { estimateProgress, startTask, summarizeTasks } from './services/taskCenter';
+import { estimateProgress, setTaskCenterContext, startTask, summarizeTasks } from './services/taskCenter';
 import ApiKeyModal from './components/ApiKeyModal';
 import OnboardingModal from './components/OnboardingModal';
 import FloatingActionButton from './components/FloatingActionButton';
 import AIAssistant from './components/AIAssistant';
 import { registerStudioTools } from './services/localAgentsService';
+import { setCurrentProjectTextOverride } from './services/pipelineTextService';
+import { calculateProjectProgress } from './services/projectProgress';
+import { getExportState } from './workspaces/export-pro/exportStore';
 import { useSceneMapBridge } from './shotdesigner/useSceneMapBridge';
 import { connectSetDesignHistory, connectSetDesignSelection } from './shotdesigner/setDesignSelectionSync';
 import { createProjectAgentExecutor, describeAgentTool, loadImageAsJpeg, PROJECT_AGENT_TOOL_DECLARATIONS, type ProjectAgentState } from './services/projectAgentTools';
@@ -148,8 +152,8 @@ import {
     generateImageWithGemini3Pro,
     analyzeProjectDraft,
     analyzeVideoWithNeurocinematics,
-    transcribeAudioWithWordTimings,
 } from './services/geminiService';
+import { transcribeAudioWithSelectedProvider } from './services/transcriptionService';
 import { generateSpeechWithElevenLabs } from './services/elevenLabsService';
 import {
     selectProjectFolder,
@@ -237,6 +241,20 @@ import { findCreativeDNASceneOverride, resolveCreativeDNAProfile } from './servi
 import { env } from './config/env';
 import type { LibraryAsset } from './hooks/useLibraryAssets';
 import { useSetDesignAppBridge } from './setdesign/useSetDesignAppBridge';
+import {
+    ASSISTANT_UNSAVED_ID_KEY,
+    getUnsavedAssistantProjectId,
+    hashAssistantProjectPath,
+    loadAssistantConversationStore,
+    saveAssistantConversationStore,
+    transferAssistantProject,
+} from './services/assistantConversations';
+import {
+    cancelStudioAgentTask,
+    loadStudioAgentHandoffRecord,
+    saveStudioAgentHandoffRecord,
+    transferStudioAgentHandoffs,
+} from './services/studioAgentHandoffStore';
 
 type ProjectSyncStatus = {
     state: 'idle' | 'checking' | 'up-to-date' | 'incoming' | 'error';
@@ -920,6 +938,8 @@ function App() {
     // Application State
     const lastHistoryDomainRef = useRef<AppHistoryDomain | null>(null);
     const [activeWorkspace, setActiveWorkspace] = useState<Workspace>('PROJECT');
+    const mainSurfaceRef = useRef<HTMLElement | null>(null);
+    const assistantReturnWorkspaceRef = useRef<Workspace>('PROJECT');
     const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
         if (typeof window === 'undefined') return false;
         try {
@@ -932,6 +952,18 @@ function App() {
     const [projectMenuOpen, setProjectMenuOpen] = useState(false);
     const taskCenterTasks = useTaskCenter();
     useAgentTaskBridge();
+    useEffect(() => {
+        window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
+        document.getElementById('root')?.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+        document.querySelector<HTMLElement>('.app-shell')?.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+        document.querySelector<HTMLElement>('.app-frame')?.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+        mainSurfaceRef.current?.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    }, [activeWorkspace]);
+    useEffect(() => {
+        if (activeWorkspace !== 'AI_ASSISTANT') assistantReturnWorkspaceRef.current = activeWorkspace;
+    }, [activeWorkspace]);
     const [
         mediaItems,
         setMediaItemsWithHistory,
@@ -961,6 +993,10 @@ function App() {
     const [isSnappingEnabled, setIsSnappingEnabled] = useState(true);
     const [editTrimMode, setEditTrimMode] = useState<'normal' | 'ripple' | 'roll' | 'slip' | 'slide'>('normal');
     const [storyBible, setStoryBible] = useState<StoryBible>(INITIAL_BIBLE);
+    useEffect(() => {
+        setCurrentProjectTextOverride(storyBible.pipelineTextOverride);
+        return () => setCurrentProjectTextOverride(null);
+    }, [storyBible.pipelineTextOverride]);
     const [projectCollaboration, setProjectCollaboration] = useState<ProjectCollaboration>(DEFAULT_PROJECT_COLLABORATION);
     const [projectSync, setProjectSync] = useState<ProjectSyncConfig>(DEFAULT_PROJECT_SYNC);
     const [projectSyncStatus, setProjectSyncStatus] = useState<ProjectSyncStatus>({ state: 'idle' });
@@ -1031,13 +1067,33 @@ function App() {
         setIsAssistantVisible(true);
     }, []);
     const [projectPath, setProjectPath] = useState<string | null>(null);
+    const [assistantUnsavedProjectId, setAssistantUnsavedProjectId] = useState(() => getUnsavedAssistantProjectId(localStorage));
     const [projectName, setProjectName] = useState<string | null>(null);
+    const assistantProjectId = useMemo(() => projectPath ? hashAssistantProjectPath(projectPath) : assistantUnsavedProjectId, [assistantUnsavedProjectId, projectPath]);
+    useEffect(() => {
+        const workspaceLabel = activeWorkspace
+            .toLowerCase()
+            .split('_')
+            .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+            .join(' ');
+        setTaskCenterContext({
+            projectId: assistantProjectId,
+            workspaceId: activeWorkspace.toLowerCase().replaceAll('_', '-'),
+            originLabel: `${projectName || 'Untitled project'} · ${workspaceLabel}`,
+        });
+    }, [activeWorkspace, assistantProjectId, projectName]);
+    const [assistantActiveThread, setAssistantActiveThread] = useState<{ id: string; title: string }>({ id: 'default', title: 'Conversation' });
     const [lastAgentApplyBatch, setLastAgentApplyBatch] = useState<AgentApplyBatchSummary | null>(null);
     const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
     const [lastAutoSavedAt, setLastAutoSavedAt] = useState<string | null>(null);
     const [isProjectSaving, setIsProjectSaving] = useState(false);
     const [isAutoSaving, setIsAutoSaving] = useState(false);
     const [isProjectLoading, setIsProjectLoading] = useState(false);
+    const [projectRecovery, setProjectRecovery] = useState<{
+        source: string;
+        primaryError: string;
+        readOnlyUntilExplicitSave: boolean;
+    } | null>(null);
     const [showDesignSystem, setShowDesignSystem] = useState(false);
     const [uiMode, setUiMode] = useState<UIMode>(getInitialUIMode);
     const [theme, setTheme] = useState<Theme>(getInitialTheme);
@@ -1045,6 +1101,8 @@ function App() {
     const [autosaveSettings, setAutosaveSettings] = useState<AutosaveSettings>(getInitialAutosaveSettings);
     const [startupPreferences, setStartupPreferences] = useState<StartupPreferences>(getInitialStartupPreferences);
     const [studioAgentYieldedToManualControl, setStudioAgentYieldedToManualControl] = useState(false);
+    const [studioAgentYieldReason, setStudioAgentYieldReason] = useState<string | null>(null);
+    const [restoredStudioAgentApproval, setRestoredStudioAgentApproval] = useState<{ approval: StudioAgentApprovalRequest; input: Record<string, unknown> } | null>(null);
     const [showOnboarding, setShowOnboarding] = useState(() => {
         if (typeof window === 'undefined') return false;
         return window.localStorage.getItem(ONBOARDING_COMPLETED_KEY) !== 'true';
@@ -1055,6 +1113,8 @@ function App() {
     const studioAgentTasksRef = useRef<StudioAgentTask[]>([]);
     const studioAgentApprovalBundleRef = useRef<StudioAgentApprovalBundle | null>(null);
     const studioAgentRunningTaskIdRef = useRef<string | null>(null);
+    const handoffHydrationEpochRef = useRef(0);
+    const [handoffHydrationEpoch, setHandoffHydrationEpoch] = useState(0);
     const skipCollaborativePushSignatureRef = useRef<string | null>(null);
     const claimedStoryboardLockRef = useRef<string | null>(null);
     const claimedTimelineLockRef = useRef<string | null>(null);
@@ -1425,6 +1485,30 @@ function App() {
         studioAgentApprovalBundleRef.current = studioAgentApprovalBundle;
     }, [studioAgentApprovalBundle]);
 
+    const handleAssistantConversationContextChange = useCallback((context: { projectId: string; threadId: string; title: string }) => {
+        if (context.projectId !== assistantProjectId) return;
+        setAssistantActiveThread((current) => current.id === context.threadId && current.title === context.title
+            ? current
+            : { id: context.threadId, title: context.title });
+    }, [assistantProjectId]);
+
+    useEffect(() => {
+        const record = loadStudioAgentHandoffRecord(localStorage, assistantProjectId, assistantActiveThread.id);
+        studioAgentTasksRef.current = record.tasks;
+        studioAgentApprovalBundleRef.current = record.approvalBundle;
+        setStudioAgentTasks(record.tasks);
+        setStudioAgentActiveTaskId(record.activeTaskId);
+        setStudioAgentApprovalBundle(record.approvalBundle);
+        setStudioAgentYieldedToManualControl(record.yielded);
+        setStudioAgentYieldReason(record.yieldReason);
+        setRestoredStudioAgentApproval(record.pendingApproval && record.pendingInput ? { approval: record.pendingApproval, input: record.pendingInput } : null);
+        setStudioAgentAssistantControlActive(false);
+        studioAgentRunningTaskIdRef.current = null;
+        const nextEpoch = handoffHydrationEpochRef.current + 1;
+        handoffHydrationEpochRef.current = nextEpoch;
+        setHandoffHydrationEpoch(nextEpoch);
+    }, [assistantActiveThread.id, assistantProjectId]);
+
     useEffect(() => {
         const timer = window.setInterval(() => {
             setCollaborativeLocks((prev) =>
@@ -1440,6 +1524,7 @@ function App() {
         approvePending: approvePendingStudioAgentActionRaw,
         rejectPending: rejectPendingStudioAgentActionRaw,
         cancelCurrent: cancelStudioAgentExecution,
+        restorePending: restorePendingStudioAgentApproval,
     } = useStudioAgentRuntime({
         snapshot: studioSnapshot,
         actor: {
@@ -1622,6 +1707,39 @@ function App() {
         },
     });
 
+    useEffect(() => {
+        if (!restoredStudioAgentApproval) return;
+        restorePendingStudioAgentApproval(restoredStudioAgentApproval.approval, restoredStudioAgentApproval.input);
+        setRestoredStudioAgentApproval(null);
+    }, [restorePendingStudioAgentApproval, restoredStudioAgentApproval]);
+
+    useEffect(() => {
+        if (handoffHydrationEpoch !== handoffHydrationEpochRef.current) return;
+        saveStudioAgentHandoffRecord(localStorage, {
+            projectId: assistantProjectId,
+            threadId: assistantActiveThread.id,
+            tasks: studioAgentTasks,
+            activeTaskId: studioAgentActiveTaskId,
+            approvalBundle: studioAgentApprovalBundle,
+            yielded: studioAgentYieldedToManualControl,
+            yieldReason: studioAgentYieldReason,
+            pendingApproval: studioAgentState.pendingApproval || null,
+            pendingInput: studioAgentState.pendingInput || null,
+            updatedAt: new Date().toISOString(),
+        });
+    }, [
+        assistantActiveThread.id,
+        assistantProjectId,
+        handoffHydrationEpoch,
+        studioAgentActiveTaskId,
+        studioAgentApprovalBundle,
+        studioAgentTasks,
+        studioAgentYieldReason,
+        studioAgentYieldedToManualControl,
+        studioAgentState.pendingApproval,
+        studioAgentState.pendingInput,
+    ]);
+
     const replaceStudioAgentTasks = useCallback((nextTasks: StudioAgentTask[]) => {
         studioAgentTasksRef.current = nextTasks;
         setStudioAgentTasks(nextTasks);
@@ -1708,6 +1826,11 @@ function App() {
 
         if (!targetTask) {
             return { success: false, message: 'No incomplete Studio Agent run is queued.' };
+        }
+
+        if ((targetTask.originProjectId && targetTask.originProjectId !== assistantProjectId)
+            || (targetTask.originThreadId && targetTask.originThreadId !== assistantActiveThread.id)) {
+            return { success: false, taskId: targetTask.id, message: 'This Studio Agent run belongs to a different project or conversation and cannot run here.' };
         }
 
         if (targetTask.status === 'completed') {
@@ -1802,7 +1925,7 @@ function App() {
                     nextStep.capabilityId,
                     nextStep.input || {},
                     { taskId: currentTask.id },
-                ) as { ok?: boolean; needsApproval?: boolean; detail?: string; cancelled?: boolean };
+                ) as { ok?: boolean; needsApproval?: boolean; detail?: string; cancelled?: boolean; approvalRequest?: StudioAgentApprovalRequest };
 
                 if (rawResult.needsApproval) {
                     const canAutoApproveWithBundle =
@@ -1824,6 +1947,7 @@ function App() {
                             });
                             return patchStudioAgentTask(taskWithBlockedStep, {
                                 status: 'awaiting_approval',
+                                approvalRequest: rawResult.approvalRequest || null,
                             });
                         });
                         return {
@@ -1871,6 +1995,8 @@ function App() {
         }
     }, [
         approvePendingStudioAgentActionRaw,
+        assistantActiveThread.id,
+        assistantProjectId,
         ensureAssistantAgentAccess,
         executeStudioAgent,
         findIncompleteStudioAgentTask,
@@ -1914,10 +2040,11 @@ function App() {
                     ? Math.max(1, Math.floor(payload.videoLimit))
                     : undefined,
             });
-            replaceStudioAgentTasks([...studioAgentTasksRef.current, task]);
-            setStudioAgentActiveTaskId(task.id);
+            const scopedTask: StudioAgentTask = { ...task, originProjectId: assistantProjectId, originThreadId: assistantActiveThread.id };
+            replaceStudioAgentTasks([...studioAgentTasksRef.current, scopedTask]);
+            setStudioAgentActiveTaskId(scopedTask.id);
             setStudioAgentApprovalBundle(null);
-            return resumeStudioAgentTask(task.id, { initiatedByAssistant: true });
+            return resumeStudioAgentTask(scopedTask.id, { initiatedByAssistant: true });
         } catch (error) {
             return {
                 success: false,
@@ -1926,6 +2053,8 @@ function App() {
         }
     }, [
         findIncompleteStudioAgentTask,
+        assistantActiveThread.id,
+        assistantProjectId,
         replaceStudioAgentTasks,
         resumeStudioAgentTask,
         storyBible.script,
@@ -1936,6 +2065,49 @@ function App() {
     ): Promise<StudioAgentTaskRunResult> => {
         return resumeStudioAgentTask(undefined, options);
     }, [resumeStudioAgentTask]);
+
+    const resumeStudioAgentFromUi = useCallback(async () => {
+        assistantExplicitAgentIntentRef.current = true;
+        setStudioAgentYieldedToManualControl(false);
+        setStudioAgentYieldReason(null);
+        setStudioAgentAssistantControlActive(true);
+        return resumeStudioAgentTaskQueue({ initiatedByAssistant: false });
+    }, [resumeStudioAgentTaskQueue]);
+
+    const yieldStudioAgentToManual = useCallback(() => {
+        const reason = 'You took manual control. The current Studio Agent action was paused; Resume Agent continues from the next incomplete step.';
+        setStudioAgentYieldedToManualControl(true);
+        setStudioAgentYieldReason(reason);
+        setStudioAgentAssistantControlActive(false);
+        cancelStudioAgentExecution(reason);
+        return { success: true, message: reason };
+    }, [cancelStudioAgentExecution]);
+
+    const stopStudioAgentRun = useCallback(() => {
+        const reason = 'Run stopped by the user. Completed steps were kept; Retry Run continues from the first incomplete step.';
+        cancelStudioAgentExecution(reason);
+        const activeId = studioAgentActiveTaskId || findIncompleteStudioAgentTask()?.id;
+        if (activeId) {
+            mutateStudioAgentTask(activeId, (task) => cancelStudioAgentTask(task, reason));
+        }
+        setStudioAgentApprovalBundle(null);
+        setStudioAgentAssistantControlActive(false);
+        setStudioAgentYieldedToManualControl(false);
+        setStudioAgentYieldReason(null);
+        return { success: true, message: reason };
+    }, [cancelStudioAgentExecution, findIncompleteStudioAgentTask, mutateStudioAgentTask, studioAgentActiveTaskId]);
+
+    const handleStudioAgentModeChange = useCallback((mode: StudioAgentControlMode) => {
+        if (mode === 'manual' && (studioAgentAssistantControlActive || studioAgentState.pendingApproval)) {
+            yieldStudioAgentToManual();
+        }
+        setStartupPreferences((current) => ({ ...current, studioAgentMode: mode }));
+    }, [studioAgentAssistantControlActive, studioAgentState.pendingApproval, yieldStudioAgentToManual]);
+
+    const handleStudioAgentApprovalModeChange = useCallback((approvalMode: StudioAgentApprovalMode) => {
+        if (approvalMode === 'every_action') setStudioAgentApprovalBundle(null);
+        setStartupPreferences((current) => ({ ...current, studioAgentApprovalMode: approvalMode }));
+    }, []);
 
     const approveStudioAgentAction = useCallback(async () => {
         const pendingApproval = studioAgentState.pendingApproval;
@@ -2138,19 +2310,23 @@ function App() {
         );
 
         if (canContinueInBackground) {
+            const reason = `${studioAgentState.capabilityTitle || activeCapabilityId} continues in the background. Further agent UI control is paused while you work in ${workspace}.`;
             setStudioAgentYieldedToManualControl(true);
+            setStudioAgentYieldReason(reason);
             setStudioAgentAssistantControlActive(false);
             setLatestAgentActivity({
                 actorName: localCollaborator.name,
-                detail: `${studioAgentState.capabilityTitle || activeCapabilityId} continues in the background. Further agent UI control is paused while you work in ${workspace}.`,
+                detail: reason,
                 createdAt: new Date().toISOString(),
             });
             setActiveWorkspace(workspace);
             return;
         }
+        const reason = 'Manual workspace switch detected. Studio Agent yielded control. Resume Agent continues from the next incomplete step.';
         setStudioAgentYieldedToManualControl(true);
+        setStudioAgentYieldReason(reason);
         setStudioAgentAssistantControlActive(false);
-        cancelStudioAgentExecution('Manual workspace switch detected. Studio Agent yielded control.');
+        cancelStudioAgentExecution(reason);
         setActiveWorkspace(workspace);
     }, [
         cancelStudioAgentExecution,
@@ -3035,6 +3211,7 @@ function App() {
                 : selectedPath;
             setIsProjectLoading(true);
             const project = await loadProjectFromFolder(folderPath);
+            setProjectRecovery(project.recovery || null);
             setStoryBible(project.storyBible || INITIAL_BIBLE);
             const loadedCollaboration = project.collaboration || DEFAULT_PROJECT_COLLABORATION;
             setProjectCollaboration({
@@ -3123,6 +3300,12 @@ function App() {
                 projectGroup: project.storyBible?.projectGroup,
                 projectSubgroup: project.storyBible?.projectSubgroup,
             });
+            if (project.recovery) {
+                alert(
+                    `Recovery mode: project.json could not be loaded. The project was opened from ${project.recovery.source}.\n\n` +
+                    'Neither file was changed. Automatic saving is paused. Use Save Project to repair the primary file, or Save recovered copy to preserve both originals.',
+                );
+            }
         } catch (e) {
             const msg = e instanceof Error ? e.message : String(e);
             alert(`Project load failed: ${msg}`);
@@ -3307,13 +3490,26 @@ function App() {
     /** Save the project; a new project goes to targetFolder (agents) or a folder the user picks. */
     const saveProjectAt = async (targetFolder?: string, opts?: { name?: string; throwOnError?: boolean; asNew?: boolean }) => {
         try {
+            const sourceAssistantProjectId = assistantProjectId;
+            const sourceWasSaved = Boolean(projectPath);
             // asNew: "Save as" — write the current project into targetFolder and keep working there.
             let folderPath = opts?.asNew ? null : projectPath;
             if (!folderPath) {
                 folderPath = targetFolder || await selectProjectFolder();
                 if (!folderPath) return null;
+                if (opts?.asNew && projectRecovery && folderPath === projectPath) {
+                    alert('Choose a different folder for the recovered copy, or use Repair primary file.');
+                    return null;
+                }
                 await initializeProjectFolder(folderPath);
                 setProjectPath(folderPath);
+            }
+            if (projectRecovery && !opts?.asNew && folderPath === projectPath) {
+                const shouldRepair = window.confirm(
+                    'Repair project.json using the recovered project now?\n\n' +
+                    'The damaged primary will be replaced. The known-good project.backup.json will be preserved.',
+                );
+                if (!shouldRepair) return null;
             }
             if (opts?.name) setProjectName(opts.name);
             setIsProjectSaving(true);
@@ -3347,7 +3543,24 @@ function App() {
                 },
                 savedName,
             );
+            const targetAssistantProjectId = hashAssistantProjectPath(folderPath);
+            if (targetAssistantProjectId !== sourceAssistantProjectId) {
+                const currentAssistantStore = loadAssistantConversationStore(localStorage);
+                const nextAssistantStore = transferAssistantProject(
+                    currentAssistantStore,
+                    sourceAssistantProjectId,
+                    targetAssistantProjectId,
+                    savedName,
+                    sourceWasSaved && opts?.asNew ? 'copy' : 'move',
+                );
+                const sourceThreads = currentAssistantStore.projects[sourceAssistantProjectId]?.threads || [];
+                const targetThreads = nextAssistantStore.projects[targetAssistantProjectId]?.threads || [];
+                const threadIdMap = new Map(sourceThreads.map((thread, index) => [thread.id, targetThreads[index]?.id]).filter((entry): entry is [string, string] => Boolean(entry[1])));
+                transferStudioAgentHandoffs(localStorage, sourceAssistantProjectId, targetAssistantProjectId, threadIdMap, sourceWasSaved && opts?.asNew ? 'copy' : 'move');
+                saveAssistantConversationStore(localStorage, nextAssistantStore);
+            }
             setLastSavedAt(savedAt);
+            setProjectRecovery(null);
             setProjectName(savedName);
             setLastAutoSavedAt(null);
             suppressAutosaveRef.current = true;
@@ -3396,6 +3609,10 @@ function App() {
             autosaveTimerRef.current = null;
         }
         setProjectPath(null);
+        const nextUnsavedAssistantId = `unsaved-${Date.now()}-${Math.random().toString(16).slice(2, 9)}`;
+        localStorage.setItem(ASSISTANT_UNSAVED_ID_KEY, nextUnsavedAssistantId);
+        setAssistantUnsavedProjectId(nextUnsavedAssistantId);
+        setProjectRecovery(null);
         setProjectName(null);
         setLastAgentApplyBatch(null);
         setLastSavedAt(null);
@@ -3427,6 +3644,7 @@ function App() {
 
     const runAutoSave = useCallback(async () => {
         if (!autosaveSettings.enabled) return;
+        if (projectRecovery) return;
         if (!projectPath || isProjectSaving || isProjectLoading || isAutoSaving) return;
         if (projectSyncStatus.state === 'incoming') return;
         const now = Date.now();
@@ -3500,6 +3718,7 @@ function App() {
         }
     }, [
         projectPath,
+        projectRecovery,
         storyBible,
         references,
         avatars,
@@ -3541,14 +3760,14 @@ function App() {
             }
             return;
         }
-        if (!projectPath || isProjectSaving || isProjectLoading || isAutoSaving) return;
+        if (!projectPath || projectRecovery || isProjectSaving || isProjectLoading || isAutoSaving) return;
         if (autosaveTimerRef.current) {
             window.clearTimeout(autosaveTimerRef.current);
         }
         autosaveTimerRef.current = window.setTimeout(() => {
             runAutoSave();
         }, autosaveSettings.debounceMs);
-    }, [projectPath, isProjectSaving, isProjectLoading, isAutoSaving, runAutoSave, autosaveSettings]);
+    }, [projectPath, projectRecovery, isProjectSaving, isProjectLoading, isAutoSaving, runAutoSave, autosaveSettings]);
 
     useEffect(() => {
         if (suppressAutosaveRef.current) {
@@ -4327,12 +4546,14 @@ function App() {
         segmentIndex: number,
         words: SubtitleWordTiming[],
         existingClip?: TimelineClip,
+        transcriptMetadata?: { provider: string; modelId: string; languageCode?: string },
     ) => {
         const normalizedWords = words
             .map((word) => ({
                 text: String(word.text || '').trim(),
                 start: Math.max(0, word.start),
                 end: Math.max(0, word.end),
+                ...(word.speakerId ? { speakerId: word.speakerId } : {}),
             }))
             .filter((word) => word.text)
             .sort((a, b) => a.start - b.start);
@@ -4371,6 +4592,9 @@ function App() {
                 startOffset,
                 endOffset,
                 words: normalizedWords,
+                transcriptionProvider: transcriptMetadata?.provider || existingClip?.subtitleSegment?.transcriptionProvider,
+                transcriptionModelId: transcriptMetadata?.modelId || existingClip?.subtitleSegment?.transcriptionModelId,
+                languageCode: transcriptMetadata?.languageCode || existingClip?.subtitleSegment?.languageCode,
             },
             transform: existingClip?.transform,
             keyframes: existingClip?.keyframes,
@@ -4404,7 +4628,7 @@ function App() {
         }
 
         const audio = await getBase64FromUrl(media.url);
-        const timedTranscript = await transcribeAudioWithWordTimings(audio);
+        const timedTranscript = await transcribeAudioWithSelectedProvider({ ...audio, durationSeconds: media.duration });
         const mediaDuration = Math.max(MIN_TIMELINE_CLIP_DURATION, media.duration || clip.sourceOut || clip.duration || 5);
         const sourceIn = Math.max(0, clip.sourceIn ?? 0);
         const sourceOut = Math.max(sourceIn + MIN_TIMELINE_CLIP_DURATION, Math.min(mediaDuration, clip.sourceOut ?? mediaDuration));
@@ -4417,6 +4641,7 @@ function App() {
                 text: word.text,
                 start: clampNumber((Math.max(word.start, sourceIn) - sourceIn) / playbackSpeed, 0, clipTimelineDuration),
                 end: clampNumber((Math.min(word.end, sourceOut) - sourceIn) / playbackSpeed, 0, clipTimelineDuration),
+                ...(word.speakerId ? { speakerId: word.speakerId } : {}),
             }))
             .filter((word) => word.end > word.start);
 
@@ -4461,6 +4686,7 @@ function App() {
                     background: DEFAULT_SUBTITLE_BACKGROUND,
                 },
             },
+            { provider: timedTranscript.provider, modelId: timedTranscript.modelId, languageCode: timedTranscript.languageCode },
         ));
 
         setMediaItems((prev) => [...prev, sharedMedia]);
@@ -6170,13 +6396,32 @@ function App() {
 
     useEffect(() => {
         if (!isAssistantVisible) return;
+        const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        const focusTimer = window.setTimeout(() => {
+            document.querySelector<HTMLElement>('.assistant-drawer textarea, .assistant-drawer button')?.focus();
+        }, 0);
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
                 setIsAssistantVisible(false);
+                return;
+            }
+            if (event.key === 'Tab') {
+                const drawer = document.querySelector<HTMLElement>('.assistant-drawer');
+                if (!drawer) return;
+                const focusable = Array.from(drawer.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), a[href]')).filter((element) => element.offsetParent !== null);
+                if (!focusable.length) return;
+                const first = focusable[0];
+                const last = focusable[focusable.length - 1];
+                if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+                else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
             }
         };
         window.addEventListener('keydown', onKeyDown);
-        return () => window.removeEventListener('keydown', onKeyDown);
+        return () => {
+            window.clearTimeout(focusTimer);
+            window.removeEventListener('keydown', onKeyDown);
+            previousFocus?.focus();
+        };
     }, [isAssistantVisible]);
 
     const addMoodboardResearchItems = useCallback((
@@ -6318,6 +6563,7 @@ function App() {
             /mit\s+agent/.test(normalized) ||
             /autonom/.test(normalized);
         setStudioAgentYieldedToManualControl(false);
+        setStudioAgentYieldReason(null);
     }, []);
 
     const assistantContext = useMemo(() => {
@@ -6800,7 +7046,7 @@ function App() {
         },
         {
             name: 'runSetupCheck',
-            description: 'Check setup completeness (API keys, moodboard, first storyboard shots, first video render) and return missing steps with links.',
+            description: 'Read separate setup readiness, rendered-shot production completion, and device-local final-delivery status, with truthful denominators and missing-step links.',
             parameters: { type: Type.OBJECT, properties: {} },
         },
     ];
@@ -7373,6 +7619,15 @@ function App() {
             const connectedProviders = Object.entries(status.keys)
                 .filter(([, connected]) => connected)
                 .map(([provider]) => provider);
+            const timelineName = projectPath ? projectPath.replace(/[/\\]+$/, '').split(/[/\\]/).pop() || 'Sequence 01' : 'Sequence 01';
+            const progress = calculateProjectProgress({
+                hasProvider: apiKeyReady || connectedProviders.length > 0,
+                referenceCount: Math.max(storyBible.categorizedMoodboard?.items?.length || 0, storyBible.moodboard?.length || 0, references.filter((reference) => Boolean(reference.imageUrl)).length),
+                shots: shotPrompts,
+                timelineClipCount: timelineClips.length,
+                deliveryJobs: getExportState().queue,
+                timelineName,
+            });
             const missingProviders = Object.entries(status.keys)
                 .filter(([, connected]) => !connected)
                 .map(([provider]) => provider as keyof typeof apiProviderLinks);
@@ -7381,7 +7636,9 @@ function App() {
             lines.push(`Connected providers: ${connectedProviders.length > 0 ? connectedProviders.join(', ') : 'none'}.`);
             lines.push(`Moodboard: ${status.moodboard ? 'ok' : 'missing references'}.`);
             lines.push(`Storyboard: ${status.storyboard ? 'ok' : 'missing first shots'}.`);
-            lines.push(`First video: ${status.firstVideo ? 'ok' : 'not rendered yet'}.`);
+            lines.push(`Setup readiness: ${progress.setup.percent}% (${progress.setup.completed}/${progress.setup.total}).`);
+            lines.push(`Production completion: ${progress.production.percent === null ? 'not measurable' : `${progress.production.percent}% (${progress.production.completed}/${progress.production.total} rendered shots)`}.`);
+            lines.push(`Delivery: ${progress.delivery.label}. ${progress.delivery.detail}`);
 
             if (!status.moodboard) {
                 lines.push('Next step: collect references in Moodboard or run assistant moodboard research.');
@@ -7405,11 +7662,27 @@ function App() {
             return {
                 success: true,
                 status,
+                progress,
                 message: lines.join('\n'),
                 links,
             };
         },
     };
+    const assistantProjectIdRef = useRef(assistantProjectId);
+    assistantProjectIdRef.current = assistantProjectId;
+    const assertAssistantToolScope = (meta?: { contextId?: string; assistantProjectId?: string }) => {
+        const originProjectId = meta?.assistantProjectId || meta?.contextId?.split('::')[0];
+        if (originProjectId && originProjectId !== assistantProjectIdRef.current) {
+            throw new Error('This Assistant turn belongs to another project. Return to that project to continue or stop the turn.');
+        }
+    };
+    const scopedAiToolExecutor = Object.fromEntries(Object.entries(aiToolExecutor).map(([name, run]) => [
+        name,
+        (args: Record<string, unknown>, meta?: { contextId?: string; assistantProjectId?: string }) => {
+            assertAssistantToolScope(meta);
+            return (run as Function)(args);
+        },
+    ]));
 
     // External agents (Claude Code, Codex, Claude Desktop, REST scripts) reach the editor through
     // electron/studio-mcp-server.js. The registry stays published while the app runs; executors read
@@ -7424,8 +7697,8 @@ function App() {
         activePhase: projectHubActivePhase,
         activeWorkspace,
     };
-    const aiToolExecutorRef = useRef(aiToolExecutor);
-    aiToolExecutorRef.current = aiToolExecutor;
+    const aiToolExecutorRef = useRef(scopedAiToolExecutor);
+    aiToolExecutorRef.current = scopedAiToolExecutor;
     const ensureProjectHubAutomationRef = useRef(ensureProjectHubAutomation);
     ensureProjectHubAutomationRef.current = ensureProjectHubAutomation;
     const saveProjectAtRef = useRef(saveProjectAt);
@@ -7443,8 +7716,13 @@ function App() {
         setShotPrompts: (update) => setShotPromptsWithHistory(update),
         openPhase: async (phase) => {
             setActiveWorkspace('PROJECT');
-            setProjectHubRequestedPhase(phase);
             await nextPaint();
+            setProjectHubRequestedPhase(phase);
+            for (let attempt = 0; attempt < 40; attempt += 1) {
+                if (projectHubActivePhaseRef.current === phase) return;
+                await nextPaint();
+            }
+            throw new Error(`Could not open the ${phase} project phase.`);
         },
         automation: (phase) => ensureProjectHubAutomationRef.current(phase),
         settle: async () => { await nextPaint(); await nextPaint(); },
@@ -7523,6 +7801,7 @@ function App() {
         // Keys: src/mcp/projectExtras.ts (project fields) + module data in mcpExtras (compositions, soundMix …).
         extras: {
             ...mcpExtras,
+            apiKeyReady,
             markers: sequenceMarkers,
             storyBible,
             references,
@@ -7590,17 +7869,23 @@ function App() {
         const executor: Record<string, Function> = {};
         for (const tool of assistantTools) {
             const name = tool.name || '';
-            executor[name] = (args: Record<string, unknown>, meta?: { source?: string }) => {
+            executor[name] = (args: Record<string, unknown>, meta?: { source?: string; contextId?: string }) => {
+                assertAssistantToolScope(meta);
                 // Asking Claude or Codex to drive the studio is the explicit request the Studio Agent waits for.
                 if (meta?.source && name.startsWith('studioAgent')) assistantExplicitAgentIntentRef.current = true;
                 return (aiToolExecutorRef.current as Record<string, Function>)[name]?.(args);
             };
         }
-        Object.assign(executor, projectAgentExecutor);
+        for (const [name, run] of Object.entries(projectAgentExecutor)) {
+            executor[name] = (args: Record<string, unknown>, meta?: { contextId?: string }) => {
+                assertAssistantToolScope(meta);
+                return (run as Function)(args);
+            };
+        }
         const moduleTools = collectStudioTools(() => mcpContextRef.current);
         for (const [name, run] of Object.entries(moduleTools.executor)) {
             // Let state written by the previous tool call commit before the next one reads it.
-            executor[name] = async (args: Record<string, unknown>) => { await nextPaint(); return run(args); };
+            executor[name] = async (args: Record<string, unknown>, meta?: { contextId?: string }) => { assertAssistantToolScope(meta); await nextPaint(); return run(args); };
         }
         return registerStudioTools([...assistantTools, ...PROJECT_AGENT_TOOL_DECLARATIONS, ...moduleTools.declarations] as FunctionDeclaration[], executor);
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -8704,9 +8989,30 @@ function App() {
                             }
                         }}
                         shotPrompts={shotPrompts}
+                        timelineClipCount={timelineClips.length}
                         setShotPrompts={setShotPrompts}
                         onRoughCutReady={(newMedia) => {
-                            setMediaItems([...mediaItems, ...newMedia]);
+                            if (!newMedia.length) return;
+                            const track = resolveTimelineTrackForMedia(newMedia[0]);
+                            if (!track) return;
+                            setMediaItems(previous => [...previous, ...newMedia]);
+                            setTimelineClips(previous => {
+                                let cursor = previous.filter(clip => clip.trackId === track.id)
+                                    .reduce((end, clip) => Math.max(end, clip.end), 0);
+                                const stamp = Date.now();
+                                const clips = newMedia.map((media, index) => {
+                                    const duration = Math.max(MIN_TIMELINE_CLIP_DURATION, media.duration || 5);
+                                    const clip = normalizeClipTiming({
+                                        id: `rough-cut-${stamp}-${index}`, mediaId: media.id, trackId: track.id,
+                                        start: cursor, end: cursor + duration, duration, speed: 1,
+                                        sourceIn: 0, sourceOut: duration, effect: null,
+                                    });
+                                    cursor += duration;
+                                    return clip;
+                                });
+                                return [...previous, ...clips];
+                            });
+                            setActiveTrackId(track.id);
                             setActiveWorkspace('EDIT');
                         }}
                         apiKeyReady={apiKeyReady}
@@ -8718,6 +9024,7 @@ function App() {
                         onOpenRecentProject={handleOpenRecentProject}
                         onOpenProjectPicker={() => handleLoadProject()}
                         onOpenSettings={() => setShowSettings(true)}
+                        onOpenWorkspace={setActiveWorkspace}
                         canUseSceneWall={sceneWallFeatureAvailable}
                         sceneWallEnabled={sceneWallEnabled}
                         sceneWallState={sceneWallState}
@@ -8734,9 +9041,10 @@ function App() {
                         onActivityChange={({ activePhase, activeShotNumber }) => {
                             setProjectHubActivePhase(activePhase);
                             setProjectHubRequestedPhase((current) => {
-                                if (!studioAgentAssistantControlActive || studioAgentYieldedToManualControl) {
-                                    return null;
-                                }
+                                // Keep a pending explicit phase request until the Project Hub
+                                // confirms that exact destination. Clearing it on an intermediate
+                                // render made project_open_phase report success while staying on
+                                // the project's previously remembered page.
                                 return current === activePhase ? null : current;
                             });
                             setProjectHubActiveShotNumber(activeShotNumber);
@@ -8935,8 +9243,10 @@ function App() {
             );
             case 'NODES': return (
                 <NodeWorkspace
+                    key={projectPath || 'unsaved-nodes'}
                     nodeGraph={nodeGraph}
                     onNodeGraphChange={setNodeGraph}
+                    onUpdateMediaItem={(item) => setMediaItems(prev => prev.map(entry => entry.id === item.id ? { ...entry, ...item } : entry))}
                     onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
                     apiKeyReady={apiKeyReady}
                     mediaItems={mediaItems}
@@ -9039,6 +9349,49 @@ function App() {
                     setAudienceAnalysis={(val) => setStoryBible(prev => ({ ...prev, audienceAnalysis: val ?? undefined }))}
                 />
             );
+            case 'AI_ASSISTANT': return (
+                <div className="assistant-workspace h-full min-h-0 overflow-hidden">
+                    <AIAssistant
+                        apiKeyReady={apiKeyReady}
+                        tools={assistantTools}
+                        toolExecutor={scopedAiToolExecutor}
+                        context={assistantContext}
+                        onUserTurnStart={handleAssistantTurnStart}
+                        prefill={assistantPrefill}
+                        surface="workspace"
+                        projectId={assistantProjectId}
+                        projectLabel={projectName || storyBible.title || 'Untitled project'}
+                        onConversationContextChange={handleAssistantConversationContextChange}
+                        agentControl={(
+                            <StudioAgentStrip
+                                state={studioAgentState}
+                                activeTask={activeStudioAgentTask}
+                                approvalBundle={studioAgentApprovalBundle}
+                                selectedClipId={selectedClipId}
+                                showQuickActions={false}
+                                mode={startupPreferences.studioAgentMode}
+                                approvalMode={startupPreferences.studioAgentApprovalMode}
+                                yielded={studioAgentYieldedToManualControl}
+                                yieldReason={studioAgentYieldReason}
+                                originLabel={`${projectName || storyBible.title || 'Untitled project'} · ${assistantActiveThread.title}`}
+                                onExecute={executeStudioAgent}
+                                onResumeTaskQueue={resumeStudioAgentFromUi}
+                                onApprovePending={approveStudioAgentAction}
+                                onRejectPending={() => rejectStudioAgentAction()}
+                                onYield={yieldStudioAgentToManual}
+                                onStop={stopStudioAgentRun}
+                                onModeChange={handleStudioAgentModeChange}
+                                onApprovalModeChange={handleStudioAgentApprovalModeChange}
+                                controlActive={studioAgentAssistantControlActive}
+                            />
+                        )}
+                        onOpenPopup={() => {
+                            setActiveWorkspace(assistantReturnWorkspaceRef.current);
+                            setIsAssistantVisible(true);
+                        }}
+                    />
+                </div>
+            );
             case 'REVIEW': return (
                 <ReviewWorkspace
                     reviewData={reviewData}
@@ -9096,8 +9449,9 @@ function App() {
     const agentStatusMeta = STUDIO_AGENT_STATUS_STYLES[studioAgentState.status];
     const onlineCount = realtimePresence.length;
     const taskSummary = summarizeTasks(taskCenterTasks);
-    const activeTaskProgress = taskSummary.activeCount > 0
-        ? taskSummary.active.reduce((sum, task) => sum + estimateProgress(task), 0) / taskSummary.activeCount
+    const determinateActiveTasks = taskSummary.active.filter((task) => typeof task.progress === 'number');
+    const activeTaskProgress = determinateActiveTasks.length > 0
+        ? determinateActiveTasks.reduce((sum, task) => sum + estimateProgress(task), 0) / determinateActiveTasks.length
         : null;
     const activityLabel = studioAgentState.pendingApproval
         ? 'Approval needed'
@@ -9130,6 +9484,18 @@ function App() {
                 : projectPath
                     ? { label: 'Saved', tone: 'ready' }
                     : { label: 'Choose a folder', tone: 'attention' };
+    const openActivityTaskSource = (task: (typeof taskCenterTasks)[number]) => {
+        setActivityDrawerOpen(false);
+        if (task.workspaceId?.startsWith('project.')) {
+            const phase = task.workspaceId.slice('project.'.length) as ProjectHubPhase;
+            setActiveWorkspace('PROJECT');
+            setProjectHubRequestedPhase(phase);
+            return;
+        }
+        if (task.workspaceId?.startsWith('local-ai.')) setActiveWorkspace('LOCAL_AI');
+        else if (task.workspaceId === 'export') setActiveWorkspace('EXPORT');
+        else if (task.workspaceId === 'upscale') setActiveWorkspace('UPSCALE');
+    };
 
     return (
         <div className="app-shell app-frame">
@@ -9190,7 +9556,7 @@ function App() {
                 auxiliaryContent={(
                     <div className="app-activity-grid">
                         <div className="app-activity-grid__full">
-                            <ActivityCenter tasks={taskCenterTasks} />
+                            <ActivityCenter tasks={taskCenterTasks} onOpenTask={openActivityTaskSource} />
                         </div>
                         <PresenceBar
                             presence={realtimePresence}
@@ -9212,13 +9578,48 @@ function App() {
                             selectedClipId={selectedClipId}
                             showQuickActions={false}
                             onExecute={executeStudioAgent}
-                            onResumeTaskQueue={() => resumeStudioAgentTaskQueue()}
+                            onResumeTaskQueue={resumeStudioAgentFromUi}
                             onApprovePending={approveStudioAgentAction}
                             onRejectPending={() => rejectStudioAgentAction()}
+                            mode={startupPreferences.studioAgentMode}
+                            approvalMode={startupPreferences.studioAgentApprovalMode}
+                            yielded={studioAgentYieldedToManualControl}
+                            yieldReason={studioAgentYieldReason}
+                            originLabel={`${projectName || storyBible.title || 'Untitled project'} · ${assistantActiveThread.title}`}
+                            onYield={yieldStudioAgentToManual}
+                            onStop={stopStudioAgentRun}
+                            onModeChange={handleStudioAgentModeChange}
+                            onApprovalModeChange={handleStudioAgentApprovalModeChange}
+                            controlActive={studioAgentAssistantControlActive}
                         />
                     </div>
                 )}
             />
+            {projectRecovery && (
+                <div
+                    role="alert"
+                    className="flex flex-wrap items-center gap-3 border-b border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+                >
+                    <div className="min-w-0 flex-1">
+                        <strong>Recovery mode:</strong> opened the known-good {projectRecovery.source} because project.json is unavailable or damaged.
+                        Automatic saving is paused and neither original file has been changed.
+                    </div>
+                    <button
+                        type="button"
+                        className="rounded-lg border border-amber-400 bg-white px-3 py-1.5 font-semibold hover:bg-amber-100"
+                        onClick={() => void saveProjectAt(undefined, { asNew: true })}
+                    >
+                        Save recovered copy
+                    </button>
+                    <button
+                        type="button"
+                        className="rounded-lg bg-amber-700 px-3 py-1.5 font-semibold text-white hover:bg-amber-800"
+                        onClick={() => void saveProjectAt()}
+                    >
+                        Repair primary file
+                    </button>
+                </div>
+            )}
             <RemoteCursorOverlay
                 presence={realtimePresence}
                 localCollaboratorId={localCollaborator.id}
@@ -9266,7 +9667,7 @@ function App() {
                             </div>
                         </div>
                     )}
-                    <main className={`app-main-surface ${blockForBilling ? 'pointer-events-none opacity-45' : ''}`}>
+                    <main ref={mainSurfaceRef} className={`app-main-surface ${blockForBilling ? 'pointer-events-none opacity-45' : ''}`}>
                         {renderWorkspace()}
                     </main>
                     {isPostPage(activeWorkspace) && (
@@ -9310,11 +9711,13 @@ function App() {
                 </div>
             )}
 
-            <FloatingActionButton
-                onAssistantClick={() => setIsAssistantVisible(true)}
-                onLiveClick={() => setIsLiveVisible(true)}
-                showLiveAction={showLiveConversationTool}
-            />
+            {activeWorkspace !== 'AI_ASSISTANT' && (
+                <FloatingActionButton
+                    onAssistantClick={() => setIsAssistantVisible(true)}
+                    onLiveClick={() => setIsLiveVisible(true)}
+                    showLiveAction={showLiveConversationTool}
+                />
+            )}
 
             {isAssistantVisible && (
                 <>
@@ -9324,21 +9727,46 @@ function App() {
                         onClick={() => setIsAssistantVisible(false)}
                         aria-label="Close assistant"
                     />
-                    <div className="fixed inset-y-0 right-0 z-[70] w-full max-w-md border-l border-gray-700 bg-gray-900 shadow-2xl">
-                        <button
-                            type="button"
-                            onClick={() => setIsAssistantVisible(false)}
-                            className="absolute right-3 top-3 z-10 rounded-md bg-gray-800 px-2 py-1 text-xs text-gray-200 hover:bg-gray-700"
-                        >
-                            Close
-                        </button>
+                    <div className="assistant-drawer fixed inset-y-0 right-0 z-[70] w-full max-w-md border-l border-gray-700 bg-gray-900 shadow-2xl" role="dialog" aria-modal="true" aria-label="AI Assistant quick popup">
                         <AIAssistant
                             apiKeyReady={apiKeyReady}
                             tools={assistantTools}
-                            toolExecutor={aiToolExecutor}
+                            toolExecutor={scopedAiToolExecutor}
                             context={assistantContext}
                             onUserTurnStart={handleAssistantTurnStart}
                             prefill={assistantPrefill}
+                            surface="popup"
+                            projectId={assistantProjectId}
+                            projectLabel={projectName || storyBible.title || 'Untitled project'}
+                            onConversationContextChange={handleAssistantConversationContextChange}
+                            agentControl={(
+                                <StudioAgentStrip
+                                    state={studioAgentState}
+                                    activeTask={activeStudioAgentTask}
+                                    approvalBundle={studioAgentApprovalBundle}
+                                    selectedClipId={selectedClipId}
+                                    showQuickActions={false}
+                                    mode={startupPreferences.studioAgentMode}
+                                    approvalMode={startupPreferences.studioAgentApprovalMode}
+                                    yielded={studioAgentYieldedToManualControl}
+                                    yieldReason={studioAgentYieldReason}
+                                    originLabel={`${projectName || storyBible.title || 'Untitled project'} · ${assistantActiveThread.title}`}
+                                    onExecute={executeStudioAgent}
+                                    onResumeTaskQueue={resumeStudioAgentFromUi}
+                                    onApprovePending={approveStudioAgentAction}
+                                    onRejectPending={() => rejectStudioAgentAction()}
+                                    onYield={yieldStudioAgentToManual}
+                                    onStop={stopStudioAgentRun}
+                                    onModeChange={handleStudioAgentModeChange}
+                                    onApprovalModeChange={handleStudioAgentApprovalModeChange}
+                                    controlActive={studioAgentAssistantControlActive}
+                                />
+                            )}
+                            onClose={() => setIsAssistantVisible(false)}
+                            onOpenWorkspace={() => {
+                                setIsAssistantVisible(false);
+                                setActiveWorkspace('AI_ASSISTANT');
+                            }}
                         />
                     </div>
                 </>

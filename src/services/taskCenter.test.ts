@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { cancelTask, clearFinishedTasks, getTasks, setTaskCenterContext, startTask, summarizeTasks } from './taskCenter.ts';
+
+const cleanup = () => {
+  for (const task of getTasks()) {
+    if (task.status === 'running' || task.status === 'queued') cancelTask(task.id);
+  }
+  clearFinishedTasks();
+};
+
+test('stable keys deduplicate one active producer and preserve origin metadata', () => {
+  cleanup();
+  const first = startTask({
+    key: 'project:demo:filming', label: 'Filming · 3 shots', kind: 'video',
+    projectId: 'demo', workspaceId: 'project.filming', originLabel: 'Project · Filming', progress: 0,
+  });
+  const duplicate = startTask({ key: 'project:demo:filming', label: 'Duplicate', kind: 'video' });
+  assert.equal(duplicate.id, first.id);
+  assert.equal(getTasks().length, 1);
+  assert.equal(getTasks()[0].originLabel, 'Project · Filming');
+  first.complete('3 shots filmed');
+  cleanup();
+});
+
+test('cancellation is terminal and a late provider completion cannot overwrite it', () => {
+  cleanup();
+  let cancelled = false;
+  const task = startTask({ label: 'Storyboard batch', cancel: () => { cancelled = true; }, cancelMessage: 'Batch stopped safely.' });
+  cancelTask(task.id);
+  task.complete('Late completion');
+  task.fail('Late failure');
+  const record = getTasks().find((entry) => entry.id === task.id);
+  assert.equal(cancelled, true);
+  assert.equal(record?.status, 'cancelled');
+  assert.equal(record?.message, 'Batch stopped safely.');
+  cleanup();
+});
+
+test('summary counts queued/running and failed work consistently', () => {
+  cleanup();
+  const running = startTask({ label: 'Running' });
+  const failed = startTask({ label: 'Failed' });
+  failed.fail('No output');
+  const summary = summarizeTasks(getTasks());
+  assert.equal(summary.activeCount, 1);
+  assert.equal(summary.failedCount, 1);
+  running.complete();
+  cleanup();
+});
+
+test('new jobs inherit the current project and workspace unless a producer is more specific', () => {
+  cleanup();
+  setTaskCenterContext({ projectId: 'project-1', workspaceId: 'sound', originLabel: 'Demo · Sound' });
+  const inherited = startTask({ label: 'Generate speech', kind: 'audio' });
+  const explicit = startTask({ label: 'Render scene', workspaceId: 'project.filming', originLabel: 'Project · Filming' });
+  assert.deepEqual(
+    { projectId: getTasks().find((task) => task.id === inherited.id)?.projectId, workspaceId: getTasks().find((task) => task.id === inherited.id)?.workspaceId },
+    { projectId: 'project-1', workspaceId: 'sound' },
+  );
+  assert.equal(getTasks().find((task) => task.id === explicit.id)?.originLabel, 'Project · Filming');
+  cleanup();
+  setTaskCenterContext({});
+});
+
+test('job history retains the effective provider and stable model identity', () => {
+  cleanup();
+  const job = startTask({ label: 'Seedream', kind: 'image', provider: 'fal', modelId: 'bytedance/seedream/v5/pro/text-to-image' });
+  job.complete('Saved');
+  const record = getTasks().find((task) => task.id === job.id);
+  assert.equal(record?.provider, 'fal');
+  assert.equal(record?.modelId, 'bytedance/seedream/v5/pro/text-to-image');
+  cleanup();
+});

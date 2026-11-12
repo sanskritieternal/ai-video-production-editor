@@ -28,6 +28,7 @@ import {
   FilmIcon,
   PaletteIcon,
   ApertureIcon,
+  MessageIcon,
 } from '../components/icons';
 
 export type WorkspaceNavIcon = React.FC<{ className?: string }>;
@@ -103,6 +104,7 @@ export const WORKSPACE_NAV_GROUPS: WorkspaceNavGroup[] = [
     icon: BrainCircuitIcon,
     items: [
       { id: 'ANALYSIS', name: 'Analysis', description: 'Find pacing and quality issues', icon: BrainCircuitIcon },
+      { id: 'AI_ASSISTANT', name: 'AI Assistant', description: 'Plan and act with your production copilot', icon: MessageIcon },
       { id: 'REVIEW', name: 'Director', description: 'Approve and annotate work', icon: ClipboardCheckIcon },
       { id: 'REQUESTS', name: 'Requests', description: 'Handle change requests', icon: ListIcon },
     ],

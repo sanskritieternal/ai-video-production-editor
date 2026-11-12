@@ -135,14 +135,20 @@ const CATEGORY_LABELS: Record<ShotSubjectCategory, string> = {
 
 export const categoryLabel = (category: ShotSubjectCategory) => CATEGORY_LABELS[category];
 
-export const pickImageModel = <T extends string>(context: ShotContext, available: readonly T[], fallback: T): AutoPick<T> => {
+export const pickImageModel = <T extends string>(
+  context: ShotContext,
+  available: readonly T[],
+  fallback: T,
+  supportsTask: (model: T, task: 'text-to-image' | 'image-edit') => boolean = () => true,
+): AutoPick<T> => {
   const category = classifyShot(context);
-  const availableSet = new Set<string>(available);
+  const task = context.hasReferences ? 'image-edit' : 'text-to-image';
+  const availableSet = new Set<string>(available.filter((model) => supportsTask(model, task)));
   const ranked = (context.hasReferences && category === 'human'
     ? [...IMAGE_EDIT_RANKINGS, ...IMAGE_RANKINGS[category]]
     : [...IMAGE_RANKINGS[category], ...(context.hasReferences ? IMAGE_EDIT_RANKINGS : [])])
     .filter((id, index, list) => list.indexOf(id) === index && availableSet.has(id)) as T[];
-  const model = ranked[0] || fallback;
+  const model = ranked[0] || (availableSet.has(fallback) ? fallback : [...availableSet][0] as T | undefined) || fallback;
   return {
     model,
     category,
@@ -179,9 +185,15 @@ const VIDEO_MULTI_REFERENCE: string[] = ['seedance-2.5-omni-fal', 'seedance-2.0-
 const VIDEO_TEXT_ONLY: string[] = ['seedance-2.5-t2v-fal', 'veo-3.1-generate-preview', 'veo-3.1-fast-generate-preview', 'kling-v3-pro-t2v-fal', 'wan-2.7-t2v-fal'];
 const VIDEO_LONG_TAKE: string[] = ['seedance-2.5-i2v-fal', 'seedance-2.5-omni-fal', 'seedance-2.5-t2v-fal'];
 
-export const pickVideoModel = <T extends string>(context: ShotContext, available: readonly T[], fallback: T): AutoPick<T> => {
+export const pickVideoModel = <T extends string>(
+  context: ShotContext,
+  available: readonly T[],
+  fallback: T,
+  supportsTask: (model: T, task: 'text-to-video' | 'image-to-video') => boolean = () => true,
+): AutoPick<T> => {
   const category = classifyShot(context);
-  const availableSet = new Set<string>(available);
+  const task = context.hasStartFrame === false ? 'text-to-video' : 'image-to-video';
+  const availableSet = new Set<string>(available.filter((model) => supportsTask(model, task)));
   let ranked: string[];
   let why: string;
   if ((context.referenceCount || 0) >= 2 && category !== 'dialogue') {
@@ -201,7 +213,7 @@ export const pickVideoModel = <T extends string>(context: ShotContext, available
     ? ['gemini-omni-1.1-flash', 'gemini-omni', id]
     : [id]);
   const filtered = ranked.filter((id, index, list) => list.indexOf(id) === index && availableSet.has(id)) as T[];
-  const model = filtered[0] || fallback;
+  const model = filtered[0] || (availableSet.has(fallback) ? fallback : [...availableSet][0] as T | undefined) || fallback;
   return {
     model,
     category,

@@ -30,7 +30,10 @@ if (testFiles.length === 0) {
   process.exit(1);
 }
 
-const result = spawnSync(process.execPath, ['--test', ...testFiles], {
+// Several integration suites create local HTTP servers and FFmpeg processes.
+// Running every file concurrently can starve the proxy worker on Windows and
+// produce an 8-second file-level timeout even though the suite passes alone.
+const result = spawnSync(process.execPath, ['--test', '--test-concurrency=1', ...testFiles], {
   cwd: root,
   stdio: 'inherit',
 });

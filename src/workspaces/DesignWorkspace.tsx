@@ -492,7 +492,7 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
   const stageAspect = `${design.width} / ${design.height}`;
 
   return (
-    <div className="h-full bg-gray-950 text-gray-100 flex flex-col overflow-auto xl:overflow-hidden">
+    <div className="design-workspace h-full bg-gray-950 text-gray-100 flex flex-col overflow-auto xl:overflow-hidden">
       <div className="border-b border-gray-800 px-4 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-xl font-semibold">AI Design Canvas</h2>

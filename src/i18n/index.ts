@@ -29,13 +29,11 @@ export const getLanguage = (): Language => {
   if (typeof window !== 'undefined') {
     const saved = localStorage.getItem('aivideo_lang') as Language;
     if (saved && ['de', 'en', 'fr'].includes(saved)) return saved;
-
-    // Browser detection
-    const browserLang = navigator.language.split('-')[0];
-    if (browserLang === 'de') return 'de';
-    if (browserLang === 'fr') return 'fr';
   }
-  return 'en'; // Default to English
+  // Always default to English; the user must explicitly pick another
+  // language via the in-app switcher. Browser-locale auto-detection was
+  // removed so the app never silently switches away from English.
+  return 'en';
 };
 
 export const useTranslation = () => {

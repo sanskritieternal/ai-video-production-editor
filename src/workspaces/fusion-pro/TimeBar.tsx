@@ -103,8 +103,8 @@ const TimeBar: React.FC<TimeBarProps> = ({ comp, time, onTimeChange, range, onRa
       {onRangeChange && frameInput(re, (frame) => onRangeChange({ start: r.start, end: frameToTime(comp, Math.max(frame, rs)) }), 'range-end', variant === 'nuke' ? 'Out-Frame' : 'Render-Ende')}
       <div className="tb-transport">
         <button type="button" onClick={() => setFrame(rs)} title="Zum Anfang" data-automation-id={`${automationId}-to-start`}><SkipBack size={13} /></button>
-        <button type="button" onClick={() => setFrame(current - 1)} title="Ein Frame zurück (←)" data-automation-id={`${automationId}-prev-frame`}><ChevronLeft size={14} /></button>
-        <button type="button" className={playing ? 'tb-on' : ''} onClick={() => onPlayingChange?.(!playing)} title="Wiedergabe (Leertaste)" data-automation-id={`${automationId}-play`}>
+        <button type="button" onClick={() => setFrame(current - 1)} title="Previous frame (←)" data-automation-id={`${automationId}-prev-frame`}><ChevronLeft size={14} /></button>
+        <button type="button" className={playing ? 'tb-on' : ''} onClick={() => onPlayingChange?.(!playing)} title="Playback (Space)" data-automation-id={`${automationId}-play`}>
           {playing ? <Pause size={13} /> : <Play size={13} />}
         </button>
         <button type="button" onClick={() => setFrame(current + 1)} title="Ein Frame vor (→)" data-automation-id={`${automationId}-next-frame`}><ChevronRight size={14} /></button>

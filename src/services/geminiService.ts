@@ -10,6 +10,7 @@ import { DIRECTOR_COUNT_RULE, DIRECTOR_COVERAGE_RULE, DIRECTOR_FORMAT_RULES, DIR
 import { trackTask } from './taskCenter';
 import { extractVerdictObject, parseVisualContinuityVerdict, VISUAL_CONTINUITY_SCHEMA, type VisualContinuityVerdict } from '../utils/visualContinuity';
 import { getGoogleModelProvider } from './googleModelProvider';
+import { isCodexTextReady, withPipelineText } from './pipelineTextService';
 import { generateImageWithGemini3ProReplicate, generateTextWithGemini3ProReplicate, generateVideoWithVeoReplicate } from './replicateService';
 
 declare global {
@@ -132,11 +133,11 @@ const getAiClient = () => {
 
     const apiKey = envKey || storageKey;
 
-    if (!apiKey && !isLocalLlmReady()) {
+    if (!apiKey && !isLocalLlmReady() && !isCodexTextReady()) {
         throw new Error("API Key is missing. Please enter your Google Gemini API Key in the settings, or choose a local model in Local AI.");
     }
     // Without a key, text requests go to the local model and the rest explain what is missing.
-    return withLocalLlm(withModelFallback(new GoogleGenAI({ apiKey: apiKey || 'local-llm' })), Boolean(apiKey));
+    return withPipelineText(withLocalLlm(withModelFallback(new GoogleGenAI({ apiKey: apiKey || 'local-llm' })), Boolean(apiKey)));
 };
 
 const shouldUseReplicateForGoogleModels = () => getGoogleModelProvider() === 'replicate';
@@ -553,7 +554,7 @@ export const generateVideoWithVeo = (
     trackTask({ label: model === 'gemini-omni-1.1-flash' ? 'Gemini Omni Flash' : model.includes('fast') ? 'Veo 3.1 Fast (Replicate)' : 'Veo 3.1 (Replicate)', kind: 'video', provider: model === 'gemini-omni-1.1-flash' ? 'gemini' : 'replicate', estimatedMs: 150_000, message: 'Generating…' }, (task) =>
         generateVideoWithVeoInner(prompt, (message) => { task.update({ message }); onProgress(message); }, aspectRatio, referenceImage, model));
 
-export const generateImageWithNano = async (
+const generateImageWithNanoInner = async (
     prompt: string,
     config?: { aspectRatio?: string; imageSize?: string; model?: typeof GEMINI_NANO_BANANA_2_IMAGE_MODEL | typeof GEMINI_NANO_BANANA_21_IMAGE_MODEL }
 ): Promise<MediaItem> => {
@@ -610,7 +611,15 @@ export const generateImageWithNano = async (
     throw new Error("Image generation failed.");
 };
 
-export const generateImageWithGemini3Pro = async (prompt: string, aspectRatio: string, imageSize: string): Promise<MediaItem> => {
+export const generateImageWithNano = (
+    prompt: string,
+    config?: { aspectRatio?: string; imageSize?: string; model?: typeof GEMINI_NANO_BANANA_2_IMAGE_MODEL | typeof GEMINI_NANO_BANANA_21_IMAGE_MODEL }
+): Promise<MediaItem> => trackTask(
+    { label: config?.model === GEMINI_NANO_BANANA_21_IMAGE_MODEL ? 'Nano Banana 2.1' : 'Nano Banana 2', kind: 'image', provider: 'gemini', estimatedMs: 45_000, message: 'Generating…' },
+    () => generateImageWithNanoInner(prompt, config),
+);
+
+const generateImageWithGemini3ProInner = async (prompt: string, aspectRatio: string, imageSize: string): Promise<MediaItem> => {
     if (shouldUseReplicateForGoogleModels()) {
         return generateImageWithGemini3ProReplicate(prompt, aspectRatio, imageSize);
     }
@@ -659,7 +668,11 @@ export const generateImageWithGemini3Pro = async (prompt: string, aspectRatio: s
     throw new Error("Image generation failed.");
 };
 
-export const generateImageWithImagen = async (prompt: string, aspectRatio: '1:1' | '16:9' | '9:16' | '4:3' | '3:4'): Promise<MediaItem> => {
+export const generateImageWithGemini3Pro = (prompt: string, aspectRatio: string, imageSize: string): Promise<MediaItem> =>
+    trackTask({ label: 'Gemini 3 Pro Image', kind: 'image', provider: 'gemini', estimatedMs: 60_000, message: 'Generating…' }, () =>
+        generateImageWithGemini3ProInner(prompt, aspectRatio, imageSize));
+
+const generateImageWithImagenInner = async (prompt: string, aspectRatio: '1:1' | '16:9' | '9:16' | '4:3' | '3:4'): Promise<MediaItem> => {
     if (shouldUseReplicateForGoogleModels()) {
         throw new Error('Imagen is only available via Gemini. Switch Google models to Gemini in settings.');
     }
@@ -696,6 +709,10 @@ export const generateImageWithImagen = async (prompt: string, aspectRatio: '1:1'
     });
     return item;
 };
+
+export const generateImageWithImagen = (prompt: string, aspectRatio: '1:1' | '16:9' | '9:16' | '4:3' | '3:4'): Promise<MediaItem> =>
+    trackTask({ label: 'Imagen 4', kind: 'image', provider: 'gemini', estimatedMs: 45_000, message: 'Generating…' }, () =>
+        generateImageWithImagenInner(prompt, aspectRatio));
 
 const getApiKey = () => {
     const envKey = process.env.API_KEY;
@@ -1608,7 +1625,7 @@ export const analyzeScriptQuality = async (script: string): Promise<ScriptQualit
 
         **Script:**
         ---
-        ${script.substring(0, 15000)}
+        ${script}
         ---
         `;
 
@@ -1682,7 +1699,7 @@ ${JSON.stringify(report)}
 
 Script:
 ---
-${script.substring(0, 15000)}
+${script}
 ---
 
 Output JSON schema:
@@ -1808,7 +1825,7 @@ export const analyzeAudioRequirements = async (
 };
 
 export const analyzeScriptForReferences = async (script: string): Promise<ScriptAnalysisResult> => {
-    const scriptExcerpt = script.substring(0, 10000);
+    const scriptExcerpt = script;
     const content = `You are a film director's assistant. Analyze the script below to extract Characters, Environments, and Products (if it is a commercial).
 
         **Crucial Requirement: Character Identity First**
@@ -1836,7 +1853,7 @@ export const analyzeScriptForReferences = async (script: string): Promise<Script
             console.error("Script analysis raw response (replicate):", text);
         }
 
-        const retryExcerpt = script.substring(0, 6000);
+        const retryExcerpt = script;
         const retryContent = content.replace(scriptExcerpt, retryExcerpt);
         const retryText = await generateTextWithGemini3ProReplicate(retryContent, {
             systemPrompt: 'Return only valid JSON. No markdown, no commentary. Output minified JSON only.',
@@ -2630,7 +2647,7 @@ export const generateShotImagePrompts = async (
         - Do not mention photorealism unless it appears in the visual style.`
         : `**Visual Style:** Cinematic, photorealistic`;
     const aspectRatioBlock = buildStoryboardAspectRatioGuidance(aspectRatio);
-    const scriptExcerpt = script.substring(0, 14000);
+    const scriptExcerpt = script;
     const guidelinesExcerpt = productionGuidelines.substring(0, 6000);
     const content = `You are a world-class Director of Photography (DoP) and Storyboard Artist. Your task is to translate a film script into a series of highly technical, cinematic, and actionable visual prompts for an image generation AI.
 
@@ -2679,7 +2696,7 @@ export const generateShotImagePrompts = async (
             console.error("Storyboard raw response (replicate):", text);
         }
 
-        const retryScript = script.substring(0, 8000);
+        const retryScript = script;
         const retryGuidelines = productionGuidelines.substring(0, 3000);
         const retryContent = content
             .replace(scriptExcerpt, retryScript)
@@ -3307,10 +3324,10 @@ export const analyzeProjectDraft = async (
         Return a comprehensive review in JSON format.
 
         **Script:**
-        ${script.substring(0, 5000)}... (truncated)
+        ${script}
 
         **Guidelines:**
-        ${guidelines.substring(0, 2000)}...
+        ${guidelines}
 
         **Shot List (Draft):**
         ${JSON.stringify(shotList.map(s => ({ shot: s.shot, desc: s.description, prompt: s.prompt })), null, 2)}
@@ -3414,7 +3431,7 @@ export const reviewCinematography = async (
     }
 };
 
-export const generateImageWithReferences = async (
+const generateImageWithReferencesInner = async (
     prompt: string,
     referenceImages: { base64: string; mimeType: string }[],
     sketchImage?: { base64: string; mimeType: string },
@@ -3510,7 +3527,7 @@ export const generateImageWithReferences = async (
     // Fallback logic if the first attempt fails
     console.warn("Image generation with references failed. Retrying without references as a fallback.");
     try {
-        const fallbackImage = await generateImageWithNano(prompt, {
+        const fallbackImage = await generateImageWithNanoInner(prompt, {
             aspectRatio: config?.aspectRatio || '16:9',
             imageSize: config?.imageSize || '1K',
             model: model === GEMINI_NANO_BANANA_21_IMAGE_MODEL ? GEMINI_NANO_BANANA_21_IMAGE_MODEL : undefined,
@@ -3523,6 +3540,17 @@ export const generateImageWithReferences = async (
         throw new Error("Image generation failed.");
     }
 };
+
+export const generateImageWithReferences = (
+    prompt: string,
+    referenceImages: { base64: string; mimeType: string }[],
+    sketchImage?: { base64: string; mimeType: string },
+    model: GeminiReferenceImageModel = 'gemini-3.1-flash-image-preview',
+    config?: { aspectRatio?: string, imageSize?: string }
+): Promise<MediaItem> => trackTask(
+    { label: 'Reference-guided image', kind: 'image', provider: 'gemini', estimatedMs: 60_000, message: 'Generating with references…' },
+    () => generateImageWithReferencesInner(prompt, referenceImages, sketchImage, model, config),
+);
 
 export const generateMotionPromptForShot = async (
     script: string,

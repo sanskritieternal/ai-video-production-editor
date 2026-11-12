@@ -226,11 +226,11 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
 
   const keysMissing = apiKeyReady === false && !mock;
   const exportBlocked = !activeInput
-    ? 'Eingang wählen.'
+    ? 'Select an input.'
     : activeInput.status !== 'ready'
       ? 'Eingang wird noch gelesen.'
       : keysMissing
-        ? 'API-Keys verbinden, um zu rendern (oder Testmodus aktivieren).'
+        ? 'Connect API keys to render, or enable Test mode.'
         : null;
   const canExport = !exportBlocked && Boolean(activeEstimate && activeEstimate.plan.errors.length === 0);
   const canPreview = !exportBlocked && Boolean(previewEstimate && previewEstimate.plan.errors.length === 0);
@@ -277,7 +277,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
       objectUrlsRef.current.push(url);
       void addInput({ name: file.name, kind, url }, file);
     });
-    setNotice(skipped ? `${skipped} Datei(en) übersprungen (nur Bilder und Videos).` : null);
+    setNotice(skipped ? `Skipped ${skipped} file(s); only images and videos are supported.` : null);
   }, [addInput]);
 
   const addMediaItem = useCallback((item: MediaItem): Promise<QueueInput> => {
@@ -286,7 +286,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
       setActiveId(existing.id);
       return probesRef.current.get(existing.id) ?? Promise.resolve(existing);
     }
-    if (item.type !== 'image' && item.type !== 'video') return Promise.reject(new Error('Nur Bilder und Videos.'));
+    if (item.type !== 'image' && item.type !== 'video') return Promise.reject(new Error('Images and videos only.'));
     return addInput({ name: item.name, kind: item.type, url: item.url, mediaId: item.id, duration: item.duration });
   }, [inputs, addInput]);
 
@@ -362,7 +362,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
     const estimate = frameTime !== undefined ? previewEstimate?.cost.usd : sumPipelineCost(plan.steps, stepCost).usd;
     const label = purpose === 'export'
       ? 'Export'
-      : input.kind === 'image' ? 'Vorschau' : frameTime !== undefined ? `Einzelbild @ ${formatTimecode(frameTime, input.fps)}` : `${previewLength} s Vorschau`;
+      : input.kind === 'image' ? 'Preview' : frameTime !== undefined ? `Still @ ${formatTimecode(frameTime, input.fps)}` : `${previewLength} s preview`;
     const job: UpscaleJob = {
       id, inputId: input.id, name: `${input.name} · ${label}`, kind: input.kind, purpose,
       range: frameTime !== undefined ? { start: frameTime, end: frameTime + 1 / (input.fps || 24) } : range,
@@ -409,7 +409,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
   }, []);
 
   const showResult = useCallback((job: UpscaleJob, item: MediaItem, outputSize?: { width: number; height: number } | null) => {
-    if (/\.zip$/i.test(item.name)) { setNotice('EXR-Archiv: liegt im Media-Bin, keine Vorschau im Browser.'); return; }
+    if (/\.zip$/i.test(item.name)) { setNotice('EXR archive saved in the Media Bin; browser preview is unavailable.'); return; }
     const ctx = jobContextRef.current.get(job.id);
     setPreviews((prev) => ({
       ...prev,
@@ -420,7 +420,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
         url: item.url,
         range: job.range,
         frame: ctx?.frameTime !== undefined,
-        label: `${job.purpose === 'preview' ? 'Vorschau' : 'Ergebnis'}${job.mock ? ' (Testmodus)' : ''}`,
+        label: `${job.purpose === 'preview' ? 'Preview' : 'Result'}${job.mock ? ' (test mode)' : ''}`,
         sizeLabel: outputSize ? `${outputSize.width}×${outputSize.height}` : undefined,
       },
     }));
@@ -677,7 +677,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
         <div className="ups-top-center">
           <button type="button" className="ups-icon-btn" aria-pressed={view.mode === 'single'} title="Einzelansicht (1)" onClick={() => setView({ mode: 'single' })} data-automation-id="upscale-view-single"><Square /></button>
           <button type="button" className="ups-icon-btn" aria-pressed={view.mode === 'side'} title="Nebeneinander (2)" onClick={() => setView({ mode: 'side' })} data-automation-id="upscale-view-side"><Columns2 /></button>
-          <button type="button" className="ups-icon-btn" aria-pressed={view.mode === 'wipe'} title="Geteilte Ansicht mit Teiler (3)" onClick={() => setView({ mode: 'wipe' })} data-automation-id="upscale-view-wipe"><SquareSplitHorizontal /></button>
+          <button type="button" className="ups-icon-btn" aria-pressed={view.mode === 'wipe'} title="Split view with divider (3)" onClick={() => setView({ mode: 'wipe' })} data-automation-id="upscale-view-wipe"><SquareSplitHorizontal /></button>
           {view.mode === 'single' && (
             <div className="ups-seg" style={{ marginLeft: 8 }} data-automation-id="upscale-single-toggle">
               <button type="button" aria-pressed={view.singleShows === 'before'} onClick={() => setView({ singleShows: 'before' })} data-automation-id="upscale-single-before">Original</button>
@@ -687,7 +687,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
         </div>
         <div className="ups-top-right">
           {notice && <span className="ups-badge is-warn" title={notice} style={{ maxWidth: 380, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} data-automation-id="upscale-notice">{notice}</span>}
-          {mock && <span className="ups-badge is-warn" data-automation-id="upscale-mock-badge"><FlaskConical size={10} /> Testmodus – keine Credits</span>}
+          {mock && <span className="ups-badge is-warn" data-automation-id="upscale-mock-badge"><FlaskConical size={10} /> Test mode — no credits</span>}
           {keysMissing && <span className="ups-badge is-err">API-Keys fehlen</span>}
         </div>
       </header>

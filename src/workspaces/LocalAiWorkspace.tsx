@@ -33,6 +33,8 @@ import { LOCAL_MODEL_CATALOG, type LocalModelEntry } from '../data/localModelCat
 import { DRAW_THINGS_DEFAULT_URL, getDrawThingsUrl, probeDrawThings, setDrawThingsUrl } from '../services/drawThingsService';
 import { getComfyUiHealth } from '../services/comfyUiService';
 import { BrainCircuitIcon, DownloadIcon, FolderIcon, ImageIcon, SparklesIcon, TrashIcon, VideoIcon, XIcon } from '../components/icons';
+import { startTask } from '../services/taskCenter';
+import { describePipelineTextSelection, getPipelineTextSelection, setPipelineTextSelection, type PipelineTextSelection } from '../services/pipelineTextService';
 
 type Section = 'text' | 'images' | 'draw-things';
 
@@ -67,6 +69,7 @@ const TextModelsPanel: React.FC = () => {
   const [pulls, setPulls] = useState<Record<string, PullProgress & { cancel?: () => void }>>({});
   const [message, setMessage] = useState('');
   const [testing, setTesting] = useState(false);
+  const [pipelineSelection, setPipelineSelection] = useState<PipelineTextSelection>(() => getPipelineTextSelection());
 
   const update = (patch: Partial<LocalLlmConfig>) => setConfig(setLocalLlmConfig(patch));
 
@@ -95,9 +98,27 @@ const TextModelsPanel: React.FC = () => {
   };
 
   const startPull = (tag: string) => {
+    let cancelPull = () => undefined;
+    const task = startTask({
+      key: `local-ai:ollama:${tag}`,
+      label: `Download · ${tag}`,
+      kind: 'other',
+      provider: 'ollama',
+      workspaceId: 'local-ai.text-models',
+      originLabel: 'Local AI · Text models',
+      progress: 0,
+      message: 'Starting download…',
+      cancel: () => cancelPull(),
+      cancelLabel: 'Cancel download',
+    });
     const job = pullOllamaModel(config.baseUrl, tag, (progress) => {
       setPulls((prev) => ({ ...prev, [tag]: { ...prev[tag], ...progress } }));
+      task.update({
+        progress: progress.total && typeof progress.completed === 'number' ? progress.completed / progress.total : null,
+        message: progress.status || 'Downloading…',
+      });
     });
+    cancelPull = job.cancel;
     setPulls((prev) => ({ ...prev, [tag]: { status: 'starting', cancel: job.cancel } }));
     job.promise
       .then(async () => {
@@ -109,9 +130,12 @@ const TextModelsPanel: React.FC = () => {
         await refresh();
         if (!config.model) update({ model: tag });
         setMessage(`${tag} is ready.`);
+        task.complete(`${tag} is ready`);
       })
       .catch((error) => {
         setPulls((prev) => ({ ...prev, [tag]: { status: 'error', error: error?.message || String(error) } }));
+        if (error?.message === 'cancelled') task.cancel();
+        else task.fail(error);
       });
   };
 
@@ -175,17 +199,8 @@ const TextModelsPanel: React.FC = () => {
       </div>
 
       <div className="local-ai-card">
-        <h3>Use for text features</h3>
-        <div className="local-ai-choice">
-          <label>
-            <input type="radio" checked={config.textProvider === 'local'} onChange={() => update({ textProvider: 'local' })} />
-            <span><strong>Local model</strong> for all text steps</span>
-          </label>
-          <label>
-            <input type="radio" checked={config.textProvider === 'gemini'} onChange={() => update({ textProvider: 'gemini' })} />
-            <span><strong>Gemini</strong>, and the local model only when no Gemini key is set</span>
-          </label>
-        </div>
+        <h3>Production pipeline connection</h3>
+        <p className="local-ai-hint">Current global choice: {describePipelineTextSelection(pipelineSelection)}. Project overrides can still choose another configured connection.</p>
         <div className="local-ai-row">
           <label className="local-ai-field local-ai-field--grow">
             <span>Model</span>
@@ -200,6 +215,13 @@ const TextModelsPanel: React.FC = () => {
           </label>
           <button type="button" className="app-button app-primary text-xs" disabled={!config.model || testing || !server?.online} onClick={testModel}>
             {testing ? 'Testing…' : 'Test'}
+          </button>
+          <button type="button" className="app-button app-secondary text-xs" disabled={!config.model || !server?.online} onClick={() => {
+            const next = setPipelineTextSelection({ providerId: 'local-server', modelId: config.model });
+            setPipelineSelection(next);
+            setConfig(getLocalLlmConfig());
+          }}>
+            {pipelineSelection.providerId === 'local-server' && pipelineSelection.modelId === config.model ? 'Selected globally' : 'Use globally for text'}
           </button>
         </div>
         {message && <p className="local-ai-message">{message}</p>}
@@ -305,14 +327,33 @@ const ImageModelsPanel: React.FC = () => {
 
   const startDownload = async (model: LocalModelEntry) => {
     const entry = withEnhancer[model.id] ? { ...model, files: model.files.map((file) => ({ ...file, optional: false })) } : model;
+    const task = startTask({
+      key: `local-ai:model:${model.id}`,
+      label: `Download · ${model.label}`,
+      kind: model.kind,
+      provider: 'huggingface',
+      workspaceId: 'local-ai.image-video-models',
+      originLabel: 'Local AI · Image & video models',
+      progress: 0,
+      message: 'Preparing download…',
+      cancel: () => cancelLocalModelDownload(model.id),
+      cancelLabel: 'Cancel download',
+    });
     setProgress((prev) => ({ ...prev, [model.id]: { modelId: model.id, file: '', fileIndex: 0, fileCount: entry.files.length, received: 0, total: modelDownloadSize(entry) } }));
     try {
-      await downloadLocalModel(entry, (update) => setProgress((prev) => ({ ...prev, [model.id]: update })));
+      await downloadLocalModel(entry, (update) => {
+        setProgress((prev) => ({ ...prev, [model.id]: update }));
+        task.update({
+          progress: update.total > 0 ? update.received / update.total : null,
+          message: `${update.fileIndex + 1}/${update.fileCount} · ${update.file || 'Downloading'}`,
+        });
+      });
       setProgress((prev) => {
         const next = { ...prev };
         delete next[model.id];
         return next;
       });
+      task.complete(`${model.label} is ready`);
     } catch (error: any) {
       const text = error?.message === 'cancelled' ? '' : (error?.message || String(error));
       setProgress((prev) => {
@@ -321,6 +362,8 @@ const ImageModelsPanel: React.FC = () => {
         else delete next[model.id];
         return next;
       });
+      if (error?.message === 'cancelled') task.cancel();
+      else task.fail(error);
     }
     await refreshStates();
   };

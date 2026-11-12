@@ -34,7 +34,7 @@ const at = (data, sec) => data[Math.round(sec * SR)];
 
 test('resolveMediaPath handles relative, file:// and absolute paths and skips blobs', () => {
     assert.equal(resolveMediaPath('/p', 'media/a.wav'), path.join('/p', 'media/a.wav'));
-    assert.equal(resolveMediaPath('/p', pathToFileURL('/x/y.wav').href), '/x/y.wav');
+    assert.equal(resolveMediaPath('/p', pathToFileURL('/x/y.wav').href), path.resolve('/x/y.wav'));
     assert.equal(resolveMediaPath('/p', '/abs/z.wav'), '/abs/z.wav');
     assert.equal(resolveMediaPath('/p', 'blob:abc'), null);
     assert.equal(resolveMediaPath('/p', 'https://x/y.wav'), null);

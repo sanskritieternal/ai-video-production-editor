@@ -132,7 +132,7 @@ It also accepts a `prompt` input, which is unused in this graph.
 
 **In the current build the Sampler passes the image through unchanged.** Its
 quality dropdown (`Standard`, `Cinematic`, `Fast`, `High Detail`) and its
-`Steps` slider are drawn on the node, but the executor does not read either of
+`Steps` slider are disabled and labelled as inactive. The executor does not read either of
 them: `case 'sampler'` in `src/workspaces/NodeWorkspace.tsx` resolves the
 upstream image and returns it as-is. So changing those controls will not change
 your output yet. The node still earns its place in the graph as the step the
@@ -236,3 +236,16 @@ appear in it.
 | The `Text -> Image` blueprint | `quickTemplateOptions` and `handleInsertQuickTemplate` in that file |
 | Image model calls | `src/services/geminiService.ts`, `src/services/replicateService.ts`, `src/services/falAiService.ts` |
 | Graph storage shape | `NodeGraphState` in `src/types.ts`, saved by `src/services/projectService.ts` |
+
+
+## VEO Studio and UGC verification ? 7 November 2026
+
+Nodes now provides **VEO Studio Image**, **VEO Studio Video (8s)** and **Codex CLI (signed in)** selections. They reuse the corresponding existing desktop settings. A VEO connection does not provide inference for unrelated Replicate/FAL/Sonilo nodes.
+
+**UGC Ad Demo (2 min)** builds an editable fictional Sanstan advertisement: one presenter reference, a Codex copy review and fifteen eight-second video branches with native dialogue. The shared presenter is generated once within the graph run. These are individual clips; Nodes does not currently contain a video-concatenation node. The audit assembles the ordered clips separately and records actual source duration/resolution.
+
+**Node Capability Check** and **UGC Local Finish** use existing demo media in a separate empty test project. The first checks local operations and missing-provider failures; the second contains only local image operations. They preserve an edited graph by refusing to replace it.
+
+Locked mode now blocks execution; Local mode blocks graphs containing provider-backed nodes. Review/Draft remain workflow labels rather than automatic content approval. Sampler remains a pass-through, with its ineffective controls disabled. The run trace displays all sinks instead of only five, and the status indicates Running while work is active.
+
+See [the live UGC audit](../future-improve/nodes-ugc-feature-audit.md) for output checks, failures, limitations and the verified result. Unit tests alone do not establish successful provider outputs.

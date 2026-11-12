@@ -1248,7 +1248,7 @@ const resolveSoundMixEntry = async ({ folderPath, project, range, options, onPro
         : null;
     let result;
     try {
-        if (onProgress) onProgress({ stage: 'audio-mixdown', percent: 0, jobId: options.jobId, note: 'Audio-Mixdown …' });
+        if (onProgress) onProgress({ stage: 'audio-mixdown', percent: 0, jobId: options.jobId, note: 'Audio mixdown…' });
         result = await mod.mixdownAudio({
             folderPath,
             project,
@@ -1267,7 +1267,7 @@ const resolveSoundMixEntry = async ({ folderPath, project, range, options, onPro
         if (timer) clearInterval(timer);
     }
     if (!result?.path || !fs.existsSync(result.path)) {
-        throw new Error('Sound-Mixdown lieferte keine WAV-Datei.');
+        throw new Error('Sound mixdown did not produce a WAV file.');
     }
     // The mixdown already covers [start, end]; place it at range.start on the timeline.
     return {
@@ -1400,7 +1400,7 @@ const buildAudioOnlyCommand = ({ deliveryJob, outputPath }) => {
         inputIndex += 1;
     });
     if (graphEntries.length === 0) {
-        throw new Error('Im gewählten Bereich liegt kein hörbarer Clip – Nur-Audio-Export nicht möglich.');
+        throw new Error('The selected range contains no audible clips, so audio-only export is unavailable.');
     }
     const graph = delivery.buildAudioGraph({ entries: graphEntries, range, sampleRate: options.audio.sampleRate, channels: options.audio.channels });
     cmd.complexFilter(graph.filters);
@@ -1535,14 +1535,14 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
         ? buildEncoderConfig(isAudio ? options.audio.codec : options.imageFormat, isAudio ? 'Audio' : options.imageFormat.toUpperCase(), null)
         : await getEncoderPreference(settings?.gpuAcceleration || 'auto', outputSettings.codec, outputSettings.bitDepth);
     if (!isAudio && !isImage && options.proresProfile === '4444' && outputSettings.codec === 'prores' && encoderConfig.codec === 'prores_videotoolbox') {
-        encoderConfig = buildEncoderConfig('prores_ks', 'CPU ProRes 4444', 'ProRes 4444 mit Alpha nutzt den CPU-Encoder.');
+        encoderConfig = buildEncoderConfig('prores_ks', 'CPU ProRes 4444', 'ProRes 4444 with alpha uses the CPU encoder.');
     }
 
     if (onProgress) {
         const note = [
             describeDelivery(options, outputSettings, encoderConfig),
-            `Bereich ${formatNumber(range.start, 2)}–${formatNumber(range.end, 2)} s`,
-            deliveryJob.soundMix ? 'Audio: Sound-Mixdown' : '',
+            `Range ${formatNumber(range.start, 2)}–${formatNumber(range.end, 2)} s`,
+            deliveryJob.soundMix ? 'Audio: Sound mixdown' : '',
             encoderConfig.fallbackReason,
         ].filter(Boolean).join(' · ');
         onProgress({ stage: 'init', percent: 0, encoder: encoderConfig.label, note, jobId: options.jobId });

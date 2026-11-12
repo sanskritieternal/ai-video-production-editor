@@ -402,7 +402,7 @@ export const STYLE_PRESETS = {
         "Documentary Style, Handheld, Natural Lighting, Gritty",
         "Hand-Painted Animation, Vibrant, Painted background, Warm light",
         "Vintage 1950s Technicolor, Saturated, Soft Focus",
-        "Historical Drama, 19th century Berlin, Warm candlelight, Period costumes, Rich textures",
+        "Historical Drama, Story-appropriate era and location, Natural and candlelight, Period costumes, Rich textures",
         "Hand-Painted Animation, Warm light, Soft gradients, Whimsical atmosphere",
         "Urban Loneliness, Quiet realism, Hard sunlight, Cinematic loneliness",
         "Classic Suspense, Dramatic shadows, 1950s cinema mood",

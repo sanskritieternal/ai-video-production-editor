@@ -224,7 +224,7 @@ export const PHOTO_TOOL_MODULE: StudioToolModule = {
     },
     {
       name: 'photo_smart_filter_apply',
-      description: 'Bake the smart filters of a raster layer into its pixels ("Effekte ins Bild übernehmen").',
+      description: 'Bake the smart filters of a raster layer into its pixels (Apply Effects to Image).',
       writes: true,
       parameters: { type: 'object', properties: { layerId } },
       handler: (args, ctx) => live(ctx, PHOTO_LIVE.smartFilterApply, args, 30000),
@@ -276,7 +276,7 @@ export const PHOTO_TOOL_MODULE: StudioToolModule = {
     },
     {
       name: 'photo_merge_down',
-      description: 'Merge the layer (active when omitted) into the layer below ("Auf eine Ebene reduzieren").',
+      description: 'Merge the layer (active when omitted) into the layer below ("Merge Down").',
       writes: true,
       parameters: { type: 'object', properties: { layerId } },
       handler: (args, ctx) => live(ctx, PHOTO_LIVE.mergeDown, args, 30000),

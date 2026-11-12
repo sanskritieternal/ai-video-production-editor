@@ -21,7 +21,7 @@ export const LoudnessPanel: React.FC<{ meters: LiveMeters; mix: SoundMix; run: R
       <div className="snd-panel__head">
         <span>Loudness (EBU R128)</span>
         <span style={{ flex: 1 }} />
-        <select className="snd-select" value={target} data-automation-id="sound-loudness-target" onChange={(e) => run('master.set', { targetLufs: Number(e.target.value) })} title="Ziel">
+        <select className="snd-select" value={target} data-automation-id="sound-loudness-target" onChange={(e) => run('master.set', { targetLufs: Number(e.target.value) })} title="Target">
           <option value={-23}>−23 LUFS (Broadcast)</option>
           <option value={-24}>−24 LUFS (ATSC)</option>
           <option value={-27}>−27 LUFS (Kino-Dialog)</option>
@@ -95,7 +95,7 @@ export const AdrPanel: React.FC<{ mix: SoundMix; run: RunCommand; playhead: numb
               <td><button type="button" className="snd-btn" onClick={() => run('adr.removeCue', { cueId: cue.id })}>×</button></td>
             </tr>
           ))}
-          {mix.adrCues.length === 0 && <tr><td colSpan={5} className="snd-hint">Noch keine Cues. Bereich mit dem Selector wählen und „+ Cue“.</td></tr>}
+          {mix.adrCues.length === 0 && <tr><td colSpan={5} className="snd-hint">No cues yet. Select a range with the Selector and choose + Cue.</td></tr>}
         </tbody>
       </table>
     </div>

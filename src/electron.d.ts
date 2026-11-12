@@ -6,6 +6,9 @@ export { };
 declare global {
     interface Window {
         electron: {
+            networkProxy?: {
+                config: () => Promise<{ origin: string; token: string }>;
+            };
             fx?: {
                 bakeDir: (payload: { folderPath: string; name: string; extension?: string }) => Promise<{ ok: boolean; dir?: string; path?: string; url?: string; error?: string }>;
                 resolveSource: (payload: { folderPath: string; media: unknown }) => Promise<{ ok: boolean; path?: string; error?: string }>;
@@ -21,7 +24,11 @@ declare global {
                 probeFolder: (payload: { folderPath: string }) => Promise<{ exists: boolean }>;
                 initFolder: (payload: { folderPath: string }) => Promise<{ ok: boolean }>;
                 saveProject: (payload: { folderPath: string; project: any; assets?: any[] }) => Promise<{ ok: boolean }>;
-                loadProject: (payload: { folderPath: string }) => Promise<{ project: any }>;
+                loadProject: (payload: { folderPath: string }) => Promise<{
+                    project: any;
+                    recoveredFromBackup?: boolean;
+                    recovery?: { source: string; primaryError: string; readOnlyUntilExplicitSave: boolean } | null;
+                }>;
                 readFile: (payload: { filePath: string }) => Promise<Uint8Array>;
                 prepareVideoForEditing?: (payload: { filePath: string; fileName?: string }) => Promise<{
                     ok: boolean;
@@ -37,6 +44,12 @@ declare global {
                 exportStoryboardPdf: (payload: { folderPath?: string | null; defaultFileName?: string; html: string }) => Promise<{ ok: boolean; canceled?: boolean; outputPath?: string; error?: string }>;
                 onExportProgress: (callback: (progress: any) => void) => void;
                 removeExportProgressListener: () => void;
+            };
+            nodes?: {
+                finishVideos: (payload: { jobId: string; projectPath: string; outputName?: string; sources: Array<{ id: string; path?: string; url?: string; slotDuration?: number | null }>; settings?: { width?: number; height?: number; fps?: number } }) => Promise<{ ok: boolean; cancelled?: boolean; outputPath?: string; outputUrl?: string; outputName?: string; error?: string }>;
+                cancelFinish: (payload: { jobId: string }) => Promise<{ ok: boolean; error?: string }>;
+                onFinishProgress: (callback: (progress: { jobId: string; stage: string; completed: number; total: number; percent: number; outputPath?: string }) => void) => void;
+                removeFinishProgressListener: () => void;
             };
             mcp?: {
                 init: () => Promise<{ ok: boolean; error?: string }>;

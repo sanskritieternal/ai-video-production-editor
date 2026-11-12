@@ -4,6 +4,7 @@ import { generateAvatarVideo, type AvatarModelMode } from '../services/avatarGen
 import { ElevenLabsVoice, fetchElevenLabsVoices, generateSpeechWithElevenLabs } from '../services/elevenLabsService';
 import { fileToBase64, getBase64FromUrl } from '../utils/helpers';
 import { AddIcon, UploadIcon, UserCircleIcon, WandSparklesIcon } from '../components/icons';
+import { defineModelCatalog, describeModelStatus, findModelCapability } from '../services/modelCapabilityRegistry';
 
 interface AvatarWorkspaceProps {
   avatars: AvatarProfile[];
@@ -13,11 +14,28 @@ interface AvatarWorkspaceProps {
 
 type ModelMode = AvatarModelMode;
 
-const VOICE_MODEL_OPTIONS = [
-  { id: 'eleven_multilingual_v2', label: 'Multilingual v2' },
-  { id: 'eleven_turbo_v2_5', label: 'Turbo v2.5' },
-  { id: 'eleven_monolingual_v1', label: 'Monolingual v1' },
-];
+const VOICE_MODEL_OPTIONS = defineModelCatalog(['avatar-workspace', 'assistant'], 'voice', [
+  { id: 'eleven_multilingual_v2', label: 'Multilingual v2', provider: 'ElevenLabs' },
+  { id: 'eleven_turbo_v2_5', label: 'Turbo v2.5', provider: 'ElevenLabs' },
+  { id: 'eleven_monolingual_v1', label: 'Monolingual v1', provider: 'ElevenLabs' },
+], () => ({
+  tasks: ['voice-synthesis'],
+  inputs: { prompt: true },
+  availability: { kind: 'provider-configuration', providerSetting: 'elevenlabs' },
+}));
+
+const AVATAR_MODEL_OPTIONS: Array<{ id: ModelMode; label: string; provider: string; task: 'image-to-video' | 'video-to-video'; audio?: 'required' }> = defineModelCatalog(['avatar-workspace', 'assistant'], 'video', [
+  { id: 'omni-human', label: 'OmniHuman (avatar + audio)', provider: 'Replicate', task: 'image-to-video', audio: 'required' },
+  { id: 'aurora-fal', label: 'Creatify Aurora (avatar + audio)', provider: 'FAL', task: 'image-to-video', audio: 'required' },
+  { id: 'wan-replace', label: 'Wan Animate Replace (video + avatar)', provider: 'Replicate', task: 'video-to-video' },
+  { id: 'wan-i2v', label: 'Wan 2.2 Animate (image to video)', provider: 'Replicate', task: 'image-to-video' },
+  { id: 'kling-26', label: 'Kling 2.6 (text or image)', provider: 'Replicate', task: 'image-to-video' },
+  { id: 'kling-motion', label: 'Kling Motion Control', provider: 'Replicate', task: 'video-to-video' },
+], (option) => ({
+  tasks: [option.task],
+  inputs: { prompt: true, image: 'required', ...(option.task === 'video-to-video' ? { video: 'required' as const } : {}), ...(option.audio ? { audio: option.audio } : {}) },
+  availability: { kind: 'provider-configuration', providerSetting: option.provider.toLowerCase() },
+}));
 
 const VOICE_OUTPUT_FORMATS = [
   { id: 'mp3_44100_128', label: 'MP3 44.1k 128kbps' },
@@ -205,7 +223,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
       setStatus('Voiceover ready.');
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      alert(`Voiceover generation failed: ${message}`);
+      setStatus(`Voiceover generation failed: ${message}`);
     } finally {
       setIsGeneratingAudio(false);
     }
@@ -291,7 +309,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
   };
 
   return (
-    <div className="studio-workspace h-full p-6 bg-gray-900 text-white overflow-auto">
+    <div className="studio-workspace avatar-workspace h-full p-6 bg-gray-900 text-white overflow-auto">
       <div className="flex flex-col lg:flex-row gap-6 h-full">
         <div className="lg:w-80 w-full flex-shrink-0 space-y-6">
           <div className="bg-gray-800/70 border border-gray-700 rounded-2xl p-4">
@@ -397,13 +415,9 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                   onChange={(e) => setModelMode(e.target.value as ModelMode)}
                   className="mt-1 w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500"
                 >
-                  <option value="omni-human">OmniHuman (avatar + audio)</option>
-                  <option value="aurora-fal">Creatify Aurora (avatar + audio)</option>
-                  <option value="wan-replace">Wan Animate Replace (video + avatar)</option>
-                  <option value="wan-i2v">Wan 2.2 Animate (image to video)</option>
-                  <option value="kling-26">Kling 2.6 (text or image)</option>
-                  <option value="kling-motion">Kling Motion Control</option>
+                  {AVATAR_MODEL_OPTIONS.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
                 </select>
+                {findModelCapability(modelMode, 'avatar-workspace') && <span className="model-capability-status mt-1">{describeModelStatus(findModelCapability(modelMode, 'avatar-workspace')!)}</span>}
               </div>
             </div>
 

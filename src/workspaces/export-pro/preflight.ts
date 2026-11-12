@@ -19,11 +19,11 @@ export const ffmpegPreflight = (clips: TimelineClip[], media: MediaItem[], track
         if (clip.textConfig) { add('Text-Clips rendert der FFmpeg-Export noch nicht.'); continue; }
         if (!item) { add('Medium fehlt.'); continue; }
         if (item.type === 'audio') continue;
-        if (clip.transitionOut?.type && Number(clip.transitionOut.duration) > 0) add('Übergänge rendert der FFmpeg-Export noch nicht.');
+        if (clip.transitionOut?.type && Number(clip.transitionOut.duration) > 0) add('FFmpeg export does not render transitions yet.');
         if (clip.chromaKey) add('Chroma Key rendert der FFmpeg-Export noch nicht.');
-        if (clip.blendMode && clip.blendMode !== 'normal') add(`Mischmodus „${clip.blendMode}“ rendert der FFmpeg-Export noch nicht.`);
-        if (clip.filters?.lut === 'custom' && Number(clip.filters?.lutIntensity) > 0) add('Eigene Clip-LUTs rendert der FFmpeg-Export noch nicht (Ausgabe-LUT unter „Effekte“ geht).');
-        if ((clip.keyframes || []).some((frame) => frame.property === 'opacity')) add('Deckkraft-Keyframes rendert der FFmpeg-Export noch nicht.');
+        if (clip.blendMode && clip.blendMode !== 'normal') add(`Blend mode "${clip.blendMode}" is not yet rendered by the FFmpeg export.`);
+        if (clip.filters?.lut === 'custom' && Number(clip.filters?.lutIntensity) > 0) add('FFmpeg export does not render custom clip LUTs yet (the output LUT under Effects is supported).');
+        if ((clip.keyframes || []).some((frame) => frame.property === 'opacity')) add('FFmpeg export does not render opacity keyframes yet.');
     }
     return issues;
 };

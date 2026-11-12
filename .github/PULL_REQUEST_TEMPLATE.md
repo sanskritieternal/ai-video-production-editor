@@ -28,6 +28,8 @@ Helpful context:
 ## Notes for reviewers
 
 Mention provider docs, screenshots, recordings, migration notes, or known risks.
+For a verified user-visible change, add an **Unreleased** entry to `CHANGELOG.md`;
+keep proposals in `future-improve/` until implemented.
 
 Do not include provider keys, `.env.local`, certificates, release installers, or
 private generated media in the pull request.

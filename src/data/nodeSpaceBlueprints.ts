@@ -86,7 +86,7 @@ export const paletteItems: PaletteItem[] = [
     type: 'sampler',
     label: 'Sampler',
     group: 'generation',
-    description: 'Quality and speed pass for image model outputs.',
+    description: 'Passes the model image through unchanged. Sampling is handled by the image provider.',
     portLabel: 'model -> image',
     tone: 'from-amber-500/24 to-amber-500/5 border-amber-400/35',
   },
@@ -205,6 +205,9 @@ export const paletteItems: PaletteItem[] = [
 ];
 
 export const quickTemplateOptions: QuickTemplateOption[] = [
+  { id: 'ugc-local-finish', label: 'UGC Local Finish', description: 'Uses the saved presenter for local grayscale, edge-map, keyed title and composite outputs. No provider calls.', backend: 'Local', nodeCount: 7 },
+  { id: 'capability-audit', label: 'Node Capability Check', description: 'Tests local image processing and missing-provider handling using the UGC demo media.', backend: 'Hybrid', nodeCount: 16 },
+  { id: 'ugc-demo', label: 'UGC Ad Demo (2 min)', description: 'Fictional Sanstan demo: consistent presenter, fifteen 8-second VEO scenes and a Codex copy review.', backend: 'Hybrid', nodeCount: 36 },
   {
     id: 'text-image',
     label: 'Text -> Image',

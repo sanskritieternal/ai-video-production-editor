@@ -53,6 +53,13 @@ test('VEO redirects are revalidated and requests never forward API headers', asy
   responses = [{ statusCode: 302, headers: { location: 'http://127.0.0.1:51008/private' } }];
   assert.equal((await downloadVeoVideo({ url: 'https://storage.googleapis.com/clip' })).ok, false);
   assert.equal(calls.length, 1, 'No request follows an unapproved redirect');
+  responses = [{ statusCode: 200, headers: { 'content-type': 'image/png' }, body: 'image-bytes' }];
+  const image = await downloadVeoVideo({ url: 'https://lh3.googleusercontent.com/image', kind: 'image', headers: { 'X-API-Key': 'must-not-leak' } });
+  assert.equal(image.ok, true);
+  assert.equal(image.contentType, 'image/png');
+  assert.ok(calls.every((call) => call.options.headers === undefined));
+  responses = [{ statusCode: 200, headers: { 'content-type': 'video/mp4' }, body: 'video-bytes' }];
+  assert.equal((await downloadVeoVideo({ url: 'https://storage.googleapis.com/clip', kind: 'image' })).ok, false);
   responses = [{ statusCode: 200, headers: { 'content-type': 'text/html' }, body: '<html>not video</html>' }];
   assert.equal((await downloadVeoVideo({ url: 'https://storage.googleapis.com/clip' })).ok, false);
 });

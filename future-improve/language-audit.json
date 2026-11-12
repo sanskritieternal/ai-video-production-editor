@@ -1,0 +1,614 @@
+{
+  "capturedViews": 165,
+  "capturedWorkspaces": 30,
+  "workspacesWithLikelyGerman": 13,
+  "workspacesWithLikelyFrench": 0,
+  "workspaceHits": {
+    "COMPOSITING": {
+      "counts": {
+        "German": 90
+      },
+      "examples": {
+        "German": [
+          "Eine Komposition ist ein Knotengraph – dieselbe Komposition lässt sich als Fusion-, After-Effects- oder Nuke-Ansicht bearbeiten.",
+          "Erst einen Clip in der Timeline auswählen",
+          "Fusion · Werkzeuge",
+          "KI-Werkzeuge (Keyer, Relight, Pose, Reframe, Kling, Merge-Tool, Node Studio, Natron/Nuke-Export)",
+          "Keine Komposition",
+          "Komposition löschen",
+          "Noch keine Komposition",
+          "Render-Bereich als Video (Desktop) bzw. PNG in den Medienpool",
+          "Rendern → Medien",
+          "Rückgängig (⌘/Ctrl+Z)",
+          "Werkzeuge",
+          "Wiederholen (⌘/Ctrl+Shift+Z)",
+          "Zurück zur Komposition (Fusion / After Effects / Nuke)"
+        ]
+      }
+    },
+    "EDIT": {
+      "counts": {
+        "German": 272
+      },
+      "examples": {
+        "German": [
+          "Audio-Mixer und Pegel im Vordergrund",
+          "Auswahl (V) – Clips auswählen, verschieben und trimmen",
+          "Bearbeiten",
+          "Bewegung, Deckkraft und GPU-Effekte des Clips · ziehen zum Andocken, Doppelklick maximiert",
+          "Clip-Lautstärke pro Spur an der Abspielposition · ziehen zum Andocken, Doppelklick maximiert",
+          "Details zur Auswahl · ziehen zum Andocken, Doppelklick maximiert",
+          "Effekte",
+          "Effekte, Übergänge und Titel · ziehen zum Andocken, Doppelklick maximiert",
+          "Eigenschaften",
+          "Exportieren",
+          "Extrahieren: In/Out-Bereich entfernen und Lücke schließen (')",
+          "Farbe",
+          "Fenster",
+          "Gespeichertes Layout dieses Arbeitsbereichs zurücksetzen",
+          "Großer Programmmonitor mit Effekteinstellungen",
+          "Herausheben: In/Out-Bereich der Zielspuren entfernen, Lücke bleibt (;)",
+          "Importieren",
+          "In/Out-Marken und Schnittpunkte · ziehen zum Andocken, Doppelklick maximiert",
+          "KI-Schnittvorschläge planen und anwenden · ziehen zum Andocken, Doppelklick maximiert",
+          "Keine Hilfslinien",
+          "Keine Maske",
+          "Klassisch",
+          "Klicken und Timecode eingeben (z. B. 00:00:05:12, 512, +12 Bilder, -1:00)",
+          "Löschen und Lücke schließen (Ripple) (B) – Clipkante trimmen, nachfolgende Clips rücken nach",
+          "Marke an der Abspielposition hinzufügen (M)",
+          "Marken",
+          "Medien aus dem Projekt-Panel auf eine Spur ziehen oder im Quellmonitor In/Out setzen und „Insert“ drücken.",
+          "Medien sichten und importieren",
+          "Menü: Programm",
+          "Menü: Projekt",
+          "Menü: Quelle",
+          "Menü: Timeline",
+          "Pegel geschätzt aus der Wellenform-Hüllkurve an der Abspielposition (keine kalibrierte dBFS-Messung)",
+          "Programm schließen (über „Fenster“ wieder öffnen)",
+          "Programmmonitor der Sequenz · ziehen zum Andocken, Doppelklick maximiert"
+        ]
+      }
+    },
+    "EXPORT": {
+      "counts": {
+        "German": 496
+      },
+      "examples": {
+        "German": [
+          "1 Bilder im Bereich",
+          "Alle rendern",
+          "Audio exportieren",
+          "Ausgabe",
+          "Ausgabe-LUT anwenden",
+          "Ausgabe:",
+          "Bereich",
+          "Bilder",
+          "Bildgröße",
+          "Bildsequenz exportieren",
+          "Bildüberlagerung",
+          "Datei",
+          "Dauer",
+          "Dauer 00:00:00:00",
+          "Der Render-Pfad erzeugt nur progressive Bilder.",
+          "Die Timeline ist leer – im Schnitt Clips anlegen, dann hier exportieren.",
+          "Echtzeit-Aufnahme des Vorschau-Canvas als WebM, ohne Ton",
+          "Effekte",
+          "Ein Bild zurück (←)",
+          "Einblendungen & Ausgabe-LUT",
+          "Einpassen (schwarze Ränder)",
+          "Einstellungen",
+          "Einzelbild exportieren",
+          "Erledigte entfernen",
+          "Exportieren",
+          "FFmpeg (hohe Qualität)",
+          "Füllen",
+          "Füllen (beschneiden)",
+          "Geschätzte Dateigröße",
+          "H.264 1080×1920, Füllen, VBR 10 Mbit/s",
+          "HEVC Main10 in Quellauflösung, VBR 25 Mbit/s",
+          "Hohe Qualität 1080p (H.264)",
+          "Im Browser landen Dateien im Download-Ordner.",
+          "In/Out löschen",
+          "In/Out-Bereich"
+        ]
+      }
+    },
+    "IMAGE_GEN": {
+      "counts": {
+        "German": 4
+      },
+      "examples": {
+        "German": [
+          "Goal: realistischer Produktshot, schnelle Vorschau, billige Variation...",
+          "schnelle Vorschau"
+        ]
+      }
+    },
+    "IMPORT": {
+      "counts": {
+        "German": 31
+      },
+      "examples": {
+        "German": [
+          "Alle",
+          "Alle auswählen",
+          "Anhängen",
+          "Ausgewählte Dateien",
+          "Ausgewählte Dateien (0)",
+          "Auswahl",
+          "Dateien auswählen…",
+          "Dateien hierher ziehen oder „Dateien auswählen…“ nutzen.",
+          "Element auswählen, um es hier anzusehen",
+          "Elemente ausgewählt",
+          "Ersetzen",
+          "Größte zuerst",
+          "Importieren",
+          "Kein Projektordner gewählt",
+          "Medien aus zuletzt geöffneten Projekten",
+          "Medienablage (klassisch)",
+          "Miniaturgröße",
+          "Mit dem Kästchen, Leertaste oder ⌘/Strg-Klick auswählen · Enter importiert",
+          "Neue Sequenz aus Auswahl erstellen",
+          "Noch keine Dateien ausgewählt",
+          "OTIO-Timeline importieren",
+          "Ordner durchsuchen geht in der Desktop-App. Im Browser: Dateien auswählen oder hineinziehen.",
+          "Suchen",
+          "Vorschau",
+          "oder Dateien hierher ziehen",
+          "Älteste zuerst"
+        ]
+      }
+    },
+    "PHOTO": {
+      "counts": {
+        "German": 18
+      },
+      "examples": {
+        "German": [
+          "Auswahl",
+          "Automatisch auswählen: Ebene",
+          "Bearbeiten",
+          "Datei",
+          "Eigenschaften",
+          "Farbe",
+          "Fenster",
+          "Foto bearbeiten",
+          "Im Maskierungsmodus bearbeiten (Q)",
+          "In Media Bin speichern",
+          "In Media Bin speichern (Cmd+S)",
+          "Kein Dokument geöffnet.",
+          "Neue Datei …",
+          "Werkzeuge",
+          "Öffnen",
+          "Öffnen …",
+          "Öffnen … (Cmd+O)"
+        ]
+      }
+    },
+    "POST": {
+      "counts": {
+        "German": 323
+      },
+      "examples": {
+        "German": [
+          "Alle Grades umgehen (⇧D)",
+          "Auf alle",
+          "Ausgabe",
+          "Edit-Seite öffnen",
+          "Effekt-Node hinzufügen",
+          "Einfügen",
+          "Farbe",
+          "Farbräder",
+          "Fenster",
+          "Grade auf alle Clips anwenden",
+          "Grade des Stills auf ausgewählte Clips anwenden",
+          "Grade einfügen (⌘V)",
+          "Kamera-Symbol oder Rechtsklick im Viewer „Still aufnehmen“.",
+          "Kein Clip ausgewählt",
+          "Keine Bild- oder Videoclips in der Timeline.",
+          "Noch kein Grade – die erste Änderung legt Node 01 an",
+          "Noch keine Stills.",
+          "Node löschen (Entf)",
+          "Node zurücksetzen",
+          "Node-Grade zurücksetzen",
+          "Primaries – Farbräder",
+          "Quelle",
+          "Seriellen Node hinzufügen (⌥S)",
+          "Still aufnehmen",
+          "Still aufnehmen (Grade + Standbild speichern)",
+          "Still aufnehmen (⌥⌘G)",
+          "Still löschen",
+          "Wähle unten einen Clip aus."
+        ]
+      }
+    },
+    "SCENE_MAP": {
+      "counts": {
+        "German": 46
+      },
+      "examples": {
+        "German": [
+          "Aus Übersicht",
+          "Auswahl",
+          "Auswahl (V)",
+          "Elemente der klassischen Übersicht übernehmen",
+          "Fenster",
+          "Fenster · 1.2 × 0.12 m",
+          "Grundriss zeichnen, Figuren und Kameras setzen, Bewegungen über die Zeit merken – die Shot-Liste entsteht dabei von selbst. Dasselbe Set erscheint im 3D-Set-Design.",
+          "Kamera",
+          "Kamera (C)",
+          "Keine Figuren im Projekt. Mit „Figur“ (F) frei setzen.",
+          "Länge",
+          "Löschen (Entf)",
+          "Noch keine Kamera. Mit „Kamera“ (C) setzen.",
+          "Nächste Marke (.)",
+          "Objekt wählen, Playhead setzen, ziehen – „Position merken“ (K) legt eine Marke an.",
+          "Rad: Zoom · Leertaste: Abspielen",
+          "Rückgängig (⌘Z)",
+          "Szene",
+          "Säule",
+          "Säule · 0.4 × 0.4 m",
+          "Tür",
+          "Tür · 0.9 × 0.1 m",
+          "Wiederholen (⇧⌘Z)"
+        ]
+      }
+    },
+    "SET_DESIGN": {
+      "counts": {
+        "German": 28
+      },
+      "examples": {
+        "German": [
+          "(1) Szenensammlung | leer – Shift+A zum Hinzufügen",
+          "0 Objekte · Kamera 35 mm",
+          "Aktive Kamera",
+          "Aktive Kamera als Referenzframe in die Medien (F12)",
+          "Auflösung",
+          "Ausblenden (H)",
+          "Ausgabe",
+          "Auswahl",
+          "Auswählen",
+          "Auswählen (W)",
+          "Durch Kamera schauen (Num0)",
+          "Eigene Größe",
+          "Einrasten (Strg hält es beim Ziehen umgekehrt)",
+          "Hinzufügen",
+          "Kamera",
+          "Kamera aus Ansicht hinzufügen",
+          "Klassisch",
+          "Rückgängig",
+          "Seitenverhältnis 1,78:1 – bestimmt den Kamerarahmen und die Größe der Referenzframes.",
+          "Sperren (nicht auswählbar)",
+          "Suchen",
+          "Szene",
+          "Wiederholen",
+          "Überlagerungen"
+        ]
+      }
+    },
+    "SOUND": {
+      "counts": {
+        "German": 348
+      },
+      "examples": {
+        "German": [
+          "+ Spur",
+          "0 Spuren",
+          "1 Spur(en) ohne Stem-Rolle: audio-1",
+          "Audio suchen",
+          "Ausgabe",
+          "Dauer",
+          "EQ öffnen",
+          "Edit- und Mix-Fenster, Werkzeuge, Edit-Modi, Automation",
+          "Effekte",
+          "Eigene Ansicht: KI-Ton, Stems, Mischung prüfen, Ausgabe",
+          "Erzeugen",
+          "Fenster",
+          "Mischung prüfen",
+          "Musik erzeugen",
+          "Noch keine Cues. Bereich mit dem Selector wählen und „+ Cue“.",
+          "SFX erzeugen",
+          "Spur",
+          "Spur sperren",
+          "Spuren-Index",
+          "Stems mitliefern (Dialog, Musik, Effekte, Atmo)",
+          "Stems trennen",
+          "Stimme erzeugen",
+          "Stumm",
+          "Wiedergabe / Stopp (Leertaste)",
+          "Ziel"
+        ]
+      }
+    },
+    "TRIM": {
+      "counts": {
+        "German": 32
+      },
+      "examples": {
+        "German": [
+          "Am nächsten Schnittpunkt einfügen (F9)",
+          "Andere Bilder zeigen, Clip bleibt an seinem Platz (Y)",
+          "Anhängen",
+          "Auf die erste freie Spur darüber (F12)",
+          "Clip unter dem Playhead ersetzen, Rest rückt nach (Shift+F10)",
+          "Dauer",
+          "Harter Schnitt (Übergang entfernen)",
+          "Hinzugefügt",
+          "In und Out löschen (Alt+X)",
+          "Kante ändern, Nachbarn bleiben stehen (V)",
+          "Kante ändern, alles danach rückt nach (R)",
+          "Kopie mit 130 % auf die Spur darüber (Alt+F9)",
+          "Medien",
+          "Medien importieren",
+          "Noch keine Medien. Importiere Clips oder lege sie auf der Media-Seite an.",
+          "Nächster Schnitt (Pfeil runter)",
+          "Quell-Playhead an Timeline-Playhead ausrichten, Spur darüber (Shift+F11)",
+          "Quellband: alle Clips als ein durchgehendes Band im Viewer",
+          "Quelle überschr.",
+          "Ripple-Überschr.",
+          "Rückwärts (J, mehrfach = schneller)",
+          "Schnelldurchsicht: Tempo richtet sich nach der Länge (1×)",
+          "Schnitt anklicken zum Trimmen · Mitte = Rollen",
+          "Schnitt-Aktionen",
+          "Timeline-Werkzeuge",
+          "Vorheriger Schnitt (Pfeil hoch)",
+          "Vorwärts (L, mehrfach = schneller)",
+          "Weicher Schnitt (4 Frames)",
+          "Wähle links einen Clip, setze In/Out (I/O) und nutze Smart Insert oder Anhängen.",
+          "Ziehen: Höhe der Timelines",
+          "Überblendung 1 s (\\\\)",
+          "Übergänge"
+        ]
+      }
+    },
+    "UPSCALE": {
+      "counts": {
+        "German": 26
+      },
+      "examples": {
+        "German": [
+          "Aufträge (0)",
+          "Ausgabe",
+          "Ausgabegröße",
+          "Cloud-Modell von Topaz Labs über Replicate; zeitlich stabil, bis 4K. Max. 4× / 3840 px.",
+          "Dateien hinzufügen",
+          "Dateigröße ca.",
+          "Eingang wählen, um die Zielgröße zu sehen.",
+          "Eingang wählen.",
+          "Eingänge (0)",
+          "Einstellungen",
+          "Erledigte leeren",
+          "Exportieren",
+          "Kein Eingang gewählt",
+          "Korngröße",
+          "Körnung",
+          "Körnung: Optics-Lab-Sensorkorn (GPU). Wird ins Bild eingerechnet.",
+          "Noch keine Aufträge. „Vorschau rendern“ oder „Exportieren“ legt sie hier an.",
+          "Schärfen",
+          "Videos oder Bilder hierher ziehen",
+          "Videos und Bilder hierher ziehen",
+          "Vorschau rendern",
+          "oder links über „Hinzufügen“ aus Datei, Media-Bin oder Bibliothek wählen"
+        ]
+      }
+    },
+    "VIDEO_GEN": {
+      "counts": {
+        "German": 1
+      },
+      "examples": {
+        "German": [
+          "Burst Frame (Phil Langer): 20 Einstellungen aus einem Startbild"
+        ]
+      }
+    }
+  },
+  "sourceFilesWithCandidateText": 15,
+  "sourceLineCandidates": 27,
+  "confirmedSourceFiles": 0,
+  "confirmedSourceLines": 0,
+  "excludedSourceLines": 27,
+  "sourceFiles": {
+    "src/utils/modelAutoSelect.ts": [
+      32,
+      37,
+      38,
+      41,
+      43
+    ],
+    "src/mcp/modules/timelineTools.ts": [
+      404,
+      406,
+      415,
+      417
+    ],
+    "src/utils/directorAgent.ts": [
+      36,
+      43,
+      115
+    ],
+    "src/utils/directorScenes.ts": [
+      18,
+      19,
+      21
+    ],
+    "src/workspaces/sound-pro/dev/soundLab.tsx": [
+      66,
+      74
+    ],
+    "src/App.tsx": [
+      6377
+    ],
+    "src/components/AutoCutPanel.tsx": [
+      1040
+    ],
+    "src/components/KnowledgeGraphPanel.tsx": [
+      31
+    ],
+    "src/components/LensSelection.tsx": [
+      132
+    ],
+    "src/landing/LandingFooter.tsx": [
+      76
+    ],
+    "src/setdesign/cameraMath.ts": [
+      116
+    ],
+    "src/utils/autoCutLocal.ts": [
+      73
+    ],
+    "src/utils/smartModelRouter.ts": [
+      91
+    ],
+    "src/workspaces/ProjectHubWorkspace.tsx": [
+      1576
+    ],
+    "src/workspaces/set-pro/SetProWorkspace.tsx": [
+      577
+    ]
+  },
+  "confirmedSource": {},
+  "sourceExclusions": {
+    "src/App.tsx": [
+      {
+        "line": 6377,
+        "reason": "legacy German command recognition regex"
+      }
+    ],
+    "src/components/AutoCutPanel.tsx": [
+      {
+        "line": 1040,
+        "reason": "example filler word in otherwise English explanatory copy"
+      }
+    ],
+    "src/components/KnowledgeGraphPanel.tsx": [
+      {
+        "line": 31,
+        "reason": "multilingual stop-word dictionary"
+      }
+    ],
+    "src/components/LensSelection.tsx": [
+      {
+        "line": 132,
+        "reason": "English word modifier (French detector false positive)"
+      }
+    ],
+    "src/landing/LandingFooter.tsx": [
+      {
+        "line": 76,
+        "reason": "proper-noun postal address"
+      }
+    ],
+    "src/mcp/modules/timelineTools.ts": [
+      {
+        "line": 404,
+        "reason": "legacy German enum aliases retained for API compatibility"
+      },
+      {
+        "line": 406,
+        "reason": "legacy German enum aliases retained for API compatibility"
+      },
+      {
+        "line": 415,
+        "reason": "legacy German enum aliases retained for API compatibility"
+      },
+      {
+        "line": 417,
+        "reason": "legacy German enum aliases retained for API compatibility"
+      }
+    ],
+    "src/setdesign/cameraMath.ts": [
+      {
+        "line": 116,
+        "reason": "explicit German locale output retained for localization"
+      }
+    ],
+    "src/utils/autoCutLocal.ts": [
+      {
+        "line": 73,
+        "reason": "multilingual filler-word dictionary"
+      }
+    ],
+    "src/utils/directorAgent.ts": [
+      {
+        "line": 36,
+        "reason": "multilingual screenplay parser"
+      },
+      {
+        "line": 43,
+        "reason": "multilingual screenplay parser"
+      },
+      {
+        "line": 115,
+        "reason": "multilingual screenplay parser"
+      }
+    ],
+    "src/utils/directorScenes.ts": [
+      {
+        "line": 18,
+        "reason": "multilingual scene-heading parser"
+      },
+      {
+        "line": 19,
+        "reason": "multilingual scene-heading parser"
+      },
+      {
+        "line": 21,
+        "reason": "multilingual scene-heading parser"
+      }
+    ],
+    "src/utils/modelAutoSelect.ts": [
+      {
+        "line": 32,
+        "reason": "multilingual prompt-classification vocabulary"
+      },
+      {
+        "line": 37,
+        "reason": "multilingual prompt-classification vocabulary"
+      },
+      {
+        "line": 38,
+        "reason": "multilingual prompt-classification vocabulary"
+      },
+      {
+        "line": 41,
+        "reason": "multilingual prompt-classification vocabulary"
+      },
+      {
+        "line": 43,
+        "reason": "multilingual prompt-classification vocabulary"
+      }
+    ],
+    "src/utils/smartModelRouter.ts": [
+      {
+        "line": 91,
+        "reason": "multilingual prompt-routing vocabulary"
+      }
+    ],
+    "src/workspaces/ProjectHubWorkspace.tsx": [
+      {
+        "line": 1576,
+        "reason": "multilingual prompt-classification vocabulary"
+      }
+    ],
+    "src/workspaces/set-pro/SetProWorkspace.tsx": [
+      {
+        "line": 577,
+        "reason": "legacy seeded object-name compatibility"
+      }
+    ],
+    "src/workspaces/sound-pro/dev/soundLab.tsx": [
+      {
+        "line": 66,
+        "reason": "development fixture names"
+      },
+      {
+        "line": 74,
+        "reason": "development fixture names"
+      }
+    ]
+  },
+  "method": "Static vocabulary scan of the historical captured DOM plus current src and Electron source. Confirmed source counts exclude only reviewed multilingual parsers, compatibility aliases, localization output, fixtures, proper nouns, and detector false positives."
+}

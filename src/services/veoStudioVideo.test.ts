@@ -31,8 +31,8 @@ test('VEO text and image requests use their own endpoints and poll done/success 
     assert.equal(calls[1].url, 'http://127.0.0.1:51008/v1/jobs/job%2F1');
     assert.ok(calls.every((call) => call.headers['X-API-Key'] === 'test-only'));
     assert.equal(item.duration, 4);
+    assert.match(item.url, /^data:video\/mp4;base64,/);
     assert.deepEqual(new Uint8Array(await (await fetch(item.url)).arrayBuffer()), new Uint8Array([1, 2, 3]));
-    URL.revokeObjectURL(item.url);
   }
 });
 
@@ -61,7 +61,7 @@ test('resuming a VEO job only polls and downloads, without submitting another ge
       return { ok: true, status: 200, text: JSON.stringify({ done: true, success: true, results: [{ download_url: 'https://storage.googleapis.com/clip' }] }) };
     }, download: async () => ({ ok: true, base64: 'AQID', contentType: 'video/mp4' }),
   });
-  URL.revokeObjectURL(item.url);
+  assert.match(item.url, /^data:video\/mp4;base64,/);
 });
 
 test('VEO validates its fixed capabilities, credentials and loopback settings', async () => {
@@ -89,7 +89,7 @@ test('custom provider dispatches VEO generation through desktop bridge', async (
   try {
     const item = await generateWithCustomVideoAdapter(config, { prompt: 'Bridge' }, { sleep: async () => {} });
     assert.deepEqual(calls[2], { url: 'https://storage.googleapis.com/clip.mp4' });
-    URL.revokeObjectURL(item.url);
+    assert.match(item.url, /^data:video\/mp4;base64,/);
   } finally {
     if (original) Object.defineProperty(globalThis, 'window', original);
     else Reflect.deleteProperty(globalThis, 'window');

@@ -73,7 +73,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Submit a task and wait for it; reports progress in the Activity center. */
 export const runMachgenTask = async (input: Record<string, unknown>, label: string, kind: 'image' | 'video'): Promise<MachgenTaskStatus> => {
-  const task = startTask({ label: `MachGen · ${label}`, kind, provider: 'machgen', estimatedMs: kind === 'video' ? 90 * 1000 : 15 * 1000, message: 'Queued…' });
+  const task = startTask({ label: `MachGen · ${label}`, kind, provider: 'machgen', modelId: typeof input.model === 'string' ? input.model : label, estimatedMs: kind === 'video' ? 90 * 1000 : 15 * 1000, message: 'Queued…' });
   try {
     const submit = await fetch(`${BASE_URL}/api/v0/generate`, {
       method: 'POST',

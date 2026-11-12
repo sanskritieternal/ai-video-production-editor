@@ -171,7 +171,7 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
   }, []);
   const newFromClip = useCallback(() => {
     if (!clipMedia) {
-      setStatus('Kein Clip ausgewählt – wähle einen Clip in der Timeline oder ein Medium.');
+      setStatus('No clip selected — select a clip in the timeline or choose media.');
       return;
     }
     addComp(createCompFromMedia(clipMedia, { durationSeconds: clipDuration ?? undefined }));
@@ -191,7 +191,7 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
   }, [comp, addComp]);
   const deleteComp = useCallback(() => {
     if (!comp) return;
-    if (typeof window !== 'undefined' && !window.confirm(`Komposition „${comp.name}“ löschen?`)) return;
+    if (typeof window !== 'undefined' && !window.confirm(`Delete composition “${comp.name}”?`)) return;
     setStore((prev) => {
       const comps = prev.comps.filter((entry) => entry.id !== comp.id);
       return stamp({ ...prev, comps, activeId: comps[0]?.id ?? null });
@@ -224,7 +224,7 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
   // ------------------------------------------------------------ rendering
   const renderToMedia = useCallback(
     async (target: CompositionExt | null = comp, range?: CompRange, addToTimeline = false) => {
-      if (!target) throw new Error('Keine Komposition aktiv.');
+      if (!target) throw new Error('No active composition.');
       setRendering({ frame: 0, frameCount: 1 });
       setStatus('Rendere …');
       try {
@@ -285,7 +285,7 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
         'fusion.store.get': () => storeRef.current,
         'fusion.store.set': (args) => {
           const next = storeFromUnknown(args.store);
-          if (!next) throw new Error('Ungültige Kompositionsdaten.');
+          if (!next) throw new Error('Invalid composition data.');
           setStore(next);
           setHist(null);
           const active = next.comps.find((entry) => entry.id === next.activeId);
@@ -368,16 +368,16 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
       <div className="fsh-bar">
         <div className="fsh-group">
           <Clapperboard size={15} />
-          <select className="fsh-select" value={comp?.id ?? ''} onChange={(event) => selectComp(event.target.value)} disabled={!store.comps.length} data-automation-id="fusion-comp-select" title="Aktive Komposition">
-            {!store.comps.length && <option value="">Keine Komposition</option>}
+          <select className="fsh-select" value={comp?.id ?? ''} onChange={(event) => selectComp(event.target.value)} disabled={!store.comps.length} data-automation-id="fusion-comp-select" title="Active composition">
+            {!store.comps.length && <option value="">No composition</option>}
             {store.comps.map((entry) => (
               <option key={entry.id} value={entry.id}>
                 {entry.name}
               </option>
             ))}
           </select>
-          <button type="button" className="fsh-btn" onClick={newFromClip} disabled={!clipMedia} title={clipMedia ? `Neue Komposition aus „${clipMedia.name}“` : 'Erst einen Clip in der Timeline auswählen'} data-automation-id="fusion-comp-new-from-clip">
-            <Film size={13} /> Neue Komposition aus Clip
+          <button type="button" className="fsh-btn" onClick={newFromClip} disabled={!clipMedia} title={clipMedia ? `New composition from “${clipMedia.name}”` : 'Select a clip in the timeline first'} data-automation-id="fusion-comp-new-from-clip">
+            <Film size={13} /> New composition from clip
           </button>
           <select
             className="fsh-select"
@@ -387,7 +387,7 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
               if (event.target.value) newFromMedia(event.target.value);
             }}
             data-automation-id="fusion-comp-new-from-media"
-            title="Neue Komposition aus einem Medium"
+            title="New composition from media"
           >
             <option value="">Aus Medium …</option>
             {visualMedia.map((item) => (
@@ -396,17 +396,17 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
               </option>
             ))}
           </select>
-          <button type="button" className="fsh-btn" onClick={newEmpty} title="Leere Komposition" data-automation-id="fusion-comp-new-empty">
+          <button type="button" className="fsh-btn" onClick={newEmpty} title="Empty composition" data-automation-id="fusion-comp-new-empty">
             <FilePlus2 size={13} />
           </button>
-          <button type="button" className="fsh-btn" onClick={duplicateComp} disabled={!comp} title="Komposition duplizieren" data-automation-id="fusion-comp-duplicate">
+          <button type="button" className="fsh-btn" onClick={duplicateComp} disabled={!comp} title="Duplicate composition" data-automation-id="fusion-comp-duplicate">
             <Copy size={13} />
           </button>
-          <button type="button" className="fsh-btn" onClick={deleteComp} disabled={!comp} title="Komposition löschen" data-automation-id="fusion-comp-delete">
+          <button type="button" className="fsh-btn" onClick={deleteComp} disabled={!comp} title="Delete composition" data-automation-id="fusion-comp-delete">
             <Trash2 size={13} />
           </button>
         </div>
-        <div className="fsh-views" role="tablist" aria-label="Ansicht">
+        <div className="fsh-views" role="tablist" aria-label="View">
           {VIEWS.map((view) => (
             <button key={view.id} type="button" role="tab" aria-selected={store.view === view.id} className={`fsh-view ${store.view === view.id ? 'fsh-view--on' : ''}`} onClick={() => setView(view.id)} data-automation-id={`fusion-view-${view.id}`}>
               {view.label}
@@ -414,29 +414,29 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
           ))}
         </div>
         <div className="fsh-group fsh-group--end">
-          <button type="button" className="fsh-btn" onClick={undo} disabled={!hist?.past.length} title="Rückgängig (⌘/Ctrl+Z)" data-automation-id="fusion-undo">
+          <button type="button" className="fsh-btn" onClick={undo} disabled={!hist?.past.length} title="Undo (⌘/Ctrl+Z)" data-automation-id="fusion-undo">
             <Undo2 size={13} />
           </button>
-          <button type="button" className="fsh-btn" onClick={redo} disabled={!hist?.future.length} title="Wiederholen (⌘/Ctrl+Shift+Z)" data-automation-id="fusion-redo">
+          <button type="button" className="fsh-btn" onClick={redo} disabled={!hist?.future.length} title="Redo (⌘/Ctrl+Shift+Z)" data-automation-id="fusion-redo">
             <Redo2 size={13} />
           </button>
-          <button type="button" className="fsh-btn fsh-btn--primary" onClick={() => void renderToMedia().catch(() => undefined)} disabled={!comp || Boolean(rendering)} title="Render-Bereich als Video (Desktop) bzw. PNG in den Medienpool" data-automation-id="fusion-render-to-media">
-            {rendering ? `Rendere ${rendering.frame}/${rendering.frameCount}` : 'Rendern → Medien'}
+          <button type="button" className="fsh-btn fsh-btn--primary" onClick={() => void renderToMedia().catch(() => undefined)} disabled={!comp || Boolean(rendering)} title="Render the range as video (desktop) or PNG to the media pool" data-automation-id="fusion-render-to-media">
+            {rendering ? `Rendering ${rendering.frame}/${rendering.frameCount}` : 'Render → Media'}
           </button>
           {lastRender && onAddToTimeline && (
-            <button type="button" className="fsh-btn" onClick={() => onAddToTimeline(lastRender)} title="Letzten Render an der Abspielposition einfügen" data-automation-id="fusion-add-render-to-timeline">
+            <button type="button" className="fsh-btn" onClick={() => onAddToTimeline(lastRender)} title="Insert the latest render at the playhead" data-automation-id="fusion-add-render-to-timeline">
               In Timeline
             </button>
           )}
-          <button type="button" className="fsh-btn" onClick={onOpenTools} title="KI-Werkzeuge (Keyer, Relight, Pose, Reframe, Kling, Merge-Tool, Node Studio, Natron/Nuke-Export)" data-automation-id="fusion-open-tools">
-            <Wrench size={13} /> Werkzeuge
+          <button type="button" className="fsh-btn" onClick={onOpenTools} title="AI tools (Keyer, Relight, Pose, Reframe, Kling, Merge Tool, Node Studio, Natron/Nuke export)" data-automation-id="fusion-open-tools">
+            <Wrench size={13} /> Tools
           </button>
         </div>
       </div>
       {status && (
         <div className="fsh-status" role="status" data-automation-id="fusion-status">
           {status}
-          <button type="button" onClick={() => setStatus(null)} aria-label="Meldung schließen">
+          <button type="button" onClick={() => setStatus(null)} aria-label="Dismiss message">
             ×
           </button>
         </div>
@@ -444,20 +444,20 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
       <div className="fsh-body">
         {!viewProps ? (
           <div className="fsh-empty" data-automation-id="fusion-empty">
-            <strong>Noch keine Komposition</strong>
-            <small>Eine Komposition ist ein Knotengraph – dieselbe Komposition lässt sich als Fusion-, After-Effects- oder Nuke-Ansicht bearbeiten.</small>
+            <strong>No composition yet</strong>
+            <small>A composition is a node graph that you can edit in Fusion, After Effects, or Nuke view.</small>
             <div className="fsh-empty__actions">
               <button type="button" className="fsh-btn fsh-btn--primary" onClick={newFromClip} disabled={!clipMedia} data-automation-id="fusion-empty-from-clip">
-                Neue Komposition aus Clip{clipMedia ? ` („${clipMedia.name}“)` : ''}
+                New composition from clip{clipMedia ? ` (“${clipMedia.name}”)` : ''}
               </button>
               <button type="button" className="fsh-btn" onClick={newEmpty} data-automation-id="fusion-empty-new">
-                Leere Komposition
+                Empty composition
               </button>
             </div>
             {visualMedia.length > 0 && (
               <div className="fsh-empty__media">
                 {visualMedia.slice(0, 12).map((item) => (
-                  <button key={item.id} type="button" className="fsh-media" onClick={() => newFromMedia(item.id)} title={`Neue Komposition aus „${item.name}“`} data-automation-id={`fusion-empty-media-${item.id}`}>
+                  <button key={item.id} type="button" className="fsh-media" onClick={() => newFromMedia(item.id)} title={`New composition from “${item.name}”`} data-automation-id={`fusion-empty-media-${item.id}`}>
                     {item.type === 'image' ? <img src={item.url} alt="" draggable={false} /> : <video src={item.url} muted preload="metadata" />}
                     <span>{item.name}</span>
                   </button>
@@ -466,17 +466,17 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
             )}
           </div>
         ) : store.view === 'ae' ? (
-          <ViewBoundary key={`ae-${comp!.id}`} label="After-Effects-Ansicht">
-            <Suspense fallback={<div className="fsh-empty">After-Effects-Ansicht wird geladen …</div>}>
+          <ViewBoundary key={`ae-${comp!.id}`} label="After Effects View">
+            <Suspense fallback={<div className="fsh-empty">Loading After Effects View …</div>}>
               <AfterEffectsView {...viewProps} />
             </Suspense>
           </ViewBoundary>
         ) : store.view === 'nuke' ? (
-          <ViewBoundary key={`nuke-${comp!.id}`} label="Nuke-Ansicht">
+          <ViewBoundary key={`nuke-${comp!.id}`} label="Nuke View">
             <NukeView {...viewProps} />
           </ViewBoundary>
         ) : (
-          <ViewBoundary key={`fusion-${comp!.id}`} label="Fusion-Ansicht">
+          <ViewBoundary key={`fusion-${comp!.id}`} label="Fusion View">
             <FusionView {...viewProps} />
           </ViewBoundary>
         )}

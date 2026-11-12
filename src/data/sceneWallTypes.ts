@@ -1,4 +1,4 @@
-import {
+import type {
   ReferenceItem,
   SceneWallReel,
   SceneWallSceneCard,
@@ -8,7 +8,7 @@ import {
 } from '../types';
 
 const SCENE_WALL_COLORS = ['#1d4ed8', '#0f766e', '#6d28d9', '#9f1239', '#854d0e', '#155e75'];
-const SLUGLINE_REGEX = /^\s*(INT\.?|EXT\.?|INT\/EXT\.?|EXT\/INT\.?|I\/E\.?|E\/I\.?)[\w\s\-,'".()/:;!?]{3,}$/i;
+const SLUGLINE_REGEX = /^\s*(INT\/EXT|EXT\/INT|I\/E|E\/I|INT|EXT)\.?\s+\S.{2,}$/i;
 const SLUGLINE_TAG_PREFIX_REGEX = /^\s*(?:\[SCENE\]\s*|SCENE\s*[:\-]\s*)/i;
 
 const normalizeSluglineCandidate = (line: string) =>
@@ -46,6 +46,17 @@ const tokenize = (value?: string) =>
 
 const dedupeNumbers = (values: number[]) => Array.from(new Set(values)).sort((a, b) => a - b);
 const dedupeStrings = (values: string[]) => Array.from(new Set(values.filter(Boolean)));
+
+const countDuplicateSluglines = (sluglines: string[]) => {
+  const counts = new Map<string, { label: string; count: number }>();
+  sluglines.forEach((slugline) => {
+    const key = normalizeText(slugline);
+    if (!key) return;
+    const entry = counts.get(key);
+    counts.set(key, { label: entry?.label || slugline, count: (entry?.count || 0) + 1 });
+  });
+  return Array.from(counts.values()).filter((entry) => entry.count > 1).map((entry) => entry.label);
+};
 
 export const sanitizeVfxPrefix = (value?: string) => {
   const cleaned = (value || DEFAULT_VFX_PREFIX).toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -312,12 +323,22 @@ const attachStoryboardLinks = (
   );
 
   sortedShots.forEach((shot, index) => {
+    const hasExplicitScene = Number.isInteger(shot.sceneNumber) && Number(shot.sceneNumber) > 0;
+    const explicitTarget = hasExplicitScene
+      ? activeScenes.find(scene => scene.sceneNumber === shot.sceneNumber)
+        || activeScenes.find(scene => shot.sceneSlugline && normalizeText(scene.sourceSlugline || scene.slugline) === normalizeText(shot.sceneSlugline))
+      : undefined;
+    // An explicit, unresolved scene association is a conflict. Do not silently
+    // attach it to an unrelated scene merely because of its list position.
+    if (hasExplicitScene && !explicitTarget) return;
     const targetIndex =
       sortedShots.length <= activeScenes.length
         ? index
         : Math.floor((index / sortedShots.length) * activeScenes.length);
     const boundedIndex = Math.min(activeScenes.length - 1, Math.max(0, targetIndex));
-    const targetScene = activeScenes[boundedIndex];
+    const targetScene = explicitTarget
+      || activeScenes.find(scene => shot.sceneSlugline && normalizeText(scene.sourceSlugline || scene.slugline) === normalizeText(shot.sceneSlugline))
+      || activeScenes[boundedIndex];
     const editableScene = byId.get(targetScene.id);
     if (!editableScene) return;
 
@@ -370,15 +391,20 @@ export const buildSceneWallFromProjectContext = ({
       shotHints: dedupeStrings((entry.shotHints || []).map((value) => (value || '').trim())).slice(0, 10),
     }))
     .filter((entry) => entry.slugline.length > 0);
-  const sluglines = normalizedEntries.length > 0
-    ? normalizedEntries.map((entry) => entry.slugline)
-    : parseSluglinesFromScript(scriptText);
+  const scriptSluglines = parseSluglinesFromScript(scriptText);
+  // Explicit screenplay boundaries are authoritative; an LLM may split beats
+  // inside a scene, but those are not additional production scenes.
+  const sluglines = scriptSluglines.length > 0 ? scriptSluglines : normalizedEntries.map((entry) => entry.slugline);
   const existingActiveScenes = (existing?.scenes || []).filter((scene) => !scene.parked);
-  const inferredSceneCount = Math.max(normalizedEntries.length, sluglines.length);
+  const shotSceneCount = Math.max(0, ...shotPrompts.map(shot => Number.isInteger(shot.sceneNumber) && shot.sceneNumber! > 0 ? shot.sceneNumber! : 0));
+  const inferredSceneCount = scriptSluglines.length || Math.max(normalizedEntries.length, sluglines.length, shotSceneCount);
+  // Older builds created one placeholder scene per shot. Do not keep that inflated
+  // count when real scene metadata exists; preserve explicitly edited/manual cards.
+  const hasCustomContent = (scene: SceneWallSceneCard) => scene.slugline !== getDefaultSlugline(scene.sceneNumber) || scene.notes || scene.imageUrl || scene.vfxLabel
+      || scene.shotCards?.some(shot => !Number.isFinite(shot.linkedShotNumber));
   const totalScenes = Math.max(
     inferredSceneCount,
-    existingActiveScenes.length,
-    shotPrompts.length,
+    inferredSceneCount > 0 ? 0 : existingActiveScenes.length,
     inferredSceneCount > 0 ? 0 : DEFAULT_TOTAL_SCENES,
   );
   const reels = normalizeManualReels(existing?.reels || [], totalScenes, scenesPerReel);
@@ -387,17 +413,40 @@ export const buildSceneWallFromProjectContext = ({
   const shouldLinkConcept = autoLinkConcept ?? existing?.autoLinkConcept ?? true;
   const shouldAutoSync = autoSyncFromScriptContext ?? existing?.autoSyncFromScriptContext ?? false;
 
-  const existingBySceneNumber = new Map<number, SceneWallSceneCard>();
-  existingActiveScenes.forEach((scene) => existingBySceneNumber.set(scene.sceneNumber, scene));
-  const parkedScenes = (existing?.scenes || []).filter((scene) => scene.parked);
+  const unmatchedExisting = new Set(existingActiveScenes.map((scene) => scene.id));
+  const existingBySourceSlugline = new Map<string, SceneWallSceneCard[]>();
+  existingActiveScenes.forEach((scene) => {
+    const key = normalizeText(scene.sourceSlugline || scene.slugline);
+    const matches = existingBySourceSlugline.get(key) || [];
+    matches.push(scene);
+    existingBySourceSlugline.set(key, matches);
+  });
+  const takeExistingScene = (sceneNumber: number, sourceSlugline: string) => {
+    const key = normalizeText(sourceSlugline);
+    const byHeading = (existingBySourceSlugline.get(key) || []).find((scene) => unmatchedExisting.has(scene.id));
+    // Scene-number fallback is migration-only. Once a card has an authoritative
+    // source heading, position changes must not steal its identity.
+    const byNumber = existingActiveScenes.find((scene) =>
+      (!scene.sourceSlugline || normalizeText(scene.sourceSlugline) === normalizeText(getDefaultSlugline(scene.sceneNumber)))
+      && scene.sceneNumber === sceneNumber
+      && unmatchedExisting.has(scene.id));
+    const match = byHeading || byNumber;
+    if (match) unmatchedExisting.delete(match.id);
+    return match;
+  };
+  const initiallyParkedScenes = (existing?.scenes || []).filter((scene) => scene.parked)
+    .map(scene => scene.parked ? scene : { ...scene, parked: true, originalReelId: scene.reelId });
 
   const nextActiveScenes: SceneWallSceneCard[] = [];
   for (let sceneNumber = 1; sceneNumber <= totalScenes; sceneNumber += 1) {
     const reel = getReelForSceneNumber(reels, sceneNumber) || reels[reels.length - 1];
-    const previous = existingBySceneNumber.get(sceneNumber);
+    const sourceSlugline = sluglines[sceneNumber - 1] || shotPrompts.find(shot => shot.sceneNumber === sceneNumber)?.sceneSlugline || getDefaultSlugline(sceneNumber);
+    const previous = takeExistingScene(sceneNumber, sourceSlugline);
     const previousReelStillExists = previous?.reelId && reels.some((item) => item.id === previous.reelId);
     const assignedReelId = previousReelStillExists ? previous?.reelId : reel?.id;
-    const entry = normalizedEntries[sceneNumber - 1];
+    const entry = scriptSluglines.length > 0
+      ? normalizedEntries.find(entry => normalizeText(entry.slugline) === normalizeText(sluglines[sceneNumber - 1]))
+      : normalizedEntries[sceneNumber - 1];
     const generatedNotes = entry
       ? [
           entry.summary ? `Summary: ${entry.summary}` : '',
@@ -424,7 +473,12 @@ export const buildSceneWallFromProjectContext = ({
       createSceneWallSceneCard(sceneNumber, assignedReelId, {
         id: previous?.id || `scene-wall-${sceneNumber}-${Math.random().toString(36).slice(2, 7)}`,
         order: sceneNumber,
-        slugline: sluglines[sceneNumber - 1] || previous?.slugline || getDefaultSlugline(sceneNumber),
+        // Keep a user's edited display heading while retaining the authoritative
+        // screenplay heading separately for future synchronization.
+        slugline: previous?.sourceSlugline
+          ? (previous.slugline !== previous.sourceSlugline ? previous.slugline : sourceSlugline)
+          : (previous && hasCustomContent(previous) ? previous.slugline : sourceSlugline),
+        sourceSlugline,
         imageUrl: previous?.imageUrl,
         notes: generatedNotes || previous?.notes,
         vfxLabel: previous?.vfxLabel,
@@ -434,6 +488,18 @@ export const buildSceneWallFromProjectContext = ({
       }),
     );
   }
+
+  const newlyParkedScenes = existingActiveScenes
+    .filter((scene) => unmatchedExisting.has(scene.id) && hasCustomContent(scene))
+    .map((scene) => ({
+      ...scene,
+      parked: true,
+      parkedReason: scene.parkedReason || 'No matching screenplay scene after synchronization',
+      originalReelId: scene.reelId || scene.originalReelId,
+      reelId: undefined,
+    }));
+  const parkedScenes = [...initiallyParkedScenes, ...newlyParkedScenes]
+    .filter((scene, index, all) => all.findIndex((candidate) => candidate.id === scene.id) === index);
 
   const shotByNumber = new Map<number, ShotPrompt>(shotPrompts.map((shot) => [shot.shot, shot]));
   let contextScenes = [...nextActiveScenes, ...parkedScenes];
@@ -453,6 +519,13 @@ export const buildSceneWallFromProjectContext = ({
     ? existing.selectedSceneId
     : contextScenes.find((scene) => !scene.parked)?.id || contextScenes[0]?.id;
 
+  const linkedShotNumbers = new Set(contextScenes.flatMap((scene) => scene.linkedShotNumbers || []));
+  const unmatchedShotNumbers = dedupeNumbers(
+    shotPrompts.filter((shot) => !linkedShotNumbers.has(shot.shot)).map((shot) => shot.shot),
+  );
+  const duplicateSluglines = countDuplicateSluglines(sluglines);
+  const syncStatus = unmatchedShotNumbers.length > 0 ? 'attention' : 'synced';
+  const syncedAt = new Date().toISOString();
   return {
     enabled,
     reels,
@@ -464,7 +537,19 @@ export const buildSceneWallFromProjectContext = ({
     scriptSourceName: scriptSourceName || existing?.scriptSourceName,
     selectedSceneId,
     listView: existing?.listView === true,
-    updatedAt: new Date().toISOString(),
+    updatedAt: syncedAt,
+    syncReport: {
+      status: syncStatus,
+      activeSceneCount: nextActiveScenes.length,
+      linkedShotCount: linkedShotNumbers.size,
+      parkedSceneCount: parkedScenes.length,
+      unmatchedShotNumbers,
+      duplicateSluglines,
+      message: unmatchedShotNumbers.length > 0
+        ? `${unmatchedShotNumbers.length} storyboard shot${unmatchedShotNumbers.length === 1 ? '' : 's'} need a valid scene association.`
+        : `Synchronized ${nextActiveScenes.length} scene${nextActiveScenes.length === 1 ? '' : 's'} and ${linkedShotNumbers.size} storyboard shot${linkedShotNumbers.size === 1 ? '' : 's'}.`,
+      syncedAt,
+    },
   };
 };
 
@@ -556,6 +641,37 @@ export const applySluglinesToSceneWall = (
   };
 };
 
+export const moveSceneWallScene = (
+  state: SceneWallState,
+  sceneId: string,
+  destination: { reelId?: string; parked: boolean; targetSceneId?: string | null },
+): SceneWallState => {
+  const moving = state.scenes.find((scene) => scene.id === sceneId);
+  if (!moving) return state;
+  const bucketKey = (scene: SceneWallSceneCard) => scene.parked ? '__parked__' : scene.reelId || '__unassigned__';
+  const destinationKey = destination.parked ? '__parked__' : destination.reelId || '__unassigned__';
+  const cleaned = state.scenes.filter((scene) => scene.id !== sceneId);
+  const destinationList = cleaned
+    .filter((scene) => bucketKey(scene) === destinationKey)
+    .sort((a, b) => a.order - b.order || a.sceneNumber - b.sceneNumber);
+  let targetIndex = destinationList.length;
+  if (destination.targetSceneId) {
+    const index = destinationList.findIndex((scene) => scene.id === destination.targetSceneId);
+    if (index >= 0) targetIndex = index;
+  }
+  const moved: SceneWallSceneCard = {
+    ...moving,
+    reelId: destination.parked ? undefined : destination.reelId,
+    parked: destination.parked,
+    originalReelId: destination.parked ? moving.reelId || moving.originalReelId : moving.originalReelId,
+  };
+  destinationList.splice(targetIndex, 0, moved);
+  const orderedDestination = destinationList.map((scene, index) => ({ ...scene, order: index + 1 }));
+  const destinationIds = new Set(orderedDestination.map((scene) => scene.id));
+  const scenes = [...cleaned.filter((scene) => !destinationIds.has(scene.id)), ...orderedDestination];
+  return { ...state, scenes, selectedSceneId: moved.id, updatedAt: new Date().toISOString() };
+};
+
 export const normalizeSceneWallState = (input: SceneWallState | null | undefined): SceneWallState => {
   if (!input) return createDefaultSceneWallState();
   const hasReels = Array.isArray(input.reels) && input.reels.length > 0;
@@ -608,5 +724,6 @@ export const normalizeSceneWallState = (input: SceneWallState | null | undefined
     selectedSceneId: input.selectedSceneId,
     listView: input.listView === true,
     updatedAt: input.updatedAt || new Date().toISOString(),
+    syncReport: input.syncReport,
   };
 };

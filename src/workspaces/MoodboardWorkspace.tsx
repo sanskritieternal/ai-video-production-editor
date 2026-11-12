@@ -1073,6 +1073,7 @@ const MoodboardWorkspace: React.FC<MoodboardWorkspaceProps> = ({ storyBible, set
                             return (
                                 <div
                                     key={rawItem.id}
+                                    data-moodboard-item-id={rawItem.id}
                                     className={`mood-item mood-item--${kind} ${isSelected ? 'mood-item--selected' : ''} ${isConnectSource ? 'mood-item--connect' : ''}`}
                                     style={{
                                         transform: `translate(${layout.x}px, ${layout.y}px)`,

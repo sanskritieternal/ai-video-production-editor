@@ -1,0 +1,188 @@
+import type { ChatMessage } from '../types';
+
+export const ASSISTANT_CONVERSATIONS_KEY = 'assistant_conversations_v1';
+export const LEGACY_ASSISTANT_MESSAGES_KEY = 'assistant_messages_v2';
+export const LEGACY_ASSISTANT_DRAFT_KEY = 'assistant_draft_v1';
+export const ASSISTANT_UNSAVED_ID_KEY = 'assistant_unsaved_project_id_v1';
+
+export type AssistantAttachment = {
+  id: string;
+  name: string;
+  type: string;
+  size: number;
+  dataUrl?: string;
+};
+
+export type AssistantThread = {
+  id: string;
+  projectId: string;
+  title: string;
+  provider: 'gemini' | 'claude-code' | 'codex';
+  mode: 'chat' | 'search' | 'thinking';
+  createdAt: string;
+  updatedAt: string;
+  messages: ChatMessage[];
+  draft: string;
+  attachments: AssistantAttachment[];
+  scrollTop: number;
+  archived: boolean;
+  agentSessionIds: Partial<Record<'claude-code' | 'codex', string>>;
+};
+
+export type AssistantProjectChats = {
+  id: string;
+  label: string;
+  activeThreadId: string;
+  threads: AssistantThread[];
+};
+
+export type AssistantConversationStore = {
+  version: 1;
+  projects: Record<string, AssistantProjectChats>;
+  legacyMessages: ChatMessage[];
+  legacyDraft?: string;
+  legacyImportedAt?: string;
+};
+
+export type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
+
+const now = () => new Date().toISOString();
+const makeId = (prefix: string) => `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2, 9)}`;
+const safeMessages = (value: unknown): ChatMessage[] => Array.isArray(value)
+  ? value.filter((entry: any) => entry && ['user', 'model', 'tool'].includes(entry.role)).map((entry: any) => ({
+    id: typeof entry.id === 'string' ? entry.id : makeId(entry.role),
+    role: entry.role,
+    text: typeof entry.text === 'string' ? entry.text : '',
+    toolCalls: entry.toolCalls,
+    toolResponses: entry.toolResponses,
+    grounding: Array.isArray(entry.grounding) ? entry.grounding : undefined,
+    rating: entry.rating === 'up' || entry.rating === 'down' ? entry.rating : undefined,
+    createdAt: typeof entry.createdAt === 'string' ? entry.createdAt : now(),
+  })) : [];
+
+const newThread = (projectId: string, title = 'New conversation'): AssistantThread => {
+  const timestamp = now();
+  return {
+    id: makeId('thread'), projectId, title, provider: 'gemini', mode: 'chat', createdAt: timestamp, updatedAt: timestamp,
+    messages: [], draft: '', attachments: [], scrollTop: 0, archived: false, agentSessionIds: {},
+  };
+};
+
+const normalizeThread = (value: any, projectId: string): AssistantThread => ({
+  ...newThread(projectId, typeof value?.title === 'string' && value.title.trim() ? value.title.trim() : 'Conversation'),
+  id: typeof value?.id === 'string' ? value.id : makeId('thread'),
+  projectId,
+  provider: value?.provider === 'claude-code' || value?.provider === 'codex' ? value.provider : 'gemini',
+  mode: value?.mode === 'search' || value?.mode === 'thinking' ? value.mode : 'chat',
+  createdAt: typeof value?.createdAt === 'string' ? value.createdAt : now(),
+  updatedAt: typeof value?.updatedAt === 'string' ? value.updatedAt : now(),
+  messages: safeMessages(value?.messages).slice(-200),
+  draft: typeof value?.draft === 'string' ? value.draft : '',
+  attachments: Array.isArray(value?.attachments) ? value.attachments.filter((item: any) => item && typeof item.name === 'string').slice(0, 8) : [],
+  scrollTop: Number.isFinite(value?.scrollTop) ? Math.max(0, value.scrollTop) : 0,
+  archived: value?.archived === true,
+  agentSessionIds: value?.agentSessionIds && typeof value.agentSessionIds === 'object' ? value.agentSessionIds : {},
+});
+
+export const createEmptyAssistantStore = (legacyMessages: ChatMessage[] = [], legacyDraft = ''): AssistantConversationStore => ({
+  version: 1, projects: {}, legacyMessages: safeMessages(legacyMessages), legacyDraft,
+});
+
+export const loadAssistantConversationStore = (storage: StorageLike): AssistantConversationStore => {
+  let legacy: ChatMessage[] = [];
+  const legacyDraft = storage.getItem(LEGACY_ASSISTANT_DRAFT_KEY) || '';
+  try { legacy = safeMessages(JSON.parse(storage.getItem(LEGACY_ASSISTANT_MESSAGES_KEY) || '[]')); } catch { /* preserve as empty */ }
+  try {
+    const parsed = JSON.parse(storage.getItem(ASSISTANT_CONVERSATIONS_KEY) || 'null');
+    if (!parsed || parsed.version !== 1 || typeof parsed.projects !== 'object') return createEmptyAssistantStore(legacy, legacyDraft);
+    const projects: Record<string, AssistantProjectChats> = {};
+    for (const [id, value] of Object.entries(parsed.projects as Record<string, any>)) {
+      const threads = Array.isArray(value?.threads) ? value.threads.map((thread: any) => normalizeThread(thread, id)) : [];
+      const ensured = threads.length ? threads : [newThread(id)];
+      projects[id] = { id, label: typeof value?.label === 'string' ? value.label : 'Project', activeThreadId: ensured.some((thread) => thread.id === value?.activeThreadId) ? value.activeThreadId : ensured[0].id, threads: ensured };
+    }
+    return { version: 1, projects, legacyMessages: safeMessages(parsed.legacyMessages).length ? safeMessages(parsed.legacyMessages) : legacy, legacyDraft: typeof parsed.legacyDraft === 'string' ? parsed.legacyDraft : legacyDraft, legacyImportedAt: typeof parsed.legacyImportedAt === 'string' ? parsed.legacyImportedAt : undefined };
+  } catch {
+    return createEmptyAssistantStore(legacy, legacyDraft);
+  }
+};
+
+export const saveAssistantConversationStore = (storage: StorageLike, store: AssistantConversationStore) => {
+  storage.setItem(ASSISTANT_CONVERSATIONS_KEY, JSON.stringify(store));
+};
+
+export const hashAssistantProjectPath = (path: string): string => {
+  const normalized = path.trim().replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+  let hash = 2166136261;
+  for (let index = 0; index < normalized.length; index += 1) {
+    hash ^= normalized.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `saved-${(hash >>> 0).toString(16).padStart(8, '0')}`;
+};
+
+export const getUnsavedAssistantProjectId = (storage: StorageLike): string => {
+  const existing = storage.getItem(ASSISTANT_UNSAVED_ID_KEY);
+  if (existing) return existing;
+  const created = makeId('unsaved');
+  storage.setItem(ASSISTANT_UNSAVED_ID_KEY, created);
+  return created;
+};
+
+export const ensureAssistantProject = (store: AssistantConversationStore, projectId: string, label: string): AssistantConversationStore => {
+  const existing = store.projects[projectId];
+  if (existing) return existing.label === label ? store : { ...store, projects: { ...store.projects, [projectId]: { ...existing, label } } };
+  const thread = newThread(projectId);
+  return { ...store, projects: { ...store.projects, [projectId]: { id: projectId, label, activeThreadId: thread.id, threads: [thread] } } };
+};
+
+export const createAssistantThread = (store: AssistantConversationStore, projectId: string, title = 'New conversation'): AssistantConversationStore => {
+  const project = store.projects[projectId];
+  if (!project) return store;
+  const thread = newThread(projectId, title);
+  return { ...store, projects: { ...store.projects, [projectId]: { ...project, activeThreadId: thread.id, threads: [thread, ...project.threads] } } };
+};
+
+export const updateAssistantThread = (store: AssistantConversationStore, projectId: string, threadId: string, patch: Partial<AssistantThread>): AssistantConversationStore => {
+  const project = store.projects[projectId];
+  if (!project) return store;
+  return { ...store, projects: { ...store.projects, [projectId]: { ...project, threads: project.threads.map((thread) => thread.id === threadId ? { ...thread, ...patch, id: thread.id, projectId, updatedAt: now() } : thread) } } };
+};
+
+export const setActiveAssistantThread = (store: AssistantConversationStore, projectId: string, threadId: string): AssistantConversationStore => {
+  const project = store.projects[projectId];
+  if (!project?.threads.some((thread) => thread.id === threadId)) return store;
+  return { ...store, projects: { ...store.projects, [projectId]: { ...project, activeThreadId: threadId } } };
+};
+
+export const importLegacyAssistantThread = (store: AssistantConversationStore, projectId: string): AssistantConversationStore => {
+  const project = store.projects[projectId];
+  if (!project || (!store.legacyMessages.length && !store.legacyDraft)) return store;
+  const thread = { ...newThread(projectId, 'Imported legacy shared chat'), messages: safeMessages(store.legacyMessages), draft: store.legacyDraft || '', updatedAt: now() };
+  return { ...store, legacyImportedAt: now(), projects: { ...store.projects, [projectId]: { ...project, activeThreadId: thread.id, threads: [thread, ...project.threads] } } };
+};
+
+export const transferAssistantProject = (store: AssistantConversationStore, fromId: string, toId: string, toLabel: string, mode: 'move' | 'copy'): AssistantConversationStore => {
+  if (fromId === toId || !store.projects[fromId]) return ensureAssistantProject(store, toId, toLabel);
+  const source = store.projects[fromId];
+  const idMap = new Map<string, string>();
+  const threads = source.threads.map((thread) => {
+    const id = makeId('thread'); idMap.set(thread.id, id);
+    return { ...thread, id, projectId: toId, agentSessionIds: {}, updatedAt: now() };
+  });
+  const target = { id: toId, label: toLabel, activeThreadId: idMap.get(source.activeThreadId) || threads[0].id, threads };
+  const projects = { ...store.projects, [toId]: target };
+  if (mode === 'move') delete projects[fromId];
+  return { ...store, projects };
+};
+
+export const archiveAssistantThread = (store: AssistantConversationStore, projectId: string, threadId: string): AssistantConversationStore => {
+  const project = store.projects[projectId];
+  if (!project) return store;
+  const threads = project.threads.map((thread) => thread.id === threadId ? { ...thread, archived: true, updatedAt: now() } : thread);
+  const nextActive = threads.find((thread) => !thread.archived && thread.id !== threadId) || newThread(projectId);
+  const finalThreads = threads.some((thread) => thread.id === nextActive.id) ? threads : [nextActive, ...threads];
+  return { ...store, projects: { ...store.projects, [projectId]: { ...project, activeThreadId: project.activeThreadId === threadId ? nextActive.id : project.activeThreadId, threads: finalThreads } } };
+};
+
+export const exportAssistantThread = (thread: AssistantThread) => JSON.stringify({ exportedAt: now(), thread }, null, 2);

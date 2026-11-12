@@ -21,16 +21,24 @@ let state: ExportPageState = deserializeExportState(readStorage());
 const listeners = new Set<() => void>();
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
 
+const persistNow = () => {
+    if (typeof window === 'undefined') return;
+    if (persistTimer) {
+        clearTimeout(persistTimer);
+        persistTimer = null;
+    }
+    try {
+        window.localStorage?.setItem(STORAGE_KEY, serializeExportState(state));
+    } catch {
+        // storage full / blocked — the page keeps working without persistence
+    }
+};
+
 const persistSoon = () => {
     if (typeof window === 'undefined') return;
     if (persistTimer) clearTimeout(persistTimer);
     persistTimer = setTimeout(() => {
-        persistTimer = null;
-        try {
-            window.localStorage?.setItem(STORAGE_KEY, serializeExportState(state));
-        } catch {
-            // storage full / blocked — the page keeps working without persistence
-        }
+        persistNow();
     }, 250);
 };
 
@@ -50,8 +58,19 @@ export const subscribeExportState = (listener: () => void) => {
     return () => { listeners.delete(listener); };
 };
 
-export const dispatchExportCommand = <K extends ExportCommandId>(id: K, args: ExportCommandArgs[K], ctx?: ExportCommandContext) =>
-    setExportState((current) => runExportCommand(current, id, args, ctx));
+const shouldPersistImmediately = (id: ExportCommandId) =>
+    id.startsWith('export.settings.')
+    || id.startsWith('export.destination.')
+    || id.startsWith('export.preset.')
+    || id.startsWith('export.range.')
+    || id === 'export.view.set'
+    || id.startsWith('export.davinci.');
+
+export const dispatchExportCommand = <K extends ExportCommandId>(id: K, args: ExportCommandArgs[K], ctx?: ExportCommandContext) => {
+    const next = setExportState((current) => runExportCommand(current, id, args, ctx));
+    if (shouldPersistImmediately(id)) persistNow();
+    return next;
+};
 
 /** Tests only: replace the store content. */
 export const resetExportStoreForTests = (next?: ExportPageState) => {

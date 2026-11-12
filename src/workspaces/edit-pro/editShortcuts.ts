@@ -91,13 +91,13 @@ export const formatShuttleRate = (rate: number): string => (rate === 0 ? '' : `$
 /** Entries for the shortcuts sheet (keeps docs next to the map). */
 export const EDIT_SHORTCUT_DOCS: Array<{ keys: string; desc: string }> = [
     { keys: 'M', desc: 'Marke an der Abspielposition setzen' },
-    { keys: 'Shift+M / Cmd+Shift+M', desc: 'Nächste / vorherige Marke' },
+    { keys: 'Shift+M / Cmd+Shift+M', desc: 'Next / previous marker' },
     { keys: '; / \'', desc: 'Herausheben / Extrahieren (In/Out)' },
-    { keys: ', / .', desc: 'Einfügen / Überschreiben aus der Quelle' },
-    { keys: 'J / K / L', desc: 'Shuttle rückwärts / Stopp / vorwärts (1×, 2×, 4×)' },
-    { keys: 'K+J / K+L', desc: 'Ein Bild zurück / vor' },
-    { keys: '↑ / ↓', desc: 'Vorheriger / nächster Schnittpunkt' },
+    { keys: ', / .', desc: 'Insert / overwrite from source' },
+    { keys: 'J / K / L', desc: 'Shuttle reverse / stop / forward (1×, 2×, 4×)' },
+    { keys: 'K+J / K+L', desc: 'One frame back / forward' },
+    { keys: '↑ / ↓', desc: 'Previous / next edit point' },
     { keys: '= / - / \\', desc: 'Timeline zoomen / Sequenz einpassen' },
-    { keys: 'Shift+= / Shift+-', desc: 'Alle Spuren höher / niedriger' },
-    { keys: 'Shift+Entf / Alt+Entf', desc: 'Löschen und Lücke schließen' },
+    { keys: 'Shift+= / Shift+-', desc: 'Increase / decrease all track heights' },
+    { keys: 'Shift+Delete / Alt+Delete', desc: 'Delete and close gap' },
 ];

@@ -24,6 +24,7 @@ export type Workspace =
   | 'EXPORT'
   | 'AVATAR'
   | 'ANALYSIS'
+  | 'AI_ASSISTANT'
   | 'REVIEW'
   | 'REQUESTS'
   | 'MOODBOARD'
@@ -406,6 +407,7 @@ export type SubtitleWordTiming = {
   text: string;
   start: number;
   end: number;
+  speakerId?: string;
 };
 
 export type KenBurnsConfig = {
@@ -460,6 +462,9 @@ export type TimelineClip = {
     startOffset: number;
     endOffset: number;
     words: SubtitleWordTiming[];
+    transcriptionProvider?: string;
+    transcriptionModelId?: string;
+    languageCode?: string;
   };
   transform?: {
     scale: number;
@@ -1000,7 +1005,7 @@ export type StudioNodeCapability =
 export type StudioAgentTaskStep = {
   id: string;
   title: string;
-  status: 'pending' | 'running' | 'completed' | 'blocked' | 'failed';
+  status: 'pending' | 'running' | 'completed' | 'blocked' | 'failed' | 'cancelled';
   detail?: string;
   capabilityId?: StudioAgentCapabilityId;
   policy?: StudioAgentPolicy;
@@ -1082,7 +1087,10 @@ export type StudioAgentTask = {
     | 'awaiting_approval'
     | 'verifying'
     | 'completed'
-    | 'failed';
+    | 'failed'
+    | 'cancelled';
+  originProjectId?: string;
+  originThreadId?: string;
   policy: StudioAgentPolicy;
   steps: StudioAgentTaskStep[];
   approvalRequest?: StudioAgentApprovalRequest | null;
@@ -1245,6 +1253,8 @@ export type StoryBible = {
   styleWeight?: number;
   /** Midjourney defaults appended to every prompt, e.g. "--v 8.2 --style raw". */
   midjourneyParams?: string;
+  /** Optional project-only text route. Credentials remain in Settings, never here. */
+  pipelineTextOverride?: import('./services/pipelineTextService').PipelineTextProjectOverride;
 };
 
 export type StyleReference = {
@@ -1547,7 +1557,7 @@ export type ShotPrompt = {
   selectedVersionIndex?: number;
   generatedBy?: string;
   relightSettings?: RelightSettings;
-  relightModel?: 'gemini' | 'replicate';
+  relightModel?: 'gemini' | 'replicate' | 'veo-studio';
   startFrameUrl?: string;
   endFrameUrl?: string;
   sketchUrl?: string;
@@ -1649,10 +1659,44 @@ export type NodeGraphEdge = {
   type?: string;
 };
 
+export type NodeJobStatus = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled' | 'interrupted';
+
+export type NodeJobStep = {
+  id: string;
+  nodeId: string;
+  label: string;
+  status: NodeJobStatus;
+  detail: string;
+  outputMediaId?: string;
+};
+
+export type NodeJobRecord = {
+  id: string;
+  graphFingerprint: string;
+  status: NodeJobStatus;
+  createdAt: string;
+  updatedAt: string;
+  startedAt?: string;
+  completedAt?: string;
+  executionMode: 'local' | 'hybrid' | 'cloud';
+  kind?: 'graph' | 'finish';
+  steps: NodeJobStep[];
+  outputMediaIds: string[];
+  sourceMediaIds?: string[];
+  textOutputs?: Array<{ id: string; model: string; text: string }>;
+  error?: string;
+  retryOf?: string;
+};
+
 export type NodeGraphState = {
   nodes: NodeGraphNode[];
   edges: NodeGraphEdge[];
   viewport?: NodeGraphViewport;
+  /** Additive P1-16 fields. Older projects default to mixed routing + review. */
+  executionMode?: 'local' | 'hybrid' | 'cloud';
+  safetyMode?: 'draft' | 'review' | 'locked';
+  /** Additive P1-17 history. Active work is recovered as interrupted, never auto-resumed. */
+  jobs?: NodeJobRecord[];
 };
 
 export type ReviewFeedback = {
@@ -1946,7 +1990,11 @@ export interface ElectronProjectApi {
   probeFolder: (payload: { folderPath: string }) => Promise<{ exists: boolean }>;
   initFolder: (payload: { folderPath: string }) => Promise<{ ok: boolean }>;
   saveProject: (payload: { folderPath: string; project: any; assets?: any[] }) => Promise<{ ok: boolean }>;
-  loadProject: (payload: { folderPath: string }) => Promise<{ project: any }>;
+  loadProject: (payload: { folderPath: string }) => Promise<{
+    project: any;
+    recoveredFromBackup?: boolean;
+    recovery?: { source: string; primaryError: string; readOnlyUntilExplicitSave: boolean } | null;
+  }>;
   statProject?: (payload: { folderPath: string }) => Promise<{ exists: boolean; mtimeMs?: number; size?: number }>;
   statProjectPath?: (payload: { folderPath: string; relativePath: string }) => Promise<{ exists: boolean; mtimeMs?: number; size?: number }>;
   readProjectFile?: (payload: { folderPath: string; relativePath: string }) => Promise<Uint8Array | null>;
@@ -2016,7 +2064,7 @@ export interface DirectorStoryboardSnapshot {
   id: string;
   name: string;
   createdAt: string;
-  source: 'auto' | 'manual';
+  source: 'auto' | 'manual' | 'import';
   directorPersonaId?: string;
   visualStyle?: string;
   sceneSelection?: DirectorSceneSelectionScope;
@@ -2104,6 +2152,19 @@ export type SceneWallSceneCard = {
   parked?: boolean;
   parkedReason?: string;
   originalReelId?: string;
+  /** Last screenplay heading associated with this card. Used to keep identity stable across inserts and reordering. */
+  sourceSlugline?: string;
+};
+
+export type SceneWallSyncReport = {
+  status: 'idle' | 'synced' | 'attention';
+  activeSceneCount: number;
+  linkedShotCount: number;
+  parkedSceneCount: number;
+  unmatchedShotNumbers: number[];
+  duplicateSluglines: string[];
+  message: string;
+  syncedAt?: string;
 };
 
 export type SceneWallState = {
@@ -2118,6 +2179,7 @@ export type SceneWallState = {
   selectedSceneId?: string;
   listView?: boolean;
   updatedAt?: string;
+  syncReport?: SceneWallSyncReport;
 };
 
 // ============================================

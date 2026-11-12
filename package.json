@@ -17,17 +17,7 @@
     "url": "https://github.com/LudwigKienle/ai-video-production-editor/issues"
   },
   "homepage": "https://github.com/LudwigKienle/ai-video-production-editor#readme",
-  "keywords": [
-    "ai-video",
-    "electron",
-    "video-editor",
-    "generative-ai",
-    "local-first",
-    "byok",
-    "fal",
-    "replicate",
-    "gemini"
-  ],
+  "keywords": ["ai-video", "electron", "video-editor", "generative-ai", "local-first", "byok", "fal", "replicate", "gemini"],
   "main": "dist-electron/main.js",
   "scripts": {
     "dev": "vite",
@@ -42,7 +32,55 @@
     "check:icons": "node scripts/check-icons.mjs",
     "check:public-release": "node scripts/check-public-release.mjs",
     "check:public-release:strict": "node scripts/check-public-release.mjs --strict-artifacts",
-    "capture:screenshots": "node scripts/capture-screenshots.mjs"
+    "capture:screenshots": "node scripts/capture-screenshots.mjs",
+    "audit:p1-03:themes": "node scripts/audit-p1-03-themes.mjs",
+    "verify:p1-03:themes": "node scripts/verify-p1-03-themes.mjs",
+    "verify:p1-03:parity": "node scripts/verify-p1-03-feature-parity.mjs",
+    "audit:p1-04:language": "node scripts/audit-p1-04-language.mjs",
+    "audit:p1-05:responsive": "node scripts/audit-p1-05-responsive.mjs",
+    "verify:p1-05:interactions": "node scripts/verify-p1-05-interactions.mjs",
+    "verify:p1-05:keyboard-scroll": "node scripts/verify-p1-05-keyboard-scroll.mjs",
+    "verify:p1-06:assistant": "node scripts/verify-p1-06-assistant-surfaces.mjs",
+    "verify:p1-07:assistant": "node scripts/verify-p1-07-assistant-conversations.mjs",
+    "verify:p1-08:agent": "node scripts/verify-p1-08-agent-handoff.mjs",
+    "verify:p1-08:packaged": "node scripts/verify-p1-08-packaged.mjs",
+    "verify:p1-09:models": "node scripts/verify-p1-09-model-capabilities.mjs",
+    "verify:p1-09:packaged": "node scripts/verify-p1-09-packaged.mjs",
+    "verify:p1-10:text": "node scripts/verify-p1-10-text-pipeline.mjs",
+    "verify:p1-10:packaged": "node scripts/verify-p1-10-packaged.mjs",
+    "verify:p1-10:codex": "node scripts/verify-p1-10-codex-output.mjs",
+    "verify:p1-11:inventory": "node scripts/verify-p1-11-provider-inventory.mjs",
+    "verify:p1-11:packaged": "node scripts/verify-p1-11-packaged.mjs",
+    "verify:p1-11:evidence": "node scripts/verify-p1-11-artifact-evidence.mjs",
+    "verify:p1-12:scene-wall": "node --test src/data/sceneWallTypes.test.ts && node scripts/verify-p1-12-scene-wall.mjs",
+    "verify:p1-12:packaged": "node scripts/verify-p1-12-packaged.mjs",
+    "verify:p1-13:pdf": "node --test src/services/storyboardPdfLayout.test.ts && node scripts/verify-p1-13-pdf.mjs && node scripts/verify-p1-13-rendered.mjs",
+    "verify:p1-13:packaged": "node scripts/verify-p1-13-packaged.mjs"
+    ,"verify:p1-14:video": "node scripts/verify-p1-14-video-controls.mjs && node scripts/verify-p1-14-video-ui.mjs"
+    ,"verify:p1-14:packaged": "node scripts/verify-p1-14-packaged.mjs"
+    ,"verify:p1-15:activity": "node --test src/services/taskCenter.test.ts && node scripts/verify-p1-15-activity.mjs"
+    ,"verify:p1-15:ui": "node scripts/verify-p1-15-activity-ui.mjs"
+    ,"verify:p1-15:packaged": "node scripts/verify-p1-15-packaged.mjs"
+    ,"verify:p1-16:nodes": "node --test src/services/nodeRunPolicy.test.ts src/data/nodeSpaceBlueprints.test.ts src/data/nodeCapabilityAudit.test.ts && node scripts/verify-p1-16-nodes.mjs"
+    ,"verify:p1-16:ui": "node scripts/verify-p1-16-nodes-ui.mjs"
+    ,"verify:p1-16:packaged": "node scripts/verify-p1-16-packaged.mjs"
+    ,"verify:p1-17:ui": "node scripts/verify-p1-17-nodes-ui.mjs"
+    ,"verify:p1-17:nodes": "node --test src/services/nodeJobQueue.test.ts electron/nodes-finishing.test.js && node scripts/verify-p1-17-nodes.mjs"
+    ,"verify:p1-17:packaged": "node scripts/verify-p1-17-packaged.mjs"
+    ,"verify:p1-18:provider": "node scripts/verify-p1-18-provider.mjs"
+    ,"verify:p1-18:ui": "node scripts/verify-p1-18-provider-ui.mjs"
+    ,"verify:p1-18:packaged": "node scripts/verify-p1-18-packaged.mjs"
+    ,"verify:p1-19:model": "node --test src/services/transcriptionService.test.ts && node scripts/verify-p1-19-model.mjs"
+    ,"verify:p1-19:ui": "node scripts/verify-p1-19-model-ui.mjs"
+    ,"verify:p1-19:packaged": "node scripts/verify-p1-19-packaged.mjs"
+    ,"profile:p2-20:baseline": "node scripts/profile-p2-20-baseline.mjs"
+    ,"profile:p2-20:project-io": "node scripts/trace-p2-20-project-io.mjs"
+    ,"profile:p2-20:timeline-previews": "node scripts/trace-p2-20-timeline-previews.mjs"
+    ,"verify:p1-21:ui": "node scripts/verify-p1-21-progress-ui.mjs"
+    ,"verify:p1-21:packaged": "node scripts/verify-p1-21-packaged.mjs"
+    ,"verify:p1-22:interchange": "node --test src/utils/fcpxmlExport.test.ts src/utils/openTimelineIOExport.test.ts src/workspaces/export-pro/interchangeCompatibility.test.ts"
+    ,"verify:p1-22:ui": "node scripts/verify-p1-22-interchange-ui.mjs"
+    ,"verify:p1-22:packaged": "node scripts/verify-p1-22-packaged.mjs"
   },
   "dependencies": {
     "@agentclientprotocol/claude-agent-acp": "^0.93.0",
@@ -57,6 +95,7 @@
     "ffmpeg-static": "^5.3.0",
     "fluent-ffmpeg": "^2.1.3",
     "font-list": "^1.6.0",
+    "ipaddr.js": "^1.9.1",
     "lucide-react": "^1.14.0",
     "mammoth": "^1.10.0",
     "micro": "^10.0.1",
@@ -68,61 +107,13 @@
     "reactflow": "^11.11.4",
     "stripe": "^14.25.0",
     "three": "^0.166.1",
+    "undici": "^7.30.1",
     "yjs": "^13.6.30"
   },
   "devDependencies": {
-    "@electron/notarize": "^2.3.2",
-    "@fontsource/cormorant-garamond": "^5.3.0",
-    "@fontsource/jost": "^5.3.0",
-    "@types/react": "^18.2.66",
-    "@types/react-dom": "^18.2.22",
-    "@vitejs/plugin-react": "^6.0.1",
-    "autoprefixer": "^10.4.19",
-    "concurrently": "^8.2.2",
-    "dotenv": "^17.2.3",
-    "electron": "^41.3.0",
-    "electron-builder": "^26.8.1",
-    "esbuild": "^0.28.0",
-    "opentype.js": "^1.3.4",
-    "postcss": "^8.5.12",
-    "tailwindcss": "^3.4.3",
-    "typescript": "^5.2.2",
-    "vite": "^8.0.10",
-    "wait-on": "^7.2.0"
+    "@electron/notarize": "^2.3.2", "@fontsource/cormorant-garamond": "^5.3.0", "@fontsource/jost": "^5.3.0", "@types/react": "^18.2.66", "@types/react-dom": "^18.2.22", "@vitejs/plugin-react": "^6.0.1", "autoprefixer": "^10.4.19", "concurrently": "^8.2.2", "dotenv": "^17.2.3", "electron": "^41.3.0", "electron-builder": "^26.8.1", "esbuild": "^0.28.0", "opentype.js": "^1.3.4", "postcss": "^8.5.12", "tailwindcss": "^3.4.3", "typescript": "^5.2.2", "vite": "^8.0.10", "wait-on": "^7.2.0"
   },
   "build": {
-    "appId": "com.aivideoproductioneditor.app",
-    "productName": "AI Video Production Editor",
-    "directories": {
-      "output": "release"
-    },
-    "files": [
-      "dist/**/*",
-      "dist-electron/**/*",
-      "electron/entitlements.mac.plist"
-    ],
-    "mac": {
-      "category": "public.app-category.video",
-      "target": {
-        "target": "default",
-        "arch": [
-          "universal"
-        ]
-      },
-      "hardenedRuntime": true,
-      "entitlements": "electron/entitlements.mac.plist",
-      "entitlementsInherit": "electron/entitlements.mac.plist",
-      "gatekeeperAssess": false,
-      "notarize": false
-    },
-    "afterSign": "scripts/notarize.js",
-    "win": {
-      "target": "nsis",
-      "icon": "build/icon.ico"
-    },
-    "linux": {
-      "target": "AppImage"
-    },
-    "icon": "build/icon.icns"
+    "appId": "com.aivideoproductioneditor.app", "productName": "AI Video Production Editor", "directories": { "output": "release" }, "files": ["dist/**/*", "dist-electron/**/*", "electron/entitlements.mac.plist"], "mac": { "category": "public.app-category.video", "target": { "target": "default", "arch": ["universal"] }, "hardenedRuntime": true, "entitlements": "electron/entitlements.mac.plist", "entitlementsInherit": "electron/entitlements.mac.plist", "gatekeeperAssess": false, "notarize": false }, "afterSign": "scripts/notarize.js", "win": { "target": "nsis", "icon": "build/icon.ico" }, "linux": { "target": "AppImage" }, "icon": "build/icon.icns"
   }
 }

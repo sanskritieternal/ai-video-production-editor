@@ -30,19 +30,19 @@ export type AcpToolCallUpdate = {
 };
 
 export type LocalAgentEvent =
-  | { type: 'update'; agent: LocalAgentId; sessionId: string; update: { sessionUpdate: 'agent_message_chunk' | 'agent_thought_chunk' | 'user_message_chunk'; content: { type: 'text'; text: string } | { type: string } } | ({ sessionUpdate: 'tool_call' | 'tool_call_update' } & AcpToolCallUpdate) | { sessionUpdate: 'plan'; entries: Array<{ content: string; status: string; priority?: string }> } | { sessionUpdate: string; [key: string]: unknown } }
-  | { type: 'permission'; agent: LocalAgentId; requestId: string; toolCall: AcpToolCallUpdate; options: Array<{ optionId: string; name: string; kind: 'allow_once' | 'allow_always' | 'reject_once' | 'reject_always' }> }
-  | { type: 'turn'; agent: LocalAgentId; phase: 'start' | 'end' | 'error'; stopReason?: string; error?: string }
-  | { type: 'session'; agent: LocalAgentId; sessionId: string }
-  | { type: 'exit'; agent: LocalAgentId; code: number | null }
-  | { type: 'log'; agent: LocalAgentId; text: string };
+  | { type: 'update'; agent: LocalAgentId; contextId?: string; sessionId: string; update: { sessionUpdate: 'agent_message_chunk' | 'agent_thought_chunk' | 'user_message_chunk'; content: { type: 'text'; text: string } | { type: string } } | ({ sessionUpdate: 'tool_call' | 'tool_call_update' } & AcpToolCallUpdate) | { sessionUpdate: 'plan'; entries: Array<{ content: string; status: string; priority?: string }> } | { sessionUpdate: string; [key: string]: unknown } }
+  | { type: 'permission'; agent: LocalAgentId; contextId?: string; requestId: string; toolCall: AcpToolCallUpdate; options: Array<{ optionId: string; name: string; kind: 'allow_once' | 'allow_always' | 'reject_once' | 'reject_always' }> }
+  | { type: 'turn'; agent: LocalAgentId; contextId?: string; phase: 'start' | 'end' | 'error'; stopReason?: string; error?: string }
+  | { type: 'session'; agent: LocalAgentId; contextId?: string; sessionId: string }
+  | { type: 'exit'; agent: LocalAgentId; contextId?: string; code: number | null }
+  | { type: 'log'; agent: LocalAgentId; contextId?: string; text: string };
 
 type LocalAgentsBridge = {
   list: () => Promise<LocalAgentInfo[]>;
-  prompt: (payload: { agent: LocalAgentId; text: string; cwd?: string | null; permissionPolicy?: 'ask' | 'allow' }) => Promise<{ ok: true; stopReason?: string }>;
-  cancel: (payload: { agent: LocalAgentId }) => Promise<{ ok: boolean }>;
-  stop: (payload: { agent: LocalAgentId }) => Promise<{ ok: boolean }>;
-  answerPermission: (payload: { agent: LocalAgentId; requestId: string; optionId: string }) => Promise<{ ok: boolean }>;
+  prompt: (payload: { agent: LocalAgentId; text: string; cwd?: string | null; permissionPolicy?: 'ask' | 'allow'; contextId?: string }) => Promise<{ ok: true; stopReason?: string }>;
+  cancel: (payload: { agent: LocalAgentId; contextId?: string }) => Promise<{ ok: boolean }>;
+  stop: (payload: { agent: LocalAgentId; contextId?: string }) => Promise<{ ok: boolean }>;
+  answerPermission: (payload: { agent: LocalAgentId; contextId?: string; requestId: string; optionId: string }) => Promise<{ ok: boolean }>;
   openLogin: (payload: { agent: LocalAgentId }) => Promise<{ ok: boolean; hint?: string }>;
   onEvent: (callback: (event: LocalAgentEvent) => void) => () => void;
 };
@@ -50,7 +50,7 @@ type LocalAgentsBridge = {
 type StudioToolSource = 'mcp' | 'api' | 'agent';
 type StudioToolsBridge = {
   register: (tools: Array<{ name: string; description: string; inputSchema: Record<string, unknown> }>) => Promise<{ ok: boolean; count: number }>;
-  onCall: (callback: (call: { callId: string; name: string; args: Record<string, unknown>; source?: StudioToolSource }) => void) => () => void;
+  onCall: (callback: (call: { callId: string; name: string; args: Record<string, unknown>; source?: StudioToolSource; contextId?: string | null }) => void) => () => void;
   reply: (payload: { callId: string; result?: unknown; error?: string }) => void;
 };
 
@@ -66,15 +66,15 @@ export const listLocalAgents = async (): Promise<LocalAgentInfo[]> => {
   try { return await api.list(); } catch { return []; }
 };
 
-export const promptLocalAgent = (payload: { agent: LocalAgentId; text: string; cwd?: string | null; permissionPolicy?: 'ask' | 'allow' }) => {
+export const promptLocalAgent = (payload: { agent: LocalAgentId; text: string; cwd?: string | null; permissionPolicy?: 'ask' | 'allow'; contextId?: string }) => {
   const api = agentsApi();
   if (!api) throw new Error('Local agents are only available in the desktop app.');
   return api.prompt(payload);
 };
 
-export const cancelLocalAgent = (agent: LocalAgentId) => agentsApi()?.cancel({ agent });
-export const stopLocalAgent = (agent: LocalAgentId) => agentsApi()?.stop({ agent });
-export const answerLocalAgentPermission = (agent: LocalAgentId, requestId: string, optionId: string) => agentsApi()?.answerPermission({ agent, requestId, optionId });
+export const cancelLocalAgent = (agent: LocalAgentId, contextId?: string) => agentsApi()?.cancel({ agent, contextId });
+export const stopLocalAgent = (agent: LocalAgentId, contextId?: string) => agentsApi()?.stop({ agent, contextId });
+export const answerLocalAgentPermission = (agent: LocalAgentId, requestId: string, optionId: string, contextId?: string) => agentsApi()?.answerPermission({ agent, contextId, requestId, optionId });
 export const openLocalAgentLogin = (agent: LocalAgentId) => agentsApi()?.openLogin({ agent });
 export const onLocalAgentEvent = (callback: (event: LocalAgentEvent) => void): (() => void) => agentsApi()?.onEvent(callback) || (() => undefined);
 
@@ -109,11 +109,11 @@ export const registerStudioTools = (
     inputSchema: toJsonSchema(tool.parameters) || { type: 'object', properties: {} },
   }));
   void api.register(list);
-  return api.onCall(async ({ callId, name, args, source }) => {
+  return api.onCall(async ({ callId, name, args, source, contextId }) => {
     const fn = executor[name];
     if (!fn) { api.reply({ callId, error: `Unknown tool: ${name}` }); return; }
     try {
-      const result = await fn(args || {}, { source: source || 'agent' });
+      const result = await fn(args || {}, { source: source || 'agent', contextId: contextId || undefined });
       api.reply({ callId, result: result ?? { ok: true } });
     } catch (error) {
       api.reply({ callId, error: error instanceof Error ? error.message : String(error) });

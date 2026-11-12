@@ -128,7 +128,8 @@ export const getNextStudioAgentTaskStep = (
     (step) =>
       step.status === 'pending'
       || step.status === 'blocked'
-      || step.status === 'failed',
+      || step.status === 'failed'
+      || step.status === 'cancelled',
   ) || null;
 
 export const patchStudioAgentTaskStep = (
@@ -179,6 +180,10 @@ export const summarizeStudioAgentTask = (
 
   if (task.status === 'failed') {
     return `Completed ${completedSteps} of ${totalSteps} steps. Next: ${nextStep?.title || 'review the run'}.`;
+  }
+
+  if (task.status === 'cancelled') {
+    return `Stopped after ${completedSteps} of ${totalSteps} steps. Resume starts with ${nextStep?.title || 'the next incomplete step'}.`;
   }
 
   if (runningStep) {

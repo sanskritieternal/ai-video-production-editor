@@ -152,7 +152,7 @@ const openFusion = (ctx: StudioToolContext) => () => ctx.actions.setActiveWorksp
 
 export const FUSION_TOOL_MODULE: StudioToolModule = {
   id: 'fusion',
-  label: 'Fusion-Seite (Kompositionen, Fusion-/Nuke-Ansicht)',
+  label: 'Fusion page (compositions, Fusion/Nuke view)',
   tools: [
     {
       name: 'fusion_comp_list',

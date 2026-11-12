@@ -62,7 +62,7 @@ export type DecodedWav = { sampleRate: number; channels: Float32Array[] };
 export const decodeWav = (input: Uint8Array): DecodedWav => {
   const view = new DataView(input.buffer, input.byteOffset, input.byteLength);
   const tag = (o: number) => String.fromCharCode(input[o], input[o + 1], input[o + 2], input[o + 3]);
-  if (input.byteLength < 12 || tag(0) !== 'RIFF' || tag(8) !== 'WAVE') throw new Error('Keine WAV-Datei');
+  if (input.byteLength < 12 || tag(0) !== 'RIFF' || tag(8) !== 'WAVE') throw new Error('Not a WAV file');
   let offset = 12;
   let fmt: { audioFormat: number; channels: number; sampleRate: number; bits: number } | null = null;
   while (offset + 8 <= input.byteLength) {

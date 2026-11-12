@@ -1,5 +1,7 @@
+import { generateVeoStudioImage, getVeoStudioJobSummary } from '../services/veoStudioImage';
+import { storyboardFrameInstruction } from '../services/storyboardFrameInstruction';
 
-import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback, useSyncExternalStore } from 'react';
 import BurstFrameShotModal, { shotStartFrame, type BurstSave } from '../components/BurstFrameShotModal';
 import { conceptReferenceToBurst, sceneConceptReferences, type BurstReference } from '../services/burstReferences';
 import { BURST_ASPECT_RATIOS, BURST_FRAME_SETTINGS, BURST_REFERENCE_VIDEO_MODELS, burstPromptFromArgs, checkBurstFramePrompt } from '../services/burstFrame';
@@ -57,17 +59,20 @@ import { generateImageWithDrawThings, isDrawThingsEditModel, probeDrawThings } f
 import { generateImageWithMachgen } from '../services/machgenService';
 import { getPreferredImageModel } from '../services/localSetupService';
 import { getDefaultHubImageModel, getDefaultHubVideoModel, subscribeAiProviderDefaults } from '../services/aiProviderDefaults';
+import { defineModelCatalog, describeModelStatus, findModelCapability, isModelTaskSupported } from '../services/modelCapabilityRegistry';
 import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, getCustomVideoDurationConfig } from '../services/customVideoAdapter';
 import { adaptPromptForModel, promptStyleGuide } from '../services/promptStyle';
 import PromptPreview from '../components/PromptPreview';
 import { FAL_VIDEO_CATALOG, getFalVideoCatalogEntry, isFalCatalogVideoModel, pickCatalogAspect } from '../services/falVideoCatalog';
 import { generateCatalogVideo } from '../services/videoCatalogRouter';
 import { startTask } from '../services/taskCenter';
+import { calculateProjectProgress, type ProjectProgressMetric } from '../services/projectProgress';
+import { getExportState, subscribeExportState } from './export-pro/exportStore';
 import { DOP_ENTRY, HIGGSFIELD_IMAGE_MODELS, generateImageWithHiggsfield, higgsfieldHostsVideoModel, isHiggsfieldImageModel } from '../services/higgsfieldService';
 import { pickImageModel, pickVideoModel } from '../utils/modelAutoSelect';
 import { generateWorldFromImageUrl, generateWorldFromImageViews, generateWorldFromText, getWorldAssetUrls, hasWorldLabsApiKey, MarbleModel } from '../services/worldLabsService';
 import { DEFAULT_WORLD_MODEL_ID, getWorldModelGeneratedBy, getWorldModelLabel, getWorldModelOptionsForProvider, normalizeWorldModelId } from '../services/worldModelProviderRegistry';
-import { loadProjectFromFolder, selectProjectFolder } from '../services/projectService';
+import { collectMediaIntoProject, loadProjectFromFolder, selectProjectFolder } from '../services/projectService';
 import { isReplicateGoogleProvider } from '../services/googleModelProvider';
 import {
     ScriptIcon, MagicWandIcon, PdfIcon, UserCircleIcon, LandscapeIcon,
@@ -104,6 +109,7 @@ import { parsePdfScript, extractPdfPageImages } from '../services/pdfParsingServ
 import { parseScriptDocument } from '../services/documentParsingService';
 import { getBase64FromUrl, fileToBase64, getVideoDuration } from '../utils/helpers';
 import { mergeShotsIntoScenes, shotsReplacedByMerge, splitScriptIntoScenes as splitScriptIntoSceneBlocks } from '../utils/directorScenes';
+import { preserveShotProductionData, validateDirectorTreatment } from '../utils/directorPlanValidation';
 import { applyGeneratedWorldToEnvironmentReference, buildEnvironmentWorldPrompt, buildSetDesignAssetForEnvironmentBlockout, buildSetDesignAssetForEnvironmentWorld, MARBLE_VIEW_AZIMUTH, describeLocationView, environmentPeopleClause, pickEnvironmentViews, pickReferenceAngleForYaw, pickReferenceImageForYaw, yawDistance } from '../utils/environmentWorldModel';
 import type { EnvironmentViewSlot } from '../utils/environmentWorldModel';
 import { appendConceptReferenceToShotContext } from '../utils/shotContextComposer';
@@ -123,6 +129,17 @@ import { buildExtraAssetPrompt } from '../data/extraAssetTypes';
 import SceneWallWorkspace from './SceneWallWorkspace';
 import { buildSceneWallFromProjectContext, type SceneWallContextEntry, parseSluglinesFromScript } from '../data/sceneWallTypes';
 import { isGeminiEmbedding2Configured, reviewGeminiContinuityForRenderedShots, suggestGeminiContextForShot, suggestGeminiFilmingContextForShot } from '../services/geminiEmbeddingService';
+import { getLocalLlmConfig } from '../services/localLlmService';
+import { planStoryboardPdfDetailPages } from '../services/storyboardPdfLayout';
+import {
+    PIPELINE_TEXT_PROVIDERS,
+    cancelActivePipelineTextRequests,
+    describePipelineTextSelection,
+    getPipelineTextAvailability,
+    getPipelineTextSelection,
+    getResolvedPipelineTextSelection,
+    type PipelineTextProviderId,
+} from '../services/pipelineTextService';
 
 type ProjectSyncStatus = {
     state: 'idle' | 'checking' | 'up-to-date' | 'incoming' | 'error';
@@ -180,7 +197,7 @@ export type ProjectHubStudioAutomationBindings = {
     generateReferenceAngle: (payload: { referenceId: string; yaw: number; note?: string }) => Promise<{ url: string }>;
 };
 
-export type ProjectHubModelOption = { id: string; label: string; provider: string; goodFor?: string };
+export type ProjectHubModelOption = { id: string; label: string; provider: string; goodFor?: string; tasks?: readonly string[]; availability?: string; verification?: string };
 export type ProjectHubModelCatalog = {
     image: { current: string; options: ProjectHubModelOption[] };
     video: { current: string; options: ProjectHubModelOption[] };
@@ -202,6 +219,8 @@ interface ProjectHubWorkspaceProps {
     onPushToCloud: () => void;
     onPullFromCloud: () => void;
     shotPrompts: ShotPrompt[];
+    /** Current project timeline size, used only as the truthful delivery prerequisite denominator. */
+    timelineClipCount?: number;
     setShotPrompts: React.Dispatch<React.SetStateAction<ShotPrompt[]>>;
     onRoughCutReady: (newMedia: MediaItem[]) => void;
     apiKeyReady: boolean;
@@ -213,6 +232,7 @@ interface ProjectHubWorkspaceProps {
     onOpenRecentProject: (path: string) => void;
     onOpenProjectPicker: () => void;
     onOpenSettings?: () => void;
+    onOpenWorkspace?: (workspace: 'EXPORT') => void;
     canUseSceneWall?: boolean;
     sceneWallEnabled?: boolean;
     sceneWallState?: SceneWallState | null;
@@ -252,6 +272,7 @@ type OutfitImageModel =
     | 'seedream'
     | 'nano'
     | 'gemini-pro'
+    | 'veo-studio-image'
     | 'nano-banana-2-fal'
     | 'nano-21'
     | 'nano-banana-21-fal'
@@ -274,6 +295,7 @@ type OutfitImageModel =
     | 'draw-things';
 
 const OUTFIT_MODEL_OPTIONS: Array<{ id: OutfitImageModel; label: string; group: 'Cloud' | 'Local' | '' }> = [
+    { id: 'veo-studio-image', label: 'VEO Studio Nano Banana Pro', group: 'Local' },
     { id: 'same', label: 'Same as image model', group: '' },
     { id: 'seedream', label: 'Seedream 4.5 (Replicate)', group: 'Cloud' },
     { id: 'seedream-v5-pro-edit-fal', label: 'Seedream 5.0 Pro Edit (FAL)', group: 'Cloud' },
@@ -348,12 +370,19 @@ const LOCAL_COMFY_IMAGE_MODELS = new Set<string>(['flux-3-klein-local', 'qwen-im
 const isLocalImageModel = (model: string) => model === 'draw-things' || LOCAL_COMFY_IMAGE_MODELS.has(model);
 
 type Environment3dEngine = 'hunyuan3d-v3' | 'rodin-v2.5' | 'trellis-2' | 'marble-views';
-const ENVIRONMENT_3D_ENGINES: Array<{ id: Environment3dEngine; label: string; short: string }> = [
+const ENVIRONMENT_3D_ENGINES: Array<{ id: Environment3dEngine; label: string; short: string }> = defineModelCatalog(['project-hub', 'assistant'], '3d', [
     { id: 'hunyuan3d-v3', label: 'Blockout · Hunyuan3D v3 (front/back/left/right)', short: 'Hunyuan3D v3' },
     { id: 'rodin-v2.5', label: 'Blockout · Rodin 2.5 (up to 5 views)', short: 'Rodin 2.5' },
     { id: 'trellis-2', label: 'Blockout · Trellis 2 (base image)', short: 'Trellis 2' },
     { id: 'marble-views', label: 'World · Marble from views', short: 'Marble world' },
-];
+], (option) => ({
+    tasks: ['object-generation'],
+    inputs: { prompt: true, image: 'required', references: option.id !== 'trellis-2' },
+    availability: { kind: 'provider-configuration', providerSetting: option.id === 'marble-views' ? 'worldlabs' : 'fal' },
+    notes: option.id === 'marble-views'
+        ? 'World Labs route is integrated but has no live returned-world evidence in this environment.'
+        : 'Cloud mesh route is integrated but has no live mesh artifact evidence in this environment.',
+}));
 const ENVIRONMENT_3D_STORAGE_KEY = 'environment_3d_engine_v1';
 
 function EditModelSelect<T extends string>({ value, onChange, options, sameLabel, title, className }: {
@@ -421,6 +450,7 @@ type ReferenceImageModel =
     | 'imagen'
     | 'nano'
     | 'gemini-pro'
+    | 'veo-studio-image'
     | 'grok-image'
     | 'grok-image-fal'
     | 'wan-2.7-image-pro'
@@ -521,7 +551,7 @@ type LibraryTarget =
 type RelightTarget =
     | { kind: 'reference'; id: string }
     | { kind: 'shot'; shot: number };
-type RelightModel = 'gemini' | 'replicate';
+type RelightModel = 'gemini' | 'replicate' | 'veo-studio';
 type DirectorPersona = {
     id: string;
     label: string;
@@ -785,6 +815,7 @@ const resolveLightingPresetId = (value?: string) => {
     return LIGHTING_PRESETS.some((preset) => preset.id === aliased) ? aliased : undefined;
 };
 const REFERENCE_MODEL_LABELS: Record<ReferenceImageModel, string> = {
+    'veo-studio-image': 'VEO Studio Nano Banana Pro',
     auto: 'Auto (best for the shot)',
     imagen: 'Imagen 4',
     'gemini-pro': 'Gemini 3 Pro',
@@ -840,7 +871,8 @@ const MARKETING_MODEL_LABELS: Record<MarketingImageModel, string> = {
     'nano-banana-pro': 'Nano Banana Pro',
 };
 
-const REFERENCE_MODEL_OPTIONS: Array<{ id: ReferenceImageModel; label: string; provider: string; icon?: string; goodFor?: string; badge?: string }> = [
+const REFERENCE_MODEL_OPTIONS: Array<{ id: ReferenceImageModel; label: string; provider: string; icon?: string; goodFor?: string; badge?: string }> = defineModelCatalog(['project-hub', 'auto-routing', 'assistant'], 'image', [
+    { id: 'veo-studio-image', label: 'VEO Studio Nano Banana Pro', provider: 'VEO Studio', goodFor: 'Uses the saved local VEO Studio API connection' },
     { id: 'auto', label: 'Auto (best for the shot)', provider: 'Studio', goodFor: 'Picks Nano Banana / GPT Image 2 for people, Krea 2 for creatures and stylised art, Seedream 5 Pro for environments, Ideogram for typography', badge: '✨ Auto' },
     { id: 'imagen', label: 'Imagen 4', provider: 'Google', icon: logoGemini, goodFor: 'Cinematic quality and stylized artistic renders' },
     { id: 'gemini-pro', label: 'Gemini 3 Pro', provider: 'Google', icon: logoGemini, goodFor: 'Prompt adherence and complex reasoning' },
@@ -888,7 +920,26 @@ const REFERENCE_MODEL_OPTIONS: Array<{ id: ReferenceImageModel; label: string; p
     { id: 'qwen-image-21-fal', label: 'Qwen Image 2.1 (FAL)', provider: 'FAL', icon: logoQwen, goodFor: 'Generation and editing in one model: combines up to 10 concept refs, strong text, up to 2K', badge: '🆕 New' },
     { id: 'machgen-flux2-dev', label: 'FLUX.2 dev (MachGen)', provider: 'MachGen', goodFor: 'Open-weights FLUX.2 on your MachGen key; edits from up to 4 concept refs' },
     { id: 'machgen-hidream-o1', label: 'HiDream O1 (MachGen)', provider: 'MachGen', goodFor: 'Open-weights HiDream O1 on your MachGen key; text-to-image only' },
-];
+], (option) => {
+    const editOnly = option.id.includes('edit') || option.id === 'firered' || option.id.includes('multiangle');
+    return {
+        tasks: editOnly ? ['image-edit'] : ['text-to-image'],
+        inputs: { prompt: true, ...(editOnly ? { image: 'required' as const, references: true } : {}) },
+        ...(option.id === 'veo-studio-image' ? {
+            verification: 'live-output-verified' as const,
+            evidence: {
+                checkedAt: '2026-11-07', entryPoint: 'project-hub' as const,
+                source: 'future-improve/provider-output-retest.md',
+                artifactChecks: ['decoded JPEG output', 'reference regeneration', 'project save and reload'],
+            },
+        } : {}),
+        availability: option.id === 'auto'
+            ? { kind: 'built-in-routing' as const }
+            : option.provider === 'Local'
+                ? { kind: 'local-setup' as const, providerSetting: option.provider }
+                : { kind: 'provider-configuration' as const, providerSetting: option.provider },
+    };
+});
 
 /**
  * Steps are the production order shown in the navigation. Tools open from a step
@@ -961,7 +1012,7 @@ const FILMING_VIDEO_MODELS: FilmingVideoModel[] = [
     'higgsfield-dop-lite',
 ];
 
-const FILMING_VIDEO_MODEL_OPTIONS: Array<{ id: FilmingVideoModel; label: string; provider: string; icon?: string; goodFor?: string; badge?: string }> = [
+const FILMING_VIDEO_MODEL_OPTIONS: Array<{ id: FilmingVideoModel; label: string; provider: string; icon?: string; goodFor?: string; badge?: string }> = defineModelCatalog(['project-hub', 'auto-routing', 'assistant'], 'video', [
     { id: 'custom-video', label: 'Custom self-hosted video', provider: 'Local', goodFor: 'Uses the custom API mapping in Settings → AI providers' },
     { id: 'auto', label: 'Auto (best for the shot)', provider: 'Studio', goodFor: 'Veo for dialogue, Kling v3 for human performance, Seedance 2.5 for action, commercial and long takes, Omni engines when references must match', badge: '✨ Auto' },
     { id: 'ltx-23-local', label: 'LTX-2.3 (Local ComfyUI)', provider: 'Local', goodFor: 'Self-hosted video through ComfyUI; install the model in Local AI first' },
@@ -994,7 +1045,27 @@ const FILMING_VIDEO_MODEL_OPTIONS: Array<{ id: FilmingVideoModel; label: string;
     { id: 'p-video', label: 'P-Video', provider: 'Replicate', goodFor: 'Flexible text/image/audio video generation with draft mode' },
     ...FAL_VIDEO_CATALOG.map((entry) => ({ id: entry.id as FilmingVideoModel, label: entry.label, provider: 'FAL', goodFor: entry.goodFor, badge: entry.badge })),
     { id: 'higgsfield-dop-lite' as FilmingVideoModel, label: DOP_ENTRY.label, provider: 'Higgsfield', goodFor: DOP_ENTRY.goodFor },
-];
+], (option) => {
+    const id = option.id;
+    const imageRequired = id.includes('i2v') || id.includes('reference') || id === 'aurora-fal';
+    const textOnly = id.includes('t2v') || id === 'grok-imagine-video';
+    const audioRequired = id === 'ltx-audio-to-video' || id === 'aurora-fal';
+    return {
+        tasks: audioRequired ? ['audio-to-video'] : imageRequired ? ['image-to-video'] : textOnly ? ['text-to-video'] : ['text-to-video', 'image-to-video'],
+        inputs: {
+            prompt: true,
+            ...(!textOnly ? { image: imageRequired ? 'required' as const : 'optional' as const } : {}),
+            ...(audioRequired ? { audio: 'required' as const } : {}),
+        },
+        availability: id === 'auto'
+            ? { kind: 'built-in-routing' as const }
+            : id === 'custom-video'
+                ? { kind: 'custom-configuration' as const, providerSetting: option.provider }
+                : option.provider === 'Local'
+                    ? { kind: 'local-setup' as const, providerSetting: option.provider }
+                    : { kind: 'provider-configuration' as const, providerSetting: option.provider },
+    };
+});
 
 const PROJECT_HUB_UI_PREFS_KEY = 'project_hub_ui_prefs_v1';
 const DIRECTOR_SNAPSHOT_LIMIT = 60;
@@ -1186,10 +1257,15 @@ const cropImageToAspectRatio = async (url: string, targetRatio: number): Promise
         ctx.drawImage(bitmap, sx, sy, cropWidth, cropHeight, 0, 0, cropWidth, cropHeight);
         bitmap.close();
 
-        const croppedBlob = await new Promise<Blob>((resolve) => {
-            canvas.toBlob((result) => resolve(result || blob), blob.type || 'image/jpeg', 0.95);
-        });
-        return URL.createObjectURL(croppedBlob);
+        // Project saves can run long after this crop finishes and may cross an
+        // isolated Studio Connect execution boundary. A blob URL is tied to the
+        // renderer that created it, so persisting one can later fail with
+        // "Failed to fetch". Keep the cropped pixels in a durable data URL until
+        // the project service collects them into the project's media folder.
+        const outputMime = /^image\/(png|jpeg|webp)$/i.test(blob.type)
+            ? blob.type
+            : 'image/jpeg';
+        return canvas.toDataURL(outputMime, 0.95);
     } catch (error) {
         console.warn('Aspect ratio crop failed, using original image.', error);
         return url;
@@ -2427,7 +2503,7 @@ const CharacterSheetModal: React.FC<{
 
         return (
             <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-6">
-                <div className="bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
+                <div className="character-sheet-workspace bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
                     <div className="p-4 border-b border-gray-800 flex items-center justify-between">
                         <div>
                             <div className="text-lg font-bold text-white">{character.name || 'Character Sheet'}</div>
@@ -3708,7 +3784,7 @@ const RelightModal: React.FC<{
         });
         return (
             <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-6">
-                <div className="bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col">
+                <div className="relight-workspace bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col">
                     <div className="p-4 border-b border-gray-800 flex items-center justify-between">
                         <div>
                             <div className="text-lg font-bold text-white">{title}</div>
@@ -3738,6 +3814,7 @@ const RelightModal: React.FC<{
                                         onChange={(event) => onModelChange(event.target.value as RelightModel)}
                                         className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-700 focus:border-indigo-500"
                                     >
+                                        <option value="veo-studio">VEO Studio Nano Banana Pro</option>
                                         <option value="gemini">Gemini 3 Pro</option>
                                         <option value="replicate">Replicate (Qwen Edit)</option>
                                     </select>
@@ -4030,6 +4107,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     onPushToCloud,
     onPullFromCloud,
     shotPrompts,
+    timelineClipCount = 0,
     setShotPrompts,
     onRoughCutReady,
     setMediaItems,
@@ -4041,6 +4119,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     onOpenRecentProject,
     onOpenProjectPicker,
     onOpenSettings,
+    onOpenWorkspace,
     canUseSceneWall = false,
     sceneWallEnabled = false,
     sceneWallState = null,
@@ -4215,6 +4294,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [veoBindConceptElements, setVeoBindConceptElements] = useState<boolean>(true);
     const [referenceLoraUrl, setReferenceLoraUrl] = useState<string>('');
     const [referenceLoraScale, setReferenceLoraScale] = useState<number>(0.75);
+    const [customCoverageZoneDrafts, setCustomCoverageZoneDrafts] = useState<Record<string, string>>({});
     const isKlingFalVideoModel = videoModel === 'kling-o3-pro-fal' || videoModel === 'kling-v3-pro-i2v-fal' || videoModel === 'kling-v3-pro-t2v-fal';
     const isKlingFalV3Model = videoModel === 'kling-v3-pro-i2v-fal' || videoModel === 'kling-v3-pro-t2v-fal';
     const isTextOnlyVideoModel = videoModel === 'grok-imagine-video' || videoModel === 'seedance-2.5-t2v-fal' || videoModel === 'kling-v3-pro-t2v-fal' || videoModel === 'wan-2.7-t2v-fal' || videoModel === 'p-video';
@@ -4287,7 +4367,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
     useEffect(() => {
         const prefs = readProjectHubUiPrefs(uiPrefsScope);
-        if (prefs.activePhase && allowedPhaseIds.includes(prefs.activePhase)) {
+        // Explicit navigation (including Studio Connect / MCP) takes precedence over
+        // the page remembered for an ordinary project reopen.
+        if (!requestedPhase && prefs.activePhase && allowedPhaseIds.includes(prefs.activePhase)) {
             setActivePhase(prefs.activePhase);
         }
         if (prefs.conceptEntityTab) {
@@ -4392,6 +4474,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     ]);
     const [activeRelight, setActiveRelight] = useState<{ target: RelightTarget; imageUrl: string; title: string } | null>(null);
     const [relightModel, setRelightModel] = useState<RelightModel>('gemini');
+    const [veoJobStatus, setVeoJobStatus] = useState('');
     const [relightPresetId, setRelightPresetId] = useState(RELIGHT_PRESETS[0]?.id || 'neutral');
     const [relightDirectionId, setRelightDirectionId] = useState(RELIGHT_DIRECTIONS[0]?.id || 'front');
     const [relightIntensity, setRelightIntensity] = useState(0.7);
@@ -4933,6 +5016,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [libraryError, setLibraryError] = useState<string | null>(null);
     const [librarySearch, setLibrarySearch] = useState('');
     const [directorTreatment, setDirectorTreatment] = useState<DirectorTreatment | null>(null);
+    const [pendingDirectorApply, setPendingDirectorApply] = useState<{
+        shots: ShotPrompt[];
+        merged: ShotPrompt[];
+        treatmentScenes: number[];
+        replacedCount: number;
+        replacedWithMedia: number;
+        preservedCount: number;
+        scoped: boolean;
+    } | null>(null);
     const [activeDirectorSnapshotId, setActiveDirectorSnapshotId] = useState<string | null>(null);
     const [directorSnapshotName, setDirectorSnapshotName] = useState('');
     const [isDirecting, setIsDirecting] = useState(false);
@@ -4995,6 +5087,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const scriptSceneWallPdfInputRef = useRef<HTMLInputElement>(null);
     const scriptImageInputRef = useRef<HTMLInputElement>(null);
     const directorAudioInputRef = useRef<HTMLInputElement>(null);
+    const directorPlanInputRef = useRef<HTMLInputElement>(null);
     const scriptTextAreaRef = useRef<HTMLTextAreaElement>(null);
     const moodboardFileInputRef = useRef<HTMLInputElement>(null);
     const pdfMoodboardInputRef = useRef<HTMLInputElement>(null);
@@ -5026,30 +5119,19 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             ? 'Google Drive'
             : 'Not configured';
 
-    const quickstartStatus = useMemo(() => {
-        const shotCount = shotPrompts.length;
-        const generatedShotImages = shotPrompts.filter((shot) => Boolean(shot.imageUrl)).length;
-        const renderedVideos = shotPrompts.filter((shot) => Boolean(shot.videoUrl)).length;
-        const hasApi = apiKeyReady;
-        const hasMoodboard = moodboardCount > 0;
-        const hasFirstShots = shotCount >= 3 || generatedShotImages >= 1;
-        const hasFirstRender = renderedVideos >= 1;
-        const hasSceneWall = !canUseSceneWall || sceneWallEnabled;
-        const checklist = [hasApi, hasMoodboard, hasFirstShots, hasFirstRender];
-        const totalCount = checklist.length;
-        return {
-            hasApi,
-            hasMoodboard,
-            hasFirstShots,
-            hasFirstRender,
-            hasSceneWall,
-            shotCount,
-            generatedShotImages,
-            renderedVideos,
-            completedCount: checklist.filter(Boolean).length,
-            totalCount,
-        };
-    }, [apiKeyReady, canUseSceneWall, moodboardCount, sceneWallEnabled, shotPrompts]);
+    const exportState = useSyncExternalStore(subscribeExportState, getExportState, getExportState);
+    const timelineName = useMemo(() => {
+        const base = projectPath ? projectPath.replace(/[/\\]+$/, '').split(/[/\\]/).pop() : '';
+        return base || 'Sequence 01';
+    }, [projectPath]);
+    const projectProgress = useMemo(() => calculateProjectProgress({
+        hasProvider: apiKeyReady,
+        referenceCount: Math.max(moodboardCount, references.filter((reference) => Boolean(reference.imageUrl)).length),
+        shots: shotPrompts,
+        timelineClipCount,
+        deliveryJobs: exportState.queue,
+        timelineName,
+    }), [apiKeyReady, exportState.queue, moodboardCount, references, shotPrompts, timelineClipCount, timelineName]);
     const sceneWallCharacterRefs = useMemo(
         () => references.filter((ref) => ref.type === 'character'),
         [references],
@@ -6131,14 +6213,16 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         nameOverride,
     }: {
         treatment: DirectorTreatment;
-        source: 'auto' | 'manual';
+        source: 'auto' | 'manual' | 'import';
         nameOverride?: string;
     }) => {
         const timestamp = new Date().toISOString();
         const sceneScope = buildDirectorSceneSelectionScope();
         const defaultName = source === 'auto'
             ? `Director ${sceneScope.summary || 'All scenes'} · ${new Date(timestamp).toLocaleString()}`
-            : `Storyboard ${sceneScope.summary || 'All scenes'}`;
+            : source === 'import'
+                ? `Imported plan ${sceneScope.summary || 'All scenes'} · ${new Date(timestamp).toLocaleString()}`
+                : `Storyboard ${sceneScope.summary || 'All scenes'}`;
         const snapshot: DirectorStoryboardSnapshot = {
             id: `dir-snap-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
             name: (nameOverride || '').trim() || defaultName,
@@ -6855,11 +6939,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
     const handleGenerateShotVoiceover = async (shotNumber: number) => {
         const shot = shotPrompts.find(s => s.shot === shotNumber);
-        if (!shot) return;
+        if (!shot) return false;
         const voiceText = shot.voiceoverText?.trim();
         if (!voiceText) {
             setError('Add voiceover text before generating audio.');
-            return;
+            return false;
         }
         setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, voiceoverIsGenerating: true } : s));
         try {
@@ -6928,7 +7012,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const requestedReferenceModel = modelOverride || referenceImageModel;
         // Auto picks a model per prompt, like the Storyboard render.
         const selectedReferenceModel = requestedReferenceModel === 'auto'
-            ? pickImageModel({ prompt, hasReferences: Boolean(baseImageUrl) }, REFERENCE_MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto'), 'seedream-v5-pro-fal').model
+            ? pickImageModel({ prompt, hasReferences: Boolean(baseImageUrl) }, REFERENCE_MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto'), 'seedream-v5-pro-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')).model
             : requestedReferenceModel;
         if (requestedReferenceModel === 'auto') console.info(`Auto model: ${selectedReferenceModel}`);
         const selectedIsMultiAngleModel = isReferenceModelMultiAngleMode(selectedReferenceModel);
@@ -6938,7 +7022,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             ? { loraUrl: referenceLoraUrl.trim(), loraScale: Number.isFinite(referenceLoraScale) ? referenceLoraScale : 0.75 }
             : undefined;
         let image: MediaItem;
-        if (selectedReferenceModel === 'midjourney') {
+        if (selectedReferenceModel === 'veo-studio-image') {
+            image = await generateVeoStudioImage({ prompt, aspectRatio: modelAspectRatio, images: await buildMoodboardReferences(baseImageUrl) });
+        } else if (selectedReferenceModel === 'midjourney') {
             // Concept renders are fresh takes: only the style references go along — unless the caller derives from the base (ages, outfits).
             const mjRefs: MidjourneyReference[] = [
                 ...(opts?.keepBaseAsIdentity && baseImageUrl ? [{ url: baseImageUrl, name: 'identity.png', role: 'character' as const }] : []),
@@ -7216,6 +7302,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const modelAspectRatio = resolveModelAspectRatio(aspectRatio);
         const baseImageUrl = asset.imageUrl || undefined;
 
+        if (marketingImageModel === 'veo-studio-image') {
+            const portraitPoster = String(aspectRatio) === '2:3';
+            const image = await generateVeoStudioImage({ prompt: enrichedPrompt, aspectRatio: portraitPoster ? '3:4' : modelAspectRatio, images: refs });
+            if (portraitPoster) return { ...image, url: await cropImageToAspectRatio(image.url, 2 / 3) };
+            return applyCinemascopeCrop(image, aspectRatio);
+        }
         if (marketingImageModel === 'nano-banana-pro') {
             return generateImageWithNanoBananaPro(enrichedPrompt, modelAspectRatio, '1K', refs);
         }
@@ -7658,8 +7750,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const ref = references.find(item => item.id === id);
         if (!ref?.imageUrl) {
             setError('Generate or upload a reference image before relighting.');
-            return;
+            return false;
         }
+        if (referenceImageModel === 'veo-studio-image') setRelightModel('veo-studio');
         setRelightStatus(null);
         setActiveRelight({ target: { kind: 'reference', id }, imageUrl: ref.imageUrl, title: `Relight: ${ref.name || 'Reference'}` });
     };
@@ -7670,7 +7763,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             setError('Generate or upload a storyboard frame before relighting.');
             return;
         }
-        applyRelightSettingsToState(shot.relightSettings, shot.relightModel);
+        applyRelightSettingsToState(shot.relightSettings, shot.relightModel || (referenceImageModel === 'veo-studio-image' ? 'veo-studio' : undefined));
         setRelightStatus(null);
         setActiveRelight({ target: { kind: 'shot', shot: shotNumber }, imageUrl: shot.imageUrl, title: `Relight: Shot ${shotNumber}` });
     };
@@ -7682,8 +7775,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         try {
             const baseImage = await getBase64FromUrl(activeRelight.imageUrl);
             const relightPrompt = buildRelightPrompt(buildRelightSettings());
-            const modelLabel = relightModel === 'gemini' ? 'Gemini 3 Pro' : 'Replicate (Qwen Edit)';
-            const item = relightModel === 'gemini'
+            const modelLabel = relightModel === 'veo-studio' ? 'VEO Studio Nano Banana Pro' : relightModel === 'gemini' ? 'Gemini 3 Pro' : 'Replicate (Qwen Edit)';
+            const item = relightModel === 'veo-studio'
+                ? await applyCinemascopeCrop(await generateVeoStudioImage({ prompt: relightPrompt, aspectRatio: resolveModelAspectRatio(referenceAspectRatio), images: [baseImage] }), referenceAspectRatio)
+                : relightModel === 'gemini'
                 ? await relightImageWithGemini3Pro(relightPrompt, baseImage, referenceAspectRatio, imageSize)
                 : await relightImageWithReplicate(relightPrompt, baseImage, { aspectRatio: referenceAspectRatio });
             if (activeRelight.target.kind === 'reference') {
@@ -9343,9 +9438,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     };
 
     const addCustomEnvironmentCoverageZone = (referenceId: string) => {
-        if (typeof window === 'undefined') return;
-        const raw = window.prompt('Add environment coverage zone (e.g. bar counter, seating area, window area):');
-        if (!raw) return;
+        const raw = customCoverageZoneDrafts[referenceId] || '';
         const normalized = normalizeCoverageZoneLabel(raw);
         if (!normalized) return;
         setReferences(prev => prev.map(ref => {
@@ -9354,6 +9447,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             if (current.some((item) => item.toLowerCase() === normalized.toLowerCase())) return ref;
             return { ...ref, environmentCoverageZones: [...current, normalized] };
         }));
+        setCustomCoverageZoneDrafts(prev => ({ ...prev, [referenceId]: '' }));
     };
 
     const inferEnvironmentFocusZonesFallback = (reference: ReferenceItem) => {
@@ -9944,6 +10038,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 const [width, height] = sizeForAspect(modelAspectRatio, imageSize);
                 return runLocalModel(model, 'edit', { prompt, width, height, images: refs, enhance: true });
             }
+            case 'veo-studio-image':
+                return generateVeoStudioImage({ prompt, aspectRatio: modelAspectRatio, images: refs });
             case 'nano':
             case 'nano-21':
             case 'gemini-pro':
@@ -10009,14 +10105,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const editAngleImages = async (
         prompt: string,
         images: { base64: string; mimeType: string } | Array<{ base64: string; mimeType: string }>,
-        opts?: { numOutputs?: number }
+        opts?: { numOutputs?: number; aspectRatio?: AspectRatioOption }
     ): Promise<MediaItem[]> => {
         const refs = (Array.isArray(images) ? images : [images]).filter((item) => !!item?.base64);
         if (refs.length === 0) throw new Error('Angle generation needs at least one reference image.');
         const model = resolveAngleModel();
         if (model === 'qwen-multiangle') return editImageWithQwenMultiAngle(prompt, refs[0], opts);
         if (model === 'qwen-multiangle-fal') return editImageWithFalQwenMultiAngle(prompt, refs, opts);
-        const modelAspectRatio = resolveModelAspectRatio(referenceAspectRatio);
+        const modelAspectRatio = resolveModelAspectRatio(opts?.aspectRatio || referenceAspectRatio);
         const results: MediaItem[] = [];
         for (let index = 0; index < Math.max(1, opts?.numOutputs ?? 1); index++) {
             results.push(await renderWithEditModel(model, prompt, refs, modelAspectRatio));
@@ -10205,6 +10301,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 } catch (error) {
                     updateCharacterOutfit(characterId, outfit.id, { isGenerating: false });
                     console.error('Outfit generation failed:', error);
+                    handleError(error);
                 }
             }
         } catch (e) {
@@ -10230,12 +10327,16 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         } catch (error) {
             updateCharacterOutfit(characterId, outfitId, { isGenerating: false });
             console.error('Outfit regeneration failed:', error);
+            handleError(error);
         }
     };
 
     const buildCharacterAnglePrompt = (character: ReferenceItem, angle?: AnglePreset) => {
         if (angle) {
-            const basePrompt = composeReferencePrompt(character, { includeCamera: false });
+            // Narrative reference prompts may contain co-stars and story events.
+            // Turnarounds need the requested subject's appearance, not that scene.
+            const appearance = (character.description || '').split(/[.;\n]/)[0].trim();
+            const basePrompt = `Subject: ${character.name}. Appearance: ${appearance}. Neutral studio reference on a plain background; no story action or other subjects.`;
             const angleHint = formatCameraAngleHintFromAngles(angle.yaw, angle.pitch);
             const isFaceCloseup = angle.id === 'face-closeup';
             return [
@@ -10246,7 +10347,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 isFaceCloseup
                     ? 'tight close-up portrait of the face (head and shoulders only), neutral expression, keep facial structure exact'
                     : 'full-body framing, keep full silhouette visible',
-                'single still image, keep identity and wardrobe from the input image, same lighting and materials'
+                'single still image, keep identity and wardrobe from the input image, same lighting and materials',
+                `Isolate only this subject: ${character.name}. Preserve this subject's species and anatomy. Other people or animals in the reference are context only and must not replace the requested subject.`
             ].filter(Boolean).join('. ');
         }
         const basePrompt = composeReferencePrompt(character, { includeCamera: true });
@@ -10285,7 +10387,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             for (const angle of selectedAngles) {
                 try {
                     const prompt = buildCharacterAnglePrompt(character, angle);
-                    const images = await editAngleImages(prompt, baseImage, { numOutputs: 1 });
+                    const images = await editAngleImages(prompt, baseImage, { numOutputs: 1, aspectRatio: '3:4' });
                     if (images[0]) {
                         results.push(images[0]);
                         successfulAngles.push(angle);
@@ -10297,7 +10399,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             if (results.length === 0) {
                 throw new Error('No angles were generated. Try a different selection.');
             }
-            const cropped = await applyCinemascopeCropToImages(results, referenceAspectRatio);
+            const cropped = results;
             const finalImage = await finalizeReferenceImage(character, cropped[0], cropped.map(img => img.url));
             const angleUrls = finalImage.multiAngleUrls || cropped.map(img => img.url);
             const angleMeta = buildAngleMetaFromPresets(successfulAngles, angleUrls);
@@ -11203,7 +11305,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
     const handleGenerateShotImage = async (shotNumber: number) => {
         const shot = shotPrompts.find(s => s.shot === shotNumber);
-        if (!shot) return;
+        if (!shot) return false;
 
         setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isGenerating: true, isEditing: false } : s));
 
@@ -11466,7 +11568,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
             const renderStoryboardAttempt = async (rawPrompt: string) => {
                 const activeReferenceModel = referenceImageModel === 'auto'
-                    ? pickImageModel({ prompt: rawPrompt, hasReferences: gptInputs.length > 0 }, REFERENCE_MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto'), 'seedream-v5-pro-fal').model
+                    ? pickImageModel({ prompt: rawPrompt, hasReferences: gptInputs.length > 0 }, REFERENCE_MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto'), 'seedream-v5-pro-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')).model
                     : referenceImageModel;
                 if (referenceImageModel === 'auto') console.info(`Auto model: ${activeReferenceModel}`);
                 const fullPrompt = adaptPromptForModel(activeReferenceModel, rawPrompt, { kind: 'image', aspectRatio: effectiveAspectRatio, hasReferences: supplementalReferences.length > 0 });
@@ -11497,7 +11599,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     : fullPrompt;
 
                 let imageMedia: MediaItem;
-                if (activeReferenceModel === 'midjourney') {
+                if (activeReferenceModel === 'veo-studio-image') {
+                    imageMedia = await generateVeoStudioImage({ prompt: [gptImage2Prompt, storyboardFrameInstruction(shot.description || '')].filter(Boolean).join('\n\n'), aspectRatio: modelAspectRatio, images: gptInputs });
+                } else if (activeReferenceModel === 'midjourney') {
                     // Characters become the omni reference, environments/products image prompts, the moodboard a style ref.
                     const mjRefs: MidjourneyReference[] = [];
                     activeRefs.forEach((ref) => {
@@ -11868,6 +11972,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     pushUiStatus(`Shot ${formatShotLabel(shot)} ran ${attemptResults.length} continuity refinement passes.`);
                 }
             }
+            return true;
         } catch (e) {
             console.error(e);
             setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isGenerating: false } : s));
@@ -11879,6 +11984,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             } else {
                 setError(`Failed to generate shot: ${msg}. Try removing complex references or sketching simpler composition.`);
             }
+            return false;
         }
     };
 
@@ -11943,21 +12049,51 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         // Midjourney renders several jobs at once (Settings → Midjourney → parallel jobs); API models get two lanes.
         const parallel = referenceImageModel === 'midjourney' ? getMidjourneyConcurrency() : 2;
         let generatedCount = 0;
+        let failedCount = 0;
         const pending = [...shotsToGenerate];
+        const batchKey = `project:${projectPath || storyBible.title || 'unsaved'}:storyboard-images`;
+        let cancelled = false;
+        const batchTask = startTask({
+            key: batchKey,
+            label: `Storyboard · ${shotsToGenerate.length} frames`,
+            kind: 'image',
+            provider: referenceImageModel,
+            projectId: projectPath || storyBible.title || 'unsaved',
+            workspaceId: 'project.storyboard',
+            originLabel: 'Project · Storyboard',
+            progress: 0,
+            message: `0 of ${shotsToGenerate.length} frames ready`,
+            cancel: () => { cancelled = true; },
+            cancelLabel: 'Stop batch',
+            cancelMessage: 'Storyboard batch stopped. Provider jobs already submitted may still finish.',
+            retry: () => handleGenerateAllShotImages(shotsToGenerate),
+            open: () => setActivePhase('storyboard'),
+        });
+        const reportBatch = () => batchTask.update({
+            progress: (generatedCount + failedCount) / shotsToGenerate.length,
+            message: `${generatedCount} ready · ${failedCount} failed · ${Math.max(0, shotsToGenerate.length - generatedCount - failedCount)} remaining`,
+        });
         const worker = async () => {
-            while (pending.length > 0) {
+            while (!cancelled && pending.length > 0) {
                 const shot = pending.shift();
                 if (!shot) return;
                 try {
-                    await handleGenerateShotImage(shot.shot);
-                    generatedCount += 1;
+                    const generated = await handleGenerateShotImage(shot.shot);
+                    if (generated) generatedCount += 1;
+                    else failedCount += 1;
                 } catch (e) {
+                    failedCount += 1;
                     console.error(`Failed to generate shot ${shot.shot}`, e);
+                } finally {
+                    reportBatch();
                 }
             }
         };
         await Promise.all(Array.from({ length: Math.min(parallel, pending.length) }, () => worker()));
-        return { generatedCount };
+        if (cancelled) batchTask.cancel();
+        else if (failedCount > 0) batchTask.fail(`${failedCount} storyboard frame${failedCount === 1 ? '' : 's'} failed; ${generatedCount} completed.`);
+        else batchTask.complete(`${generatedCount} storyboard frame${generatedCount === 1 ? '' : 's'} ready`);
+        return { generatedCount, failedCount, cancelled };
     };
 
     const applyCameraLensToAllShots = () => {
@@ -11991,7 +12127,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
     const handleGenerateMotionPrompt = async (shotNumber: number) => {
         const shot = shotPrompts.find(s => s.shot === shotNumber);
-        if (!shot) return;
+        if (!shot) return false;
         setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, motionPromptIsGenerating: true } : s));
         try {
             const motionPrompt = await generateMotionPromptForShot(
@@ -12310,9 +12446,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 return { supported: false, options: [8], fallback: 8 };
             case 'ltx-23-local':
                 return { supported: true, options: [4, 5, 6, 8, 10, 12, 15, 20], fallback: 6 };
-            case 'gemini-omni-1.1-flash':
             case 'veo-3.1-fast-generate-preview':
             case 'veo-3.1-generate-preview':
+                return { supported: false, options: [8], fallback: 8 };
+            case 'gemini-omni-1.1-flash':
             case 'seedance-1.5-pro':
                 return { supported: false, options: [5], fallback: 5 };
             case 'seedance-2.0-fal':
@@ -12404,18 +12541,22 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const referenceImageUrl = shot?.burstFrame?.source === 'references' && burstReferences.length ? undefined : (shot?.startFrameUrl || shot?.imageUrl);
         const burstFromReferences = !referenceImageUrl && burstReferences.length > 0;
         const needsStoryboardFrame = !(isTextOnlyVideoModel || videoModel === 'ltx-audio-to-video');
-        if (!shot) return;
+        if (!shot) return false;
+        if (shot.burstFrame?.prompt?.trim() && resolveVideoDurationSeconds(videoModel, 5) !== 5) {
+            setError('Burst Frame requires exactly 5 seconds. Choose a video model that supports 5 seconds, or remove Burst Frame to film a normal shot.');
+            return false;
+        }
         if (burstFromReferences && !BURST_REFERENCE_VIDEO_MODELS.includes(videoModel)) {
             const message = `Burst Frame for shot ${shot.shot} has no start frame: pick a model that films from references (Seedance 2.5 Omni, MiniMax H3 Reference, PixVerse C1 Reference).`;
             setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Burst Frame')), message] } : s));
-            throw new Error(message);
+            setError(message);
+            return false;
         }
-        if (needsStoryboardFrame && !referenceImageUrl && !burstFromReferences) return;
+        if (needsStoryboardFrame && !referenceImageUrl && !burstFromReferences) return false;
 
         setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: true } : s));
         // Burst Frame (Storyboard button): the prompt carries its own 20-shot list and is used verbatim, 5 s, no audio.
         const burstPrompt = shot.burstFrame?.prompt?.trim() || '';
-
         try {
             const shouldReviewFilmingContinuity = !burstPrompt && useGeminiContextMemory && isGeminiEmbedding2Configured();
             const shouldAutoRefineFilmingContinuity = shouldReviewFilmingContinuity && useFilmingContinuityAutoRefine;
@@ -12591,7 +12732,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         hasStartFrame: Boolean(referencePayload),
                         referenceCount: seedanceOmniImagePayloads.length,
                         durationSeconds: normalizedDurationSeconds,
-                    }, FILMING_VIDEO_MODELS.filter((id) => id !== 'auto' && id !== 'custom-video'), 'seedance-2.5-i2v-fal').model
+                    }, FILMING_VIDEO_MODELS.filter((id) => id !== 'auto' && id !== 'custom-video'), 'seedance-2.5-i2v-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')).model
                     : videoModel;
                 if (videoModel === 'auto') console.info(`Auto video model for shot ${shot.shot}: ${activeVideoModel}`);
                 if (activeVideoModel === 'custom-video') {
@@ -13079,6 +13220,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     pushUiStatus(`Shot ${formatShotLabel(shot)} ran ${attemptResults.length} filmed continuity passes.`);
                 }
             }
+            return true;
         } catch (e) {
             console.error(e);
             setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: false } : s));
@@ -13088,6 +13230,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             } else {
                 setError(`Failed to film Shot ${shotNumber}: ${msg}`);
             }
+            return false;
         }
     };
 
@@ -13237,15 +13380,20 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 .map((shot) => Number(shot.sceneNumber))
                 .filter((value) => Number.isFinite(value))));
             remappedTreatment.coverage = { scope: scopedForFeature ? 'scenes' : 'all', sceneNumbers: coveredScenes };
+            const validation = validateDirectorTreatment(remappedTreatment);
+            if (!validation.ok || !validation.treatment) {
+                throw new Error(`The Director returned an invalid plan. Nothing was changed. ${validation.errors.join(' ')}`);
+            }
+            const validatedTreatment = validation.treatment;
             if (remappedTreatment.warnings?.length) {
                 setError(remappedTreatment.warnings.join(' '));
             }
-            setDirectorTreatment(remappedTreatment);
+            setDirectorTreatment(validatedTreatment);
             persistDirectorStoryboardSnapshot({
-                treatment: remappedTreatment,
+                treatment: validatedTreatment,
                 source: 'auto',
             });
-            return remappedTreatment;
+            return validatedTreatment;
         } catch (e) {
             handleError(e);
             return null;
@@ -13269,13 +13417,20 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return { shotCount: 0 };
         }
 
+        const validation = validateDirectorTreatment(treatmentToApply);
+        if (!validation.ok || !validation.treatment) {
+            setError(`This shot plan is invalid and was not applied. ${validation.errors.join(' ')}`);
+            return { shotCount: 0 };
+        }
+        const validatedTreatment = validation.treatment;
+
         if (!directorTreatment && fallbackSnapshot) {
             setDirectorTreatment(fallbackSnapshot.treatment);
             setActiveDirectorSnapshotId(fallbackSnapshot.id);
         }
 
         // Map director shots to project ShotPrompt structure
-        const mappedShots: ShotPrompt[] = treatmentToApply.shots.map((shot) => ({
+        const mappedShots: ShotPrompt[] = validatedTreatment.shots.map((shot) => ({
             shot: shot.shotNumber,
             sceneNumber: shot.sceneNumber,
             sceneShotNumber: shot.sceneShotNumber,
@@ -13310,25 +13465,37 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
         // Replace exactly the scenes this treatment covers (not the current selection); a whole-script run also replaces unnumbered shots.
         const treatmentScenes = Array.from(new Set(alignedShots.map((shot) => shot.sceneNumber).filter((value): value is number => Number.isFinite(value)))).sort((a, b) => a - b);
-        const replaceOptions = { replaceUnnumbered: treatmentToApply.coverage?.scope === 'all' };
+        const replaceOptions = { replaceUnnumbered: validatedTreatment.coverage?.scope === 'all' };
         const replacedShots = treatmentScenes.length > 0 ? shotsReplacedByMerge(shotPrompts, treatmentScenes, replaceOptions) : shotPrompts;
         const replacedWithMedia = replacedShots.filter((shot) => shot.imageUrl || shot.videoUrl).length;
-        if (replacedWithMedia > 0) {
-            const sceneLabel = treatmentScenes.length > 0
-                ? `scene${treatmentScenes.length === 1 ? '' : 's'} ${treatmentScenes.join(', ')}`
-                : 'the storyboard';
-            const confirmed = window.confirm(
-                `Apply the director treatment to ${sceneLabel}? This replaces ${replacedShots.length} existing shot${replacedShots.length === 1 ? '' : 's'}, ${replacedWithMedia} of them with frames or videos. Other scenes stay as they are.`,
-            );
-            if (!confirmed) return { shotCount: 0 };
+        const preserved = preserveShotProductionData(replacedShots, alignedShots);
+        const merged = mergeShotsIntoScenes(shotPrompts, preserved.shots, treatmentScenes, replaceOptions);
+        setPendingDirectorApply({
+            shots: preserved.shots,
+            merged,
+            treatmentScenes,
+            replacedCount: replacedShots.length,
+            replacedWithMedia,
+            preservedCount: preserved.preserved,
+            scoped: validatedTreatment.coverage?.scope === 'scenes',
+        });
+        return { shotCount: alignedShots.length, pending: true };
+    };
+
+    const handleDirectorPlanImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (!file) return;
+        try {
+            const parsed = JSON.parse(await file.text());
+            const validation = validateDirectorTreatment(parsed);
+            if (!validation.ok || !validation.treatment) throw new Error(validation.errors.join(' '));
+            setDirectorTreatment(validation.treatment);
+            persistDirectorStoryboardSnapshot({ treatment: validation.treatment, source: 'import' });
+            setError(validation.warnings.length ? `Imported with warnings: ${validation.warnings.join(' ')}` : null);
+        } catch (error) {
+            setError(`Shot-plan import failed. The current plan was not changed. ${error instanceof Error ? error.message : String(error)}`);
         }
-        const merged = mergeShotsIntoScenes(shotPrompts, alignedShots, treatmentScenes, replaceOptions);
-        setShotPrompts(merged);
-        if (treatmentToApply.coverage?.scope === 'scenes' && treatmentScenes.length > 0) {
-            selectScene(treatmentScenes[0]);
-        }
-        setActivePhase('storyboard');
-        return { shotCount: alignedShots.length };
     };
 
 
@@ -13341,12 +13508,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         }
         if (directingScene !== null) return;
         setDirectingScene(effectiveSceneNumber);
-        const task = startTask({ label: `Director · scene ${effectiveSceneNumber}`, kind: 'agent', provider: 'gemini', estimatedMs: 90_000, message: 'Reading the scene…' });
+        const task = startTask({ label: `Director · scene ${effectiveSceneNumber}`, kind: 'agent', provider: getResolvedPipelineTextSelection().selection.providerId, estimatedMs: 90_000, message: 'Reading the scene…' });
         try {
             const treatment = await handleRunDirector({ background: true, onProgress: (message) => task.update({ message }) });
             if (!treatment) { task.fail('The Director returned no treatment.'); return; }
             const applied = handleApplyDirectorToStoryboard(treatment);
-            task.complete(`${applied.shotCount} shots in the storyboard`);
+            task.complete(`${applied.shotCount} validated shots ready for review`);
         } catch (error) {
             task.fail(error instanceof Error ? error.message : String(error));
         } finally {
@@ -13394,17 +13561,75 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         // We iterate and wait to avoid overwhelming the API if rate limits exist,
         // but also to provide progress updates.
         let generatedCount = 0;
+        let failedCount = 0;
+        let cancelled = false;
+        const batchTask = startTask({
+            key: `project:${projectPath || storyBible.title || 'unsaved'}:filming`,
+            label: `Filming · ${readyShots.length} shots`,
+            kind: 'video',
+            provider: videoModel,
+            projectId: projectPath || storyBible.title || 'unsaved',
+            workspaceId: 'project.filming',
+            originLabel: 'Project · Filming',
+            progress: 0,
+            message: `0 of ${readyShots.length} shots filmed`,
+            cancel: () => { cancelled = true; },
+            cancelLabel: 'Stop batch',
+            cancelMessage: 'Filming batch stopped. The active provider job may still finish.',
+            retry: () => handleGenerateAllVideos(readyShots),
+            open: () => setActivePhase('filming'),
+        });
         for (const shot of readyShots) {
+            if (cancelled) break;
             try {
-                await handleGenerateShotVideo(shot.shot);
-                generatedCount += 1;
+                batchTask.update({ message: `Filming ${formatShotLabel(shot)} · ${generatedCount + failedCount + 1} of ${readyShots.length}` });
+                const generated = await handleGenerateShotVideo(shot.shot);
+                if (generated) generatedCount += 1;
+                else failedCount += 1;
             } catch (e) {
-                console.error("Batch filming interrupted", e);
-                break;
+                failedCount += 1;
+                console.error("Shot filming failed", e);
+            } finally {
+                batchTask.update({
+                    progress: (generatedCount + failedCount) / readyShots.length,
+                    message: `${generatedCount} filmed · ${failedCount} failed · ${Math.max(0, readyShots.length - generatedCount - failedCount)} remaining`,
+                });
             }
         }
         setIsLoading(false);
-        return { generatedCount };
+        if (cancelled) batchTask.cancel();
+        else if (failedCount > 0) batchTask.fail(`${failedCount} shot${failedCount === 1 ? '' : 's'} failed; ${generatedCount} filmed.`);
+        else batchTask.complete(`${generatedCount} shot${generatedCount === 1 ? '' : 's'} filmed`);
+        return { generatedCount, failedCount, cancelled };
+    };
+
+    const handleAttachExistingClip = async (shotNumber: number, file: File) => {
+        if (!projectPath) {
+            setError('Save the project to a folder before attaching a clip so the file can be preserved on disk.');
+            return;
+        }
+        if (!file.type.startsWith('video/')) {
+            setError('Choose a video file to attach to this shot.');
+            return;
+        }
+        const objectUrl = URL.createObjectURL(file);
+        try {
+            const saved = await collectMediaIntoProject({
+                folderPath: projectPath,
+                item: { id: `shot-${shotNumber}-existing-${Date.now()}`, name: file.name, type: 'video', url: objectUrl, source: 'upload' },
+            });
+            setShotPrompts((current) => current.map((shot) => {
+                if (shot.shot !== shotNumber) return shot;
+                const versions = Array.from(new Set([...(shot.videoVersions || []), saved.url]));
+                return { ...shot, videoUrl: saved.url, videoVersions: versions, selectedVideoIndex: versions.length - 1 };
+            }));
+            pushUiStatus(`Attached ${file.name} to shot ${shotNumber}. Other shots were not changed.`);
+            setError(null);
+        } catch (error) {
+            setError(`Could not attach the clip. ${error instanceof Error ? error.message : String(error)}`);
+        } finally {
+            URL.revokeObjectURL(objectUrl);
+        }
     };
 
     const handleRefilmContinuityPriorityShots = async (shots?: ShotPrompt[]) => {
@@ -13442,20 +13667,27 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         return { generatedCount };
     };
 
-    const handleExportRoughCut = () => {
-        const videos = shotPrompts
-            .filter(s => s.videoUrl)
-            .map(s => ({
-                id: `video-shot-${s.shot}-${Date.now()}`,
-                name: `Shot ${s.shot}: ${s.description.slice(0, 20)}...`,
-                type: 'video' as const,
-                url: s.videoUrl!,
-                source: 'generated' as const,
-                duration: 5 // Default Veo duration usually ~5-6s, we can get actual metadata later
-            }));
+    const handleExportRoughCut = async () => {
+        try {
+            const videos = await Promise.all(shotPrompts
+                .filter(s => s.videoUrl)
+                .map(async s => ({
+                    id: `video-shot-${s.shot}-${Date.now()}`,
+                    name: `Shot ${s.shot}: ${s.description.slice(0, 20)}...`,
+                    type: 'video' as const,
+                    url: s.videoUrl!,
+                    source: 'generated' as const,
+                    duration: await getVideoDuration(s.videoUrl!)
+                })));
 
-        if (videos.length === 0) return setError("No filmed content to export.");
-        onRoughCutReady(videos);
+            if (videos.length === 0) return setError("No filmed content to export.");
+            if (videos.some(video => !Number.isFinite(video.duration) || video.duration <= 0)) {
+                throw new Error('A filmed shot has no usable duration. Check its video before exporting.');
+            }
+            onRoughCutReady(videos);
+        } catch (error) {
+            setError(error instanceof Error ? error.message : 'Could not export filmed shots to the timeline.');
+        }
     };
 
     const findEnvironmentTargets = (environmentName?: string) => {
@@ -13500,7 +13732,18 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     useEffect(() => {
         if (!onBindStudioAutomation) return undefined;
 
-        const toOption = (option: { id: string; label: string; provider: string; goodFor?: string }) => ({ id: option.id, label: option.label, provider: option.provider, goodFor: option.goodFor });
+        const toOption = (option: { id: string; label: string; provider: string; goodFor?: string }) => {
+            const capability = findModelCapability(option.id, 'project-hub');
+            return {
+                id: option.id,
+                label: option.label,
+                provider: option.provider,
+                goodFor: option.goodFor,
+                tasks: capability?.tasks || [],
+                availability: capability?.availability.kind,
+                verification: capability ? describeModelStatus(capability) : 'Capability not recorded',
+            };
+        };
         onBindStudioAutomation({
             getModels: () => ({
                 image: { current: agentHandlersRef.current.referenceImageModel, options: REFERENCE_MODEL_OPTIONS.map(toOption) },
@@ -13661,8 +13904,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     throw new Error('Director treatment could not be applied.');
                 }
                 return {
-                    detail: `Applied director treatment to storyboard with ${result.shotCount} shots.`,
+                    detail: `Prepared a validated ${result.shotCount}-shot preview. The user must choose Apply validated plan before the storyboard changes.`,
                     shotCount: result.shotCount,
+                    requiresUserReview: true,
                 };
             },
             generateStoryboardImages: async (payload) => {
@@ -13796,7 +14040,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const logline = storyBible.logline?.trim();
         const styleLabel = visualStyle?.trim() || 'Not set';
 
-        const shotCards = await Promise.all(exportShots.map(async (shot) => {
+        const shotCardGroups = await Promise.all(exportShots.map(async (shot) => {
             const cameraPreset = CAMERA_PRESETS.find((preset) => preset.id === (shot.cameraPresetId || cameraPresetId));
             const lensPreset = LENS_PRESETS.find((preset) => preset.id === (shot.lensPresetId || lensPresetId));
             const personaLabel = (directorPersonas.find((persona) => persona.id === getShotPersonaId(shot)) || directorPersonaMeta)?.label || 'Default';
@@ -13811,58 +14055,68 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 : '';
             const voiceText = shot.voiceoverText?.trim();
             const motionPrompt = shot.motionPrompt?.trim();
-            const contextRows = (shot.contextReferences || [])
+            const contextLines = (shot.contextReferences || [])
                 .filter((ref) => (ref.name || '').trim() || (ref.purpose || '').trim())
                 .slice(0, 4)
-                .map((ref) => `<li><strong>${escapeHtml((ref.name || ref.tag || 'Reference').trim())}</strong>${ref.purpose?.trim() ? `: ${escapeHtml(ref.purpose.trim())}` : ''}</li>`)
-                .join('');
+                .map((ref) => `${(ref.name || ref.tag || 'Reference').trim()}${ref.purpose?.trim() ? `: ${ref.purpose.trim()}` : ''}`);
 
-            return `
-                <article class="shot-card">
+            const description = (shot.description || '').trim();
+            const prompt = (shot.prompt || '').trim();
+            const duplicateDescription = Boolean(description && prompt && description === prompt);
+            const detailEntries = [
+                { label: duplicateDescription ? 'Description and Prompt' : 'Prompt', copy: prompt || 'No prompt', mono: true },
+                ...(motionPrompt ? [{ label: 'Motion Prompt', copy: motionPrompt }] : []),
+                ...(voiceText ? [{ label: 'Voiceover', copy: voiceText }] : []),
+                ...(contextLines.length > 0 ? [{ label: 'Context References', copy: contextLines.join('\n') }] : []),
+            ];
+            const detailPages = planStoryboardPdfDetailPages(detailEntries);
+            const renderDetails = (page: typeof detailPages[number]) => page.map((entry) => `
+                <div class="detail-block">
+                    <div class="detail-label">${escapeHtml(entry.label)}${entry.continued ? ' (continued)' : ''}</div>
+                    <div class="detail-copy${entry.mono ? ' mono' : ''}">${escapeHtml(entry.copy)}</div>
+                </div>
+            `).join('');
+            const shotHeader = `
+                <div class="shot-topline">
+                    <div>
+                        <div class="shot-label">Shot ${escapeHtml(formatShotLabel(shot))}</div>
+                        <div class="shot-meta-line">Director: ${escapeHtml(personaLabel)}</div>
+                    </div>
+                    <div class="shot-meta">
+                        <span>Camera: ${escapeHtml(cameraPreset?.label || 'Auto')}</span>
+                        <span>Lens: ${escapeHtml(lensPreset?.label || 'Auto')}</span>
+                    </div>
+                </div>`;
+
+            const pageFooter = (label: string) => `<footer class="page-footer"><span>${escapeHtml(projectTitle)} Storyboard</span><span>${escapeHtml(label)} · Page {{PAGE_NUMBER}}</span></footer>`;
+            const firstPage = `
+                <article class="shot-card shot-page" data-shot="${escapeHtml(formatShotLabel(shot))}" data-page-kind="shot">
                     <div class="shot-media ${imageSrc ? '' : 'shot-media-empty'}">
                         ${imageSrc
                             ? `<img src="${escapeHtml(imageSrc)}" alt="Shot ${escapeHtml(formatShotLabel(shot))}" />`
                             : `<div class="shot-placeholder">No storyboard frame</div>`}
                     </div>
                     <div class="shot-body">
-                        <div class="shot-topline">
-                            <div>
-                                <div class="shot-label">Shot ${escapeHtml(formatShotLabel(shot))}</div>
-                                <div class="shot-meta-line">Director: ${escapeHtml(personaLabel)}</div>
-                            </div>
-                            <div class="shot-meta">
-                                <span>Camera: ${escapeHtml(cameraPreset?.label || 'Auto')}</span>
-                                <span>Lens: ${escapeHtml(lensPreset?.label || 'Auto')}</span>
-                            </div>
-                        </div>
-                        <p class="shot-description">${escapeHtml(shot.description || shot.prompt || 'No description')}</p>
+                        ${shotHeader}
+                        ${!duplicateDescription ? `<p class="shot-description">${escapeHtml(description || prompt || 'No description')}</p>` : ''}
                         ${tagMarkup}
-                        <div class="detail-block">
-                            <div class="detail-label">Prompt</div>
-                            <div class="detail-copy mono">${escapeHtml(shot.prompt || 'No prompt')}</div>
-                        </div>
-                        ${motionPrompt ? `
-                            <div class="detail-block">
-                                <div class="detail-label">Motion Prompt</div>
-                                <div class="detail-copy">${escapeHtml(motionPrompt)}</div>
-                            </div>
-                        ` : ''}
-                        ${voiceText ? `
-                            <div class="detail-block">
-                                <div class="detail-label">Voiceover</div>
-                                <div class="detail-copy">${escapeHtml(voiceText)}</div>
-                            </div>
-                        ` : ''}
-                        ${contextRows ? `
-                            <div class="detail-block">
-                                <div class="detail-label">Context References</div>
-                                <ul class="context-list">${contextRows}</ul>
-                            </div>
-                        ` : ''}
+                        ${renderDetails(detailPages[0] || [])}
                     </div>
+                    ${pageFooter(`Shot ${formatShotLabel(shot)}`)}
                 </article>
             `;
+            const continuationPages = detailPages.slice(1).map((page, index) => `
+                <article class="shot-card shot-page shot-continuation" data-shot="${escapeHtml(formatShotLabel(shot))}" data-page-kind="continuation">
+                    <div class="shot-body">
+                        <div class="continuation-label">Shot ${escapeHtml(formatShotLabel(shot))} · continuation ${index + 1}</div>
+                        ${renderDetails(page)}
+                    </div>
+                    ${pageFooter(`Shot ${formatShotLabel(shot)} continuation ${index + 1}`)}
+                </article>
+            `);
+            return [firstPage, ...continuationPages];
         }));
+        const shotPages = shotCardGroups.flat().map((page, index) => page.replace('{{PAGE_NUMBER}}', String(index + 2)));
 
         return `
             <!doctype html>
@@ -13899,6 +14153,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             border-radius: 18px;
                             padding: 18px 22px;
                             break-inside: avoid;
+                            position: relative;
                         }
                         .eyebrow {
                             font-size: 11px;
@@ -13953,6 +14208,33 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             break-inside: avoid;
                             page-break-inside: avoid;
                             box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+                        }
+                        .continuation-label {
+                            font-size: 18px;
+                            font-weight: 800;
+                            padding-bottom: 10px;
+                            border-bottom: 2px solid #cbd5e1;
+                        }
+                        .page-footer {
+                            position: absolute;
+                            left: 0;
+                            right: 0;
+                            bottom: 0;
+                            display: flex;
+                            justify-content: space-between;
+                            gap: 12px;
+                            border-top: 1px solid #cbd5e1;
+                            padding-top: 5px;
+                            color: #64748b;
+                            font-size: 8px;
+                            letter-spacing: 0.04em;
+                        }
+                        .summary .page-footer {
+                            left: 22px;
+                            right: 22px;
+                            bottom: 14px;
+                            border-color: rgba(255, 255, 255, 0.22);
+                            color: rgba(248, 250, 252, 0.72);
                         }
                         .shot-media {
                             background: #0f172a;
@@ -14072,6 +14354,21 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             line-height: 1.45;
                             color: #334155;
                         }
+                        @media print {
+                            html, body { background: #fff; }
+                            .report { display: block; }
+                            .summary { break-after: page; min-height: 186mm; }
+                            .shot-card { display: block; min-height: 186mm; position: relative; padding-bottom: 8mm; overflow: visible; border: 0; border-radius: 0; box-shadow: none; break-before: auto; break-after: page; break-inside: avoid; page-break-inside: avoid; }
+                            .shot-media { float: left; width: 34%; height: 150px; min-height: 0; margin: 0 16px 10px 0; }
+                            .shot-media img { object-fit: contain; }
+                            .shot-body { display: block; padding: 0; }
+                            .shot-topline { margin-bottom: 8px; }
+                            .shot-description, .detail-copy, .mono { font-size: 8.5px; line-height: 1.24; }
+                            .detail-block { margin-top: 6px; padding-top: 6px; }
+                            .detail-label { break-after: avoid; }
+                            .shot-card::after { content: ''; display: block; clear: both; }
+                            .shot-continuation .shot-body { padding: 0; }
+                        }
                     </style>
                 </head>
                 <body>
@@ -14098,8 +14395,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     <div class="summary-value">${escapeHtml(exportedAt.toLocaleString())}</div>
                                 </div>
                             </div>
+                            <footer class="page-footer"><span>${escapeHtml(projectTitle)} Storyboard</span><span>Overview · Page 1</span></footer>
                         </section>
-                        ${shotCards.join('')}
+                        ${shotPages.join('')}
                     </main>
                 </body>
             </html>
@@ -14267,9 +14565,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         marketing: (storyBible.extraAssets?.assets || []).some((asset) => Boolean(asset.imageUrl)),
     };
     const projectLabel = (storyBible.title || projectPath?.split(/[\\/]/).pop() || 'Untitled Project').trim();
-    const progressPercent = quickstartStatus.totalCount > 0
-        ? Math.round((quickstartStatus.completedCount / quickstartStatus.totalCount) * 100)
-        : 0;
     const readinessItems: Array<{
         id: string;
         label: string;
@@ -14279,38 +14574,36 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         onAction?: () => void;
     }> = [
         {
-            id: 'api',
-            label: 'Keys connected',
-            detail: quickstartStatus.hasApi ? 'Generation providers are ready.' : 'Add at least one provider key before generating assets.',
-            complete: quickstartStatus.hasApi,
+            id: 'provider',
+            label: projectProgress.setup.checks[0].label,
+            detail: projectProgress.setup.checks[0].detail,
+            complete: projectProgress.setup.checks[0].complete,
             actionLabel: 'Open Settings',
             onAction: () => onOpenSettings?.(),
         },
         {
             id: 'references',
-            label: 'References in place',
-            detail: quickstartStatus.hasMoodboard ? `${moodboardCount} reference image(s) available.` : 'Collect the first look references in Concept.',
-            complete: quickstartStatus.hasMoodboard,
+            label: projectProgress.setup.checks[1].label,
+            detail: projectProgress.setup.checks[1].detail,
+            complete: projectProgress.setup.checks[1].complete,
             actionLabel: 'Add References',
             onAction: () => setActivePhase('concept'),
         },
         {
-            id: 'shots',
-            label: 'First shots built',
-            detail: quickstartStatus.hasFirstShots
-                ? `${quickstartStatus.shotCount} shots ready, ${quickstartStatus.generatedShotImages} with frames.`
-                : 'Create storyboard frames before moving into filming.',
-            complete: quickstartStatus.hasFirstShots,
+            id: 'shot-plan',
+            label: projectProgress.setup.checks[2].label,
+            detail: projectProgress.setup.checks[2].detail,
+            complete: projectProgress.setup.checks[2].complete,
             actionLabel: 'Open Storyboard',
             onAction: () => setActivePhase('storyboard'),
         },
         {
-            id: 'render',
-            label: 'First render done',
-            detail: quickstartStatus.hasFirstRender ? `${quickstartStatus.renderedVideos} rendered video shot(s).` : 'Render one shot to prove the look and motion.',
-            complete: quickstartStatus.hasFirstRender,
-            actionLabel: 'Open Filming',
-            onAction: () => setActivePhase('filming'),
+            id: 'storyboard',
+            label: projectProgress.setup.checks[3].label,
+            detail: projectProgress.setup.checks[3].detail,
+            complete: projectProgress.setup.checks[3].complete,
+            actionLabel: 'Complete Storyboard',
+            onAction: () => setActivePhase('storyboard'),
         },
     ];
     const nextReadinessItem = readinessItems.find((item) => !item.complete);
@@ -14343,7 +14636,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             <nav className="scene-strip" aria-label="Scenes">
                 <button type="button" className={`scene-strip__chip ${all ? 'scene-strip__chip--active' : ''}`} onClick={() => selectScene(null)}>
                     <span>All</span>
-                    <small>{shotPrompts.length} shots</small>
+                    <small>{mode === 'storyboard' ? projectProgress.production.framed : projectProgress.production.rendered}/{shotPrompts.length} {mode === 'storyboard' ? 'framed' : 'rendered'}</small>
                 </button>
                 {projectScenes.map((scene) => {
                     const active = !all && scene.sceneNumber === effectiveSceneNumber;
@@ -14418,10 +14711,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     <div className="project-hub__loading" role="status" aria-live="polite">
                         <span className="pk-spinner" />
                         <span>{typeof isLoading === 'string' ? isLoading : 'Working…'}</span>
+                        {typeof isLoading === 'string' && isLoading.startsWith('Generating required character angles') && (
+                            <button type="button" className="app-button" onClick={() => setIsLoading(false)}>Run in background</button>
+                        )}
                     </div>
                 )}
 
-                <div className="h-full overflow-y-auto project-hub__scroll custom-scrollbar">
+                <div key={activePhase} className="h-full overflow-y-auto project-hub__scroll custom-scrollbar">
                     <div className="project-hub__inner">
                         {error && (
                             <div className="pk-alert pk-alert--danger mb-4 flex justify-between items-start gap-3" role="alert">
@@ -14437,10 +14733,19 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 {!teamMode && allowedPhaseIds.includes('library') && (
                                     <button type="button" className="project-hub__switch" onClick={() => setActivePhase('library')} aria-pressed={activePhase === 'library'}>Switch project ›</button>
                                 )}
-                                <div className="project-hub__progress" title={`${quickstartStatus.completedCount} of ${quickstartStatus.totalCount} setup steps done`}>
-                                    <span style={{ width: `${progressPercent}%` }} />
+                                <div className="project-hub__progress-grid" aria-label="Project progress">
+                                    {([
+                                        ['Setup', projectProgress.setup, () => setActivePhase('concept')],
+                                        ['Production', projectProgress.production, () => setActivePhase('filming')],
+                                        ['Delivery', projectProgress.delivery, onOpenWorkspace ? () => onOpenWorkspace('EXPORT') : undefined],
+                                    ] as Array<[string, ProjectProgressMetric, (() => void) | undefined]>).map(([label, metric, action]) => (
+                                        <button key={label} type="button" className={`project-hub__progress-card project-hub__progress-card--${metric.state}`} onClick={action} disabled={!action} title={metric.detail}>
+                                            <span className="project-hub__progress-card-head"><strong>{label}</strong><span>{metric.percent === null ? '—' : `${metric.percent}%`}</span></span>
+                                            <span className="project-hub__progress" aria-hidden="true"><span style={{ width: `${metric.percent ?? 0}%` }} /></span>
+                                            <span className="project-hub__progress-label">{metric.label}{metric.total > 0 && label !== 'Setup' ? ` · ${metric.completed}/${metric.total}` : ''}</span>
+                                        </button>
+                                    ))}
                                 </div>
-                                <div className="project-hub__progress-label">{progressPercent}% ready · {quickstartStatus.completedCount}/{quickstartStatus.totalCount} steps</div>
                             </div>
 
                             <label className="project-hub__format">
@@ -14635,6 +14940,41 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         </span>
                                     </div>
                                     <div className="script-page__bar-right">
+                                        <details className="script-page__menu">
+                                            <summary className="toolbar-button" title="Choose a text connection for this project">
+                                                <SparklesIcon className="w-3.5 h-3.5" /> Text: {storyBible.pipelineTextOverride?.enabled ? 'Project' : 'Global'}
+                                            </summary>
+                                            <div className="app-menu script-page__menu-panel pipeline-text-project-menu">
+                                                <label className="pk-stack">
+                                                    <span>Project text connection</span>
+                                                    <select
+                                                        className="app-select"
+                                                        aria-label="Project text provider"
+                                                        value={storyBible.pipelineTextOverride?.enabled ? storyBible.pipelineTextOverride.selection.providerId : 'global'}
+                                                        onChange={(event) => {
+                                                            const providerId = event.target.value as PipelineTextProviderId | 'global';
+                                                            updateBible({ pipelineTextOverride: providerId === 'global' ? undefined : {
+                                                                enabled: true,
+                                                                selection: {
+                                                                    providerId,
+                                                                    ...(providerId === 'local-server' && getLocalLlmConfig().model ? { modelId: getLocalLlmConfig().model } : {}),
+                                                                },
+                                                            } });
+                                                        }}
+                                                    >
+                                                        <option value="global">Use global setting</option>
+                                                        {PIPELINE_TEXT_PROVIDERS.map(provider => <option key={provider.id} value={provider.id}>{provider.label} · {provider.connectionType}</option>)}
+                                                    </select>
+                                                    <small className="model-capability-status">
+                                                        {describePipelineTextSelection(storyBible.pipelineTextOverride?.enabled ? storyBible.pipelineTextOverride.selection : getPipelineTextSelection())}
+                                                    </small>
+                                                    {!getPipelineTextAvailability(storyBible.pipelineTextOverride?.enabled ? storyBible.pipelineTextOverride.selection : getPipelineTextSelection()).available && (
+                                                        <small className="pk-hint">{getPipelineTextAvailability(storyBible.pipelineTextOverride?.enabled ? storyBible.pipelineTextOverride.selection : getPipelineTextSelection()).reason}</small>
+                                                    )}
+                                                    <small className="pk-hint">Saved with this project without credentials. Image and video providers are unchanged. No automatic paid fallback.</small>
+                                                </label>
+                                            </div>
+                                        </details>
                                         <input type="file" ref={scriptFileInputRef} onChange={handleScriptUpload} className="hidden" accept=".pdf,.docx,.xlsx,.xls,.csv,.txt,.md,.json" />
                                         <input type="file" ref={scriptSceneWallPdfInputRef} onChange={handleOneClickSceneWallPdfImport} className="hidden" accept=".pdf,application/pdf" />
                                         <input type="file" ref={scriptImageInputRef} onChange={handleScriptImageUpload} className="hidden" accept="image/*" multiple />
@@ -15834,6 +16174,20 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 </p>
                                             </div>
                                             <div className="flex gap-2 items-center">
+                                                {isDirecting && PIPELINE_TEXT_PROVIDERS.find((provider) => provider.id === getResolvedPipelineTextSelection().selection.providerId)?.cancellation && (
+                                                    <button type="button" className="bg-red-950/60 hover:bg-red-900 border border-red-700 text-red-100 font-bold py-2 px-4 rounded-lg" onClick={() => { void cancelActivePipelineTextRequests(); }}>
+                                                        Cancel text request
+                                                    </button>
+                                                )}
+                                                <input ref={directorPlanInputRef} type="file" accept=".json,application/json" className="hidden" onChange={handleDirectorPlanImport} />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => directorPlanInputRef.current?.click()}
+                                                    className="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-white font-bold py-2 px-4 rounded-lg shadow-lg text-sm"
+                                                    title="Import and validate a JSON shot plan without calling a model"
+                                                >
+                                                    Import plan
+                                                </button>
                                                 <div className="bg-gray-800 border border-gray-700 rounded-lg px-2 py-1">
                                                     <select
                                                         value={directorPersona}
@@ -16247,6 +16601,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     <div className="phase-bar__title">
                                         <h2 className="text-2xl font-bold text-white">Concept & Casting</h2>
                                         <p className="text-gray-400 text-sm mt-1">Review extracted assets and generate visual references.</p>
+                                            {referenceImageModel === 'veo-studio-image' && <>
+                                                <button type="button" className="text-xs app-button app-secondary mt-2" onClick={() => { void getVeoStudioJobSummary().then(setVeoJobStatus).catch(handleError); }}>VEO job status</button>
+                                                {veoJobStatus && <p role="status" className="text-xs mt-2 break-words">{veoJobStatus}</p>}
+                                            </>}
                                     </div>
                                         <div className="phase-bar__actions">
                                         {canGenerateConcepts && (
@@ -16297,6 +16655,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             </div>
                                                         )}
                                                         <span className="text-gray-200 text-xs font-bold">{REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.label}</span>
+                                                        {findModelCapability(referenceImageModel, 'project-hub') && (
+                                                            <span className="model-capability-status">{describeModelStatus(findModelCapability(referenceImageModel, 'project-hub')!)}</span>
+                                                        )}
                                                     </div>
                                                     <span className="text-gray-500 text-[10px] text-opacity-70 ml-2">▼</span>
                                                 </div>
@@ -16675,6 +17036,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             {conceptCharacterSubtab === 'angles' && (
                                                 <button
                                                     onClick={handleGenerateAllCharacterAngles}
+                                                    disabled={references.some(ref => ref.type === 'character' && ref.isGeneratingAngles)}
                                                     className="text-xs font-semibold px-3 py-1.5 rounded bg-indigo-700/70 text-white hover:bg-indigo-600"
                                                 >
                                                     Generate All Angles
@@ -16683,10 +17045,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         </div>
                                         {conceptCharacterSubtab === 'angles' && (
                                             <div className="text-xs text-gray-400 bg-gray-900/60 border border-gray-800 rounded-lg p-3 mb-4">
-                                                Standard angle set from base reference: left side, right side, back view, and face close-up.
+                                                Standard angle set from base reference: left side, right side, back view, and face close-up. Character views use portrait 3:4 framing without the storyboard's cinematic crop.
                                             </div>
                                         )}
-                                        <div className={`grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 ${conceptCharacterSubtab === 'outfits' ? 'hidden' : ''}`}>
+                                        <div className={`grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-4 ${conceptCharacterSubtab === 'outfits' || conceptCharacterSubtab === 'ages' ? 'hidden' : ''}`}>
                                             {references.filter(r => r.type === 'character').map(ref => (
                                                 <ReferenceCard previewModelId={referenceImageModel}
                                                     aspect="3 / 4"
@@ -16934,7 +17296,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     </div>
                                                 )}
                                                 {references.filter(r => r.type === 'character').map(ref => (
-                                                    <div key={`${ref.id}-outfit-workspace`} className="bg-gray-950/80 border border-gray-800 rounded-xl p-4 space-y-4">
+                                                    <div key={`${ref.id}-outfit-workspace`} className="outfit-workspace bg-gray-950/80 border border-gray-800 rounded-xl p-4 space-y-4">
                                                         <div className="flex flex-wrap items-center justify-between gap-3">
                                                             <div>
                                                                 <div className="text-sm font-semibold text-white">{ref.name || 'Unnamed Character'}</div>
@@ -17385,7 +17747,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 Generates environment-type-aware coverage from the base reference (AI-planned per location, e.g. bar/apartment/street) with the chosen angle model. Manual zones are used as required detail shots. Left, right and reverse angles feed Build 3D.
                                             </div>
                                         )}
-                                        <div className={`grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 ${conceptEnvironmentSubtab === 'time_of_day' ? 'hidden' : ''}`}>
+                                        <div className={`grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-4 ${conceptEnvironmentSubtab === 'time_of_day' ? 'hidden' : ''}`}>
                                             {references.filter(r => r.type === 'environment').map(ref => (
                                                 <ReferenceCard previewModelId={referenceImageModel}
                                                     aspect={isPortraitAspect(referenceAspectRatio) ? '3 / 4' : aspectRatioToCss(referenceAspectRatio)}
@@ -17547,9 +17909,24 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                         </div>
                                                                     )}
                                                                     <div className="flex flex-wrap gap-2">
+                                                                        <input
+                                                                            type="text"
+                                                                            aria-label={`Custom coverage zone for ${ref.name}`}
+                                                                            placeholder="Custom coverage zone"
+                                                                            value={customCoverageZoneDrafts[ref.id] || ''}
+                                                                            onChange={(event) => setCustomCoverageZoneDrafts(prev => ({ ...prev, [ref.id]: event.target.value }))}
+                                                                            onKeyDown={(event) => {
+                                                                                if (event.key === 'Enter') {
+                                                                                    event.preventDefault();
+                                                                                    addCustomEnvironmentCoverageZone(ref.id);
+                                                                                }
+                                                                            }}
+                                                                            className="min-w-0 w-full app-input text-xs"
+                                                                        />
                                                                         <button
                                                                             type="button"
                                                                             onClick={() => addCustomEnvironmentCoverageZone(ref.id)}
+                                                                            disabled={!customCoverageZoneDrafts[ref.id]?.trim()}
                                                                             className="text-[10px] px-2 py-1 rounded bg-gray-700 text-white hover:bg-gray-600"
                                                                         >
                                                                             Add Custom Zone
@@ -17651,7 +18028,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 </div>
                                             )}
                                         </div>
-                                        <div className={`grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 ${conceptPropSubtab === 'state' ? 'hidden' : ''}`}>
+                                        <div className={`grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-4 ${conceptPropSubtab === 'state' ? 'hidden' : ''}`}>
                                             {references.filter(r => r.type === 'prop').map(ref => (
                                                 <ReferenceCard previewModelId={referenceImageModel}
                                                     aspect={isPortraitAspect(referenceAspectRatio) ? '3 / 4' : aspectRatioToCss(referenceAspectRatio)}
@@ -18325,7 +18702,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     )}
 
                                                                     {!shot.isGenerating && (
-                                                                        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col gap-2 items-center justify-center pointer-events-none">
+                                                                        <div className="absolute inset-0 z-10 bg-black/60 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex flex-wrap content-start gap-2 items-center justify-center p-2 overflow-y-auto pointer-events-auto">
                                                                             {canGenerateStoryboard && (
                                                                                 <button onClick={() => handleGenerateShotImage(shot.shot)} className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2 px-6 rounded-full flex items-center gap-2 shadow-lg transform transition-transform hover:scale-110 pointer-events-auto">
                                                                                     <MagicWandIcon className="w-4 h-4" />
@@ -19373,6 +19750,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             </div>
                                                         )}
                                                         <span className="text-gray-200 text-xs font-bold">{FILMING_VIDEO_MODEL_OPTIONS.find(o => o.id === videoModel)?.label}</span>
+                                                        {findModelCapability(videoModel, 'project-hub') && (
+                                                            <span className="model-capability-status">{describeModelStatus(findModelCapability(videoModel, 'project-hub')!)}</span>
+                                                        )}
                                                     </div>
                                                     <span className="text-gray-500 text-[10px] text-opacity-70 ml-2">▼</span>
                                                 </div>
@@ -19723,7 +20103,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         </div>
                                             <div className="pk-actions">
                                         <button
-                                            onClick={() => handleRunGeminiContinuityReview(filmingVisibleShots.map((shot) => shot.shot))}
+                                            onClick={() => { void handleRunGeminiContinuityReview(filmingVisibleShots.map((shot) => shot.shot)).catch((error) => setError(error instanceof Error ? error.message : 'Continuity review failed.')); }}
                                             disabled={geminiContinuityReviewRunning || filmingVisibleShots.every((shot) => !shot.videoUrl && !shot.imageUrl && !shot.startFrameUrl)}
                                             className="app-button app-secondary"
                                         >
@@ -20281,6 +20661,27 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             Ready to Film
                                                                         </div>
                                                                     )}
+                                                                    <div className="mt-2 flex items-center gap-2">
+                                                                        <input
+                                                                            id={`attach-existing-clip-${shot.shot}`}
+                                                                            type="file"
+                                                                            accept="video/*"
+                                                                            className="hidden"
+                                                                            onChange={(event) => {
+                                                                                const file = event.target.files?.[0];
+                                                                                event.currentTarget.value = '';
+                                                                                if (file) void handleAttachExistingClip(shot.shot, file);
+                                                                            }}
+                                                                        />
+                                                                        <button
+                                                                            type="button"
+                                                                            className="text-[10px] text-indigo-300 hover:text-indigo-200 font-semibold"
+                                                                            onClick={() => document.getElementById(`attach-existing-clip-${shot.shot}`)?.click()}
+                                                                        >
+                                                                            {shot.videoUrl ? 'Attach another existing clip' : 'Attach existing clip'}
+                                                                        </button>
+                                                                        <span className="text-[10px] text-gray-500">Copies into the project; no generation or approval change.</span>
+                                                                    </div>
                                                                 </div>
                                                             </div>
 
@@ -20418,6 +20819,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     <div className="mt-3 flex flex-wrap gap-1.5 max-h-[80px] overflow-y-auto scrollbar-none">
                                         {(
                                             [
+                                                'veo-studio-image',
                                                 'nano-banana-pro',
                                                 'nano-21',
                                                 'nano-banana-21-fal',
@@ -20473,13 +20875,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     references={references}
                                     shotPrompts={shotPrompts}
                                     storyTitle={storyBible.title}
-                                    apiKeyReady={apiKeyReady || isReplicateGoogleProvider() || marketingImageModel === 'nano-banana-pro'}
+                                    apiKeyReady={marketingImageModel === 'veo-studio-image' || apiKeyReady || isReplicateGoogleProvider() || marketingImageModel === 'nano-banana-pro'}
                                     onGenerateAsset={async (asset) => {
                                         try {
                                             const mediaItem = await generateMarketingImage(asset);
                                             return mediaItem.url;
                                         } catch (error) {
                                             console.error('Failed to generate asset:', error);
+                                            handleError(error);
                                             return null;
                                         }
                                     }}
@@ -20495,7 +20898,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     </div>
                                     <div className="flex gap-3">
                                         <button
-                                            onClick={() => handleRunGeminiContinuityReview()}
+                                            onClick={() => { void handleRunGeminiContinuityReview().catch((error) => setError(error instanceof Error ? error.message : 'Continuity review failed.')); }}
                                             disabled={geminiContinuityReviewRunning || shotPrompts.every((shot) => !shot.videoUrl && !shot.imageUrl && !shot.startFrameUrl)}
                                             className="app-button app-secondary"
                                         >
@@ -20712,6 +21115,51 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     </div>
                 </div>
             </div>
+            {pendingDirectorApply && (
+                <div className="fixed inset-0 z-[80] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="director-plan-preview-title">
+                    <div className="app-dialog w-full max-w-4xl max-h-[min(46rem,calc(100vh-2rem))] flex flex-col overflow-hidden">
+                        <div className="app-dialog__header">
+                            <div>
+                                <h3 id="director-plan-preview-title">Review shot-plan changes</h3>
+                                <p>Nothing changes until you apply this validated preview.</p>
+                            </div>
+                            <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => setPendingDirectorApply(null)}>Close</button>
+                        </div>
+                        <div className="app-dialog__body overflow-y-auto">
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
+                                <div className="project-stat"><strong>{pendingDirectorApply.shots.length}</strong><span>proposed shots</span></div>
+                                <div className="project-stat"><strong>{pendingDirectorApply.replacedCount}</strong><span>existing affected</span></div>
+                                <div className="project-stat"><strong>{pendingDirectorApply.preservedCount}</strong><span>media records preserved</span></div>
+                                <div className="project-stat"><strong>{pendingDirectorApply.treatmentScenes.length || 'All'}</strong><span>scene coverage</span></div>
+                            </div>
+                            {pendingDirectorApply.replacedWithMedia > 0 && (
+                                <div className="pk-alert pk-alert--info mb-3">{pendingDirectorApply.replacedWithMedia} affected existing shot{pendingDirectorApply.replacedWithMedia === 1 ? '' : 's'} contain frames or videos. Matching stable scene/shot slots keep their production media; unmatched items remain unchanged outside this coverage.</div>
+                            )}
+                            <div className="space-y-2">
+                                {pendingDirectorApply.shots.map((shot) => (
+                                    <article key={`${shot.sceneNumber || 0}:${shot.sceneShotNumber || shot.shot}`} className="settings-provider">
+                                        <div className="settings-provider__head">
+                                            <div className="settings-provider__name"><strong>{shot.shotLabel || `Shot ${shot.shot}`}</strong><span className="pk-chip">{shot.shotTypePresetId || 'shot'}</span></div>
+                                        </div>
+                                        <p>{shot.description}</p>
+                                        <p className="pk-hint">{shot.prompt}</p>
+                                        {(shot.imageUrl || shot.videoUrl) && <span className="model-capability-status">Existing {shot.videoUrl ? 'video' : 'frame'} retained</span>}
+                                    </article>
+                                ))}
+                            </div>
+                        </div>
+                        <div className="app-dialog__footer">
+                            <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => setPendingDirectorApply(null)}>Keep current plan</button>
+                            <button type="button" className="app-button app-primary" onClick={() => {
+                                setShotPrompts(pendingDirectorApply.merged);
+                                if (pendingDirectorApply.scoped && pendingDirectorApply.treatmentScenes.length > 0) selectScene(pendingDirectorApply.treatmentScenes[0]);
+                                setPendingDirectorApply(null);
+                                setActivePhase('storyboard');
+                            }}>Apply validated plan</button>
+                        </div>
+                    </div>
+                </div>
+            )}
             <ShotInpaintModal
                 shot={activeInpaintShot}
                 onClose={() => setActiveInpaintShotId(null)}

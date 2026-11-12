@@ -77,7 +77,7 @@ export const runHiggsfieldQueue = async (
   input: Record<string, unknown>,
   opts?: { pollIntervalMs?: number; maxChecks?: number; label?: string; estimatedMs?: number },
 ): Promise<HiggsfieldStatus> => {
-  const task = startTask({ label: opts?.label || `Higgsfield · ${model}`, kind: /image|soul/.test(model) && !/video/.test(model) ? 'image' : 'video', provider: 'higgsfield', estimatedMs: opts?.estimatedMs || 3 * 60 * 1000, message: 'Queued…' });
+  const task = startTask({ label: opts?.label || `Higgsfield · ${model}`, kind: /image|soul/.test(model) && !/video/.test(model) ? 'image' : 'video', provider: 'higgsfield', modelId: model, estimatedMs: opts?.estimatedMs || 3 * 60 * 1000, message: 'Queued…' });
   try {
     const submit = await fetch(`${HIGGSFIELD_BASE_URL}/${model}`, {
       method: 'POST',

@@ -1,0 +1,104 @@
+import test, { afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  ELEVENLABS_SCRIBE_MODEL_ID,
+  getTranscriptionProvider,
+  normalizeScribeTranscript,
+  setTranscriptionProvider,
+  transcribeWithScribe,
+} from './transcriptionService.ts';
+import { cancelTask, clearFinishedTasks, getTasks } from './taskCenter.ts';
+
+const values = new Map<string, string>();
+Object.defineProperty(globalThis, 'window', {
+  configurable: true,
+  value: { localStorage: { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => values.set(key, value), removeItem: (key: string) => values.delete(key) } },
+});
+
+afterEach(() => {
+  values.clear();
+  clearFinishedTasks();
+});
+
+test('transcription provider stays on Gemini unless Scribe is explicitly selected', () => {
+  assert.equal(getTranscriptionProvider(), 'gemini');
+  setTranscriptionProvider('elevenlabs-scribe-v3');
+  assert.equal(getTranscriptionProvider(), 'elevenlabs-scribe-v3');
+  setTranscriptionProvider('gemini');
+  assert.equal(getTranscriptionProvider(), 'gemini');
+});
+
+test('Scribe normalization retains word timing and speaker identity', () => {
+  const result = normalizeScribeTranscript({
+    text: 'Hello world',
+    language_code: 'en',
+    words: [
+      { type: 'word', text: 'world', start: 0.5, end: 0.9, speaker_id: 'speaker_1' },
+      { type: 'spacing', text: ' ', start: 0.4, end: 0.5 },
+      { type: 'word', text: ' Hello ', start: 0, end: 0.4, speaker_id: 'speaker_0' },
+      { type: 'audio_event', text: '(music)', start: 1, end: 2 },
+    ],
+  });
+  assert.deepEqual(result.words, [
+    { text: 'Hello', start: 0, end: 0.4, speakerId: 'speaker_0' },
+    { text: 'world', start: 0.5, end: 0.9, speakerId: 'speaker_1' },
+  ]);
+  assert.equal(result.languageCode, 'en');
+  assert.equal(result.modelId, ELEVENLABS_SCRIBE_MODEL_ID);
+});
+
+test('Scribe submits one multipart job and records the exact provider and model', async () => {
+  values.set('elevenlabs_api_key', 'test-key');
+  let request: { url: string; init: RequestInit } | undefined;
+  const result = await transcribeWithScribe({ base64: 'UklGRg==', mimeType: 'audio/wav' }, (async (url: string | URL | Request, init?: RequestInit) => {
+    request = { url: String(url), init: init || {} };
+    return new Response(JSON.stringify({ text: 'Safe fixture', language_code: 'en', words: [{ type: 'word', text: 'Safe', start: 0, end: 0.3 }, { type: 'word', text: 'fixture', start: 0.35, end: 0.8 }] }), { status: 200, headers: { 'content-type': 'application/json' } });
+  }) as typeof fetch);
+  assert.equal(request?.url, 'https://api.elevenlabs.io/v1/speech-to-text');
+  assert.equal(request?.init.method, 'POST');
+  assert.equal((request?.init.headers as Record<string, string>)['xi-api-key'], 'test-key');
+  const form = request?.init.body as FormData;
+  assert.equal(form.get('model_id'), 'scribe_v3');
+  assert.equal(form.get('timestamps_granularity'), 'word');
+  assert.equal(form.get('diarize'), 'true');
+  assert.equal(result.transcript, 'Safe fixture');
+  const task = getTasks()[0];
+  assert.equal(task.status, 'done');
+  assert.equal(task.provider, 'elevenlabs');
+  assert.equal(task.modelId, 'scribe_v3');
+});
+
+test('Scribe rejects missing credentials and preserves provider failures without fallback', async () => {
+  await assert.rejects(transcribeWithScribe({ base64: 'AA==', mimeType: 'audio/wav' }, (() => assert.fail('must not submit')) as unknown as typeof fetch), /ElevenLabs API Key is missing/);
+  values.set('elevenlabs_api_key', 'test-key');
+  let submissions = 0;
+  await assert.rejects(transcribeWithScribe({ base64: 'AA==', mimeType: 'audio/wav' }, (async () => {
+    submissions += 1;
+    return new Response('quota exceeded', { status: 429, statusText: 'Too Many Requests' });
+  }) as typeof fetch), /429.*quota exceeded/);
+  assert.equal(submissions, 1);
+  assert.equal(getTasks()[0].status, 'failed');
+});
+
+test('Scribe validates media limits before billable submission', async () => {
+  values.set('elevenlabs_api_key', 'test-key');
+  let submissions = 0;
+  const fetchImpl = (async () => { submissions += 1; return new Response('{}'); }) as typeof fetch;
+  await assert.rejects(transcribeWithScribe({ base64: 'AA==', mimeType: 'application/octet-stream' }, fetchImpl), /does not support/);
+  await assert.rejects(transcribeWithScribe({ base64: 'AA==', mimeType: 'audio/wav', durationSeconds: 36_001 }, fetchImpl), /up to 10 hours/);
+  assert.equal(submissions, 0);
+});
+
+test('Scribe timeout fails clearly and Activity cancellation aborts the request', async () => {
+  values.set('elevenlabs_api_key', 'test-key');
+  const pendingFetch = ((_url: string | URL | Request, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
+    init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
+  })) as typeof fetch;
+  await assert.rejects(transcribeWithScribe({ base64: 'AA==', mimeType: 'audio/wav' }, pendingFetch, 5), /timed out.*No provider fallback/i);
+  clearFinishedTasks();
+  const job = transcribeWithScribe({ base64: 'AA==', mimeType: 'audio/wav' }, pendingFetch, 5_000);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  cancelTask(getTasks()[0].id);
+  await assert.rejects(job, /Abort/);
+  assert.equal(getTasks()[0].status, 'cancelled');
+});

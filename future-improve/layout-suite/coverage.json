@@ -1,0 +1,3685 @@
+[
+  {
+    "workspace": "PROJECT",
+    "label": "Project",
+    "patch": {},
+    "stores": {},
+    "id": "9328689daa7e5a",
+    "markupHash": "51d0d9b23a80c6ac6ed9ecb1c47014f95cbc6a4ffd9b47614ea17de2e3a47cf5",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "MICRODRAMA",
+    "label": "Microdrama",
+    "patch": {},
+    "stores": {},
+    "id": "9965e64acef7f8",
+    "markupHash": "e5b037a9411e50fcac3a25486106235e9e575e9a311811db6a80e5d2cfd4b69a",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/MicrodramaWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "ASSET_LIBRARY",
+    "label": "Library",
+    "patch": {},
+    "stores": {},
+    "id": "ae279047459e4b",
+    "markupHash": "661bb83b9d210256309da6fdaf4407802f0b2088e217508776a229077d9d6fca",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/AssetLibraryWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "MOODBOARD",
+    "label": "Moodboard",
+    "patch": {},
+    "stores": {},
+    "id": "cbd34fa84057e3",
+    "markupHash": "2b47bd17eb2a5910a3f983a0721bb99a4058fdb3e2647fad19df1a85ba4c812c",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/MoodboardWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "NOTEBOOKLM",
+    "label": "Research",
+    "patch": {},
+    "stores": {},
+    "id": "d43ca65c394b1c",
+    "markupHash": "ad21db89d0f45c3fea106f4808fcce1b528240faf55301a39dc1b41c13c5f25d",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/NotebookLMWorkspace.tsx",
+      "src/components/ProjectResearchPanel.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "TEAM",
+    "label": "Team",
+    "patch": {},
+    "stores": {},
+    "id": "411671cf66162a",
+    "markupHash": "74d3882f06fa7f2fb79e59d550a3aa7349eeba145e123a65082bcb4a64097763",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PLUGINS",
+    "label": "Plugins",
+    "patch": {},
+    "stores": {},
+    "id": "7b4d6da892529b",
+    "markupHash": "0061eaa87a235ff31e6f4cfbb4587a8e6b3c25e6956154c57f9d80df7d4202b0",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/PluginsWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "LOCAL_AI",
+    "label": "Local AI",
+    "patch": {},
+    "stores": {},
+    "id": "ffe609f3dd8e79",
+    "markupHash": "35bdb8f5a66e41c598b6cc21bc84aab6b980b266347a34e81195a6bcefd2de12",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/LocalAiWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "IMPORT",
+    "label": "Import",
+    "patch": {},
+    "stores": {},
+    "id": "0dacf82f3c81a9",
+    "markupHash": "16c7222b91150b74f4d511904a15db8c1dd66e634c98c080235b8e14ed0ffb1b",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/media-pro/MediaImportPage.tsx",
+      "src/hooks/useLibraryAssets.ts",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "DESIGN",
+    "label": "Design",
+    "patch": {},
+    "stores": {},
+    "id": "8c4097b9716a81",
+    "markupHash": "a0bb9845e7a70213189c1dd0b8c91b3dc017e0d4c72bbed0bba98adeb258b3d7",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/DesignWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "IMAGE_GEN",
+    "label": "Images",
+    "patch": {},
+    "stores": {},
+    "id": "a11711fa2de4fd",
+    "markupHash": "99e85e85bdf7b160a60e141bfdaf93fd08719a0ecbe966c630566fab2042ad02",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ImageGenerationWorkspace.tsx",
+      "src/hooks/useLibraryAssets.ts",
+      "src/components/PromptPreview.tsx",
+      "src/components/LensSelection.tsx",
+      "src/components/StyleSelection.tsx",
+      "src/services/presetService.ts",
+      "src/components/SelectionModal.tsx",
+      "src/components/ShotTypeSelection.tsx",
+      "src/components/LightingSelection.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "VIDEO_GEN",
+    "label": "Video",
+    "patch": {},
+    "stores": {},
+    "id": "dcb79c9f75c52d",
+    "markupHash": "9a3b2a8a4b79471f82f75806bcad94677c6500baa940b7a8a398a3da3f986204",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/VideoGenerationWorkspace.tsx",
+      "src/hooks/useLibraryAssets.ts",
+      "src/components/PromptPreview.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "NODES",
+    "label": "Nodes",
+    "patch": {},
+    "stores": {},
+    "id": "09078ed90fc4e5",
+    "markupHash": "bc6d859cf0dfea6943fde987ddfa1ca1c334374583bb0b449717b21c530ae0af",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/NodeWorkspace.tsx",
+      "src/hooks/useLibraryAssets.ts",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "SET_DESIGN",
+    "label": "Set Design",
+    "patch": {},
+    "stores": {},
+    "id": "305e2560bf9b67",
+    "markupHash": "d22e3180db4155462f4b3c8984c53c4a782b747275e2c1d4ffafb87cdbe5a49e",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/set-pro/SetProWorkspace.tsx",
+      "src/hooks/useLibraryAssets.ts",
+      "src/workspaces/set-pro/Viewport3D.tsx",
+      "src/workspaces/set-pro/Outliner.tsx",
+      "src/workspaces/set-pro/PropertiesEditor.tsx",
+      "src/workspaces/set-pro/ui.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "SCENE_MAP",
+    "label": "Scene Map",
+    "patch": {},
+    "stores": {},
+    "id": "c8a4d9deee54d2",
+    "markupHash": "96f369d82cbc081c308dde659877e39b39d006d84816323883baa20b590c4dd7",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/SceneMapWorkspace.tsx",
+      "src/shotdesigner/ui/ScenePlanEditor.tsx",
+      "src/shotdesigner/ui/ScenePlanPanels.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "WORLD_GEN",
+    "label": "World",
+    "patch": {},
+    "stores": {},
+    "id": "a4bed7290d5650",
+    "markupHash": "0b244dc26f5bea6f65aef748b7f0b9b0e966fcc7b606cbc25d5ffca24133ae59",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/WorldGenerationWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "AVATAR",
+    "label": "Avatar",
+    "patch": {},
+    "stores": {},
+    "id": "6673d25b877c43",
+    "markupHash": "ba7fe1715d9212e0600b9a128a50466682d2664eab12de07c4ebae74870ee746",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/AvatarWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "SOUND",
+    "label": "Sound",
+    "patch": {},
+    "stores": {},
+    "id": "e53b5a85cc82e1",
+    "markupHash": "2947eb814a8bd31664865e43f61389a1a403db57adb7acfa33e23ca293b7d1fc",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/SoundWorkspace.tsx",
+      "src/workspaces/sound-pro/useSoundCommands.ts",
+      "src/workspaces/sound-pro/useSoundPlayback.ts",
+      "src/hooks/useLibraryAssets.ts",
+      "src/workspaces/sound-pro/ui/Views.tsx",
+      "src/workspaces/sound-pro/SoundBrowser.tsx",
+      "src/workspaces/sound-pro/ui/SoundTimeline.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "EDIT",
+    "label": "Timeline",
+    "patch": {},
+    "stores": {},
+    "id": "649d5a20a0f2aa",
+    "markupHash": "2559c1ce96e9d656c71953a9cc1f1fed9d8d04b969baa704fadd99c26a2ca145",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/EditWorkspace.tsx",
+      "src/hooks/useLibraryAssets.ts",
+      "src/workspaces/edit-pro/ProPanels.tsx",
+      "src/workspaces/edit-pro/ProDock.tsx",
+      "src/components/EditTransportBar.tsx",
+      "src/components/PreviewPlayer.tsx",
+      "src/workspaces/edit-pro/TimecodeField.tsx",
+      "src/components/MediaBin.tsx",
+      "src/components/Timeline.tsx",
+      "src/components/ImageEditorModal.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PHOTO",
+    "label": "Photo",
+    "patch": {},
+    "stores": {},
+    "id": "5079235135e1fe",
+    "markupHash": "ab4b02567cf397db343da43c0577fa021ac381554cc4e8b87c2ec9823d7f6e55",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/PhotoWorkspace.tsx",
+      "src/workspaces/photo-pro/MenuBar.tsx",
+      "src/workspaces/photo-pro/ToolsPanel.tsx",
+      "src/workspaces/photo-pro/panels.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "UPSCALE",
+    "label": "Upscale",
+    "patch": {},
+    "stores": {},
+    "id": "d762907ebdec51",
+    "markupHash": "665ec73bf5a295e07beff6dc7530d20e0c6ca22a1d1ac87bed7f02f9e063d9bf",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/UpscaleWorkspace.tsx",
+      "src/hooks/useLibraryAssets.ts",
+      "src/workspaces/upscale-pro/InputQueue.tsx",
+      "src/workspaces/upscale-pro/ComparePreview.tsx",
+      "src/workspaces/upscale-pro/SettingsPanel.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "COMPOSITING",
+    "label": "Composite",
+    "patch": {},
+    "stores": {},
+    "id": "32f202d7709468",
+    "markupHash": "5556301cf032d5679e95a2da189d26d5ee0a821af2f88c36a50c755cc133618b",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/CompositingWorkspace.tsx",
+      "src/workspaces/fusion-pro/CompShell.tsx",
+      "src/workspaces/fusion-pro/mediaResolver.ts",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "TRIM",
+    "label": "Trim",
+    "patch": {},
+    "stores": {},
+    "id": "552df71b333123",
+    "markupHash": "c27a4c1ed526ff374cd1f48c9d2695c82b0a96bb1bcbc56c90cb3055cb2b529c",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/TrimWorkspace.tsx",
+      "src/components/PreviewPlayer.tsx",
+      "src/workspaces/cut-pro/CutTimeline.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "POST",
+    "label": "Color",
+    "patch": {},
+    "stores": {},
+    "id": "05f08335d3ed79",
+    "markupHash": "4dab4ea58a1db7b160904aa62e11c501019c7cdd408e5878c011e2394ae4e4c0",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/GradingWorkspace.tsx",
+      "src/workspaces/color-pro/ColorPage.tsx",
+      "src/workspaces/color-pro/GalleryPanel.tsx",
+      "src/workspaces/color-pro/ColorViewer.tsx",
+      "src/components/EditTransportBar.tsx",
+      "src/workspaces/color-pro/NodeEditor.tsx",
+      "src/workspaces/color-pro/ScopesPanel.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "ANALYSIS",
+    "label": "Analysis",
+    "patch": {},
+    "stores": {},
+    "id": "a2f50d0ac28884",
+    "markupHash": "ec76610080e6f6d0504d74d2c7e27886abba358974b6bc82a5e2f293e26cee9e",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/AnalysisWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "REVIEW",
+    "label": "Director",
+    "patch": {},
+    "stores": {},
+    "id": "f8a9d868367026",
+    "markupHash": "2b22d2690d81d7777b18d6f3c55ee717d328bc9115c6a7fb3f3951b2f3d5ced8",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ReviewWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "REQUESTS",
+    "label": "Requests",
+    "patch": {},
+    "stores": {},
+    "id": "c1e84dee827f8b",
+    "markupHash": "14b5c3dcf7249b79851ecbbd2fb82065b6f67c6d2d18047bc89eb34bc3a4e6e2",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "EXPORT",
+    "label": "Export",
+    "patch": {},
+    "stores": {},
+    "id": "82541edd9d2922",
+    "markupHash": "b328968a5dc7ab954a1261a9f9e4ce0f7bc163f0689477c1c8532b3099587455",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ExportWorkspace.tsx",
+      "src/workspaces/export-pro/ExportFields.tsx",
+      "src/workspaces/export-pro/ExportViewer.tsx",
+      "src/workspaces/export-pro/ExportViewShared.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Library",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "library"
+    },
+    "stores": {},
+    "id": "dc4641255756fe",
+    "markupHash": "dbe89a207a3a294e3f6a315e4c143ad89c280ca4b9da16186567a1e801b0e89f",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Script",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "script"
+    },
+    "stores": {},
+    "id": "205500ef1fa7cf",
+    "markupHash": "51d0d9b23a80c6ac6ed9ecb1c47014f95cbc6a4ffd9b47614ea17de2e3a47cf5",
+    "sameAs": "9328689daa7e5a",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Worldbuilding",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "worldbuilding"
+    },
+    "stores": {},
+    "id": "79d409de3b67d5",
+    "markupHash": "bbc7ad49c8f8d6c5436cec73735f9b07bb41b89d9199cdd4bc98d61788aae91a",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/ProjectWorldbuildingPanel.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Director",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "director"
+    },
+    "stores": {},
+    "id": "bccab609fe3ab3",
+    "markupHash": "50f7455701a6207cbba2730d7db926dd53a3e0a31b1b02a55feddda3a8e30aaf",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Concept",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "concept"
+    },
+    "stores": {},
+    "id": "dda2c772e97a0a",
+    "markupHash": "db93666dfe0624f433d378ce86a4baa10e7f0f419de449b6780f93d4cd2eaf08",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Scene Wall",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "scene_wall"
+    },
+    "stores": {},
+    "id": "d79b1e8aad2b21",
+    "markupHash": "7360469afc39da1c0ac265eecdb115e5e1d48fdedcde72de8fd5f3e1436740af",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Storyboard",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "storyboard"
+    },
+    "stores": {},
+    "id": "017065e1a2c06d",
+    "markupHash": "88a174e3e1ab6d3b4b35154693cfac3a1ee5ddf8152c50b532a27ad30ef3fd7d",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Filming",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "filming"
+    },
+    "stores": {},
+    "id": "27432258182bdb",
+    "markupHash": "73c6e79eaa3f4acfaa17441e196021c2fd25ae9956f8bfb3bd6ca329f77826e1",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Review",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "review"
+    },
+    "stores": {},
+    "id": "3d82771cbbea64",
+    "markupHash": "81ad2337708d1e36701620dee35033d08760f34da66b974d25508c63cb57dd45",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Marketing",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "marketing"
+    },
+    "stores": {},
+    "id": "150049d1798c3b",
+    "markupHash": "f5bc37d189d87535e7ce0ee07a927ad5ccae022458b5275b5220814d8571d5dc",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/ExtraAssetsSection.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / World / Universe",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "worldbuilding",
+      "src/components/ProjectWorldbuildingPanel.tsx:section": "overview"
+    },
+    "stores": {},
+    "id": "bd6e669dbb44dd",
+    "markupHash": "bbc7ad49c8f8d6c5436cec73735f9b07bb41b89d9199cdd4bc98d61788aae91a",
+    "sameAs": "79d409de3b67d5",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/ProjectWorldbuildingPanel.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / World / Map",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "worldbuilding",
+      "src/components/ProjectWorldbuildingPanel.tsx:section": "map"
+    },
+    "stores": {},
+    "id": "60628976c065b4",
+    "markupHash": "e288bf39e0e1f0fa587fa124c97e5c62285867f6136e4b144de0875f5db37e18",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/ProjectWorldbuildingPanel.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / World / Map presets",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "worldbuilding",
+      "src/components/ProjectWorldbuildingPanel.tsx:section": "map",
+      "src/components/ProjectWorldbuildingPanel.tsx:sheet": "regions"
+    },
+    "stores": {},
+    "id": "46525b0746acdb",
+    "markupHash": "ce60e4a8662c00beaffaaf26f49878f72fe95510c83a6d1d1ed40076c909e7ff",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/ProjectWorldbuildingPanel.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / World / Factions",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "worldbuilding",
+      "src/components/ProjectWorldbuildingPanel.tsx:section": "factions"
+    },
+    "stores": {},
+    "id": "8a0ece08925392",
+    "markupHash": "a65f73315fb68c9a4ea4c6bcb016d2e9ffda57fbefa290aa04d27657430cf2f1",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/ProjectWorldbuildingPanel.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / World / Factions presets",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "worldbuilding",
+      "src/components/ProjectWorldbuildingPanel.tsx:section": "factions",
+      "src/components/ProjectWorldbuildingPanel.tsx:sheet": "factions"
+    },
+    "stores": {},
+    "id": "92a49cb9743047",
+    "markupHash": "f20b76aeca5b08aa3ad317d11ed6e44464a0a3f22b05b3bce9fafdb4df381685",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/ProjectWorldbuildingPanel.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / World / Places",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "worldbuilding",
+      "src/components/ProjectWorldbuildingPanel.tsx:section": "places"
+    },
+    "stores": {},
+    "id": "b471612d7a5c39",
+    "markupHash": "70c0d5d22243245a134b7953adf3b88b7b4c1cff8af741d0dae73c55a232a3ce",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/ProjectWorldbuildingPanel.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / World / Places presets",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "worldbuilding",
+      "src/components/ProjectWorldbuildingPanel.tsx:section": "places",
+      "src/components/ProjectWorldbuildingPanel.tsx:sheet": "places"
+    },
+    "stores": {},
+    "id": "5ab2f5dc86b324",
+    "markupHash": "4ef3056ac7e77d19d19747d22685c899012b36751238875aacbb98b3bfb9a1f9",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/ProjectWorldbuildingPanel.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / World / Lore",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "worldbuilding",
+      "src/components/ProjectWorldbuildingPanel.tsx:section": "lore"
+    },
+    "stores": {},
+    "id": "bee4f56eade10a",
+    "markupHash": "c650dee25c55c6d7946567fa200cdf9cba29addea6e757e31057e3965e82800b",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/ProjectWorldbuildingPanel.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / World / Lore presets",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "worldbuilding",
+      "src/components/ProjectWorldbuildingPanel.tsx:section": "lore",
+      "src/components/ProjectWorldbuildingPanel.tsx:sheet": "lore"
+    },
+    "stores": {},
+    "id": "211591f9c9ab87",
+    "markupHash": "2a04da6073ad68c630598b64c53f6bb365fe71df70a9041bad0fd9b282f95123",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/ProjectWorldbuildingPanel.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / World / Look",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "worldbuilding",
+      "src/components/ProjectWorldbuildingPanel.tsx:section": "look"
+    },
+    "stores": {},
+    "id": "8cd454e6357411",
+    "markupHash": "dd0011dc94a6d41ca5d9731bee008e6e12f948ef288700b89c3f263eb9065154",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/ProjectWorldbuildingPanel.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / World / Universe templates",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "worldbuilding",
+      "src/components/ProjectWorldbuildingPanel.tsx:sheet": "templates"
+    },
+    "stores": {},
+    "id": "ed68d9d70f8f0e",
+    "markupHash": "7002c1f60c3144d790f4b693f4de5c9b4b3ab941c47abf2075065b221aa6cdd7",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/ProjectWorldbuildingPanel.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Concept / Characters / Base Ref",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "concept",
+      "src/workspaces/ProjectHubWorkspace.tsx:conceptEntityTab": "characters",
+      "src/workspaces/ProjectHubWorkspace.tsx:conceptCharacterSubtab": "base_ref"
+    },
+    "stores": {},
+    "id": "56ad7db33921de",
+    "markupHash": "db93666dfe0624f433d378ce86a4baa10e7f0f419de449b6780f93d4cd2eaf08",
+    "sameAs": "dda2c772e97a0a",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Concept / Characters / Angles",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "concept",
+      "src/workspaces/ProjectHubWorkspace.tsx:conceptEntityTab": "characters",
+      "src/workspaces/ProjectHubWorkspace.tsx:conceptCharacterSubtab": "angles"
+    },
+    "stores": {},
+    "id": "03d277160cf10e",
+    "markupHash": "82e45d3d2b98b16072a6d9e73457ccc9263fa99f273b62c9d7143c8013789cdd",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Concept / Characters / Outfits",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "concept",
+      "src/workspaces/ProjectHubWorkspace.tsx:conceptEntityTab": "characters",
+      "src/workspaces/ProjectHubWorkspace.tsx:conceptCharacterSubtab": "outfits"
+    },
+    "stores": {},
+    "id": "c430c7dbd281d8",
+    "markupHash": "5ad17b86fea40e0e2f76fcd1aec986f889b281e7e7633f379cd531f9c0b1950a",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Concept / Characters / Ages",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "concept",
+      "src/workspaces/ProjectHubWorkspace.tsx:conceptEntityTab": "characters",
+      "src/workspaces/ProjectHubWorkspace.tsx:conceptCharacterSubtab": "ages"
+    },
+    "stores": {},
+    "id": "acd27e4cc6a8fe",
+    "markupHash": "73dca20a0eb3ccfce268ed4536ac2680a9e3fbfd96e3623271f55ca55d26f4f7",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Concept / Environments / Base Ref",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "concept",
+      "src/workspaces/ProjectHubWorkspace.tsx:conceptEntityTab": "environments",
+      "src/workspaces/ProjectHubWorkspace.tsx:conceptEnvironmentSubtab": "base_ref"
+    },
+    "stores": {},
+    "id": "079f2c0844574a",
+    "markupHash": "b226b5cda037592d0d5b7b9ee5c326dfc5c67269c16496dae916a1b393f5691b",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Concept / Environments / Angles",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "concept",
+      "src/workspaces/ProjectHubWorkspace.tsx:conceptEntityTab": "environments",
+      "src/workspaces/ProjectHubWorkspace.tsx:conceptEnvironmentSubtab": "angles"
+    },
+    "stores": {},
+    "id": "8d44ec38fd1f0c",
+    "markupHash": "1bcf5b154bcd39396008aab8e7141bbab6a56ef2d94e997c9800478a204c8ba6",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Concept / Environments / Time Of Day",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "concept",
+      "src/workspaces/ProjectHubWorkspace.tsx:conceptEntityTab": "environments",
+      "src/workspaces/ProjectHubWorkspace.tsx:conceptEnvironmentSubtab": "time_of_day"
+    },
+    "stores": {},
+    "id": "3df692252ae3c8",
+    "markupHash": "65b0035a9df9f83b44549b7e2af73fb1b83a852789dbc78ebaf82230a723f632",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Concept / Props / Base Ref",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "concept",
+      "src/workspaces/ProjectHubWorkspace.tsx:conceptEntityTab": "props",
+      "src/workspaces/ProjectHubWorkspace.tsx:conceptPropSubtab": "base_ref"
+    },
+    "stores": {},
+    "id": "59d9eacd29cee2",
+    "markupHash": "b4cce8bd72dc6e88f195004d3d18d9dd505b98d852363468494049ef604c7897",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Concept / Props / Angles",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "concept",
+      "src/workspaces/ProjectHubWorkspace.tsx:conceptEntityTab": "props",
+      "src/workspaces/ProjectHubWorkspace.tsx:conceptPropSubtab": "angles"
+    },
+    "stores": {},
+    "id": "44f573d814d717",
+    "markupHash": "73b607fc4b00b01f5b1f596937c30b8dc00b80d06664cafcf1374daf585e1bfd",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Concept / Props / State",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "concept",
+      "src/workspaces/ProjectHubWorkspace.tsx:conceptEntityTab": "props",
+      "src/workspaces/ProjectHubWorkspace.tsx:conceptPropSubtab": "state"
+    },
+    "stores": {},
+    "id": "4edbb6af5af3e9",
+    "markupHash": "72112b9bd6a6d20da5522086f0d3d4f029d5a1818b869b1c45f98eed1ade722d",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Concept / Branding / Base Ref",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "concept",
+      "src/workspaces/ProjectHubWorkspace.tsx:conceptEntityTab": "branding",
+      "src/workspaces/ProjectHubWorkspace.tsx:conceptBrandingSubtab": "base_ref"
+    },
+    "stores": {},
+    "id": "96d88a0a69be5a",
+    "markupHash": "b8445ae528768cc03ce1508d9fb31fbb54c84e2d974c2b518436d99c2ca6fbed",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Concept / Branding / Angles",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "concept",
+      "src/workspaces/ProjectHubWorkspace.tsx:conceptEntityTab": "branding",
+      "src/workspaces/ProjectHubWorkspace.tsx:conceptBrandingSubtab": "angles"
+    },
+    "stores": {},
+    "id": "fa14acd34773ab",
+    "markupHash": "f170963481b908488d66f297f141dee006cca3ad43d2e68c2aa652219f84ea0e",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Script / Editor",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "script",
+      "src/workspaces/ProjectHubWorkspace.tsx:scriptInputMode": "paste"
+    },
+    "stores": {},
+    "id": "d475e50e81d386",
+    "markupHash": "51d0d9b23a80c6ac6ed9ecb1c47014f95cbc6a4ffd9b47614ea17de2e3a47cf5",
+    "sameAs": "9328689daa7e5a",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Script / AI Writer",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "script",
+      "src/workspaces/ProjectHubWorkspace.tsx:scriptInputMode": "generate"
+    },
+    "stores": {},
+    "id": "63ba7d0edb3511",
+    "markupHash": "6729a0bd6f707033269f0ccdbe93422f5d6f8720864ee3879365f2020b861dd2",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Script / Moodboard expanded",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "script",
+      "src/workspaces/ProjectHubWorkspace.tsx:showMoodboard": true
+    },
+    "stores": {},
+    "id": "bff07191b478f0",
+    "markupHash": "dc2b76328a9589897679914f72bbeaba3cff214875f5f71cf146504517e21708",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Script / Style presets",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "script",
+      "src/workspaces/ProjectHubWorkspace.tsx:showPresets": true
+    },
+    "stores": {},
+    "id": "fc0813a728be27",
+    "markupHash": "c7ae15c809462329744271d931791b8c062621764127458a5cd5a559bce85a76",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Storyboard / Model menu",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "storyboard",
+      "src/workspaces/ProjectHubWorkspace.tsx:isStoryboardModelDropdownOpen": true
+    },
+    "stores": {},
+    "id": "0778c6be635912",
+    "markupHash": "bf86d710669654d6ae2e2168d89123273707e87620de39911b838fe17226ad12",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "PROJECT",
+    "label": "Project / Filming / Model menu",
+    "patch": {
+      "src/workspaces/ProjectHubWorkspace.tsx:activePhase": "filming",
+      "src/workspaces/ProjectHubWorkspace.tsx:isFilmingModelDropdownOpen": true
+    },
+    "stores": {},
+    "id": "05eb58cf06a1b1",
+    "markupHash": "ac10b70a237835ab3a4b6380ac5c95e1c28676fd38605f6cf1512a5b45593699",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ProjectHubWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "LOCAL_AI",
+    "label": "Settings / Providers",
+    "patch": {
+      "src/App.tsx:showSettings": true,
+      "src/components/ApiKeyModal.tsx:section": "providers"
+    },
+    "stores": {},
+    "id": "70d35eb42d2da6",
+    "markupHash": "b67e232fb4a9a4b1541cd532693ba560e5e1b3c7e460d184736387e49760c9a8",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/LocalAiWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/ApiKeyModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "LOCAL_AI",
+    "label": "Settings / Agents",
+    "patch": {
+      "src/App.tsx:showSettings": true,
+      "src/components/ApiKeyModal.tsx:section": "agents"
+    },
+    "stores": {},
+    "id": "ebf40a7a10e24e",
+    "markupHash": "d27d65ff97c07d6003b77b26235028815fe9d161efdf0349208d64136a690ca5",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/LocalAiWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/ApiKeyModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "LOCAL_AI",
+    "label": "Settings / Connect",
+    "patch": {
+      "src/App.tsx:showSettings": true,
+      "src/components/ApiKeyModal.tsx:section": "connect"
+    },
+    "stores": {},
+    "id": "e426720c25a19a",
+    "markupHash": "f4e6c86e03f02941ed31b5ad841f7d9a1064f44c60c6c89ac1d74273562bbeb8",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/LocalAiWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/ApiKeyModal.tsx",
+      "src/components/StudioConnectPanel.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "LOCAL_AI",
+    "label": "Settings / Cloud",
+    "patch": {
+      "src/App.tsx:showSettings": true,
+      "src/components/ApiKeyModal.tsx:section": "cloud"
+    },
+    "stores": {},
+    "id": "180b7eeb69f2c1",
+    "markupHash": "9d97b6acfd088633a2fa50a84de5d3bc2dcc3e825ac4b11b029919a8449348e7",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/LocalAiWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/ApiKeyModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "LOCAL_AI",
+    "label": "Settings / Shortcuts",
+    "patch": {
+      "src/App.tsx:showSettings": true,
+      "src/components/ApiKeyModal.tsx:section": "shortcuts"
+    },
+    "stores": {},
+    "id": "5f76e130d98e5a",
+    "markupHash": "b2688db1be9fd66d6eabf3c438b2e9514e2c5f23a1586a9e02312535a736f709",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/LocalAiWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/ApiKeyModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "LOCAL_AI",
+    "label": "Settings / Startup",
+    "patch": {
+      "src/App.tsx:showSettings": true,
+      "src/components/ApiKeyModal.tsx:section": "startup"
+    },
+    "stores": {},
+    "id": "8d7ab052b8e6e5",
+    "markupHash": "22fc2c0497cefe133e9c011fe0d00417ef772abdf26b69b75da2ba5377db8bed",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/LocalAiWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/ApiKeyModal.tsx",
+      "src/splash/SplashSettingsSection.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "LOCAL_AI",
+    "label": "Settings / Autosave",
+    "patch": {
+      "src/App.tsx:showSettings": true,
+      "src/components/ApiKeyModal.tsx:section": "autosave"
+    },
+    "stores": {},
+    "id": "2966c21fe9177a",
+    "markupHash": "eee3dd95c4167097b1c0107a293e95dbf27a2f03e6eeac720cbb62b1e1be11d9",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/LocalAiWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/ApiKeyModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "LOCAL_AI",
+    "label": "Settings / All AI providers",
+    "patch": {
+      "src/App.tsx:showSettings": true,
+      "src/components/ApiKeyModal.tsx:section": "providers",
+      "src/components/ApiKeyModal.tsx:showAllProviders": true
+    },
+    "stores": {},
+    "id": "627aee619e4396",
+    "markupHash": "dc5dd8165d2c7ebb2dc37d4045b8cb49e934b1bdab7945e587362d19c0462d72",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/LocalAiWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/ApiKeyModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "LOCAL_AI",
+    "label": "Local AI / Text",
+    "patch": {
+      "src/workspaces/LocalAiWorkspace.tsx:section": "text"
+    },
+    "stores": {},
+    "id": "c70c48835394ec",
+    "markupHash": "35bdb8f5a66e41c598b6cc21bc84aab6b980b266347a34e81195a6bcefd2de12",
+    "sameAs": "ffe609f3dd8e79",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/LocalAiWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "LOCAL_AI",
+    "label": "Local AI / Images",
+    "patch": {
+      "src/workspaces/LocalAiWorkspace.tsx:section": "images"
+    },
+    "stores": {},
+    "id": "b9452aae8db154",
+    "markupHash": "fe0819f7f3a10d70b42a06d5d769e84d1c9c712f0d4fcc8e01e68ca68187a53a",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/LocalAiWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "LOCAL_AI",
+    "label": "Local AI / Draw-Things",
+    "patch": {
+      "src/workspaces/LocalAiWorkspace.tsx:section": "draw-things"
+    },
+    "stores": {},
+    "id": "e92aec693985e4",
+    "markupHash": "807bf5b66f0787aacb14d32b7001dc45dfd45e5ede8a6e6f6b9cb6b6054e7742",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/LocalAiWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "SOUND",
+    "label": "Sound / Studio",
+    "patch": {
+      "src/App.tsx:mcpExtras": {
+        "soundMix": {
+          "ui": {
+            "view": "studio"
+          }
+        }
+      }
+    },
+    "stores": {},
+    "id": "ca457eb65b4c4b",
+    "markupHash": "2947eb814a8bd31664865e43f61389a1a403db57adb7acfa33e23ca293b7d1fc",
+    "sameAs": "e53b5a85cc82e1",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/SoundWorkspace.tsx",
+      "src/workspaces/sound-pro/useSoundCommands.ts",
+      "src/workspaces/sound-pro/useSoundPlayback.ts",
+      "src/hooks/useLibraryAssets.ts",
+      "src/workspaces/sound-pro/ui/Views.tsx",
+      "src/workspaces/sound-pro/SoundBrowser.tsx",
+      "src/workspaces/sound-pro/ui/SoundTimeline.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "SOUND",
+    "label": "Sound / Fairlight",
+    "patch": {
+      "src/App.tsx:mcpExtras": {
+        "soundMix": {
+          "ui": {
+            "view": "fairlight"
+          }
+        }
+      }
+    },
+    "stores": {},
+    "id": "972a79a94be04d",
+    "markupHash": "5451bd9bc38d992eb8118319e08cad48c1e3abc81aab944063167b9a37de5d22",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/SoundWorkspace.tsx",
+      "src/workspaces/sound-pro/useSoundCommands.ts",
+      "src/workspaces/sound-pro/useSoundPlayback.ts",
+      "src/hooks/useLibraryAssets.ts",
+      "src/workspaces/sound-pro/ui/Views.tsx",
+      "src/workspaces/sound-pro/ui/SoundTimeline.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "SOUND",
+    "label": "Sound / Protools",
+    "patch": {
+      "src/App.tsx:mcpExtras": {
+        "soundMix": {
+          "ui": {
+            "view": "protools"
+          }
+        }
+      }
+    },
+    "stores": {},
+    "id": "e9a7358507731f",
+    "markupHash": "dd7edf74e73f312f158ac7a8b4560a0fd476a2016613ef74cd76d1139f1a9856",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/SoundWorkspace.tsx",
+      "src/workspaces/sound-pro/useSoundCommands.ts",
+      "src/workspaces/sound-pro/useSoundPlayback.ts",
+      "src/hooks/useLibraryAssets.ts",
+      "src/workspaces/sound-pro/ui/Views.tsx",
+      "src/workspaces/sound-pro/ui/SoundTimeline.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "SOUND",
+    "label": "Sound / Browser / Generate / Voice",
+    "patch": {
+      "src/workspaces/sound-pro/SoundBrowser.tsx:browserTab": "generate",
+      "src/workspaces/sound-pro/SoundBrowser.tsx:generateTool": "voice",
+      "src/App.tsx:mcpExtras": {
+        "soundMix": {
+          "ui": {
+            "view": "studio"
+          }
+        }
+      }
+    },
+    "stores": {},
+    "id": "0f6e9e06ed8e7e",
+    "markupHash": "2947eb814a8bd31664865e43f61389a1a403db57adb7acfa33e23ca293b7d1fc",
+    "sameAs": "e53b5a85cc82e1",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/SoundWorkspace.tsx",
+      "src/workspaces/sound-pro/useSoundCommands.ts",
+      "src/workspaces/sound-pro/useSoundPlayback.ts",
+      "src/hooks/useLibraryAssets.ts",
+      "src/workspaces/sound-pro/ui/Views.tsx",
+      "src/workspaces/sound-pro/SoundBrowser.tsx",
+      "src/workspaces/sound-pro/ui/SoundTimeline.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "SOUND",
+    "label": "Sound / Browser / Generate / Music",
+    "patch": {
+      "src/workspaces/sound-pro/SoundBrowser.tsx:browserTab": "generate",
+      "src/workspaces/sound-pro/SoundBrowser.tsx:generateTool": "music",
+      "src/App.tsx:mcpExtras": {
+        "soundMix": {
+          "ui": {
+            "view": "studio"
+          }
+        }
+      }
+    },
+    "stores": {},
+    "id": "6d100ac29359b3",
+    "markupHash": "5f57f2aeb82dc780aff189fd671a2dcd7697e28a798b5617f2a02a8111f2aa28",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/SoundWorkspace.tsx",
+      "src/workspaces/sound-pro/useSoundCommands.ts",
+      "src/workspaces/sound-pro/useSoundPlayback.ts",
+      "src/hooks/useLibraryAssets.ts",
+      "src/workspaces/sound-pro/ui/Views.tsx",
+      "src/workspaces/sound-pro/SoundBrowser.tsx",
+      "src/workspaces/sound-pro/ui/SoundTimeline.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "SOUND",
+    "label": "Sound / Browser / Generate / Sfx",
+    "patch": {
+      "src/workspaces/sound-pro/SoundBrowser.tsx:browserTab": "generate",
+      "src/workspaces/sound-pro/SoundBrowser.tsx:generateTool": "sfx",
+      "src/App.tsx:mcpExtras": {
+        "soundMix": {
+          "ui": {
+            "view": "studio"
+          }
+        }
+      }
+    },
+    "stores": {},
+    "id": "5818fc4ab2e1a8",
+    "markupHash": "626a7ee06badda67a99c37b5c923e7b216fcdac8a2df4c0c57e75118192473ea",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/SoundWorkspace.tsx",
+      "src/workspaces/sound-pro/useSoundCommands.ts",
+      "src/workspaces/sound-pro/useSoundPlayback.ts",
+      "src/hooks/useLibraryAssets.ts",
+      "src/workspaces/sound-pro/ui/Views.tsx",
+      "src/workspaces/sound-pro/SoundBrowser.tsx",
+      "src/workspaces/sound-pro/ui/SoundTimeline.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "SOUND",
+    "label": "Sound / Browser / Generate / Demucs",
+    "patch": {
+      "src/workspaces/sound-pro/SoundBrowser.tsx:browserTab": "generate",
+      "src/workspaces/sound-pro/SoundBrowser.tsx:generateTool": "demucs",
+      "src/App.tsx:mcpExtras": {
+        "soundMix": {
+          "ui": {
+            "view": "studio"
+          }
+        }
+      }
+    },
+    "stores": {},
+    "id": "2329ebddd79d53",
+    "markupHash": "97b2229579b8da0b36a045c9ba4b3c16ab6cf7ec46cc52fe68d1e40d6b20694a",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/SoundWorkspace.tsx",
+      "src/workspaces/sound-pro/useSoundCommands.ts",
+      "src/workspaces/sound-pro/useSoundPlayback.ts",
+      "src/hooks/useLibraryAssets.ts",
+      "src/workspaces/sound-pro/ui/Views.tsx",
+      "src/workspaces/sound-pro/SoundBrowser.tsx",
+      "src/workspaces/sound-pro/ui/SoundTimeline.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "SOUND",
+    "label": "Sound / Browser / Library / Voice",
+    "patch": {
+      "src/workspaces/sound-pro/SoundBrowser.tsx:browserTab": "library",
+      "src/workspaces/sound-pro/SoundBrowser.tsx:generateTool": "voice",
+      "src/App.tsx:mcpExtras": {
+        "soundMix": {
+          "ui": {
+            "view": "studio"
+          }
+        }
+      }
+    },
+    "stores": {},
+    "id": "92cbfcc4246c2b",
+    "markupHash": "eba0b846fac8faf9a9faf6ede6f0e655093950ba7c9e9011a9ecf864f286984f",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/SoundWorkspace.tsx",
+      "src/workspaces/sound-pro/useSoundCommands.ts",
+      "src/workspaces/sound-pro/useSoundPlayback.ts",
+      "src/hooks/useLibraryAssets.ts",
+      "src/workspaces/sound-pro/ui/Views.tsx",
+      "src/workspaces/sound-pro/SoundBrowser.tsx",
+      "src/workspaces/sound-pro/ui/SoundTimeline.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "SOUND",
+    "label": "Sound / Browser / Library / Music",
+    "patch": {
+      "src/workspaces/sound-pro/SoundBrowser.tsx:browserTab": "library",
+      "src/workspaces/sound-pro/SoundBrowser.tsx:generateTool": "music",
+      "src/App.tsx:mcpExtras": {
+        "soundMix": {
+          "ui": {
+            "view": "studio"
+          }
+        }
+      }
+    },
+    "stores": {},
+    "id": "3d66d180ba54a2",
+    "markupHash": "eba0b846fac8faf9a9faf6ede6f0e655093950ba7c9e9011a9ecf864f286984f",
+    "sameAs": "92cbfcc4246c2b",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/SoundWorkspace.tsx",
+      "src/workspaces/sound-pro/useSoundCommands.ts",
+      "src/workspaces/sound-pro/useSoundPlayback.ts",
+      "src/hooks/useLibraryAssets.ts",
+      "src/workspaces/sound-pro/ui/Views.tsx",
+      "src/workspaces/sound-pro/SoundBrowser.tsx",
+      "src/workspaces/sound-pro/ui/SoundTimeline.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "SOUND",
+    "label": "Sound / Browser / Library / Sfx",
+    "patch": {
+      "src/workspaces/sound-pro/SoundBrowser.tsx:browserTab": "library",
+      "src/workspaces/sound-pro/SoundBrowser.tsx:generateTool": "sfx",
+      "src/App.tsx:mcpExtras": {
+        "soundMix": {
+          "ui": {
+            "view": "studio"
+          }
+        }
+      }
+    },
+    "stores": {},
+    "id": "7dcfb654c2c1ba",
+    "markupHash": "eba0b846fac8faf9a9faf6ede6f0e655093950ba7c9e9011a9ecf864f286984f",
+    "sameAs": "92cbfcc4246c2b",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/SoundWorkspace.tsx",
+      "src/workspaces/sound-pro/useSoundCommands.ts",
+      "src/workspaces/sound-pro/useSoundPlayback.ts",
+      "src/hooks/useLibraryAssets.ts",
+      "src/workspaces/sound-pro/ui/Views.tsx",
+      "src/workspaces/sound-pro/SoundBrowser.tsx",
+      "src/workspaces/sound-pro/ui/SoundTimeline.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "SOUND",
+    "label": "Sound / Browser / Library / Demucs",
+    "patch": {
+      "src/workspaces/sound-pro/SoundBrowser.tsx:browserTab": "library",
+      "src/workspaces/sound-pro/SoundBrowser.tsx:generateTool": "demucs",
+      "src/App.tsx:mcpExtras": {
+        "soundMix": {
+          "ui": {
+            "view": "studio"
+          }
+        }
+      }
+    },
+    "stores": {},
+    "id": "2613dde88a4741",
+    "markupHash": "eba0b846fac8faf9a9faf6ede6f0e655093950ba7c9e9011a9ecf864f286984f",
+    "sameAs": "92cbfcc4246c2b",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/SoundWorkspace.tsx",
+      "src/workspaces/sound-pro/useSoundCommands.ts",
+      "src/workspaces/sound-pro/useSoundPlayback.ts",
+      "src/hooks/useLibraryAssets.ts",
+      "src/workspaces/sound-pro/ui/Views.tsx",
+      "src/workspaces/sound-pro/SoundBrowser.tsx",
+      "src/workspaces/sound-pro/ui/SoundTimeline.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "EXPORT",
+    "label": "Export / Premiere / Media",
+    "patch": {},
+    "stores": {
+      "export": {
+        "view": "premiere",
+        "selectedDestination": "media",
+        "davinciKind": "media"
+      }
+    },
+    "id": "ab1cbaa9c9a8ce",
+    "markupHash": "b328968a5dc7ab954a1261a9f9e4ce0f7bc163f0689477c1c8532b3099587455",
+    "sameAs": "82541edd9d2922",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ExportWorkspace.tsx",
+      "src/workspaces/export-pro/ExportFields.tsx",
+      "src/workspaces/export-pro/ExportViewer.tsx",
+      "src/workspaces/export-pro/ExportViewShared.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "EXPORT",
+    "label": "Export / Premiere / Interchange",
+    "patch": {},
+    "stores": {
+      "export": {
+        "view": "premiere",
+        "selectedDestination": "interchange",
+        "davinciKind": "interchange"
+      }
+    },
+    "id": "485d6e64ad5432",
+    "markupHash": "5da68ea17d6b95a9ea47a736a76009b896e57cd492f3e61a88a17690705016bd",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ExportWorkspace.tsx",
+      "src/workspaces/export-pro/ExportFields.tsx",
+      "src/workspaces/export-pro/ExportViewer.tsx",
+      "src/workspaces/export-pro/ExportViewShared.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "EXPORT",
+    "label": "Export / Premiere / Still",
+    "patch": {},
+    "stores": {
+      "export": {
+        "view": "premiere",
+        "selectedDestination": "still",
+        "davinciKind": "still"
+      }
+    },
+    "id": "318a352ed4adfa",
+    "markupHash": "0b1052309a33ffa51156dbba1090b99d4f23083855089e7ff3893d9a40279b99",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ExportWorkspace.tsx",
+      "src/workspaces/export-pro/ExportFields.tsx",
+      "src/workspaces/export-pro/ExportViewer.tsx",
+      "src/workspaces/export-pro/ExportViewShared.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "EXPORT",
+    "label": "Export / Premiere / Sequence",
+    "patch": {},
+    "stores": {
+      "export": {
+        "view": "premiere",
+        "selectedDestination": "sequence",
+        "davinciKind": "sequence"
+      }
+    },
+    "id": "c3bcf6fddd0ce7",
+    "markupHash": "97051d1deb9e154fda95c833527af6871be700710f07f0ccb1aee0a0f14424ed",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ExportWorkspace.tsx",
+      "src/workspaces/export-pro/ExportFields.tsx",
+      "src/workspaces/export-pro/ExportViewer.tsx",
+      "src/workspaces/export-pro/ExportViewShared.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "EXPORT",
+    "label": "Export / Premiere / Audio",
+    "patch": {},
+    "stores": {
+      "export": {
+        "view": "premiere",
+        "selectedDestination": "audio",
+        "davinciKind": "audio"
+      }
+    },
+    "id": "f5bfd88fd0a6c5",
+    "markupHash": "53ea2948d1ebc02304c9cabf2d3f3a0a3501be02653eadba55eab2b13aff8fa1",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ExportWorkspace.tsx",
+      "src/workspaces/export-pro/ExportViewer.tsx",
+      "src/workspaces/export-pro/ExportViewShared.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "EXPORT",
+    "label": "Export / Davinci / Media",
+    "patch": {},
+    "stores": {
+      "export": {
+        "view": "davinci",
+        "selectedDestination": "media",
+        "davinciKind": "media"
+      }
+    },
+    "id": "c57499411984ae",
+    "markupHash": "8188f3641664f53099f7956d7c1c4fab32571f63dcf5faadbee5a8ca8b9cfe08",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ExportWorkspace.tsx",
+      "src/workspaces/export-pro/ExportFields.tsx",
+      "src/workspaces/export-pro/ExportViewer.tsx",
+      "src/workspaces/export-pro/ExportViewShared.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "EXPORT",
+    "label": "Export / Davinci / Interchange",
+    "patch": {},
+    "stores": {
+      "export": {
+        "view": "davinci",
+        "selectedDestination": "interchange",
+        "davinciKind": "interchange"
+      }
+    },
+    "id": "88368cd347f857",
+    "markupHash": "787bfe373c5247096da833342235229453418c69d8d3948b1eea896e5b631de6",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ExportWorkspace.tsx",
+      "src/workspaces/export-pro/ExportViewer.tsx",
+      "src/workspaces/export-pro/ExportViewShared.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "EXPORT",
+    "label": "Export / Davinci / Still",
+    "patch": {},
+    "stores": {
+      "export": {
+        "view": "davinci",
+        "selectedDestination": "still",
+        "davinciKind": "still"
+      }
+    },
+    "id": "f4e809319911d8",
+    "markupHash": "d40aa8ea22adec34331711b6aa31cfca95038ec305ef12a94014c0249f52873e",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ExportWorkspace.tsx",
+      "src/workspaces/export-pro/ExportFields.tsx",
+      "src/workspaces/export-pro/ExportViewer.tsx",
+      "src/workspaces/export-pro/ExportViewShared.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "EXPORT",
+    "label": "Export / Davinci / Sequence",
+    "patch": {},
+    "stores": {
+      "export": {
+        "view": "davinci",
+        "selectedDestination": "sequence",
+        "davinciKind": "sequence"
+      }
+    },
+    "id": "b3ce6bc11502b4",
+    "markupHash": "0137d33fe69d046d49b7cccd9dfb147d6c7bc08309a74430e55c1b3249f49bf2",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ExportWorkspace.tsx",
+      "src/workspaces/export-pro/ExportFields.tsx",
+      "src/workspaces/export-pro/ExportViewer.tsx",
+      "src/workspaces/export-pro/ExportViewShared.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "EXPORT",
+    "label": "Export / Davinci / Audio",
+    "patch": {},
+    "stores": {
+      "export": {
+        "view": "davinci",
+        "selectedDestination": "audio",
+        "davinciKind": "audio"
+      }
+    },
+    "id": "3e049a978aa878",
+    "markupHash": "742aefbfed277db15b0fae5d30f8e093c7be011aa0b44b3f57ce2e8b74c7ce8b",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ExportWorkspace.tsx",
+      "src/workspaces/export-pro/ExportViewer.tsx",
+      "src/workspaces/export-pro/ExportViewShared.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "EXPORT",
+    "label": "Export / DaVinci / Video",
+    "patch": {},
+    "stores": {
+      "export": {
+        "view": "davinci",
+        "davinciTab": "video"
+      }
+    },
+    "id": "0f419ef1b3b235",
+    "markupHash": "8188f3641664f53099f7956d7c1c4fab32571f63dcf5faadbee5a8ca8b9cfe08",
+    "sameAs": "c57499411984ae",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ExportWorkspace.tsx",
+      "src/workspaces/export-pro/ExportFields.tsx",
+      "src/workspaces/export-pro/ExportViewer.tsx",
+      "src/workspaces/export-pro/ExportViewShared.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "EXPORT",
+    "label": "Export / DaVinci / Audio",
+    "patch": {},
+    "stores": {
+      "export": {
+        "view": "davinci",
+        "davinciTab": "audio"
+      }
+    },
+    "id": "71d04bec77472c",
+    "markupHash": "de643592c31c3e8bb9ca421bd671bc0eb60d2cee2c509880dda0b1519516f382",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ExportWorkspace.tsx",
+      "src/workspaces/export-pro/ExportViewer.tsx",
+      "src/workspaces/export-pro/ExportViewShared.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "EXPORT",
+    "label": "Export / DaVinci / File",
+    "patch": {},
+    "stores": {
+      "export": {
+        "view": "davinci",
+        "davinciTab": "file"
+      }
+    },
+    "id": "3dbb8587eb8a08",
+    "markupHash": "82b8f23056a53528f254d0487afe678e5a823ba114b98b5c38a8a45ea530216b",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ExportWorkspace.tsx",
+      "src/workspaces/export-pro/ExportViewer.tsx",
+      "src/workspaces/export-pro/ExportViewShared.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "SCENE_MAP",
+    "label": "Scene Map / Plan",
+    "patch": {},
+    "stores": {
+      "sceneView": "plan"
+    },
+    "id": "4b9159bd68b293",
+    "markupHash": "96f369d82cbc081c308dde659877e39b39d006d84816323883baa20b590c4dd7",
+    "sameAs": "c8a4d9deee54d2",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/SceneMapWorkspace.tsx",
+      "src/shotdesigner/ui/ScenePlanEditor.tsx",
+      "src/shotdesigner/ui/ScenePlanPanels.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "SCENE_MAP",
+    "label": "Scene Map / Overview",
+    "patch": {},
+    "stores": {
+      "sceneView": "overview"
+    },
+    "id": "1b5f8ed3476c9b",
+    "markupHash": "9b51daad65ab0d2a1bf032da34b9c8139faf45713925a2db8fcb34a30108adb3",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/SceneMapWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "SCENE_MAP",
+    "label": "Scene Map / 3d",
+    "patch": {},
+    "stores": {
+      "sceneView": "3d"
+    },
+    "id": "f4e7277b49b00a",
+    "markupHash": "8bca2e75a9d369e7cac9943af8c1bc14383a07660a864e295f304d0bfee61212",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/SceneMapWorkspace.tsx",
+      "src/components/SceneMap3DView.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "MICRODRAMA",
+    "label": "Microdrama / Active Tab / Script",
+    "patch": {
+      "src/workspaces/MicrodramaWorkspace.tsx:activeTab": "script"
+    },
+    "stores": {},
+    "id": "61c378a46ef6c1",
+    "markupHash": "e5b037a9411e50fcac3a25486106235e9e575e9a311811db6a80e5d2cfd4b69a",
+    "sameAs": "9965e64acef7f8",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/MicrodramaWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "MICRODRAMA",
+    "label": "Microdrama / Active Tab / Video",
+    "patch": {
+      "src/workspaces/MicrodramaWorkspace.tsx:activeTab": "video"
+    },
+    "stores": {},
+    "id": "2fdf5375645893",
+    "markupHash": "8ba5e7116a13b957cd4155b44141bc5caee7a92f96ef89c376c3b73aef0970a7",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/MicrodramaWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "MICRODRAMA",
+    "label": "Microdrama / Active Tab / Audio",
+    "patch": {
+      "src/workspaces/MicrodramaWorkspace.tsx:activeTab": "audio"
+    },
+    "stores": {},
+    "id": "b17ea493030884",
+    "markupHash": "90929b92b682229386c5effa3dc052cf0e30ae1ecebb2cd24b74d3d1e2b2ed0b",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/MicrodramaWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "ASSET_LIBRARY",
+    "label": "Library / Collection / All",
+    "patch": {
+      "src/workspaces/AssetLibraryWorkspace.tsx:collection": "all"
+    },
+    "stores": {},
+    "id": "44f162e96cc0f2",
+    "markupHash": "661bb83b9d210256309da6fdaf4407802f0b2088e217508776a229077d9d6fca",
+    "sameAs": "ae279047459e4b",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/AssetLibraryWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "ASSET_LIBRARY",
+    "label": "Library / Collection / Image",
+    "patch": {
+      "src/workspaces/AssetLibraryWorkspace.tsx:collection": "image"
+    },
+    "stores": {},
+    "id": "98b3dd2b9c893e",
+    "markupHash": "32bf70e8c0bed187b04fc6741e08032df67fab4f6f3033a9d3b01f422e8fef4b",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/AssetLibraryWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "ASSET_LIBRARY",
+    "label": "Library / Collection / Video",
+    "patch": {
+      "src/workspaces/AssetLibraryWorkspace.tsx:collection": "video"
+    },
+    "stores": {},
+    "id": "2fb646f6d1380e",
+    "markupHash": "e83a5dfe9ca20ccef533f583c823b1987b73e6de2cdb9f7a204860dc3a236788",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/AssetLibraryWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "ASSET_LIBRARY",
+    "label": "Library / Collection / Audio",
+    "patch": {
+      "src/workspaces/AssetLibraryWorkspace.tsx:collection": "audio"
+    },
+    "stores": {},
+    "id": "778b7f5be00706",
+    "markupHash": "866a9e13410ac09b8c9894afc436413c52388646946af1e39883f2dd39dc7f7e",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/AssetLibraryWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "ASSET_LIBRARY",
+    "label": "Library / Collection / Reference",
+    "patch": {
+      "src/workspaces/AssetLibraryWorkspace.tsx:collection": "reference"
+    },
+    "stores": {},
+    "id": "6075ead52e9b2b",
+    "markupHash": "873dc7de6ef6dd00a5f7afed0dedadeff4b7cc4b0f5fa3d21971395c28364358",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/AssetLibraryWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "ASSET_LIBRARY",
+    "label": "Library / Collection / Shots",
+    "patch": {
+      "src/workspaces/AssetLibraryWorkspace.tsx:collection": "shots"
+    },
+    "stores": {},
+    "id": "8089dd5e608400",
+    "markupHash": "5df23885b6bd1824d89846eec6cb80e7bc52df12f43bb04aed28b63098cd1c98",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/AssetLibraryWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "ASSET_LIBRARY",
+    "label": "Library / Collection / Generated",
+    "patch": {
+      "src/workspaces/AssetLibraryWorkspace.tsx:collection": "generated"
+    },
+    "stores": {},
+    "id": "0fb2fbde69b2b1",
+    "markupHash": "1f07143ed5b16bd88264983ec77eb12c5a4b03da89e6e44905f0ee2e7a2d81f5",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/AssetLibraryWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "ASSET_LIBRARY",
+    "label": "Library / Collection / Stock",
+    "patch": {
+      "src/workspaces/AssetLibraryWorkspace.tsx:collection": "stock"
+    },
+    "stores": {},
+    "id": "452dc9624c0d07",
+    "markupHash": "5933f4dc4701ae218696eb5e6c758137607314ddc4fc1e887c762cd1e16a9a5f",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/AssetLibraryWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "ASSET_LIBRARY",
+    "label": "Library / Collection / Packs",
+    "patch": {
+      "src/workspaces/AssetLibraryWorkspace.tsx:collection": "packs"
+    },
+    "stores": {},
+    "id": "86365f4eb52dc4",
+    "markupHash": "6448c51b5a84185acd2794dccaab3ed22a1229c49ad48b4db872aa9fe88a60b8",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/AssetLibraryWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "NOTEBOOKLM",
+    "label": "Research / Tab / Internal",
+    "patch": {
+      "src/workspaces/NotebookLMWorkspace.tsx:tab": "internal"
+    },
+    "stores": {},
+    "id": "58561c81265dce",
+    "markupHash": "ad21db89d0f45c3fea106f4808fcce1b528240faf55301a39dc1b41c13c5f25d",
+    "sameAs": "d43ca65c394b1c",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/NotebookLMWorkspace.tsx",
+      "src/components/ProjectResearchPanel.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "NOTEBOOKLM",
+    "label": "Research / Tab / Graph",
+    "patch": {
+      "src/workspaces/NotebookLMWorkspace.tsx:tab": "graph"
+    },
+    "stores": {},
+    "id": "7b0ef10c2836f0",
+    "markupHash": "2012ed847e6bfa787d5153f1e5e5df897b8b3ee8e7fef5cd85e758f366ac3a52",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/NotebookLMWorkspace.tsx",
+      "src/components/KnowledgeGraphPanel.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "NOTEBOOKLM",
+    "label": "Research / Tab / Notebooklm",
+    "patch": {
+      "src/workspaces/NotebookLMWorkspace.tsx:tab": "notebooklm"
+    },
+    "stores": {},
+    "id": "e18e92f3c29aaf",
+    "markupHash": "75a07e96820fc4980812346f99602623dffce85d80556a31538c5d93b0319861",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/NotebookLMWorkspace.tsx",
+      "src/components/NotebookLMPanel.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "LOCAL_AI",
+    "label": "Local AI / Section / Text",
+    "patch": {
+      "src/workspaces/LocalAiWorkspace.tsx:section": "text"
+    },
+    "stores": {},
+    "id": "192e96199b1f02",
+    "markupHash": "35bdb8f5a66e41c598b6cc21bc84aab6b980b266347a34e81195a6bcefd2de12",
+    "sameAs": "ffe609f3dd8e79",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/LocalAiWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "LOCAL_AI",
+    "label": "Local AI / Section / Images",
+    "patch": {
+      "src/workspaces/LocalAiWorkspace.tsx:section": "images"
+    },
+    "stores": {},
+    "id": "daf440d07ed496",
+    "markupHash": "fe0819f7f3a10d70b42a06d5d769e84d1c9c712f0d4fcc8e01e68ca68187a53a",
+    "sameAs": "b9452aae8db154",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/LocalAiWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "LOCAL_AI",
+    "label": "Local AI / Section / Draw-Things",
+    "patch": {
+      "src/workspaces/LocalAiWorkspace.tsx:section": "draw-things"
+    },
+    "stores": {},
+    "id": "a443b8aab4b2d7",
+    "markupHash": "807bf5b66f0787aacb14d32b7001dc45dfd45e5ede8a6e6f6b9cb6b6054e7742",
+    "sameAs": "e92aec693985e4",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/LocalAiWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "IMAGE_GEN",
+    "label": "Images / Active Tab / Generate",
+    "patch": {
+      "src/workspaces/ImageGenerationWorkspace.tsx:activeTab": "generate"
+    },
+    "stores": {},
+    "id": "1ad004d3f5656a",
+    "markupHash": "99e85e85bdf7b160a60e141bfdaf93fd08719a0ecbe966c630566fab2042ad02",
+    "sameAs": "a11711fa2de4fd",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ImageGenerationWorkspace.tsx",
+      "src/hooks/useLibraryAssets.ts",
+      "src/components/PromptPreview.tsx",
+      "src/components/LensSelection.tsx",
+      "src/components/StyleSelection.tsx",
+      "src/services/presetService.ts",
+      "src/components/SelectionModal.tsx",
+      "src/components/ShotTypeSelection.tsx",
+      "src/components/LightingSelection.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "IMAGE_GEN",
+    "label": "Images / Active Tab / Moodboard",
+    "patch": {
+      "src/workspaces/ImageGenerationWorkspace.tsx:activeTab": "moodboard"
+    },
+    "stores": {},
+    "id": "ca949771337943",
+    "markupHash": "54132636474656c8f2c4b2ffe261c41a5507a9a35bcdd2d721b869c3d074e6a3",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ImageGenerationWorkspace.tsx",
+      "src/hooks/useLibraryAssets.ts",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "IMAGE_GEN",
+    "label": "Images / Active Tab / Relight",
+    "patch": {
+      "src/workspaces/ImageGenerationWorkspace.tsx:activeTab": "relight"
+    },
+    "stores": {},
+    "id": "5a9e04205390ba",
+    "markupHash": "542a2ea5a83d6f550594526019e06ef1f250665651631e1e2c9e4b67741f63a0",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ImageGenerationWorkspace.tsx",
+      "src/hooks/useLibraryAssets.ts",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "IMAGE_GEN",
+    "label": "Images / Active Tab / Photoreal",
+    "patch": {
+      "src/workspaces/ImageGenerationWorkspace.tsx:activeTab": "photoreal"
+    },
+    "stores": {},
+    "id": "bec615e739ed45",
+    "markupHash": "9493e8edaa00920a797af7d00a50bf8ee1d75a2315a97327900becd175e7dc1f",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ImageGenerationWorkspace.tsx",
+      "src/hooks/useLibraryAssets.ts",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "IMAGE_GEN",
+    "label": "Images / Active Tab / Director",
+    "patch": {
+      "src/workspaces/ImageGenerationWorkspace.tsx:activeTab": "director"
+    },
+    "stores": {},
+    "id": "b69370d7daf459",
+    "markupHash": "341e9e916e0f029cc31df3ea17082820fa00ab5c2e4d120dbf9f5541306886de",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/ImageGenerationWorkspace.tsx",
+      "src/hooks/useLibraryAssets.ts",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "WORLD_GEN",
+    "label": "World / Mode / Text",
+    "patch": {
+      "src/workspaces/WorldGenerationWorkspace.tsx:mode": "text"
+    },
+    "stores": {},
+    "id": "3e9c5822635c66",
+    "markupHash": "0b244dc26f5bea6f65aef748b7f0b9b0e966fcc7b606cbc25d5ffca24133ae59",
+    "sameAs": "a4bed7290d5650",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/WorldGenerationWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "WORLD_GEN",
+    "label": "World / Mode / Image",
+    "patch": {
+      "src/workspaces/WorldGenerationWorkspace.tsx:mode": "image"
+    },
+    "stores": {},
+    "id": "adc7babd9bb59a",
+    "markupHash": "94341d5bfd2b8042d7b63e7535d7c37410948985bbdb7728c5ce0ec98ecf79b2",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/WorldGenerationWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "WORLD_GEN",
+    "label": "World / Mode / Video",
+    "patch": {
+      "src/workspaces/WorldGenerationWorkspace.tsx:mode": "video"
+    },
+    "stores": {},
+    "id": "20c43efc6ab5db",
+    "markupHash": "14123a00e2b7412a80703e3730fe89d6fbe26e203a88782d77344f6fa64fc777",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/WorldGenerationWorkspace.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "SOUND",
+    "label": "Sound / Browser Tab / Generate",
+    "patch": {
+      "src/workspaces/sound-pro/SoundBrowser.tsx:browserTab": "generate"
+    },
+    "stores": {},
+    "id": "068ec37c990ad7",
+    "markupHash": "2947eb814a8bd31664865e43f61389a1a403db57adb7acfa33e23ca293b7d1fc",
+    "sameAs": "e53b5a85cc82e1",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/SoundWorkspace.tsx",
+      "src/workspaces/sound-pro/useSoundCommands.ts",
+      "src/workspaces/sound-pro/useSoundPlayback.ts",
+      "src/hooks/useLibraryAssets.ts",
+      "src/workspaces/sound-pro/ui/Views.tsx",
+      "src/workspaces/sound-pro/SoundBrowser.tsx",
+      "src/workspaces/sound-pro/ui/SoundTimeline.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "SOUND",
+    "label": "Sound / Browser Tab / Library",
+    "patch": {
+      "src/workspaces/sound-pro/SoundBrowser.tsx:browserTab": "library"
+    },
+    "stores": {},
+    "id": "8fa2a57fb55420",
+    "markupHash": "eba0b846fac8faf9a9faf6ede6f0e655093950ba7c9e9011a9ecf864f286984f",
+    "sameAs": "92cbfcc4246c2b",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/SoundWorkspace.tsx",
+      "src/workspaces/sound-pro/useSoundCommands.ts",
+      "src/workspaces/sound-pro/useSoundPlayback.ts",
+      "src/hooks/useLibraryAssets.ts",
+      "src/workspaces/sound-pro/ui/Views.tsx",
+      "src/workspaces/sound-pro/SoundBrowser.tsx",
+      "src/workspaces/sound-pro/ui/SoundTimeline.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "SOUND",
+    "label": "Sound / Browser Tab / Master",
+    "patch": {
+      "src/workspaces/sound-pro/SoundBrowser.tsx:browserTab": "master"
+    },
+    "stores": {},
+    "id": "50afd70f50b349",
+    "markupHash": "3d3409eeb53e46ac908f1a675d6189b1476a3ec8a0a3a59d6c4c67f7636a983d",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/SoundWorkspace.tsx",
+      "src/workspaces/sound-pro/useSoundCommands.ts",
+      "src/workspaces/sound-pro/useSoundPlayback.ts",
+      "src/hooks/useLibraryAssets.ts",
+      "src/workspaces/sound-pro/ui/Views.tsx",
+      "src/workspaces/sound-pro/SoundBrowser.tsx",
+      "src/components/AudioMasteringPanel.tsx",
+      "src/workspaces/sound-pro/ui/SoundTimeline.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "SOUND",
+    "label": "Sound / Generate Tool / Voice",
+    "patch": {
+      "src/workspaces/sound-pro/SoundBrowser.tsx:generateTool": "voice"
+    },
+    "stores": {},
+    "id": "1940d246d08bc5",
+    "markupHash": "2947eb814a8bd31664865e43f61389a1a403db57adb7acfa33e23ca293b7d1fc",
+    "sameAs": "e53b5a85cc82e1",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/SoundWorkspace.tsx",
+      "src/workspaces/sound-pro/useSoundCommands.ts",
+      "src/workspaces/sound-pro/useSoundPlayback.ts",
+      "src/hooks/useLibraryAssets.ts",
+      "src/workspaces/sound-pro/ui/Views.tsx",
+      "src/workspaces/sound-pro/SoundBrowser.tsx",
+      "src/workspaces/sound-pro/ui/SoundTimeline.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "SOUND",
+    "label": "Sound / Generate Tool / Music",
+    "patch": {
+      "src/workspaces/sound-pro/SoundBrowser.tsx:generateTool": "music"
+    },
+    "stores": {},
+    "id": "d4195820dd649c",
+    "markupHash": "5f57f2aeb82dc780aff189fd671a2dcd7697e28a798b5617f2a02a8111f2aa28",
+    "sameAs": "6d100ac29359b3",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/SoundWorkspace.tsx",
+      "src/workspaces/sound-pro/useSoundCommands.ts",
+      "src/workspaces/sound-pro/useSoundPlayback.ts",
+      "src/hooks/useLibraryAssets.ts",
+      "src/workspaces/sound-pro/ui/Views.tsx",
+      "src/workspaces/sound-pro/SoundBrowser.tsx",
+      "src/workspaces/sound-pro/ui/SoundTimeline.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "SOUND",
+    "label": "Sound / Generate Tool / Sfx",
+    "patch": {
+      "src/workspaces/sound-pro/SoundBrowser.tsx:generateTool": "sfx"
+    },
+    "stores": {},
+    "id": "dc54529216ce9f",
+    "markupHash": "626a7ee06badda67a99c37b5c923e7b216fcdac8a2df4c0c57e75118192473ea",
+    "sameAs": "5818fc4ab2e1a8",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/SoundWorkspace.tsx",
+      "src/workspaces/sound-pro/useSoundCommands.ts",
+      "src/workspaces/sound-pro/useSoundPlayback.ts",
+      "src/hooks/useLibraryAssets.ts",
+      "src/workspaces/sound-pro/ui/Views.tsx",
+      "src/workspaces/sound-pro/SoundBrowser.tsx",
+      "src/workspaces/sound-pro/ui/SoundTimeline.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "SOUND",
+    "label": "Sound / Generate Tool / Stems",
+    "patch": {
+      "src/workspaces/sound-pro/SoundBrowser.tsx:generateTool": "stems"
+    },
+    "stores": {},
+    "id": "61ae3fda7470c8",
+    "markupHash": "64efcb86e5d4aeb06676a22b3c58819b7f7d19c5638b0dabd79fb5b212125b89",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/SoundWorkspace.tsx",
+      "src/workspaces/sound-pro/useSoundCommands.ts",
+      "src/workspaces/sound-pro/useSoundPlayback.ts",
+      "src/hooks/useLibraryAssets.ts",
+      "src/workspaces/sound-pro/ui/Views.tsx",
+      "src/workspaces/sound-pro/SoundBrowser.tsx",
+      "src/workspaces/sound-pro/ui/SoundTimeline.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "EDIT",
+    "label": "Timeline / Mon View / Program",
+    "patch": {
+      "src/workspaces/EditWorkspace.tsx:monView": "program"
+    },
+    "stores": {},
+    "id": "f32d8d1fc452cf",
+    "markupHash": "2559c1ce96e9d656c71953a9cc1f1fed9d8d04b969baa704fadd99c26a2ca145",
+    "sameAs": "649d5a20a0f2aa",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/EditWorkspace.tsx",
+      "src/hooks/useLibraryAssets.ts",
+      "src/workspaces/edit-pro/ProPanels.tsx",
+      "src/workspaces/edit-pro/ProDock.tsx",
+      "src/components/EditTransportBar.tsx",
+      "src/components/PreviewPlayer.tsx",
+      "src/workspaces/edit-pro/TimecodeField.tsx",
+      "src/components/MediaBin.tsx",
+      "src/components/Timeline.tsx",
+      "src/components/ImageEditorModal.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "EDIT",
+    "label": "Timeline / Mon View / Source",
+    "patch": {
+      "src/workspaces/EditWorkspace.tsx:monView": "source"
+    },
+    "stores": {},
+    "id": "4b3b4117dc7657",
+    "markupHash": "2559c1ce96e9d656c71953a9cc1f1fed9d8d04b969baa704fadd99c26a2ca145",
+    "sameAs": "649d5a20a0f2aa",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/EditWorkspace.tsx",
+      "src/hooks/useLibraryAssets.ts",
+      "src/workspaces/edit-pro/ProPanels.tsx",
+      "src/workspaces/edit-pro/ProDock.tsx",
+      "src/components/EditTransportBar.tsx",
+      "src/components/PreviewPlayer.tsx",
+      "src/workspaces/edit-pro/TimecodeField.tsx",
+      "src/components/MediaBin.tsx",
+      "src/components/Timeline.tsx",
+      "src/components/ImageEditorModal.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "EDIT",
+    "label": "Timeline / Mon View / Split",
+    "patch": {
+      "src/workspaces/EditWorkspace.tsx:monView": "split"
+    },
+    "stores": {},
+    "id": "c7b658c1da205f",
+    "markupHash": "2559c1ce96e9d656c71953a9cc1f1fed9d8d04b969baa704fadd99c26a2ca145",
+    "sameAs": "649d5a20a0f2aa",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/EditWorkspace.tsx",
+      "src/hooks/useLibraryAssets.ts",
+      "src/workspaces/edit-pro/ProPanels.tsx",
+      "src/workspaces/edit-pro/ProDock.tsx",
+      "src/components/EditTransportBar.tsx",
+      "src/components/PreviewPlayer.tsx",
+      "src/workspaces/edit-pro/TimecodeField.tsx",
+      "src/components/MediaBin.tsx",
+      "src/components/Timeline.tsx",
+      "src/components/ImageEditorModal.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "COMPOSITING",
+    "label": "Composite / Composite Tab / Layer",
+    "patch": {
+      "src/workspaces/CompositingWorkspace.tsx:compositeTab": "layer"
+    },
+    "stores": {},
+    "id": "68ac19c8216f44",
+    "markupHash": "5556301cf032d5679e95a2da189d26d5ee0a821af2f88c36a50c755cc133618b",
+    "sameAs": "32f202d7709468",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/CompositingWorkspace.tsx",
+      "src/workspaces/fusion-pro/CompShell.tsx",
+      "src/workspaces/fusion-pro/mediaResolver.ts",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "COMPOSITING",
+    "label": "Composite / Composite Tab / Key",
+    "patch": {
+      "src/workspaces/CompositingWorkspace.tsx:compositeTab": "key"
+    },
+    "stores": {},
+    "id": "7bb660a03f9b7d",
+    "markupHash": "5556301cf032d5679e95a2da189d26d5ee0a821af2f88c36a50c755cc133618b",
+    "sameAs": "32f202d7709468",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/CompositingWorkspace.tsx",
+      "src/workspaces/fusion-pro/CompShell.tsx",
+      "src/workspaces/fusion-pro/mediaResolver.ts",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "COMPOSITING",
+    "label": "Composite / Composite Tab / Relight",
+    "patch": {
+      "src/workspaces/CompositingWorkspace.tsx:compositeTab": "relight"
+    },
+    "stores": {},
+    "id": "cfbeafd7fce937",
+    "markupHash": "5556301cf032d5679e95a2da189d26d5ee0a821af2f88c36a50c755cc133618b",
+    "sameAs": "32f202d7709468",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/CompositingWorkspace.tsx",
+      "src/workspaces/fusion-pro/CompShell.tsx",
+      "src/workspaces/fusion-pro/mediaResolver.ts",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "COMPOSITING",
+    "label": "Composite / Composite Tab / Pose",
+    "patch": {
+      "src/workspaces/CompositingWorkspace.tsx:compositeTab": "pose"
+    },
+    "stores": {},
+    "id": "22efca0b84ffc0",
+    "markupHash": "5556301cf032d5679e95a2da189d26d5ee0a821af2f88c36a50c755cc133618b",
+    "sameAs": "32f202d7709468",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/CompositingWorkspace.tsx",
+      "src/workspaces/fusion-pro/CompShell.tsx",
+      "src/workspaces/fusion-pro/mediaResolver.ts",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "COMPOSITING",
+    "label": "Composite / Composite Tab / Reframe",
+    "patch": {
+      "src/workspaces/CompositingWorkspace.tsx:compositeTab": "reframe"
+    },
+    "stores": {},
+    "id": "d044a904407a7a",
+    "markupHash": "5556301cf032d5679e95a2da189d26d5ee0a821af2f88c36a50c755cc133618b",
+    "sameAs": "32f202d7709468",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/CompositingWorkspace.tsx",
+      "src/workspaces/fusion-pro/CompShell.tsx",
+      "src/workspaces/fusion-pro/mediaResolver.ts",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "COMPOSITING",
+    "label": "Composite / Composite Tab / Kling",
+    "patch": {
+      "src/workspaces/CompositingWorkspace.tsx:compositeTab": "kling"
+    },
+    "stores": {},
+    "id": "b1ef9a0905939a",
+    "markupHash": "5556301cf032d5679e95a2da189d26d5ee0a821af2f88c36a50c755cc133618b",
+    "sameAs": "32f202d7709468",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/CompositingWorkspace.tsx",
+      "src/workspaces/fusion-pro/CompShell.tsx",
+      "src/workspaces/fusion-pro/mediaResolver.ts",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "COMPOSITING",
+    "label": "Composite / Page Mode / Comp",
+    "patch": {
+      "src/workspaces/CompositingWorkspace.tsx:pageMode": "comp"
+    },
+    "stores": {},
+    "id": "2426d7c85b49ce",
+    "markupHash": "5556301cf032d5679e95a2da189d26d5ee0a821af2f88c36a50c755cc133618b",
+    "sameAs": "32f202d7709468",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/CompositingWorkspace.tsx",
+      "src/workspaces/fusion-pro/CompShell.tsx",
+      "src/workspaces/fusion-pro/mediaResolver.ts",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "COMPOSITING",
+    "label": "Composite / Page Mode / Tools",
+    "patch": {
+      "src/workspaces/CompositingWorkspace.tsx:pageMode": "tools"
+    },
+    "stores": {},
+    "id": "b2f9b870cb8bd7",
+    "markupHash": "526cf0924b7cf1b0cbedf7861120c25520d1eb1e08d3280ee5e7d0e8261361b2",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/CompositingWorkspace.tsx",
+      "src/components/EditorPageShell.tsx",
+      "src/components/PreviewPlayer.tsx",
+      "src/components/NatronCompositorPanel.tsx",
+      "src/components/EditTransportBar.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "POST",
+    "label": "Color / Active Tab / Color",
+    "patch": {
+      "src/workspaces/GradingWorkspace.tsx:activeTab": "color"
+    },
+    "stores": {},
+    "id": "19d0e7cd97dbb9",
+    "markupHash": "4dab4ea58a1db7b160904aa62e11c501019c7cdd408e5878c011e2394ae4e4c0",
+    "sameAs": "05f08335d3ed79",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/GradingWorkspace.tsx",
+      "src/workspaces/color-pro/ColorPage.tsx",
+      "src/workspaces/color-pro/GalleryPanel.tsx",
+      "src/workspaces/color-pro/ColorViewer.tsx",
+      "src/components/EditTransportBar.tsx",
+      "src/workspaces/color-pro/NodeEditor.tsx",
+      "src/workspaces/color-pro/ScopesPanel.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "POST",
+    "label": "Color / Active Tab / Audio",
+    "patch": {
+      "src/workspaces/GradingWorkspace.tsx:activeTab": "audio"
+    },
+    "stores": {},
+    "id": "5e247164512e90",
+    "markupHash": "1b52866a29767554a57eff97bd27e24353c2c588ac5097a3856c64e79bb44941",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/GradingWorkspace.tsx",
+      "src/workspaces/color-pro/ColorPage.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "POST",
+    "label": "Color / Center Tab / Curves",
+    "patch": {
+      "src/workspaces/color-pro/ColorPage.tsx:centerTab": "curves"
+    },
+    "stores": {},
+    "id": "d75a84a6038b37",
+    "markupHash": "4dab4ea58a1db7b160904aa62e11c501019c7cdd408e5878c011e2394ae4e4c0",
+    "sameAs": "05f08335d3ed79",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/GradingWorkspace.tsx",
+      "src/workspaces/color-pro/ColorPage.tsx",
+      "src/workspaces/color-pro/GalleryPanel.tsx",
+      "src/workspaces/color-pro/ColorViewer.tsx",
+      "src/components/EditTransportBar.tsx",
+      "src/workspaces/color-pro/NodeEditor.tsx",
+      "src/workspaces/color-pro/ScopesPanel.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "POST",
+    "label": "Color / Center Tab / Qualifier",
+    "patch": {
+      "src/workspaces/color-pro/ColorPage.tsx:centerTab": "qualifier"
+    },
+    "stores": {},
+    "id": "4ca4f0143a2f09",
+    "markupHash": "3e19ee0b9083165c956ed2c16d23dc2f40fc2e632b06575939f00091176ca42c",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/GradingWorkspace.tsx",
+      "src/workspaces/color-pro/ColorPage.tsx",
+      "src/workspaces/color-pro/GalleryPanel.tsx",
+      "src/workspaces/color-pro/ColorViewer.tsx",
+      "src/components/EditTransportBar.tsx",
+      "src/workspaces/color-pro/NodeEditor.tsx",
+      "src/workspaces/color-pro/ScopesPanel.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "POST",
+    "label": "Color / Center Tab / Window",
+    "patch": {
+      "src/workspaces/color-pro/ColorPage.tsx:centerTab": "window"
+    },
+    "stores": {},
+    "id": "9e3142735ef1e9",
+    "markupHash": "6ba599ed09cbbbf5ed5b65a6b4ef5349f6fa87ba2a374a05fa9ee72313ba6a43",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/GradingWorkspace.tsx",
+      "src/workspaces/color-pro/ColorPage.tsx",
+      "src/workspaces/color-pro/GalleryPanel.tsx",
+      "src/workspaces/color-pro/ColorViewer.tsx",
+      "src/components/EditTransportBar.tsx",
+      "src/workspaces/color-pro/NodeEditor.tsx",
+      "src/workspaces/color-pro/ScopesPanel.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "POST",
+    "label": "Color / Center Tab / Blur",
+    "patch": {
+      "src/workspaces/color-pro/ColorPage.tsx:centerTab": "blur"
+    },
+    "stores": {},
+    "id": "cbde8b26f4d306",
+    "markupHash": "9ede1389a0de2a2f8ad2fd12edaee8f89a113dd33aafe75e378c544a1780fd92",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/GradingWorkspace.tsx",
+      "src/workspaces/color-pro/ColorPage.tsx",
+      "src/workspaces/color-pro/GalleryPanel.tsx",
+      "src/workspaces/color-pro/ColorViewer.tsx",
+      "src/components/EditTransportBar.tsx",
+      "src/workspaces/color-pro/NodeEditor.tsx",
+      "src/workspaces/color-pro/ScopesPanel.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "POST",
+    "label": "Color / Center Tab / Key",
+    "patch": {
+      "src/workspaces/color-pro/ColorPage.tsx:centerTab": "key"
+    },
+    "stores": {},
+    "id": "4c5c6ecc9176cd",
+    "markupHash": "b48d7a352cf352467209d63aa8c40fe424e6b306dc856c31b6f6944f9a230abe",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/GradingWorkspace.tsx",
+      "src/workspaces/color-pro/ColorPage.tsx",
+      "src/workspaces/color-pro/GalleryPanel.tsx",
+      "src/workspaces/color-pro/ColorViewer.tsx",
+      "src/components/EditTransportBar.tsx",
+      "src/workspaces/color-pro/NodeEditor.tsx",
+      "src/workspaces/color-pro/ScopesPanel.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "POST",
+    "label": "Color / Center Tab / Sizing",
+    "patch": {
+      "src/workspaces/color-pro/ColorPage.tsx:centerTab": "sizing"
+    },
+    "stores": {},
+    "id": "a52c1b311a8d8c",
+    "markupHash": "b96a36796eadb2dba0d7a277e71764d5c18df2b14022c2d0462c654de0dbdd35",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/GradingWorkspace.tsx",
+      "src/workspaces/color-pro/ColorPage.tsx",
+      "src/workspaces/color-pro/GalleryPanel.tsx",
+      "src/workspaces/color-pro/ColorViewer.tsx",
+      "src/components/EditTransportBar.tsx",
+      "src/workspaces/color-pro/NodeEditor.tsx",
+      "src/workspaces/color-pro/ScopesPanel.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "POST",
+    "label": "Color / Center Tab / Looks",
+    "patch": {
+      "src/workspaces/color-pro/ColorPage.tsx:centerTab": "looks"
+    },
+    "stores": {},
+    "id": "b7aa9a7aae7f51",
+    "markupHash": "2a87afff77ed4fbc1327323481ae5e1d451909c13ca4ffe3849712f4aeb450d7",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/GradingWorkspace.tsx",
+      "src/workspaces/color-pro/ColorPage.tsx",
+      "src/workspaces/color-pro/GalleryPanel.tsx",
+      "src/workspaces/color-pro/ColorViewer.tsx",
+      "src/components/EditTransportBar.tsx",
+      "src/workspaces/color-pro/NodeEditor.tsx",
+      "src/workspaces/color-pro/ScopesPanel.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  },
+  {
+    "workspace": "POST",
+    "label": "Color / Center Tab / Ai",
+    "patch": {
+      "src/workspaces/color-pro/ColorPage.tsx:centerTab": "ai"
+    },
+    "stores": {},
+    "id": "58c3145d041ac1",
+    "markupHash": "e4fce0fba296d55983cdaafc4b340ad632d77d04a08a77aba415aa712ce8cbee",
+    "components": [
+      "src/hooks/useTaskCenter.ts",
+      "src/hooks/useHistoryState.ts",
+      "src/hooks/useStudioAgentRuntime.ts",
+      "src/components/Header.tsx",
+      "src/workspaces/GradingWorkspace.tsx",
+      "src/workspaces/color-pro/ColorPage.tsx",
+      "src/workspaces/color-pro/GalleryPanel.tsx",
+      "src/workspaces/color-pro/ColorViewer.tsx",
+      "src/components/EditTransportBar.tsx",
+      "src/workspaces/color-pro/NodeEditor.tsx",
+      "src/workspaces/color-pro/ScopesPanel.tsx",
+      "src/components/FloatingActionButton.tsx",
+      "src/components/OnboardingModal.tsx",
+      "src/components/OptionsModal.tsx"
+    ]
+  }
+]

@@ -301,7 +301,7 @@ const ComparePreview: React.FC<Props> = ({
   const afterLayer = input && (
     <div className="ups-content" style={contentBox}>
       {afterKind === 'sim' && <canvas ref={simCanvasRef} style={{ left: 0, top: 0, width: '100%', height: '100%' }} data-automation-id="upscale-after-simulation" />}
-      {afterKind === 'image' && <img src={preview!.url} alt="Vorschau" style={{ left: 0, top: 0, width: '100%', height: '100%' }} data-automation-id="upscale-after-image" />}
+      {afterKind === 'image' && <img src={preview!.url} alt="Preview" style={{ left: 0, top: 0, width: '100%', height: '100%' }} data-automation-id="upscale-after-image" />}
       {afterKind === 'video' && <video ref={afterVideoRef} src={preview!.url} muted playsInline style={{ left: 0, top: 0, width: '100%', height: '100%' }} data-automation-id="upscale-after-video" />}
     </div>
   );
@@ -324,8 +324,8 @@ const ComparePreview: React.FC<Props> = ({
       {!input && (
         <div className="ups-empty">
           <Clapperboard />
-          <strong>Videos oder Bilder hierher ziehen</strong>
-          <span>oder links über „Hinzufügen“ aus Datei, Media-Bin oder Bibliothek wählen</span>
+          <strong>Drag videos or images here</strong>
+          <span>or use Add on the left to choose from files, the Media Bin, or the Library</span>
         </div>
       )}
       {input && view.mode === 'single' && (
@@ -376,7 +376,7 @@ const ComparePreview: React.FC<Props> = ({
           <button type="button" className="ups-icon-btn" aria-pressed={view.zoom === 'fit'} title="Einpassen" onClick={() => setZoom('fit')} data-automation-id="upscale-zoom-fit"><Maximize /></button>
           <button type="button" className="ups-icon-btn" aria-pressed={view.zoom === 1} onClick={() => setZoom(1)} data-automation-id="upscale-zoom-100">100 %</button>
           <button type="button" className="ups-icon-btn" aria-pressed={view.zoom === 2} onClick={() => setZoom(2)} data-automation-id="upscale-zoom-200">200 %</button>
-          <button type="button" className="ups-icon-btn" title="Vergrößern" onClick={() => setZoom(Math.min(16, rect.scale * 1.5))} data-automation-id="upscale-zoom-in"><ZoomIn /></button>
+          <button type="button" className="ups-icon-btn" title="Zoom in" onClick={() => setZoom(Math.min(16, rect.scale * 1.5))} data-automation-id="upscale-zoom-in"><ZoomIn /></button>
           <span className="ups-icon-btn ups-tc" style={{ cursor: 'default' }} data-automation-id="upscale-zoom-label">{zoomPercent} %</span>
         </div>
       )}

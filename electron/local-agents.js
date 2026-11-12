@@ -16,7 +16,8 @@ const studioMcp = require('./studio-mcp-server');
 
 const execFileAsync = promisify(execFile);
 const HOME = os.homedir();
-const EXTRA_PATHS = [path.join(HOME, '.local', 'bin'), '/opt/homebrew/bin', '/usr/local/bin', path.join(HOME, '.npm-global', 'bin'), path.join(HOME, 'bin')];
+const { findBinary, pathWithExtras } = require('./agent-binary');
+const { sessionKey, matchingSessionValues } = require('./agent-session-scope');
 const ACP_PROTOCOL_VERSION = 1;
 
 const AGENTS = {
@@ -41,18 +42,6 @@ const AGENTS = {
 const listeners = new Set();
 const emit = (event) => { for (const listener of listeners) { try { listener(event); } catch { /* ignore */ } } };
 const onEvent = (listener) => { listeners.add(listener); return () => listeners.delete(listener); };
-
-const pathWithExtras = () => [process.env.PATH || '', ...EXTRA_PATHS].filter(Boolean).join(path.delimiter);
-
-const findBinary = (name) => {
-  const dirs = [...(process.env.PATH || '').split(path.delimiter), ...EXTRA_PATHS];
-  for (const dir of dirs) {
-    if (!dir) continue;
-    const candidate = path.join(dir, name);
-    try { fs.accessSync(candidate, fs.constants.X_OK); return candidate; } catch { /* next */ }
-  }
-  return null;
-};
 
 const readVersion = async (binary) => {
   try {
@@ -127,19 +116,19 @@ const list = async () => {
       adapterAvailable: Boolean(adapter),
       login: binary ? loginStatus(id) : 'unknown',
       loginHint: agent.loginHint,
-      running: sessions.has(id),
+      running: [...sessions.keys()].some((key) => key.startsWith(`${id}:`)),
     });
   }
   return result;
 };
 
 // ---------------------------------------------------------------------------
-// ACP connection: one adapter process + one session per agent
+// ACP connection: one adapter process + one session per agent and Assistant context
 
 const sessions = new Map();
 
 class AcpConnection {
-  constructor(id, agent, adapterPath, binaryPath) {
+  constructor(id, agent, adapterPath, binaryPath, contextId = 'default') {
     this.id = id;
     this.agent = agent;
     this.adapterPath = adapterPath;
@@ -152,6 +141,8 @@ class AcpConnection {
     this.sessionId = null;
     this.permissionPolicy = 'ask';
     this.permissionWaiters = new Map();
+    this.contextId = contextId;
+    this.sessionKey = sessionKey(id, contextId);
   }
 
   start(cwd) {
@@ -165,12 +156,12 @@ class AcpConnection {
     this.proc.stdout.setEncoding('utf8');
     this.proc.stdout.on('data', (chunk) => this.onData(chunk));
     this.proc.stderr.setEncoding('utf8');
-    this.proc.stderr.on('data', (chunk) => emit({ type: 'log', agent: this.id, text: String(chunk).trim() }));
+    this.proc.stderr.on('data', (chunk) => emit({ type: 'log', agent: this.id, contextId: this.contextId, text: String(chunk).trim() }));
     this.proc.on('exit', (code) => {
-      emit({ type: 'exit', agent: this.id, code });
+      emit({ type: 'exit', agent: this.id, contextId: this.contextId, code });
       for (const { reject } of this.pending.values()) reject(new Error(`${this.agent.label} exited (${code}).`));
       this.pending.clear();
-      sessions.delete(this.id);
+      sessions.delete(this.sessionKey);
     });
   }
 
@@ -197,8 +188,8 @@ class AcpConnection {
       this.buffer = this.buffer.slice(index + 1);
       if (!line) continue;
       let message;
-      try { message = JSON.parse(line); } catch { emit({ type: 'log', agent: this.id, text: line }); continue; }
-      this.onMessage(message).catch((error) => emit({ type: 'log', agent: this.id, text: `handler error: ${error.message}` }));
+      try { message = JSON.parse(line); } catch { emit({ type: 'log', agent: this.id, contextId: this.contextId, text: line }); continue; }
+      this.onMessage(message).catch((error) => emit({ type: 'log', agent: this.id, contextId: this.contextId, text: `handler error: ${error.message}` }));
     }
   }
 
@@ -216,7 +207,7 @@ class AcpConnection {
     const fail = (code, msg) => this.send({ jsonrpc: '2.0', id, error: { code, message: msg } });
     switch (method) {
       case 'session/update':
-        emit({ type: 'update', agent: this.id, sessionId: params.sessionId, update: params.update });
+        emit({ type: 'update', agent: this.id, contextId: this.contextId, sessionId: params.sessionId, update: params.update });
         return;
       case 'session/request_permission': {
         const options = params.options || [];
@@ -226,7 +217,7 @@ class AcpConnection {
           return reply({ outcome: { outcome: 'selected', optionId: option.optionId } });
         }
         const requestId = `perm-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`;
-        emit({ type: 'permission', agent: this.id, requestId, toolCall: params.toolCall, options });
+        emit({ type: 'permission', agent: this.id, contextId: this.contextId, requestId, toolCall: params.toolCall, options });
         const decision = await new Promise((resolve) => {
           const timer = setTimeout(() => { this.permissionWaiters.delete(requestId); resolve(null); }, 10 * 60 * 1000);
           this.permissionWaiters.set(requestId, (optionId) => { clearTimeout(timer); resolve(optionId); });
@@ -279,14 +270,15 @@ class AcpConnection {
   stop() {
     if (this.proc && !this.proc.killed) this.proc.kill('SIGTERM');
     this.proc = null;
-    sessions.delete(this.id);
+    sessions.delete(this.sessionKey);
   }
 }
 
-const ensureSession = async (id, { cwd, permissionPolicy } = {}) => {
+const ensureSession = async (id, { cwd, permissionPolicy, contextId = 'default' } = {}) => {
   const agent = AGENTS[id];
   if (!agent) throw new Error(`Unknown agent: ${id}`);
-  let connection = sessions.get(id);
+  const key = sessionKey(id, contextId);
+  let connection = sessions.get(key);
   if (connection && connection.proc && !connection.proc.killed) {
     if (permissionPolicy) connection.permissionPolicy = permissionPolicy;
     return connection;
@@ -295,40 +287,51 @@ const ensureSession = async (id, { cwd, permissionPolicy } = {}) => {
   if (!binary) throw new Error(`${agent.label} is not installed (looked for \`${agent.binary}\` on PATH).`);
   const adapter = resolveAdapter(agent);
   if (!adapter) throw new Error(`The ACP adapter for ${agent.label} is missing (${agent.adapterPackage}).`);
-  const { url } = await studioMcp.start();
-  connection = new AcpConnection(id, agent, adapter, binary);
+  const { mcpUrl } = await studioMcp.start();
+  const scopedMcpUrl = mcpUrl ? `${mcpUrl}?contextId=${encodeURIComponent(contextId)}` : null;
+  connection = new AcpConnection(id, agent, adapter, binary, contextId);
   if (id === 'codex') connection.codexPath = await pickCodexPath(binary, adapter);
   if (permissionPolicy) connection.permissionPolicy = permissionPolicy;
   connection.start(cwd || HOME);
-  sessions.set(id, connection);
+  sessions.set(key, connection);
   try {
-    await connection.initialize(cwd || HOME, url);
+    await connection.initialize(cwd || HOME, scopedMcpUrl);
   } catch (error) {
     connection.stop();
     throw error;
   }
-  emit({ type: 'session', agent: id, sessionId: connection.sessionId });
+  emit({ type: 'session', agent: id, contextId, sessionId: connection.sessionId });
   return connection;
 };
 
-const prompt = async ({ agent, text, cwd, permissionPolicy }) => {
-  const connection = await ensureSession(agent, { cwd, permissionPolicy });
-  emit({ type: 'turn', agent, phase: 'start' });
+const prompt = async ({ agent, text, cwd, permissionPolicy, contextId = 'default' }) => {
+  const connection = await ensureSession(agent, { cwd, permissionPolicy, contextId });
+  emit({ type: 'turn', agent, contextId, phase: 'start' });
   try {
     const result = await connection.prompt(text);
-    emit({ type: 'turn', agent, phase: 'end', stopReason: result && result.stopReason });
+    emit({ type: 'turn', agent, contextId, phase: 'end', stopReason: result && result.stopReason });
     return { ok: true, stopReason: result && result.stopReason };
   } catch (error) {
-    emit({ type: 'turn', agent, phase: 'error', error: error.message });
+    emit({ type: 'turn', agent, contextId, phase: 'error', error: error.message });
     throw error;
   }
 };
 
-const cancel = ({ agent }) => { const c = sessions.get(agent); if (c) c.cancel(); return { ok: true }; };
-const stop = ({ agent }) => { const c = sessions.get(agent); if (c) c.stop(); return { ok: true }; };
-const answerPermission = ({ agent, requestId, optionId }) => {
-  const c = sessions.get(agent);
-  return { ok: Boolean(c && c.answerPermission(requestId, optionId)) };
+// Context-aware calls affect one conversation. Calls without a context remain
+// backwards compatible with the task centre and stop every session for an agent.
+const cancel = ({ agent, contextId }) => {
+  for (const connection of matchingSessionValues(sessions, agent, contextId)) connection.cancel();
+  return { ok: true };
+};
+const stop = ({ agent, contextId }) => {
+  for (const connection of matchingSessionValues(sessions, agent, contextId)) connection.stop();
+  return { ok: true };
+};
+const answerPermission = ({ agent, contextId, requestId, optionId }) => {
+  for (const connection of matchingSessionValues(sessions, agent, contextId)) {
+    if (connection.answerPermission(requestId, optionId)) return { ok: true };
+  }
+  return { ok: false };
 };
 
 // Open the user's terminal with the CLI's own login command — we stay out of the auth flow.

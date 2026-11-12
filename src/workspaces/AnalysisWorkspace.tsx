@@ -441,7 +441,7 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
     const safeDuration = Math.max(0, Math.floor(videoDuration || 0));
 
     return (
-        <div className="flex h-full bg-neutral-900 text-white overflow-hidden" onDragOver={e => e.preventDefault()} onDrop={handleFileDrop}>
+        <div className="studio-workspace analysis-workspace flex h-full bg-neutral-900 text-white overflow-hidden" onDragOver={e => e.preventDefault()} onDrop={handleFileDrop}>
             {/* Left Panel: Video & Upload */}
             <div className="w-1/2 flex flex-col p-6 border-r border-neutral-800">
                 <h2 className="text-2xl font-bold mb-4 bg-gradient-to-r from-sky-300 to-amber-300 bg-clip-text text-transparent">
@@ -914,7 +914,7 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                             )}
                         </div>
                     ) : (
-                        <div className="flex-1 flex flex-col items-center justify-center text-neutral-600">
+                        <div className="analysis-workspace__empty flex-1 flex flex-col items-center justify-center text-neutral-600">
                             <p>Upload a video or audio to start analysis.</p>
                         </div>
                     )}
