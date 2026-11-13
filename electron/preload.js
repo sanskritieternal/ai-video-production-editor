@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('electron', {
   },
   project: {
     selectFolder: () => ipcRenderer.invoke('project:selectFolder'),
+    defaultProjectsRoot: () => ipcRenderer.invoke('project:defaultProjectsRoot'),
     selectFile: () => ipcRenderer.invoke('project:selectFile'),
     probeFolder: (payload) => ipcRenderer.invoke('project:probe', payload),
     initFolder: (payload) => ipcRenderer.invoke('project:init', payload),

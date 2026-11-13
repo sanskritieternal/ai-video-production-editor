@@ -37,6 +37,18 @@ const request = ({ url, method = 'GET', headers = {}, body, timeoutMs = 120000 }
   }
   const target = new URL(url);
   const payload = body === undefined || body === null ? null : (typeof body === 'string' ? body : JSON.stringify(body));
+  // Settle exactly once: relying only on `req.destroy(error)` to re-emit 'error' left a
+  // window (e.g. a response already in flight) where the timeout handler fired but the
+  // promise never settled, hanging a generation job forever. `agent: false` opens a fresh
+  // socket per request instead of reusing Node's default keep-alive pool, so a socket left
+  // in a bad state by an earlier hang/crash can't poison every request until a full
+  // process restart clears the pool.
+  let settled = false;
+  const settle = (result) => {
+    if (settled) return;
+    settled = true;
+    resolve(result);
+  };
   const req = clientFor(target).request(target, {
     method,
     headers: {
@@ -44,6 +56,7 @@ const request = ({ url, method = 'GET', headers = {}, body, timeoutMs = 120000 }
       ...headers,
     },
     timeout: timeoutMs,
+    agent: false,
   }, (res) => {
     const chunks = [];
     res.on('data', (chunk) => chunks.push(chunk));
@@ -52,7 +65,7 @@ const request = ({ url, method = 'GET', headers = {}, body, timeoutMs = 120000 }
       const contentType = String(res.headers['content-type'] || '');
       const buffer = Buffer.concat(chunks);
       const binary = /^(image\/|video\/|application\/(octet-stream|mp4|x-mp4))/i.test(contentType);
-      resolve({
+      settle({
         ok: status >= 200 && status < 300,
         status,
         contentType,
@@ -60,9 +73,14 @@ const request = ({ url, method = 'GET', headers = {}, body, timeoutMs = 120000 }
         base64: binary ? buffer.toString('base64') : undefined,
       });
     });
+    res.on('error', (error) => settle({ ok: false, status: res.statusCode || 0, error: error.message }));
   });
-  req.on('timeout', () => req.destroy(new Error(`Request timed out after ${Math.round(timeoutMs / 1000)} s`)));
-  req.on('error', (error) => resolve({ ok: false, status: 0, error: error.message }));
+  req.on('timeout', () => {
+    const error = new Error(`Request timed out after ${Math.round(timeoutMs / 1000)} s`);
+    settle({ ok: false, status: 0, error: error.message });
+    req.destroy(error);
+  });
+  req.on('error', (error) => settle({ ok: false, status: 0, error: error.message }));
   if (payload !== null) req.write(payload);
   req.end();
 });

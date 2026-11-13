@@ -293,6 +293,31 @@ const fetchAsset = async (url: string, api: ElectronProjectApi) => {
   }
 };
 
+// Re-fetching and rewriting every unchanged image/video on every save made autosave
+// cost scale with total project size instead of with what actually changed, which is
+// what made saves (and the IPC calls queued behind them) stall on large storyboard
+// projects. A `file://` asset's mime is always '' from fetchAsset's local-file path
+// (never derived from content), so its extension/path are already known without a
+// fetch; when that path matches where it already lives, skip the read+write entirely.
+const fetchAssetUnlessUnchanged = async (
+  url: string,
+  api: ElectronProjectApi,
+  resolvedFolderPath: string,
+  resolvePath: (mime: string) => string,
+): Promise<{ buffer: ArrayBuffer | null; path: string }> => {
+  const isFileUrl = url.startsWith('file://');
+  if (isFileUrl) {
+    const path = resolvePath('');
+    if (toFileUrl(resolvedFolderPath, path) === url) {
+      return { buffer: null, path };
+    }
+    const { buffer } = await fetchAsset(url, api);
+    return { buffer, path };
+  }
+  const { buffer, mime } = await fetchAsset(url, api);
+  return { buffer, path: resolvePath(mime) };
+};
+
 const resolveExtension = (name: string, mime: string, fallback: string) => {
   const ext = getFileExtension(name);
   if (ext) return ext;
@@ -733,17 +758,18 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
       imageVersionPaths = [];
       for (let v = 0; v < versionList.length; v++) {
         const versionUrl = versionList[v];
-        const { buffer, mime } = await fetchAsset(versionUrl, api);
-        const ext = resolveExtension(reference.name || 'reference', mime, 'png');
-        const fallbackPath = buildReferenceVersionPath(reference, ext, i, v);
-        const path = applyNamingTemplate(fallbackPath, {
-          ...baseTokens,
-          type: reference.type,
-          name: reference.name,
-          id: reference.id,
-          version: v + 1,
+        const { buffer, path } = await fetchAssetUnlessUnchanged(versionUrl, api, folderPath, (mime) => {
+          const ext = resolveExtension(reference.name || 'reference', mime, 'png');
+          const fallbackPath = buildReferenceVersionPath(reference, ext, i, v);
+          return applyNamingTemplate(fallbackPath, {
+            ...baseTokens,
+            type: reference.type,
+            name: reference.name,
+            id: reference.id,
+            version: v + 1,
+          });
         });
-        assets.push({ relativePath: path, data: buffer });
+        if (buffer) assets.push({ relativePath: path, data: buffer });
         imageVersionPaths.push(path);
       }
       const selectedIndex = reference.selectedVersionIndex ?? imageVersionPaths.length - 1;
@@ -1038,18 +1064,19 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
         record.imageVersionPaths = [];
         for (let v = 0; v < imageVersionList.length; v++) {
           const versionUrl = imageVersionList[v];
-          const { buffer, mime } = await fetchAsset(versionUrl, api);
-          const ext = resolveExtension(`shot_${shot.shot}_image`, mime, 'png');
-          const fallbackPath = buildStoryboardImageVersionPath(shot.shot, ext, v);
-          const path = applyNamingTemplate(fallbackPath, {
-            ...baseTokens,
-            type: 'storyboard_image',
-            shot: shot.shot,
-            scene: shot.shot,
-            name: `shot_${shot.shot}`,
-            version: v + 1,
+          const { buffer, path } = await fetchAssetUnlessUnchanged(versionUrl, api, folderPath, (mime) => {
+            const ext = resolveExtension(`shot_${shot.shot}_image`, mime, 'png');
+            const fallbackPath = buildStoryboardImageVersionPath(shot.shot, ext, v);
+            return applyNamingTemplate(fallbackPath, {
+              ...baseTokens,
+              type: 'storyboard_image',
+              shot: shot.shot,
+              scene: shot.shot,
+              name: `shot_${shot.shot}`,
+              version: v + 1,
+            });
           });
-          assets.push({ relativePath: path, data: buffer });
+          if (buffer) assets.push({ relativePath: path, data: buffer });
           record.imageVersionPaths.push(path);
         }
         const selectedIndex = shot.selectedVersionIndex ?? record.imageVersionPaths.length - 1;
@@ -1114,20 +1141,21 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
         record.videoVersionPaths = [];
         for (let v = 0; v < videoVersionList.length; v++) {
           const versionUrl = videoVersionList[v];
-          const { buffer, mime } = await fetchAsset(versionUrl, api);
-          const ext = resolveExtension(`shot_${shot.shot}_video`, mime, 'mp4');
-          const fallbackPath = videoVersionList.length === 1
-            ? buildStoryboardVideoPath(shot.shot, ext)
-            : buildStoryboardVideoVersionPath(shot.shot, ext, v);
-          const path = applyNamingTemplate(fallbackPath, {
-            ...baseTokens,
-            type: 'storyboard_video',
-            shot: shot.shot,
-            scene: shot.shot,
-            name: `shot_${shot.shot}`,
-            version: v + 1,
+          const { buffer, path } = await fetchAssetUnlessUnchanged(versionUrl, api, folderPath, (mime) => {
+            const ext = resolveExtension(`shot_${shot.shot}_video`, mime, 'mp4');
+            const fallbackPath = videoVersionList.length === 1
+              ? buildStoryboardVideoPath(shot.shot, ext)
+              : buildStoryboardVideoVersionPath(shot.shot, ext, v);
+            return applyNamingTemplate(fallbackPath, {
+              ...baseTokens,
+              type: 'storyboard_video',
+              shot: shot.shot,
+              scene: shot.shot,
+              name: `shot_${shot.shot}`,
+              version: v + 1,
+            });
           });
-          assets.push({ relativePath: path, data: buffer });
+          if (buffer) assets.push({ relativePath: path, data: buffer });
           record.videoVersionPaths.push(path);
         }
         const selectedIndex = shot.selectedVideoIndex ?? record.videoVersionPaths.length - 1;

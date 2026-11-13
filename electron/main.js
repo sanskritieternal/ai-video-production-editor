@@ -235,6 +235,11 @@ function createWindow() {
   });
 }
 
+// A new project created without an explicit folder (e.g. by the agent) had nowhere to
+// autosave to until the user picked one, so a crash before that pick lost all of its
+// work. This gives it a real folder on disk right away.
+ipcMain.handle('project:defaultProjectsRoot', async () => path.join(app.getPath('documents'), 'AI Video Projects'));
+
 ipcMain.handle('project:selectFolder', async () => {
   if (process.env.STUDIO_PACKAGED_TEST === '1' && process.env.STUDIO_TEST_PROJECT_FOLDER) {
     return path.resolve(process.env.STUDIO_TEST_PROJECT_FOLDER);

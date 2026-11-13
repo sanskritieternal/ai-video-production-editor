@@ -37,10 +37,16 @@ const readValidFile = async (targetPath, label) => {
   return { raw, project: parseProjectJson(raw, label) };
 };
 
+// Yielding between heavy JSON.stringify/parse passes lets other pending IPC handlers
+// (status polls, unrelated tool calls) run on the main process event loop instead of
+// queuing behind one long uninterrupted synchronous stretch while a large project saves.
+const yieldToEventLoop = () => new Promise((resolve) => setImmediate(resolve));
+
 const writeTextAtomic = async (targetPath, payload, tempSuffix) => {
   const tempPath = `${targetPath}.${tempSuffix}.tmp`;
   try {
     await fs.writeFile(tempPath, payload, 'utf8');
+    await yieldToEventLoop();
     parseProjectJson(await fs.readFile(tempPath, 'utf8'), path.basename(tempPath));
     await fs.rm(targetPath, { force: true });
     await fs.rename(tempPath, targetPath);
@@ -54,14 +60,18 @@ const writeTextAtomic = async (targetPath, payload, tempSuffix) => {
  * A damaged primary never replaces an already valid backup.
  */
 const writeProjectJsonAtomic = async (rootPath, project) => {
+  // JSON.stringify output can't itself be invalid JSON (it either produces valid JSON or
+  // throws), so re-parsing it here would only re-pay the cost of validating the on-disk
+  // write below, for a large project doubling the time the event loop sits blocked.
   const payload = JSON.stringify(project, null, 2);
-  parseProjectJson(payload, 'project save payload');
+  await yieldToEventLoop();
   const tempPath = projectTempFilePath(rootPath);
   const primaryPath = projectFilePath(rootPath);
   const backupPath = projectBackupFilePath(rootPath);
 
   try {
     await fs.writeFile(tempPath, payload, 'utf8');
+    await yieldToEventLoop();
     parseProjectJson(await fs.readFile(tempPath, 'utf8'), PROJECT_FILE_TEMP_NAME);
 
     let previousPrimary = null;
@@ -70,6 +80,7 @@ const writeProjectJsonAtomic = async (rootPath, project) => {
     } catch {
       // Missing or damaged primaries are not allowed to replace a good backup.
     }
+    await yieldToEventLoop();
     if (previousPrimary) {
       await writeTextAtomic(backupPath, previousPrimary.raw, 'backup-write');
     }

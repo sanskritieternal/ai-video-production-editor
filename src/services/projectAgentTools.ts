@@ -17,6 +17,18 @@ import {
 export type ProjectAgentPhase = 'script' | 'worldbuilding' | 'director' | 'concept' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing';
 export const PROJECT_AGENT_PHASES: ProjectAgentPhase[] = ['script', 'worldbuilding', 'director', 'concept', 'scene_wall', 'storyboard', 'filming', 'review', 'marketing'];
 
+/** A folder for a project with none yet, so it has somewhere to autosave right away
+ * instead of staying unsaved (and unrecoverable after a crash) until someone picks one. */
+const buildDefaultProjectFolderPath = async (name?: string): Promise<string> => {
+  const api = (typeof window !== 'undefined' ? (window as any).electron?.project : undefined) as
+    { defaultProjectsRoot?: () => Promise<string> } | undefined;
+  if (!api?.defaultProjectsRoot) throw new Error('A default projects folder is only available in the desktop app.');
+  const root = await api.defaultProjectsRoot();
+  const safeName = (name || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60)
+    || `untitled_project_${Date.now().toString(36)}`;
+  return `${root.replace(/[/\\]+$/, '')}/${safeName}`;
+};
+
 const REFERENCE_TYPES: ReferenceItem['type'][] = ['character', 'environment', 'product', 'prop'];
 const PRODUCTION_FORMAT_IDS: NonNullable<StoryBible['productionFormat']>[] = ['feature', 'short', 'commercial', 'microdrama', 'music-video', 'documentary', 'social'];
 const PROJECT_TYPES: NonNullable<StoryBible['projectType']>[] = ['teaser', 'trailer', 'short', 'feature', 'commercial', 'micro-drama', 'reelshort'];
@@ -928,8 +940,11 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       const before = state();
       await ctx.newProject();
       pending = {};
-      const folder = asString(args.folderPath);
-      const saved = folder ? await ctx.saveProject(folder, asString(args.name)) : null;
+      const name = asString(args.name);
+      // A project with no folder never autosaves, so a crash before the user picks one
+      // loses everything; give it a real folder immediately instead of leaving it unsaved.
+      const folder = asString(args.folderPath) || await buildDefaultProjectFolderPath(name);
+      const saved = await ctx.saveProject(folder, name);
       return { ok: true, closed: before.projectPath || before.projectName || null, saved };
     },
 
@@ -1265,8 +1280,18 @@ export const withBackgroundJobs = (
     if (!run) continue;
     wrapped[name] = async (args: Record<string, unknown> = {}) => {
       const background = args.background === true || (args.wait !== true && jobSize(name, args) > 2);
-      if (!background) return run(args);
       const shots = Array.isArray(args.shots) ? args.shots.filter((value): value is number => typeof value === 'number') : undefined;
+      // Running overlapping shots through two batches at once (e.g. several parallel
+      // project_generate_shot_images calls) raced the same shot's generation against
+      // itself and produced silent per-shot failures and stuck jobs. Reject the overlap
+      // up front instead, so the caller waits or picks a disjoint shot list.
+      if (shots?.length) {
+        const busyJob = [...jobs.values()].find((job) => job.status === 'running' && job.shots?.some((shot) => shots.includes(shot)));
+        if (busyJob) {
+          throw new Error(`Shot(s) ${shots.filter((shot) => busyJob.shots?.includes(shot)).join(', ')} are already rendering in job ${busyJob.id}; wait for it (project_job_status) before re-rendering them.`);
+        }
+      }
+      if (!background) return run(args);
       const current = getShots();
       const job: AgentJob = {
         id: `job-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,

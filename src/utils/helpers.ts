@@ -84,12 +84,43 @@ export const encode = (bytes: Uint8Array): string => {
   return btoa(binary);
 }
 
+const EXTENSION_MIME: Record<string, string> = {
+  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif',
+  mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm',
+  mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg',
+};
+
+const mimeFromFilePath = (filePath: string): string => {
+  const ext = filePath.split('.').pop()?.toLowerCase() || '';
+  return EXTENSION_MIME[ext] || 'application/octet-stream';
+};
+
+const fileUrlToFilePath = (url: string): string => {
+  const parsed = new URL(url);
+  let filePath = decodeURIComponent(parsed.pathname);
+  if (/^\/[A-Za-z]:/.test(filePath)) filePath = filePath.slice(1);
+  return filePath;
+};
+
 export const getBase64FromUrl = async (url: string): Promise<{ base64: string; mimeType: string; }> => {
-  const response = await fetch(url);
-  const blob = await response.blob();
-  // Use the existing fileToBase64 helper
-  const base64 = await fileToBase64(new File([blob], "reference", { type: blob.type }));
-  return { base64, mimeType: blob.type };
+  try {
+    const response = await fetch(url);
+    const blob = await response.blob();
+    // Use the existing fileToBase64 helper
+    const base64 = await fileToBase64(new File([blob], "reference", { type: blob.type }));
+    return { base64, mimeType: blob.type };
+  } catch (error) {
+    // Electron's file:// fetch can fail (e.g. after a renderer/session recovery) even
+    // though the file itself is fine; fall back to reading it through the main process
+    // instead of surfacing a bare "Failed to fetch" for an asset that's actually present.
+    const readFile = (typeof window !== 'undefined' ? (window as any).electron?.project?.readFile : undefined) as
+      ((payload: { filePath: string }) => Promise<Uint8Array>) | undefined;
+    if (!url.startsWith('file://') || !readFile) throw error;
+    const data = await readFile({ filePath: fileUrlToFilePath(url) });
+    let binary = '';
+    for (let i = 0; i < data.length; i += 1) binary += String.fromCharCode(data[i]);
+    return { base64: btoa(binary), mimeType: mimeFromFilePath(url) };
+  }
 };
 
 export const generateWaveformData = async (audioUrl: string): Promise<number[]> => {

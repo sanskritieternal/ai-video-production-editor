@@ -20,6 +20,7 @@ declare global {
             ofx?: import('./fx/ofx').OfxBridge;
             project: {
                 selectFolder: () => Promise<string | null>;
+                defaultProjectsRoot?: () => Promise<string>;
                 selectFile: () => Promise<string | null>;
                 probeFolder: (payload: { folderPath: string }) => Promise<{ exists: boolean }>;
                 initFolder: (payload: { folderPath: string }) => Promise<{ ok: boolean }>;
