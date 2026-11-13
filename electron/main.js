@@ -128,6 +128,62 @@ function createWindow() {
     if (process.platform !== 'darwin') app.quit();
   });
   win.setMenuBarVisibility(false);
+
+  // If the renderer process dies (crash, OOM-kill, etc.) Electron leaves the
+  // BrowserWindow on screen with no content process feeding it frames, which
+  // looks like a solid black, totally unresponsive window. Detect that and
+  // recover instead of leaving the user with a dead window (project state is
+  // autosaved to disk, so a reload is safe).
+  win.webContents.on('render-process-gone', (_event, details) => {
+    console.error(`Renderer process gone (reason: ${details.reason}, exitCode: ${details.exitCode}).`);
+    if (win.isDestroyed()) return;
+    dialog
+      .showMessageBox(win, {
+        type: 'error',
+        title: 'AI Video Production Editor',
+        message: 'The editor stopped responding and had to recover.',
+        detail: `Reason: ${details.reason}. Your project autosaves to disk, so recent work should be safe. Reload the editor now?`,
+        buttons: ['Reload', 'Quit'],
+        defaultId: 0,
+        cancelId: 0,
+      })
+      .then(({ response }) => {
+        if (win.isDestroyed()) return;
+        if (response === 1) {
+          app.quit();
+          return;
+        }
+        win.reload();
+      })
+      .catch(() => {});
+  });
+
+  let unresponsiveDialogOpen = false;
+  win.on('unresponsive', () => {
+    if (unresponsiveDialogOpen || win.isDestroyed()) return;
+    unresponsiveDialogOpen = true;
+    dialog
+      .showMessageBox(win, {
+        type: 'warning',
+        title: 'AI Video Production Editor',
+        message: 'The editor is not responding.',
+        detail: 'It may still recover on its own. You can keep waiting or reload now; your project autosaves to disk.',
+        buttons: ['Keep waiting', 'Reload'],
+        defaultId: 0,
+        cancelId: 0,
+      })
+      .then(({ response }) => {
+        unresponsiveDialogOpen = false;
+        if (response === 1 && !win.isDestroyed()) win.reload();
+      })
+      .catch(() => {
+        unresponsiveDialogOpen = false;
+      });
+  });
+  win.on('responsive', () => {
+    unresponsiveDialogOpen = false;
+  });
+
   win.webContents.session.setPermissionRequestHandler((contents, permission, callback, details) => {
     const fromStudio = contents === win.webContents;
     const audioOnly = permission === 'media' && Array.isArray(details.mediaTypes)
