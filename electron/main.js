@@ -1,5 +1,12 @@
 
 const { app, BrowserWindow, shell, ipcMain, dialog } = require('electron');
+// Windows' native window-occlusion tracking has a known Chromium/Electron bug
+// where it can wrongly decide this window is occluded (e.g. after a
+// minimize/restore or GPU process hiccup) and the renderer stops submitting
+// frames to the compositor: the window stays solid black and unresponsive to
+// repaint even though its renderer process is alive and responsive. Must be
+// set before app is ready.
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 // Isolated profiles keep packaged recovery/release checks away from a user's live Studio data.
 if (process.env.STUDIO_USER_DATA_DIR) {
   app.setPath('userData', require('path').resolve(process.env.STUDIO_USER_DATA_DIR));
@@ -22,6 +29,29 @@ app.on('second-instance', () => {
 const path = require('path');
 const fs = require('fs/promises');
 const fsSync = require('fs');
+
+// Lightweight, always-on diagnostics log so a renderer crash/hang is
+// diagnosable after the fact even when the app was launched by double-click
+// (no attached console to read console.error from).
+const diagnosticsLogPath = path.join(app.getPath('userData'), 'diagnostics.log');
+const writeDiagnostics = (line) => {
+  try {
+    fsSync.appendFileSync(diagnosticsLogPath, `[${new Date().toISOString()}] ${line}\n`);
+  } catch {
+    // Best-effort only; never let logging itself crash the app.
+  }
+};
+const logProcessMetrics = (tag) => {
+  try {
+    const metrics = app.getAppMetrics().map((m) => {
+      const mb = (bytes) => (typeof bytes === 'number' ? `${Math.round(bytes / 1024 / 1024)}MB` : 'n/a');
+      return `pid=${m.pid} type=${m.type} cpu=${m.cpu?.percentCPUUsage?.toFixed(1) ?? 'n/a'}% workingSet=${mb(m.memory?.workingSetSize ? m.memory.workingSetSize * 1024 : undefined)} privateBytes=${mb(m.memory?.privateBytes ? m.memory.privateBytes * 1024 : undefined)}`;
+    });
+    writeDiagnostics(`${tag} metrics:\n  ${metrics.join('\n  ')}`);
+  } catch (err) {
+    writeDiagnostics(`${tag} metrics: failed to collect (${err?.message || err})`);
+  }
+};
 const { pathToFileURL } = require('url');
 const { writeProjectAssetIfChanged } = require('./project-asset-writer');
 const {
@@ -134,9 +164,18 @@ function createWindow() {
   // looks like a solid black, totally unresponsive window. Detect that and
   // recover instead of leaving the user with a dead window (project state is
   // autosaved to disk, so a reload is safe).
+  let crashDialogOpen = false;
   win.webContents.on('render-process-gone', (_event, details) => {
     console.error(`Renderer process gone (reason: ${details.reason}, exitCode: ${details.exitCode}).`);
+    writeDiagnostics(`render-process-gone reason=${details.reason} exitCode=${details.exitCode}`);
+    logProcessMetrics('render-process-gone (post-crash)');
     if (win.isDestroyed()) return;
+    // A renderer that crashes again right after a reload (a crash loop) must
+    // not stack a second native dialog on top of the first - that left the
+    // window in a broken, frameless, fully black state with no way to
+    // recover short of killing the process.
+    if (crashDialogOpen) return;
+    crashDialogOpen = true;
     dialog
       .showMessageBox(win, {
         type: 'error',
@@ -148,6 +187,7 @@ function createWindow() {
         cancelId: 0,
       })
       .then(({ response }) => {
+        crashDialogOpen = false;
         if (win.isDestroyed()) return;
         if (response === 1) {
           app.quit();
@@ -155,11 +195,15 @@ function createWindow() {
         }
         win.reload();
       })
-      .catch(() => {});
+      .catch(() => {
+        crashDialogOpen = false;
+      });
   });
 
   let unresponsiveDialogOpen = false;
   win.on('unresponsive', () => {
+    writeDiagnostics('window unresponsive');
+    logProcessMetrics('unresponsive');
     if (unresponsiveDialogOpen || win.isDestroyed()) return;
     unresponsiveDialogOpen = true;
     dialog
@@ -183,6 +227,21 @@ function createWindow() {
   win.on('responsive', () => {
     unresponsiveDialogOpen = false;
   });
+
+  // Renderer console warnings/errors in the moments before a crash (e.g. an
+  // uncaught exception or an OOM warning from Chromium) are otherwise lost
+  // with the dead renderer. Keep a rolling tail of them on disk.
+  const LEVEL_NAMES = ['verbose', 'info', 'warning', 'error'];
+  win.webContents.on('console-message', (_event, level, message, line, sourceId) => {
+    if (level < 2) return; // only warnings (2) and errors (3)
+    writeDiagnostics(`renderer console ${LEVEL_NAMES[level] || level}: ${message} (${sourceId}:${line})`);
+  });
+
+  // Sample process memory periodically so a crash can be correlated against
+  // a memory climb (e.g. during heavy generation/autosave) rather than only
+  // seeing the single data point at the moment of death.
+  const metricsInterval = setInterval(() => logProcessMetrics('periodic'), 60_000);
+  win.on('closed', () => clearInterval(metricsInterval));
 
   win.webContents.session.setPermissionRequestHandler((contents, permission, callback, details) => {
     const fromStudio = contents === win.webContents;
@@ -832,6 +891,7 @@ ipcMain.handle('networkProxy:config', (event) => {
 });
 
 app.whenReady().then(async () => {
+  writeDiagnostics(`app ready (version ${app.getVersion()}, electron ${process.versions.electron}, platform ${process.platform})`);
   secureNetworkProxy = await startSecureNetworkProxy();
   createWindow();
   studioMcp.start().catch((error) => console.warn('[studio-mcp] could not start', error));
