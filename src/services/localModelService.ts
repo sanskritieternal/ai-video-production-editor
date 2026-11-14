@@ -243,6 +243,7 @@ const runLocalModelInner = async (
   kind: LocalWorkflowKind,
   options: LocalRunOptions,
   onStatus?: (status: string) => void,
+  isCancelled?: () => boolean,
 ): Promise<MediaItem> => {
   const model = getLocalModel(modelId);
   if (!model) throw new Error(`Unknown local model: ${modelId}`);
@@ -289,6 +290,7 @@ const runLocalModelInner = async (
   const started = Date.now();
   const timeoutMs = model.kind === 'video' ? 60 * 60 * 1000 : 20 * 60 * 1000;
   while (Date.now() - started < timeoutMs) {
+    if (isCancelled?.()) throw new Error('Cancelled.');
     await new Promise((resolve) => setTimeout(resolve, 1500));
     const history = await comfyJson(baseUrl, `/history/${encodeURIComponent(promptId)}`).catch(() => null);
     const entry = history?.[promptId];
@@ -331,14 +333,16 @@ export const runLocalModel = async (
   onStatus?: (status: string) => void,
 ): Promise<MediaItem> => {
   const model = getLocalModel(modelId);
+  let cancelled = false;
   return trackTask({
     label: model ? `${model.label} · local generation` : `${modelId} · local generation`,
     kind: model?.kind === 'video' ? 'video' : 'image',
     provider: 'local-comfyui',
     estimatedMs: model?.kind === 'video' ? 10 * 60_000 : 3 * 60_000,
     message: 'Checking ComfyUI…',
+    cancel: () => { cancelled = true; },
   }, (task) => runLocalModelInner(modelId, kind, options, (message) => {
     task.update({ message });
     onStatus?.(message);
-  }));
+  }, () => cancelled));
 };

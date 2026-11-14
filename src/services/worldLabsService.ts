@@ -276,6 +276,7 @@ export async function waitForOperation(
     maxWaitMs: number = 300000  // 5 minutes max
 ): Promise<WorldOperation> {
     const startTime = Date.now();
+    let cancelled = false;
     const task = startTask({
         key: `worldlabs:${operationId}`,
         label: 'World Labs · 3D world',
@@ -284,10 +285,12 @@ export async function waitForOperation(
         modelId: 'worldlabs-world-generation',
         estimatedMs: maxWaitMs,
         message: 'Generating 3D world…',
+        cancel: () => { cancelled = true; },
     });
 
     try {
       while (Date.now() - startTime < maxWaitMs) {
+        if (cancelled) throw new Error('Cancelled.');
         const operation = await worldLabsFetchJson<WorldOperation>(
             `/operations/${operationId}`,
             {

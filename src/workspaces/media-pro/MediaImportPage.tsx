@@ -525,7 +525,7 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
                         projectPath: null,
                         origin: 'current',
                         source: 'upload',
-                        generatedBy: 'Lokaler Import',
+                        generatedBy: 'Local Import',
                     };
                     await onImportLibraryAsset(asset, { collectToProject: copy });
                     pending.push({ key: entry.id, name: entry.name, url });
@@ -614,6 +614,11 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
         if (isTypingTarget(event.target)) return;
         const navKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'];
         if (navKeys.includes(event.key)) {
+            // stopPropagation: without it, Alt+ArrowUp here also reached App.tsx's global
+            // handler, which treats bare Alt+ArrowUp/Down as "select the previous/next timeline
+            // track" (React's synthetic event doesn't stop the underlying native one from
+            // bubbling to window on its own).
+            event.stopPropagation();
             if ((event.metaKey || event.altKey) && event.key === 'ArrowUp' && fsPath) {
                 event.preventDefault();
                 const parent = parentPath(fsPath);
@@ -633,6 +638,7 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
         }
         if (event.key === ' ') {
             event.preventDefault();
+            event.stopPropagation(); // else also reaches App.tsx's global space = toggle timeline playback
             if (focusedEntry) toggleEntry(focusedEntry);
             return;
         }
@@ -678,7 +684,7 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
         ];
         return list.filter((entry): entry is typeof entry & { path: string } => Boolean(entry.path));
     }, [places]);
-    const crumbs = fsPath ? breadcrumbs(fsPath, { home: places?.home, homeLabel: 'Benutzer' }) : [];
+    const crumbs = fsPath ? breadcrumbs(fsPath, { home: places?.home, homeLabel: 'Users' }) : [];
     const binNames = Object.keys(liveBins);
 
     const placeButton = (key: string, label: string, icon: React.ReactNode, active: boolean, onClick: () => void, extra?: React.ReactNode, title?: string) => (
@@ -1000,26 +1006,26 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
                         <>
                             {prefs.recent.length > 0 && (
                                 <section className="mpx-places__group">
-                                    <h4>Zuletzt verwendet</h4>
+                                    <h4>Recently Used</h4>
                                     {prefs.recent.slice(0, 6).map((path) => placeButton(`recent-${path}`, baseName(path) || path, <Clock className="w-3.5 h-3.5" />, fsPath === path, () => navigate(path), undefined, path))}
                                 </section>
                             )}
                             <section className="mpx-places__group">
-                                <h4>Favoriten</h4>
+                                <h4>Favorites</h4>
                                 {prefs.favorites.length === 0 && <p className="mpx-places__empty">Pin folders with the star</p>}
                                 {prefs.favorites.map((path) => placeButton(`fav-${path}`, baseName(path) || path, <Star className="w-3.5 h-3.5" />, fsPath === path, () => navigate(path), (
                                     <button type="button" className="mpx-place__x" aria-label="Remove favorite" onClick={() => updatePrefs({ favorites: toggleFavorite(prefs.favorites, path) })}><X className="w-3 h-3" /></button>
                                 ), path))}
                             </section>
                             <section className="mpx-places__group">
-                                <h4>Lokal</h4>
-                                {currentProjectPath && placeButton('projectFolder', 'Projektordner', <FolderOpen className="w-3.5 h-3.5" />, fsPath === normalizePath(currentProjectPath), () => navigate(currentProjectPath), undefined, currentProjectPath)}
+                                <h4>Local</h4>
+                                {currentProjectPath && placeButton('projectFolder', 'Project Folder', <FolderOpen className="w-3.5 h-3.5" />, fsPath === normalizePath(currentProjectPath), () => navigate(currentProjectPath), undefined, currentProjectPath)}
                                 {localPlaces.map((place) => placeButton(place.id, place.label, place.icon, fsPath === normalizePath(place.path), () => navigate(place.path), undefined, place.path))}
                             </section>
                         </>
                     ) : (
                         <section className="mpx-places__group">
-                            <h4>Lokal</h4>
+                            <h4>Local</h4>
                             <p className="mpx-places__empty">
                                 {desktop ? 'Folder browsing will become available after the desktop app update.' : 'Folder browsing is available in the desktop app. In the browser, choose files or drag them here.'}
                             </p>

@@ -117,8 +117,15 @@ const BurstFramePanel: React.FC<Props> = ({ startImage, prompt, aspectOptions, m
       }
       const source = await startSource();
       if (!source) throw new Error('Choose a start frame first.');
-      const size = await imageSize(source.src);
-      if (size.width) setAspect(nearestAspectRatio(size.width, size.height, aspectOptions.filter((a) => /^\d+:\d+$/.test(a))));
+      // startSource() makes a fresh blob: URL from startImage.file each call, used only to read
+      // its natural size here; without revoking it, every Analyze click leaked one.
+      const createdSrc = startImage.file ? source.src : null;
+      try {
+        const size = await imageSize(source.src);
+        if (size.width) setAspect(nearestAspectRatio(size.width, size.height, aspectOptions.filter((a) => /^\d+:\d+$/.test(a))));
+      } finally {
+        if (createdSrc) URL.revokeObjectURL(createdSrc);
+      }
       const refs = references || [];
       const text = refs.length
         ? await analyzeImages(burstAnalysisInstruction(refs.map((ref) => ref.name)), [

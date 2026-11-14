@@ -2616,7 +2616,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
               {worldViewUrl && (
                 <button
                   className="app-button app-tertiary text-xs w-full"
-                  onClick={() => window.open(worldViewUrl, '_blank')}
+                  onClick={() => window.open(worldViewUrl, '_blank', 'noopener,noreferrer')}
                 >
                   Open World Viewer
                 </button>

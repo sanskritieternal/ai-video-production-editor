@@ -20,7 +20,8 @@ import {
     type MarkerColorId,
     type SequenceMarker,
 } from '../../workspaces/edit-pro/markers.ts';
-import { adjacentEditPoint, editPoints, extractRange, liftRange, rangeEditTracks, rippleDeleteClip } from '../../workspaces/edit-pro/editOps.ts';
+import { adjacentEditPoint, editPoints, extractRange, liftRange, rangeEditTracks, rippleDeleteLinkedClips } from '../../workspaces/edit-pro/editOps.ts';
+import { isLinkedSelectionEnabled } from '../../workspaces/edit-pro/linkedSelection.ts';
 import { parseTimecodeInput } from '../../workspaces/edit-pro/timecodeInput.ts';
 import { invokeLiveCommand } from '../liveCommands.ts';
 import { findClip, numArg, registerStudioToolModule, str, type StudioToolContext, type StudioToolModule } from '../toolModules.ts';
@@ -315,14 +316,16 @@ export const TIMELINE_TOOL_MODULE: StudioToolModule = {
         /* ── Editing ── */
         {
             name: 'timeline_ripple_delete',
-            description: 'Delete a clip and close the gap on its track (Shift+Delete). Selected clip if clipId is omitted.',
+            description: 'Delete a clip and close the gap on its track (Shift+Delete); also removes its linked audio/video partner (same media, same span, another track) when Linked Selection is on, so the edit stays in sync. Selected clip if clipId is omitted.',
             writes: true,
             parameters: { type: 'object', properties: { clipId: { type: 'string' } } },
             handler: (args, ctx) => {
                 const clip = findClip(ctx, args.clipId);
-                const track = ctx.getState().timelineTracks.find((entry) => entry.id === clip.trackId);
+                const tracks = ctx.getState().timelineTracks;
+                const track = tracks.find((entry) => entry.id === clip.trackId);
                 if (track?.isLocked) throw new Error(`Track ${track.name || track.id} is locked.`);
-                ctx.actions.setTimelineClips(rippleDeleteClip(ctx.getState().timelineClips, clip.id));
+                const lockedTrackIds = new Set(tracks.filter((entry) => entry.isLocked).map((entry) => entry.id));
+                ctx.actions.setTimelineClips(rippleDeleteLinkedClips(ctx.getState().timelineClips, clip.id, { linked: isLinkedSelectionEnabled(), lockedTrackIds }));
                 if (ctx.getState().selectedClipId === clip.id) ctx.actions.selectClip(null);
                 return { removed: clip.id, closedGap: clip.end - clip.start };
             },
@@ -412,7 +415,7 @@ export const TIMELINE_TOOL_MODULE: StudioToolModule = {
         {
             name: 'timeline_mode_switch',
             description: 'Switch the header mode bar to import, edit, or export.',
-            parameters: { type: 'object', properties: { mode: { type: 'string', enum: ['importieren', 'bearbeiten', 'exportieren'] } }, required: ['mode'] },
+            parameters: { type: 'object', properties: { mode: { type: 'string', enum: ['import', 'edit', 'export'] } }, required: ['mode'] },
             handler: (args, ctx) => {
                 const map: Record<string, Workspace> = { importieren: 'IMPORT', bearbeiten: 'EDIT', exportieren: 'EXPORT', import: 'IMPORT', edit: 'EDIT', export: 'EXPORT' };
                 const workspace = map[str(args, 'mode').toLowerCase()];

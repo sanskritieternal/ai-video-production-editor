@@ -73,7 +73,8 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Submit a task and wait for it; reports progress in the Activity center. */
 export const runMachgenTask = async (input: Record<string, unknown>, label: string, kind: 'image' | 'video'): Promise<MachgenTaskStatus> => {
-  const task = startTask({ label: `MachGen · ${label}`, kind, provider: 'machgen', modelId: typeof input.model === 'string' ? input.model : label, estimatedMs: kind === 'video' ? 90 * 1000 : 15 * 1000, message: 'Queued…' });
+  let cancelled = false;
+  const task = startTask({ label: `MachGen · ${label}`, kind, provider: 'machgen', modelId: typeof input.model === 'string' ? input.model : label, estimatedMs: kind === 'video' ? 90 * 1000 : 15 * 1000, message: 'Queued…', cancel: () => { cancelled = true; } });
   try {
     const submit = await fetch(`${BASE_URL}/api/v0/generate`, {
       method: 'POST',
@@ -86,6 +87,7 @@ export const runMachgenTask = async (input: Record<string, unknown>, label: stri
     const started = Date.now();
     const timeoutMs = kind === 'video' ? 30 * 60 * 1000 : 5 * 60 * 1000;
     for (;;) {
+      if (cancelled) throw new Error('Cancelled.');
       await sleep(kind === 'video' ? 2500 : 1200);
       const poll = await fetch(`${BASE_URL}/api/v0/tasks/${encodeURIComponent(taskId)}`, { headers: authHeaders() });
       if (!poll.ok) throw new Error(`MachGen status (${poll.status}): ${await readError(poll)}`);

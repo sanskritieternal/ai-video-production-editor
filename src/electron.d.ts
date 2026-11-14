@@ -6,6 +6,10 @@ export { };
 declare global {
     interface Window {
         electron: {
+            app?: {
+                onBeforeClose: (callback: () => void) => () => void;
+                confirmReadyToClose: () => void;
+            };
             networkProxy?: {
                 config: () => Promise<{ origin: string; token: string }>;
             };

@@ -147,6 +147,7 @@ const generateVideoWithGrokInner = async (options: {
   resolution?: '480p' | '720p';
   imageUrl?: string;
   onProgress?: (message: string) => void;
+  isCancelled?: () => boolean;
 }): Promise<MediaItem> => {
   const {
     prompt,
@@ -155,6 +156,7 @@ const generateVideoWithGrokInner = async (options: {
     resolution = '720p',
     imageUrl,
     onProgress,
+    isCancelled,
   } = options;
 
   onProgress?.('Starting Grok video generation...');
@@ -186,6 +188,7 @@ const generateVideoWithGrokInner = async (options: {
 
   let checks = 0;
   while (checks < 60) {
+    if (isCancelled?.()) throw new Error('Cancelled.');
     checks += 1;
     onProgress?.(`Rendering video... (${checks})`);
     await sleep(5000);
@@ -235,12 +238,15 @@ const generateVideoWithGrokInner = async (options: {
   throw new Error('xAI video generation timed out.');
 };
 
-export const generateVideoWithGrok = async (options: Parameters<typeof generateVideoWithGrokInner>[0]): Promise<MediaItem> =>
-  trackTask({ label: 'Grok Imagine Video', kind: 'video', provider: 'xai', estimatedMs: 180_000, message: 'Starting…' }, (task) =>
+export const generateVideoWithGrok = async (options: Parameters<typeof generateVideoWithGrokInner>[0]): Promise<MediaItem> => {
+  let cancelled = false;
+  return trackTask({ label: 'Grok Imagine Video', kind: 'video', provider: 'xai', estimatedMs: 180_000, message: 'Starting…', cancel: () => { cancelled = true; } }, (task) =>
     generateVideoWithGrokInner({
       ...options,
       onProgress: (message) => {
         task.update({ message });
         options.onProgress?.(message);
       },
+      isCancelled: () => cancelled,
     }));
+};

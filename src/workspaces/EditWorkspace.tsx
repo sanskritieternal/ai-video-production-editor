@@ -74,6 +74,7 @@ import ModeBar from './edit-pro/ModeBar';
 import SequenceMarkersPanel from './edit-pro/SequenceMarkersPanel';
 import TimecodeField from './edit-pro/TimecodeField';
 import { PlaybackResolutionContext } from './edit-pro/PlaybackResolutionContext';
+import { LINKED_SELECTION_STORAGE_KEY } from './edit-pro/linkedSelection';
 import {
     fxMaxDimensionFor,
     isPlaybackResolution,
@@ -680,7 +681,7 @@ const isTypingTarget = (target: EventTarget | null) => {
     return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
 };
 
-const LINKED_SELECTION_KEY = 'edit_pro_linked_selection_v1';
+const LINKED_SELECTION_KEY = LINKED_SELECTION_STORAGE_KEY;
 const PLAYBACK_RES_KEY = 'edit_pro_playback_resolution_v1';
 
 const MONITOR_ZOOM_OPTIONS: Array<{ value: MonitorZoom; label: string }> = [

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MediaItem } from '../types';
 import { fileToBase64, getBase64FromUrl } from '../utils/helpers';
 import { generateOpenPose, generateVideoWithWanAnimateReplace } from '../services/replicateService';
@@ -25,6 +25,7 @@ import CompositingNodeStudioView from '../components/CompositingNodeStudioView';
 import { type CompositingWorkspaceView } from '../utils/compositingNodeStudio';
 import { useCompositingAiLiveCommands, type CompositingAiLiveProps } from './fusion-shared/useCompositingAiLiveCommands';
 import CompShell from './fusion-pro/CompShell';
+import { registerLiveCommands } from '../mcp/liveCommands.ts';
 
 interface CompositingWorkspaceProps extends SharedSequenceProps {
   onAddGeneratedMedia: (item: MediaItem) => void;
@@ -189,6 +190,22 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
       /* storage unavailable */
     }
   };
+
+  // Registered unconditionally (not just while pageMode === 'comp') so MCP calls that need
+  // CompShell mounted — fusion_render_frame and friends — can switch out of Tools mode
+  // themselves instead of timing out with a confusing "open the page" error when the page
+  // is already open, just on its other sub-view.
+  const pageModeRef = useRef(pageMode);
+  pageModeRef.current = pageMode;
+  useEffect(
+    () => registerLiveCommands({
+      'fusion.page.ensureComp': () => {
+        if (pageModeRef.current !== 'comp') setPageMode('comp');
+        return { ok: true, pageMode: 'comp' };
+      },
+    }),
+    [],
+  );
 
   const readyForGeneration = apiKeyReady !== false;
   const hasDesktopCorridorKey = typeof window !== 'undefined' && Boolean(window.electron?.corridorKey);

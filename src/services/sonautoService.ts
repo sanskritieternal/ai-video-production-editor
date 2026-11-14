@@ -29,6 +29,7 @@ export type SonautoGenerateMusicOptions = {
   lyrics?: string;
   tags?: string[];
   onStatus?: (message: string) => void;
+  isCancelled?: () => boolean;
 };
 
 const getSonautoKeyOptional = () => {
@@ -159,6 +160,7 @@ const generateMusicWithSonautoInner = async (
   let finalStatus: SonautoGenerationStatus | null = null;
 
   while (Date.now() - startedAt < DEFAULT_TIMEOUT_MS) {
+    if (opts.isCancelled?.()) throw new Error('Cancelled.');
     const statusPayload = await fetchGenerationStatus(taskId);
     const status = statusPayload.status || '';
 
@@ -230,12 +232,17 @@ const generateMusicWithSonautoInner = async (
 export const generateMusicWithSonauto = async (
   prompt: string,
   opts: SonautoGenerateMusicOptions = {},
-): Promise<MediaItem> => trackTask({
-  label: 'Sonauto music', kind: 'audio', provider: 'sonauto', estimatedMs: 180_000, message: 'Starting…',
-}, (task) => generateMusicWithSonautoInner(prompt, {
-  ...opts,
-  onStatus: (message) => {
-    task.update({ message });
-    opts.onStatus?.(message);
-  },
-}));
+): Promise<MediaItem> => {
+  let cancelled = false;
+  return trackTask({
+    label: 'Sonauto music', kind: 'audio', provider: 'sonauto', estimatedMs: 180_000, message: 'Starting…',
+    cancel: () => { cancelled = true; },
+  }, (task) => generateMusicWithSonautoInner(prompt, {
+    ...opts,
+    onStatus: (message) => {
+      task.update({ message });
+      opts.onStatus?.(message);
+    },
+    isCancelled: () => cancelled,
+  }));
+};

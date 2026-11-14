@@ -39,7 +39,7 @@ export function nodeToolFlags(node: FxInstance): Array<{ id: string; label: stri
   const curves = ['curveY', 'curveR', 'curveG', 'curveB', 'hueHue', 'hueSat', 'hueLum'].some((id) => typeof p[id] === 'string' && (p[id] as string).trim() !== '');
   return [
     { id: 'primaries', label: 'Primaries', on: changed(primaries) },
-    { id: 'curves', label: 'Kurven', on: curves },
+    { id: 'curves', label: 'Curves', on: curves },
     { id: 'qualifier', label: 'Qualifier', on: p.qualEnabled === true },
     { id: 'window', label: 'Window', on: typeof p.winType === 'number' && p.winType > 0 },
     { id: 'blur', label: 'Blur/Sharpen', on: changed(['blurRadius', 'sharpen']) },

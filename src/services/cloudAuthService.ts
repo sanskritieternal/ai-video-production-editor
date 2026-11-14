@@ -217,30 +217,34 @@ export const handleCloudOAuthCallback = async () => {
   }
 
   const redirectUri = buildRedirectUri();
-  if (provider === 'dropbox') {
-    const payload = await exchangeDropboxToken(code, verifier, redirectUri);
-    setCloudAuth('dropbox', {
-      accessToken: payload.access_token,
-      refreshToken: payload.refresh_token,
-      expiresAt: payload.expires_in ? Date.now() + payload.expires_in * 1000 : undefined,
-      tokenType: payload.token_type,
-      accountId: payload.account_id,
-      updatedAt: new Date().toISOString(),
-    });
-  } else {
-    const payload = await exchangeGoogleToken(code, verifier, redirectUri);
-    setCloudAuth('google-drive', {
-      accessToken: payload.access_token,
-      refreshToken: payload.refresh_token,
-      expiresAt: payload.expires_in ? Date.now() + payload.expires_in * 1000 : undefined,
-      tokenType: payload.token_type,
-      scope: payload.scope,
-      updatedAt: new Date().toISOString(),
-    });
+  try {
+    if (provider === 'dropbox') {
+      const payload = await exchangeDropboxToken(code, verifier, redirectUri);
+      setCloudAuth('dropbox', {
+        accessToken: payload.access_token,
+        refreshToken: payload.refresh_token,
+        expiresAt: payload.expires_in ? Date.now() + payload.expires_in * 1000 : undefined,
+        tokenType: payload.token_type,
+        accountId: payload.account_id,
+        updatedAt: new Date().toISOString(),
+      });
+    } else {
+      const payload = await exchangeGoogleToken(code, verifier, redirectUri);
+      setCloudAuth('google-drive', {
+        accessToken: payload.access_token,
+        refreshToken: payload.refresh_token,
+        expiresAt: payload.expires_in ? Date.now() + payload.expires_in * 1000 : undefined,
+        tokenType: payload.token_type,
+        scope: payload.scope,
+        updatedAt: new Date().toISOString(),
+      });
+    }
+  } finally {
+    // The code is single-use regardless of outcome, so leaving it in the URL would just have
+    // the next reload retry it against an already-consumed (or now invalid) code and fail again.
+    clearOAuthState();
+    window.history.replaceState({}, document.title, window.location.pathname);
   }
-
-  clearOAuthState();
-  window.history.replaceState({}, document.title, window.location.pathname);
   return true;
 };
 

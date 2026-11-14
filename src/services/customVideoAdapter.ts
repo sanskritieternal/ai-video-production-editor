@@ -173,7 +173,7 @@ const parseState = (payload: unknown, config: CustomVideoAdapterConfig, previous
 const generateWithCustomVideoAdapterInner = async (
   config: CustomVideoAdapterConfig,
   input: CustomVideoInput,
-  options: { http?: Http; sleep?: (ms: number) => Promise<void>; onProgress?: (message: string) => void } = {},
+  options: { http?: Http; sleep?: (ms: number) => Promise<void>; onProgress?: (message: string) => void; isCancelled?: () => boolean } = {},
 ): Promise<MediaItem> => {
   validateCustomVideoAdapterConfig(config, true);
   if (!input.prompt.trim()) throw new Error('Enter a video prompt.');
@@ -209,7 +209,7 @@ const generateWithCustomVideoAdapterInner = async (
       const response = await http(pollUrl, { headers, timeoutMs: 120000 });
       if (response.base64 && !response.ok) throw new Error(`Custom video server returned HTTP ${response.status}.`);
       return response.base64 ? { status: 'complete', id, videoBase64: response.base64 } : withDownloadPath(parseState(parseJson(response), config, id));
-    }, { maxPolls: config.maxPolls, intervalMs: config.pollIntervalMs, sleep: options.sleep, onProgress: options.onProgress });
+    }, { maxPolls: config.maxPolls, intervalMs: config.pollIntervalMs, sleep: options.sleep, onProgress: options.onProgress, isCancelled: options.isCancelled });
   }
   let base64: string;
   let mimeType = 'video/mp4';
@@ -254,16 +254,21 @@ export const generateWithCustomVideoAdapter = async (
   config: CustomVideoAdapterConfig,
   input: CustomVideoInput,
   options: { http?: Http; sleep?: (ms: number) => Promise<void>; onProgress?: (message: string) => void } = {},
-): Promise<MediaItem> => trackTask({
-  label: config.protocol === 'veo-studio' ? 'VEO Studio video' : `Custom video${config.model ? ` · ${config.model}` : ''}`,
-  kind: 'video',
-  provider: config.protocol === 'veo-studio' ? 'veo-studio' : 'custom',
-  estimatedMs: 180_000,
-  message: input.resumeJobId ? 'Resuming existing job…' : 'Preparing request…',
-}, (task) => generateWithCustomVideoAdapterInner(config, input, {
-  ...options,
-  onProgress: (message) => {
-    task.update({ message });
-    options.onProgress?.(message);
-  },
-}));
+): Promise<MediaItem> => {
+  let cancelled = false;
+  return trackTask({
+    label: config.protocol === 'veo-studio' ? 'VEO Studio video' : `Custom video${config.model ? ` · ${config.model}` : ''}`,
+    kind: 'video',
+    provider: config.protocol === 'veo-studio' ? 'veo-studio' : 'custom',
+    estimatedMs: 180_000,
+    message: input.resumeJobId ? 'Resuming existing job…' : 'Preparing request…',
+    cancel: () => { cancelled = true; },
+  }, (task) => generateWithCustomVideoAdapterInner(config, input, {
+    ...options,
+    onProgress: (message) => {
+      task.update({ message });
+      options.onProgress?.(message);
+    },
+    isCancelled: () => cancelled,
+  }));
+};

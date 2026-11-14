@@ -79,7 +79,7 @@ export const PHOTO_TOOL_MODULE: StudioToolModule = {
           name ||= item.name;
         }
         if (!url) throw new Error('Pass mediaId or url.');
-        return live(ctx, PHOTO_LIVE.open, { url, name: name || 'Bild.png', asLayer: Boolean(args.asLayer) }, 15000);
+        return live(ctx, PHOTO_LIVE.open, { url, name: name || 'Image.png', asLayer: Boolean(args.asLayer) }, 15000);
       },
     },
     {

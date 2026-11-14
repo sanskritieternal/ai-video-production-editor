@@ -85,7 +85,12 @@ const AssetList: React.FC<{ assets: PluginAsset[]; compact?: boolean }> = ({ ass
                       {recommended ? ' · for this Mac/PC' : ''}
                     </span>
                   </div>
-                  <a className="toolbar-button toolbar-button--text" href={asset.url} target="_blank" rel="noreferrer" download={group.kind === 'installer' ? true : undefined}>
+                  {/* download (not target="_blank") for every kind: a "_blank" link to an
+                      external URL is denied by the app's window-open handler and routed to
+                      the system browser instead (see electron/main.js), which either just
+                      displays a small text file like a DCTL inline or silently downloads it
+                      somewhere the app can't see — "Open" looked like it did nothing. */}
+                  <a className="toolbar-button toolbar-button--text" href={asset.url} rel="noreferrer" download>
                     <DownloadIcon className="w-3.5 h-3.5" />
                     {group.kind === 'installer' ? 'Download' : 'Open'}
                   </a>

@@ -5,6 +5,16 @@ import {
   findModelCapability,
 } from './modelCapabilityRegistry.ts';
 import { getConfiguredProviderIds, resolveAppWideProvider, type PreferredWorkflow } from './appWidePreferredProvider.ts';
+import { isCustomVideoAdapterReady } from './customVideoAdapter.ts';
+
+// A fresh install with only VEO Studio connected — no Gemini/FAL/Replicate/xAI/local key at
+// all — still defaulted new image/video jobs to Gemini (the hardcoded `baseDefaults` below),
+// so the very first generation failed outright with a raw provider error instead of using the
+// one thing that was actually configured. Only kicks in when VEO Studio is the *sole*
+// configured provider, so it never second-guesses someone who has set up anything else
+// (including Gemini through a path getConfiguredProviderIds can't see, like AI Studio).
+const onlyVeoStudioConfigured = (): boolean =>
+  isCustomVideoAdapterReady() && [...getConfiguredProviderIds()].every((id) => id === 'custom');
 
 export { IMAGE_DEFAULT_MODELS, VIDEO_DEFAULT_MODELS } from './modelCapabilityRegistry.ts';
 export type AiDefaultMode = 'gemini' | 'auto';
@@ -127,6 +137,7 @@ const resolvePreferredDefault = <T extends string>(workflow: PreferredWorkflow, 
 };
 
 export const getDefaultImageModel = () => {
+  if (onlyVeoStudioConfigured()) return resolvePreferredDefault('image', 'custom', 'veo-studio-image', 'settings');
   const providers = getAiProviderDefaults();
   const fallback = IMAGE_DEFAULT_MODELS.find((option) => option.id === getAiModelDefaults().image)?.id || ({
   auto: 'auto', gemini: 'gemini-pro', fal: 'seedream-v5-pro-fal', replicate: 'flux-pro', xai: 'grok-image', local: 'flux-3-klein-local',
@@ -135,6 +146,7 @@ export const getDefaultImageModel = () => {
 };
 
 export const getDefaultHubImageModel = () => {
+  if (onlyVeoStudioConfigured()) return resolvePreferredDefault('image', 'custom', 'veo-studio-image', 'project-hub');
   const providers = getAiProviderDefaults();
   const fallback = IMAGE_DEFAULT_MODELS.find((option) => option.id === getAiModelDefaults().image)?.hubId || ({
   auto: 'auto', gemini: 'gemini-pro', fal: 'seedream-v5-pro-fal', replicate: 'flux', xai: 'grok-image', local: 'flux-3-klein-local',
@@ -143,6 +155,7 @@ export const getDefaultHubImageModel = () => {
 };
 
 export const getDefaultVideoModel = () => {
+  if (onlyVeoStudioConfigured()) return resolvePreferredDefault('video', 'custom', 'custom-video', 'settings');
   const providers = getAiProviderDefaults();
   const fallback = VIDEO_DEFAULT_MODELS.find((option) => option.id === getAiModelDefaults().video)?.id || ({
   auto: 'auto', gemini: 'gemini-omni', fal: 'seedance-25-t2v-fal', replicate: 'veo-fast', xai: 'grok-video', local: 'ltx-23-local', custom: 'custom-video',
@@ -151,6 +164,7 @@ export const getDefaultVideoModel = () => {
 };
 
 export const getDefaultHubVideoModel = () => {
+  if (onlyVeoStudioConfigured()) return resolvePreferredDefault('video', 'custom', 'custom-video', 'project-hub');
   const providers = getAiProviderDefaults();
   const fallback = VIDEO_DEFAULT_MODELS.find((option) => option.id === getAiModelDefaults().video)?.hubId || ({
   auto: 'auto', gemini: 'gemini-omni-1.1-flash', fal: 'seedance-2.5-t2v-fal', replicate: 'veo-3.1-fast-generate-preview', xai: 'grok-imagine-video', local: 'ltx-23-local', custom: 'custom-video',

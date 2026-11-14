@@ -128,8 +128,17 @@ export const EXPORT_AI_TOOL_MODULE: StudioToolModule = {
       description: 'Export: create jobs for all enabled destinations and render only those immediately (opens the Export page, which runs the renders). Files are written to the output folder.',
       writes: true,
       parameters: { type: 'object', properties: {} },
-      handler: (_args, ctx) => {
-        if (ctx.getState().timelineClips.length === 0) throw new Error('The timeline is empty.');
+      handler: async (_args, ctx) => {
+        const state = ctx.getState();
+        if (state.timelineClips.length === 0) throw new Error('The timeline is empty.');
+        const settings = getExportState().settings;
+        // Queueing a job the renderer already knows will fail (same check it runs
+        // itself) just produces a confusing async "error" status instead of telling
+        // the caller up front, so run it here first and refuse before committing.
+        if (settings.engine !== 'browser') {
+          const issues = (await exportLib.get()).ffmpegPreflight(state.timelineClips, state.mediaItems, state.timelineTracks);
+          if (issues.length > 0) throw new Error(`Export preflight failed:\n${issues.map((issue) => `- ${issue.message}`).join('\n')}`);
+        }
         const before = new Set(getExportState().queue.map((job) => job.id));
         dispatchExportCommand('export.export', {}, jobCtx(ctx));
         const added = getExportState().queue.filter((job) => !before.has(job.id)).map((job) => ({ id: job.id, kind: job.kind, fileName: job.fileName, status: job.status }));

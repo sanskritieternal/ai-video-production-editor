@@ -95,6 +95,8 @@ import OutfitWorkspace from './workspaces/OutfitWorkspace';
 import ImportWorkspace from './workspaces/ImportWorkspace';
 import EditWorkspace from './workspaces/EditWorkspace';
 import { normalizeMarkers, type SequenceMarker } from './workspaces/edit-pro/markers';
+import { linkedPartners, splitLinkedClips } from './workspaces/edit-pro/editOps';
+import { isLinkedSelectionEnabled } from './workspaces/edit-pro/linkedSelection';
 import { collectStudioTools, subscribeStudioToolModules, type StudioState, type StudioToolContext } from './mcp/toolModules';
 import type { AnalysisExtra } from './mcp/projectExtras';
 
@@ -186,7 +188,7 @@ import {
 } from './services/replicateService';
 import { registerMediaFile } from './services/mediaSourceService';
 import { inferImportedMediaType, prepareDesktopVideoForEditing, shouldCreateDesktopVideoProxy } from './services/videoIngestService';
-import { getVideoDuration, generateWaveformData, fileToBase64, getBase64FromUrl } from './utils/helpers';
+import { getVideoDuration, generateWaveformData, fileToBase64, getBase64FromUrl, revokeMediaItemObjectUrls } from './utils/helpers';
 import { normalizeFilters } from './utils/colorGrading';
 import { normalizeDesignState } from './utils/designCanvas';
 import { getClipEffectLayers, normalizeEffectLayer, syncClipEffectsLegacyField } from './utils/effects';
@@ -1087,7 +1089,13 @@ function App() {
     const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
     const [lastAutoSavedAt, setLastAutoSavedAt] = useState<string | null>(null);
     const [isProjectSaving, setIsProjectSaving] = useState(false);
+    // Mirrors isProjectSaving for saveProjectAt's own re-entrancy wait below (a closed-over
+    // state value would be stale across awaits inside that same async function).
+    const isProjectSavingRef = useRef(false);
     const [isAutoSaving, setIsAutoSaving] = useState(false);
+    // Mirrors isAutoSaving for use inside async functions (saveProjectAt's wait loop below),
+    // where a closed-over state value would be stale across awaits.
+    const isAutoSavingRef = useRef(false);
     const [isProjectLoading, setIsProjectLoading] = useState(false);
     const [projectRecovery, setProjectRecovery] = useState<{
         source: string;
@@ -1271,8 +1279,13 @@ function App() {
     const projectRealtimeId = useMemo(() => {
         const base = projectPath || projectName || storyBible.title || '';
         const normalized = base.trim();
-        return normalized || null;
-    }, [projectName, projectPath, storyBible.title]);
+        if (!normalized) return null;
+        // Without the team in the channel id, any two unsaved/untitled projects from completely
+        // unrelated teams (both still at the default "Untitled Project" title) would collide onto
+        // the exact same Supabase Realtime channel, each seeing the other's live cursor,
+        // presence and shot/clip selection.
+        return teamId ? `${teamId}:${normalized}` : normalized;
+    }, [projectName, projectPath, storyBible.title, teamId]);
     const resolvedCreativeDNA = useMemo(
         () => resolveCreativeDNAProfile({ storyBible }),
         [storyBible],
@@ -1366,6 +1379,7 @@ function App() {
     const autosaveTimerRef = useRef<number | null>(null);
     const lastAutoSaveRef = useRef<number>(0);
     const suppressAutosaveRef = useRef(true);
+    const autoSaveFailureNotifiedRef = useRef(false);
     const isHydratingRef = useRef(false);
     const playbackRafRef = useRef<number | null>(null);
     const playheadRef = useRef(0);
@@ -2675,6 +2689,9 @@ function App() {
             })
             .catch((error) => {
                 console.error('Cloud OAuth callback failed', error);
+                const msg = error instanceof Error ? error.message : String(error);
+                alert(`Could not connect your cloud account: ${msg}`);
+                setShowSettings(true);
             });
     }, []);
 
@@ -2871,7 +2888,10 @@ function App() {
                     // agent driving it over MCP) after a crash, often hidden behind other windows.
                     // Reopen the latest auto-save and say so instead.
                     const label = autosaveMeta.name ? `"${autosaveMeta.name}"` : 'your last project';
-                    console.info(`Recovered ${label} after an unclean shutdown.`);
+                    // console.info alone is invisible in a packaged app — nobody has DevTools
+                    // open. Surface it as a finished task instead: visible in the toolbar,
+                    // still never blocks a thing.
+                    startTask({ label: 'Crash recovery', kind: 'other' }).complete(`Recovered ${label} after an unclean shutdown.`);
                     handleLoadProject(autosaveMeta.projectPath);
                 }
             } catch {
@@ -3197,8 +3217,23 @@ function App() {
         }
     }, [activeWorkspace, references, shotPrompts, storyBible.script]);
 
-    const handleLoadProject = async (folderOverride?: string) => {
+    const handleLoadProject = async (folderOverride?: string, opts?: { skipSaveCurrent?: boolean }) => {
         try {
+            // Switching to a different project (Open Project, Open Recent, ...) used to discard
+            // whatever the current project had edited since the last autosave fired (debounced
+            // 20s-3min) — load straight overwrote React state with the new project's data with
+            // no save of the old one first. skipSaveCurrent is for callers that load this same
+            // projectPath on purpose to discard in-memory changes (Reload Project, pulling an
+            // incoming cloud sync), where saving first would defeat the point of the reload.
+            if (!opts?.skipSaveCurrent && projectPath) {
+                const saved = await saveProjectAt(undefined, { throwOnError: true }).catch((e) => {
+                    const msg = e instanceof Error ? e.message : String(e);
+                    return window.confirm(`Could not save the current project: ${msg}\n\nSwitch projects anyway and discard any unsaved changes?`)
+                        ? 'discard'
+                        : null;
+                });
+                if (!saved) return;
+            }
             isHydratingRef.current = true;
             suppressAutosaveRef.current = true;
             let selectedPath = folderOverride || await selectProjectFile();
@@ -3231,6 +3266,7 @@ function App() {
             setNamingTemplates(Array.isArray(project.namingTemplates) ? project.namingTemplates : []);
             setUsageLedger(project.usageLedger ?? INITIAL_USAGE_LEDGER);
             setCostSettings(normalizeCostSettings(project.costSettings));
+            revokeMediaItemObjectUrls(mediaItems);
             resetMediaItems(project.mediaItems || []);
             const loadedClips = Array.isArray(project.timelineClips)
                 ? project.timelineClips.map((clip) => {
@@ -3372,6 +3408,7 @@ function App() {
             const trimmedName = name.trim() || 'Untitled Project';
             setStoryBible({ ...INITIAL_BIBLE, title: trimmedName });
             resetReferences([]);
+            revokeMediaItemObjectUrls(mediaItems);
             resetMediaItems([]);
             resetTimelineClips([]);
             setTimelineTracks(INITIAL_TRACKS);
@@ -3493,7 +3530,7 @@ function App() {
                 await writeProjectBinaryFile(projectPath, path, new Uint8Array(asset.data));
             }
             setProjectSync(nextSync);
-            await handleLoadProject(projectPath);
+            await handleLoadProject(projectPath, { skipSaveCurrent: true });
         } catch (e) {
             const msg = e instanceof Error ? e.message : 'Cloud download failed.';
             setProjectSyncStatus(prev => ({ ...prev, state: 'error', message: msg }));
@@ -3502,7 +3539,7 @@ function App() {
 
     const handleReloadProject = async () => {
         if (!projectPath) return;
-        await handleLoadProject(projectPath);
+        await handleLoadProject(projectPath, { skipSaveCurrent: true });
     };
 
     const handleSendWorldMeshToSetDesign = useCallback((asset: SetDesignAsset) => {
@@ -3551,6 +3588,19 @@ function App() {
                 if (!shouldRepair) return null;
             }
             if (opts?.name) setProjectName(opts.name);
+            // runAutoSave already defers to isProjectSaving, but nothing stopped a manual save
+            // (Ctrl+S, Close Project, switching projects) from starting while an autosave write
+            // to the same project.json.tmp was still in flight — two concurrent writers to one
+            // shared temp file can corrupt or drop the primary (writeProjectJsonAtomic has a
+            // backup to recover from, but the race is worth closing rather than relying on that).
+            // Also wait out another saveProjectAt call already in flight (Ctrl+S, Close Project
+            // and the save-before-switch/quit paths all call this same function and none of them
+            // guarded against overlapping with each other either).
+            const saveWaitDeadline = Date.now() + 15000;
+            while ((isAutoSavingRef.current || isProjectSavingRef.current) && Date.now() < saveWaitDeadline) {
+                await new Promise((resolve) => setTimeout(resolve, 50));
+            }
+            isProjectSavingRef.current = true;
             setIsProjectSaving(true);
             const collaborationForSave = buildCollaborationForSave();
             const savedName = opts?.name || projectName || storyBible.title || 'Untitled Project';
@@ -3628,6 +3678,7 @@ function App() {
             alert(`Project save failed: ${msg}`);
             return null;
         } finally {
+            isProjectSavingRef.current = false;
             setIsProjectSaving(false);
         }
     };
@@ -3640,6 +3691,22 @@ function App() {
             const msg = e instanceof Error ? e.message : String(e);
             alert(`Open folder failed: ${msg}`);
         }
+    };
+
+    // Autosave is debounced (20s–3min, see autosaveSettings), so an edit made just before closing
+    // can still be unsaved on disk. handleCreateNewProject already saves before clearing state;
+    // the "Close Project" menu item called handleCloseProject directly with no such save, so
+    // recent edits could be silently lost. Aborts the close (keeping the project open) if the
+    // save fails, instead of discarding unsaved work anyway.
+    const handleCloseProjectFromMenu = async () => {
+        if (projectPath) {
+            const saved = await saveProjectAt(undefined, { throwOnError: true }).catch((e) => {
+                alert(`Could not save before closing: ${e instanceof Error ? e.message : String(e)}`);
+                return null;
+            });
+            if (!saved) return;
+        }
+        handleCloseProject();
     };
 
     const handleCloseProject = () => {
@@ -3679,6 +3746,19 @@ function App() {
         setWorldGenState(null);
         setVideoGenSeed(null);
         projectFileMtimeRef.current = null;
+        // The "Close Project" menu item calls this directly with no project to load afterward
+        // (unlike handleCreateNewProject/handleLoadProject, which already reset these themselves
+        // right after calling this) — without resetting them here too, the closed project's
+        // story, references, media and timeline stayed in memory while the UI said no project
+        // was open.
+        setStoryBible(INITIAL_BIBLE);
+        resetReferences([]);
+        revokeMediaItemObjectUrls(mediaItems);
+        resetMediaItems([]);
+        resetTimelineClips([]);
+        setTimelineTracks(INITIAL_TRACKS);
+        setActiveTrackId(INITIAL_TRACKS[0]?.id || null);
+        setWaveformCache({});
     };
 
     const runAutoSave = useCallback(async () => {
@@ -3691,6 +3771,7 @@ function App() {
             return;
         }
         setIsAutoSaving(true);
+        isAutoSavingRef.current = true;
         try {
             const collaborationForSave = buildCollaborationForSave();
             const { savedAt } = await saveProjectToFolder(
@@ -3750,9 +3831,19 @@ function App() {
                 projectGroup: storyBible.projectGroup,
                 projectSubgroup: storyBible.projectSubgroup,
             });
+            autoSaveFailureNotifiedRef.current = false;
         } catch (e) {
             console.error('Auto-save failed', e);
+            // A failure here was console-only, so a persistent one (disk full, the project
+            // folder moved/deleted, permissions) left the user believing their work was being
+            // saved while nothing landed on disk. Surface it once per failure streak instead of
+            // on every retry, so a flaky save doesn't flood the activity list.
+            if (!autoSaveFailureNotifiedRef.current) {
+                autoSaveFailureNotifiedRef.current = true;
+                startTask({ label: 'Auto-save', kind: 'other' }).fail(e instanceof Error ? e.message : String(e));
+            }
         } finally {
+            isAutoSavingRef.current = false;
             setIsAutoSaving(false);
         }
     }, [
@@ -4932,8 +5023,8 @@ function App() {
         appendMediaToTimeline(media);
     };
 
-    const handleExportDesignCanvas = (dataUrl: string, name: string, sendToTimeline = false) => {
-        const item: MediaItem = {
+    const handleExportDesignCanvas = async (dataUrl: string, name: string, sendToTimeline = false) => {
+        let item: MediaItem = {
             id: `design-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
             name,
             type: 'image',
@@ -4942,6 +5033,16 @@ function App() {
             generatedBy: 'AI Design Canvas',
             duration: 5,
         };
+        const canCollect = Boolean(projectPath && window.electron?.project);
+        if (canCollect && projectPath) {
+            // Without this, the export only lives in React state as a data: URL and is
+            // lost (with no file ever having existed) the moment the app restarts.
+            const collected = await collectMediaIntoProject({
+                folderPath: projectPath,
+                item: { id: item.id, name: item.name, type: item.type, url: item.url, source: item.source, generatedBy: item.generatedBy, duration: item.duration },
+            });
+            item = { ...item, url: collected.url };
+        }
         setMediaItems(prev => [...prev, item]);
         if (sendToTimeline) {
             appendMediaToTimeline(item);
@@ -5356,12 +5457,21 @@ function App() {
         const targetClip = timelineClips.find(c => c.id === clipId);
         if (!targetClip) return;
 
+        // Linked Selection treats a clip's audio/video partner (same media, same span, a
+        // different track) as selected together, so a delete on one acts on both — plain
+        // delete removes both, ripple delete removes both and closes both gaps. Without this,
+        // deleting one half left the other sitting there alone, or in place while its own track
+        // rippled around it, silently breaking sync.
+        const linkedPartnerClips = isLinkedSelectionEnabled()
+            ? linkedPartners(timelineClips, targetClip).filter((partner) => !timelineTracks.find(t => t.id === partner.trackId)?.isLocked)
+            : [];
+        const idsToRemove = new Set([clipId, ...linkedPartnerClips.map((partner) => partner.id)]);
+
         if (options?.ripple) {
-            const cutDuration = targetClip.end - targetClip.start;
-            const nextClips = timelineClips
-                .filter(c => c.id !== clipId)
-                .map((clip) => {
-                    if (clip.trackId !== targetClip.trackId || clip.start < targetClip.end) {
+            const rippleTrack = (clips: TimelineClip[], cutStart: number, cutEnd: number, trackId: string) => {
+                const cutDuration = cutEnd - cutStart;
+                return clips.map((clip) => {
+                    if (clip.trackId !== trackId || clip.start < cutEnd) {
                         return clip;
                     }
                     const shiftedStart = Math.max(0, clip.start - cutDuration);
@@ -5372,15 +5482,21 @@ function App() {
                         end: shiftedEnd,
                     });
                 });
-            setTimelineClips(nextClips);
+            };
+            let nextClips = timelineClips;
+            for (const partner of linkedPartnerClips) {
+                nextClips = rippleTrack(nextClips, partner.start, partner.end, partner.trackId);
+            }
+            nextClips = rippleTrack(nextClips, targetClip.start, targetClip.end, targetClip.trackId);
+            setTimelineClips(nextClips.filter(c => !idsToRemove.has(c.id)));
         } else {
-            setTimelineClips(timelineClips.filter(c => c.id !== clipId));
+            setTimelineClips(timelineClips.filter(c => !idsToRemove.has(c.id)));
         }
 
         if (selectedClipId === clipId) {
             setSelectedClipId(null);
         }
-    }, [timelineClips, selectedClipId]);
+    }, [timelineClips, selectedClipId, timelineTracks]);
 
     const addTimelineClips = (clips: TimelineClip[]) => {
         if (clips.length === 0) return;
@@ -5474,30 +5590,14 @@ function App() {
         if (!clip) return;
         if (splitAt <= clip.start || splitAt >= clip.end) return;
 
-        const sourceIn = clip.sourceIn ?? 0;
-        const sourceOut = clip.sourceOut ?? (sourceIn + clip.duration);
-        const splitSourceAt = sourceIn + (splitAt - clip.start) * clip.speed;
-        const firstDuration = Math.max(MIN_TIMELINE_CLIP_DURATION, splitSourceAt - sourceIn);
-        const secondDuration = Math.max(MIN_TIMELINE_CLIP_DURATION, sourceOut - splitSourceAt);
-
-        const firstClip = normalizeClipTiming({
-            ...clip,
-            end: splitAt,
-            duration: firstDuration,
-            sourceIn,
-            sourceOut: splitSourceAt,
-        });
-
-        const secondClip = normalizeClipTiming({
-            ...clip,
-            id: `clip-${Date.now()}`,
-            start: splitAt,
-            duration: secondDuration,
-            sourceIn: splitSourceAt,
-            sourceOut,
-        });
-
-        setTimelineClips(timelineClips.map(c => c.id === clipId ? firstClip : c).concat(secondClip));
+        // Splits the linked audio/video partner at the same point too when Linked Selection is
+        // on; otherwise the untouched half kept spanning the full original range, breaking the
+        // link for any later drag or ripple-delete (linkedPartners can't match differing spans).
+        let idCounter = 0;
+        const makeRightId = () => `clip-${Date.now()}-${idCounter++}`;
+        const lockedTrackIds = new Set(timelineTracks.filter(t => t.isLocked).map(t => t.id));
+        const nextClips = splitLinkedClips(timelineClips, clipId, splitAt, makeRightId, { linked: isLinkedSelectionEnabled(), lockedTrackIds });
+        setTimelineClips(nextClips.map(normalizeClipTiming));
     };
 
     const simulateEditPlan = useCallback((plan: EditPlan, selectedOperationIds?: string[]): EditPlanApplyResult & {
@@ -6323,7 +6423,7 @@ function App() {
                 return;
             }
 
-            if (key === 'c') {
+            if (key === 'c' && activeWorkspace === 'EDIT') {
                 event.preventDefault();
                 const clipId = selectedClipId || timelineClips.find(c => playheadPosition >= c.start && playheadPosition <= c.end)?.id;
                 if (clipId) {
@@ -6332,37 +6432,37 @@ function App() {
                 return;
             }
 
-            if (key === 'v') {
+            if (key === 'v' && activeWorkspace === 'EDIT') {
                 event.preventDefault();
                 setEditTrimMode('normal');
                 return;
             }
 
-            if (key === 'r') {
+            if (key === 'r' && activeWorkspace === 'EDIT') {
                 event.preventDefault();
                 setEditTrimMode('ripple');
                 return;
             }
 
-            if (key === 'o') {
+            if (key === 'o' && activeWorkspace === 'EDIT') {
                 event.preventDefault();
                 setEditTrimMode('roll');
                 return;
             }
 
-            if (key === 'y') {
+            if (key === 'y' && activeWorkspace === 'EDIT') {
                 event.preventDefault();
                 setEditTrimMode('slip');
                 return;
             }
 
-            if (key === 'u') {
+            if (key === 'u' && activeWorkspace === 'EDIT') {
                 event.preventDefault();
                 setEditTrimMode('slide');
                 return;
             }
 
-            if (key === 't') {
+            if (key === 't' && activeWorkspace === 'EDIT') {
                 event.preventDefault();
                 if (selectedClipId) {
                     setActiveWorkspace('TRIM');
@@ -6370,7 +6470,7 @@ function App() {
                 return;
             }
 
-            if (key === 'backspace' || key === 'delete') {
+            if ((key === 'backspace' || key === 'delete') && activeWorkspace === 'EDIT') {
                 event.preventDefault();
                 if (selectedClipId) {
                     deleteClipFromTimeline(selectedClipId, { ripple: event.shiftKey });
@@ -7742,6 +7842,27 @@ function App() {
     ensureProjectHubAutomationRef.current = ensureProjectHubAutomation;
     const saveProjectAtRef = useRef(saveProjectAt);
     saveProjectAtRef.current = saveProjectAt;
+    const projectPathRef = useRef(projectPath);
+    projectPathRef.current = projectPath;
+    useEffect(() => {
+        // A stale duplicate services/projectService.ts outside src/ declares its own narrower
+        // Window.electron global, which this repo's tsconfig (no "include") compiles alongside
+        // this file and merges with — hence the cast, same workaround used elsewhere in this
+        // file for the same pre-existing conflict.
+        const api = (window as any).electron?.app as
+            | { onBeforeClose: (cb: () => void) => () => void; confirmReadyToClose: () => void }
+            | undefined;
+        if (!api) return;
+        return api.onBeforeClose(() => {
+            void (async () => {
+                try {
+                    if (projectPathRef.current) await saveProjectAtRef.current(undefined, { throwOnError: false });
+                } finally {
+                    api.confirmReadyToClose();
+                }
+            })();
+        });
+    }, []);
     const loadProjectRef = useRef(handleLoadProject);
     loadProjectRef.current = handleLoadProject;
     const closeProjectRef = useRef(handleCloseProject);
@@ -9024,7 +9145,7 @@ function App() {
                         projectCollaboration={projectCollaboration}
                         setProjectCollaboration={setProjectCollaboration}
                         syncStatus={projectSyncStatus}
-                        activeProfileName={activeProfile?.name || ''}
+                        activeProfileName={activeProfile?.name || user?.name || ''}
                         onReloadProject={handleReloadProject}
                         onPushToCloud={() => {
                             if (projectPath && typeof window !== 'undefined' && window.electron?.project) {
@@ -9563,7 +9684,7 @@ function App() {
                 onSelectProjectFolder={handleSelectProjectFolder}
                 onSaveProject={handleSaveProject}
                 onOpenProjectFolder={handleOpenProjectFolder}
-                onCloseProject={handleCloseProject}
+                onCloseProject={handleCloseProjectFromMenu}
                 user={user}
                 onLogout={handleLogout}
                 onOpenAbout={() => setShowAbout(true)}

@@ -148,7 +148,14 @@ async function editComp(ctx: StudioToolContext, compId: unknown, edit: (comp: Co
 
 const VIEWS: FusionViewId[] = ['fusion', 'ae', 'nuke'];
 
-const openFusion = (ctx: StudioToolContext) => () => ctx.actions.setActiveWorkspace('COMPOSITING');
+/** Opens the Composite page and, if it's already open on its "Tools" sub-view (where
+ * CompShell — and so every fusion.* live command — isn't mounted), switches it back to
+ * the composition view. Without this, a render call made while on Tools just times out
+ * with a misleading "open the page" error even though the page genuinely is open. */
+const openFusion = (ctx: StudioToolContext) => () => {
+  ctx.actions.setActiveWorkspace('COMPOSITING');
+  if (hasLiveCommand('fusion.page.ensureComp')) void invokeLiveCommand('fusion.page.ensureComp', {});
+};
 
 export const FUSION_TOOL_MODULE: StudioToolModule = {
   id: 'fusion',

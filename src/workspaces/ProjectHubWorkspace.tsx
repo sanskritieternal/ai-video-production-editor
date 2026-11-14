@@ -14488,6 +14488,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const blob = new Blob([html], { type: 'text/html' });
         const iframeUrl = URL.createObjectURL(blob);
         const iframe = document.createElement('iframe');
+        // Defense in depth: this HTML is escaped above, but an unsandboxed iframe would still
+        // run any script that got through with this Electron window's full privileges.
+        iframe.sandbox.add('allow-same-origin');
         iframe.style.position = 'fixed';
         iframe.style.width = '0';
         iframe.style.height = '0';

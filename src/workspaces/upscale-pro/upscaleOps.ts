@@ -652,7 +652,7 @@ export const jobsReducer = (jobs: UpscaleJob[], action: JobAction): UpscaleJob[]
         : null));
     case 'fail':
       return patch(action.id, (job) => (isActive(job.status)
-        ? { ...job, status: 'failed', error: action.error, finishedAt: action.at, stepLabel: 'Fehler' }
+        ? { ...job, status: 'failed', error: action.error, finishedAt: action.at, stepLabel: 'Error' }
         : null));
     case 'cancel':
       return patch(action.id, (job) => (isActive(job.status)

@@ -62,6 +62,9 @@ const {
   writeProjectJsonAtomic,
   loadProjectJsonWithRecovery,
 } = require('./project-file-recovery');
+const { resolveProjectPath, toFileUrl } = require('./projectPaths');
+const { createQuitCoordinator } = require('./quitCoordinator');
+const { redactSecrets } = require('./redactSecrets');
 const { spawn } = require('child_process');
 const { renderTimeline, prepareVideoProxy, resolveSourcePath, ffmpegBinaryPath } = require('./ffmpeg-handler');
 const { finishNodeVideos, cancelNodeFinish } = require('./nodes-finishing');
@@ -124,10 +127,6 @@ const ensureProjectFolders = async (rootPath) => {
   );
 };
 
-const toFileUrl = (rootPath, relativePath) => {
-  return pathToFileURL(path.join(rootPath, relativePath)).toString();
-};
-
 function createWindow() {
   const win = new BrowserWindow({
     width: 1400,
@@ -151,6 +150,18 @@ function createWindow() {
 
   // Remove the default menu bar for a cinematic look
   studioWindow = win;
+
+  // Ask the renderer to save before the window actually closes; see quitCoordinator.js.
+  const quitCoordinator = createQuitCoordinator({
+    requestSave: () => win.webContents.send('app:beforeClose'),
+    performClose: () => { if (!win.isDestroyed()) win.close(); },
+  });
+  ipcMain.removeAllListeners('app:readyToClose');
+  ipcMain.on('app:readyToClose', () => quitCoordinator.confirmReady());
+  win.on('close', (event) => {
+    if (!quitCoordinator.requestClose()) event.preventDefault();
+  });
+
   win.on('closed', () => {
     studioWindow = null;
     // Hidden helper windows must not keep the Windows/Linux app and its
@@ -234,7 +245,7 @@ function createWindow() {
   const LEVEL_NAMES = ['verbose', 'info', 'warning', 'error'];
   win.webContents.on('console-message', (_event, level, message, line, sourceId) => {
     if (level < 2) return; // only warnings (2) and errors (3)
-    writeDiagnostics(`renderer console ${LEVEL_NAMES[level] || level}: ${message} (${sourceId}:${line})`);
+    writeDiagnostics(`renderer console ${LEVEL_NAMES[level] || level}: ${redactSecrets(message)} (${sourceId}:${line})`);
   });
 
   // Sample process memory periodically so a crash can be correlated against
@@ -397,7 +408,7 @@ ipcMain.handle('project:save', async (_event, { folderPath, project, assets }) =
 
   if (Array.isArray(assets)) {
     for (const asset of assets) {
-      const targetPath = path.join(folderPath, asset.relativePath);
+      const targetPath = resolveProjectPath(folderPath, asset.relativePath);
       await writeProjectAssetIfChanged(targetPath, asset.data, asset.encoding || 'utf8');
     }
   }
@@ -453,7 +464,7 @@ ipcMain.handle('project:stat', async (_event, { folderPath }) => {
 });
 
 ipcMain.handle('project:readProjectFile', async (_event, { folderPath, relativePath }) => {
-  const targetPath = path.join(folderPath, relativePath);
+  const targetPath = resolveProjectPath(folderPath, relativePath);
   try {
     const data = await fs.readFile(targetPath);
     return data;
@@ -466,7 +477,7 @@ ipcMain.handle('project:readProjectFile', async (_event, { folderPath, relativeP
 });
 
 ipcMain.handle('project:writeProjectFile', async (_event, { folderPath, relativePath, data, encoding }) => {
-  const targetPath = path.join(folderPath, relativePath);
+  const targetPath = resolveProjectPath(folderPath, relativePath);
   const normalizedRelativePath = String(relativePath || '').replace(/\\/g, '/').replace(/^\/+/, '');
   const resolvedEncoding = encoding || 'utf8';
   if (normalizedRelativePath === PROJECT_FILE_NAME && resolvedEncoding === 'utf8' && typeof data === 'string') {
@@ -480,7 +491,7 @@ ipcMain.handle('project:writeProjectFile', async (_event, { folderPath, relative
 });
 
 ipcMain.handle('project:deleteProjectFile', async (_event, { folderPath, relativePath }) => {
-  const targetPath = path.join(folderPath, relativePath);
+  const targetPath = resolveProjectPath(folderPath, relativePath);
   try {
     await fs.unlink(targetPath);
   } catch (error) {
@@ -493,7 +504,7 @@ ipcMain.handle('project:deleteProjectFile', async (_event, { folderPath, relativ
 });
 
 ipcMain.handle('project:statPath', async (_event, { folderPath, relativePath }) => {
-  const targetPath = path.join(folderPath, relativePath);
+  const targetPath = resolveProjectPath(folderPath, relativePath);
   try {
     const stats = await fs.stat(targetPath);
     return { exists: true, mtimeMs: stats.mtimeMs, size: stats.size };
@@ -825,9 +836,14 @@ ipcMain.handle('comfyui:start', async (_event, { command, args, cwd }) => {
     return { error: 'Missing ComfyUI command.' };
   }
   try {
+    // command/args/cwd are the user's own ComfyUI launch settings, but they can also arrive via
+    // image_gen_set (an MCP tool) or from a shared/opened project's saved settings — shell: true
+    // would hand them to cmd.exe/sh, so any of the three containing a shell metacharacter
+    // (&&, |, ;, backticks, $(...)) runs as an arbitrary extra command, not just launches
+    // ComfyUI. spawn() without a shell still resolves a bare command name via PATH, so this
+    // does not change the legitimate "run python main.py" use.
     comfyProcess = spawn(command, args || [], {
       cwd: cwd || undefined,
-      shell: true,
       windowsHide: true,
     });
     comfyLastStart = { command, args, cwd };

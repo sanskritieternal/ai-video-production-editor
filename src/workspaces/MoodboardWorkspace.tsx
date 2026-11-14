@@ -101,6 +101,9 @@ const MoodboardWorkspace: React.FC<MoodboardWorkspaceProps> = ({ storyBible, set
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
     const [editingId, setEditingId] = useState<string | null>(null);
     const [previewItem, setPreviewItem] = useState<MoodboardItem | null>(null);
+    // An <img> that fails to load (CORS, hotlink protection, a dead link …) otherwise just
+    // shows the browser's bare broken-image icon over a blank card with no explanation.
+    const [failedImageIds, setFailedImageIds] = useState<Set<string>>(() => new Set());
     const [marquee, setMarquee] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
     const [quickAdd, setQuickAdd] = useState<QuickAdd | null>(null);
     const [quickAddUrl, setQuickAddUrl] = useState('');
@@ -228,6 +231,18 @@ const MoodboardWorkspace: React.FC<MoodboardWorkspaceProps> = ({ storyBible, set
     const deleteItems = useCallback((ids: string[]) => {
         if (ids.length === 0) return;
         const idSet = new Set(ids);
+        // Uploaded images live on blob: URLs for the session; dropping the item without revoking
+        // its URL leaks that blob for the rest of the renderer's lifetime. Revoked outside the
+        // updateBoard updater (which must stay a pure prev->next function) using board.items,
+        // which already reflects this render's data.
+        for (const item of board.items) {
+            if (!idSet.has(item.id)) continue;
+            for (const url of [item.url, item.thumbnailUrl, item.sourceUrl]) {
+                if (url?.startsWith('blob:')) {
+                    try { URL.revokeObjectURL(url); } catch { /* already revoked or invalid */ }
+                }
+            }
+        }
         updateBoard((prev) => ({
             ...prev,
             items: prev.items.filter((item) => !idSet.has(item.id)),
@@ -235,7 +250,7 @@ const MoodboardWorkspace: React.FC<MoodboardWorkspaceProps> = ({ storyBible, set
         }));
         setSelectedIds(new Set());
         setEditingId(null);
-    }, [updateBoard]);
+    }, [updateBoard, board.items]);
 
     const bringToFront = useCallback((ids: string[]) => {
         updateBoard((prev) => {
@@ -1090,9 +1105,21 @@ const MoodboardWorkspace: React.FC<MoodboardWorkspaceProps> = ({ storyBible, set
                                     }}
                                 >
                                     {kind === 'image' && (
-                                        rawItem.url
-                                            ? <img src={rawItem.url} alt={rawItem.label || ''} draggable={false} className="mood-item__image" />
-                                            : <div className="mood-item__missing">Image unavailable</div>
+                                        rawItem.url && !failedImageIds.has(rawItem.id)
+                                            ? (
+                                                <img
+                                                    src={rawItem.url}
+                                                    alt={rawItem.label || ''}
+                                                    draggable={false}
+                                                    className="mood-item__image"
+                                                    onError={() => setFailedImageIds((prev) => (prev.has(rawItem.id) ? prev : new Set(prev).add(rawItem.id)))}
+                                                />
+                                            )
+                                            : (
+                                                <div className="mood-item__missing">
+                                                    {rawItem.url ? `Couldn't load image${rawItem.sourceLabel ? ` from ${rawItem.sourceLabel}` : ''}` : 'Image unavailable'}
+                                                </div>
+                                            )
                                     )}
                                     {kind === 'image' && rawItem.label && (
                                         <div className="mood-item__caption">{rawItem.label}</div>

@@ -42,6 +42,16 @@ test('upsertShots merges by number, adds new shots in order, and fills prompt/de
   assert.equal(shots[2].imageUrl, 'file:///tmp/s5.png');
 });
 
+test('upsertShots re-pointing videoPath at a file already stored for the shot does not add a duplicate version', () => {
+  const existingUrl = 'file:///C:/Projects/QA/media/videos/storyboards/shot_28_video.mp4';
+  const base = [{ shot: 28, prompt: 'Golden light', description: 'Golden light', characters: [], environment: null, videoUrl: existingUrl, videoVersions: [existingUrl] }];
+  const { shots } = upsertShots(base, [
+    { shot: 28, videoPath: 'C:\\Projects\\QA\\media\\videos\\storyboards\\shot_28_video.mp4' },
+  ]);
+  assert.equal(shots[0].videoUrl, existingUrl);
+  assert.deepEqual(shots[0].videoVersions, [existingUrl]);
+});
+
 test('upsertShots replace swaps the whole list', () => {
   const base = [{ shot: 1, prompt: 'a', description: 'a', characters: [], environment: null }];
   const { shots } = upsertShots(base, [{ shot: 3, prompt: 'b' }], true);

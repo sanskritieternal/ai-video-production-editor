@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { ReviewData, ShotPrompt, ShotTask, StoryBible } from '../types';
 import { buildRequestsExport, buildRequestsReportHtml, missingShotAssets, setShotTaskStatus, summarizeRequests } from '../services/reviewLogic';
+import { printHtml } from '../utils/helpers';
 
 interface RequestsWorkspaceProps {
   reviewData: ReviewData;
@@ -47,12 +48,7 @@ const RequestsWorkspace: React.FC<RequestsWorkspaceProps> = ({
 
   const handleExportPdf = () => {
     const html = buildRequestsReportHtml(storyBible.title, requestSummaries);
-    const popup = window.open('', '_blank');
-    if (!popup) return;
-    popup.document.write(html);
-    popup.document.close();
-    popup.focus();
-    popup.print();
+    printHtml(html);
   };
 
   return (

@@ -56,9 +56,29 @@ const asString = (value: unknown) => (typeof value === 'string' ? value : undefi
 const asStringArray = (value: unknown) => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : undefined);
 const asNumber = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : undefined);
 
-/** A media URL from either `<kind>Url` or `<kind>Path` (the server turns paths into file:// URLs). */
-const mediaFrom = (input: Record<string, unknown>, kind: 'image' | 'video') =>
-  asString(input[`${kind}Url`]) || asString(input[`${kind}Path`]) || undefined;
+/** A local path to the same file:// form projectService.ts's toFileUrl produces (absolute
+ * path, forward slashes, a third slash after the Windows drive letter, URI-encoded). Keeping
+ * this in sync with toFileUrl matters: fetchAssetUnlessUnchanged compares the two verbatim
+ * to decide whether a file is already where it belongs, so a mismatched format makes it
+ * re-copy (and duplicate, with a new "_v2" name) a file that never actually changed. */
+const localPathToFileUrl = (path: string) => {
+  const normalized = path.replace(/\\/g, '/').replace(/\/{2,}/g, '/');
+  const isWindowsDrive = /^[a-zA-Z]:/.test(normalized);
+  return `${isWindowsDrive ? 'file:///' : 'file://'}${encodeURI(normalized)}`;
+};
+
+/** A media URL from either `<kind>Url` or a local `<kind>Path`, normalized to a file:// URL
+ * so it matches what's already stored for an unchanged file instead of being treated as a
+ * brand-new version (and duplicated on disk) on every save. */
+const mediaFrom = (input: Record<string, unknown>, kind: 'image' | 'video') => {
+  const url = asString(input[`${kind}Url`]);
+  if (url) return url;
+  const path = asString(input[`${kind}Path`])?.trim();
+  if (!path) return undefined;
+  // A single letter before the colon is a Windows drive letter (C:\...), not a URL scheme —
+  // every real scheme here (http, https, file, data, blob) is two or more letters.
+  return /^[a-z]{2,}:/i.test(path) ? path : localPathToFileUrl(path);
+};
 
 /** Append a version and select it (the editor shows the selected version). */
 export const withImageVersion = <T extends { imageUrl?: string | null; imageVersions?: string[]; selectedVersionIndex?: number }>(item: T, url: string): T => {

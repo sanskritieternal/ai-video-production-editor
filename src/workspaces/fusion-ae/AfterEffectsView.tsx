@@ -292,7 +292,7 @@ export default function AfterEffectsView(props: FusionViewProps) {
         return;
       }
       if (!getFxDefinition(effectId)) {
-        flash(`Unbekannter Effekt: ${effectId}`);
+        flash(`Unknown effect: ${effectId}`);
         return;
       }
       const r = addFxInstanceToLayer(compRef.current, layer.sourceId, createFxInstance(effectId));
@@ -573,7 +573,7 @@ export default function AfterEffectsView(props: FusionViewProps) {
           else flash('Rendering is unavailable in this environment.');
           return;
         default:
-          flash(`Unbekannter Befehl: ${command}`);
+          flash(`Unknown command: ${command}`);
       }
     },
     [addMask, commit, createText, editKeys, flash, mediaItems, props, selectLayers, selectedKeys.length, setRange, setUi, shellPlays, ui, workArea],

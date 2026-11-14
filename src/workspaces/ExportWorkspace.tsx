@@ -392,16 +392,16 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
                 outputPath = job.fileName;
             } else if (job.kind === 'media' && job.settings.engine === 'browser') {
                 outputPath = await recordInBrowser(job, onProgress);
-                detail = 'WebM heruntergeladen.';
+                detail = 'WebM downloaded.';
             } else if (job.kind === 'still' && !electronProject()?.exportVideo) {
                 outputPath = await snapshotInBrowser(job);
                 detail = 'PNG downloaded from the preview.';
             } else {
                 outputPath = await renderWithFfmpeg(job, onProgress);
-                detail = 'Gespeichert.';
+                detail = 'Saved.';
             }
             patchJob(job.id, { status: 'done', progress: 100, detail, outputPath });
-            task.complete(`Gespeichert: ${outputPath}`);
+            task.complete(`Saved: ${outputPath}`);
             setMessage({ text: `Finished: ${outputPath}`, tone: 'info' });
         } catch (error) {
             const text = error instanceof Error ? error.message : String(error);
@@ -472,18 +472,22 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         void electronProject()?.openFolder?.({ folderPath: job.kind === 'sequence' ? job.outputPath : dirname(job.outputPath) });
     }, []);
 
-    // ─── Keyboard: Leertaste, I/O, ←/→, Pos1/Ende ───────────────────────
+    // ─── Keyboard: space, I/O, arrows, Home/End ─────────────────────────
+    // React's synthetic onKeyDown doesn't stop the underlying native event from bubbling to
+    // window on its own — without stopPropagation, App.tsx's global shortcut handler also saw
+    // these same keys ('o' most seriously, which it treats as "set roll trim mode" on the main
+    // timeline, an unrelated side effect while the user was only marking an export out point).
     const onKeyDown = (event: React.KeyboardEvent) => {
         const target = event.target as HTMLElement;
         if (target.closest('input, textarea, select')) return;
         const frame = 1 / Math.max(1, fps);
-        if (event.key === ' ') { event.preventDefault(); togglePlay(); }
-        else if (event.key === 'i' || event.key === 'I') markIn();
-        else if (event.key === 'o' || event.key === 'O') markOut();
-        else if (event.key === 'ArrowLeft') seek(previewTime - frame);
-        else if (event.key === 'ArrowRight') seek(previewTime + frame);
-        else if (event.key === 'Home') seek(0);
-        else if (event.key === 'End') seek(timelineDuration);
+        if (event.key === ' ') { event.preventDefault(); event.stopPropagation(); togglePlay(); }
+        else if (event.key === 'i' || event.key === 'I') { event.stopPropagation(); markIn(); }
+        else if (event.key === 'o' || event.key === 'O') { event.stopPropagation(); markOut(); }
+        else if (event.key === 'ArrowLeft') { event.stopPropagation(); seek(previewTime - frame); }
+        else if (event.key === 'ArrowRight') { event.stopPropagation(); seek(previewTime + frame); }
+        else if (event.key === 'Home') { event.stopPropagation(); seek(0); }
+        else if (event.key === 'End') { event.stopPropagation(); seek(timelineDuration); }
     };
 
     // ─── View model ─────────────────────────────────────────────────────

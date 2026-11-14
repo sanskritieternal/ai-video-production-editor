@@ -262,12 +262,17 @@ const ScenePlanEditor: React.FC<ScenePlanEditorProps> = (props) => {
     const sel = session.selection[0];
     const mod = e.metaKey || e.ctrlKey;
     const key = e.key.toLowerCase();
-    if (mod && key === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
-    if (mod && key === 'y') { e.preventDefault(); redo(); return; }
-    if (mod && key === 'd' && sel) { e.preventDefault(); run('object.duplicate', { id: sel }); return; }
+    // stopPropagation: without it, Ctrl+Z/Y here also reached App.tsx's global undo/redo
+    // handler (React's synthetic event doesn't stop the underlying native one from bubbling to
+    // window on its own), undoing the main project's history instead of (or alongside) Scene
+    // Designer's own.
+    if (mod && key === 'z') { e.preventDefault(); e.stopPropagation(); if (e.shiftKey) redo(); else undo(); return; }
+    if (mod && key === 'y') { e.preventDefault(); e.stopPropagation(); redo(); return; }
+    if (mod && key === 'd' && sel) { e.preventDefault(); e.stopPropagation(); run('object.duplicate', { id: sel }); return; }
     if (mod) return;
     if (key === 'escape') { setWallStart(null); updateSession({ selection: [], selectedKeyId: null, tool: 'select' }); return; }
-    if (key === ' ') { e.preventDefault(); updateSession({ playing: !session.playing }); return; }
+    // stopPropagation: else this also reaches App.tsx's global space = toggle timeline playback
+    if (key === ' ') { e.preventDefault(); e.stopPropagation(); updateSession({ playing: !session.playing }); return; }
     if (key === 'v') updateSession({ tool: 'select' });
     else if (key === 'w') { setWallStart(null); updateSession({ tool: 'wall' }); }
     else if (key === 'f') updateSession({ tool: 'character' });

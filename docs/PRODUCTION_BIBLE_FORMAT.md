@@ -1,0 +1,927 @@
+# Production Bible — Full Reference
+
+`SCRIPT_FORMAT_RULES.md` covers only the script text layer (sluglines,
+scene boundaries). This doc covers *everything else* this app can hold for
+a project: universe/world, factions, map, lore, characters, environments,
+props, branding/look, camera & director style, storyboard, filming
+(motion/camera prompts), and voice — so you can take a full "production
+bible" from your own generator and know exactly where each piece of it
+belongs in this app, and which pieces don't have a slot yet.
+
+Everything below is a real field in the codebase (`src/types.ts`,
+`src/data/worldbuildingTypes.ts`), not a proposal — this documents what
+already works today, confirmed live in a running project via the app's
+own UI, not just by reading source.
+
+⚠️ There is also a **second, separate pipeline** — Microdrama Studio —
+with its own structure and vocabulary. It's not part of the §1–§13
+mapping below because it's a different content format. See §18 before
+assuming your content should go through the main 7-step pipeline.
+
+## 1. Universe / World (`storyBible.worldbuilding`)
+
+Lives in the Worldbuilding panel. One object per project:
+
+```
+universeName, genre, tone, era, coreConflict, magicSystem,
+technologyLevel, rules, history, mapLegend, factionsSummary,
+lookStyleIds[], lookNotes
+```
+
+- **Lore** → `history`, `rules`, `coreConflict`, `magicSystem`,
+  `technologyLevel`, plus the `glossary[]` (term/meaning pairs — your
+  lore dictionary: deity names, concepts, in-universe terms).
+- **Look** → `lookStyleIds` (links to style presets) + `lookNotes` (free
+  text) — this is the project-wide visual DNA, separate from per-shot
+  style.
+
+## 2. Map & Factions
+
+Still inside `worldbuilding`:
+
+```
+mapRegions: [{ id, name, kind, summary, climate, terrain, x, y, color,
+               notes, factionIds[] }]
+factions: [{ id, name, archetype, influence, leader, baseRegionId,
+             color, agenda, beliefs, allies, rivals, notes }]
+```
+
+Confirmed live: the Factions panel also shows a **Visual identity**
+field (uniforms, sigils, rituals) — this is the faction's `notes` field
+relabeled in the UI, not a separate type field.
+
+`kind` is one of: `continent | kingdom | city | wildlands | landmark |
+sea | route`. Regions reference factions by `factionIds`; factions
+reference a home region by `baseRegionId`. This is a real map (x/y
+coordinates + color) rendered in the Worldbuilding panel, not just text.
+
+## 3. Places / Environments (two layers — don't conflate them)
+
+- **World-level environment** (`worldbuilding.environments[]`): narrative
+  description of a place — `containerType` (`region|city|dungeon|
+  settlement|frontier|sanctuary`), `linkedRegionId`, `biome`, `mood`,
+  `purpose`, `description`, `hazards`, `resources`, `notes`. This is
+  *lore* about a place.
+- **Production-level environment** (`storyBible.references[]` with
+  `type: 'environment'`): the actual visual asset used to generate shots
+  — `name`, `description`, `prompt` (image-gen prompt), `imageUrl`,
+  `environmentTimeOfDay`, `environmentCoverageZones[]`, plus optional 3D
+  world-build fields (`worldProvider`, `worldPanoramaUrl`,
+  `blockoutMeshUrl`, etc.) if you generate a navigable 3D set.
+
+Link them by name/id in your notes; the app doesn't auto-link these two
+layers today, so if your bible has one "place" that's both lore and a
+shootable location, it becomes one entry in each layer.
+
+## 4. Characters (`storyBible.references[]`, `type: 'character'`)
+
+```
+name, description, prompt, imageUrl, backstory, characterGoals,
+characterArc, personalityNotes, voiceNotes, speechStyle, gestureNotes,
+doDontRules, outfits[], baseAge, ageVariants[],
+elevenLabsVoiceId, elevenLabsModelId, elevenLabsOutputFormat,
+characterPerspective, characterBackground, consistencyLocks[],
+consistencyNotes, tags[]
+```
+
+This is the richest reference type — it covers exactly the
+personality/voice/arc fields a deity/character bible usually has.
+`elevenLabsVoiceId` is where a named **voice profile** per character
+lives (not per-scene — see §8 for the per-scene override).
+
+## 5. Props & Products (`storyBible.references[]`, `type: 'prop' | 'product'`)
+
+```
+name, description, prompt, imageUrl, propStatePrompt,
+brandingColorNotes, brandingApplicationPrompt
+```
+
+`propStatePrompt` covers a prop's condition/state across the story;
+`brandingColorNotes` / `brandingApplicationPrompt` cover **branding** —
+logo/color/material rules for a product or branded prop.
+
+## 5a. Project basics (Script page, top of Story Bible panel)
+
+Confirmed live in the app, visible on the Script page's right-hand Story
+Bible panel — the project identity, separate from everything above:
+
+```
+title (Project Title)
+logline
+directorPersona (dropdown; "Persona import, stacks and custom prompt" —
+  import a saved persona, stack several, or write a custom director prompt)
+selectedStyle (Visual Style box + "Presets" picker)
+categorizedMoodboard / moodboard (separate "Moodboard" panel — style
+  references for preproduction, distinct from §1's lookStyleIds and
+  §6's styleReferences: this one is a loose collection panel, not tied
+  to the 4-slot World→Look picker)
+```
+
+## 6. Project-wide branding/look (`storyBible` top level)
+
+```
+selectedStyle, styleReferences[] (moodboard/upload/library images used
+  as Midjourney --sref style anchors), styleWeight, midjourneyParams,
+productionFormat (aspect ratio + look + casting template)
+```
+
+This is separate from `worldbuilding.lookNotes` — this is the literal
+image-generation style lock (reference images + weight + model params),
+not narrative description of the look.
+
+## 7. Director / camera style (`storyBible` top level — Creative DNA)
+
+```
+directorPersona, directorPersonaPrompt, directorPersonas[] (named presets),
+directorPersonaPresets[] (bundles a persona with a camera/lens/lighting preset)
+creativeDNA: {
+  directorMode: intimate|prestige|kinetic|dreamlike|documentary|comic|product_hero
+  emotionalVector: restrained|tender|charged|anxious|triumphant
+  pacingMode: slow_burn|measured|urgent|hyper_cut
+  characterEnergy: stoic|playful|authoritative|chaotic|vulnerable|magnetic
+  cameraBehavior: locked|gliding|handheld|aggressive
+  editRhythm: invisible|motivated|music_led|trailer
+  lightingIntent: natural|contrast|golden|neon|studio
+  notes?
+}
+creativeDNASceneOverrides[]  // override the profile for one scene
+```
+
+This is the project's default "filmmaking voice." Your per-scene
+**Camera Direction** and **Color Grade/Mood** fields map onto
+`creativeDNASceneOverrides` (per scene) or `ShotPrompt`-level
+`creativeDNAOverride` (per shot, see §9) when a scene needs to deviate
+from the project default.
+
+## 8. Script (plain text) — see `SCRIPT_FORMAT_RULES.md`
+
+Unchanged. `storyBible.script` is plain text parsed into scenes by
+slugline. This is still the backbone that scenes/shots number against.
+
+### In practice: one dense `description`, not many small fields
+
+Confirmed live on a real production project: a shot's `description`
+field in practice is written as one dense block covering location,
+scene time budget, visual action, audio/dialogue cues, target
+format, render status, continuity/consistency rules, and even
+historical-source links — not split across many separate UI inputs.
+Example (real shot from a running project):
+
+```
+001 / S01-01 | 00:00-00:08 | Edit 8s / VEO request 8s | EWS
+SCENE 01 — THE LAND REMEMBERS
+Location: Aravalli hills at dawn
+Scene budget: 90 seconds
+ACTION: Slow aerial across layered Aravalli ridges in pale dawn haze.
+AUDIO: Wind and birds; no speech.
+Target: 16:9 | 1080p. Final film target: 1500 seconds / 25:00.
+STATUS: Planned/unrendered. ...continuity rules... Historical sources: ...
+```
+
+So when mapping your generator's fields into `description`, writing
+one structured multi-line block (like the example above) is the
+established pattern here — not a workaround.
+
+## 9. Storyboard shots (`storyBible` shots, type `ShotPrompt`)
+
+One object per shot — this is where most of your per-scene metadata
+actually belongs:
+
+```
+shot, sceneNumber, sceneShotNumber, shotLabel, sceneSlugline,
+prompt (image-gen prompt), description, characters[], environment,
+products[], shotTypePresetId, lightingPresetId, cameraAngle,
+imageUrl, videoUrl,
+voiceoverText, voiceCharacterId, voiceChangerEnabled, voiceoverUrl,
+creativeDNAOverride (per-shot override of §7's profile)
+```
+
+Mapping from your generator's fields:
+- **Visual Description** → `description`
+- **Storyboard Notes** → `description` / `analysisNotes[]`
+- **On-Screen Character IDs** → `characters[]`
+- **Location ID** → `environment`
+- **Voiceover (Hindi)** → `voiceoverText`
+- **Speaker ID / Voice Profile** → `voiceCharacterId` (links to a
+  character reference's `elevenLabsVoiceId`)
+- **Color Grade/Mood** → `creativeDNAOverride.lightingIntent` /
+  `.notes`, or free text in `description`
+
+## 10. Filming — motion & camera movement (`ShotPrompt`, filming fields)
+
+```
+motionPrompt, motionPromptIsGenerating, motionReferenceUrl,
+cameraMovementPreset, motionControlMode (std|pro),
+motionControlOrientation, motionControlKeepSound,
+cameraPresetId, lensPresetId, cameraYaw, cameraPitch,
+directorPersonaOverride, outfitSelections{}
+```
+
+Mapping:
+- **Camera Direction** → `cameraMovementPreset` (if it matches a preset)
+  else free text in `motionPrompt`
+- **Transition to Next Scene** → no dedicated field yet (see §11) —
+  currently goes in `motionPrompt` or shot `description` as a note
+
+## 11. Chapters / batches (`SceneWallReel`, Scene Wall)
+
+```
+SceneWallReel: { id, name, index, sceneRange: { start, end }, color }
+SceneWallSceneCard: { id, sceneNumber, sceneCode, reelId, order, slugline,
+                       vfxLabel, shotCards[], linkedShotNumbers[],
+                       linkedReferenceIds[] }
+```
+
+A **reel** is the closest existing match for your **Chapter** /
+**Batch Number** concept — it groups a contiguous scene range under one
+label (e.g. "Batch 01, Scenes 1–25"). `sceneCode` gives each scene a
+short code (your "Scene N of Batch M" numbering can live here). This is
+separate from `storyBible.projectGroup`/`projectSubgroup`, which are
+whole-project categories, not per-batch groupings.
+
+## 12. Editing / Timeline layer (after a shot becomes a clip)
+
+Once a generated shot is placed on the Timeline it becomes a `Clip`,
+which is where **Duration**, **Start/End Time**, and **Transition to
+Next Scene** actually live as real, structured data — not at the
+Storyboard/`ShotPrompt` stage (§9–10), which only implies duration via
+the generated clip length:
+
+```
+Clip: { start, end, duration, sourceIn, sourceOut, speed, volume,
+        transitionOut: { type: TransitionType, duration },
+        effects[], fxStack, textConfig, subtitleSegment, kenBurns,
+        chromaKey, blendMode }
+
+TransitionType: CROSS_FADE | FADE_TO_BLACK | FADE_TO_WHITE | DIP_TO_WHITE
+  | ZOOM_IN | SWIPE_LEFT | GLITCH_CUT | WHIP_PAN | LIGHTNING_FLASH
+  | FILM_BURN
+```
+
+So: **Transition to Next Scene** → `clip.transitionOut.type` (pick the
+closest `TransitionType`, or leave free text for the editor to apply
+manually). **Duration / Start / End Time** → `clip.start/end/duration`
+once the shot is on the timeline — if you need these values *before*
+that (at script-generation time, as a target/plan), there's still no
+slot for a planned duration at the Storyboard stage; carry it in
+`description`/`analysisNotes[]` until it's placed.
+
+## 12a. Scene Map — floor plan, blocking, camera plan (`SceneMapState`)
+
+Found live under the **Scene Map** tool (separate from the 7-step
+pipeline, in the left CREATE sidebar) — a 2D floor-plan editor, not to
+be confused with Worldbuilding's geographic Map (§2):
+
+- Drag in set elements (wall, door, window, table, chair, sofa, bed,
+  desk, counter, shelf, cabinet, screen, floor lamp, plant, …) to build
+  a scene's floor plan.
+- Place **Character** and **Camera** tools directly on the floor plan.
+- A **Blocking-Timeline** lets you key character and camera positions
+  over the scene's duration (drag, Save Position = keyframe).
+- The same set auto-generates a **Shot List**, and a **3D blockout**
+  toggle promotes the flat plan into a rough 3D blockout.
+- Per-scene settings: Duration (seconds), aspect ratio.
+
+This is where "Camera Direction" as blocking/staging (not just a
+motion-prompt string) actually gets planned — it's the step before
+Storyboard, not a duplicate of it.
+
+## 12b. Set Design — full 3D previsualization
+
+A separate **Set Design** tool: a full 3D scene editor (Layout /
+Camera / Lighting / Assets tabs, object outliner, camera + light
+objects) for building and lighting an actual 3D previs of a set before
+generating shots. This is the deepest layer for "look" — real 3D
+camera placement and lighting rigs, not just a text prompt. Optional;
+most projects skip straight from Concept environments to Storyboard.
+
+## 12c. Sound — voice, music, SFX, mix (separate from Filming)
+
+A dedicated **Sound** tool (Fairlight/Pro Tools-style) with its own
+timeline, separate from the per-shot `voiceoverText` in Storyboard:
+
+```
+Tabs: Voice | Music | SFX | Stems
+Voice: provider (ElevenLabs), "what should the voice say" text,
+  voice settings
+Music: model (e.g. Google Lyria 2), a single free-text prompt —
+  literally "Style, Tempo, Mood, Instruments" — plus Duration (s).
+  This IS where "Background Music Mood" lives, confirmed live — but
+  as a one-shot generation prompt, not a structured per-scene field.
+SFX / Stems: effects and stem export
+Tracks: Dialogue, Music, Effects, Ambience (volume faders per track)
+Mix check: loudness (LUFS), stem assignment, duck-music-under-dialog
+Output: normalize, include stems, mixdown to WAV
+```
+
+## 12d. Avatar — presenter/narrator generation
+
+A separate **Avatar** tool (Characters and presenters): pick or
+upload an avatar image, a model (e.g. OmniHuman avatar+audio), type or
+upload voiceover audio, generate a talking presenter clip. This is the
+right place for an on-camera narrator/host figure, distinct from a
+`character` reference's `elevenLabsVoiceId` (which only drives
+voice, not an on-screen talking figure).
+
+## 12e. Review phase — QA only, not bible input
+
+Confirmed live: the **Review** page (step 6 of 7) is pure analysis —
+Gemini Continuity Review (compares rendered shots against start
+frames/prior shots/concept anchors/moodboard), AI Producer analysis
+(continuity, pacing, visual consistency, shot-by-shot feedback), and
+export to XML for Premiere/Resolve or to Timeline. It reads and
+critiques what's already in the bible/storyboard; it has no fields of
+its own to fill in. Don't look here for missing bible data — it's a
+consumer of everything built in §1–12d, not a source.
+
+## 12f. Research & sourcing (`storyBible.researchReports` / `researchSources`)
+
+Confirmed live under a separate **Research** tool — this is exactly
+where your "Storyboard Notes with sourcing" field belongs:
+
+```
+Internal Research: topic/brand/theme, mode (e.g. Creative/Film),
+  web/news/images toggles, sources-per-kind — runs a search and builds
+  a dossier (→ ProjectResearchReport)
+ResearchSourceLink: { url, title, tags[] } — added manually or found
+  automatically; feeds a Knowledge Graph (reports, found sources, your
+  sources, topics, as linked nodes)
+NotebookLM MCP: a separate integration tab (not covered here)
+```
+
+If your bible cites sources (e.g. `"Historical sources: https://
+www.tourism.rajasthan.gov.in/..."` as seen in a real shot description),
+those links belong as `ResearchSourceLink` entries, not buried in
+`description` — `description` can still reference them by title.
+
+## 13. Marketing / extra deliverables (`storyBible.extraAssets`)
+
+```
+ExtraAsset: { id, category: poster|thumbnail|social_media|promo|custom,
+              name, description, imageUrl, linkedConceptIds[],
+              linkedShotNumbers[], linkedScriptExcerpt, aspectRatio }
+```
+
+If your bible includes poster art, thumbnails, or social/promo images,
+they belong here — linked back to reference IDs and shot numbers.
+Confirmed live: the **Marketing** page (step 7 of 7) has exactly these
+five tabs — Movie Poster, Thumbnail, Social Media, Promo Material,
+Custom — a 1:1 match with `ExtraAssetCategory`.
+
+## 14. Fields your generator has that the app does NOT have a slot for yet
+
+Now that §11–13 cover Chapter and Transition/Duration, the genuine gaps
+are narrower:
+
+- **Speaker Type** (narrator vs. character) as a separate flag — only
+  `voiceCharacterId` exists; if your narrator isn't a `character`
+  reference, you'd need to create one just to hold the voice profile.
+- **Key Message** (the pedagogical/thematic point of a scene) — no
+  field; would go in `analysisNotes[]` or scene-level notes.
+- **Planned duration at script-generation time** (before the shot is on
+  the Timeline) — no field at the Storyboard stage; only exists once
+  placed as a `Clip` (§12).
+
+If any of these matter enough to survive round-trips, they're the
+concrete candidates for a schema extension — not a reason to force
+everything into existing fields.
+
+## 15. How to actually get data in
+
+Two paths, both already available:
+
+1. **Manual** — Worldbuilding panel for §1–3, Reference panel for §4–5,
+   Script phase for §8, Storyboard for §9–10.
+2. **Programmatic, while the app is open** — the `ai-video-studio` MCP
+   server exposes `project_update_story` (bible-level fields incl.
+   worldbuilding), `project_upsert_reference` (characters/environments/
+   props/products), `project_upsert_shots` (storyboard + filming
+   fields), `project_get_overview`. An external agent (like your script
+   generator, or me) can push structured data directly into these
+   instead of you retyping it through the UI.
+
+This doc is the field-by-field target. Once you share your actual bible
+files, the next step is a concrete mapping table from your exact field
+names to these, plus a decision on whether to automate the push via the
+MCP tools or build a one-time import script.
+
+## 16. Field formatting guidelines
+
+Every field in this doc is free text in the app — nothing is enforced
+except sluglines (`SCRIPT_FORMAT_RULES.md`). These are *conventions*,
+not validation rules, drawn from how fields are actually written in a
+real running project plus the app's own field placeholders. This
+section goes field-by-field through every section above (§1–§13) so
+your generator's output is fully specified, the same way a slugline is
+— not just the handful of flagship fields.
+
+### §5a — Project basics
+
+- **title** — 3–10 words. First word and proper nouns capitalized; no
+  ALL CAPS. Colon or em dash separates a subtitle, not a hyphen.
+  `✅ "Maharana Pratap: Unbowed — Pipeline QA"` `❌ "MAHARANA PRATAP UNBOWED"`
+- **logline** — 1–2 sentences, present tense, names the protagonist/
+  force and the central tension directly. No "In a world where..."
+  `✅ "As winter's grip loosens, Surya Dev begins his journey north —
+  and across India, families fly kites to greet the returning light."`
+- **directorPersona** — either `None` (style carried by `selectedStyle`
+  + `lookNotes` instead) or the exact label of a saved/imported persona
+  — never free text here, it's a selection.
+- **selectedStyle** — 1 short sentence to 1 short paragraph, semicolon-
+  separated clauses: medium/era, aspect+resolution, performance style,
+  palette, lighting. `✅ "English historical epic; photorealistic 16:9
+  cinema; 1080p; restrained performances; warm sandstone, indigo and
+  forest green; natural light; sixteenth-century Mewar; no modern..."`
+- **moodboard entries** — label is optional 2–4 words identifying the
+  reference's purpose (`"Costume reference"`, not left blank).
+
+### §1 — Universe
+
+- **universeName** — 2–6 words, Title Case, em dash for a subtitle.
+  `✅ "Sanatan Cosmos — The Solar Cycle"`
+- **genre** — 2–5 words, matching the app's chip style; free text
+  beyond presets is fine. `✅ "Historical drama"` `❌ "kind of an epic I guess"`
+- **tone** — 2–6 comma-separated adjectives, no sentences.
+  `✅ "Epic, restrained, humane, resilient"`
+- **era** — a period name plus a concrete date/century range in
+  parentheses or after a comma. `✅ "Sixteenth-century Mewar, 1572–1590s"`
+- **technologyLevel** — 1 short noun phrase naming the tech tier, may
+  list 2–3 representative items. `✅ "Pre-industrial: horses, bows,
+  steel weapons, stone"`
+- **coreConflict** — one paragraph, 2–4 sentences, states the opposing
+  forces and the stakes; no scene-level detail or dialogue.
+- **magicSystem** — 1 short paragraph: costs, limits, taboos, in that
+  order. For non-magic projects, state the governing non-magical
+  principle instead (e.g. cosmic/ritual order) — don't leave blank if
+  something plays that role; omit entirely only if nothing does.
+- **rules** — bullet-style sentences or a short paragraph on social
+  rules, taboos, travel limits — concrete and checkable, not vibes.
+- **history** — 1–2 paragraphs: key wars, cataclysms, dynasties/eras in
+  chronological order. No character-level backstory here (that's §4).
+- **mapLegend** — 1 short paragraph: how travel/connectivity on the
+  map works, plus any disclaimers (schematic vs. geographic accuracy).
+- **factionsSummary** — 1 sentence per faction max, or omit if only one
+  faction (the faction's own fields in §2 already carry the detail).
+- **lookStyleIds** — selection only (pick from the 4-slot style-
+  reference grid), not free text.
+- **lookNotes** — same clause style as `selectedStyle` above: palette,
+  light quality, period/material details, explicit exclusions.
+- **glossary term** — `term`: 1–3 words, Capitalized, no definite
+  article (`"Maharana"`, not `"The Maharana"`). `meaning`: one sentence,
+  ≤25 words, states what it is and why it matters in-world.
+
+### §2 — Map & Factions
+
+- **region name** — 1–3 words, proper noun. `✅ "Mewar"`
+- **region kind** — must be one of the fixed enum values: `continent |
+  kingdom | city | wildlands | landmark | sea | route`.
+- **region climate / terrain** — short noun phrases, not sentences.
+  `✅ "Semi-arid; seasonal water"` `❌ "The region has a semi-arid
+  climate with seasonal water."`
+- **region "why it matters"** — 1 sentence on narrative stakes, not
+  physical description (that's terrain).
+- **region "controlled by"** — must reference an existing faction name
+  exactly, or `Contested` / `Unclaimed` if none.
+- **faction name** — 2–4 words, usually `[Adjective/Place] + [Noun]`.
+  `✅ "Mewar resistance"` `❌ "The People Who Resist Mewar's Enemies"`
+- **faction archetype / influence** — short noun phrases, 3–8 words
+  each.
+- **faction leader** — a name only, matching a character reference's
+  name exactly if that character exists.
+- **faction agenda** — 1 sentence, present tense, states what they want
+  *right now* (not their whole history).
+- **faction beliefs / allies / rivals** — comma-separated short phrases
+  or one short sentence each; name other factions/groups by their
+  exact `name`, not a paraphrase.
+- **faction visual identity** (stored as `notes`) — comma-separated:
+  colors, materials, no invented modern insignia unless the project
+  calls for it. `✅ "Saffron, indigo, practical mail; no invented
+  modern insignia."`
+
+### §3 — Places / Environments
+
+- **worldbuilding.environments.name** — 2–5 words, specific not
+  generic. `✅ "Gogunda stone hall"` `❌ "A palace"`
+- **containerType** — one of the fixed enum: `region | city | dungeon |
+  settlement | frontier | sanctuary`.
+- **biome / mood / purpose ("used for")** — short noun phrases, 2–6
+  words each, not sentences. `✅ mood: "Austere, intimate, ceremonial"`
+- **"what it feels like" (description)** — 1 sentence, sensory, present
+  tense. `✅ "Daylight enters open doors; quiet footfalls, cloth and stone."`
+- **hazards / resources** — comma-separated short items, or `"None"` /
+  a one-line qualifier (`"Political uncertainty; no fantasy hazards"`)
+  rather than leaving blank.
+- **set design notes** — comma-separated continuity constraints: period,
+  materials to preserve, lighting direction, entrances.
+- **reference environment name/description/prompt** — same rules as
+  §9's `prompt` field below (clause list, not sentences).
+- **environmentTimeOfDay** — one of: `auto | day | night | sunset |
+  sunrise`.
+
+### §4 — Characters
+
+- **name** — the name as spoken/known in-story; no repeated honorific
+  if role already implies it.
+- **description** — one sentence: role + age + 1–2 defining physical
+  traits. `✅ "Central character: weathered Rajput ruler in his
+  thirties, medium-brown skin, strong brows, dark eyes, swept moustache."`
+- **backstory** — 1–2 sentences on who they are/were and why the story
+  dramatizes them; flag invented vs. historical if relevant.
+- **characterGoals** — 1 sentence, present tense, concrete and
+  actionable, not a theme. `✅ "Protect people and preserve Mewar
+  autonomy without making civilians bear avoidable harm."`
+- **characterArc** — 1 sentence, `from X to Y` shape.
+  `✅ "Moves from the burden of kingship through loss toward practical
+  reconstruction."`
+- **personalityNotes** — 2–5 comma-separated traits, no sentences.
+  `✅ "Restrained, responsible, compassionate under pressure."`
+- **voiceNotes** — register + accent/cadence + 1 pronunciation note if
+  relevant. `✅ "Natural adult male English voice; measured cadence;
+  respectful pronunciation of Mewar names."`
+- **speechStyle** — 2–4 comma-separated descriptors (pace, formality,
+  language). `✅ "Warm, storytelling, gentle pacing, Hindi."`
+- **gestureNotes / doDontRules** — short imperative bullets or a single
+  comma-separated line; `doDontRules` always phrased as do/don't pairs.
+- **designNotes / consistencyNotes** — comma-separated: costume colors,
+  materials, what must stay identical across shots.
+  `✅ "Muted saffron turban, indigo cloth, practical steel and mail.
+  Maintain face and silhouette."`
+- **outfits[].name** — 2–5 words naming the outfit, not a description
+  (`"Pratap's Practical Rajput Armor"`); the prompt field carries detail.
+- **baseAge / ageVariants** — integers only; one base age, variants as
+  age labels matching the app's own presets (Child, Teen, Young adult,
+  Adult, Senior) unless a custom age is needed.
+- **elevenLabsVoiceId / ModelId / OutputFormat** — exact IDs from the
+  provider, never invented placeholders — leave blank until fetched via
+  "Fetch Voices" rather than guessing a string.
+- **characterPerspective / characterBackground** — selection from the
+  fixed enum values only (§4 code block), not free text.
+- **tags[]** — short lowercase keywords, no spaces (`protagonist`,
+  `deity`, `narrator`), for filtering, not description.
+
+### §5 — Props & Products
+
+- **name** — 2–5 words, specific. `✅ "Chetak's bridle"` `❌ "A horse thing"`
+- **description / prompt** — same clause-list style as §9's prompt.
+- **propStatePrompt** — comma-separated condition descriptors: age/
+  wear, color, position/action. `✅ "New, vibrant kite, red and yellow
+  paper, taut string, mid-flight against blue sky."`
+- **brandingColorNotes** — exact color names/hexes + where they apply.
+- **brandingApplicationPrompt** — clause list, same style as any other
+  image prompt, describing how the brand mark sits on the object.
+
+### §6 — Project-wide branding/look
+
+- **styleWeight** — integer 0–1000 only.
+- **midjourneyParams** — a literal flag string, space-separated, no
+  prose. `✅ "--v 8.2 --style raw --stylize 250"`
+- **productionFormat** — must match an existing template id/name
+  exactly, not a description of one.
+
+### §7 — Director / Creative DNA
+
+- **directorMode / emotionalVector / pacingMode / characterEnergy /
+  cameraBehavior / editRhythm / lightingIntent** — each must be one of
+  the fixed enum values in §7's code block. Never free text in these
+  seven fields — if nothing fits, pick the closest and put the nuance
+  in `notes`.
+- **notes** — 1–3 short imperative sentences, scene-type-specific
+  exceptions to the default profile. `✅ "Treat deity shots with
+  reverence — slow push-ins, no rapid cuts."`
+- **creativeDNASceneOverrides** — only include the fields that actually
+  change for that scene; omit the rest rather than repeating the
+  project default.
+
+### §9 — Storyboard shots
+
+- **shotLabel** — `S{scene}-{shot}` zero-padded, e.g. `S01-01`.
+- **prompt** (image-gen) — comma-separated clause list, not full
+  sentences. Order: shot type → subject → setting → lighting/style
+  tags. ≤40 words. `✅ "wide establishing shot, Indian village rooftop
+  at dawn, families flying kites, golden morning light, warm saffron
+  tones"`
+- **description** — the dense multi-line block pattern (see the
+  example after §8): location, scene budget, ACTION line, AUDIO line,
+  target format, STATUS, continuity notes — not a one-line caption.
+- **characters[] / products[]** — reference IDs only (§4/§5's
+  `PREFIX-NAME` convention), never character/prop names spelled out.
+- **environment** — a single reference ID, never a free-text location
+  name.
+- **cameraAngle** — a short cinematography term (`"wide establishing"`,
+  `"ECU"`, `"OTS"`), not a sentence.
+- **voiceoverText** — exact spoken words only; no stage directions
+  inline (those go in `description`). Mark language if multilingual,
+  e.g. a `[HI]`/`[EN]` note since the field itself carries no tag.
+- **voiceCharacterId** — must match an existing character reference's
+  id exactly.
+- **analysisNotes[]** — one short finding per entry, not a paragraph.
+
+### §10 — Filming (motion & camera)
+
+- **motionPrompt** — imperative, present tense, one camera move per
+  sentence, ≤2 sentences. `✅ "Camera slowly pushes in over the
+  rooftops as kites rise into frame."` `❌ "there should be some kind
+  of movement maybe zooming"`
+- **cameraMovementPreset** — must match an existing preset name exactly
+  if used; otherwise leave unset and rely on `motionPrompt` alone —
+  don't invent a preset name that doesn't exist.
+- **cameraPresetId / lensPresetId** — exact preset ids, not descriptive
+  text (`"wide-35mm"` style id, not `"a wide lens"`).
+- **cameraYaw / cameraPitch** — numeric degrees only.
+
+### §11 — Chapters / batches
+
+- **reel name** — fixed pattern: `"Batch NN — Scenes X-Y"`.
+- **sceneCode** — `PREFIX_SCENE_SHOT`, e.g. `CAF_101_0010` (project
+  prefix, scene 101, shot 0010) — zero-padded, consistent width across
+  the whole project.
+- **vfxLabel** — a short tag only when the scene needs one (`"VFX:
+  compositing"`), omitted otherwise — don't fill it with unrelated notes.
+
+### §12 — Timeline / Clip
+
+- **transitionOut.type** — must be one of the fixed `TransitionType`
+  enum values (§12's code block); don't invent new transition names.
+- **transitionOut.duration / start / end / duration** — numeric seconds
+  only.
+
+### §12a — Scene Map (blocking)
+
+- **set element labels** — use the app's own element names (Wall,
+  Door, Table, …) rather than inventing new categories unless using a
+  custom object.
+- **scene duration** — numeric seconds matching the shot's planned
+  length.
+
+### §12c — Sound
+
+- **music mood prompt** — comma-separated, in this exact order: style,
+  tempo, mood, instruments — matching the field's own placeholder.
+  `✅ "Warm Indian folk strings and flute, slow tempo, joyful and
+  reverent, sitar and bansuri, sunrise feeling"`
+- **voice "what should the voice say"** — exact spoken text, same rule
+  as §9's `voiceoverText`.
+- **duration** (music cue) — numeric seconds only.
+
+### §13 — Marketing / extra assets
+
+- **category** — must be one of the fixed enum: `poster | thumbnail |
+  social_media | promo | custom`.
+- **name** — 3–8 words describing the specific deliverable, not the
+  project title repeated. `✅ "Makar Sankranti — thumbnail v1"`
+- **linkedConceptIds / linkedShotNumbers** — exact reference IDs / shot
+  numbers only, never names or descriptions.
+- **linkedScriptExcerpt** — a verbatim quote from the script, not a
+  paraphrase.
+- **aspectRatio** — a ratio string matching the project's format
+  (`"9:16"`, `"16:9"`), not a description.
+
+## 17. Worked example — one full scene, every layer filled in
+
+Same domain as your script sample (Makar Sankranti), so this is a
+direct template rather than an abstract one. Not every layer applies to
+every project — devotional/educational content usually skips Map &
+Factions entirely, which is normal, not a gap.
+
+**Project basics** (Script page, Story Bible panel)
+```
+title: Makar Sankranti — The Sun's Northward Journey (Batch 01)
+logline: As winter's grip loosens, Surya Dev begins his journey north —
+  and across India, families fly kites to greet the returning light.
+directorPersona: None (style carried by Visual Style + lookNotes instead)
+selectedStyle: Warm Festival Miniature
+```
+
+**World / Universe** (`storyBible.worldbuilding`)
+```
+universeName: Sanatan Cosmos — The Solar Cycle
+genre: Devotional / Educational Mythology
+tone: Reverent, warm, wonder-filled
+era: Vedic — timeless, cyclical cosmic time, not a fixed historical date
+coreConflict: The yearly turn from Dakshinayana (sun's southward,
+  introspective half) to Uttarayan (sun's northward, auspicious half) —
+  darkness yielding to light
+magicSystem: Rta (cosmic order) — the sun's path governs dharma,
+  rituals, and seasonal blessings
+rules: Rituals, charity (daan), and bathing (snan) are most potent
+  during the Uttarayan transition window
+history: [1-2 paragraphs on Makar Sankranti's origin — from your bible]
+lookStyleIds: [traditional-indian-miniature, warm-golden-hour]
+lookNotes: Warm gold/saffron palette, soft volumetric sunlight,
+  Rajasthani/Pahari miniature painting influence, kites and ritual
+  fire as recurring motifs
+```
+
+**Map & Factions** — skipped for this project (no in-universe geography
+or political factions; purely devotional/explainer content).
+
+**Places / Environments** (two layers, §3)
+```
+worldbuilding.environments[]:
+  name: Village Rooftops at Dawn
+  containerType: settlement
+  biome: North Indian plains, winter
+  mood: festive, communal, golden
+  purpose: Where families gather to fly kites marking Uttarayan
+  description: Terracotta rooftops crowded with families, kites
+    rising as the sun breaks the horizon
+
+references[] (type: environment):
+  id: ENV-ROOFTOP-DAWN
+  name: Village Rooftop — Dawn
+  description: Terracotta rooftop, families flying colorful kites
+    against a pale winter sky
+  prompt: "wide shot, Indian village rooftop at dawn, families flying
+    kites, golden morning light, warm saffron tones, traditional
+    miniature painting style"
+  environmentTimeOfDay: sunrise
+```
+
+**Characters** (`references[]`, `type: character`)
+```
+id: DV-SURYA
+name: Surya Dev
+description: The Sun God, personification of the sun's northward journey
+backstory: [from your deity bible]
+personalityNotes: radiant, benevolent, paternal
+voiceNotes: deep, resonant, warm
+prompt: "Surya Dev, golden-skinned deity, seven-horse chariot, crown
+  of solar rays, traditional Indian iconography"
+
+id: CH-DADI
+name: Dadi (Grandmother) — narrator figure
+description: Elderly woman explaining the festival's meaning to her
+  grandchildren
+speechStyle: warm, storytelling, gentle pacing, Hindi
+elevenLabsVoiceId: [voice profile ID — this is where your "Voice
+  Profile" field lives]
+```
+
+**Props** (`references[]`, `type: prop`)
+```
+id: PR-KITE
+name: Patang (Kite)
+description: Colorful diamond kite, symbol of reaching toward the sun
+propStatePrompt: "new, vibrant kite, red and yellow paper, taut
+  string, mid-flight against blue sky"
+```
+
+**Branding / project-wide look** (`storyBible` top level)
+```
+selectedStyle: Warm Festival Miniature
+styleReferences: [moodboard refs — Rajasthani miniature art, golden
+  hour photography]
+styleWeight: 650
+midjourneyParams: "--v 8.2 --style raw --stylize 250"
+productionFormat: vertical-short (9:16 explainer template)
+```
+
+**Director / camera style** (`creativeDNA`)
+```
+directorMode: documentary
+emotionalVector: tender
+pacingMode: measured
+cameraBehavior: gliding
+editRhythm: motivated
+lightingIntent: golden
+notes: Treat deity shots with reverence — slow push-ins, no rapid
+  cuts. Treat kite/festival shots with light handheld energy.
+```
+
+**Chapter / batch** (`SceneWallReel`)
+```
+name: Batch 01 — Scenes 1-25
+sceneRange: { start: 1, end: 25 }
+sceneCode (per scene): CAF_101_0010
+```
+
+**Script** — plain text, slugline-based (unchanged, see
+`SCRIPT_FORMAT_RULES.md`):
+```
+INT./EXT. VILLAGE ROOFTOP - DAWN
+
+Families gather on terracotta rooftops. Kites rise one by one
+against a pale winter sky as the sun breaks the horizon.
+
+DADI (V.O.)
+(warm, storytelling)
+Jab Surya Dev apni yatra uttar ki disha mein shuru karte hain...
+```
+
+**Storyboard shot** (`ShotPrompt`) for that scene
+```
+shot: 1
+sceneNumber: 1
+description: Wide shot of village rooftops at dawn, families flying
+  kites, golden light
+environment: ENV-ROOFTOP-DAWN
+characters: []
+prompt: "wide establishing shot, Indian village rooftop at dawn,
+  families flying kites, golden morning light, warm saffron tones"
+cameraAngle: wide establishing
+voiceoverText: "Jab Surya Dev apni yatra uttar ki disha mein shuru
+  karte hain..."
+voiceCharacterId: CH-DADI
+creativeDNAOverride: { lightingIntent: golden }
+```
+
+**Filming / motion** (same `ShotPrompt`)
+```
+motionPrompt: Camera slowly pushes in over the rooftops as kites rise
+  into frame, gentle parallax, soft morning haze
+cameraMovementPreset: slow-push-in
+cameraPresetId / lensPresetId: wide-35mm
+```
+
+**Scene Map — blocking** (optional; skip for simple wide establishing
+shots like this one, use it for shots with multiple people/cameras to
+coordinate)
+```
+Floor plan: rooftop edge, two charpais (cots), a water pot prop
+Characters placed: 3-4 family figures, spread across the rooftop
+Camera: placed at rooftop-edge, keyed to push in over 8s (matches
+  motionPrompt above)
+```
+
+**Set Design** — skipped for this scene (plain outdoor rooftop; no
+3D previs needed. Would be used for a recurring interior set, e.g. a
+palace hall shot from many angles across scenes).
+
+**Sound — Music** (Sound tool, Music tab)
+```
+prompt (Style, Tempo, Mood, Instruments): "Warm Indian folk strings
+  and flute, slow tempo, joyful and reverent, sitar and bansuri,
+  sunrise feeling"
+duration: 20s
+```
+This is where "Background Music Mood" from your script actually gets
+used — as the generation prompt for this cue, not stored on the shot.
+
+**Avatar** — not used for this scene (Dadi is a voiced narrator via
+`voiceCharacterId`, not an on-screen AI presenter. Would apply if you
+wanted an on-camera host introducing the festival directly to camera).
+
+**Review** — no bible data here; once Shot 1 is rendered, Continuity
+Review checks it against the ENV-ROOFTOP-DAWN concept art and
+moodboard automatically.
+
+**Extra asset** (`ExtraAsset`, optional)
+```
+category: thumbnail
+name: Makar Sankranti — The Sun's Northward Journey
+linkedConceptIds: [DV-SURYA, ENV-ROOFTOP-DAWN]
+linkedShotNumbers: [1]
+```
+
+That's one scene end-to-end, across every layer. Scale this pattern
+across your 25 scenes per batch and it's a complete, structured bible —
+ready either to type into the app's panels directly, or to push in
+programmatically via the `ai-video-studio` MCP tools (§15) once you
+confirm the field mapping against your real files.
+
+## 18. Appendix — Microdrama Studio (a separate pipeline)
+
+Found live in the left sidebar as its own tool, **not** part of the
+7-step Project pipeline above. It's a complete alternate production
+system for mobile-first 9:16 short-form drama (the Chinese "爆点" /
+explosive-beat short-drama format), with its own vocabulary:
+
+```
+Screenplay (爆点): a fixed 90-second beat structure —
+  Phase 1 "The Hook" (0-15s): immediate high crisis/betrayal
+  Phase 2 "The Escalation" (15-60s): mini-conflicts + a 40s climax reversal
+  Phase 3 "The Freeze" (60-90s): abrupt cliffhanger — one of 5 fixed
+    types: DECISION FREEZE, IDENTITY FREEZE, THREAT FREEZE,
+    BREAK FREEZE, POWER SHIFT (no resolution allowed)
+  Genre presets: e.g. "Billionaire Drama", "Intense Enemies"
+  A pacing checklist enforces: Peak-Conflict Hook, 40s Dopamine
+    Jolt/Reversal, Cliffhanger Freeze (no closure)
+
+Video Prompt Formula: engine-specific prompt builder for 9:16 —
+  subgenre/visual-aesthetic preset (e.g. "Billionaire Romance"),
+  target engine (Kling 2.6 for emotion/close-ups, Veo 3 for camera
+  moves/landscapes, SeaDance for intimacy/skin), character archetype
+  presets with built-in emotional triggers, character age, cinematic
+  environment presets, "iPhone Pro Portrait Lens Crop" (48mm 2.0x —
+  flattering mobile-sensor framing), lead character name/subject,
+  shot action/narrative description, visual style spec (palette +
+  lighting)
+
+Mobile EQ & Audio: a full mastering console tuned for phone speakers —
+  80Hz high-pass filter, dialogue/vocal-intimacy/high-shelf boosts
+  (dB), target loudness (LUFS), and a "Cliffhanger Audio Design"
+  chord-type picker (e.g. unresolved suspended chords) for freeze beats
+```
+
+**Does this apply to your content?** Your generator's 8-second-scene
+granularity is structurally similar to this pipeline's beat-driven
+style, but the genre presets (billionaire/werewolf romance, forced
+cliffhangers) are built for commercial short-drama, not devotional/
+educational content like Makar Sankranti. The **Hook/Escalation/
+Freeze timing discipline** and the **portrait-lens/mobile-EQ
+techniques** are reusable for any 9:16 vertical project regardless of
+genre; the **genre archetype presets and forced-cliffhanger structure**
+are not a fit for explainer/devotional content and should be skipped.
+If you ever produce commercial vertical drama separately, this is the
+pipeline for it — but for your current script format, stay on the main
+7-step pipeline (§1–§13).

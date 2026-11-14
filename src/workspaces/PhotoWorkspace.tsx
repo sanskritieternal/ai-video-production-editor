@@ -101,7 +101,7 @@ const NEURAL_PRESETS: NeuralPreset[] = [
   },
   { id: 'dehaze', label: 'Dehaze', description: 'Add local contrast and clarity.', fallback: { brightness: 103, contrast: 122, saturate: 108, hue: 0, blur: 0 } },
   { id: 'soft_skin', label: 'Soft skin', description: 'Subtle smoothing for portraits without heavy blur.', fallback: { brightness: 102, contrast: 95, saturate: 96, hue: 2, blur: 2 } },
-  { id: 'custom_prompt', label: 'Eigener KI-Look', description: 'Eigenen Grading-Prompt schreiben.', aiPrompt: '' },
+  { id: 'custom_prompt', label: 'Custom AI Look', description: 'Write your own grading prompt.', aiPrompt: '' },
 ];
 
 type InpaintModel = 'nano-banana-pro' | 'nano-banana-2-fal' | 'flux-2-pro' | 'z-turbo-inpaint';
@@ -239,6 +239,13 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
   const [neuralPrompt, setNeuralPrompt] = useState('Balance skin tones and harmonize palette while preserving detail.');
   const [neuralReference, setNeuralReference] = useState<{ file: File; url: string; base64: string; mimeType: string } | null>(null);
 
+  // Each reference load replaces this with a fresh blob: URL; without this, the previous one
+  // (on reload, on Remove, on unmount) was never revoked and leaked for the session.
+  useEffect(() => {
+    if (!neuralReference) return;
+    return () => URL.revokeObjectURL(neuralReference.url);
+  }, [neuralReference]);
+
   useEffect(() => {
     if (inpaintModel === 'flux-2-pro') setResolution('match_input_image');
     else setResolution('2K');
@@ -327,6 +334,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
     store.gc(live);
     const layerIds = new Set(sessions.flatMap((s) => s.history.entries.flatMap((e) => e.state.layers.map((l) => l.id))));
     for (const id of [...fxCacheRef.current.keys()]) if (!layerIds.has(id)) fxCacheRef.current.delete(id);
+    for (const id of [...fxJobsRef.current.keys()]) if (!layerIds.has(id) && !fxJobsRef.current.get(id)?.running) fxJobsRef.current.delete(id);
     if (store.bytes() > HISTORY_BYTE_BUDGET) {
       const trimmable = sessions.some((s) => s.history.index > 1);
       if (trimmable) {
@@ -835,7 +843,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
       c.imageSmoothingQuality = 'high';
       c.drawImage(img, 0, 0, w, h);
       const layer = makeRasterLayer(uid('L'), name.replace(/\.[a-z0-9]+$/i, ''), key, w, h, Math.round((d.width - w) / 2), Math.round((d.height - h) / 2));
-      dispatch({ type: 'add', layer }, 'Platzieren');
+      dispatch({ type: 'add', layer }, 'Place');
       say(`${name} placed as a layer.`);
       return true;
     } catch (error) {
@@ -1028,7 +1036,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
     }
     clipboardRef.current = { canvas: clip, x: bounds.x, y: bounds.y };
     if (cut) clearSelection();
-    say(cut ? 'Ausgeschnitten.' : 'Kopiert.');
+    say(cut ? 'Cut.' : 'Copied.');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clearSelection, say, store]);
 
@@ -1222,7 +1230,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
   const expandAndFill = useCallback(async () => {
     if (busy) return;
     const next = expandCanvas(expandPadding);
-    if (next) await runInpaint(expandPrompt || 'Extend the scene naturally.', { label: 'Generatives Erweitern', layerName: 'Erweiterung', docOverride: next });
+    if (next) await runInpaint(expandPrompt || 'Extend the scene naturally.', { label: 'Generative Expand', layerName: 'Expansion', docOverride: next });
   }, [busy, expandCanvas, expandPadding, expandPrompt, runInpaint]);
 
   // ---------- Neural looks ----------
@@ -1288,7 +1296,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
     if (!c || !d) return;
     const r = { x: Math.round(c.x), y: Math.round(c.y), width: Math.max(1, Math.round(c.width)), height: Math.max(1, Math.round(c.height)) };
     if (r.x === 0 && r.y === 0 && r.width === d.width && r.height === d.height) { setCrop(null); setTool('move'); return; }
-    dispatch({ type: 'crop', rect: r }, 'Freistellen');
+    dispatch({ type: 'crop', rect: r }, 'Crop');
     setCrop(null);
     setViews((prev) => { const copy = { ...prev }; if (activeIdRef.current) delete copy[activeIdRef.current]; return copy; });
     setTool('move');
@@ -1304,7 +1312,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
     if (!d?.selection) return;
     const r = clampRect(roundOutRect(d.selection.bounds), d.width, d.height);
     if (!r) return;
-    dispatch({ type: 'crop', rect: r }, 'Freistellen');
+    dispatch({ type: 'crop', rect: r }, 'Crop');
     setViews((prev) => { const copy = { ...prev }; if (activeIdRef.current) delete copy[activeIdRef.current]; return copy; });
   }, [dispatch]);
 
@@ -1357,7 +1365,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
       generatedBy: 'Photo Editor',
     };
     if (onAddGeneratedMedia) onAddGeneratedMedia(item);
-    say('In Media Bin gespeichert.');
+    say('Saved to Media Bin.');
     return item;
   };
 
@@ -1503,7 +1511,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
       if (!layer) return false;
       let cloneOffset: Point | null = null;
       if (t === 'clone-stamp') {
-        if (e.altKey) { cloneSourceRef.current = p; say('Kopierquelle festgelegt.'); schedule({ overlay: true }); return false; }
+        if (e.altKey) { cloneSourceRef.current = p; say('Clone source set.'); schedule({ overlay: true }); return false; }
         if (!cloneSourceRef.current) { say('Alt-click to set the clone source.'); return false; }
         cloneOffset = { x: p.x - cloneSourceRef.current.x, y: p.y - cloneSourceRef.current.y };
       }
@@ -1787,7 +1795,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
         if (live && d && live !== d) {
           const layer = live.layers.find((l) => l.id === inter.layerId);
           if (layer && layer.kind !== 'adjustment' && (layer.x !== inter.origin.x || layer.y !== inter.origin.y)) {
-            applyDoc(() => live, 'Verschieben');
+            applyDoc(() => live, 'Move');
           } else setLiveDoc(null);
         }
         break;
@@ -1921,8 +1929,8 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
       if (lower === 'c') { copySelection(false); return true; }
       if (lower === 'x') { copySelection(true); return true; }
       if (lower === 'v') { paste(); return true; }
-      if (key === ']' && d.activeLayerId) { dispatch({ type: 'step', id: d.activeLayerId, delta: 1 }, 'Anordnen'); return true; }
-      if (key === '[' && d.activeLayerId) { dispatch({ type: 'step', id: d.activeLayerId, delta: -1 }, 'Anordnen'); return true; }
+      if (key === ']' && d.activeLayerId) { dispatch({ type: 'step', id: d.activeLayerId, delta: 1 }, 'Reorder'); return true; }
+      if (key === '[' && d.activeLayerId) { dispatch({ type: 'step', id: d.activeLayerId, delta: -1 }, 'Reorder'); return true; }
       if (lower === "'" ) { setShowGrid((g) => !g); return true; }
       return false;
     }
@@ -1964,7 +1972,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
         const step = e.shiftKey ? 10 : 1;
         const dx = key === 'ArrowLeft' ? -step : key === 'ArrowRight' ? step : 0;
         const dy = key === 'ArrowUp' ? -step : key === 'ArrowDown' ? step : 0;
-        dispatch({ type: 'update', id: layer.id, patch: { x: layer.x + dx, y: layer.y + dy } }, 'Verschieben', { coalesceKey: `nudge:${layer.id}` });
+        dispatch({ type: 'update', id: layer.id, patch: { x: layer.x + dx, y: layer.y + dy } }, 'Move', { coalesceKey: `nudge:${layer.id}` });
       }
       return true;
     }
@@ -2095,7 +2103,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
     [PHOTO_LIVE.layerReorder]: async (args) => {
       const layer = resolveLayer(requireDoc(), args.layerId);
       if (args.index !== undefined) dispatch({ type: 'reorder', id: layer.id, toIndex: Math.round(Number(args.index)) }, 'Move layer');
-      else dispatch({ type: 'step', id: layer.id, delta: Math.round(Number(args.delta)) }, 'Anordnen');
+      else dispatch({ type: 'step', id: layer.id, delta: Math.round(Number(args.delta)) }, 'Reorder');
       await settle();
       return layersResult();
     },
@@ -2160,7 +2168,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
           if (!(await selectSubject(combine))) fail('Select Subject failed.');
           break;
         default:
-          throw new Error(`Unbekannter Auswahlmodus ${String(args.mode)}.`);
+          throw new Error(`Unknown selection mode ${String(args.mode)}.`);
       }
       await settle();
       return { selection: describeDoc(requireDoc()).selection };
@@ -2172,7 +2180,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
       if (Number(args.expandPadding) > 0) {
         const next = expandCanvas(Number(args.expandPadding));
         if (!next) fail('The canvas could not be expanded.');
-        ok = await runInpaint(args.prompt || 'Extend the scene naturally.', { label: 'Generatives Erweitern', layerName: 'Erweiterung', docOverride: next!, model });
+        ok = await runInpaint(args.prompt || 'Extend the scene naturally.', { label: 'Generative Expand', layerName: 'Expansion', docOverride: next!, model });
       } else if (args.heal) {
         ok = await runInpaint('Reconstruct the masked area seamlessly.', { label: 'Spot Repair', layerName: 'Repair', model });
       } else {
@@ -2190,7 +2198,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
       } else {
         const r = { x: Math.round(Number(args.rect.x)), y: Math.round(Number(args.rect.y)), width: Math.round(Number(args.rect.width)), height: Math.round(Number(args.rect.height)) };
         if (!(r.width > 0 && r.height > 0)) throw new Error('rect requires width > 0 and height > 0.');
-        dispatch({ type: 'crop', rect: r }, 'Freistellen');
+        dispatch({ type: 'crop', rect: r }, 'Crop');
         setViews((prev) => { const copy = { ...prev }; if (activeIdRef.current) delete copy[activeIdRef.current]; return copy; });
       }
       await settle();
@@ -2680,7 +2688,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
                     <button type="button" className="psx-btn psx-btn--block" disabled={Boolean(busy) || !hasSel} onClick={() => void handleHeal()} data-automation-id="photo.gen.heal">Repair selection</button>
                   </div>
                   <p className="psx-hint" style={{ marginTop: 6 }}>Create a selection with the selection tools, Select Subject, or by painting in mask mode (Q). The result is added as a new layer clipped to the selection.</p>
-                  <div className="psx-section-title" id="photo-expand" style={{ marginTop: 14 }}>Generatives Erweitern</div>
+                  <div className="psx-section-title" id="photo-expand" style={{ marginTop: 14 }}>Generative Expand</div>
                   <div className="psx-row">
                     <label>Rand (px)</label>
                     <input className="psx-input" type="number" min={1} value={expandPadding} onChange={(e) => setExpandPadding(Number(e.target.value))} data-automation-id="photo.gen.padding" />
@@ -2730,7 +2738,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
                       </>
                     )}
                   </div>
-                  <div className="psx-section-title" style={{ marginTop: 10 }}>Eigener KI-Look</div>
+                  <div className="psx-section-title" style={{ marginTop: 10 }}>Custom AI Look</div>
                   <textarea className="psx-textarea" rows={2} value={neuralPrompt} onChange={(e) => setNeuralPrompt(e.target.value)} placeholder="For example: match daylight, remove green cast, preserve skin detail." data-automation-id="photo.neural.prompt" />
                   <button type="button" className="psx-btn psx-btn--primary psx-btn--block" style={{ marginTop: 6 }} disabled={Boolean(busy) || !neuralPrompt.trim()} onClick={() => void applyNeuralPreset(NEURAL_PRESETS.find((p) => p.id === 'custom_prompt')!)} data-automation-id="photo.neural.custom">Apply custom look</button>
                   <p className="psx-hint" style={{ marginTop: 6 }}>Looks are created as an editable Neural adjustment layer.</p>

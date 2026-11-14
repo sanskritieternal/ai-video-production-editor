@@ -126,7 +126,12 @@ const callTool = (name, args, source = 'agent', client = null, contextId = null)
   broadcast({ phase: 'start', callId, tool: name, source, client: clientLabel, at: new Date().toISOString() });
   const timer = setTimeout(() => {
     pendingCalls.delete(callId);
-    reject(new Error(`Tool ${name} timed out.`));
+    // Known causes the editor window's own renderer thread can go unresponsive for
+    // minutes at a time: a native alert/confirm dialog left open (it blocks the whole
+    // thread until dismissed — every other call hangs the same way), or the editor having
+    // genuinely frozen (reported separately as a renderer-hang bug). Either way, a bare
+    // "timed out" with no cause reads as a broken tool rather than "go check the window."
+    reject(new Error(`Tool ${name} timed out after ${Math.round(CALL_TIMEOUT_MS / 60000)} minute(s) with no response from the editor. Check the editor window: dismiss any open dialog, or if it is simply frozen/unresponsive, restart it and try again.`));
   }, CALL_TIMEOUT_MS);
   pendingCalls.set(callId, {
     resolve: (value) => { recordActivity({ callId, tool: name, source, client: clientLabel, ok: true }); resolve(value); },

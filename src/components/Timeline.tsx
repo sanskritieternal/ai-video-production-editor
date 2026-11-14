@@ -1035,9 +1035,17 @@ const Timeline: React.FC<TimelineProps> = (props) => {
 
   const duplicateClip = useCallback((clip: TimelineClip) => {
     const copy = placeOnTrack(cloneClip(clip), clip.trackId, clip.end);
-    applyClipSet([...clips, copy]);
+    // Duplicate the linked audio/video partner too (same media, same span, a different track)
+    // when Linked Selection is on, so the new pair stays linked instead of only the clicked
+    // half being copied.
+    const partnerCopies = linkedSelection
+      ? linkedPartners(clips, clip)
+        .filter((partner) => !tracks.find((track) => track.id === partner.trackId)?.isLocked)
+        .map((partner) => placeOnTrack(cloneClip(partner), partner.trackId, copy.start))
+      : [];
+    applyClipSet([...clips, copy, ...partnerCopies]);
     onSelectClip(copy.id);
-  }, [clips, onSelectClip, applyClipSet]);
+  }, [clips, tracks, linkedSelection, onSelectClip, applyClipSet]);
 
   const copyClip = useCallback((clip: TimelineClip) => { timelineClipboard = { ...clip }; }, []);
 

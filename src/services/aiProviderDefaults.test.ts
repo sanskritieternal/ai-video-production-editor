@@ -45,6 +45,29 @@ test('provider choices map to supported models in both workspaces', () => {
   });
 });
 
+test('a fresh install with only VEO Studio connected defaults to it instead of an unconfigured Gemini', () => {
+  const veoStudioReady = JSON.stringify({ protocol: 'veo-studio', baseUrl: 'http://127.0.0.1:38108', authValue: 'test-key' });
+  withStorage({ custom_video_adapter_v1: veoStudioReady }, () => {
+    assert.equal(getDefaultImageModel(), 'veo-studio-image');
+    assert.equal(getDefaultHubImageModel(), 'veo-studio-image');
+    assert.equal(getDefaultVideoModel(), 'custom-video');
+    assert.equal(getDefaultHubVideoModel(), 'custom-video');
+  });
+  // Still falls back to Gemini when nothing at all is configured (unchanged behavior).
+  withStorage({}, () => {
+    assert.equal(getDefaultImageModel(), 'gemini-pro');
+    assert.equal(getDefaultVideoModel(), 'gemini-omni');
+  });
+  // An incomplete VEO Studio config (no API key yet) isn't "ready", so this doesn't kick in.
+  withStorage({ custom_video_adapter_v1: JSON.stringify({ protocol: 'veo-studio', baseUrl: 'http://127.0.0.1:38108' }) }, () => {
+    assert.equal(getDefaultImageModel(), 'gemini-pro');
+  });
+  // Never overrides a provider the user actually configured, even alongside VEO Studio.
+  withStorage({ custom_video_adapter_v1: veoStudioReady, gemini_api_key: 'real-key' }, () => {
+    assert.equal(getDefaultImageModel(), 'gemini-pro');
+  });
+});
+
 test('invalid stored providers fall back to safe defaults', () => {
   withStorage({ ai_provider_defaults_v1: JSON.stringify({ image: 'unknown', video: 'unknown' }) }, () => {
     assert.equal(getAiProviderDefaults().image, 'gemini');

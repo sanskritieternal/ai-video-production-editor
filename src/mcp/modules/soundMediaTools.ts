@@ -170,7 +170,7 @@ const tools: StudioTool[] = [
     },
     handler: async (args, ctx) => {
       const text = str(args, 'text');
-      requireConfirm(args, 'Sprachgenerierung');
+      requireConfirm(args, 'Voice generation');
       const s = getSoundAudioServices();
       const provider = args.provider === 'minimax' ? 'minimax' : 'elevenlabs';
       const item = provider === 'minimax'
@@ -198,7 +198,7 @@ const tools: StudioTool[] = [
     },
     handler: async (args, ctx) => {
       const prompt = str(args, 'prompt');
-      requireConfirm(args, 'Musikgenerierung');
+      requireConfirm(args, 'Music generation');
       const s = getSoundAudioServices();
       const provider = args.provider === 'sonauto-v3' ? 'sonauto-v3' : 'lyria2';
       if (provider === 'sonauto-v3' && !(await s.sonautoAvailable())) throw new Error('The Sonauto API key is missing. Add it in Settings.');
@@ -225,7 +225,7 @@ const tools: StudioTool[] = [
     },
     handler: async (args, ctx) => {
       const prompt = str(args, 'prompt');
-      requireConfirm(args, 'SFX-Generierung');
+      requireConfirm(args, 'SFX generation');
       const item = await getSoundAudioServices().lyriaMusic(prompt, { duration: typeof args.duration === 'number' ? Math.min(60, Math.max(2, args.duration)) : 6 });
       return { provider: 'lyria2', ...(await deliver(ctx, [item], args, 'effects', 'Lyria 2 SFX')) };
     },
@@ -238,7 +238,7 @@ const tools: StudioTool[] = [
     parameters: { type: 'object', properties: { ...SOURCE_PROPS, ...PLACE_PROPS, confirm: CONFIRM }, required: ['confirm'] },
     handler: async (args, ctx) => {
       const source = await resolveSource(ctx, args);
-      requireConfirm(args, 'Stem-Trennung');
+      requireConfirm(args, 'Stem separation');
       const stems = await getSoundAudioServices().demucs(await source.payload());
       if (!stems.length) throw new Error('Demucs did not return any stems.');
       const result = await deliver(ctx, stems, { ...args, start: typeof args.start === 'number' ? args.start : source.startAt, trackId: undefined }, null, 'Demucs Stem');

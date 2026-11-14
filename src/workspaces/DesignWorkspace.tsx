@@ -33,7 +33,7 @@ interface DesignWorkspaceProps {
   projectName?: string | null;
   apiKeyReady?: boolean;
   onAddGeneratedMedia: (item: MediaItem) => void;
-  onExportDesign: (dataUrl: string, name: string, sendToTimeline?: boolean) => void;
+  onExportDesign: (dataUrl: string, name: string, sendToTimeline?: boolean) => void | Promise<void>;
   onGenerateImage?: (prompt: string, aspectRatio: '1:1' | '16:9' | '9:16' | '3:4') => Promise<MediaItem>;
 }
 
@@ -452,7 +452,7 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
     const current = designRef.current;
     const dataUrl = await renderDesignToPng(current, mediaItems);
     const name = `${safeFileName(projectName || current.name)}_${current.preset}_${Date.now()}.png`;
-    onExportDesign(dataUrl, name, sendToTimeline);
+    await onExportDesign(dataUrl, name, sendToTimeline);
     return name;
   };
 

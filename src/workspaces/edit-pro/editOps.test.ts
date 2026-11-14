@@ -114,3 +114,55 @@ test('rippleDeleteClip closes the gap on the same track only', async () => {
     assert.deepEqual(next.map((c) => [c.id, c.start, c.end]), [['a', 0, 2], ['c', 2, 3], ['d', 5, 6]]);
     assert.equal(rippleDeleteClip(clips, 'zz'), clips);
 });
+
+test('splitLinkedClips splits the linked audio partner at the same point too, instead of leaving it as one unsplit piece', async () => {
+    const { splitLinkedClips } = await import('./editOps.ts');
+    const v = { ...clip('v', 'video', 0, 10, { sourceIn: 0, sourceOut: 10 }), mediaId: 'm' };
+    const a = { ...clip('a', 'audio', 0, 10, { sourceIn: 0, sourceOut: 10 }), mediaId: 'm' };
+    let n = 0;
+    const makeRightId = () => `right-${n++}`;
+
+    const linked = splitLinkedClips([v, a], 'v', 4, makeRightId, { linked: true });
+    assert.deepEqual(
+        linked.map((c) => [c.id, c.trackId, c.start, c.end]).sort(),
+        [['v', 'video', 0, 4], ['a', 'audio', 0, 4], ['right-0', 'video', 4, 10], ['right-1', 'audio', 4, 10]].sort(),
+        'both halves of the pair are split at the same point, on their own tracks',
+    );
+
+    const unlinked = splitLinkedClips([v, a], 'v', 4, makeRightId, { linked: false });
+    assert.deepEqual(
+        unlinked.map((c) => [c.id, c.trackId, c.start, c.end]).sort(),
+        [['v', 'video', 0, 4], ['a', 'audio', 0, 10], ['right-2', 'video', 4, 10]].sort(),
+        'with Linked Selection off, only the targeted clip splits; the audio stays one piece',
+    );
+});
+
+test('rippleDeleteLinkedClips removes the linked audio partner too and closes both gaps, instead of leaving the audio half stuck in place', async () => {
+    const { rippleDeleteLinkedClips } = await import('./editOps.ts');
+    const v1 = { ...clip('v1', 'video', 0, 2), mediaId: 'clipA' };
+    const v2 = { ...clip('v2', 'video', 2, 5), mediaId: 'clipB' };
+    const a1 = { ...clip('a1', 'audio', 0, 2), mediaId: 'clipA' };
+    const a2 = { ...clip('a2', 'audio', 2, 5), mediaId: 'clipB' };
+    const clips = [v1, v2, a1, a2];
+
+    const linked = rippleDeleteLinkedClips(clips, 'v1', { linked: true });
+    assert.deepEqual(
+        linked.map((c) => [c.id, c.start, c.end]).sort(),
+        [['a2', 0, 3], ['v2', 0, 3]].sort(),
+        'both halves of the deleted pair are gone and both tracks closed the gap',
+    );
+
+    const unlinked = rippleDeleteLinkedClips(clips, 'v1', { linked: false });
+    assert.deepEqual(
+        unlinked.map((c) => [c.id, c.start, c.end]).sort(),
+        [['a1', 0, 2], ['a2', 2, 5], ['v2', 0, 3]].sort(),
+        'with Linked Selection off, only the targeted clip and its own track move',
+    );
+
+    const withLockedAudioTrack = rippleDeleteLinkedClips(clips, 'v1', { linked: true, lockedTrackIds: new Set(['audio']) });
+    assert.deepEqual(
+        withLockedAudioTrack.map((c) => [c.id, c.start, c.end]).sort(),
+        [['a1', 0, 2], ['a2', 2, 5], ['v2', 0, 3]].sort(),
+        'a locked partner track is left untouched rather than failing the whole delete',
+    );
+});

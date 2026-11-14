@@ -230,6 +230,10 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
 
     // AI Helper to draft high-tension screenplay drafts
     const handleAIScriptDraft = (genreId: string) => {
+        if (
+            (hookText.trim() || escalationText.trim() || freezeText.trim())
+            && !window.confirm('Replace your current Hook / Escalation / Freeze Frame text with this preset? This cannot be undone.')
+        ) return;
         const genre = SUBGENRE_PRESETS.find(p => p.id === genreId) || SUBGENRE_PRESETS[0];
         let h = '', esc = '', fr = '';
 

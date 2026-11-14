@@ -149,6 +149,13 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
   const tasksRef = useRef(new Map<string, TaskHandle>());
   const probesRef = useRef(new Map<string, Promise<QueueInput>>());
 
+  const isActiveJobStatus = (status: UpscaleJob['status']) => status === 'queued' || status === 'running';
+  const forgetJobCaches = (id: string) => {
+    jobContextRef.current.delete(id);
+    jobResultsRef.current.delete(id);
+    jobSizesRef.current.delete(id);
+  };
+
   const { assets: libraryAssets, isLoading: libraryLoading } = useLibraryAssets({
     currentProjectName, currentProjectPath, mediaItems, references, shotPrompts, recentProjects,
   });
@@ -366,7 +373,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
     const job: UpscaleJob = {
       id, inputId: input.id, name: `${input.name} · ${label}`, kind: input.kind, purpose,
       range: frameTime !== undefined ? { start: frameTime, end: frameTime + 1 / (input.fps || 24) } : range,
-      status: 'queued', progress: 0, stepLabel: 'Wartet', createdAt: Date.now(), estimatedUsd: estimate, mock,
+      status: 'queued', progress: 0, stepLabel: 'Waiting', createdAt: Date.now(), estimatedUsd: estimate, mock,
     };
     jobContextRef.current.set(id, { input, settings: s, plan, frameTime });
     dispatch({ type: 'add', job });
@@ -498,20 +505,25 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
   }, [jobs, onAddGeneratedMedia, showResult]);
 
   // ---------------------------------------------------------------- keyboard
+  // React's synthetic onKeyDown doesn't stop the underlying native event from bubbling to
+  // window on its own — without stopPropagation, App.tsx's global shortcut handler also saw
+  // these same keys (most seriously '1'/'2'/'3', which it treats as "jump to a different
+  // workspace", yanking the user out of Upscale while they were only trying to change the
+  // compare view mode).
   const onKeyDown = (event: React.KeyboardEvent) => {
     const target = event.target as HTMLElement;
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName) || target.isContentEditable) return;
     if (!activeInput) return;
     const fps = activeInput.fps || 24;
-    if (event.key === ' ' && activeInput.kind === 'video') { event.preventDefault(); setPlaying((p) => !p); }
-    else if (event.key === 'ArrowLeft' && activeInput.kind === 'video') { event.preventDefault(); setPlaying(false); setTime((t) => Math.max(0, t - 1 / fps)); }
-    else if (event.key === 'ArrowRight' && activeInput.kind === 'video') { event.preventDefault(); setPlaying(false); setTime((t) => Math.min(activeInput.duration, t + 1 / fps)); }
-    else if (event.key === 'i' && activeIo) setIo(clampRange({ start: time, end: activeIo.end }, activeInput.duration, fps));
-    else if (event.key === 'o' && activeIo) setIo(clampRange({ start: activeIo.start, end: time }, activeInput.duration, fps));
-    else if (event.key === '1') setView({ mode: 'single' });
-    else if (event.key === '2') setView({ mode: 'side' });
-    else if (event.key === '3') setView({ mode: 'wipe' });
-    else if (event.key === 'z') setView(view.zoom === 'fit' ? { zoom: 1 } : { zoom: 'fit', pan: { x: 0, y: 0 } });
+    if (event.key === ' ' && activeInput.kind === 'video') { event.preventDefault(); event.stopPropagation(); setPlaying((p) => !p); }
+    else if (event.key === 'ArrowLeft' && activeInput.kind === 'video') { event.preventDefault(); event.stopPropagation(); setPlaying(false); setTime((t) => Math.max(0, t - 1 / fps)); }
+    else if (event.key === 'ArrowRight' && activeInput.kind === 'video') { event.preventDefault(); event.stopPropagation(); setPlaying(false); setTime((t) => Math.min(activeInput.duration, t + 1 / fps)); }
+    else if (event.key === 'i' && activeIo) { event.stopPropagation(); setIo(clampRange({ start: time, end: activeIo.end }, activeInput.duration, fps)); }
+    else if (event.key === 'o' && activeIo) { event.stopPropagation(); setIo(clampRange({ start: activeIo.start, end: time }, activeInput.duration, fps)); }
+    else if (event.key === '1') { event.stopPropagation(); setView({ mode: 'single' }); }
+    else if (event.key === '2') { event.stopPropagation(); setView({ mode: 'side' }); }
+    else if (event.key === '3') { event.stopPropagation(); setView({ mode: 'wipe' }); }
+    else if (event.key === 'z') { event.stopPropagation(); setView(view.zoom === 'fit' ? { zoom: 1 } : { zoom: 'fit', pan: { x: 0, y: 0 } }); }
   };
 
   // ---------------------------------------------------------------- MCP live commands
@@ -646,11 +658,23 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
     });
   }, []);
 
+  // "remove"/"clearFinished" only drop the job from the reducer's list; without this,
+  // jobContextRef/jobResultsRef/jobSizesRef kept every finished job's context, result media
+  // item and output size forever, growing unbounded over a session with many upscale runs.
+  const removeJob = useCallback((id: string) => {
+    const job = jobs.find((entry) => entry.id === id);
+    if (job && !isActiveJobStatus(job.status)) forgetJobCaches(id);
+    dispatch({ type: 'remove', id });
+  }, [jobs]);
+  const clearFinished = useCallback(() => {
+    jobs.forEach((job) => { if (!isActiveJobStatus(job.status)) forgetJobCaches(job.id); });
+    dispatch({ type: 'clearFinished' });
+  }, [jobs]);
+
   useUpscaleAiLiveCommands({
     settingsRef, updateSettings, inputs, jobs, mock, runwayKey: hasRunwayApiKey(), rubyFormats: RUNWAY_RUBY_OUTPUT_FORMATS, libraryAssets,
     addInput, addLibraryAsset, removeInput, onFps, jobResultsRef, addJobToBin, openJob, openJobFolder,
-    removeJob: (id) => dispatch({ type: 'remove', id }),
-    clearFinished: () => dispatch({ type: 'clearFinished' }),
+    removeJob, clearFinished,
   });
 
   // ---------------------------------------------------------------- render
@@ -766,10 +790,10 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
         inBin={inBin}
         onCancel={cancelJob}
         onOpen={openJob}
-        onRemove={(id) => dispatch({ type: 'remove', id })}
+        onRemove={removeJob}
         onAddToBin={addJobToBin}
         onOpenFolder={openJobFolder}
-        onClearFinished={() => dispatch({ type: 'clearFinished' })}
+        onClearFinished={clearFinished}
       />
     </div>
   );

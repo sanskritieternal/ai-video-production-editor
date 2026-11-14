@@ -1,6 +1,18 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('electron', {
+  app: {
+    // Fired when the window is about to close so the renderer can save the open project first
+    // (autosave is debounced; without this, closing the app shortly after an edit could lose
+    // it). Call confirmReadyToClose() when done (or immediately, if nothing needs saving) —
+    // main.js closes anyway after a short timeout if it never hears back.
+    onBeforeClose: (callback) => {
+      const handler = () => callback();
+      ipcRenderer.on('app:beforeClose', handler);
+      return () => ipcRenderer.removeListener('app:beforeClose', handler);
+    },
+    confirmReadyToClose: () => ipcRenderer.send('app:readyToClose'),
+  },
   networkProxy: {
     config: () => ipcRenderer.invoke('networkProxy:config'),
   },

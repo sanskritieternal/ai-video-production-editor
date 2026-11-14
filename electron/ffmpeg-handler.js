@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const { execFile } = require('child_process');
 const { promisify } = require('util');
 const delivery = require('./export-settings');
+const { resolveProjectPath } = require('./projectPaths');
 
 const execFileAsync = promisify(execFile);
 const ffmpegBinaryPath = ffmpegStatic ? ffmpegStatic.replace('app.asar', 'app.asar.unpacked') : 'ffmpeg';
@@ -272,9 +273,16 @@ const fileUrlToPath = (value) => {
 const resolveSourcePath = (folderPath, mediaItem) => {
     if (!mediaItem) return null;
     if (mediaItem.path) {
-        const projectPath = path.join(folderPath, mediaItem.path);
-        if (fs.existsSync(projectPath)) {
-            return projectPath;
+        // mediaItem.path is renderer-supplied (project state, possibly from someone else's
+        // project.json) — contain it to the project folder like every other relativePath use,
+        // rather than letting ffmpeg be pointed at an arbitrary file via '../..'.
+        try {
+            const projectPath = resolveProjectPath(folderPath, mediaItem.path);
+            if (fs.existsSync(projectPath)) {
+                return projectPath;
+            }
+        } catch {
+            // Falls through to the url/sourceUrl checks below.
         }
     }
     const localUrlPath = fileUrlToPath(mediaItem.url);
@@ -472,8 +480,11 @@ const normalizeOutputContainer = (value, codec) => {
 };
 
 const ensureFilenameExtension = (filename, ext) => {
-    const safeName = String(filename || `export.${ext}`).trim() || `export.${ext}`;
-    return safeName.replace(/\.[^/.]+$/, '') + `.${ext}`;
+    // filename is a renderer-supplied export setting; without stripping to its basename first,
+    // "../../../Windows/System32/evil" (or an absolute path) would carry straight through into
+    // path.join(folderPath, 'exports', filename) below and write the render outside the project.
+    const base = path.basename(String(filename || `export.${ext}`).trim()) || `export.${ext}`;
+    return base.replace(/\.[^/.]+$/, '') + `.${ext}`;
 };
 
 const inferBitDepthFromPixelFormat = (pixelFormat) => {
@@ -1772,6 +1783,7 @@ module.exports = {
     resolveSourcePath,
     ffmpegBinaryPath,
     // exposed for tests
+    ensureFilenameExtension,
     buildRenderPlan,
     inspectVideoStream,
     setSoundMixdownForTests,

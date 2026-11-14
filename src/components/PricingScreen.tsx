@@ -4,6 +4,7 @@ import { CostLineItem, CostRate, CostSettings, SubscriptionPlan, UsageLedger, Us
 import { LockIcon } from './icons';
 import { STRIPE_PLANS } from '../config/stripe';
 import { subscriptionService } from '../services/subscriptionService';
+import { printHtml } from '../utils/helpers';
 
 interface PricingScreenProps {
     onSelectPlan: (plan: SubscriptionPlan) => void;
@@ -15,6 +16,9 @@ interface PricingScreenProps {
     canView?: boolean;
     activeRole?: 'artist' | 'director';
 }
+
+const escapeHtml = (value: string) =>
+    value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] as string));
 
 const DEFAULT_SETTINGS: CostSettings = {
     currency: 'USD',
@@ -229,7 +233,7 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
             </head>
             <body>
               <h1>Project Invoice</h1>
-              <p>Project: ${projectName || 'Untitled Project'}</p>
+              <p>Project: ${escapeHtml(projectName || 'Untitled Project')}</p>
               <table>
                 <thead>
                   <tr><th>Item</th><th>Units</th><th>Rate</th><th>Total</th></tr>
@@ -238,28 +242,23 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
                   ${summary.lines
                 .map((line) => {
                     const rateLabel = formatCurrency(toDisplayCurrency(line.unitCost), settings.currency);
-                    return `<tr><td>${line.label}</td><td>${line.units.toFixed(2)} ${line.unitLabel}</td><td>${rateLabel}</td><td>${formatCurrency(toDisplayCurrency(line.cost), settings.currency)}</td></tr>`;
+                    return `<tr><td>${escapeHtml(line.label)}</td><td>${line.units.toFixed(2)} ${escapeHtml(line.unitLabel)}</td><td>${rateLabel}</td><td>${formatCurrency(toDisplayCurrency(line.cost), settings.currency)}</td></tr>`;
                 })
                 .join('')}
                   ${extraItems
-                .map((item) => `<tr><td>${item.label}</td><td>-</td><td>-</td><td>${formatCurrency(toDisplayCurrency(Number(item.amount) || 0), settings.currency)}</td></tr>`)
+                .map((item) => `<tr><td>${escapeHtml(item.label)}</td><td>-</td><td>-</td><td>${formatCurrency(toDisplayCurrency(Number(item.amount) || 0), settings.currency)}</td></tr>`)
                 .join('')}
                   ${settings.includeSoftwareFee
-                ? `<tr><td>${settings.softwareLabel}</td><td>-</td><td>-</td><td>${formatCurrency(toDisplayCurrency(settings.softwareFee), settings.currency)}</td></tr>`
+                ? `<tr><td>${escapeHtml(settings.softwareLabel)}</td><td>-</td><td>-</td><td>${formatCurrency(toDisplayCurrency(settings.softwareFee), settings.currency)}</td></tr>`
                 : ''}
                 </tbody>
               </table>
               <p class="total">Total: ${formatCurrency(toDisplayCurrency(grandTotal), settings.currency)}</p>
-              ${settings.invoiceNotes ? `<p>${settings.invoiceNotes}</p>` : ''}
+              ${settings.invoiceNotes ? `<p>${escapeHtml(settings.invoiceNotes)}</p>` : ''}
             </body>
           </html>
         `;
-        const popup = window.open('', '_blank');
-        if (!popup) return;
-        popup.document.write(html);
-        popup.document.close();
-        popup.focus();
-        popup.print();
+        printHtml(html);
     };
 
     const handleSubscribe = async (priceId: string) => {

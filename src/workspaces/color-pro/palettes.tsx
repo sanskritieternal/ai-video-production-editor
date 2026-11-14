@@ -378,7 +378,7 @@ export const WindowPalette: React.FC<PaletteProps> = ({ values, onPatch }) => {
 export const BlurPalette: React.FC<PaletteProps> = ({ values, onPatch }) => (
   <div>
     <div className="cp-sliders">
-      <SliderRow label="Weichzeichnen" value={num(values, 'blurRadius', 0)} def={0} min={0} max={32} step={0.1} format={(v) => `${v.toFixed(1)} px`} onChange={(v) => onPatch({ blurRadius: v })} automationId="color.blur.radius" />
+      <SliderRow label="Blur" value={num(values, 'blurRadius', 0)} def={0} min={0} max={32} step={0.1} format={(v) => `${v.toFixed(1)} px`} onChange={(v) => onPatch({ blurRadius: v })} automationId="color.blur.radius" />
       <SliderRow label="Sharpen" value={num(values, 'sharpen', 0)} def={0} min={0} max={2} step={0.01} onChange={(v) => onPatch({ sharpen: v })} automationId="color.blur.sharpen" />
     </div>
     <p className="cp-note">Radius is measured in 1080p-relative pixels, so preview and export match. Sharpen applies only without blur. Qualifier and window also limit this area.</p>

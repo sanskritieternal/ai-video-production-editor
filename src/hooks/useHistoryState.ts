@@ -10,12 +10,13 @@ import {
 
 export const useHistoryState = <T>(
   initialState: T,
+  limit?: number,
 ): [T, Dispatch<SetStateAction<T>>, () => void, () => void, boolean, boolean, (newState: T) => void] => {
   const [state, setState] = useState<HistoryState<T>>(() => createHistoryState(initialState));
 
   const set = useCallback<Dispatch<SetStateAction<T>>>((newState) => {
-    setState((currentState) => pushHistoryState(currentState, newState));
-  }, []);
+    setState((currentState) => pushHistoryState(currentState, newState, limit));
+  }, [limit]);
 
   const undo = useCallback(() => {
     setState((currentState) => undoHistoryState(currentState));

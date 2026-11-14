@@ -679,7 +679,7 @@ const MediaBin: React.FC<MediaBinProps> = ({
                         </span>
                         <span className="truncate">{item.name}</span>
                       </span>
-                      <span>{isArchive ? 'EXR' : item.type === 'image' ? 'Bild' : item.type === 'video' ? 'Video' : 'Audio'}</span>
+                      <span>{isArchive ? 'EXR' : item.type === 'image' ? 'Image' : item.type === 'video' ? 'Video' : 'Audio'}</span>
                       <span>{formatDuration(item.duration) || '–'}</span>
                       <span>{usedMediaIds.has(item.id) ? 'in edit' : 'unused'}</span>
                     </div>

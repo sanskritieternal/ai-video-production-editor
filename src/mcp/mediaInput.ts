@@ -55,7 +55,12 @@ export function pickMediaUrl(ctx: StudioToolContext, args: Record<string, unknow
   const path = args[`${prefix}Path`];
   if (typeof path === 'string' && path.trim()) {
     const value = path.trim();
-    return /^[a-z]+:/i.test(value) ? value : `file://${value}`;
+    // A single letter before the colon is a Windows drive letter (C:\...), not a URL scheme —
+    // every real scheme here (http, https, file, data, blob) is two or more letters.
+    if (/^[a-z]{2,}:/i.test(value)) return value;
+    const normalized = value.replace(/\\/g, '/').replace(/\/{2,}/g, '/');
+    const isWindowsDrive = /^[a-zA-Z]:/.test(normalized);
+    return `${isWindowsDrive ? 'file:///' : 'file://'}${encodeURI(normalized)}`;
   }
   const mediaId = args[`${prefix}MediaId`];
   if (typeof mediaId === 'string' && mediaId.trim()) {

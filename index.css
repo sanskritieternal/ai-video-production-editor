@@ -67,7 +67,8 @@ body[data-theme="light"] .microdrama-workspace > :first-child {
 }
 
 body[data-theme="light"] .microdrama-workspace .bg-gray-950,
-body[data-theme="light"] .microdrama-workspace .bg-gray-950\/60 {
+body[data-theme="light"] .microdrama-workspace .bg-gray-950\/60,
+body[data-theme="light"] .microdrama-workspace .bg-gray-950\/90 {
   background-color: var(--app-inset);
 }
 
@@ -8194,6 +8195,14 @@ body[data-theme="light"] .app-button.app-primary, body[data-theme="light"] .app-
 /* Wardrobe cards follow the same theme as their text. */
 .project-hub .outfit-workspace { background: var(--app-card); color: var(--app-text); }
 .project-hub .outfit-workspace .bg-gray-900\/60, .project-hub .outfit-workspace .bg-gray-900, .project-hub .outfit-workspace .bg-gray-800 { background: var(--app-panel); }
+/* The rule above re-themes these specific inner panels to a light background in Light mode;
+   match the text that sits directly on them (not the card's own still-dark bg-gray-950/80
+   shell, whose text must stay light-on-dark). */
+body[data-theme="light"] .outfit-workspace .bg-gray-900\/60 .text-gray-500,
+body[data-theme="light"] .outfit-workspace .bg-gray-900\/60 .text-gray-400,
+body[data-theme="light"] .outfit-workspace .bg-gray-900 .text-gray-500 { color: var(--app-muted); }
+body[data-theme="light"] .outfit-workspace .bg-gray-800.text-gray-200,
+body[data-theme="light"] .outfit-workspace .bg-gray-800.text-white { color: var(--app-text); }
 .relight-workspace { background: var(--app-card) !important; color: var(--app-text); }
 .character-sheet-workspace { background: var(--app-card) !important; color: var(--app-text); }
 .node-workspace button[aria-pressed="true"] { color: #0c4a6e !important; background: #bae6fd !important; }

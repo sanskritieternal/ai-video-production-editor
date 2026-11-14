@@ -67,6 +67,13 @@ const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
   } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Each reference upload replaces this with a fresh blob: URL; without this, the previous one
+  // (on re-upload, on Clear, on closing the modal) was never revoked and leaked for the session.
+  useEffect(() => {
+    if (!referenceImage) return;
+    return () => URL.revokeObjectURL(referenceImage.url);
+  }, [referenceImage]);
+
   useEffect(() => {
     if (!isOpen) return;
     setTool('edit');

@@ -23,6 +23,7 @@ import {
 import { addWorldEntry, buildWorldEntry, worldMeshToSetDesignAsset } from '../services/worldHistory';
 import { MagicWandIcon, MapIcon, UploadIcon } from '../components/icons';
 import { defineModelCatalog } from '../services/modelCapabilityRegistry';
+import { triggerDownload } from '../utils/helpers';
 
 type WorldMode = 'text' | 'image' | 'video';
 
@@ -451,7 +452,7 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
                     className="app-button app-secondary text-xs w-full"
                     onClick={() => {
                       if (selectedWorld.assets.viewUrl) {
-                        window.open(selectedWorld.assets.viewUrl, '_blank');
+                        window.open(selectedWorld.assets.viewUrl, '_blank', 'noopener,noreferrer');
                       }
                     }}
                     disabled={!selectedWorld.assets.viewUrl}
@@ -475,9 +476,10 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
                     <button
                       className="app-button app-tertiary text-xs w-full"
                       onClick={() => {
-                        if (selectedWorld.assets.meshUrl) {
-                          window.open(selectedWorld.assets.meshUrl, '_blank');
-                        }
+                        // window.open just hands this to the system browser (invisible to the
+                        // app, no file anywhere it can see) — a real download link instead
+                        // goes through Electron's own download manager.
+                        if (selectedWorld.assets.meshUrl) triggerDownload(selectedWorld.assets.meshUrl, `${selectedWorld.name}_mesh.glb`);
                       }}
                       disabled={!selectedWorld.assets.meshUrl}
                     >
@@ -493,9 +495,7 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
                     <button
                       className="app-button app-tertiary text-xs w-full"
                       onClick={() => {
-                        if (selectedWorld.assets.splatFullResUrl) {
-                          window.open(selectedWorld.assets.splatFullResUrl, '_blank');
-                        }
+                        if (selectedWorld.assets.splatFullResUrl) triggerDownload(selectedWorld.assets.splatFullResUrl, `${selectedWorld.name}_splat_full.spz`);
                       }}
                       disabled={!selectedWorld.assets.splatFullResUrl}
                     >

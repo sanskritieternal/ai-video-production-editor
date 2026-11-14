@@ -550,9 +550,17 @@ export const generateVideoWithVeo = (
     aspectRatio: '16:9' | '9:16',
     referenceImage?: { base64: string; mimeType: string; },
     model: string = 'gemini-omni-1.1-flash'
-): Promise<MediaItem> =>
-    trackTask({ label: model === 'gemini-omni-1.1-flash' ? 'Gemini Omni Flash' : model.includes('fast') ? 'Veo 3.1 Fast (Replicate)' : 'Veo 3.1 (Replicate)', kind: 'video', provider: model === 'gemini-omni-1.1-flash' ? 'gemini' : 'replicate', estimatedMs: 150_000, message: 'Generating…' }, (task) =>
+): Promise<MediaItem> => {
+    // The Veo-via-Replicate path (generateVideoWithVeoReplicate) already opens its own,
+    // cancellable Task Center entry; wrapping it here too used to show a second, uncancellable
+    // card for the same job. Only Gemini Omni Flash (a single request, no task of its own) needs
+    // this wrapper.
+    if (model !== 'gemini-omni-1.1-flash') {
+        return generateVideoWithVeoInner(prompt, onProgress, aspectRatio, referenceImage, model);
+    }
+    return trackTask({ label: 'Gemini Omni Flash', kind: 'video', provider: 'gemini', estimatedMs: 150_000, message: 'Generating…' }, (task) =>
         generateVideoWithVeoInner(prompt, (message) => { task.update({ message }); onProgress(message); }, aspectRatio, referenceImage, model));
+};
 
 const generateImageWithNanoInner = async (
     prompt: string,

@@ -75,6 +75,7 @@ type SoniloSfxClientDeps = SoniloClientDeps & {
    * the probe are ignored and the backend makes the final call.
    */
   getDurationSeconds?: (videoUrl: string) => Promise<number>;
+  isCancelled?: () => boolean;
 };
 
 type SoniloTaskArtifact = {
@@ -466,6 +467,7 @@ export const createSoniloVideoToSfxClient = (deps: SoniloSfxClientDeps = {}) => 
   const pollTask = async (taskId: string, key: string): Promise<SoniloTaskBody> => {
     const deadline = now() + pollTimeoutMs;
     for (;;) {
+      if (deps.isCancelled?.()) throw new Error('Cancelled.');
       const response = await fetchImpl(`${baseUrl}${SONILO_TASKS_PATH}/${encodeURIComponent(taskId)}`, {
         headers: {
           Authorization: `Bearer ${key}`,
@@ -591,12 +593,17 @@ export const createSoniloVideoToSfxClient = (deps: SoniloSfxClientDeps = {}) => 
   return { generateSfxFromVideo };
 };
 
-export const generateSfxFromVideoWithSonilo = (input: SoniloVideoToSfxInput) =>
-  trackTask({ label: 'Sonilo · Video to sound effects', kind: 'audio', provider: 'sonilo', estimatedMs: 180_000, message: 'Starting…' }, (task) =>
-    createSoniloVideoToSfxClient().generateSfxFromVideo({
+export const generateSfxFromVideoWithSonilo = (input: SoniloVideoToSfxInput) => {
+  let cancelled = false;
+  return trackTask({
+    label: 'Sonilo · Video to sound effects', kind: 'audio', provider: 'sonilo', estimatedMs: 180_000, message: 'Starting…',
+    cancel: () => { cancelled = true; },
+  }, (task) =>
+    createSoniloVideoToSfxClient({ isCancelled: () => cancelled }).generateSfxFromVideo({
       ...input,
       onStatus: (message) => {
         task.update({ message });
         input.onStatus?.(message);
       },
     }));
+};

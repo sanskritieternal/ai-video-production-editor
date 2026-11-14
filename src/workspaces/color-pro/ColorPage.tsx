@@ -64,19 +64,19 @@ export type ColorPageProps = SharedSequenceProps & {
 type CenterTab = 'curves' | 'qualifier' | 'window' | 'blur' | 'key' | 'sizing' | 'looks' | 'ai';
 
 const CENTER_TABS: Array<{ id: CenterTab; label: string; icon: React.ReactNode }> = [
-  { id: 'curves', label: 'Kurven', icon: <Spline /> },
+  { id: 'curves', label: 'Curves', icon: <Spline /> },
   { id: 'qualifier', label: 'Qualifier', icon: <Pipette /> },
   { id: 'window', label: 'Window', icon: <Circle /> },
-  { id: 'blur', label: 'Weichzeichnen', icon: <Droplet /> },
+  { id: 'blur', label: 'Soften', icon: <Droplet /> },
   { id: 'key', label: 'Key', icon: <KeyRound /> },
   { id: 'sizing', label: 'Sizing', icon: <Crop /> },
   { id: 'looks', label: 'LUT & Looks', icon: <Film /> },
-  { id: 'ai', label: 'KI-Colorist', icon: <Sparkles /> },
+  { id: 'ai', label: 'AI Colorist', icon: <Sparkles /> },
 ];
 
 const PRIMARY_TABS: Array<{ id: PrimariesMode; label: string; icon: React.ReactNode }> = [
   { id: 'wheels', label: 'Color Wheels', icon: <Aperture /> },
-  { id: 'bars', label: 'Balken', icon: <Columns2 /> },
+  { id: 'bars', label: 'Bars', icon: <Columns2 /> },
   { id: 'log', label: 'Log', icon: <SunMedium /> },
 ];
 

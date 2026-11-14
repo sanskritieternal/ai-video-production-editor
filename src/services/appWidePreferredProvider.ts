@@ -1,4 +1,5 @@
 import { MODEL_CAPABILITY_RECORDS, findModelCapability, resolveModelAvailability, type ModelTask } from './modelCapabilityRegistry.ts';
+import { isCustomVideoAdapterReady } from './customVideoAdapter.ts';
 
 export type PreferredProviderId = 'custom' | 'gemini' | 'fal' | 'replicate' | 'xai' | 'local';
 export type PreferredWorkflow = 'text' | 'image' | 'imageEdit' | 'video' | 'voice' | 'music' | 'transcription' | 'world' | 'object3d';
@@ -119,6 +120,11 @@ export const getConfiguredProviderIds = (): ReadonlySet<string> => {
     has('elevenlabs_api_key') && 'elevenlabs',
     has('sonauto_api_key') && 'sonauto',
     has('local_llm_config_v1') && 'local',
+    // Without this, an install with only VEO Studio connected (and no Gemini/FAL/Replicate/xAI
+    // key at all) never counts as "configured" for this system, so every workflow falls back
+    // to resolveAppWideProvider's hardcoded 'gemini' fallback model regardless — the first
+    // image/video generation a new user tries fails outright (see docs/qa #11).
+    isCustomVideoAdapterReady() && 'custom',
   ].filter(Boolean) as string[]);
 };
 

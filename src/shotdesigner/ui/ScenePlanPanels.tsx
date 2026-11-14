@@ -131,27 +131,27 @@ export const ScenePlanInspector: React.FC<PanelProps & { references: ReferenceIt
       <Viewfinder {...props} />
       {chr && (
         <div className="sp-section">
-          <div className="sp-h" style={{ marginTop: 0 }}>Figur</div>
+          <div className="sp-h" style={{ marginTop: 0 }}>Figure</div>
           <div className="sp-row"><label>Name</label><TextField id="scene-plan-char-name" value={chr.name} onCommit={(v) => run('character.update', { id: chr.id, name: v })} /></div>
           <div className="sp-row"><label>Cast</label>
             <select className="sp-select" value={chr.referenceId || ''} data-automation-id="scene-plan-char-cast" onChange={(e) => { const ref = cast.find((r) => r.id === e.target.value); run('character.update', { id: chr.id, referenceId: e.target.value, ...(ref ? { name: ref.name } : {}) }); }}>
-              <option value="">– frei –</option>
+              <option value="">– none –</option>
               {cast.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
             </select>
           </div>
-          <div className="sp-row"><label>Lage x / z</label><div className="sp-pair"><NumField id="scene-plan-char-x" value={chr.position.x} onCommit={(v) => run('object.move', { id: chr.id, x: v })} /><NumField id="scene-plan-char-z" value={chr.position.z} onCommit={(v) => run('object.move', { id: chr.id, z: v })} /></div></div>
-          <div className="sp-row"><label>Blickrichtung</label><NumField id="scene-plan-char-yaw" value={chr.yawDeg} step={15} suffix="°" onCommit={(v) => run('object.rotate', { id: chr.id, yawDeg: v })} /></div>
+          <div className="sp-row"><label>Position x / z</label><div className="sp-pair"><NumField id="scene-plan-char-x" value={chr.position.x} onCommit={(v) => run('object.move', { id: chr.id, x: v })} /><NumField id="scene-plan-char-z" value={chr.position.z} onCommit={(v) => run('object.move', { id: chr.id, z: v })} /></div></div>
+          <div className="sp-row"><label>Facing</label><NumField id="scene-plan-char-yaw" value={chr.yawDeg} step={15} suffix="°" onCommit={(v) => run('object.rotate', { id: chr.id, yawDeg: v })} /></div>
           <div className="sp-row"><label>Height</label><NumField id="scene-plan-char-height" value={chr.heightM} step={0.05} suffix="m" onCommit={(v) => run('character.update', { id: chr.id, heightM: v })} /></div>
-          <div className="sp-row"><label>Haltung</label>
+          <div className="sp-row"><label>Posture</label>
             <select className="sp-select" value={chr.posture || 'standing'} data-automation-id="scene-plan-char-posture" onChange={(e) => run('character.update', { id: chr.id, posture: e.target.value })}>
-              <option value="standing">steht</option><option value="sitting">sitzt</option><option value="lying">liegt</option>
+              <option value="standing">standing</option><option value="sitting">sitting</option><option value="lying">lying</option>
             </select>
           </div>
           <div className="sp-row"><label>Color</label><input type="color" className="sp-input" value={chr.color || '#f76b15'} data-automation-id="scene-plan-char-color" onChange={(e) => run('character.update', { id: chr.id, color: e.target.value })} /></div>
-          <div className="sp-row"><label>180°-Linie</label>
+          <div className="sp-row"><label>180° Line</label>
             <select className="sp-select" value={stage.lineOfAction && (stage.lineOfAction.aId === chr.id || stage.lineOfAction.bId === chr.id) ? (stage.lineOfAction.aId === chr.id ? stage.lineOfAction.bId : stage.lineOfAction.aId) : ''} data-automation-id="scene-plan-line-of-action" onChange={(e) => run('scene.setLineOfAction', e.target.value ? { aId: chr.id, bId: e.target.value } : {})}>
               <option value="">— none —</option>
-              {stage.characters.filter((c) => c.id !== chr.id).map((c) => <option key={c.id} value={c.id}>zu {c.name}</option>)}
+              {stage.characters.filter((c) => c.id !== chr.id).map((c) => <option key={c.id} value={c.id}>to {c.name}</option>)}
             </select>
           </div>
           <button type="button" className="sp-btn sp-btn--small" data-automation-id="scene-plan-char-lock" onClick={() => run('object.setFlags', { id: chr.id, locked: !chr.locked })}>{chr.locked ? <Lock className="sp-icon" /> : <Unlock className="sp-icon" />}{chr.locked ? 'Locked' : 'Lock'}</button>
@@ -168,7 +168,7 @@ export const ScenePlanInspector: React.FC<PanelProps & { references: ReferenceIt
         <div className="sp-section">
           <div className="sp-h" style={{ marginTop: 0 }}>Camera</div>
           <div className="sp-row"><label>Name</label><TextField id="scene-plan-cam-name" value={cam.name} onCommit={(v) => run('camera.update', { id: cam.id, name: v })} /></div>
-          <div className="sp-row"><label>Brennweite</label><NumField id="scene-plan-cam-focal" value={cam.focalLengthMm} step={1} suffix="mm" onCommit={(v) => run('camera.update', { id: cam.id, focalLengthMm: v })} /></div>
+          <div className="sp-row"><label>Focal length</label><NumField id="scene-plan-cam-focal" value={cam.focalLengthMm} step={1} suffix="mm" onCommit={(v) => run('camera.update', { id: cam.id, focalLengthMm: v })} /></div>
           <div className="sp-lens">
             {LENS_PRESETS_MM.map((mm) => <button key={mm} type="button" className={`sp-btn sp-btn--small ${Math.round(cam.focalLengthMm) === mm ? 'sp-on' : ''}`} data-automation-id={`scene-plan-lens-${mm}`} onClick={() => run('camera.update', { id: cam.id, focalLengthMm: mm })}>{mm}</button>)}
           </div>
@@ -178,18 +178,18 @@ export const ScenePlanInspector: React.FC<PanelProps & { references: ReferenceIt
               {SENSOR_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
             </select>
           </div>
-          <div className="sp-row"><label>Lage x / z</label><div className="sp-pair"><NumField id="scene-plan-cam-x" value={cam.position.x} onCommit={(v) => run('object.move', { id: cam.id, x: v })} /><NumField id="scene-plan-cam-z" value={cam.position.z} onCommit={(v) => run('object.move', { id: cam.id, z: v })} /></div></div>
+          <div className="sp-row"><label>Position x / z</label><div className="sp-pair"><NumField id="scene-plan-cam-x" value={cam.position.x} onCommit={(v) => run('object.move', { id: cam.id, x: v })} /><NumField id="scene-plan-cam-z" value={cam.position.z} onCommit={(v) => run('object.move', { id: cam.id, z: v })} /></div></div>
           <div className="sp-row"><label>Height</label><NumField id="scene-plan-cam-height" value={cam.position.y} step={0.05} suffix="m" onCommit={(v) => run('camera.update', { id: cam.id, heightM: v })} /></div>
-          <div className="sp-row"><label>Schwenk</label><NumField id="scene-plan-cam-yaw" value={cam.yawDeg} step={5} suffix="°" onCommit={(v) => run('object.rotate', { id: cam.id, yawDeg: v })} /></div>
-          <div className="sp-row"><label>Neigung</label><NumField id="scene-plan-cam-pitch" value={cam.pitchDeg} step={1} suffix="°" onCommit={(v) => run('camera.update', { id: cam.id, pitchDeg: v })} /></div>
-          <div className="sp-row"><label>Folgt</label>
+          <div className="sp-row"><label>Pan</label><NumField id="scene-plan-cam-yaw" value={cam.yawDeg} step={5} suffix="°" onCommit={(v) => run('object.rotate', { id: cam.id, yawDeg: v })} /></div>
+          <div className="sp-row"><label>Tilt</label><NumField id="scene-plan-cam-pitch" value={cam.pitchDeg} step={1} suffix="°" onCommit={(v) => run('camera.update', { id: cam.id, pitchDeg: v })} /></div>
+          <div className="sp-row"><label>Follows</label>
             <select className="sp-select" value={cam.followId || ''} data-automation-id="scene-plan-cam-follow" onChange={(e) => (e.target.value ? run('camera.aimAt', { id: cam.id, targetId: e.target.value, follow: true }) : run('object.rotate', { id: cam.id, delta: 0 }))}>
-              <option value="">– niemandem –</option>
+              <option value="">– nobody –</option>
               {stage.characters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </div>
           <div style={{ display: 'flex', gap: 4, marginTop: 6, flexWrap: 'wrap' }}>
-            <button type="button" className="sp-btn sp-btn--small" data-automation-id="scene-plan-cam-aim" onClick={() => { const t = chars[0]; if (t) run('camera.aimAt', { id: cam.id, targetId: t.id }); }}>Auf Figur richten (L)</button>
+            <button type="button" className="sp-btn sp-btn--small" data-automation-id="scene-plan-cam-aim" onClick={() => { const t = chars[0]; if (t) run('camera.aimAt', { id: cam.id, targetId: t.id }); }}>Aim at figure (L)</button>
             <button type="button" className="sp-btn sp-btn--small" data-automation-id="scene-plan-cam-add-shot" onClick={() => run('shot.add', { cameraId: cam.id, startS: session.timeS })}><Plus className="sp-icon" />Shot-Version (S)</button>
           </div>
         </div>

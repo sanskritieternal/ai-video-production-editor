@@ -79,7 +79,7 @@ const OutputTab: React.FC<{ scene: SetDesignState; onError: (m: string) => void 
   return (
     <>
       <Panel title="Format" automationId="setdesign-props-output">
-        <Prop label="Voreinstellung">
+        <Prop label="Preset">
           <select
             className="sdx-select"
             style={{ width: '100%' }}
@@ -112,11 +112,11 @@ const SceneTab: React.FC<{ scene: SetDesignState; ui: SetDesignUiState; onError:
           {(scene.cameras || []).map((camera) => <option key={camera.id} value={camera.id}>{camera.name}</option>)}
         </select>
       </Prop>
-      <Prop label="Einheiten"><span className="sdx-note">Meter, Z oben (wie Blender)</span></Prop>
+      <Prop label="Units"><span className="sdx-note">Meters, Z up (like Blender)</span></Prop>
     </Panel>
     <Panel title="View">
       <label className="sdx-check"><input type="checkbox" checked={ui.lockCameraToView} onChange={(event) => runCommand('view.options', { lockCameraToView: event.target.checked }, onError)} /> Lock camera to view</label>
-      <label className="sdx-check"><input type="checkbox" checked={ui.emulateNumpad} onChange={(event) => runCommand('view.options', { emulateNumpad: event.target.checked }, onError)} /> Ziffernreihe als Numpad</label>
+      <label className="sdx-check"><input type="checkbox" checked={ui.emulateNumpad} onChange={(event) => runCommand('view.options', { emulateNumpad: event.target.checked }, onError)} /> Number row as Numpad</label>
       <label className="sdx-check"><input type="checkbox" checked={ui.snap} onChange={(event) => runCommand('view.options', { snap: event.target.checked }, onError)} /> Snap ({String(scene.grid?.snap ?? 0.5)} m, 5°)</label>
     </Panel>
   </>
@@ -176,7 +176,7 @@ const ObjectTab: React.FC<{ scene: SetDesignState; objectRef: SceneObjectRef; on
       <Panel title="Object">
         <Prop label="Name"><input className="sdx-input" style={{ width: '100%' }} defaultValue={d.name} key={d.name} onBlur={(event) => { if (event.target.value.trim() && event.target.value !== d.name) runCommand('object.update', { object: id, name: event.target.value }, onError); }} onKeyDown={(event) => { event.stopPropagation(); if (event.key === 'Enter') (event.target as HTMLInputElement).blur(); }} data-automation-id="setdesign-object-name" /></Prop>
         <label className="sdx-check"><input type="checkbox" checked={!objectRef.object.hidden} onChange={(event) => runCommand('object.update', { object: id, hidden: !event.target.checked }, onError)} /> Visible</label>
-        {objectRef.kind !== 'light' && <label className="sdx-check"><input type="checkbox" checked={locked} onChange={(event) => runCommand('object.update', { object: id, locked: event.target.checked }, onError)} /> Gesperrt</label>}
+        {objectRef.kind !== 'light' && <label className="sdx-check"><input type="checkbox" checked={locked} onChange={(event) => runCommand('object.update', { object: id, locked: event.target.checked }, onError)} /> Locked</label>}
         {objectRef.kind === 'asset' && objectRef.object.attribution && <div className="sdx-note">{objectRef.object.attribution.author} · {objectRef.object.attribution.license}</div>}
       </Panel>
     </>
@@ -194,19 +194,19 @@ const CameraTab: React.FC<{ scene: SetDesignState; camera: SetDesignCameraObject
     <>
       <Crumb type="camera" name={camera.name} />
       {!isActive && <button type="button" className="sdx-btn sdx-btn--primary" style={{ width: '100%', marginBottom: 4 }} onClick={() => runCommand('camera.set_active', { object: camera.id }, onError)} data-automation-id="setdesign-camera-make-active">Set as active camera</button>}
-      <Panel title="Objektiv" automationId="setdesign-props-lens">
-        <Prop label="Brennweite"><NumberField value={camera.lensMm} unit="mm" digits={1} step={1} min={1} max={2000} {...edit('Brennweite')} onChange={(v) => update({ lensMm: v })} automationId="setdesign-camera-lens" /></Prop>
+      <Panel title="Lens" automationId="setdesign-props-lens">
+        <Prop label="Focal length"><NumberField value={camera.lensMm} unit="mm" digits={1} step={1} min={1} max={2000} {...edit('Focal length')} onChange={(v) => update({ lensMm: v })} automationId="setdesign-camera-lens" /></Prop>
         <div className="sdx-chips">
           {LENS_PRESETS_MM.map((mm) => <button key={mm} type="button" className={`sdx-chip${Math.abs(camera.lensMm - mm) < 0.05 ? ' is-on' : ''}`} onClick={() => update({ lensMm: mm })}>{mm}</button>)}
         </div>
-        <div className="sdx-note">Bildwinkel {horizontalFovDeg(camera, aspect).toFixed(1).replace('.', ',')}° horizontal</div>
+        <div className="sdx-note">Field of view {horizontalFovDeg(camera, aspect).toFixed(1)}° horizontal</div>
         <Prop label="Shift" stack>
           <NumberField label="X" position="first" value={camera.shiftX || 0} digits={3} step={0.01} min={-2} max={2} {...edit('Shift')} onChange={(v) => update({ shiftX: v })} automationId="setdesign-camera-shift-x" />
           <NumberField label="Y" position="last" value={camera.shiftY || 0} digits={3} step={0.01} min={-2} max={2} {...edit('Shift')} onChange={(v) => update({ shiftY: v })} automationId="setdesign-camera-shift-y" />
         </Prop>
         <Prop label="Clip" stack>
-          <NumberField label="Anfang" position="first" value={camera.clipStart ?? 0.1} unit="m" digits={2} step={0.05} min={0.001} {...edit('Clip')} onChange={(v) => update({ clipStart: v })} />
-          <NumberField label="Ende" position="last" value={camera.clipEnd ?? 1000} unit="m" digits={0} step={10} min={1} {...edit('Clip')} onChange={(v) => update({ clipEnd: v })} />
+          <NumberField label="Start" position="first" value={camera.clipStart ?? 0.1} unit="m" digits={2} step={0.05} min={0.001} {...edit('Clip')} onChange={(v) => update({ clipStart: v })} />
+          <NumberField label="End" position="last" value={camera.clipEnd ?? 1000} unit="m" digits={0} step={10} min={1} {...edit('Clip')} onChange={(v) => update({ clipEnd: v })} />
         </Prop>
       </Panel>
       <Panel title="Camera (Sensor)" automationId="setdesign-props-sensor">
@@ -216,11 +216,11 @@ const CameraTab: React.FC<{ scene: SetDesignState; camera: SetDesignCameraObject
             {SENSOR_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
           </select>
         </Prop>
-        <Prop label="Anpassung">
+        <Prop label="Fit">
           <select className="sdx-select" style={{ width: '100%' }} value={camera.sensorFit || 'auto'} onChange={(event) => update({ sensorFit: event.target.value })}>
-            <option value="auto">Automatisch</option>
+            <option value="auto">Automatic</option>
             <option value="horizontal">Horizontal</option>
-            <option value="vertical">Vertikal</option>
+            <option value="vertical">Vertical</option>
           </select>
         </Prop>
         <Prop label="Size" stack>
@@ -229,15 +229,14 @@ const CameraTab: React.FC<{ scene: SetDesignState; camera: SetDesignCameraObject
         </Prop>
       </Panel>
       <Panel title="Depth of field" defaultOpen={false}>
-        <Prop label="Fokusdistanz"><NumberField value={camera.focusDistance ?? 0} unit="m" digits={2} step={0.1} min={0} {...edit('Fokus')} onChange={(v) => update({ focusDistance: v })} /></Prop>
-        <Prop label="Blende"><NumberField value={camera.fStop ?? 2.8} digits={1} step={0.1} min={0.5} max={64} {...edit('Blende')} onChange={(v) => update({ fStop: v })} /></Prop>
+        <Prop label="Focus distance"><NumberField value={camera.focusDistance ?? 0} unit="m" digits={2} step={0.1} min={0} {...edit('Focus distance')} onChange={(v) => update({ focusDistance: v })} /></Prop>
+        <Prop label="Aperture"><NumberField value={camera.fStop ?? 2.8} digits={1} step={0.1} min={0.5} max={64} {...edit('Aperture')} onChange={(v) => update({ fStop: v })} /></Prop>
         <div className="sdx-note">Included in prompts and shot notes; the preview renders without blur.</div>
       </Panel>
-      <Panel title="Einstellung als Text" automationId="setdesign-props-setup">
-        <div className="sdx-prompt">{setup.de}</div>
+      <Panel title="Setup as text" automationId="setdesign-props-setup">
         <div className="sdx-prompt" style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>
           <span style={{ flex: 1 }}>{setup.en}</span>
-          <button type="button" className="sdx-btn sdx-btn--icon" title="Copy English prompt line" onClick={() => copy(setup.en)}><Copy size={12} /></button>
+          <button type="button" className="sdx-btn sdx-btn--icon" title="Copy prompt line" onClick={() => copy(setup.en)}><Copy size={12} /></button>
         </div>
       </Panel>
     </>
@@ -252,8 +251,8 @@ const LightTab: React.FC<{ light: SetDesignLight; onError: (m: string) => void }
   if (type === 'ambient') {
     return (
       <>
-        <Crumb type="ambient" name={light.name || 'Umgebungslicht'} />
-        <Panel title="Umgebungslicht">
+        <Crumb type="ambient" name={light.name || 'Ambient Light'} />
+        <Panel title="Ambient Light">
           <Prop label="Strength"><NumberField value={light.intensity} digits={2} step={0.05} min={0} {...edit('Light')} onChange={(v) => update({ intensity: v })} /></Prop>
           <div className="sdx-note">Legacy ambient light from older projects. New sets use World strength.</div>
         </Panel>
@@ -291,8 +290,8 @@ const LightTab: React.FC<{ light: SetDesignLight; onError: (m: string) => void }
         <Prop label={type === 'sun' ? 'Strength' : 'Power'}><NumberField value={power} unit={type === 'sun' ? 'W/m²' : 'W'} digits={type === 'sun' ? 2 : 0} step={type === 'sun' ? 0.1 : 10} min={0} {...edit('Power')} onChange={(v) => update({ power: v })} automationId="setdesign-light-power" /></Prop>
         {type === 'spot' && (
           <>
-            <Prop label="Kegel"><NumberField value={light.spotSize ?? 45} unit="°" digits={1} step={1} min={1} max={180} {...edit('Spot')} onChange={(v) => update({ spotSize: v })} automationId="setdesign-light-spot-size" /></Prop>
-            <Prop label="Weichheit"><NumberField value={light.spotBlend ?? 0.15} digits={3} step={0.01} min={0} max={1} slider {...edit('Spot')} onChange={(v) => update({ spotBlend: v })} /></Prop>
+            <Prop label="Cone"><NumberField value={light.spotSize ?? 45} unit="°" digits={1} step={1} min={1} max={180} {...edit('Spot')} onChange={(v) => update({ spotSize: v })} automationId="setdesign-light-spot-size" /></Prop>
+            <Prop label="Softness"><NumberField value={light.spotBlend ?? 0.15} digits={3} step={0.01} min={0} max={1} slider {...edit('Spot')} onChange={(v) => update({ spotBlend: v })} /></Prop>
           </>
         )}
         {type === 'area' && (
@@ -318,8 +317,8 @@ const MaterialTab: React.FC<{ objectRef: Extract<SceneObjectRef, { kind: 'asset'
       <Panel title="Surface" automationId="setdesign-props-material">
         {asset.kind === 'model' && <div className="sdx-note">Imported models keep their own materials; these values apply in Solid Shading and as the base color.</div>}
         <Prop label="Base Color"><input type="color" value={material.color || '#b4b4b8'} onChange={(event) => update({ color: event.target.value })} style={{ width: '100%', height: 22 }} data-automation-id="setdesign-material-color" /></Prop>
-        <Prop label="Rauheit"><NumberField value={material.roughness ?? 0.8} digits={3} step={0.01} min={0} max={1} slider {...edit('Material')} onChange={(v) => update({ roughness: v })} automationId="setdesign-material-roughness" /></Prop>
-        <Prop label="Metallisch"><NumberField value={material.metalness ?? 0} digits={3} step={0.01} min={0} max={1} slider {...edit('Material')} onChange={(v) => update({ metalness: v })} /></Prop>
+        <Prop label="Roughness"><NumberField value={material.roughness ?? 0.8} digits={3} step={0.01} min={0} max={1} slider {...edit('Material')} onChange={(v) => update({ roughness: v })} automationId="setdesign-material-roughness" /></Prop>
+        <Prop label="Metalness"><NumberField value={material.metalness ?? 0} digits={3} step={0.01} min={0} max={1} slider {...edit('Material')} onChange={(v) => update({ metalness: v })} /></Prop>
         <Prop label="Opacity"><NumberField value={material.opacity ?? 1} digits={3} step={0.01} min={0} max={1} slider {...edit('Material')} onChange={(v) => update({ opacity: v })} /></Prop>
       </Panel>
     </>

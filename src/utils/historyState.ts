@@ -19,16 +19,26 @@ const resolveHistoryUpdate = <T>(current: T, update: SetStateAction<T>): T => {
   return update;
 };
 
+// This is the main app's undo history for timelineClips, mediaItems, references and
+// shotPrompts (see useHistoryState) — surfaces that change on every edit in a session that can
+// run for hours. Unlike the app's other two undo stacks (photo-pro/history.ts,
+// fusion-shared/compHistory.ts), which already cap their length, this one kept every past
+// snapshot forever: a slow, unbounded memory leak over a long session.
+export const DEFAULT_HISTORY_LIMIT = 100;
+
 export const pushHistoryState = <T>(
   state: HistoryState<T>,
   update: SetStateAction<T>,
+  limit: number = DEFAULT_HISTORY_LIMIT,
 ): HistoryState<T> => {
   const next = resolveHistoryUpdate(state.present, update);
   if (Object.is(next, state.present)) {
     return state;
   }
+  const past = [...state.past, state.present];
+  if (past.length > limit) past.splice(0, past.length - limit);
   return {
-    past: [...state.past, state.present],
+    past,
     present: next,
     future: [],
   };

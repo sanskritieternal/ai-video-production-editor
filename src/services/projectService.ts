@@ -1,7 +1,7 @@
-import { persistCharacterAgeVariants, restoreAngleMetadata } from './imageUrlPersistence';
-import { persistMarketingImages } from './marketingAssetPersistence';
-import { getFileExtension } from '../utils/fileExtension';
-import { decodeDataUrl } from './dataUrl';
+import { persistCharacterAgeVariants, restoreAngleMetadata } from './imageUrlPersistence.ts';
+import { persistMarketingImages } from './marketingAssetPersistence.ts';
+import { getFileExtension } from '../utils/fileExtension.ts';
+import { decodeDataUrl } from './dataUrl.ts';
 import {
   ElectronProjectApi,
   AngleMetadata,
@@ -513,7 +513,7 @@ const resolveProjectFolderPath = (pathValue: string) => {
   return normalized;
 };
 
-const toFileUrl = (rootPath: string, relativePath: string) => {
+export const toFileUrl = (rootPath: string, relativePath: string) => {
   const joined = [rootPath, relativePath].filter(Boolean).join('/');
   const normalized = joined.replace(/\\/g, '/').replace(/\/{2,}/g, '/');
   const isWindowsDrive = /^[a-zA-Z]:/.test(normalized);

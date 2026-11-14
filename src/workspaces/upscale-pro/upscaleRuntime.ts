@@ -371,7 +371,7 @@ const runEnhance = async (modelId: EnhanceModelId, payload: Payload, opts: { sca
     case 'topaz': return upscaleImageWithTopaz(payload, opts);
     case 'crystal-video': return upscaleVideoWithCrystal(payload, opts);
     case 'topaz-video': return upscaleVideoWithTopaz(payload, opts);
-    default: throw new Error('Unbekanntes Upscale-Modell.');
+    default: throw new Error('Unknown upscale model.');
   }
 };
 
@@ -483,10 +483,13 @@ export const runUpscaleJob = async (req: RunRequest): Promise<RunResult> => {
             sourceName: safeName(input.name),
             outputFormat: settings.hdr.rubyFormat as RunwayRubyOutputFormat,
             proresProfile: settings.hdr.rubyProres,
+            // Without this, cancelling the upscale job left the Ruby poll loop running
+            // under its own separate Task Center entry for up to 20 more minutes.
+            isCancelled: req.isCancelled,
           });
         } else {
           const videoUri = /^https:\/\//i.test(currentUrl) || currentUrl.startsWith('data:') ? currentUrl : toLtxVideoUri(await ensurePayload());
-          resultItem = await upscaleVideoToAcesHdrWithLtx({ videoUri, sourceName: safeName(input.name) });
+          resultItem = await upscaleVideoToAcesHdrWithLtx({ videoUri, sourceName: safeName(input.name), isCancelled: req.isCancelled });
           ext = 'zip';
         }
         currentUrl = resultItem.url;

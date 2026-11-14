@@ -44,6 +44,16 @@ test('redo reapplies the reference card deletion after undo', () => {
   assert.equal(state.future.length, 0);
 });
 
+test('past is capped so a long editing session does not grow its history unbounded', () => {
+  let state = createHistoryState(0);
+  for (let i = 1; i <= 150; i++) {
+    state = pushHistoryState(state, i, 10);
+  }
+  assert.equal(state.past.length, 10, 'past never grows past the limit');
+  assert.equal(state.present, 150);
+  assert.deepEqual(state.past, Array.from({ length: 10 }, (_, i) => 140 + i), 'the oldest snapshots are dropped, not the most recent ones');
+});
+
 test('reset replaces the present state and clears undo history', () => {
   let state = createHistoryState(references);
   state = pushHistoryState(state, []);

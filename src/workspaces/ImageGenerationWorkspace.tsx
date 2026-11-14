@@ -11,6 +11,7 @@ import {
   analyzeImage,
   generateViMaxStoryboard,
 } from '../services/geminiService';
+import { generateVeoStudioImage } from '../services/veoStudioImage.ts';
 import {
   generateImageWithFlux,
   generateImageWithFlux2Turbo,
@@ -127,6 +128,7 @@ interface ImageGenerationWorkspaceProps {
 
 type ImageModelId =
   | 'auto'
+  | 'veo-studio-image'
   | 'gemini-flash'
   | 'gemini-pro'
   | 'imagen'
@@ -181,6 +183,7 @@ type ImageModelId =
 
 const MODEL_OPTIONS: Array<{ id: ImageModelId; label: string; provider: string; icon?: string; goodFor?: string }> = defineModelCatalog(['image-workspace', 'auto-routing'], 'image', [
   { id: 'auto', label: 'Auto (best for the shot)', provider: 'Studio', goodFor: 'People → Nano Banana / GPT Image 2, creatures and stylised art → Krea 2, environments → Seedream 5 Pro, typography → Ideogram 4' },
+  { id: 'veo-studio-image', label: 'VEO Studio', provider: 'VEO Studio', goodFor: 'Uses the saved local VEO Studio API connection' },
   { id: 'gemini-flash', label: 'Nano Banana 2 (fast)', provider: 'Gemini API', icon: logoNanabanana, goodFor: 'Speed, realism and detailed context adherence' },
   { id: 'gemini-pro', label: 'Gemini 3 Pro', provider: 'Gemini', icon: logoGemini, goodFor: 'Prompt adherence, complex reasoning and text layout' },
   { id: 'imagen', label: 'Imagen 4', provider: 'Gemini', icon: logoGemini, goodFor: 'Cinematic quality and highly stylized artistic renders' },
@@ -253,6 +256,7 @@ const IMAGEN_ASPECT_RATIOS = ['16:9', '9:16', '1:1', '4:3', '3:4'] as const;
 export type AspectRatioOption = (typeof ASPECT_RATIOS)[number];
 const MODEL_ASPECT_RATIOS: Record<ImageModelId, AspectRatioOption[]> = {
   auto: ['16:9', '9:16', '1:1', '4:3', '3:4'],
+  'veo-studio-image': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'gemini-flash': [...IMAGEN_ASPECT_RATIOS],
   'gemini-pro': [...ASPECT_RATIOS],
   imagen: [...IMAGEN_ASPECT_RATIOS],
@@ -309,6 +313,7 @@ const MODEL_ASPECT_RATIOS: Record<ImageModelId, AspectRatioOption[]> = {
 // Camera/Lens data moved to ../data/cameraData.ts
 const MODEL_REFERENCE_LIMITS: Record<ImageModelId, number> = {
   auto: 10,
+  'veo-studio-image': 10,
   'gemini-flash': 10,
   'gemini-pro': 8,
   imagen: 0,
@@ -2443,6 +2448,13 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       // Per-model shaping happens last, once the model is known (see PromptPreview under the prompt box).
       const shapedPrompt = adaptPromptForModel(resolvedModelId, finalPrompt, { kind: 'image', aspectRatio: effectiveAspectRatio, hasReferences: referenceImages.length > 0, negatives: negativePrompt.trim() ? [negativePrompt.trim()] : undefined });
       switch (resolvedModelId) {
+        case 'veo-studio-image': {
+          const veoAspectRatio = (
+            ['16:9', '9:16', '1:1', '4:3', '3:4'].includes(effectiveAspectRatio) ? effectiveAspectRatio : '16:9'
+          ) as '16:9' | '9:16' | '1:1' | '4:3' | '3:4';
+          item = await generateVeoStudioImage({ prompt: shapedPrompt, aspectRatio: veoAspectRatio, images: referenceImages });
+          break;
+        }
         case 'gemini-flash':
           if (fallbackGeminiFlashToReplicate) {
             setStatus('No Gemini key found. Using Nano Banana Pro via Replicate...');

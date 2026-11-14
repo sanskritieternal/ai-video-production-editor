@@ -18,7 +18,7 @@ export const generateVeoStudioVideo = async (
   config: CustomVideoAdapterConfig, input: CustomVideoInput,
   options: {
     http?: typeof localHttp; sleep?: (ms: number) => Promise<void>; onProgress?: (message: string) => void;
-    download?: (url: string) => Promise<DownloadResult>;
+    download?: (url: string) => Promise<DownloadResult>; isCancelled?: () => boolean;
   } = {},
 ): Promise<MediaItem> => {
   const bridgeDownload = localAiBridge()?.downloadVeoVideo;
@@ -46,6 +46,7 @@ export const generateVeoStudioVideo = async (
   const id = job.job_id || input.resumeJobId;
   if (!id || typeof id !== 'string') throw new Error('VEO Studio did not return a job ID.');
   for (let attempt = 0; job.done !== true && attempt < (config.maxPolls ?? 120); attempt++) {
+    if (options.isCancelled?.()) throw new Error('Cancelled.');
     if (['failed', 'cancelled', 'partial'].includes(job.status || '')) throw new Error(job.error || `VEO Studio job ${job.status}.`);
     options.onProgress?.(`VEO Studio job ${id}: ${job.status || 'queued'} (${attempt + 1}/${config.maxPolls ?? 120})`);
     await sleep(config.pollIntervalMs ?? 15000);
