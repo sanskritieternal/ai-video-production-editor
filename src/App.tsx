@@ -3336,6 +3336,17 @@ function App() {
                 projectGroup: project.storyBible?.projectGroup,
                 projectSubgroup: project.storyBible?.projectSubgroup,
             });
+            // Opening a project (with no edit yet to trigger the debounced autosave) still
+            // needs to be the one crash recovery reopens if the app dies right after — see the
+            // matching note in saveProjectAt.
+            localStorage.setItem(
+                AUTOSAVE_META_KEY,
+                JSON.stringify({
+                    projectPath: folderPath,
+                    name: project.name || project.storyBible?.title || 'Untitled Project',
+                    savedAt: project.savedAt || null,
+                }),
+            );
             if (project.recovery) {
                 alert(
                     `Recovery mode: project.json could not be loaded. The project was opened from ${project.recovery.source}.\n\n` +
@@ -3671,6 +3682,13 @@ function App() {
                 projectGroup: storyBible.projectGroup,
                 projectSubgroup: storyBible.projectSubgroup,
             });
+            // Crash recovery (below) only reads this key, which until now only the debounced
+            // autosave wrote — so a manual save followed by a crash/force-kill before the next
+            // autosave tick caused recovery to silently reopen an older, unrelated project.
+            localStorage.setItem(
+                AUTOSAVE_META_KEY,
+                JSON.stringify({ projectPath: folderPath, name: savedName, savedAt }),
+            );
             return { folderPath, savedAt, name: savedName };
         } catch (e) {
             if (opts?.throwOnError) throw e;

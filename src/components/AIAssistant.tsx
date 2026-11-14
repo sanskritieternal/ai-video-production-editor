@@ -457,6 +457,16 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
   }, [coachEnabled]);
 
   useEffect(() => {
+    // The guide panel and the message list occupy the same layout slot once a reply
+    // arrives, which renders the two overlapping; collapse the guide out of the way
+    // as soon as a conversation starts instead of fighting that layout.
+    if (messages.length > 0 && coachEnabled) {
+      setCoachEnabled(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages.length]);
+
+  useEffect(() => {
     if (typeof window === 'undefined') return;
     window.localStorage.setItem(STORAGE_KEYS.tip, String(tipIndex));
   }, [tipIndex]);
