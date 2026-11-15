@@ -1597,6 +1597,12 @@ export type ShotPrompt = {
   voiceChangerEnabled?: boolean;
   voiceoverUrl?: string;
   voiceoverIsGenerating?: boolean;
+  /** Who is speaking the voiceover: a narrator with no on-screen presence, or an on-screen character. */
+  speakerType?: 'narrator' | 'character';
+  /** Planned voiceover length before the shot is placed on the Timeline (where clip duration becomes authoritative). */
+  voiceoverDurationSeconds?: number;
+  /** The scene's pedagogical/thematic point — for planning only, not rendered into any generation prompt. */
+  keyMessage?: string;
   creativeDNAOverride?: CreativeDNAShotOverride;
   continuityRefinedPrompt?: string;
   continuityRefinementSummary?: string;

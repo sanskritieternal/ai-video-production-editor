@@ -138,7 +138,8 @@ export const upsertReference = (references: ReferenceItem[], input: Record<strin
   return { references: [...references, created], reference: created, created: true };
 };
 
-const SHOT_TEXT_FIELDS = ['prompt', 'description', 'shotLabel', 'sceneSlugline', 'cameraAngle', 'shotTypePresetId', 'lightingPresetId', 'cameraPresetId', 'lensPresetId'] as const;
+const SHOT_TEXT_FIELDS = ['prompt', 'description', 'shotLabel', 'sceneSlugline', 'cameraAngle', 'shotTypePresetId', 'lightingPresetId', 'cameraPresetId', 'lensPresetId', 'keyMessage'] as const;
+const SPEAKER_TYPES = ['narrator', 'character'] as const;
 
 /** Merge shot edits by shot number; new numbers become new shots. `replace` swaps the whole list. */
 export const upsertShots = (shots: ShotPrompt[], inputs: Array<Record<string, unknown>>, replace = false) => {
@@ -163,6 +164,13 @@ export const upsertShots = (shots: ShotPrompt[], inputs: Array<Record<string, un
     if (cameraYaw !== undefined) next.cameraYaw = Math.max(-180, Math.min(180, cameraYaw));
     const cameraPitch = asNumber(input.cameraPitch);
     if (cameraPitch !== undefined) next.cameraPitch = Math.max(-60, Math.min(60, cameraPitch));
+    const voiceoverDurationSeconds = asNumber(input.voiceoverDurationSeconds);
+    if (voiceoverDurationSeconds !== undefined) next.voiceoverDurationSeconds = Math.max(0, voiceoverDurationSeconds);
+    const speakerType = asString(input.speakerType);
+    if (speakerType !== undefined) {
+      if (!SPEAKER_TYPES.includes(speakerType as typeof SPEAKER_TYPES[number])) throw new Error(`speakerType must be one of ${SPEAKER_TYPES.join(', ')}.`);
+      next.speakerType = speakerType as ShotPrompt['speakerType'];
+    }
     const characters = asStringArray(input.characters);
     if (characters) next.characters = characters;
     const products = asStringArray(input.products);
@@ -284,6 +292,9 @@ export const summarizeShot = (shot: ShotPrompt, full = false) => clean({
   products: shot.products?.length ? shot.products : undefined,
   cameraAngle: shot.cameraAngle,
   cameraYaw: shot.cameraYaw || undefined,
+  speakerType: shot.speakerType,
+  voiceoverDurationSeconds: shot.voiceoverDurationSeconds,
+  keyMessage: full ? shot.keyMessage : undefined,
   /** The prompt actually rendered when a continuity pass rewrote it. */
   renderedPrompt: full && shot.continuityRefinedPrompt ? shot.continuityRefinedPrompt : undefined,
   imageUrl: describeMediaUrl(shot.imageUrl),
@@ -356,6 +367,9 @@ const SHOT_SCHEMA = {
     cameraAngle: str('Camera angle, e.g. low_angle, eye_level, overhead.'),
     cameraYaw: num('Camera yaw in degrees (-180..180): picks the location view rendered behind the action; 180 = reverse side of the room (use with project_generate_reference_angle).'),
     cameraPitch: num('Camera pitch in degrees (-60..60).'),
+    speakerType: str('Who speaks the voiceover: "narrator" (no on-screen presence) or "character" (an on-screen character).'),
+    voiceoverDurationSeconds: num('Planned voiceover length in seconds, before the shot is placed on the Timeline (where clip duration becomes authoritative).'),
+    keyMessage: str("The scene's pedagogical/thematic point. Planning note only — never rendered into a generation prompt."),
     resetContinuity: { type: 'boolean', description: 'Drop the continuity-refined prompt and review so the next render uses the prompt as written (prompt edits do this automatically).' },
     visualTriggers: strList('Visual cues that must appear.'),
     imageUrl: str('Storyboard frame to attach: https URL or data URL.'),

@@ -117,6 +117,17 @@ categorizedMoodboard / moodboard (separate "Moodboard" panel — style
   to the 4-slot World→Look picker)
 ```
 
+Confirmed live: Moodboard is a full canvas-per-department system, not
+one flat collection. It has a dedicated board per category —
+**Color Palette, Lighting, Composition, Environment, Set Design,
+Architecture, Character Design, Costume, Hair & Makeup, Sound Design,
+Music, VFX, Editing, World Building, Uncategorized** — each an
+infinite canvas (images, sticky notes, text, connector arrows). If your
+generator's "Storyboard Notes" cite visual references by department
+(e.g. a hair/makeup reference vs. a lighting reference), this is where
+each one belongs, filed under its own board rather than dumped
+together.
+
 ## 6. Project-wide branding/look (`storyBible` top level)
 
 ```
@@ -368,23 +379,33 @@ Confirmed live: the **Marketing** page (step 7 of 7) has exactly these
 five tabs — Movie Poster, Thumbnail, Social Media, Promo Material,
 Custom — a 1:1 match with `ExtraAssetCategory`.
 
-## 14. Fields your generator has that the app does NOT have a slot for yet
+## 14. Fields that were gaps — now closed
 
-Now that §11–13 cover Chapter and Transition/Duration, the genuine gaps
-are narrower:
+These three had no dedicated slot as of the earlier audit. They've now
+been added as real fields on `ShotPrompt` (`src/types.ts`), exposed
+through `project_upsert_shots`/`project_list_shots` (the
+`ai-video-studio` MCP tools), and given UI controls in the Storyboard
+and Filming shot editors:
 
-- **Speaker Type** (narrator vs. character) as a separate flag — only
-  `voiceCharacterId` exists; if your narrator isn't a `character`
-  reference, you'd need to create one just to hold the voice profile.
-- **Key Message** (the pedagogical/thematic point of a scene) — no
-  field; would go in `analysisNotes[]` or scene-level notes.
-- **Planned duration at script-generation time** (before the shot is on
-  the Timeline) — no field at the Storyboard stage; only exists once
-  placed as a `Clip` (§12).
+- **Speaker Type** (narrator vs. character) → `ShotPrompt.speakerType`
+  (`'narrator' | 'character'`). UI: a dropdown next to Voice Character
+  in the Filming panel.
+- **Key Message** (the scene's pedagogical/thematic point) →
+  `ShotPrompt.keyMessage` (free text). UI: a field in the Storyboard
+  "Action Description" editor, clearly marked as a planning note never
+  rendered into a generation prompt.
+- **Planned voiceover duration** (before the shot is on the Timeline)
+  → `ShotPrompt.voiceoverDurationSeconds` (number). UI: a field next to
+  Speaker Type in the Filming panel. Once the shot is placed on the
+  Timeline, `Clip.duration` (§12) becomes the authoritative value —
+  this field is only for the planning stage before that.
 
-If any of these matter enough to survive round-trips, they're the
-concrete candidates for a schema extension — not a reason to force
-everything into existing fields.
+The one remaining gap from the earlier list — **planned duration at
+script-generation time** in general (not specific to voiceover) —
+still has no field at the Storyboard stage; only the voiceover-specific
+case above was added, since that's what your generator's field set
+actually needed. A general planned-duration field is still a candidate
+for a future extension if it turns out to matter beyond voiceover.
 
 ## 15. How to actually get data in
 

@@ -19070,6 +19070,16 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                         rows={3}
                                                                         placeholder="Image Prompt..."
                                                                     />
+                                                                    <div>
+                                                                        <label className="text-[10px] uppercase tracking-wide text-gray-500">Key Message (planning note, not rendered)</label>
+                                                                        <textarea
+                                                                            value={shot.keyMessage || ''}
+                                                                            onChange={e => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, keyMessage: e.target.value } : s))}
+                                                                            placeholder="What this scene is meant to convey..."
+                                                                            rows={1}
+                                                                            className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-600 focus:border-indigo-500"
+                                                                        />
+                                                                    </div>
                                                                     <PromptPreview modelId={referenceImageModel} modelLabel={REFERENCE_MODEL_LABELS[referenceImageModel as keyof typeof REFERENCE_MODEL_LABELS] || referenceImageModel} prompt={previewStoryboardPrompt(shot)} kind="image" aspectRatio={referenceAspectRatio} hasReferences={Boolean(shot.imageUrl || (shot.contextReferences || []).length)} />
                                                                     <div className="grid grid-cols-2 gap-2">
                                                                         <div>
@@ -19256,6 +19266,38 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                 />
                                                                                 Voice Changer
                                                                             </label>
+                                                                        </div>
+                                                                        <div className="grid grid-cols-2 gap-2">
+                                                                            <div>
+                                                                                <label className="text-[10px] uppercase tracking-wide text-gray-500">Speaker Type</label>
+                                                                                <select
+                                                                                    value={shot.speakerType || ''}
+                                                                                    onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? {
+                                                                                        ...s,
+                                                                                        speakerType: e.target.value === '' ? undefined : e.target.value as typeof s.speakerType,
+                                                                                    } : s))}
+                                                                                    className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-600 focus:border-indigo-500"
+                                                                                >
+                                                                                    <option value="">Unset</option>
+                                                                                    <option value="narrator">Narrator</option>
+                                                                                    <option value="character">Character</option>
+                                                                                </select>
+                                                                            </div>
+                                                                            <div>
+                                                                                <label className="text-[10px] uppercase tracking-wide text-gray-500">Voiceover Duration (s)</label>
+                                                                                <input
+                                                                                    type="number"
+                                                                                    min={0}
+                                                                                    step={0.1}
+                                                                                    value={shot.voiceoverDurationSeconds ?? ''}
+                                                                                    onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? {
+                                                                                        ...s,
+                                                                                        voiceoverDurationSeconds: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value)),
+                                                                                    } : s))}
+                                                                                    placeholder="Planned length"
+                                                                                    className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-600 focus:border-indigo-500"
+                                                                                />
+                                                                            </div>
                                                                         </div>
                                                                         {hasVoiceConflict && (
                                                                             <p className="text-[10px] text-amber-300">Multiple cast matches: {voiceMatches.map(match => match.name).join(', ')}. Select a voice.</p>
