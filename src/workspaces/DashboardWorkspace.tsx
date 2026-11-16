@@ -50,6 +50,15 @@ const TASK_ICON: Record<string, React.FC<{ className?: string }>> = {
     export: FolderIcon,
 };
 
+// These use the same --app-* theme tokens as the rest of the app (see
+// index.css) rather than hardcoded Tailwind gray/white classes, so the
+// dashboard follows the light/dark theme toggle instead of staying stuck
+// looking like a dark panel on a light page.
+const cardStyle: React.CSSProperties = { background: 'var(--app-card)', borderColor: 'var(--app-border)' };
+const textStyle: React.CSSProperties = { color: 'var(--app-text)' };
+const mutedStyle: React.CSSProperties = { color: 'var(--app-muted)' };
+const trackStyle: React.CSSProperties = { background: 'var(--app-inset)' };
+
 const timeAgo = (iso?: string | null): string | null => {
     if (!iso) return null;
     const then = new Date(iso).getTime();
@@ -72,11 +81,11 @@ const formatPhase = (phase: string | null) => {
     return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-const metricColor = (metric: ProjectProgressMetric) => {
-    if (metric.state === 'complete') return 'bg-emerald-500';
-    if (metric.state === 'blocked') return 'bg-red-500';
-    if (metric.state === 'in-progress') return 'bg-sky-500';
-    return 'bg-gray-700';
+const metricBarStyle = (metric: ProjectProgressMetric): React.CSSProperties => {
+    if (metric.state === 'complete') return { background: 'var(--app-success)' };
+    if (metric.state === 'blocked') return { background: 'var(--app-danger)' };
+    if (metric.state === 'in-progress') return { background: 'var(--app-accent)' };
+    return { background: 'var(--app-border-strong)' };
 };
 
 const useConnectedProviders = () => {
@@ -138,7 +147,7 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
     return (
         <div className="h-full overflow-y-auto custom-scrollbar p-6">
             <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-bold text-white">Dashboard</h2>
+                <h2 className="text-lg font-bold" style={textStyle}>Dashboard</h2>
                 <div className="flex gap-2">
                     <button type="button" onClick={onOpenProjectPicker} className="app-button app-tertiary text-sm">
                         <FolderIcon className="w-4 h-4" />
@@ -152,45 +161,45 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-                <div className="bg-gray-900/60 border border-gray-800 rounded-xl p-4">
-                    <div className="text-xs text-gray-500 mb-1">Recent projects</div>
-                    <div className="text-2xl font-bold text-white">{recentProjects.length}</div>
+                <div className="border rounded-xl p-4" style={cardStyle}>
+                    <div className="text-xs mb-1" style={mutedStyle}>Recent projects</div>
+                    <div className="text-2xl font-bold" style={textStyle}>{recentProjects.length}</div>
                 </div>
-                <div className="bg-gray-900/60 border border-gray-800 rounded-xl p-4">
-                    <div className="text-xs text-gray-500 mb-1">Shots filmed</div>
-                    <div className="text-2xl font-bold text-white">{shotsFilmed}<span className="text-sm text-gray-500 font-normal"> / {shotPrompts.length}</span></div>
+                <div className="border rounded-xl p-4" style={cardStyle}>
+                    <div className="text-xs mb-1" style={mutedStyle}>Shots filmed</div>
+                    <div className="text-2xl font-bold" style={textStyle}>{shotsFilmed}<span className="text-sm font-normal" style={mutedStyle}> / {shotPrompts.length}</span></div>
                 </div>
-                <div className="bg-gray-900/60 border border-gray-800 rounded-xl p-4">
-                    <div className="text-xs text-gray-500 mb-1">Active jobs</div>
-                    <div className="text-2xl font-bold text-white">{activeJobs.length}</div>
+                <div className="border rounded-xl p-4" style={cardStyle}>
+                    <div className="text-xs mb-1" style={mutedStyle}>Active jobs</div>
+                    <div className="text-2xl font-bold" style={textStyle}>{activeJobs.length}</div>
                 </div>
-                <div className="bg-gray-900/60 border border-gray-800 rounded-xl p-4">
-                    <div className="text-xs text-gray-500 mb-1">Providers connected</div>
-                    <div className="text-2xl font-bold text-white">{connectedProviders.size}<span className="text-sm text-gray-500 font-normal"> / {PROVIDER_CHECKS.length}</span></div>
+                <div className="border rounded-xl p-4" style={cardStyle}>
+                    <div className="text-xs mb-1" style={mutedStyle}>Providers connected</div>
+                    <div className="text-2xl font-bold" style={textStyle}>{connectedProviders.size}<span className="text-sm font-normal" style={mutedStyle}> / {PROVIDER_CHECKS.length}</span></div>
                 </div>
             </div>
 
-            <div className="bg-gray-900/60 border border-gray-800 rounded-xl p-4 mb-6">
-                <div className="text-xs text-gray-500 mb-2">Continue working on</div>
+            <div className="border rounded-xl p-4 mb-6" style={cardStyle}>
+                <div className="text-xs mb-2" style={mutedStyle}>Continue working on</div>
                 <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
                         <div className="flex items-center gap-2 mb-1">
-                            <ClapperboardIcon className="w-4 h-4 text-gray-500 flex-shrink-0" />
-                            <div className="font-bold text-white truncate">{projectName}</div>
+                            <span className="flex-shrink-0" style={mutedStyle}><ClapperboardIcon className="w-4 h-4" /></span>
+                            <div className="font-bold truncate" style={textStyle}>{projectName}</div>
                         </div>
-                        <div className="text-xs text-gray-500 mb-3">
+                        <div className="text-xs mb-3" style={mutedStyle}>
                             {formatPhase(currentPhase) ? `${formatPhase(currentPhase)} · ` : ''}
                             {projectPath ? basename(projectPath) : 'Not saved to a folder yet'}
                         </div>
                         <div className="flex items-center gap-4">
                             {([['Setup', progress.setup], ['Production', progress.production], ['Delivery', progress.delivery]] as const).map(([label, metric]) => (
                                 <div key={label} className="w-28">
-                                    <div className="flex items-center justify-between text-[11px] text-gray-500 mb-1">
+                                    <div className="flex items-center justify-between text-[11px] mb-1" style={mutedStyle}>
                                         <span>{label}</span>
                                         <span>{metric.percent === null ? '—' : `${metric.percent}%`}</span>
                                     </div>
-                                    <div className="h-1.5 bg-gray-800 rounded-full overflow-hidden">
-                                        <div className={`h-full rounded-full ${metricColor(metric)}`} style={{ width: `${metric.percent ?? 0}%` }} />
+                                    <div className="h-1.5 rounded-full overflow-hidden" style={trackStyle}>
+                                        <div className="h-full rounded-full" style={{ width: `${metric.percent ?? 0}%`, ...metricBarStyle(metric) }} />
                                     </div>
                                 </div>
                             ))}
@@ -201,17 +210,17 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
             </div>
 
             <div className="mb-6">
-                <div className="text-xs text-gray-500 mb-2">Recent projects</div>
+                <div className="text-xs mb-2" style={mutedStyle}>Recent projects</div>
                 {otherProjects.length === 0 ? (
-                    <p className="text-sm text-gray-500">Projects you open appear here.</p>
+                    <p className="text-sm" style={mutedStyle}>Projects you open appear here.</p>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                         {otherProjects.map((project) => (
-                            <div key={project.path} className="bg-gray-900/60 border border-gray-800 rounded-xl p-3">
-                                <div className="font-bold text-sm text-white truncate mb-1">{project.name || basename(project.path)}</div>
-                                <div className="text-xs text-gray-500 truncate mb-3" title={project.path}>{basename(project.path)}</div>
+                            <div key={project.path} className="border rounded-xl p-3" style={cardStyle}>
+                                <div className="font-bold text-sm truncate mb-1" style={textStyle}>{project.name || basename(project.path)}</div>
+                                <div className="text-xs truncate mb-3" style={mutedStyle} title={project.path}>{basename(project.path)}</div>
                                 <div className="flex items-center justify-between">
-                                    <span className="text-[11px] text-gray-600">{timeAgo(project.lastSavedAt || project.lastOpened) || 'Never opened'}</span>
+                                    <span className="text-[11px]" style={mutedStyle}>{timeAgo(project.lastSavedAt || project.lastOpened) || 'Never opened'}</span>
                                     <button type="button" onClick={() => onOpenRecentProject(project.path)} className="app-button app-tertiary text-xs">Open</button>
                                 </div>
                             </div>
@@ -222,18 +231,18 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                    <div className="text-xs text-gray-500 mb-2">Provider health</div>
-                    <div className="bg-gray-900/60 border border-gray-800 rounded-xl p-3">
+                    <div className="text-xs mb-2" style={mutedStyle}>Provider health</div>
+                    <div className="border rounded-xl p-3" style={cardStyle}>
                         <button type="button" onClick={onOpenSettings} className="w-full flex flex-col gap-2 text-left">
                             {PROVIDER_CHECKS.map((provider) => {
                                 const ok = connectedProviders.has(provider.key);
                                 return (
                                     <div key={provider.key} className="flex items-center justify-between text-sm">
-                                        <span className="text-gray-300">{provider.label}</span>
+                                        <span style={textStyle}>{provider.label}</span>
                                         {ok ? (
-                                            <span className="flex items-center gap-1 text-[11px] text-emerald-400"><CheckCircleIcon className="w-3.5 h-3.5" />Connected</span>
+                                            <span className="flex items-center gap-1 text-[11px]" style={{ color: 'var(--app-success)' }}><CheckCircleIcon className="w-3.5 h-3.5" /><span>Connected</span></span>
                                         ) : (
-                                            <span className="flex items-center gap-1 text-[11px] text-gray-500"><XIcon className="w-3.5 h-3.5" />Not set</span>
+                                            <span className="flex items-center gap-1 text-[11px]" style={mutedStyle}><XIcon className="w-3.5 h-3.5" /><span>Not set</span></span>
                                         )}
                                     </div>
                                 );
@@ -242,19 +251,20 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
                     </div>
                 </div>
                 <div>
-                    <div className="text-xs text-gray-500 mb-2">Recent activity</div>
-                    <div className="bg-gray-900/60 border border-gray-800 rounded-xl p-3">
+                    <div className="text-xs mb-2" style={mutedStyle}>Recent activity</div>
+                    <div className="border rounded-xl p-3" style={cardStyle}>
                         {recentTasks.length === 0 ? (
-                            <p className="text-sm text-gray-500">Generations and exports appear here.</p>
+                            <p className="text-sm" style={mutedStyle}>Generations and exports appear here.</p>
                         ) : (
                             <div className="flex flex-col gap-2.5">
                                 {recentTasks.map((task) => {
                                     const Icon = TASK_ICON[task.kind] || BoxIcon;
+                                    const iconStyle = task.status === 'failed' ? { color: 'var(--app-danger)' } : mutedStyle;
                                     return (
                                         <div key={task.id} className="flex items-start gap-2 text-sm">
-                                            <Icon className={`w-4 h-4 mt-0.5 flex-shrink-0 ${task.status === 'failed' ? 'text-red-400' : 'text-gray-500'}`} />
-                                            <span className="text-gray-300 truncate">{task.label}</span>
-                                            <span className="text-[11px] text-gray-600 flex-shrink-0 ml-auto">{timeAgo(new Date(task.updatedAt).toISOString())}</span>
+                                            <span className="flex-shrink-0" style={iconStyle}><Icon className="w-4 h-4 mt-0.5" /></span>
+                                            <span className="truncate" style={textStyle}>{task.label}</span>
+                                            <span className="text-[11px] flex-shrink-0 ml-auto" style={mutedStyle}>{timeAgo(new Date(task.updatedAt).toISOString())}</span>
                                         </div>
                                     );
                                 })}
