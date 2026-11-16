@@ -3427,6 +3427,10 @@ function App() {
 
     const handleOpenRecentProject = async (path: string) => {
         await handleLoadProject(path);
+        // Land on the project's overview (Script + the Setup/Production/Delivery
+        // sidebar) rather than resuming whatever specific tool phase was last
+        // active, so opening from the Projects list orients you first.
+        setProjectHubRequestedPhase('script');
     };
 
     /** Create a brand-new, empty project at folderPath and switch into it. Refuses to clobber an existing project.json there. Returns true on success. */
