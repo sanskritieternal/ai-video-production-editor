@@ -14,6 +14,7 @@ import {
     MusicNoteIcon,
     BoxIcon,
     ClapperboardIcon,
+    TrashIcon,
 } from '../components/icons';
 
 interface DashboardWorkspaceProps {
@@ -26,6 +27,7 @@ interface DashboardWorkspaceProps {
     apiKeyReady: boolean;
     recentProjects: RecentProject[];
     onOpenRecentProject: (path: string) => void;
+    onDeleteProject: (path: string) => Promise<void>;
     onOpenProjectPicker: () => void;
     onNavigateToProjects: () => void;
     onOpenWorkspace: (workspace: Workspace) => void;
@@ -119,6 +121,7 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
     apiKeyReady,
     recentProjects,
     onOpenRecentProject,
+    onDeleteProject,
     onOpenProjectPicker,
     onNavigateToProjects,
     onOpenWorkspace,
@@ -143,6 +146,30 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
         [tasks],
     );
     const otherProjects = recentProjects.filter((project) => project.path !== projectPath).slice(0, 6);
+    const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null);
+    const [deleting, setDeleting] = useState<string | null>(null);
+    const [deleteError, setDeleteError] = useState<{ path: string; message: string } | null>(null);
+
+    const handleDeleteClick = async (path: string) => {
+        if (confirmingDelete !== path) {
+            setConfirmingDelete(path);
+            setDeleteError(null);
+            return;
+        }
+        setDeleting(path);
+        try {
+            await onDeleteProject(path);
+        } catch (error) {
+            // A failed delete (e.g. the folder was already moved/removed outside the
+            // app) must show up as an inline message, not an unhandled rejection -
+            // letting one escape here previously triggered the app's global error
+            // overlay and locked up the whole UI.
+            setDeleteError({ path, message: error instanceof Error ? error.message : 'Could not delete this project.' });
+        } finally {
+            setDeleting(null);
+            setConfirmingDelete(null);
+        }
+    };
 
     return (
         <div className="h-full overflow-y-auto custom-scrollbar p-6">
@@ -219,10 +246,42 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
                             <div key={project.path} className="border rounded-xl p-3" style={cardStyle}>
                                 <div className="font-bold text-sm truncate mb-1" style={textStyle}>{project.name || basename(project.path)}</div>
                                 <div className="text-xs truncate mb-3" style={mutedStyle} title={project.path}>{basename(project.path)}</div>
-                                <div className="flex items-center justify-between">
-                                    <span className="text-[11px]" style={mutedStyle}>{timeAgo(project.lastSavedAt || project.lastOpened) || 'Never opened'}</span>
-                                    <button type="button" onClick={() => onOpenRecentProject(project.path)} className="app-button app-tertiary text-xs">Open</button>
-                                </div>
+                                {deleteError?.path === project.path && (
+                                    <div className="text-[11px] mb-2" style={{ color: 'var(--app-danger)' }}>{deleteError.message}</div>
+                                )}
+                                {confirmingDelete === project.path ? (
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-[11px]" style={{ color: 'var(--app-danger)' }}>Delete this project?</span>
+                                        <div className="flex items-center gap-1.5">
+                                            <button type="button" onClick={() => setConfirmingDelete(null)} className="app-button app-tertiary text-xs">Cancel</button>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleDeleteClick(project.path)}
+                                                disabled={deleting === project.path}
+                                                className="app-button app-tertiary text-xs disabled:opacity-60"
+                                                style={{ color: 'var(--app-danger)' }}
+                                            >
+                                                {deleting === project.path ? 'Deleting…' : 'Delete'}
+                                            </button>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-[11px]" style={mutedStyle}>{timeAgo(project.lastSavedAt || project.lastOpened) || 'Never opened'}</span>
+                                        <div className="flex items-center gap-1.5">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleDeleteClick(project.path)}
+                                                className="app-icon-button"
+                                                aria-label={`Delete ${project.name || basename(project.path)}`}
+                                                title="Delete project"
+                                            >
+                                                <TrashIcon className="w-3.5 h-3.5" />
+                                            </button>
+                                            <button type="button" onClick={() => onOpenRecentProject(project.path)} className="app-button app-tertiary text-xs">Open</button>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         ))}
                     </div>

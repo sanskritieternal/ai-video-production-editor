@@ -663,6 +663,16 @@ export const deleteProjectMetaFile = async (folderPath: string, relativePath: st
   return api.deleteProjectFile({ folderPath: resolvedFolderPath, relativePath });
 };
 
+/** Moves a whole project folder into the app's own recovery folder (recoverable, not a permanent delete - see electron/main.js project:trashFolder for why this isn't the OS recycle bin). */
+export const trashProjectFolder = async (folderPath: string) => {
+  const api = ensureProjectApi();
+  const resolvedFolderPath = resolveProjectFolderPath(folderPath);
+  if (!api.trashFolder) {
+    throw new Error('Project file access is only available in the desktop app.');
+  }
+  return api.trashFolder({ folderPath: resolvedFolderPath });
+};
+
 export const probeProjectFolder = async (folderPath: string) => {
   const api = ensureProjectApi();
   return api.probeFolder({ folderPath });

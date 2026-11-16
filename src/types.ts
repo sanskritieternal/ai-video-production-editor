@@ -2008,6 +2008,7 @@ export interface ElectronProjectApi {
   readProjectFile?: (payload: { folderPath: string; relativePath: string }) => Promise<Uint8Array | null>;
   writeProjectFile?: (payload: { folderPath: string; relativePath: string; data: string; encoding?: 'utf8' | 'base64' }) => Promise<{ ok: boolean }>;
   deleteProjectFile?: (payload: { folderPath: string; relativePath: string }) => Promise<{ ok: boolean }>;
+  trashFolder?: (payload: { folderPath: string }) => Promise<{ ok: boolean; movedTo?: string; alreadyGone?: boolean }>;
   readFile?: (payload: { filePath: string }) => Promise<Uint8Array>;
   prepareVideoForEditing?: (payload: { filePath: string; fileName?: string }) => Promise<{
     ok: boolean;

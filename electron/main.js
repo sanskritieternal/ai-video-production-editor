@@ -503,6 +503,49 @@ ipcMain.handle('project:deleteProjectFile', async (_event, { folderPath, relativ
   return { ok: true };
 });
 
+ipcMain.handle('project:trashFolder', async (_event, { folderPath }) => {
+  if (!folderPath || typeof folderPath !== 'string') {
+    throw new Error('A project folder path is required.');
+  }
+  // A remembered project folder that is simply gone already (moved/deleted
+  // outside the app) isn't an error - there's nothing to trash, so say so
+  // distinctly and let the caller drop the stale entry instead of refusing.
+  try {
+    await fs.access(folderPath);
+  } catch {
+    return { ok: true, alreadyGone: true };
+  }
+  // Sanity-check it's actually a project folder before trashing it - this is
+  // a destructive action triggered from a list of remembered paths, so a
+  // stale/corrupted entry must never end up deleting an unrelated directory.
+  try {
+    await fs.access(path.join(folderPath, PROJECT_FILE_NAME));
+  } catch {
+    throw new Error('That folder does not look like a project (no project.json found).');
+  }
+  // shell.trashItem() is documented to use the OS recycle bin, but verified
+  // (2026-11-16) to sometimes delete the folder outright on this platform
+  // without erroring - the item never showed up in the Recycle Bin afterward.
+  // Move it into our own recovery folder instead, which we fully control and
+  // can guarantee is recoverable regardless of OS/shell trash quirks.
+  const trashRoot = path.join(app.getPath('userData'), 'DeletedProjects');
+  await fs.mkdir(trashRoot, { recursive: true });
+  const baseName = path.basename(folderPath.replace(/[/\\]+$/, ''));
+  const destination = path.join(trashRoot, `${baseName}-${Date.now()}`);
+  try {
+    await fs.rename(folderPath, destination);
+  } catch (error) {
+    if (error && error.code === 'EXDEV') {
+      // Cross-device (different drive) - rename can't move it atomically.
+      await fs.cp(folderPath, destination, { recursive: true });
+      await fs.rm(folderPath, { recursive: true, force: true });
+    } else {
+      throw error;
+    }
+  }
+  return { ok: true, movedTo: destination };
+});
+
 ipcMain.handle('project:statPath', async (_event, { folderPath, relativePath }) => {
   const targetPath = resolveProjectPath(folderPath, relativePath);
   try {

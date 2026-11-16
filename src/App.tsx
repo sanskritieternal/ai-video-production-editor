@@ -170,6 +170,7 @@ import {
     readProjectMetaFile,
     writeProjectMetaFile,
     deleteProjectMetaFile,
+    trashProjectFolder,
     readProjectBinaryFile,
     writeProjectBinaryFile,
     statProjectAsset,
@@ -940,7 +941,7 @@ function App() {
 
     // Application State
     const lastHistoryDomainRef = useRef<AppHistoryDomain | null>(null);
-    const [activeWorkspace, setActiveWorkspace] = useState<Workspace>('PROJECT');
+    const [activeWorkspace, setActiveWorkspace] = useState<Workspace>('DASHBOARD');
     const mainSurfaceRef = useRef<HTMLElement | null>(null);
     const assistantReturnWorkspaceRef = useRef<Workspace>('PROJECT');
     const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
@@ -2893,7 +2894,10 @@ function App() {
                     // open. Surface it as a finished task instead: visible in the toolbar,
                     // still never blocks a thing.
                     startTask({ label: 'Crash recovery', kind: 'other' }).complete(`Recovered ${label} after an unclean shutdown.`);
-                    handleLoadProject(autosaveMeta.projectPath);
+                    // Land on the Dashboard instead of jumping straight into the project editor -
+                    // the data is still recovered and ready, but the user gets an overview (and a
+                    // Resume button) first rather than being dropped into a specific phase unasked.
+                    handleLoadProject(autosaveMeta.projectPath, { skipWorkspaceSwitch: true });
                 }
             } catch {
                 localStorage.removeItem(AUTOSAVE_META_KEY);
@@ -3125,6 +3129,15 @@ function App() {
         });
     }, []);
 
+    const handleDeleteRecentProject = useCallback(async (path: string) => {
+        await trashProjectFolder(path);
+        setRecentProjects(prev => {
+            const next = prev.filter(item => item.path !== path);
+            localStorage.setItem('recent_projects_v1', JSON.stringify(next));
+            return next;
+        });
+    }, []);
+
     const refreshProjectFileMtime = useCallback(async (folderOverride?: string) => {
         const target = folderOverride || projectPath;
         if (!target) return;
@@ -3218,7 +3231,7 @@ function App() {
         }
     }, [activeWorkspace, references, shotPrompts, storyBible.script]);
 
-    const handleLoadProject = async (folderOverride?: string, opts?: { skipSaveCurrent?: boolean }) => {
+    const handleLoadProject = async (folderOverride?: string, opts?: { skipSaveCurrent?: boolean; skipWorkspaceSwitch?: boolean }) => {
         try {
             // Switching to a different project (Open Project, Open Recent, ...) used to discard
             // whatever the current project had edited since the last autosave fired (debounced
@@ -3326,7 +3339,9 @@ function App() {
             setProjectName(project.name || project.storyBible?.title || 'Untitled Project');
             setLastSavedAt(project.savedAt || null);
             setLastAutoSavedAt(null);
-            setActiveWorkspace('PROJECT');
+            if (!opts?.skipWorkspaceSwitch) {
+                setActiveWorkspace('PROJECT');
+            }
             projectFileMtimeRef.current = null;
             refreshProjectFileMtime(folderPath);
             upsertRecentProject({
@@ -9253,6 +9268,7 @@ function App() {
                     apiKeyReady={apiKeyReady}
                     recentProjects={recentProjects}
                     onOpenRecentProject={handleOpenRecentProject}
+                    onDeleteProject={handleDeleteRecentProject}
                     onOpenProjectPicker={() => handleLoadProject()}
                     onNavigateToProjects={() => {
                         setActiveWorkspace('PROJECT');
