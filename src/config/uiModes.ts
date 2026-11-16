@@ -26,6 +26,7 @@ export const UI_MODE_META: Record<UIMode, { label: string; description: string; 
 const MODE_WORKSPACES: Record<UIMode, Workspace[]> = {
     beginner: [
         'DASHBOARD',
+        'PROJECTS',
         'PROJECT',
         'MICRODRAMA',
         'IMPORT',
@@ -42,6 +43,7 @@ const MODE_WORKSPACES: Record<UIMode, Workspace[]> = {
     ],
     advanced: [
         'DASHBOARD',
+        'PROJECTS',
         'PROJECT',
         'MICRODRAMA',
         'ASSET_LIBRARY',
@@ -72,6 +74,7 @@ const MODE_WORKSPACES: Record<UIMode, Workspace[]> = {
     ],
     pro: [
         'DASHBOARD',
+        'PROJECTS',
         'PROJECT',
         'MICRODRAMA',
         'ASSET_LIBRARY',

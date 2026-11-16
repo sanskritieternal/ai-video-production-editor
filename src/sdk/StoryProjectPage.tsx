@@ -262,7 +262,6 @@ export const StoryProjectPage: React.FC<StoryProjectPageProps> = ({
       references={referencesState.value}
       setReferences={referencesState.setValue}
       recentProjects={recentProjectsState.value}
-      onOpenRecentProject={onOpenRecentProject ?? noop}
       onOpenProjectPicker={onOpenProjectPicker ?? noop}
     />
   );

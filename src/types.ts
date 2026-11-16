@@ -2,6 +2,7 @@
 
 export type Workspace =
   | 'DASHBOARD'
+  | 'PROJECTS'
   | 'PROJECT'
   | 'MICRODRAMA'
   | 'OUTFIT'
@@ -2018,6 +2019,7 @@ export interface ElectronProjectApi {
     timelineClipsCount: number;
     savedAt: string | null;
   } | null>;
+  renameProject?: (payload: { folderPath: string; name: string }) => Promise<{ ok: boolean }>;
   readFile?: (payload: { filePath: string }) => Promise<Uint8Array>;
   prepareVideoForEditing?: (payload: { filePath: string; fileName?: string }) => Promise<{
     ok: boolean;

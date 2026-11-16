@@ -1,15 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { RecentProject } from '../types';
-import { statProjectSummary } from '../services/projectService';
-import { FolderIcon, AddIcon, SearchIcon, TrashIcon } from '../components/icons';
+import { statProjectSummary, selectProjectFolder } from '../services/projectService';
+import { FolderIcon, AddIcon, SearchIcon, TrashIcon, EditIcon, CheckCircleIcon, XIcon } from '../components/icons';
 
 interface ProjectsTableViewProps {
     recentProjects: RecentProject[];
     currentProjectPath: string | null;
     onOpenRecentProject: (path: string) => void;
     onDeleteProject?: (path: string) => Promise<void>;
+    onRenameProject?: (path: string, name: string) => Promise<void>;
     onOpenProjectPicker: () => void;
-    onNewProject: () => void;
+    onCreateNewProject: (folderPath: string, name: string) => Promise<boolean>;
 }
 
 type ProjectSummary = {
@@ -68,8 +69,9 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
     currentProjectPath,
     onOpenRecentProject,
     onDeleteProject,
+    onRenameProject,
     onOpenProjectPicker,
-    onNewProject,
+    onCreateNewProject,
 }) => {
     const [summaries, setSummaries] = useState<Record<string, ProjectSummary | null>>({});
     const [statusFilter, setStatusFilter] = useState<ProjectStatus | 'all'>('all');
@@ -77,6 +79,14 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
     const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null);
     const [deleting, setDeleting] = useState<string | null>(null);
     const [deleteError, setDeleteError] = useState<{ path: string; message: string } | null>(null);
+    const [renamingPath, setRenamingPath] = useState<string | null>(null);
+    const [renameValue, setRenameValue] = useState('');
+    const [renameSaving, setRenameSaving] = useState(false);
+    const [renameError, setRenameError] = useState<{ path: string; message: string } | null>(null);
+    const [newProjectOpen, setNewProjectOpen] = useState(false);
+    const [newProjectName, setNewProjectName] = useState('');
+    const [creatingProject, setCreatingProject] = useState(false);
+    const [createError, setCreateError] = useState<string | null>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -140,15 +150,60 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
         }
     };
 
+    const startRename = (project: RecentProject) => {
+        setRenamingPath(project.path);
+        setRenameValue(project.name || basename(project.path));
+        setRenameError(null);
+    };
+
+    const handleRenameSave = async (path: string) => {
+        if (!onRenameProject) return;
+        const trimmed = renameValue.trim();
+        if (!trimmed) {
+            setRenameError({ path, message: 'Enter a name first' });
+            return;
+        }
+        setRenameSaving(true);
+        try {
+            await onRenameProject(path, trimmed);
+            setRenamingPath(null);
+        } catch (error) {
+            setRenameError({ path, message: error instanceof Error ? error.message : 'Could not rename this project.' });
+        } finally {
+            setRenameSaving(false);
+        }
+    };
+
+    const handleCreateSubmit = async () => {
+        setCreateError(null);
+        setCreatingProject(true);
+        try {
+            const folderPath = await selectProjectFolder();
+            if (!folderPath) {
+                setCreatingProject(false);
+                return;
+            }
+            const success = await onCreateNewProject(folderPath, newProjectName.trim() || 'Untitled Project');
+            if (success) {
+                setNewProjectOpen(false);
+                setNewProjectName('');
+            }
+        } catch (error) {
+            setCreateError(error instanceof Error ? error.message : 'Could not create the new project.');
+        } finally {
+            setCreatingProject(false);
+        }
+    };
+
     return (
-        <div className="space-y-4">
+        <div className="h-full overflow-y-auto custom-scrollbar p-6 space-y-4">
             <div className="phase-bar phase-bar__row">
                 <div>
                     <h2 className="text-2xl font-semibold" style={cellStyle}>Projects</h2>
                     <p className="text-sm" style={mutedStyle}>Open a saved workspace or switch to a different project folder.</p>
                 </div>
                 <div className="flex items-center gap-2">
-                    <button onClick={onNewProject} className="app-button app-secondary">
+                    <button onClick={() => { setCreateError(null); setNewProjectOpen(true); }} className="app-button app-secondary">
                         <AddIcon className="w-4 h-4" /> New Project
                     </button>
                     <button onClick={onOpenProjectPicker} className="app-button app-primary">
@@ -214,10 +269,45 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                                 return (
                                     <tr key={project.path} className="border-t" style={{ borderColor: 'var(--app-border)' }}>
                                         <td className="px-4 py-3">
-                                            <div className="font-semibold truncate max-w-[220px]" style={cellStyle}>
-                                                {project.name || basename(project.path)}
-                                                {isCurrent && <span className="ml-2 text-[10px]" style={{ color: 'var(--app-accent)' }}>(current)</span>}
-                                            </div>
+                                            {renamingPath === project.path ? (
+                                                <div>
+                                                    <div className="flex items-center gap-1.5">
+                                                        <input
+                                                            value={renameValue}
+                                                            onChange={(event) => setRenameValue(event.target.value)}
+                                                            onKeyDown={(event) => {
+                                                                if (event.key === 'Enter') handleRenameSave(project.path);
+                                                                if (event.key === 'Escape') setRenamingPath(null);
+                                                            }}
+                                                            autoFocus
+                                                            disabled={renameSaving}
+                                                            className="border rounded px-1.5 py-1 text-sm w-40"
+                                                            style={{ ...cellStyle, background: 'var(--app-inset)', borderColor: 'var(--app-border)' }}
+                                                        />
+                                                        <button type="button" onClick={() => handleRenameSave(project.path)} disabled={renameSaving} className="app-icon-button" aria-label="Save name">
+                                                            <CheckCircleIcon className="w-3.5 h-3.5" />
+                                                        </button>
+                                                        <button type="button" onClick={() => setRenamingPath(null)} className="app-icon-button" aria-label="Cancel rename">
+                                                            <XIcon className="w-3.5 h-3.5" />
+                                                        </button>
+                                                    </div>
+                                                    {renameError?.path === project.path && (
+                                                        <div className="text-[11px] mt-1" style={{ color: 'var(--app-danger)' }}>{renameError.message}</div>
+                                                    )}
+                                                </div>
+                                            ) : (
+                                                <div className="flex items-center gap-1.5 group">
+                                                    <div className="font-semibold truncate max-w-[200px]" style={cellStyle}>
+                                                        {project.name || basename(project.path)}
+                                                        {isCurrent && <span className="ml-2 text-[10px]" style={{ color: 'var(--app-accent)' }}>(current)</span>}
+                                                    </div>
+                                                    {onRenameProject && !isCurrent && (
+                                                        <button type="button" onClick={() => startRename(project)} className="app-icon-button" aria-label={`Rename ${project.name || basename(project.path)}`} title="Rename">
+                                                            <EditIcon className="w-3 h-3" />
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            )}
                                             {(project.projectGroup || project.projectSubgroup) && (
                                                 <div className="text-[10px] uppercase tracking-wide mt-0.5" style={{ color: 'var(--app-accent)' }}>
                                                     {project.projectGroup || 'Project'}{project.projectSubgroup ? ` · ${project.projectSubgroup}` : ''}
@@ -279,6 +369,37 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                             })}
                         </tbody>
                     </table>
+                </div>
+            )}
+
+            {newProjectOpen && (
+                <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-6" onClick={creatingProject ? undefined : () => setNewProjectOpen(false)}>
+                    <div className="border rounded-2xl shadow-2xl w-full max-w-md overflow-hidden" style={{ background: 'var(--app-card)', borderColor: 'var(--app-border)' }} onClick={(event) => event.stopPropagation()}>
+                        <div className="p-4 border-b" style={{ borderColor: 'var(--app-border)' }}>
+                            <div className="font-bold" style={cellStyle}>New project</div>
+                            <div className="text-xs" style={mutedStyle}>Name it, then choose where to save it.</div>
+                        </div>
+                        <div className="p-4 space-y-3">
+                            <input
+                                value={newProjectName}
+                                onChange={(event) => setNewProjectName(event.target.value)}
+                                placeholder="Untitled Project"
+                                autoFocus
+                                disabled={creatingProject}
+                                className="w-full border rounded-lg p-2 text-sm"
+                                style={{ ...cellStyle, background: 'var(--app-inset)', borderColor: 'var(--app-border)' }}
+                                onKeyDown={(event) => { if (event.key === 'Enter' && !creatingProject) handleCreateSubmit(); }}
+                            />
+                            <p className="text-xs" style={mutedStyle}>You'll be asked to pick or create a folder to save it in.</p>
+                            {createError && <div className="text-xs" style={{ color: 'var(--app-danger)' }}>{createError}</div>}
+                            <div className="flex justify-end gap-2 pt-1">
+                                <button type="button" onClick={() => setNewProjectOpen(false)} disabled={creatingProject} className="app-button app-tertiary text-sm">Cancel</button>
+                                <button type="button" onClick={handleCreateSubmit} disabled={creatingProject} className="app-button app-primary text-sm">
+                                    {creatingProject ? 'Creating…' : 'Choose folder & create'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             )}
         </div>

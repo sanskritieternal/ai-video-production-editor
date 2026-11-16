@@ -127,6 +127,7 @@ import CompositingWorkspace from './workspaces/CompositingWorkspace';
 /** Pages that edit the shared sequence and therefore share the editor shortcuts. */
 const EDITOR_PAGE_WORKSPACES: Workspace[] = ['EDIT', 'TRIM', 'POST', 'COMPOSITING'];
 import DashboardWorkspace from './workspaces/DashboardWorkspace';
+import ProjectsTableView from './workspaces/ProjectsTableView';
 import MoodboardWorkspace from './workspaces/MoodboardWorkspace';
 import NotebookLMWorkspace from './workspaces/NotebookLMWorkspace';
 import MicrodramaWorkspace from './workspaces/MicrodramaWorkspace';
@@ -171,6 +172,7 @@ import {
     writeProjectMetaFile,
     deleteProjectMetaFile,
     trashProjectFolder,
+    renameProjectFolder,
     readProjectBinaryFile,
     writeProjectBinaryFile,
     statProjectAsset,
@@ -3133,6 +3135,20 @@ function App() {
         await trashProjectFolder(path);
         setRecentProjects(prev => {
             const next = prev.filter(item => item.path !== path);
+            localStorage.setItem('recent_projects_v1', JSON.stringify(next));
+            return next;
+        });
+    }, []);
+
+    // Patches the project's own stored title on disk (not just the local
+    // recentProjects cache) so the new name survives the next time it's
+    // opened. Only offered in the UI for projects other than the one
+    // currently open, to avoid the in-memory storyBible.title diverging from
+    // what's now on disk.
+    const handleRenameRecentProject = useCallback(async (path: string, name: string) => {
+        await renameProjectFolder(path, name);
+        setRecentProjects(prev => {
+            const next = prev.map(item => item.path === path ? { ...item, name } : item);
             localStorage.setItem('recent_projects_v1', JSON.stringify(next));
             return next;
         });
@@ -9224,8 +9240,6 @@ function App() {
                         references={references}
                         setReferences={setReferences}
                         recentProjects={recentProjects}
-                        onOpenRecentProject={handleOpenRecentProject}
-                        onDeleteProject={handleDeleteRecentProject}
                         onOpenProjectPicker={() => handleLoadProject()}
                         onCreateNewProject={handleCreateNewProject}
                         onOpenSettings={() => setShowSettings(true)}
@@ -9271,12 +9285,20 @@ function App() {
                     onOpenRecentProject={handleOpenRecentProject}
                     onDeleteProject={handleDeleteRecentProject}
                     onOpenProjectPicker={() => handleLoadProject()}
-                    onNavigateToProjects={() => {
-                        setActiveWorkspace('PROJECT');
-                        setProjectHubRequestedPhase('library');
-                    }}
+                    onNavigateToProjects={() => setActiveWorkspace('PROJECTS')}
                     onOpenWorkspace={setActiveWorkspace}
                     onOpenSettings={() => setShowSettings(true)}
+                />
+            );
+            case 'PROJECTS': return (
+                <ProjectsTableView
+                    recentProjects={recentProjects}
+                    currentProjectPath={projectPath}
+                    onOpenRecentProject={handleOpenRecentProject}
+                    onDeleteProject={handleDeleteRecentProject}
+                    onRenameProject={handleRenameRecentProject}
+                    onOpenProjectPicker={() => handleLoadProject()}
+                    onCreateNewProject={handleCreateNewProject}
                 />
             );
             case 'PROJECT':

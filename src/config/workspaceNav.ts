@@ -4,6 +4,7 @@ import { UIMode, getWorkspaceDisplayLabel, getWorkspaceGroupDisplayLabel } from 
 import {
   ScriptIcon,
   BoxIcon,
+  FolderIcon,
   UploadIcon,
   EditIcon,
   TrimIcon,
@@ -57,6 +58,7 @@ export const WORKSPACE_NAV_GROUPS: WorkspaceNavGroup[] = [
     icon: ScriptIcon,
     items: [
       { id: 'DASHBOARD', name: 'Dashboard', description: 'Overview of recent projects and activity', icon: HomeIcon },
+      { id: 'PROJECTS', name: 'Projects', description: 'Browse, open, rename or delete projects', icon: FolderIcon },
       { id: 'PROJECT', name: 'Project', description: 'Story, shots, production plan', icon: ClapperboardIcon },
       { id: 'MICRODRAMA', name: 'Microdrama', description: 'Mobile-first 9:16 series pipeline', icon: FilmIcon },
       { id: 'ASSET_LIBRARY', name: 'Library', description: 'Reusable media and packs', icon: BoxIcon },

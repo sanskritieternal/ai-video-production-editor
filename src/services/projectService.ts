@@ -683,6 +683,16 @@ export const statProjectSummary = async (folderPath: string) => {
   return api.statSummary({ folderPath: resolvedFolderPath });
 };
 
+/** Renames a project that may not be the one currently open, patching its stored title on disk so it survives the next open (see electron/main.js project:renameProject). */
+export const renameProjectFolder = async (folderPath: string, name: string) => {
+  const api = ensureProjectApi();
+  const resolvedFolderPath = resolveProjectFolderPath(folderPath);
+  if (!api.renameProject) {
+    throw new Error('Project file access is only available in the desktop app.');
+  }
+  return api.renameProject({ folderPath: resolvedFolderPath, name });
+};
+
 export const probeProjectFolder = async (folderPath: string) => {
   const api = ensureProjectApi();
   return api.probeFolder({ folderPath });

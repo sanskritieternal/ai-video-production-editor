@@ -582,6 +582,32 @@ ipcMain.handle('project:statSummary', async (_event, { folderPath }) => {
   };
 });
 
+// Renames a project that isn't necessarily the one currently open (e.g. from
+// a projects list) by patching its stored title directly on disk, so the new
+// name survives the next time it's opened - a rename that only touched the
+// renderer's recent-projects cache would get silently overwritten the next
+// time that project loads and re-derives its display name from this file.
+ipcMain.handle('project:renameProject', async (_event, { folderPath, name }) => {
+  const trimmedName = String(name || '').trim();
+  if (!trimmedName) {
+    throw new Error('A project name is required.');
+  }
+  const targetPath = path.join(folderPath, PROJECT_FILE_NAME);
+  let raw;
+  try {
+    raw = await fs.readFile(targetPath, 'utf8');
+  } catch {
+    throw new Error('That project could not be found on disk.');
+  }
+  const data = parseProjectJson(raw, PROJECT_FILE_NAME);
+  data.name = trimmedName;
+  if (data.storyBible && typeof data.storyBible === 'object') {
+    data.storyBible.title = trimmedName;
+  }
+  await writeProjectJsonAtomic(folderPath, data);
+  return { ok: true };
+});
+
 ipcMain.handle('project:statPath', async (_event, { folderPath, relativePath }) => {
   const targetPath = resolveProjectPath(folderPath, relativePath);
   try {

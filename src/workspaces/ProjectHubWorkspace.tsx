@@ -78,7 +78,6 @@ import {
     ScriptIcon, MagicWandIcon, PdfIcon, UserCircleIcon, LandscapeIcon,
     FilmIcon, CameraIcon, ListIcon, GridIcon, EditIcon, PaletteIcon, BrushIcon, ClipboardCheckIcon, SparklesIcon, BrainIcon, ApertureIcon, BoxIcon, PlayIcon, FolderIcon, ChevronLeftIcon, ChevronRightIcon, UploadIcon, TrashIcon, DownloadIcon, ClapperboardIcon, AudioIcon
 } from '../components/icons';
-import ProjectsTableView from './ProjectsTableView';
 import logoGemini from '../assets/logos/logo_gemini_1772276093848.png';
 import logoNanabanana from '../assets/logos/logo_nanabanana_1772276159682.png';
 import logoOpenai from '../assets/logos/logo_openai_1772276078244.png';
@@ -230,12 +229,10 @@ interface ProjectHubWorkspaceProps {
     references: ReferenceItem[];
     setReferences: React.Dispatch<React.SetStateAction<ReferenceItem[]>>;
     recentProjects: RecentProject[];
-    onOpenRecentProject: (path: string) => void;
-    onDeleteProject?: (path: string) => Promise<void>;
     onOpenProjectPicker: () => void;
     onCreateNewProject?: (folderPath: string, name: string) => Promise<boolean> | boolean;
     onOpenSettings?: () => void;
-    onOpenWorkspace?: (workspace: 'EXPORT') => void;
+    onOpenWorkspace?: (workspace: 'EXPORT' | 'PROJECTS') => void;
     canUseSceneWall?: boolean;
     sceneWallEnabled?: boolean;
     sceneWallState?: SceneWallState | null;
@@ -4176,8 +4173,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     apiKeyReady,
     setApiKeyReady,
     recentProjects,
-    onOpenRecentProject,
-    onDeleteProject,
     onOpenProjectPicker,
     onCreateNewProject,
     onOpenSettings,
@@ -4286,27 +4281,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [burstShotNumber, setBurstShotNumber] = useState<number | null>(null);
     const [hubSceneNumber, setHubSceneNumber] = useState<number | null>(() => (typeof storedUiPrefs.selectedSceneNumber === 'number' ? storedUiPrefs.selectedSceneNumber : null));
     const [styleRefsOpen, setStyleRefsOpen] = useState(false);
-    const [newProjectModalOpen, setNewProjectModalOpen] = useState(false);
-    const [isCreatingNewProject, setIsCreatingNewProject] = useState(false);
-    const [newProjectError, setNewProjectError] = useState<string | null>(null);
-    const handleCreateNewProjectSubmit = useCallback(async (name: string) => {
-        if (!onCreateNewProject) return;
-        setNewProjectError(null);
-        setIsCreatingNewProject(true);
-        try {
-            const folderPath = await selectProjectFolder();
-            if (!folderPath) {
-                setIsCreatingNewProject(false);
-                return;
-            }
-            const success = await onCreateNewProject(folderPath, name.trim() || 'Untitled Project');
-            if (success) setNewProjectModalOpen(false);
-        } catch (e) {
-            setNewProjectError(e instanceof Error ? e.message : String(e));
-        } finally {
-            setIsCreatingNewProject(false);
-        }
-    }, [onCreateNewProject]);
     const [filmingFocusShot, setFilmingFocusShot] = useState<number | null>(null);
     const [conceptEntityTab, setConceptEntityTab] = useState<ConceptEntityTab>(() => storedUiPrefs.conceptEntityTab || 'characters');
     const [conceptCharacterSubtab, setConceptCharacterSubtab] = useState<ConceptCharacterSubtab>(() => storedUiPrefs.conceptCharacterSubtab || 'base_ref');
@@ -14759,8 +14733,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             <div className="project-hub__nav-head">
                                 <div className="project-hub-kicker">Project</div>
                                 <h2 className="project-hub__title">{projectLabel}</h2>
-                                {!teamMode && allowedPhaseIds.includes('library') && (
-                                    <button type="button" className="project-hub__switch" onClick={() => setActivePhase('library')} aria-pressed={activePhase === 'library'}>Switch project ›</button>
+                                {!teamMode && onOpenWorkspace && (
+                                    <button type="button" className="project-hub__switch" onClick={() => onOpenWorkspace('PROJECTS')}>Switch project ›</button>
                                 )}
                                 <div className="project-hub__progress-grid" aria-label="Project progress">
                                     {([
@@ -14902,17 +14876,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
 
                         {/* Library Phase */}
-                        {activePhase === 'library' && (
-                            <ProjectsTableView
-                                recentProjects={recentProjects}
-                                currentProjectPath={projectPath}
-                                onOpenRecentProject={onOpenRecentProject}
-                                onDeleteProject={onDeleteProject}
-                                onOpenProjectPicker={onOpenProjectPicker}
-                                onNewProject={() => { setNewProjectError(null); setNewProjectModalOpen(true); }}
-                            />
-                        )}
-
                         {/* Script Phase */}
                         {activePhase === 'script' && (
                             <div className="script-page">
@@ -21389,13 +21352,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 onSearch={setLibrarySearch}
                 onSelect={handleLibrarySelect}
                 onClose={closeLibraryPicker}
-            />
-            <NewProjectModal
-                isOpen={newProjectModalOpen}
-                isCreating={isCreatingNewProject}
-                error={newProjectError}
-                onCreate={handleCreateNewProjectSubmit}
-                onClose={() => setNewProjectModalOpen(false)}
             />
             {isDirectorVoiceOpen && (
                 <LiveConversation
