@@ -30,7 +30,16 @@ const broadcast = (channel, payload) => {
 
 const clientFor = (url) => (url.protocol === 'https:' ? https : http);
 
-const request = ({ url, method = 'GET', headers = {}, body, timeoutMs = 120000 } = {}) => new Promise((resolve) => {
+// A local server (Ollama, ComfyUI, a self-hosted custom video API) that was mid-restart,
+// or that dropped a connection right as a new socket was being set up, fails with one of
+// these transport-level error codes even though a retry a moment later usually succeeds -
+// see docs/bug-report-2026-11-13-veo-studio-session.md item 3 ("Failed to fetch" on the
+// custom video adapter). A real HTTP response (any status) or a request timeout is never
+// retried here: a timeout already waited the full budget, and a 4xx/5xx is the server's
+// own answer, not a transport fault.
+const TRANSIENT_ERROR_CODES = new Set(['ECONNRESET', 'ECONNREFUSED', 'EPIPE', 'EAI_AGAIN']);
+
+const attemptRequest = ({ url, method = 'GET', headers = {}, body, timeoutMs = 120000 } = {}) => new Promise((resolve) => {
   if (!isAllowedLocalUrl(url)) {
     resolve({ ok: false, status: 0, error: 'Only local or LAN addresses are allowed.' });
     return;
@@ -80,10 +89,22 @@ const request = ({ url, method = 'GET', headers = {}, body, timeoutMs = 120000 }
     settle({ ok: false, status: 0, error: error.message });
     req.destroy(error);
   });
-  req.on('error', (error) => settle({ ok: false, status: 0, error: error.message }));
+  req.on('error', (error) => settle({ ok: false, status: 0, error: error.message, code: error.code }));
   if (payload !== null) req.write(payload);
   req.end();
 });
+
+const request = async (payload = {}) => {
+  const first = await attemptRequest(payload);
+  if (first.status || !TRANSIENT_ERROR_CODES.has(first.code)) {
+    delete first.code;
+    return first;
+  }
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  const second = await attemptRequest(payload);
+  delete second.code;
+  return second;
+};
 
 const streams = new Map();
 
@@ -333,4 +354,4 @@ const dispose = () => {
   for (const id of Array.from(downloads.keys())) cancelDownload({ id });
 };
 
-module.exports = { register, dispose };
+module.exports = { register, dispose, request };

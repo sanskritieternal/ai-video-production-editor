@@ -61,6 +61,28 @@ export const isCustomVideoAdapterReady = (config = getCustomVideoAdapterConfig()
   catch { return false; }
 };
 
+export type CustomVideoPingResult = { ok: boolean; message: string };
+
+/** A lightweight reachability check for the configured base URL - any HTTP response (even an
+ * error status) means the server process is up, which is most of what burns a generation
+ * attempt on a dead/misconfigured connection before the user even submits a prompt. */
+export const pingCustomVideoAdapter = async (config = getCustomVideoAdapterConfig()): Promise<CustomVideoPingResult> => {
+  const baseUrl = config.baseUrl?.trim();
+  if (!baseUrl) return { ok: false, message: 'No base URL configured.' };
+  let url: string;
+  try {
+    url = normalizeCustomVideoBaseUrl(baseUrl);
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : String(error) };
+  }
+  try {
+    const result = await localHttp(url, { method: 'GET', timeoutMs: 8000 });
+    return { ok: true, message: `Reachable (HTTP ${result.status}).` };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : String(error) };
+  }
+};
+
 export const getCustomVideoDurationConfig = (config = getCustomVideoAdapterConfig()): { supported: true; options: number[]; fallback: number } => {
   if (config.protocol === 'veo-studio') return { supported: true, options: [4, 6, 8], fallback: 8 };
   const configured = Array.isArray(config.durationOptions) ? config.durationOptions : [];

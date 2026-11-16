@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, getCustomVideoDurationConfig, setCustomVideoAdapterConfig, validateCustomVideoAdapterConfig, type CustomVideoAdapterConfig } from './customVideoAdapter.ts';
+import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, getCustomVideoDurationConfig, pingCustomVideoAdapter, setCustomVideoAdapterConfig, validateCustomVideoAdapterConfig, type CustomVideoAdapterConfig } from './customVideoAdapter.ts';
 
 const config: CustomVideoAdapterConfig = {
   baseUrl: 'http://127.0.0.1:8899',
@@ -193,4 +193,32 @@ test('custom video generation uses the desktop local bridge for every request', 
     if (original) Object.defineProperty(globalThis, 'window', original);
     else delete (globalThis as { window?: unknown }).window;
   }
+});
+
+test('pingCustomVideoAdapter treats any HTTP response as reachable, even an error status', async () => {
+  const server = createServer((_req, res) => { res.writeHead(404); res.end('not found'); });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const port = (server.address() as { port: number }).port;
+  try {
+    const result = await pingCustomVideoAdapter({ ...config, baseUrl: `http://127.0.0.1:${port}` });
+    assert.equal(result.ok, true);
+    assert.match(result.message, /404/);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('pingCustomVideoAdapter reports an unreachable server distinctly from a missing base URL', async () => {
+  const unconfigured = await pingCustomVideoAdapter({ ...config, baseUrl: '' });
+  assert.equal(unconfigured.ok, false);
+  assert.match(unconfigured.message, /no base url/i);
+
+  const probe = createServer();
+  await new Promise<void>((resolve) => probe.listen(0, '127.0.0.1', resolve));
+  const deadPort = (probe.address() as { port: number }).port;
+  await new Promise((resolve) => probe.close(resolve));
+
+  const unreachable = await pingCustomVideoAdapter({ ...config, baseUrl: `http://127.0.0.1:${deadPort}` });
+  assert.equal(unreachable.ok, false);
+  assert.match(unreachable.message, /could not reach|refused|fetch/i);
 });

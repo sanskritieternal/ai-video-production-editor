@@ -9,7 +9,7 @@ import { getAiProviderDefaults, getAiModelDefaults, setAiProviderDefaults, setAi
 import { getAppWideProviderPreference, PREFERRED_WORKFLOWS, resolveAppWideProvider, setAppWideProviderPreference, type AppWideProviderPreference, type PreferredWorkflow } from '../services/appWidePreferredProvider';
 import { MODEL_CAPABILITY_RECORDS, buildModelVerificationInventory, describeModelOutputGate, describeModelRuntimeAvailability, describeModelStatus, findModelCapability, resolveModelAvailability, resolveModelOutputGate, summarizeModelVerificationInventory } from '../services/modelCapabilityRegistry';
 import { getLocalLlmConfig, setLocalLlmConfig } from '../services/localLlmService';
-import { getCustomVideoAdapterConfig, setCustomVideoAdapterConfig, validateCustomVideoAdapterConfig } from '../services/customVideoAdapter';
+import { getCustomVideoAdapterConfig, setCustomVideoAdapterConfig, validateCustomVideoAdapterConfig, pingCustomVideoAdapter } from '../services/customVideoAdapter';
 import { createVeoStudioConfig } from '../services/veoStudioVideo';
 import { UNSPLASH_ACCESS_KEY_STORAGE_KEY } from '../services/unsplashService';
 import { connectMidjourney, disconnectMidjourney, getMidjourneyConcurrency, getMidjourneyStatus, isMidjourneyAgentAvailable, onMidjourneyEvent, setMidjourneyConcurrency, toggleMidjourneyWindow, type MidjourneyStatus } from '../services/midjourneyAgentService';
@@ -74,6 +74,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
     const [pipelineTextSelection, setPipelineTextSelectionState] = useState<PipelineTextSelection>(() => getPipelineTextSelection());
     const [customVideo, setCustomVideo] = useState(() => getCustomVideoAdapterConfig());
     const [customVideoDurationInput, setCustomVideoDurationInput] = useState(() => getCustomVideoAdapterConfig().durationOptions?.join(', ') || '');
+    const [customVideoPing, setCustomVideoPing] = useState<{ status: 'idle' | 'testing' | 'ok' | 'error'; message?: string }>({ status: 'idle' });
     const [replicateKey, setReplicateKey] = useState('');
     const [xaiKey, setXaiKey] = useState('');
     const [elevenLabsKey, setElevenLabsKey] = useState('');
@@ -669,7 +670,23 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                             }}><option value="json">Custom JSON API</option><option value="veo-studio">VEO Studio</option></select></label>
                                             {customVideo.protocol === 'veo-studio' && <span className="pk-hint">Run VEO Studio's API Engine on this computer. Copy its base URL including /v1 and enter its API key below. Video supports 4, 6 or 8 seconds and 16:9 or 9:16. Downloads require the desktop app. For images, choose VEO Studio Nano Banana Pro in Concept, Storyboard or Marketing; it uses this same connection.</span>}
                                             {customVideo.protocol !== 'veo-studio' && <span className="pk-hint">Configure this from your API documentation. Requests stay on the configured loopback server. Supported placeholders: {'{{prompt}}'}, {'{{model}}'}, {'{{durationSeconds}}'}, {'{{aspectRatio}}'}, {'{{imageBase64}}'}, {'{{imageMimeType}}'}, and {'{{jobId}}'} in the status path.</span>}
-                                            <label className="pk-field"><span>Base URL</span><input value={customVideo.baseUrl} placeholder="http://127.0.0.1:8000" onChange={(event) => setCustomVideo((current) => ({ ...current, baseUrl: event.target.value }))} /></label>
+                                            <label className="pk-field"><span>Base URL</span><input value={customVideo.baseUrl} placeholder="http://127.0.0.1:8000" onChange={(event) => { setCustomVideo((current) => ({ ...current, baseUrl: event.target.value })); setCustomVideoPing({ status: 'idle' }); }} /></label>
+                                            <div className="pk-field" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                                <button
+                                                    type="button"
+                                                    className="app-button app-tertiary text-xs"
+                                                    disabled={customVideoPing.status === 'testing' || !customVideo.baseUrl.trim()}
+                                                    onClick={async () => {
+                                                        setCustomVideoPing({ status: 'testing' });
+                                                        const result = await pingCustomVideoAdapter(customVideo);
+                                                        setCustomVideoPing({ status: result.ok ? 'ok' : 'error', message: result.message });
+                                                    }}
+                                                >
+                                                    {customVideoPing.status === 'testing' ? 'Testing…' : 'Test connection'}
+                                                </button>
+                                                {customVideoPing.status === 'ok' && <span className="pk-hint" style={{ color: 'var(--app-success)', textTransform: 'none' }}>{customVideoPing.message}</span>}
+                                                {customVideoPing.status === 'error' && <span className="pk-hint" style={{ color: 'var(--app-danger)', textTransform: 'none' }}>{customVideoPing.message}</span>}
+                                            </div>
                                             {customVideo.protocol === 'veo-studio' ? <label className="pk-field"><span>Video quality</span><select value={customVideo.quality || '1080'} onChange={(event) => setCustomVideo((current) => ({ ...current, quality: event.target.value as '720' | '1080' }))}><option value="720">720p</option><option value="1080">1080p</option></select></label> : <>
                                             <label className="pk-field"><span>Model ID (optional)</span><input value={customVideo.model || ''} onChange={(event) => setCustomVideo((current) => ({ ...current, model: event.target.value }))} /></label>
                                             <label className="pk-field"><span>Supported durations in seconds (comma-separated)</span><input value={customVideoDurationInput} placeholder="2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30" onChange={(event) => setCustomVideoDurationInput(event.target.value)} /></label>
