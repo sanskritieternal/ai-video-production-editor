@@ -301,8 +301,15 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                                                         {project.name || basename(project.path)}
                                                         {isCurrent && <span className="ml-2 text-[10px]" style={{ color: 'var(--app-accent)' }}>(current)</span>}
                                                     </div>
-                                                    {onRenameProject && !isCurrent && (
-                                                        <button type="button" onClick={() => startRename(project)} className="app-icon-button" aria-label={`Rename ${project.name || basename(project.path)}`} title="Rename">
+                                                    {onRenameProject && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => !isCurrent && startRename(project)}
+                                                            disabled={isCurrent}
+                                                            className="app-icon-button disabled:opacity-30 disabled:cursor-not-allowed"
+                                                            aria-label={`Rename ${project.name || basename(project.path)}`}
+                                                            title={isCurrent ? 'Close this project before renaming it' : 'Rename'}
+                                                        >
                                                             <EditIcon className="w-3 h-3" />
                                                         </button>
                                                     )}
@@ -346,13 +353,14 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                                                     </>
                                                 ) : (
                                                     <>
-                                                        {onDeleteProject && !isCurrent && (
+                                                        {onDeleteProject && (
                                                             <button
                                                                 type="button"
-                                                                onClick={() => handleDeleteClick(project.path)}
-                                                                className="app-icon-button"
+                                                                onClick={() => !isCurrent && handleDeleteClick(project.path)}
+                                                                disabled={isCurrent}
+                                                                className="app-icon-button disabled:opacity-30 disabled:cursor-not-allowed"
                                                                 aria-label={`Delete ${project.name || basename(project.path)}`}
-                                                                title="Delete project"
+                                                                title={isCurrent ? 'Close this project before deleting it' : 'Delete project'}
                                                             >
                                                                 <TrashIcon className="w-3.5 h-3.5" />
                                                             </button>
