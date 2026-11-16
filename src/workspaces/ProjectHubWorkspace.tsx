@@ -256,7 +256,7 @@ interface ProjectHubWorkspaceProps {
     teamMode?: boolean;
 }
 
-type ProductionPhase = 'library' | 'script' | 'worldbuilding' | 'director' | 'concept' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing' | 'team';
+type ProductionPhase = 'script' | 'worldbuilding' | 'director' | 'concept' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing' | 'team';
 type ConceptEntityTab = 'characters' | 'environments' | 'props' | 'branding';
 type ConceptCharacterSubtab = 'base_ref' | 'angles' | 'outfits' | 'ages';
 type ConceptEnvironmentSubtab = 'base_ref' | 'angles' | 'time_of_day';
@@ -948,7 +948,6 @@ const REFERENCE_MODEL_OPTIONS: Array<{ id: ReferenceImageModel; label: string; p
  */
 type PhaseKind = 'step' | 'tool';
 const ALL_PHASES: Array<{ id: ProductionPhase; label: string; icon: React.ComponentType<{ className?: string }>; kind: PhaseKind; parent?: ProductionPhase }> = [
-    { id: 'library', label: 'Projects', icon: FolderIcon, kind: 'tool', parent: 'script' },
     { id: 'script', label: 'Script', icon: ScriptIcon, kind: 'step' },
     { id: 'worldbuilding', label: 'World', icon: LandscapeIcon, kind: 'step' },
     { id: 'concept', label: 'Concept', icon: UserCircleIcon, kind: 'step' },
@@ -963,7 +962,6 @@ const ALL_PHASES: Array<{ id: ProductionPhase; label: string; icon: React.Compon
 const getPhaseMeta = (phase: ProductionPhase) => ALL_PHASES.find((entry) => entry.id === phase);
 
 const PHASE_DESCRIPTIONS: Record<ProductionPhase, string> = {
-    library: 'Open or switch projects',
     script: 'Write the story base',
     worldbuilding: 'World rules and lore · optional',
     director: 'Shot list with cinematic direction',
@@ -4222,7 +4220,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     }, [allowedPhaseIds]);
     const backFromWorldbuildingPhase = useMemo<ProductionPhase>(() => {
         if (allowedPhaseIds.includes('script')) return 'script';
-        if (allowedPhaseIds.includes('library')) return 'library';
         return allowedPhaseIds[0] || 'script';
     }, [allowedPhaseIds]);
     const nextFromWorldbuildingPhase = useMemo<ProductionPhase>(() => {

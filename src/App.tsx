@@ -271,7 +271,6 @@ type ProjectSyncStatus = {
 };
 
 type ProjectHubPhase =
-    | 'library'
     | 'script'
     | 'worldbuilding'
     | 'director'
@@ -284,7 +283,6 @@ type ProjectHubPhase =
     | 'team';
 
 const PROJECT_HUB_PHASES: ProjectHubPhase[] = [
-    'library',
     'script',
     'worldbuilding',
     'director',
