@@ -56,6 +56,23 @@ const asString = (value: unknown) => (typeof value === 'string' ? value : undefi
 const asStringArray = (value: unknown) => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : undefined);
 const asNumber = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : undefined);
 
+/** A single hung provider job inside a batch (observed: the editor's own job-tracking kept
+ * waiting on a job the provider itself had already finished/dropped) used to block every
+ * remaining shot in the same project_generate_shot_images/videos call forever. This races the
+ * generation call against a hard ceiling so one stuck shot is reported as a failure and the
+ * batch moves on to the next shot instead of hanging indefinitely. */
+const withTimeout = <T,>(promise: Promise<T>, ms: number, message: string): Promise<T> =>
+  Promise.race([
+    promise,
+    new Promise<T>((_, reject) => {
+      const timer = setTimeout(() => reject(new Error(message)), ms);
+      promise.finally(() => clearTimeout(timer));
+    }),
+  ]);
+
+const SHOT_IMAGE_TIMEOUT_MS = 8 * 60 * 1000;
+const SHOT_VIDEO_TIMEOUT_MS = 15 * 60 * 1000;
+
 /** A local path to the same file:// form projectService.ts's toFileUrl produces (absolute
  * path, forward slashes, a third slash after the Windows drive letter, URI-encoded). Keeping
  * this in sync with toFileUrl matters: fetchAssetUnlessUnchanged compares the two verbatim
@@ -1153,7 +1170,11 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
         if (!before) { results.push({ shot, ok: false, error: `No shot ${shot}.` }); continue; }
         try {
           const bindings = await ctx.automation('storyboard');
-          const { detail } = await bindings.generateShotImage({ shot });
+          const { detail } = await withTimeout(
+            bindings.generateShotImage({ shot }),
+            SHOT_IMAGE_TIMEOUT_MS,
+            `Timed out after ${SHOT_IMAGE_TIMEOUT_MS / 60000} minutes waiting for the image provider on shot ${shot}. It may still finish in the background; check the shot or retry it on its own.`,
+          );
           await ctx.settle();
           const after = ctx.getState().shotPrompts.find((entry) => entry.shot === shot);
           const changed = Boolean(after?.imageUrl && after.imageUrl !== before.imageUrl);
@@ -1221,7 +1242,11 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
         if (!before) { results.push({ shot, ok: false, error: `No shot ${shot}.` }); continue; }
         try {
           const bindings = await ctx.automation('filming');
-          const { detail } = await bindings.generateShotVideo({ shot });
+          const { detail } = await withTimeout(
+            bindings.generateShotVideo({ shot }),
+            SHOT_VIDEO_TIMEOUT_MS,
+            `Timed out after ${SHOT_VIDEO_TIMEOUT_MS / 60000} minutes waiting for the video provider on shot ${shot}. It may still finish in the background; check the shot or retry it on its own.`,
+          );
           await ctx.settle();
           const after = ctx.getState().shotPrompts.find((entry) => entry.shot === shot);
           const changed = Boolean(after?.videoUrl && after.videoUrl !== before.videoUrl);

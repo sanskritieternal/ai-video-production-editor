@@ -164,6 +164,54 @@ test('long batches run as background jobs with live shot progress', async () => 
   assert.deepEqual(status.result, { results: 'done' });
 });
 
+test('project_generate_shot_images times out a stuck shot and still reports the rest', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const state: ProjectAgentState = {
+    storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' },
+    references: [],
+    shotPrompts: [
+      { shot: 1, prompt: '', description: '', characters: [], environment: null },
+      { shot: 2, prompt: '', description: '', characters: [], environment: null },
+    ],
+    sceneWall: null,
+    projectPath: null,
+    projectName: 'Test',
+    activePhase: 'script',
+    activeWorkspace: 'PROJECT',
+  };
+  const executor = createProjectAgentExecutor({
+    getState: () => state,
+    setStoryBible: () => undefined,
+    setReferences: () => undefined,
+    setShotPrompts: () => undefined,
+    setSceneWall: () => undefined,
+    openPhase: async () => undefined,
+    automation: async () => ({
+      generateShotImage: async ({ shot }: { shot: number }) => {
+        if (shot === 1) return new Promise<{ detail: string }>(() => undefined); // never resolves
+        state.shotPrompts = state.shotPrompts.map((entry) => (entry.shot === shot ? { ...entry, imageUrl: 'https://x/2.png' } : entry));
+        return { detail: 'rendered' };
+      },
+    } as any),
+    settle: async () => undefined,
+    saveProject: async () => ({ folderPath: '/tmp/x', savedAt: 'now', name: 'Test' }),
+    saveProjectAs: async () => ({ folderPath: '/tmp/y', savedAt: 'now', name: 'Test' }),
+    newProject: async () => undefined,
+    openProject: async () => undefined,
+    loadImage: async () => ({ base64: '', mimeType: 'image/jpeg' }),
+  });
+  const pending = executor.project_generate_shot_images({ shots: [1, 2] });
+  // Let the executor's own awaits (automation(), generateShotImage call) run on the
+  // microtask queue before advancing the mocked clock, so withTimeout's setTimeout
+  // for shot 1 is actually registered by the time we tick it.
+  for (let i = 0; i < 5; i += 1) await Promise.resolve();
+  t.mock.timers.tick(8 * 60 * 1000);
+  const { results } = (await pending) as { results: Array<{ shot: number; ok: boolean; error?: string }> };
+  assert.equal(results[0].ok, false);
+  assert.match(results[0].error || '', /Timed out/);
+  assert.equal(results[1].ok, true);
+});
+
 test('upsertShots drops a stale continuity-refined prompt when the shot changes', () => {
   const base = [{ shot: 1, prompt: 'old', description: 'd', characters: [], environment: null, continuityRefinedPrompt: 'refined old', continuityRefinementPasses: 2 }];
   const edited = upsertShots(base, [{ shot: 1, prompt: 'new prompt' }]).shots[0];
