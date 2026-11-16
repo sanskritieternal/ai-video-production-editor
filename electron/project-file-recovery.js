@@ -1,5 +1,7 @@
 const fs = require('fs/promises');
 const path = require('path');
+const { parseProjectJson } = require('./json-validate');
+const { parseInWorker, stringifyAndWriteInWorker } = require('./json-worker-pool');
 
 const PROJECT_FILE_NAME = 'project.json';
 const PROJECT_FILE_BACKUP_NAME = 'project.backup.json';
@@ -9,18 +11,28 @@ const projectFilePath = (rootPath) => path.join(rootPath, PROJECT_FILE_NAME);
 const projectBackupFilePath = (rootPath) => path.join(rootPath, PROJECT_FILE_BACKUP_NAME);
 const projectTempFilePath = (rootPath) => path.join(rootPath, PROJECT_FILE_TEMP_NAME);
 
-const stripBom = (value) => (value && value.charCodeAt(0) === 0xfeff ? value.slice(1) : value);
-
-const parseProjectJson = (raw, sourceLabel = PROJECT_FILE_NAME) => {
+// A large project.json's JSON.parse/stringify is itself a single blocking call that
+// setImmediate yields can't interrupt mid-call - see docs/bug-report-2026-11-13-veo-studio-
+// session.md item 1. Doing the actual parse/stringify in a worker thread keeps that CPU work
+// off the main process event loop; if the worker is unavailable or errors (including on a
+// genuinely invalid file, which re-throws identically on the main thread), fall back to
+// parsing/stringifying here so a dead worker never breaks loading or saving a project.
+const parseProjectJsonAsync = async (raw, sourceLabel = PROJECT_FILE_NAME) => {
   try {
-    const value = JSON.parse(stripBom(raw));
-    if (!value || typeof value !== 'object' || Array.isArray(value)) {
-      throw new Error('the root value must be an object');
-    }
-    return value;
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`Invalid JSON in ${sourceLabel}: ${reason}`);
+    return await parseInWorker(raw, sourceLabel);
+  } catch (workerError) {
+    if (workerError instanceof Error && workerError.message.startsWith(`Invalid JSON in ${sourceLabel}`)) throw workerError;
+    console.warn(`[project-file-recovery] JSON worker parse of ${sourceLabel} failed (${workerError instanceof Error ? workerError.message : workerError}); parsing on the main thread instead.`);
+    return parseProjectJson(raw, sourceLabel);
+  }
+};
+
+const writeJsonFileAsync = async (filePath, value) => {
+  try {
+    await stringifyAndWriteInWorker(value, filePath);
+  } catch (workerError) {
+    console.warn(`[project-file-recovery] JSON worker write of ${filePath} failed (${workerError instanceof Error ? workerError.message : workerError}); writing on the main thread instead.`);
+    await fs.writeFile(filePath, JSON.stringify(value, null, 2), 'utf8');
   }
 };
 
@@ -34,7 +46,7 @@ const safeUnlink = async (targetPath) => {
 
 const readValidFile = async (targetPath, label) => {
   const raw = await fs.readFile(targetPath, 'utf8');
-  return { raw, project: parseProjectJson(raw, label) };
+  return { raw, project: await parseProjectJsonAsync(raw, label) };
 };
 
 // Yielding between heavy JSON.stringify/parse passes lets other pending IPC handlers
@@ -47,7 +59,23 @@ const writeTextAtomic = async (targetPath, payload, tempSuffix) => {
   try {
     await fs.writeFile(tempPath, payload, 'utf8');
     await yieldToEventLoop();
-    parseProjectJson(await fs.readFile(tempPath, 'utf8'), path.basename(tempPath));
+    await parseProjectJsonAsync(await fs.readFile(tempPath, 'utf8'), path.basename(tempPath));
+    await fs.rm(targetPath, { force: true });
+    await fs.rename(tempPath, targetPath);
+  } finally {
+    await safeUnlink(tempPath).catch(() => undefined);
+  }
+};
+
+// Same tmp-write/validate/rename atomicity as writeTextAtomic, but starting from the
+// in-memory project object rather than an already-stringified string, so the stringify
+// itself also runs through writeJsonFileAsync's worker thread instead of the main one.
+const writeValueAtomic = async (targetPath, value, tempSuffix) => {
+  const tempPath = `${targetPath}.${tempSuffix}.tmp`;
+  try {
+    await writeJsonFileAsync(tempPath, value);
+    await yieldToEventLoop();
+    await parseProjectJsonAsync(await fs.readFile(tempPath, 'utf8'), path.basename(tempPath));
     await fs.rm(targetPath, { force: true });
     await fs.rename(tempPath, targetPath);
   } finally {
@@ -60,19 +88,14 @@ const writeTextAtomic = async (targetPath, payload, tempSuffix) => {
  * A damaged primary never replaces an already valid backup.
  */
 const writeProjectJsonAtomic = async (rootPath, project) => {
-  // JSON.stringify output can't itself be invalid JSON (it either produces valid JSON or
-  // throws), so re-parsing it here would only re-pay the cost of validating the on-disk
-  // write below, for a large project doubling the time the event loop sits blocked.
-  const payload = JSON.stringify(project, null, 2);
-  await yieldToEventLoop();
   const tempPath = projectTempFilePath(rootPath);
   const primaryPath = projectFilePath(rootPath);
   const backupPath = projectBackupFilePath(rootPath);
 
   try {
-    await fs.writeFile(tempPath, payload, 'utf8');
+    await writeJsonFileAsync(tempPath, project);
     await yieldToEventLoop();
-    parseProjectJson(await fs.readFile(tempPath, 'utf8'), PROJECT_FILE_TEMP_NAME);
+    await parseProjectJsonAsync(await fs.readFile(tempPath, 'utf8'), PROJECT_FILE_TEMP_NAME);
 
     let previousPrimary = null;
     try {
@@ -92,12 +115,11 @@ const writeProjectJsonAtomic = async (rootPath, project) => {
     try {
       await readValidFile(backupPath, PROJECT_FILE_BACKUP_NAME);
     } catch {
-      await writeTextAtomic(backupPath, payload, 'backup-seed');
+      await writeValueAtomic(backupPath, project, 'backup-seed');
     }
   } finally {
     await safeUnlink(tempPath).catch(() => undefined);
   }
-  return payload;
 };
 
 /** Reads only. Recovery never modifies either copy. */
@@ -134,6 +156,7 @@ module.exports = {
   projectBackupFilePath,
   projectTempFilePath,
   parseProjectJson,
+  parseProjectJsonAsync,
   writeProjectJsonAtomic,
   loadProjectJsonWithRecovery,
 };

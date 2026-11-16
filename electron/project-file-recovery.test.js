@@ -7,6 +7,12 @@ const {
   writeProjectJsonAtomic,
   loadProjectJsonWithRecovery,
 } = require('./project-file-recovery');
+const { shutdownJsonWorker } = require('./json-worker-pool');
+
+// These tests exercise writeProjectJsonAtomic/loadProjectJsonWithRecovery, which now
+// offload JSON.parse/stringify to a worker thread (json-worker-pool.js). A live worker
+// keeps the test runner's process alive after all tests pass, so stop it once done.
+test.after(() => shutdownJsonWorker());
 
 const fixture = async (run) => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studio-recovery-'));

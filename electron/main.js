@@ -56,12 +56,13 @@ const { pathToFileURL } = require('url');
 const { writeProjectAssetIfChanged } = require('./project-asset-writer');
 const {
   PROJECT_FILE_NAME,
-  parseProjectJson,
+  parseProjectJsonAsync,
   projectFilePath,
   projectBackupFilePath,
   writeProjectJsonAtomic,
   loadProjectJsonWithRecovery,
 } = require('./project-file-recovery');
+const { shutdownJsonWorker } = require('./json-worker-pool');
 const { resolveProjectPath, toFileUrl } = require('./projectPaths');
 const { createQuitCoordinator } = require('./quitCoordinator');
 const { redactSecrets } = require('./redactSecrets');
@@ -481,7 +482,7 @@ ipcMain.handle('project:writeProjectFile', async (_event, { folderPath, relative
   const normalizedRelativePath = String(relativePath || '').replace(/\\/g, '/').replace(/^\/+/, '');
   const resolvedEncoding = encoding || 'utf8';
   if (normalizedRelativePath === PROJECT_FILE_NAME && resolvedEncoding === 'utf8' && typeof data === 'string') {
-    const parsedProject = parseProjectJson(data, PROJECT_FILE_NAME);
+    const parsedProject = await parseProjectJsonAsync(data, PROJECT_FILE_NAME);
     await writeProjectJsonAtomic(folderPath, parsedProject);
     return { ok: true };
   }
@@ -560,7 +561,7 @@ ipcMain.handle('project:statSummary', async (_event, { folderPath }) => {
   }
   let data;
   try {
-    data = JSON.parse(raw);
+    data = await parseProjectJsonAsync(raw, PROJECT_FILE_NAME);
   } catch {
     return null;
   }
@@ -599,7 +600,7 @@ ipcMain.handle('project:renameProject', async (_event, { folderPath, name }) => 
   } catch {
     throw new Error('That project could not be found on disk.');
   }
-  const data = parseProjectJson(raw, PROJECT_FILE_NAME);
+  const data = await parseProjectJsonAsync(raw, PROJECT_FILE_NAME);
   data.name = trimmedName;
   if (data.storyBible && typeof data.storyBible === 'object') {
     data.storyBible.title = trimmedName;
@@ -1046,4 +1047,5 @@ app.on('will-quit', () => {
     comfyProcess.kill('SIGTERM');
     comfyProcess = null;
   }
+  shutdownJsonWorker();
 });
