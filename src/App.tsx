@@ -126,6 +126,7 @@ import CompositingWorkspace from './workspaces/CompositingWorkspace';
 
 /** Pages that edit the shared sequence and therefore share the editor shortcuts. */
 const EDITOR_PAGE_WORKSPACES: Workspace[] = ['EDIT', 'TRIM', 'POST', 'COMPOSITING'];
+import DashboardWorkspace from './workspaces/DashboardWorkspace';
 import MoodboardWorkspace from './workspaces/MoodboardWorkspace';
 import NotebookLMWorkspace from './workspaces/NotebookLMWorkspace';
 import MicrodramaWorkspace from './workspaces/MicrodramaWorkspace';
@@ -9241,6 +9242,26 @@ function App() {
         );
 
         switch (activeWorkspace) {
+            case 'DASHBOARD': return (
+                <DashboardWorkspace
+                    projectName={projectName || storyBible.title}
+                    projectPath={projectPath}
+                    currentPhase={projectHubActivePhase}
+                    shotPrompts={shotPrompts}
+                    references={references}
+                    timelineClipCount={timelineClips.length}
+                    apiKeyReady={apiKeyReady}
+                    recentProjects={recentProjects}
+                    onOpenRecentProject={handleOpenRecentProject}
+                    onOpenProjectPicker={() => handleLoadProject()}
+                    onNavigateToProjects={() => {
+                        setActiveWorkspace('PROJECT');
+                        setProjectHubRequestedPhase('library');
+                    }}
+                    onOpenWorkspace={setActiveWorkspace}
+                    onOpenSettings={() => setShowSettings(true)}
+                />
+            );
             case 'PROJECT':
                 return renderProjectHub(false);
             case 'TEAM':

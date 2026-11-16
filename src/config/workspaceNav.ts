@@ -21,6 +21,7 @@ import {
   MapIcon,
   GridIcon,
   ClapperboardIcon,
+  HomeIcon,
   BrainIcon,
   WandSparklesIcon,
   LandscapeIcon,
@@ -55,6 +56,7 @@ export const WORKSPACE_NAV_GROUPS: WorkspaceNavGroup[] = [
     description: 'Brief, assets, research',
     icon: ScriptIcon,
     items: [
+      { id: 'DASHBOARD', name: 'Dashboard', description: 'Overview of recent projects and activity', icon: HomeIcon },
       { id: 'PROJECT', name: 'Project', description: 'Story, shots, production plan', icon: ClapperboardIcon },
       { id: 'MICRODRAMA', name: 'Microdrama', description: 'Mobile-first 9:16 series pipeline', icon: FilmIcon },
       { id: 'ASSET_LIBRARY', name: 'Library', description: 'Reusable media and packs', icon: BoxIcon },

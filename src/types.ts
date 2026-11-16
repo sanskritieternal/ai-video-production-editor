@@ -1,6 +1,7 @@
 
 
 export type Workspace =
+  | 'DASHBOARD'
   | 'PROJECT'
   | 'MICRODRAMA'
   | 'OUTFIT'
