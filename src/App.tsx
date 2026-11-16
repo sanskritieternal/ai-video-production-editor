@@ -9225,6 +9225,7 @@ function App() {
                         setReferences={setReferences}
                         recentProjects={recentProjects}
                         onOpenRecentProject={handleOpenRecentProject}
+                        onDeleteProject={handleDeleteRecentProject}
                         onOpenProjectPicker={() => handleLoadProject()}
                         onCreateNewProject={handleCreateNewProject}
                         onOpenSettings={() => setShowSettings(true)}

@@ -78,6 +78,7 @@ import {
     ScriptIcon, MagicWandIcon, PdfIcon, UserCircleIcon, LandscapeIcon,
     FilmIcon, CameraIcon, ListIcon, GridIcon, EditIcon, PaletteIcon, BrushIcon, ClipboardCheckIcon, SparklesIcon, BrainIcon, ApertureIcon, BoxIcon, PlayIcon, FolderIcon, ChevronLeftIcon, ChevronRightIcon, UploadIcon, TrashIcon, DownloadIcon, ClapperboardIcon, AudioIcon
 } from '../components/icons';
+import ProjectsTableView from './ProjectsTableView';
 import logoGemini from '../assets/logos/logo_gemini_1772276093848.png';
 import logoNanabanana from '../assets/logos/logo_nanabanana_1772276159682.png';
 import logoOpenai from '../assets/logos/logo_openai_1772276078244.png';
@@ -230,6 +231,7 @@ interface ProjectHubWorkspaceProps {
     setReferences: React.Dispatch<React.SetStateAction<ReferenceItem[]>>;
     recentProjects: RecentProject[];
     onOpenRecentProject: (path: string) => void;
+    onDeleteProject?: (path: string) => Promise<void>;
     onOpenProjectPicker: () => void;
     onCreateNewProject?: (folderPath: string, name: string) => Promise<boolean> | boolean;
     onOpenSettings?: () => void;
@@ -4175,6 +4177,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     setApiKeyReady,
     recentProjects,
     onOpenRecentProject,
+    onDeleteProject,
     onOpenProjectPicker,
     onCreateNewProject,
     onOpenSettings,
@@ -6233,37 +6236,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             (asset.detail || '').toLowerCase().includes(query)
         );
     });
-    const groupedRecentProjects = useMemo(() => {
-        const groupMap = new Map<string, Map<string, RecentProject[]>>();
-        const groupOrder: string[] = [];
-        const subgroupOrder = new Map<string, string[]>();
-
-        recentProjects.forEach(project => {
-            const groupKey = (project.projectGroup || '').trim() || 'Ungrouped';
-            const subgroupKey = (project.projectSubgroup || '').trim();
-            if (!groupMap.has(groupKey)) {
-                groupMap.set(groupKey, new Map());
-                groupOrder.push(groupKey);
-                subgroupOrder.set(groupKey, []);
-            }
-            const subMap = groupMap.get(groupKey)!;
-            const subKey = subgroupKey || '';
-            if (!subMap.has(subKey)) {
-                subMap.set(subKey, []);
-                subgroupOrder.get(groupKey)!.push(subKey);
-            }
-            subMap.get(subKey)!.push(project);
-        });
-
-        return groupOrder.map(groupKey => ({
-            name: groupKey,
-            subgroups: (subgroupOrder.get(groupKey) || []).map(subKey => ({
-                name: subKey || null,
-                projects: groupMap.get(groupKey)!.get(subKey || '') || [],
-            })),
-        }));
-    }, [recentProjects]);
-    const hasGrouping = groupedRecentProjects.some(group => group.name !== 'Ungrouped');
     const activeInpaintShot = activeInpaintShotId
         ? shotPrompts.find(s => s.shot === activeInpaintShotId) || null
         : null;
@@ -14758,32 +14730,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         );
     };
 
-    const renderProjectCard = (project: RecentProject) => (
-        <div key={project.path} className="app-card p-4 flex flex-col gap-3">
-            <div>
-                <p className="text-sm font-semibold text-white truncate">{project.name}</p>
-                <p className="text-xs text-gray-400 truncate">{project.path}</p>
-                {(project.projectGroup || project.projectSubgroup) && (
-                    <p className="text-[10px] text-indigo-300 uppercase tracking-wide mt-1">
-                        {project.projectGroup || 'Project'}
-                        {project.projectSubgroup ? ` · ${project.projectSubgroup}` : ''}
-                    </p>
-                )}
-            </div>
-            <div className="text-[10px] uppercase tracking-wider text-gray-500">
-                <span>Opened {new Date(project.lastOpened).toLocaleString()}</span>
-                {project.lastSavedAt && (
-                    <span className="block">Saved {new Date(project.lastSavedAt).toLocaleString()}</span>
-                )}
-            </div>
-            <button
-                onClick={() => onOpenRecentProject(project.path)}
-                className="mt-auto app-button app-secondary text-xs"
-            >
-                Open Project
-            </button>
-        </div>
-    );
 
     return (
         <div className={`project-hub h-full flex flex-col ${teamMode ? 'project-hub--team' : ''}`}>
@@ -14957,64 +14903,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
                         {/* Library Phase */}
                         {activePhase === 'library' && (
-                            <div className="space-y-6">
-                                <div className="phase-bar phase-bar__row">
-                                    <div>
-                                        <h2 className="text-2xl font-semibold text-white">Projects</h2>
-                                        <p className="text-gray-400 text-sm">Open a saved workspace or switch to a different project folder.</p>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        {onCreateNewProject && (
-                                            <button
-                                                onClick={() => { setNewProjectError(null); setNewProjectModalOpen(true); }}
-                                                className="app-button app-secondary"
-                                            >
-                                                New Project
-                                            </button>
-                                        )}
-                                        <button
-                                            onClick={onOpenProjectPicker}
-                                            className="app-button app-primary"
-                                        >
-                                            Open Project Folder
-                                        </button>
-                                    </div>
-                                </div>
-                                {recentProjects.length === 0 ? (
-                                    <div className="app-panel flex flex-col items-center justify-center py-20 border-2 border-dashed border-gray-700">
-                                        <FolderIcon className="w-12 h-12 text-gray-600 mb-4" />
-                                        <p className="text-gray-400 text-sm">No recent projects yet. Save a project to see it here.</p>
-                                    </div>
-                                ) : hasGrouping ? (
-                                    <div className="space-y-6">
-                                        {groupedRecentProjects.map(group => (
-                                            <div key={group.name} className="space-y-4">
-                                                {group.name !== 'Ungrouped' && (
-                                                    <div className="text-xs font-bold uppercase tracking-widest text-indigo-300">
-                                                        {group.name}
-                                                    </div>
-                                                )}
-                                                {group.subgroups.map(subgroup => (
-                                                    <div key={`${group.name}-${subgroup.name || 'default'}`} className="space-y-3">
-                                                        {subgroup.name && (
-                                                            <div className="text-[10px] uppercase tracking-wider text-gray-400">
-                                                                {subgroup.name}
-                                                            </div>
-                                                        )}
-                                                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                                                            {subgroup.projects.map(renderProjectCard)}
-                                                        </div>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        ))}
-                                    </div>
-                                ) : (
-                                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                                        {recentProjects.map(renderProjectCard)}
-                                    </div>
-                                )}
-                            </div>
+                            <ProjectsTableView
+                                recentProjects={recentProjects}
+                                currentProjectPath={projectPath}
+                                onOpenRecentProject={onOpenRecentProject}
+                                onDeleteProject={onDeleteProject}
+                                onOpenProjectPicker={onOpenProjectPicker}
+                                onNewProject={() => { setNewProjectError(null); setNewProjectModalOpen(true); }}
+                            />
                         )}
 
                         {/* Script Phase */}

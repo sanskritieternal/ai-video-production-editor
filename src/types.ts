@@ -2009,6 +2009,15 @@ export interface ElectronProjectApi {
   writeProjectFile?: (payload: { folderPath: string; relativePath: string; data: string; encoding?: 'utf8' | 'base64' }) => Promise<{ ok: boolean }>;
   deleteProjectFile?: (payload: { folderPath: string; relativePath: string }) => Promise<{ ok: boolean }>;
   trashFolder?: (payload: { folderPath: string }) => Promise<{ ok: boolean; movedTo?: string; alreadyGone?: boolean }>;
+  statSummary?: (payload: { folderPath: string }) => Promise<{
+    shotsTotal: number;
+    shotsFramed: number;
+    shotsFilmed: number;
+    referencesTotal: number;
+    referencesWithImage: number;
+    timelineClipsCount: number;
+    savedAt: string | null;
+  } | null>;
   readFile?: (payload: { filePath: string }) => Promise<Uint8Array>;
   prepareVideoForEditing?: (payload: { filePath: string; fileName?: string }) => Promise<{
     ok: boolean;

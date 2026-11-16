@@ -673,6 +673,16 @@ export const trashProjectFolder = async (folderPath: string) => {
   return api.trashFolder({ folderPath: resolvedFolderPath });
 };
 
+/** Fast, read-only progress counts for a project folder, for list/table views that show several projects at once (see electron/main.js project:statSummary for why this doesn't reuse loadProjectFromFolder). Returns null if the folder has no readable project.json. */
+export const statProjectSummary = async (folderPath: string) => {
+  const api = ensureProjectApi();
+  const resolvedFolderPath = resolveProjectFolderPath(folderPath);
+  if (!api.statSummary) {
+    throw new Error('Project file access is only available in the desktop app.');
+  }
+  return api.statSummary({ folderPath: resolvedFolderPath });
+};
+
 export const probeProjectFolder = async (folderPath: string) => {
   const api = ensureProjectApi();
   return api.probeFolder({ folderPath });

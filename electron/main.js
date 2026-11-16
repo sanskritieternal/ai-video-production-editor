@@ -546,6 +546,42 @@ ipcMain.handle('project:trashFolder', async (_event, { folderPath }) => {
   return { ok: true, movedTo: destination };
 });
 
+// A fast, read-only summary of a project's progress for list/table views that
+// show several projects at once - reads project.json directly and checks the
+// raw imagePath/videoPath fields rather than going through the full
+// loadProjectFromFolder path (which resolves every asset to a file:// URL and
+// builds media maps - unnecessary work when all a table row needs is counts).
+ipcMain.handle('project:statSummary', async (_event, { folderPath }) => {
+  let raw;
+  try {
+    raw = await fs.readFile(path.join(folderPath, PROJECT_FILE_NAME), 'utf8');
+  } catch {
+    return null;
+  }
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  const hasValue = (value) => typeof value === 'string' && value.trim().length > 0;
+  const shots = (data.projectHub && Array.isArray(data.projectHub.shotPrompts)) ? data.projectHub.shotPrompts : [];
+  const shotsFramed = shots.filter((shot) => hasValue(shot && shot.imagePath)).length;
+  const shotsFilmed = shots.filter((shot) => hasValue(shot && shot.videoPath)).length;
+  const references = Array.isArray(data.references) ? data.references : [];
+  const referencesWithImage = references.filter((reference) => hasValue(reference && reference.imagePath)).length;
+  const timelineClipsCount = Array.isArray(data.timelineClips) ? data.timelineClips.length : 0;
+  return {
+    shotsTotal: shots.length,
+    shotsFramed,
+    shotsFilmed,
+    referencesTotal: references.length,
+    referencesWithImage,
+    timelineClipsCount,
+    savedAt: data.savedAt || null,
+  };
+});
+
 ipcMain.handle('project:statPath', async (_event, { folderPath, relativePath }) => {
   const targetPath = resolveProjectPath(folderPath, relativePath);
   try {
