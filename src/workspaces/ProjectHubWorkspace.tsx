@@ -2184,8 +2184,8 @@ const FullResModal: React.FC<{
     title?: string;
     onClose: () => void;
 }> = ({ url, title, onClose }) => (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-6" onClick={onClose}>
-        <div className="bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6" onClick={onClose}>
+        <div className="bg-gray-900 border border-gray-600 rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden" onClick={(e) => e.stopPropagation()}>
             <div className="p-4 border-b border-gray-800 flex items-center justify-between">
                 <div className="text-sm font-bold text-white">{title || 'Full View'}</div>
                 <button onClick={onClose} className="text-gray-400 hover:text-white text-xl font-bold">&times;</button>
@@ -2209,8 +2209,8 @@ const LibraryPickerModal: React.FC<{
 }> = ({ isOpen, assets, isLoading, error, search, onSearch, onSelect, onClose }) => {
     if (!isOpen) return null;
     return (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-6" onClick={onClose}>
-            <div className="bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6" onClick={onClose}>
+            <div className="bg-gray-900 border border-gray-600 rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden" onClick={(e) => e.stopPropagation()}>
                 <div className="p-4 border-b border-gray-800 flex items-center justify-between">
                     <div>
                         <div className="text-sm font-bold text-white">Asset Library</div>
@@ -2276,8 +2276,8 @@ const NewProjectModal: React.FC<{
     }, [isOpen]);
     if (!isOpen) return null;
     return (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-6" onClick={isCreating ? undefined : onClose}>
-            <div className="bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6" onClick={isCreating ? undefined : onClose}>
+            <div className="bg-gray-900 border border-gray-600 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden" onClick={(e) => e.stopPropagation()}>
                 <div className="p-4 border-b border-gray-800 flex items-center justify-between">
                     <div>
                         <div className="text-sm font-bold text-white">New Project</div>
@@ -2560,7 +2560,7 @@ const CharacterSheetModal: React.FC<{
         };
 
         return (
-            <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-6">
+            <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6">
                 <div className="character-sheet-workspace bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
                     <div className="p-4 border-b border-gray-800 flex items-center justify-between">
                         <div>
@@ -3662,8 +3662,8 @@ const ShotInpaintModal: React.FC<{
     const aspectRatioStyle = canvasSize.width && canvasSize.height ? { aspectRatio: `${canvasSize.width} / ${canvasSize.height}` } : undefined;
 
     return (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-6">
-            <div className="bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-5xl overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-6">
+            <div className="bg-gray-900 border border-gray-600 rounded-2xl shadow-2xl w-full max-w-5xl overflow-hidden">
                 <div className="p-4 border-b border-gray-800 flex items-center justify-between">
                     <div>
                         <h3 className="text-lg font-bold text-white">Inpaint Shot {shot.shot}</h3>
@@ -3841,7 +3841,7 @@ const RelightModal: React.FC<{
             notes,
         });
         return (
-            <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-6">
+            <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6">
                 <div className="relight-workspace bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col">
                     <div className="p-4 border-b border-gray-800 flex items-center justify-between">
                         <div>
@@ -4091,7 +4091,7 @@ const StyleReferencePicker: React.FC<{
         );
     };
     return (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="style-pick-title" onClick={onClose}>
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="style-pick-title" onClick={onClose}>
             <div className="style-pick" onClick={(event) => event.stopPropagation()}>
                 <header className="style-pick__head">
                     <div>
@@ -15590,12 +15590,17 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             className="bg-gray-800 border border-gray-600 rounded-lg p-2 text-sm text-gray-300"
                                                         >
                                                             <option value="teaser">Teaser (30s)</option>
+                                                            <option value="social-short">Social / Reels Short (15-60s)</option>
                                                             <option value="micro-drama">Micro Drama (45-120s)</option>
                                                             <option value="reelshort">ReelShort Episode (2-4m)</option>
                                                             <option value="commercial">Commercial / Ad (30-60s)</option>
                                                             <option value="trailer">Trailer (60s)</option>
+                                                            <option value="explainer">Explainer / Educational (2-5m)</option>
                                                             <option value="short">Short (5-10m)</option>
+                                                            <option value="documentary-treatment">Documentary Treatment (5-20m)</option>
+                                                            <option value="audiobook">Audiobook / Narration</option>
                                                             <option value="feature">Feature Treatment</option>
+                                                            <option value="series-pilot">Series Pilot</option>
                                                         </select>
                                                         <select
                                                             value={scriptWritingMode}
@@ -21251,7 +21256,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 </div>
             </div>
             {pendingDirectorApply && (
-                <div className="fixed inset-0 z-[80] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="director-plan-preview-title">
+                <div className="fixed inset-0 z-[80] bg-black/70 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="director-plan-preview-title">
                     <div className="app-dialog w-full max-w-4xl max-h-[min(46rem,calc(100vh-2rem))] flex flex-col overflow-hidden">
                         <div className="app-dialog__header">
                             <div>
@@ -21332,8 +21337,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 />
             )}
             {compareState && compareShot && compareVersions.length > 1 && (
-                <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-6">
-                    <div className="w-full max-w-6xl bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl overflow-hidden">
+                <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6">
+                    <div className="w-full max-w-6xl bg-gray-900 border border-gray-600 rounded-2xl shadow-2xl overflow-hidden">
                         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-700">
                             <div>
                                 <h3 className="text-lg font-bold text-white">Compare Versions — Shot {compareShot.shot}</h3>
