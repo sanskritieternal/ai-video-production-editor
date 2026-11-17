@@ -2,7 +2,7 @@ import { persistCharacterAgeVariants, restoreAngleMetadata } from './imageUrlPer
 import { persistMarketingImages } from './marketingAssetPersistence.ts';
 import { getFileExtension } from '../utils/fileExtension.ts';
 import { decodeDataUrl } from './dataUrl.ts';
-import {
+import type {
   ElectronProjectApi,
   AngleMetadata,
   CharacterOutfit,
@@ -29,8 +29,9 @@ import {
   WorldGenerationState,
   SceneMapState,
   SceneWallState,
-} from '../types';
-import { NamingTokens, renderNamingTemplate } from '../utils/naming';
+} from '../types.ts';
+import { renderNamingTemplate } from '../utils/naming.ts';
+import type { NamingTokens } from '../utils/naming.ts';
 
 type ProjectSnapshot = {
   storyBible: StoryBible;
@@ -1066,6 +1067,7 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
     for (const shot of snapshot.projectHub.shotPrompts) {
       const {
         imageUrl,
+        imageVersions,
         videoUrl,
         videoVersions,
         sketchUrl,
@@ -1086,7 +1088,7 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
 
       const record: ProjectShotRecord = { ...rest };
 
-      const imageVersionList = (shot.imageVersions || []).filter(Boolean);
+      const imageVersionList = (imageVersions || []).filter(Boolean);
       if (imageUrl && !imageVersionList.includes(imageUrl)) {
         imageVersionList.push(imageUrl);
       }
