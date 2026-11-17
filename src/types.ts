@@ -1319,6 +1319,10 @@ export type ReferenceItem = {
   elevenLabsVoiceId?: string;
   elevenLabsModelId?: string;
   elevenLabsOutputFormat?: string;
+  /** A narrator or other character heard but never shown: skips base-ref image generation
+   * entirely and is never attached as visual context to a shot, even one that mentions them
+   * by name or has no other characters set. */
+  voiceOnly?: boolean;
   backstory?: string;
   characterGoals?: string;
   characterArc?: string;

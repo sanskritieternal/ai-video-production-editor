@@ -1976,6 +1976,7 @@ const ReferenceCard: React.FC<{
         onUpdate(reference.id, { selectedVersionIndex: next, imageUrl: imageVersions[next] });
     };
     const resolvedBaseMode = reference.type === 'character' ? resolveBaseReferenceMode(reference) : null;
+    const isVoiceOnlyCharacter = reference.type === 'character' && Boolean(reference.voiceOnly);
     const closeMenu = (event: React.MouseEvent) => {
         (event.currentTarget.closest('details') as HTMLDetailsElement | null)?.removeAttribute('open');
     };
@@ -2015,6 +2016,11 @@ const ReferenceCard: React.FC<{
                         onDoubleClick={() => onViewFull(reference.imageUrl!, reference.name)}
                         title="Double-click for full view"
                     />
+                ) : isVoiceOnlyCharacter ? (
+                    <div className="ref-card__empty" title="Heard but never shown - no base reference image is generated, and this character is never attached as visual context to a shot.">
+                        <AudioIcon className="w-12 h-12 opacity-20 mb-2" />
+                        <span className="pk-label">Voice only</span>
+                    </div>
                 ) : (
                     <div className="ref-card__empty">
                         {getIcon()}
@@ -2059,7 +2065,18 @@ const ReferenceCard: React.FC<{
                     aria-label="Reference description"
                 />
 
-                {resolvedBaseMode && (
+                {reference.type === 'character' && (
+                    <label className="ref-card__base" style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }} title="Heard but never shown (e.g. a narrator): skips base reference image generation, and this character is never attached as visual context to a shot.">
+                        <input
+                            type="checkbox"
+                            checked={Boolean(reference.voiceOnly)}
+                            onChange={(e) => onUpdate(reference.id, { voiceOnly: e.target.checked })}
+                        />
+                        <span className="pk-label">Voice only (no image)</span>
+                    </label>
+                )}
+
+                {resolvedBaseMode && !isVoiceOnlyCharacter && (
                     <div className="ref-card__base" title="What the base reference wears: a neutral base layer in T-pose, or the first outfit. Auto picks Outfit for creatures, uniforms, armour and children.">
                         <span className="pk-label">Base wardrobe{(reference.baseReferenceMode || 'auto') === 'auto' ? ` · auto → ${resolvedBaseMode}` : ''}</span>
                         <div className="pk-seg" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
@@ -2071,10 +2088,12 @@ const ReferenceCard: React.FC<{
                 )}
 
                 <div className="ref-card__actions">
-                    <button type="button" className="edit-text-btn edit-text-btn--primary grow" onClick={() => onRegenerateImage(reference.id)} disabled={reference.isGenerating}>
-                        <MagicWandIcon className="w-3.5 h-3.5" />
-                        {hasImage ? 'Generate again' : 'Generate'}
-                    </button>
+                    {!isVoiceOnlyCharacter && (
+                        <button type="button" className="edit-text-btn edit-text-btn--primary grow" onClick={() => onRegenerateImage(reference.id)} disabled={reference.isGenerating}>
+                            <MagicWandIcon className="w-3.5 h-3.5" />
+                            {hasImage ? 'Generate again' : 'Generate'}
+                        </button>
+                    )}
                     <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={handleUploadClick} title="Upload an image">Upload</button>
                     <details className="ref-card__menu">
                         <summary className="edit-icon-btn" aria-label="More actions" title="More">⋯</summary>
@@ -5321,10 +5340,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         };
 
         const characterNames = shot.characters || [];
+        // A voice-only character (narrator or similar, heard but never shown) has no base-ref
+        // image to attach - without this, an empty `characters: []` shot fell back to fuzzy
+        // text matching and could pick them up just for being named in the shot's description.
+        const visualCharacterRefs = refs.filter(ref => ref.type === 'character' && !ref.voiceOnly);
         const characterMatches = [
-            ...refs.filter(ref => ref.type === 'character' && characterNames.some(name => matchesRefName(ref.name, name))),
+            ...visualCharacterRefs.filter(ref => characterNames.some(name => matchesRefName(ref.name, name))),
             // Only use text matching fallback if NO explicit characters are defined (trust the AI)
-            ...(characterNames.length === 0 ? refs.filter(ref => ref.type === 'character' && matchesReferenceInText(shotText, ref)) : []),
+            ...(characterNames.length === 0 ? visualCharacterRefs.filter(ref => matchesReferenceInText(shotText, ref)) : []),
         ];
         characterMatches.forEach(ref => addReference(ref, 'wardrobe', 'Match character identity/wardrobe.'));
 
@@ -8977,7 +9000,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         sourceReferences?: ReferenceItem[],
         options?: { allowModelFallback?: boolean }
     ) => {
-        const referencesToProcess = sourceReferences || references;
+        // A voice-only character (narrator or similar, heard but never shown) has nothing to
+        // generate a base-ref image for - without this, "Generate All" gave them a generated
+        // body anyway, which then got attached as unrelated visual context to other shots.
+        const referencesToProcess = (sourceReferences || references).filter((ref) => !ref.voiceOnly);
         if (referencesToProcess.length === 0) {
             return { generatedCount: 0, error: 'No concept references available.' };
         }
@@ -9231,6 +9257,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         referenceId: string,
         options?: { promptSuffix?: string; includeCamera?: boolean }
     ) => {
+        const target = references.find((ref) => ref.id === referenceId);
+        if (target?.type === 'character' && target.voiceOnly) {
+            throw new Error(`"${target.name || 'This character'}" is marked voice only - turn that off first if you want a base reference image for them.`);
+        }
         const reference = await ensureReferencePrompt(referenceId);
         if (!reference) return;
         setReferences(prev => prev.map(ref => ref.id === referenceId ? { ...ref, isGenerating: true } : ref));
@@ -10740,7 +10770,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             description: shot.description || '',
                             prompt: shot.prompt || '',
                         })),
-                        references,
+                        // A voice-only character has no base reference image to attach as
+                        // context, so never offer it to the AI matcher as a candidate.
+                        references: references.filter((ref) => !ref.voiceOnly),
                     });
                     aiMatches = new Map(aiResult.shots.map(entry => [entry.shot, entry]));
                 } catch (e) {
@@ -10891,7 +10923,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     description: shot.description || '',
                     prompt: shot.prompt || '',
                 })),
-                references,
+                references: references.filter((ref) => !ref.voiceOnly),
             });
             const refById = new Map(references.map(ref => [ref.id, ref]));
             const matchesByShot = new Map(response.shots.map(entry => [entry.shot, entry]));
