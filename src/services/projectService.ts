@@ -236,6 +236,14 @@ const MIME_EXTENSION: Record<string, string> = {
   'audio/webm': 'webm',
 };
 
+// Reverse of MIME_EXTENSION, for recovering a mime hint from an already-saved file's own
+// extension (see fetchAssetUnlessUnchanged) - multiple mimes can share an extension (jpg/jpeg,
+// webm for both video and audio); any one of them round-trips back to the same extension via
+// MIME_EXTENSION, which is all that's needed here.
+const EXTENSION_MIME: Record<string, string> = Object.fromEntries(
+  Object.entries(MIME_EXTENSION).map(([mime, ext]) => [ext, mime]),
+);
+
 const sanitizeName = (value: string) => {
   return value
     .toLowerCase()
@@ -275,6 +283,13 @@ const fetchAsset = async (url: string, api: ElectronProjectApi) => {
   if (url.startsWith('data:')) {
     return decodeDataUrl(url);
   }
+  // A file:// asset's mime used to come back as '' (or an unreliable blob.type) whenever
+  // the read fell through to the main-process IPC fallback below, which this app hits for
+  // every already-saved image - every caller's resolveExtension() then fell back to its
+  // hardcoded default (e.g. .png) regardless of the file's real extension, so a save wrote
+  // a duplicate copy under the wrong name instead of recognizing the asset as unchanged.
+  // The file's own extension is the ground truth here; prefer it whenever there is one.
+  const mimeFromFileUrl = url.startsWith('file://') ? EXTENSION_MIME[getFileExtension(fileUrlToPath(url)) || ''] : undefined;
   try {
     const response = await fetch(url);
     if (!response.ok) {
@@ -282,13 +297,13 @@ const fetchAsset = async (url: string, api: ElectronProjectApi) => {
     }
     const blob = await response.blob();
     const buffer = await blob.arrayBuffer();
-    return { buffer, mime: blob.type };
+    return { buffer, mime: mimeFromFileUrl || blob.type };
   } catch (error) {
     if (url.startsWith('file://') && api.readFile) {
       const filePath = fileUrlToPath(url);
       const data = await api.readFile({ filePath });
       const buffer = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
-      return { buffer: toArrayBuffer(buffer), mime: '' };
+      return { buffer: toArrayBuffer(buffer), mime: mimeFromFileUrl || '' };
     }
     throw error;
   }
@@ -297,9 +312,11 @@ const fetchAsset = async (url: string, api: ElectronProjectApi) => {
 // Re-fetching and rewriting every unchanged image/video on every save made autosave
 // cost scale with total project size instead of with what actually changed, which is
 // what made saves (and the IPC calls queued behind them) stall on large storyboard
-// projects. A `file://` asset's mime is always '' from fetchAsset's local-file path
-// (never derived from content), so its extension/path are already known without a
-// fetch; when that path matches where it already lives, skip the read+write entirely.
+// projects. A `file://` asset's mime isn't derived from its content, so its extension/path
+// are resolved from its own filename instead (passing '' here used to always fall back to
+// resolvePath's hardcoded default extension, e.g. .png, which almost never matched the
+// file's real one - every save then saw a "changed" path and rewrote a duplicate under the
+// wrong extension, leaving the correctly-named original behind as an orphan).
 const fetchAssetUnlessUnchanged = async (
   url: string,
   api: ElectronProjectApi,
@@ -308,7 +325,9 @@ const fetchAssetUnlessUnchanged = async (
 ): Promise<{ buffer: ArrayBuffer | null; path: string }> => {
   const isFileUrl = url.startsWith('file://');
   if (isFileUrl) {
-    const path = resolvePath('');
+    const existingExt = getFileExtension(fileUrlToPath(url));
+    const mimeHint = existingExt ? EXTENSION_MIME[existingExt] : undefined;
+    const path = resolvePath(mimeHint || '');
     if (toFileUrl(resolvedFolderPath, path) === url) {
       return { buffer: null, path };
     }
