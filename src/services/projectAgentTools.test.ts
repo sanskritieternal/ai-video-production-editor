@@ -1,8 +1,66 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createProjectAgentExecutor, describeMediaUrl, mergeWorld, upsertOutfits, upsertReference, upsertShots, withImageVersion, type ProjectAgentState } from './projectAgentTools.ts';
+import { createProjectAgentExecutor, describeMediaUrl, dropContextOfReference, mergeWorld, upsertOutfits, upsertReference, upsertShots, withImageVersion, type ProjectAgentState } from './projectAgentTools.ts';
 
 const ids = () => { let n = 0; return () => `ref-${++n}`; };
+
+test('a voice-only character is taken out of the context saved on shots', () => {
+  const narrator = { id: 'ref-narrator', name: 'Narrator' };
+  const shots = [
+    { shot: 4, prompt: '', description: '', characters: [], environment: null, contextReferences: [
+      { id: 'ctx-4-ref-narrator-wardrobe', name: 'Narrator', purpose: 'Match character identity/wardrobe.', tag: 'wardrobe' as const, imageUrl: 'file:///x/shot_04_context_1_narrator.jpg' },
+      { id: 'ctx-4-ref-kitchen-lighting', name: 'Kitchen', purpose: 'Match location.', tag: 'lighting' as const },
+    ] },
+    // Renamed since it was matched: still recognised by the id the editor generated for it.
+    { shot: 5, prompt: '', description: '', characters: [], environment: null, contextReferences: [
+      { id: 'ctx-5-ref-narrator-wardrobe', name: 'Storyteller', purpose: 'x', tag: 'wardrobe' as const },
+    ] },
+    { shot: 6, prompt: '', description: '', characters: [], environment: null },
+  ];
+  const cleaned = dropContextOfReference(shots, narrator);
+  assert.deepEqual(cleaned[0].contextReferences?.map((entry) => entry.name), ['Kitchen']);
+  assert.deepEqual(cleaned[1].contextReferences, []);
+  assert.equal(cleaned[2], shots[2], 'untouched shots keep their identity');
+  // Nothing to remove: the very same array comes back, so no state update or undo step is created.
+  assert.equal(dropContextOfReference(cleaned, narrator), cleaned);
+});
+
+test('project_upsert_reference can mark a character voice only and reports the shots it cleaned', async () => {
+  const state: ProjectAgentState = {
+    storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' },
+    references: [{ id: 'ref-narrator', type: 'character', name: 'Narrator', description: 'Unseen', prompt: '', imageUrl: 'https://x/n.png' }],
+    shotPrompts: [
+      { shot: 1, prompt: '', description: '', characters: [], environment: null, contextReferences: [{ id: 'ctx-1-ref-narrator-wardrobe', name: 'Narrator', purpose: 'x', tag: 'wardrobe' }] },
+      { shot: 2, prompt: '', description: '', characters: [], environment: null },
+    ],
+    projectPath: null,
+    projectName: 'Test',
+    activePhase: 'script',
+    activeWorkspace: 'PROJECT',
+  };
+  const executor = createProjectAgentExecutor({
+    getState: () => state,
+    setStoryBible: () => undefined,
+    setReferences: (update) => { state.references = update(state.references); },
+    setShotPrompts: (update) => { state.shotPrompts = update(state.shotPrompts); },
+    openPhase: async () => undefined,
+    automation: async () => ({} as any),
+    settle: async () => undefined,
+    saveProject: async () => ({ folderPath: '/tmp/x', savedAt: 'now', name: 'Test' }),
+    saveProjectAs: async () => ({ folderPath: '/tmp/y', savedAt: 'now', name: 'Test' }),
+    newProject: async () => undefined,
+    openProject: async () => undefined,
+    loadImage: async () => ({ base64: '', mimeType: 'image/jpeg' }),
+  });
+  const result = await executor.project_upsert_reference({ id: 'ref-narrator', voiceOnly: true }) as any;
+  assert.equal(result.reference.voiceOnly, true);
+  assert.deepEqual(result.removedFromShotContext, [1]);
+  assert.equal(state.references[0].voiceOnly, true);
+  assert.deepEqual(state.shotPrompts[0].contextReferences, []);
+  // Turning it off again is stored too (false must not be dropped as "not given").
+  await executor.project_upsert_reference({ id: 'ref-narrator', voiceOnly: false });
+  assert.equal(state.references[0].voiceOnly, false);
+});
 
 test('upsertReference creates a new character and requires name and type', () => {
   const result = upsertReference([], { type: 'character', name: 'Elena', description: 'Detective, 40s' }, ids());

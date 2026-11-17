@@ -53,6 +53,7 @@ import { generateImageWithZTurbo, generateImageWithZImage, generateImageWithFlux
 import { generateImageWithGrok, generateVideoWithGrok } from '../services/xaiService';
 import { editImageWithFalGptImage2, editImageWithFalNanoBanana2, editImageWithFalQwenMultiAngle, editImageWithFalGrokImagine, editImageWithFalWanV27Pro, generateImageWithFalGptImage2, generateImageWithFalGrokImagine, generateImageWithFalNanoBanana2, generateImageWithFalQwenImageMax, generateImageWithFalQwenImage21, editImageWithFalQwenImage21, generateImageWithFalSeedreamV5Lite, generateImageWithFalSeedreamV5Pro, editImageWithFalSeedreamV5Pro, generateImageWithFalKrea2, generateImageWithFalIdeogramV4, generateImageWithFalWanV27Pro, generateVideoWithFalKlingO3, generateVideoWithFalKlingV3Image, generateVideoWithFalKlingV3Text, generateVideoWithFalCreatifyAurora, generateVideoWithFalGrokImagineI2V, generateVideoWithFalPixverseC1Reference, generateVideoWithFalSeedanceImage, generateVideoWithFalSeedanceReference, generateVideoWithFalSeedance25Image, generateVideoWithFalSeedance25Reference, generateVideoWithFalSeedance25Text, generateVideoWithFalMinimaxH3Reference, type FalMinimaxH3AspectRatio, generateVideoWithFalWanV27Image, generateVideoWithFalWanV27Text, generateImageWithFalKrea3, editImageWithFalKrea3, generateImageWithFalFlux3, editImageWithFalFlux3, toFlux3Options, editImageWithFalGptImage25, generate3dWithFalHunyuan3dV3, generate3dWithFalRodinV25, generate3dWithFalTrellis2 } from '../services/falAiService';
 import { getMidjourneyConcurrency, generateImagesWithMidjourney, type MidjourneyReference } from '../services/midjourneyAgentService';
+import { dropContextOfReference } from '../services/projectAgentTools';
 import type { StyleReference, CharacterAgeVariant } from '../types';
 import { getLocalModel, runLocalModel, sizeForAspect } from '../services/localModelService';
 import { generateImageWithDrawThings, isDrawThingsEditModel, probeDrawThings } from '../services/drawThingsService';
@@ -9343,6 +9344,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         }
     };
 
+    /** Edits from a reference card. Ticking "Voice only" also takes the character out of the context saved on shots. */
+    const updateReferenceFields = (id: string, updates: Partial<ReferenceItem>) => {
+        setReferences(prev => prev.map(ref => ref.id === id ? { ...ref, ...updates } : ref));
+        if (updates.voiceOnly === true) {
+            const target = references.find(ref => ref.id === id);
+            if (target?.type === 'character') setShotPrompts(prev => dropContextOfReference(prev, target));
+        }
+    };
+
     const regenerateReferenceImage = async (
         referenceId: string,
         options?: { promptSuffix?: string; includeCamera?: boolean }
@@ -17003,7 +17013,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         aspect={isPortraitAspect(referenceAspectRatio) ? '3 / 4' : aspectRatioToCss(referenceAspectRatio)}
                                                         key={ref.id}
                                                         reference={ref}
-                                                        onUpdate={(id, u) => setReferences(prev => prev.map(r => r.id === id ? { ...r, ...u } : r))}
+                                                        onUpdate={updateReferenceFields}
                                                         showCameraControls={isMultiAngleModel}
                                                         onGenerateDetails={async (id) => {
                                                             const { prompt, tags } = await generateReferenceDetails(
@@ -17150,7 +17160,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     aspect="3 / 4"
                                                     key={ref.id}
                                                     reference={ref}
-                                                    onUpdate={(id, u) => setReferences(prev => prev.map(r => r.id === id ? { ...r, ...u } : r))}
+                                                    onUpdate={updateReferenceFields}
                                                     showCameraControls={isMultiAngleModel}
                                                     detailsLabel="Character Sheet"
                                                     showAngleStrip
@@ -17849,7 +17859,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     aspect={isPortraitAspect(referenceAspectRatio) ? '3 / 4' : aspectRatioToCss(referenceAspectRatio)}
                                                     key={ref.id}
                                                     reference={ref}
-                                                    onUpdate={(id, u) => setReferences(prev => prev.map(r => r.id === id ? { ...r, ...u } : r))}
+                                                    onUpdate={updateReferenceFields}
                                                     showCameraControls={isMultiAngleModel}
                                                     onGenerateDetails={async (id) => {
                                                         const { prompt, tags } = await generateReferenceDetails(
@@ -18130,7 +18140,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     aspect={isPortraitAspect(referenceAspectRatio) ? '3 / 4' : aspectRatioToCss(referenceAspectRatio)}
                                                     key={ref.id}
                                                     reference={ref}
-                                                    onUpdate={(id, u) => setReferences(prev => prev.map(r => r.id === id ? { ...r, ...u } : r))}
+                                                    onUpdate={updateReferenceFields}
                                                     showCameraControls={isMultiAngleModel}
                                                     onGenerateDetails={async (id) => {
                                                         const { prompt, tags } = await generateReferenceDetails(
@@ -21463,7 +21473,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 <CharacterSheetModal
                     character={activeCharacter}
                     onClose={() => setActiveCharacterSheetId(null)}
-                    onUpdate={(id, updates) => setReferences(prev => prev.map(ref => ref.id === id ? { ...ref, ...updates } : ref))}
+                    onUpdate={updateReferenceFields}
                     onUpdateOutfit={updateCharacterOutfit}
                     onGenerateOutfits={handleGenerateCharacterOutfits}
                     onGenerateSwimsuitBase={handleGenerateCharacterSwimsuitBase}

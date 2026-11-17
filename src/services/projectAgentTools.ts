@@ -119,6 +119,26 @@ export const findReference = (references: ReferenceItem[], key: { id?: string; n
   references.find((ref) => (key.id && ref.id === key.id)
     || (key.name && sameName(ref.name, key.name) && (!key.type || ref.type === key.type)));
 
+/**
+ * A voice-only character is never shown, so it must not stay in the visual context that was
+ * saved on shots before it was flagged (those entries carry their own copy of its image and are
+ * sent with every render of the shot). Returns the same array when nothing had to change.
+ */
+export const dropContextOfReference = (shots: ShotPrompt[], reference: Pick<ReferenceItem, 'id' | 'name'>): ShotPrompt[] => {
+  let changed = false;
+  const next = shots.map((shot) => {
+    const entries = shot.contextReferences || [];
+    const kept = entries.filter((entry) => !(
+      sameName(entry.name || '', reference.name || '')
+      || entry.id === `ctx-${shot.shot}-${reference.id}-${entry.tag || 'other'}`
+    ));
+    if (kept.length === entries.length) return shot;
+    changed = true;
+    return { ...shot, contextReferences: kept };
+  });
+  return changed ? next : shots;
+};
+
 /** Create or update one reference; matched by id, else by type + name. */
 export const upsertReference = (references: ReferenceItem[], input: Record<string, unknown>, makeId: () => string) => {
   const type = asString(input.type) as ReferenceItem['type'] | undefined;
@@ -135,6 +155,7 @@ export const upsertReference = (references: ReferenceItem[], input: Record<strin
     baseReferenceMode: (['auto', 'neutral', 'outfit'] as const).find((mode) => mode === input.baseReferenceMode),
     characterPerspective: (['auto', 'close_up', 'full_body', 'side', 'profile_full', 'back'] as const).find((value) => value === input.perspective),
     characterBackground: (['auto', 'white', 'black', 'green', 'natural'] as const).find((value) => value === input.background),
+    voiceOnly: typeof input.voiceOnly === 'boolean' ? input.voiceOnly : undefined,
   });
   const image = mediaFrom(input, 'image');
   if (existing) {
@@ -296,6 +317,7 @@ export const summarizeReference = (ref: ReferenceItem, full = false) => clean({
   tags: ref.tags?.length ? ref.tags : undefined,
   imageUrl: describeMediaUrl(ref.imageUrl),
   imageVersions: full && ref.imageVersions?.length ? ref.imageVersions.length : undefined,
+  voiceOnly: ref.voiceOnly || undefined,
   angleCount: ref.multiAngleUrls?.length || undefined,
   outfits: ref.outfits?.length ? ref.outfits.map((outfit) => clean({ id: full ? outfit.id : undefined, name: outfit.name, description: full ? outfit.description : undefined, imageUrl: describeMediaUrl(outfit.imageUrl) })) : undefined,
 });
@@ -472,6 +494,7 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
         baseReferenceMode: str('Characters only: "outfit" renders the signature look as described (best for series leads), "neutral" a neutral base layer in T-pose for wardrobe work, "auto" lets the editor decide.'),
         perspective: str('Characters only: framing of the reference image — auto, close_up, full_body, side, profile_full or back.'),
         background: str('Characters only: backdrop of the reference image — auto (as the prompt says), white, black, green (screen) or natural (their environment, for cinematic portraits).'),
+        voiceOnly: { type: 'boolean', description: 'Characters only: heard but never shown (a narrator). No reference image is generated for them and they are never attached to a shot as visual context; setting it also takes them out of the context already saved on shots.' },
         imageUrl: str('Reference image: https URL or data URL.'),
         imagePath: str('Reference image: local file path.'),
       },
@@ -891,8 +914,18 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       pending.references = result.references;
       const fixedId = result.reference.id;
       ctx.setReferences((latest) => upsertReference(latest, { ...args, id: fixedId }, () => fixedId).references);
+      let removedFromShots: number[] | undefined;
+      if (result.reference.type === 'character' && result.reference.voiceOnly) {
+        const before = state().shotPrompts;
+        const cleaned = dropContextOfReference(before, result.reference);
+        if (cleaned !== before) {
+          removedFromShots = cleaned.filter((shot, index) => shot !== before[index]).map((shot) => shot.shot);
+          pending.shotPrompts = cleaned;
+          ctx.setShotPrompts((latest) => dropContextOfReference(latest, result.reference));
+        }
+      }
       settle();
-      return { ok: true, created: result.created, reference: summarizeReference(result.reference, true) };
+      return clean({ ok: true, created: result.created, reference: summarizeReference(result.reference, true), removedFromShotContext: removedFromShots });
     },
 
     project_delete_reference: async (args: Record<string, unknown>) => {
