@@ -193,6 +193,13 @@ const fileUrlToFilePath = (url: string): string => {
 };
 
 export const getBase64FromUrl = async (url: string): Promise<{ base64: string; mimeType: string; }> => {
+  // A data: URL already carries its payload inline - fetching it goes through the same
+  // CSP connect-src check as a real network request, and this app's CSP only allows
+  // self/localhost, so every call here on a still-inline (not yet persisted to disk)
+  // generated image was silently failing with "Refused to connect" instead of just
+  // reading the base64 that's already sitting in the URL.
+  const dataUrlMatch = /^data:([^;,]+)(?:;charset=[^;,]+)?;base64,([\s\S]*)$/.exec(url);
+  if (dataUrlMatch) return { mimeType: dataUrlMatch[1], base64: dataUrlMatch[2] };
   try {
     const response = await fetch(url);
     const blob = await response.blob();
