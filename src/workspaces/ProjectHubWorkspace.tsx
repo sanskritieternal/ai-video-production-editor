@@ -4296,6 +4296,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     /** Shot shown in the Burst Frame dialog (Storyboard → "Burst Frame"). */
     const [burstShotNumber, setBurstShotNumber] = useState<number | null>(null);
     const [hubSceneNumber, setHubSceneNumber] = useState<number | null>(() => (typeof storedUiPrefs.selectedSceneNumber === 'number' ? storedUiPrefs.selectedSceneNumber : null));
+    const phaseScrollRef = useRef<HTMLDivElement>(null);
     const [styleRefsOpen, setStyleRefsOpen] = useState(false);
     const [filmingFocusShot, setFilmingFocusShot] = useState<number | null>(null);
     const [conceptEntityTab, setConceptEntityTab] = useState<ConceptEntityTab>(() => storedUiPrefs.conceptEntityTab || 'characters');
@@ -4980,6 +4981,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         ? null
         : (hubSceneNumber ?? selectedSceneNumber ?? null);
     const selectScene = useCallback((sceneNumber: number | null) => {
+        // Switching scenes (not least "All", whose shot grid is many times taller than a
+        // single scene's) kept whatever scroll position the previous view was at - scrolled
+        // down browsing shots, then picking a different tab left "Generate All Shots" and
+        // the rest of the toolbar off-screen above instead of landing back at the top.
+        phaseScrollRef.current?.scrollTo({ top: 0 });
         if (sceneNumber === null) {
             setStoryboardSceneView('all');
             setHubSceneNumber(null);
@@ -9015,12 +9021,16 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 alreadyComplete: true,
             };
         }
-        setIsLoading("Generating Concept Art...");
+        const totalToGenerate = pendingReferences.length;
+        let processedCount = 0;
+        setIsLoading(`Generating Concept Art… (0/${totalToGenerate})`);
         let generatedCount = 0;
         let fallbackCount = 0;
         let blockedError: string | null = null;
         for (const ref of referencesToProcess) {
             if (ref.imageUrl) continue;
+            processedCount += 1;
+            setIsLoading(`Generating Concept Art… (${processedCount}/${totalToGenerate}) — ${ref.name || ref.type}`);
             try {
                 let currentRef = ref;
                 if (!currentRef.prompt) {
@@ -14749,7 +14759,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     </div>
                 )}
 
-                <div key={activePhase} className="h-full overflow-y-auto project-hub__scroll custom-scrollbar">
+                <div key={activePhase} ref={phaseScrollRef} className="h-full overflow-y-auto project-hub__scroll custom-scrollbar">
                     <div className="project-hub__inner">
                         {error && (
                             <div className="pk-alert pk-alert--danger mb-4 flex justify-between items-start gap-3" role="alert">
@@ -16677,7 +16687,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                         </div>
                                                                     </div>
                                                                     {option.goodFor && (
-                                                                        <span className="text-[10px] text-indigo-200/60 mt-0.5 leading-snug break-words pr-1">{option.goodFor}</span>
+                                                                        <span className="text-[10px] mt-0.5 leading-snug break-words pr-1" style={{ color: 'var(--app-muted)' }}>{option.goodFor}</span>
                                                                     )}
                                                                 </div>
                                                             </div>
@@ -18375,7 +18385,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                         </div>
                                                                     </div>
                                                                     {option.goodFor && (
-                                                                        <span className="text-[10px] text-indigo-200/60 mt-0.5 leading-snug break-words pr-1">{option.goodFor}</span>
+                                                                        <span className="text-[10px] mt-0.5 leading-snug break-words pr-1" style={{ color: 'var(--app-muted)' }}>{option.goodFor}</span>
                                                                     )}
                                                                 </div>
                                                             </div>
@@ -19813,7 +19823,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                         </div>
                                                                     </div>
                                                                     {option.goodFor && (
-                                                                        <span className="text-[10px] text-indigo-200/60 mt-0.5 leading-snug break-words pr-1">{option.goodFor}</span>
+                                                                        <span className="text-[10px] mt-0.5 leading-snug break-words pr-1" style={{ color: 'var(--app-muted)' }}>{option.goodFor}</span>
                                                                     )}
                                                                 </div>
                                                             </div>
