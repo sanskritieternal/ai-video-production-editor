@@ -146,6 +146,10 @@ function createWindow() {
       nodeIntegration: false,
       contextIsolation: true,
       webSecurity: true,
+      // Agents (Claude Code, Codex) drive the editor while it sits minimized behind their own
+      // window. With throttling on, a minimized editor stopped answering tool calls altogether:
+      // every call sat until the 15-minute timeout, and resumed the moment the window was restored.
+      backgroundThrottling: false,
     },
   });
 
