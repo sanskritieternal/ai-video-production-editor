@@ -1643,7 +1643,7 @@ const resolveBaseReferenceMode = (reference: ReferenceItem): 'neutral' | 'outfit
     return OUTFIT_BASE_HINT_REGEX.test(text) ? 'outfit' : 'neutral';
 };
 
-const composeCharacterBaseReferencePrompt = (reference: ReferenceItem, opts?: { includeCamera?: boolean }) => {
+const composeCharacterBaseReferencePrompt = (reference: ReferenceItem, opts?: { includeCamera?: boolean; stylePrompt?: string }) => {
     const mode = resolveBaseReferenceMode(reference);
     const firstOutfit = reference.outfits?.[0];
     const outfitLine = firstOutfit
@@ -1659,11 +1659,20 @@ const composeCharacterBaseReferencePrompt = (reference: ReferenceItem, opts?: { 
     const basePrompt = composeReferencePrompt(enforcedBase, opts);
     return [
         basePrompt,
-        'neutral studio setup, seamless white or neutral light gray backdrop',
+        // The project's style can go stale here otherwise - it's only ever baked into
+        // reference.prompt once, the first time "Write prompt with AI" runs for that
+        // character, and never touched again even if the style changes later or the prompt
+        // was written/edited by hand.
+        opts?.stylePrompt ? `Rendered in ${opts.stylePrompt}` : undefined,
+        // "studio"/"clean studio reference look" read as a photography direction and pushed
+        // human subjects toward a realistic photo look even under a painted/illustrated
+        // style; say what the shot actually needs (plain background, nothing covering the
+        // pose, even lighting) without implying photography.
+        'plain neutral white or light gray background, nothing else in frame',
         mode === 'outfit'
             ? outfitLine
             : 'plain neutral form-fitting base layer (simple solid-color sports underwear or swimsuit), no outerwear, no shoes, no accessories',
-        'clean studio reference look, full body visible',
+        'full body visible, even lighting',
         'straight standing full-body t-pose, arms extended horizontally, neutral expression'
     ].filter(Boolean).join('. ');
 };
@@ -5330,7 +5339,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const addReference = (
             reference: ReferenceItem,
             tag: 'lighting' | 'wardrobe' | 'props' | 'other',
-            purpose: string
+            purpose: string,
+            // 'listed' = the shot explicitly names this character/environment/product.
+            // 'text' = nothing was listed for that slot, so this came from matching the
+            // reference's name against the shot's free text instead - a real catch when the
+            // shot mentions something by name but forgot to list it, but also the source of
+            // false positives (a prop mentioned conceptually, not actually in frame).
+            matchedBy: 'listed' | 'text'
         ) => {
             const name = reference.name?.trim() || 'Reference';
             const key = `${normalizeRefName(name)}|${tag}`;
@@ -5342,6 +5357,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 purpose,
                 tag,
                 imageUrl: reference.imageUrl || undefined,
+                matchedBy,
             });
         };
 
@@ -5350,27 +5366,24 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         // image to attach - without this, an empty `characters: []` shot fell back to fuzzy
         // text matching and could pick them up just for being named in the shot's description.
         const visualCharacterRefs = refs.filter(ref => ref.type === 'character' && !ref.voiceOnly);
-        const characterMatches = [
-            ...visualCharacterRefs.filter(ref => characterNames.some(name => matchesRefName(ref.name, name))),
-            // Only use text matching fallback if NO explicit characters are defined (trust the AI)
-            ...(characterNames.length === 0 ? visualCharacterRefs.filter(ref => matchesReferenceInText(shotText, ref)) : []),
-        ];
-        characterMatches.forEach(ref => addReference(ref, 'wardrobe', 'Match character identity/wardrobe.'));
+        const listedCharacterMatches = visualCharacterRefs.filter(ref => characterNames.some(name => matchesRefName(ref.name, name)));
+        // Only use text matching fallback if NO explicit characters are defined (trust the AI)
+        const textCharacterMatches = characterNames.length === 0 ? visualCharacterRefs.filter(ref => matchesReferenceInText(shotText, ref)) : [];
+        listedCharacterMatches.forEach(ref => addReference(ref, 'wardrobe', 'Match character identity/wardrobe.', 'listed'));
+        textCharacterMatches.forEach(ref => addReference(ref, 'wardrobe', 'Match character identity/wardrobe.', 'text'));
 
-        const environmentMatches = [
-            ...refs.filter(ref => ref.type === 'environment' && matchesRefName(ref.name, shot.environment || '')),
-            // Only use text matching fallback if NO explicit environment is set
-            ...(!shot.environment ? refs.filter(ref => ref.type === 'environment' && matchesReferenceInText(shotText, ref)) : []),
-        ];
-        environmentMatches.forEach(ref => addReference(ref, 'lighting', 'Match location, mood, and lighting.'));
+        const listedEnvironmentMatches = refs.filter(ref => ref.type === 'environment' && matchesRefName(ref.name, shot.environment || ''));
+        // Only use text matching fallback if NO explicit environment is set
+        const textEnvironmentMatches = !shot.environment ? refs.filter(ref => ref.type === 'environment' && matchesReferenceInText(shotText, ref)) : [];
+        listedEnvironmentMatches.forEach(ref => addReference(ref, 'lighting', 'Match location, mood, and lighting.', 'listed'));
+        textEnvironmentMatches.forEach(ref => addReference(ref, 'lighting', 'Match location, mood, and lighting.', 'text'));
 
         const productNames = shot.products || [];
-        const productMatches = [
-            ...refs.filter(ref => (ref.type === 'product' || ref.type === 'prop') && productNames.some(name => matchesRefName(ref.name, name))),
-            // Only use text matching fallback if NO explicit products are defined
-            ...(productNames.length === 0 ? refs.filter(ref => (ref.type === 'product' || ref.type === 'prop') && matchesReferenceInText(shotText, ref)) : []),
-        ];
-        productMatches.forEach(ref => addReference(ref, 'props', ref.type === 'prop' ? 'Match this prop exactly.' : 'Match product/branding details.'));
+        const listedProductMatches = refs.filter(ref => (ref.type === 'product' || ref.type === 'prop') && productNames.some(name => matchesRefName(ref.name, name)));
+        // Only use text matching fallback if NO explicit products are defined
+        const textProductMatches = productNames.length === 0 ? refs.filter(ref => (ref.type === 'product' || ref.type === 'prop') && matchesReferenceInText(shotText, ref)) : [];
+        listedProductMatches.forEach(ref => addReference(ref, 'props', ref.type === 'prop' ? 'Match this prop exactly.' : 'Match product/branding details.', 'listed'));
+        textProductMatches.forEach(ref => addReference(ref, 'props', ref.type === 'prop' ? 'Match this prop exactly.' : 'Match product/branding details.', 'text'));
 
         return merged;
     };
@@ -9057,7 +9070,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, isGenerating: true } : r));
                 const useCameraPrompt = isReferenceModelMultiAngleMode(effectiveModel);
                 const imagePrompt = currentRef.type === 'character'
-                    ? composeCharacterBaseReferencePrompt(currentRef, { includeCamera: useCameraPrompt })
+                    ? composeCharacterBaseReferencePrompt(currentRef, { includeCamera: useCameraPrompt, stylePrompt })
                     : composeReferencePrompt(currentRef, { includeCamera: useCameraPrompt });
                 const { image, angleUrls } = await generateReferenceImageWithAngles(
                     currentRef,
@@ -17069,7 +17082,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         setReferences(prev => prev.map(r => r.id === id ? { ...r, isGenerating: true } : r));
                                                         try {
                                                             const prepared = (await ensureReferencePrompt(id)) || ref;
-                                                            const imagePrompt = composeCharacterBaseReferencePrompt(prepared, { includeCamera: isMultiAngleModel });
+                                                            const imagePrompt = composeCharacterBaseReferencePrompt(prepared, { includeCamera: isMultiAngleModel, stylePrompt });
                                                             const { image, angleUrls } = await generateReferenceImageWithAngles(
                                                                 ref,
                                                                 imagePrompt,
@@ -19355,6 +19368,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                             )}
                                                                                         </div>
                                                                                         <div className="flex-1 space-y-1">
+                                                                                            {ref.matchedBy === 'text' && (
+                                                                                                <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30" title="Nothing was listed on this shot for this slot, so it was attached because this name appears in the shot's text - double-check it's actually needed here.">
+                                                                                                    Auto-matched by text
+                                                                                                </span>
+                                                                                            )}
                                                                                             <input
                                                                                                 value={ref.name}
                                                                                                 onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? {

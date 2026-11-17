@@ -1374,6 +1374,11 @@ export type ShotContextReference = {
   sourceKind?: 'reference' | 'moodboard' | 'research' | 'shot';
   similarityScore?: number;
   generatedBy?: string;
+  /** How this was attached: explicitly listed on the shot (characters/environment/products),
+   * or picked up by matching the reference's name against the shot's free text because the
+   * shot had nothing listed for that slot. A text match can be a false positive (the name
+   * appears for unrelated reasons), so it's worth flagging as less certain than a listed one. */
+  matchedBy?: 'listed' | 'text';
 };
 
 export type ShotContinuityIssue = {
