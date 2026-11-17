@@ -212,6 +212,47 @@ test('project_generate_shot_images times out a stuck shot and still reports the 
   assert.equal(results[1].ok, true);
 });
 
+test('a failed shot render is reported without leaving an unhandled rejection', async () => {
+  // The renderer treats every unhandled rejection as fatal and replaces the whole window with an
+  // error screen, so a provider failure must end as a result row and nothing else.
+  const unhandled: unknown[] = [];
+  const onUnhandled = (reason: unknown) => { unhandled.push(reason); };
+  process.on('unhandledRejection', onUnhandled);
+  try {
+    const state: ProjectAgentState = {
+      storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' },
+      references: [],
+      shotPrompts: [{ shot: 1, prompt: '', description: '', characters: [], environment: null }],
+      projectPath: null,
+      projectName: 'Test',
+      activePhase: 'script',
+      activeWorkspace: 'PROJECT',
+    };
+    const failing = async () => { throw new Error('connect ECONNREFUSED 127.0.0.1:51008'); };
+    const executor = createProjectAgentExecutor({
+      getState: () => state,
+      setStoryBible: () => undefined,
+      setReferences: () => undefined,
+      setShotPrompts: () => undefined,
+      openPhase: async () => undefined,
+      automation: async () => ({ generateShotImage: failing, generateShotVideo: failing } as any),
+      settle: async () => undefined,
+      saveProject: async () => ({ folderPath: '/tmp/x', savedAt: 'now', name: 'Test' }),
+      saveProjectAs: async () => ({ folderPath: '/tmp/y', savedAt: 'now', name: 'Test' }),
+      newProject: async () => undefined,
+      openProject: async () => undefined,
+      loadImage: async () => ({ base64: '', mimeType: 'image/jpeg' }),
+    });
+    const { results } = (await executor.project_generate_shot_images({ shots: [1] })) as { results: Array<{ shot: number; ok: boolean; error?: string }> };
+    assert.equal(results[0].ok, false);
+    assert.match(results[0].error || '', /ECONNREFUSED/);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(unhandled, []);
+  } finally {
+    process.off('unhandledRejection', onUnhandled);
+  }
+});
+
 test('upsertShots drops a stale continuity-refined prompt when the shot changes', () => {
   const base = [{ shot: 1, prompt: 'old', description: 'd', characters: [], environment: null, continuityRefinedPrompt: 'refined old', continuityRefinementPasses: 2 }];
   const edited = upsertShots(base, [{ shot: 1, prompt: 'new prompt' }]).shots[0];

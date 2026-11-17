@@ -66,7 +66,10 @@ const withTimeout = <T,>(promise: Promise<T>, ms: number, message: string): Prom
     promise,
     new Promise<T>((_, reject) => {
       const timer = setTimeout(() => reject(new Error(message)), ms);
-      promise.finally(() => clearTimeout(timer));
+      // finally() returns a second promise that rejects whenever `promise` does. Left alone that is
+      // an unhandled rejection, which the renderer treats as fatal: it replaced the whole editor
+      // window with a "Renderer error" screen every time a provider call failed.
+      promise.finally(() => clearTimeout(timer)).catch(() => undefined);
     }),
   ]);
 
