@@ -8,6 +8,7 @@ import { batchDirectorChunks, orderDirectorShots, splitScenesForDirector, splitS
 import type { DirectorSceneChunk } from '../utils/directorScenes';
 import { DIRECTOR_COUNT_RULE, DIRECTOR_COVERAGE_RULE, DIRECTOR_FORMAT_RULES, DIRECTOR_LIGHTING, DIRECTOR_MOVE_RULE, DIRECTOR_NAMES_RULE, DIRECTOR_PROMPT_RULE, DIRECTOR_SHOT_TYPES, DIRECTOR_TEXT_RULE } from '../utils/directorAgent';
 import { trackTask } from './taskCenter';
+import { styleLockFromBrief } from './styleLock';
 import { extractVerdictObject, parseVisualContinuityVerdict, VISUAL_CONTINUITY_SCHEMA, type VisualContinuityVerdict } from '../utils/visualContinuity';
 import { getGoogleModelProvider } from './googleModelProvider';
 import { isCodexTextReady, withPipelineText } from './pipelineTextService';
@@ -2352,7 +2353,9 @@ export const generateReferenceDetails = async (
         1. Analyze the script to understand the ${type}'s role, appearance details mentioned (clothing, features, lighting), and mood.
         2. Combine the "Base Description" with the script context.
         3. Apply the "Visual Style" strictly.
-        4. ${type === 'product' ? 'Focus on high-end Product Photography: Sharp focus, studio lighting, clean background or contextual lifestyle setting as per script, reflections, and premium material rendering.' : ''}
+        4. ${type !== 'product' ? '' : styleLockFromBrief(style)
+            ? 'Focus on a clear hero view of the product in the Visual Style: readable shape, clean background or contextual setting as per script, and premium material rendering.'
+            : 'Focus on high-end Product Photography: Sharp focus, studio lighting, clean background or contextual lifestyle setting as per script, reflections, and premium material rendering.'}
         5. ${type === 'prop' ? 'Focus on clear, production-ready prop design: readable silhouette, material detail, and context of use in-scene.' : ''}
         6. Output a single, cohesive, detailed prompt suitable for a text-to-image model (like Midjourney or Imagen).
         7. Also extract 5 relevant tags.
@@ -2654,6 +2657,7 @@ export const generateShotImagePrompts = async (
         - Apply this style consistently in every prompt.
         - Do not mention photorealism unless it appears in the visual style.`
         : `**Visual Style:** Cinematic, photorealistic`;
+    const styleLock = styleLockFromBrief(resolvedStyle);
     const aspectRatioBlock = buildStoryboardAspectRatioGuidance(aspectRatio);
     const scriptExcerpt = script;
     const guidelinesExcerpt = productionGuidelines.substring(0, 6000);
@@ -2661,7 +2665,9 @@ export const generateShotImagePrompts = async (
 
         **Expert Cinematography Instructions:**
         1. **Lighting:** Define the lighting setup for every shot (e.g., "High-key", "Low-key noir", "Rembrandt lighting", "Soft diffused window light", "Practical neons"). Ensure the lighting reflects the emotional beat of the scene as per the script.
-        2. **Composition:** Specify lens choices (e.g., "35mm wide", "85mm portrait", "Anamorphic"), camera angles ("Low angle hero shot", "Dutch tilt", "Over-the-shoulder"), and depth of field ("Shallow depth of field with bokeh").
+        2. **Composition:** ${styleLock
+            ? `Specify shot size and framing ("Wide establishing view", "Close on the hands"), camera angles ("Low angle hero shot", "Dutch tilt", "Over-the-shoulder"), and how the picture is layered from foreground to background. Never mention lenses, millimetre values, depth of field, bokeh or film grain.`
+            : 'Specify lens choices (e.g., "35mm wide", "85mm portrait", "Anamorphic"), camera angles ("Low angle hero shot", "Dutch tilt", "Over-the-shoulder"), and depth of field ("Shallow depth of field with bokeh").'}
         3. **Continuity:** Analyze the script sequentially. When generating the prompt for Shot 2, you MUST consider the visual state established in Shot 1 to maintain continuity.
         4. **Color:** Specify a color palette that supports the narrative (e.g., "Cold blues and cyans for isolation", "Warm golden hues for nostalgia").
         5. **Products/Branding:** If this is a commercial, explicitly identify any products or logos mentioned in the shot.
@@ -2756,7 +2762,7 @@ export const generateShotImagePrompts = async (
                             properties: {
                                 shot: { type: Type.NUMBER, description: "The sequential shot number." },
                                 description: { type: Type.STRING, description: "A brief description of the shot from the script." },
-                                prompt: { type: Type.STRING, description: "The detailed, cinematic image generation prompt, explicitly including lighting, lens choice, and continuity details." },
+                                prompt: { type: Type.STRING, description: `The detailed, cinematic image generation prompt, explicitly including lighting, ${styleLock ? 'framing' : 'lens choice'}, and continuity details.` },
                                 characters: { type: Type.ARRAY, description: "A list of character names in the shot.", items: { type: Type.STRING } },
                                 environment: { type: Type.STRING, description: "The name of the environment/location for this shot.", nullable: true },
                                 products: { type: Type.ARRAY, description: "List of products or logos appearing in this shot.", items: { type: Type.STRING } }
@@ -2812,6 +2818,7 @@ export const generateExtraShotPrompt = async (payload: {
         - Apply this style consistently in every prompt.
         - Do not mention photorealism unless it appears in the visual style.`
         : `**Visual Style:** Cinematic, photorealistic`;
+    const styleLock = styleLockFromBrief(resolvedStyle);
     const aspectRatioBlock = buildStoryboardAspectRatioGuidance(payload.aspectRatio || '16:9');
     const placementNotes = [
         payload.afterShot
@@ -2828,7 +2835,9 @@ export const generateExtraShotPrompt = async (payload: {
 
         **Expert Cinematography Instructions:**
         1. **Lighting:** Define the lighting setup (e.g., "High-key", "Low-key noir", "Rembrandt lighting", "Soft diffused window light", "Practical neons").
-        2. **Composition:** Specify lens choice, camera angle, and depth of field.
+        2. **Composition:** ${styleLock
+            ? 'Specify shot size, framing and camera angle. Never mention lenses, millimetre values, depth of field, bokeh or film grain.'
+            : 'Specify lens choice, camera angle, and depth of field.'}
         3. **Continuity:** Maintain continuity with adjacent shots.
         4. **Color:** Specify a supporting color palette.
         5. **Products/Branding:** If this is a commercial, identify products or logos.

@@ -18,6 +18,8 @@
  * LLM prompt writers so they draft in the right voice from the start.
  */
 
+import { isStyleAnchorSentence, isStyleLockSentence, STYLE_ANCHOR_INSTRUCTION, STYLE_LOCK_NEGATIVES, stripPhotoWording, styleLockLead, styleLockTrail, styleLockWriterNote, type StyleLock } from './styleLock.ts';
+
 export type PromptKind = 'image' | 'video';
 
 export type PromptFamily =
@@ -58,6 +60,10 @@ export type AdaptContext = {
   durationSeconds?: number;
   /** Extra negatives collected by the caller (e.g. a dedicated negative-prompt field). */
   negatives?: string[];
+  /** Set when the project's look is a painted/illustrated medium: photography wording is kept out of image prompts. */
+  styleLock?: StyleLock | null;
+  /** True when the project's style frame is among the images sent with the prompt. */
+  styleAnchor?: boolean;
 };
 
 const CINEMASCOPE = /2\.39|2\.35|235:100|239:100|21:9|cinemascope|anamorphic/i;
@@ -172,7 +178,8 @@ const negativeTerms = (chunks: string[]): string[] => {
   const terms: string[] = [];
   for (const chunk of chunks) {
     const cleaned = stripTerminal(chunk)
-      .replace(/^\s*(?:please\s+)?(?:do not|don't|never|avoid|exclude|without(?: any)?|free of|no)\s+/i, '')
+      // "Avoid: text" is what an earlier adapt pass wrote; re-reading it must not yield "Avoid: Avoid: text".
+      .replace(/^\s*(?:please\s+)?(?:do not|don't|never|avoid|exclude|without(?: any)?|free of|no)(?:\s*:\s*|\s+)(?:(?:show(?:n|ing)?|include|depict)\b\s*:?\s*)?/i, '')
       .replace(/\b(?:no|without|avoid)\s+/gi, '');
     for (const term of cleaned.split(/\s*(?:,|;|\band\b|\bor\b)\s*/i)) {
       const t = term.trim().replace(/^(?:any|the|a|an)\s+/i, '');
@@ -213,7 +220,8 @@ const RECIPES: Record<PromptFamily, Recipe> = {
     join: 'sentences',
     keepAspectText: 'cinemascope',
     negatives: 'drop',
-    leadIn: (b) => {
+    leadIn: (b, ctx) => {
+      if (ctx.styleLock) return null;
       const first = b.subject[0] || '';
       const photoreal = b.style.some((s) => /photo|realistic|cinematic|film/i.test(s)) || b.style.length === 0;
       return photoreal && !/^(a|an|the)\s+(photo|photograph|cinematic|film still|portrait)/i.test(first) ? 'A photo of' : null;
@@ -285,17 +293,30 @@ const RECIPES: Record<PromptFamily, Recipe> = {
 // Public API
 
 export const adaptPromptForModel = (modelId: string | null | undefined, prompt: string, ctx: AdaptContext): string => {
-  const raw = String(prompt || '').trim();
+  let raw = String(prompt || '').trim();
   if (!raw) return raw;
   const family = resolvePromptFamily(modelId, ctx.kind);
   const recipe = RECIPES[family];
+  const lock = ctx.kind === 'image' ? ctx.styleLock || null : null;
+  if (ctx.kind === 'image') {
+    // A rendered shot's prompt is saved and adapted again on the next render: take out the
+    // sentences an earlier pass added (they may also name a style the project no longer has).
+    const chunks = splitPrompt(raw);
+    const own = chunks.filter((chunk) => !isStyleLockSentence(chunk) && !isStyleAnchorSentence(chunk));
+    const kept = lock ? own.map(stripPhotoWording).filter(Boolean) : own;
+    if (lock || own.length !== chunks.length) raw = kept.join('\n');
+    if (!raw) return raw;
+  }
   const b = bucket(raw);
+  if (ctx.kind === 'image' && ctx.styleAnchor) b.reference.push(STYLE_ANCHOR_INSTRUCTION);
 
   // Aspect text: only when the app crops afterwards (cinemascope) or the recipe always wants it.
   const wantsAspect = recipe.keepAspectText === 'always' || (recipe.keepAspectText === 'cinemascope' && CINEMASCOPE.test(String(ctx.aspectRatio || '')));
   if (!wantsAspect) b.aspect = [];
 
-  const negatives = [...negativeTerms(b.negative), ...(ctx.negatives || []).map((n) => n.trim()).filter(Boolean)];
+  const seenNegatives = new Set<string>();
+  const negatives = [...negativeTerms(b.negative), ...(ctx.negatives || []).map((n) => n.trim()).filter(Boolean)]
+    .filter((term) => (seenNegatives.has(term.toLowerCase()) ? false : (seenNegatives.add(term.toLowerCase()), true)));
   b.negative = [];
 
   // Hailuo folds camera into the bracket lead-in + a trailing sentence, so it is not part of the ordered body.
@@ -316,6 +337,18 @@ export const adaptPromptForModel = (modelId: string | null | undefined, prompt: 
   if (lead) body = family === 'imagen' ? `${lead} ${body.charAt(0).toLowerCase()}${body.slice(1)}` : `${lead} ${body}`;
   if (recipe.finish) body = recipe.finish(body, b, ctx);
 
+  // The medium opens and closes the prompt: models weight both ends most, and the style
+  // sentence in the middle is easily outvoted by a human subject.
+  if (lock) {
+    if (recipe.join === 'phrases') {
+      if (!body.toLowerCase().startsWith(lock.medium.toLowerCase())) body = `${lock.medium}, ${body}`;
+      if (recipe.negatives === 'param') negatives.push(...STYLE_LOCK_NEGATIVES.filter((term) => !negatives.includes(term)));
+    } else {
+      const glue = recipe.join === 'lines' ? '\n' : ' ';
+      body = `${styleLockLead(lock)}${glue}${body}${glue}${styleLockTrail(lock, { allowNegative: recipe.negatives !== 'drop' })}`;
+    }
+  }
+
   if (negatives.length) {
     if (recipe.negatives === 'param') body = `${body} --no ${negatives.join(', ')}`;
     else if (recipe.negatives === 'avoid-sentence') body = `${body}${recipe.join === 'lines' ? '\n' : ' '}Avoid: ${negatives.join(', ')}.`;
@@ -324,8 +357,21 @@ export const adaptPromptForModel = (modelId: string | null | undefined, prompt: 
 };
 
 /** One-paragraph instruction for LLM prompt writers so drafts already match the model's voice. */
-export const promptStyleGuide = (modelId: string | null | undefined, kind: PromptKind): string => {
+export const promptStyleGuide = (modelId: string | null | undefined, kind: PromptKind, styleLock?: StyleLock | null): string => {
   const family = resolvePromptFamily(modelId, kind);
+  if (styleLock && kind === 'image') {
+    // The default guides for these three ask for a photograph in so many words.
+    const artworkGuide: Partial<Record<PromptFamily, string>> = {
+      'gemini-image': 'Target model: Gemini image (Nano Banana). Write one flowing narrative paragraph in full sentences, as if describing a finished artwork to a person. Lead with the main subject, then setting, then light and colour. No keyword lists, no commas-as-glue, no parameters and no aspect-ratio wording — the ratio is set separately.',
+      imagen: 'Target model: Imagen 4. Start by naming the medium ("A miniature painting of …", "A watercolour illustration of …"). Describe framing, light source and time of day, colour and the texture of the medium. Full sentences, no parameters, no aspect-ratio wording.',
+      'gpt-image': 'Target model: GPT Image. Brief an illustrator: scene → subject → key details → purpose → constraints. Describe framing, time of day, light source, colour and the texture of the medium. For edits write "Change: … Preserve: … Constraints: …". No parameters, no aspect-ratio wording.',
+    };
+    return `${artworkGuide[family] || promptStyleGuideFor(family)} ${styleLockWriterNote(styleLock)}`;
+  }
+  return promptStyleGuideFor(family);
+};
+
+const promptStyleGuideFor = (family: PromptFamily): string => {
   switch (family) {
     case 'midjourney':
       return 'Target model: Midjourney. Write terse scene phrases separated by commas in this order: subject and action, environment, lighting, medium/style. No full sentences, no "a photo of", no parameters (--ar, --v, --style are added automatically), no aspect-ratio wording, no negatives in the text.';

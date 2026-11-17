@@ -854,7 +854,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
           <div className="wb-sheet__head wb-sheet__head--row">
             <div>
               <h3>Visual look <small>{selectedIds.length}/{MAX_LOOK_STYLES}</small></h3>
-              <p>Pick up to {MAX_LOOK_STYLES} style references that define how this world should be rendered.</p>
+              <p>Pick up to {MAX_LOOK_STYLES} style references that define how this world should be rendered. They are added to every image prompt, after the project's Visual Style.</p>
             </div>
             {selectedIds.length > 0 && <button type="button" className="wb-btn wb-btn--quiet" onClick={() => updateWorld({ lookStyleIds: [] })}>Clear</button>}
           </div>
@@ -895,6 +895,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
           <section className="wb-sheet wb-sheet--tight">
             <div className="wb-sheet__head"><h3>Art direction notes</h3></div>
             <textarea className="wb-textarea" value={world.lookNotes || ''} onChange={(event) => updateWorld({ lookNotes: event.target.value })} placeholder="Palette, lenses, materials, what must never appear…" />
+            <p className="wb-note">Added to every image prompt. A sentence that starts with “Never shown:”, “Avoid” or “No” becomes a list of things to keep out of the image.</p>
           </section>
         </aside>
       </div>

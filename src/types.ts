@@ -1263,7 +1263,7 @@ export type StyleReference = {
   id: string;
   url: string;
   label?: string;
-  source: 'moodboard' | 'upload' | 'library';
+  source: 'moodboard' | 'upload' | 'library' | 'project';
 };
 
 export type ReferenceItem = {

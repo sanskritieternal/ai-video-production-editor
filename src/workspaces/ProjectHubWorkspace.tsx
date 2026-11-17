@@ -62,6 +62,7 @@ import { getDefaultHubImageModel, getDefaultHubVideoModel, subscribeAiProviderDe
 import { defineModelCatalog, describeModelStatus, findModelCapability, isModelTaskSupported } from '../services/modelCapabilityRegistry';
 import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, getCustomVideoDurationConfig } from '../services/customVideoAdapter';
 import { adaptPromptForModel, promptStyleGuide } from '../services/promptStyle';
+import { buildWorldLook, joinStyleParts, resolveStyleLock, styleLockWriterNote } from '../services/styleLock';
 import PromptPreview from '../components/PromptPreview';
 import { FAL_VIDEO_CATALOG, getFalVideoCatalogEntry, isFalCatalogVideoModel, pickCatalogAspect } from '../services/falVideoCatalog';
 import { generateCatalogVideo } from '../services/videoCatalogRouter';
@@ -368,6 +369,12 @@ const PROP_VIEW_PRESETS: AnglePresetSelection[] = [
 
 const LOCAL_COMFY_IMAGE_MODELS = new Set<string>(['flux-3-klein-local', 'qwen-image-21-local', 'qwen-image-21-turbo-local', 'z-image-turbo-local', 'flux-2-klein-4b-local']);
 const isLocalImageModel = (model: string) => model === 'draw-things' || LOCAL_COMFY_IMAGE_MODELS.has(model);
+/** Concept models that take reference images next to the prompt, so the project's style frame can be sent along. */
+const STYLE_FRAME_CONCEPT_MODELS = new Set<string>(['veo-studio-image', 'gemini-pro', 'wan-2.7-image-pro', 'wan-2.7-pro-fal', 'nano-banana-2-fal', 'nano-banana-21-fal', 'firered', 'qwen-image-21-fal', 'machgen-flux2-dev', 'machgen-hidream-o1', 'nano', 'nano-21', 'seedream', 'gpt-image-2-fal', 'seedream-v5-pro-edit-fal', 'krea-2-large-fal', 'krea-3-edit-fal', 'flux-3-edit-fal']);
+/** Storyboard models that rework their first input image: a style frame in that slot would become the picture. */
+const STORYBOARD_FIRST_IMAGE_IS_BASE = new Set<string>(['flux-klein', 'flux-2-turbo', 'qwen-2512', 'qwen', 'qwen-multiangle', 'qwen-multiangle-fal']);
+/** Storyboard models that render from the prompt alone and never see the reference images. */
+const STORYBOARD_TEXT_ONLY_MODELS = new Set<string>(['qwen-max-fal', 'seedream-v5-lite-fal', 'seedream-v5-pro-fal', 'ideogram-v4-fal', 'krea-3-fal', 'flux-3-fal', 'gpt-image-2-fal-t2i', 'grok-image', 'grok-image-fal', 'z-image', 'krea-2-turbo-fal', 'midjourney']);
 
 type Environment3dEngine = 'hunyuan3d-v3' | 'rodin-v2.5' | 'trellis-2' | 'marble-views';
 const ENVIRONMENT_3D_ENGINES: Array<{ id: Environment3dEngine; label: string; short: string }> = defineModelCatalog(['project-hub', 'assistant'], '3d', [
@@ -4065,17 +4072,35 @@ const ShotTile: React.FC<{
 
 const DEFAULT_MIDJOURNEY_PARAMS = '--v 8.2 --style raw';
 
-/** Picks the images that define the look: project moodboard, library images, or fresh uploads. Feeds Midjourney --sref. */
+/**
+ * Picks the images that define the look: this project's own concept art and frames, its moodboard,
+ * library images, or fresh uploads. The first one is the style frame sent with every image;
+ * Midjourney takes up to five as --sref.
+ */
 const StyleReferencePicker: React.FC<{
     open: boolean;
     onClose: () => void;
     storyBible: StoryBible;
     setStoryBible: React.Dispatch<React.SetStateAction<StoryBible>>;
     libraryAssets: LibraryAsset[];
-}> = ({ open, onClose, storyBible, setStoryBible, libraryAssets }) => {
+    references: ReferenceItem[];
+    shotPrompts: ShotPrompt[];
+}> = ({ open, onClose, storyBible, setStoryBible, libraryAssets, references, shotPrompts }) => {
     const uploadRef = useRef<HTMLInputElement>(null);
-    const [tab, setTab] = useState<'moodboard' | 'library' | 'uploads'>('moodboard');
+    const [tab, setTab] = useState<'project' | 'moodboard' | 'library' | 'uploads'>('project');
     if (!open) return null;
+    const projectEntries: Array<{ id: string; url: string; label: string; group: string }> = [
+        ...references.filter((ref) => ref.imageUrl).map((ref) => ({ id: `ref-${ref.id}`, url: ref.imageUrl!, label: ref.name || ref.type, group: 'Concept art' })),
+        ...shotPrompts.filter((shot) => shot.imageUrl).map((shot) => ({ id: `shot-${shot.shot}`, url: shot.imageUrl!, label: `Shot ${shot.shot}`, group: 'Storyboard frames' })),
+    ];
+    const projectGroups = Array.from(new Set(projectEntries.map((entry) => entry.group)));
+    const makeStyleFrame = (id: string) => {
+        setStoryBible((prev) => {
+            const list = prev.styleReferences || [];
+            const picked = list.find((entry) => entry.id === id);
+            return picked ? { ...prev, styleReferences: [picked, ...list.filter((entry) => entry.id !== id)] } : prev;
+        });
+    };
     const selected = storyBible.styleReferences || [];
     const selectedIds = new Set(selected.map((ref) => ref.id));
     const categories = storyBible.categorizedMoodboard?.categories || [];
@@ -4121,15 +4146,17 @@ const StyleReferencePicker: React.FC<{
                 <header className="style-pick__head">
                     <div>
                         <h3 id="style-pick-title">Style references</h3>
-                        <p className="pk-hint">The look every generated image should follow. Midjourney uses them as <code className="pk-mono">--sref</code>; up to five are sent, in this order.</p>
+                        <p className="pk-hint">The look every generated image should follow. The first one is the style frame: it is sent with every concept image and storyboard frame, for models that accept reference images. Midjourney uses up to five as <code className="pk-mono">--sref</code>, in this order.</p>
                     </div>
                     <button type="button" className="edit-text-btn" onClick={onClose}>Done</button>
                 </header>
                 <div className="style-pick__selected">
-                    {selected.length === 0 ? <span className="pk-hint">Nothing selected — the project's first moodboard image is used as a fallback.</span> : selected.map((ref, index) => (
+                    {selected.length === 0 ? <span className="pk-hint">Nothing selected — no style frame is sent. Midjourney falls back to the project's first moodboard image.</span> : selected.map((ref, index) => (
                         <span key={ref.id} className="style-pick__chip" title={ref.label || ref.source}>
                             <img src={ref.url} alt="" />
-                            <span className="pk-mono">{index + 1}</span>
+                            {index === 0
+                                ? <span className="pk-mono">Style frame</span>
+                                : <button type="button" className="pk-mono style-pick__promote" title="Make this the style frame" onClick={() => makeStyleFrame(ref.id)}>{index + 1} · Make first</button>}
                             <button type="button" aria-label="Remove" onClick={() => toggle(ref)}>×</button>
                         </span>
                     ))}
@@ -4145,11 +4172,19 @@ const StyleReferencePicker: React.FC<{
                     </label>
                 </div>
                 <div className="fx-filters" role="tablist">
-                    {([['moodboard', `Moodboard · ${uniqueMoodboard.length}`], ['library', `Library · ${libraryImages.length}`], ['uploads', `Uploads · ${uploads.length}`]] as const).map(([id, label]) => (
+                    {([['project', `This project · ${projectEntries.length}`], ['moodboard', `Moodboard · ${uniqueMoodboard.length}`], ['library', `Library · ${libraryImages.length}`], ['uploads', `Uploads · ${uploads.length}`]] as const).map(([id, label]) => (
                         <button key={id} type="button" role="tab" aria-selected={tab === id} className={`fx-filters__item ${tab === id ? 'fx-filters__item--active' : ''}`} onClick={() => setTab(id)}>{label}</button>
                     ))}
                 </div>
                 <div className="style-pick__scroll">
+                    {tab === 'project' && (projectEntries.length === 0 ? (
+                        <div className="pk-empty"><strong>No project images yet</strong><span>Generate a concept image or a storyboard frame you like, then pick it here as the style frame.</span></div>
+                    ) : projectGroups.map((group) => (
+                        <section key={group} className="fx-section">
+                            <header className="fx-section__title">{group}</header>
+                            <div className="style-pick__grid">{projectEntries.filter((entry) => entry.group === group).map((entry) => tile({ id: entry.id, url: entry.url, label: entry.label, source: 'project' }))}</div>
+                        </section>
+                    )))}
                     {tab === 'moodboard' && (uniqueMoodboard.length === 0 ? (
                         <div className="pk-empty"><strong>No moodboard images yet</strong><span>Add images in the Moodboard workspace, or upload style references here.</span></div>
                     ) : groups.map((group) => (
@@ -4307,6 +4342,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [hubSceneNumber, setHubSceneNumber] = useState<number | null>(() => (typeof storedUiPrefs.selectedSceneNumber === 'number' ? storedUiPrefs.selectedSceneNumber : null));
     const phaseScrollRef = useRef<HTMLDivElement>(null);
     const [styleRefsOpen, setStyleRefsOpen] = useState(false);
+    const styleFrameCacheRef = useRef<{ url: string; image: { base64: string; mimeType: string } } | null>(null);
     const [filmingFocusShot, setFilmingFocusShot] = useState<number | null>(null);
     const [conceptEntityTab, setConceptEntityTab] = useState<ConceptEntityTab>(() => storedUiPrefs.conceptEntityTab || 'characters');
     const [conceptCharacterSubtab, setConceptCharacterSubtab] = useState<ConceptCharacterSubtab>(() => storedUiPrefs.conceptCharacterSubtab || 'base_ref');
@@ -4790,7 +4826,16 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     }, [shotPrompts]);
     const directorPersonaMeta = directorPersonas.find((item) => item.id === directorPersona) || directorPersonas[0];
     const directorPersonaPrompt = buildDirectorPersonaPrompt(directorPersonas, directorPersona, directorPersonaPromptOverride);
-    const stylePrompt = [buildStylePrompt(visualStyle), directorPersonaPrompt].filter(Boolean).join(', ');
+    // World → Look (style presets + art direction notes) is part of the project's style, not a separate note.
+    const worldLook = useMemo(() => buildWorldLook(storyBible.worldbuilding, RICH_STYLE_PRESETS), [storyBible.worldbuilding]);
+    const projectStyle = joinStyleParts(buildStylePrompt(visualStyle), worldLook.style);
+    const styleLock = useMemo(() => resolveStyleLock(visualStyle, worldLook.style), [visualStyle, worldLook.style]);
+    const stylePrompt = [projectStyle, directorPersonaPrompt].filter(Boolean).join(', ');
+    /** What the LLMs that write image prompts get as "Visual Style": the look, how the model reads prompts, what to keep out. */
+    const neverShowLine = worldLook.never.length > 0 ? `Never show: ${worldLook.never.join('; ')}.` : '';
+    const imagePromptBrief = (model: string) => [stylePrompt, promptStyleGuide(model, 'image', styleLock), neverShowLine].filter(Boolean).join('\n');
+    /** The same for writers that are not tied to one image model (shot lists, the Director). The lock travels as the writer note. */
+    const styleForWriters = (style: string) => [style, styleLock ? styleLockWriterNote(styleLock) : '', neverShowLine].filter(Boolean).join('\n');
     const getShotPersonaId = useCallback(
         (shot: ShotPrompt) => shot.directorPersonaOverride || directorPersona,
         [directorPersona],
@@ -5036,7 +5081,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const isMultiAngleModel = referenceImageModel === 'qwen-multiangle' || referenceImageModel === 'qwen-multiangle-fal';
     const styleReferences = storyBible.styleReferences || [];
     const styleRefsButton = (
-        <button type="button" className="style-refs-btn" onClick={() => setStyleRefsOpen(true)} title="Style references for image generation (Midjourney --sref)">
+        <button type="button" className="style-refs-btn" onClick={() => setStyleRefsOpen(true)} title="Style references: the first one is the style frame sent with every image (Midjourney: --sref)">
             <span className="style-refs-btn__thumbs">
                 {styleReferences.slice(0, 4).map((ref) => <img key={ref.id} src={ref.url} alt="" />)}
                 {styleReferences.length === 0 && <span className="style-refs-btn__empty">+</span>}
@@ -5049,6 +5094,21 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         if (picked.length > 0) return picked;
         const fallback = (storyBible.categorizedMoodboard?.items || []).find((item) => item.url)?.url || (storyBible.moodboard || []).find((item) => item.url)?.url;
         return fallback ? [{ url: fallback, name: 'moodboard.png', role: 'style' }] : [];
+    };
+    // The first style reference is the project's style frame: it rides along with every image a
+    // reference-capable model renders, because models follow an image far more than a style sentence.
+    const styleFrameUrl = styleReferences[0]?.url || '';
+    const loadStyleFrame = async (): Promise<{ base64: string; mimeType: string } | null> => {
+        if (!styleFrameUrl) return null;
+        if (styleFrameCacheRef.current?.url === styleFrameUrl) return styleFrameCacheRef.current.image;
+        try {
+            const image = await getBase64FromUrl(styleFrameUrl);
+            styleFrameCacheRef.current = { url: styleFrameUrl, image };
+            return image;
+        } catch (error) {
+            console.warn('The style frame could not be loaded; rendering without it.', error);
+            return null;
+        }
     };
     const useFalMultiAngle = referenceImageModel === 'qwen-multiangle-fal';
     const referenceModelLabel = REFERENCE_MODEL_LABELS[referenceImageModel] || referenceImageModel;
@@ -6842,7 +6902,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         return buildDirectorPersonaPrompt(directorPersonas, personaId, directorPersonaPromptOverride);
     };
     const buildShotStylePrompt = (shot: ShotPrompt) =>
-        [buildStylePrompt(visualStyle), getShotPersonaPrompt(shot)].filter(Boolean).join(', ');
+        [projectStyle, getShotPersonaPrompt(shot)].filter(Boolean).join(', ');
     const applyPersonaToPrompt = (prompt: string, shot: ShotPrompt) => {
         const personaPrompt = getShotPersonaPrompt(shot);
         if (!personaPrompt) return prompt;
@@ -7054,6 +7114,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         if (baseImageUrl) {
             refs.push(await getBase64FromUrl(baseImageUrl));
         }
+        // Right after the subject's own image, so models with only a few image slots still get it.
+        const styleFrame = styleFrameUrl && styleFrameUrl !== baseImageUrl ? await loadStyleFrame() : null;
+        if (styleFrame) refs.push(styleFrame);
         if (moodboardItems.length === 0) return refs;
         const moodboardRefs = await Promise.all(
             moodboardItems.map(item => getBase64FromUrl(item.url))
@@ -7075,14 +7138,18 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     ): Promise<MediaItem> => {
         const modelAspectRatio = resolveModelAspectRatio(aspectRatio);
         const requestedReferenceModel = modelOverride || referenceImageModel;
-        // Auto picks a model per prompt, like the Storyboard render.
+        // Auto picks a model per prompt, like the Storyboard render. With a style frame set it only
+        // considers models that can be shown that frame.
+        const autoCandidates = REFERENCE_MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto');
+        const styleFrameCandidates = styleFrameUrl ? autoCandidates.filter((id) => STYLE_FRAME_CONCEPT_MODELS.has(id)) : [];
         const selectedReferenceModel = requestedReferenceModel === 'auto'
-            ? pickImageModel({ prompt, hasReferences: Boolean(baseImageUrl) }, REFERENCE_MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto'), 'seedream-v5-pro-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')).model
+            ? pickImageModel({ prompt, hasReferences: Boolean(baseImageUrl) || styleFrameCandidates.length > 0 }, styleFrameCandidates.length > 0 ? styleFrameCandidates : autoCandidates, 'seedream-v5-pro-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')).model
             : requestedReferenceModel;
         if (requestedReferenceModel === 'auto') console.info(`Auto model: ${selectedReferenceModel}`);
         const selectedIsMultiAngleModel = isReferenceModelMultiAngleMode(selectedReferenceModel);
+        const sendsStyleFrame = STYLE_FRAME_CONCEPT_MODELS.has(selectedReferenceModel) && styleFrameUrl !== baseImageUrl && Boolean(await loadStyleFrame());
         // Every model reads prompts differently (Midjourney params vs. Gemini prose vs. Seedream directives…).
-        prompt = adaptPromptForModel(selectedReferenceModel, prompt, { kind: 'image', aspectRatio, hasReferences: Boolean(baseImageUrl) });
+        prompt = adaptPromptForModel(selectedReferenceModel, prompt, { kind: 'image', aspectRatio, hasReferences: Boolean(baseImageUrl) || sendsStyleFrame, styleLock, negatives: worldLook.never, styleAnchor: sendsStyleFrame });
         const loraOptions = referenceLoraUrl.trim()
             ? { loraUrl: referenceLoraUrl.trim(), loraScale: Number.isFinite(referenceLoraScale) ? referenceLoraScale : 0.75 }
             : undefined;
@@ -9052,7 +9119,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         ref.name,
                         ref.description,
                         storyBible.script,
-                        `${stylePrompt}\n${promptStyleGuide(referenceImageModel, 'image')}`
+                        imagePromptBrief(referenceImageModel)
                     );
                     currentRef = { ...currentRef, prompt: stylePrompt ? `${stylePrompt}. ${prompt}` : prompt, tags };
                     setReferences(prev => prev.map(r => r.id === ref.id ? currentRef : r));
@@ -9165,7 +9232,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         ref.name,
                         ref.description,
                         storyBible.script,
-                        `${stylePrompt}\n${promptStyleGuide(referenceImageModel, 'image')}`
+                        imagePromptBrief(referenceImageModel)
                     );
                     setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, prompt, tags } : r));
                 } catch (e) { console.error(e); }
@@ -9265,7 +9332,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 reference.name,
                 reference.description,
                 storyBible.script,
-                `${stylePrompt}\n${promptStyleGuide(referenceImageModel, 'image')}`,
+                imagePromptBrief(referenceImageModel),
             );
             const nextTags = tags && tags.length ? tags : reference.tags;
             setReferences((prev) => prev.map((ref) => ref.id === referenceId ? { ...ref, prompt, tags: nextTags } : ref));
@@ -10661,7 +10728,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const result = await generateExtraShotPrompt({
                 script: storyBible.script,
                 productionGuidelines: storyBible.productionGuidelines,
-                stylePrompt,
+                stylePrompt: styleForWriters(stylePrompt),
                 aspectRatio: referenceAspectRatio,
                 idea,
                 afterShot: afterShot ? { shot: afterShot.shot, description: afterShot.description, prompt: afterShot.prompt } : undefined,
@@ -10777,7 +10844,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const prompts = await generateShotImagePrompts(
                 scriptForStoryboard,
                 storyBible.productionGuidelines,
-                stylePrompt,
+                styleForWriters(stylePrompt),
                 referenceAspectRatio
             );
             const normalized = prompts.map((p, index) => ({
@@ -11598,7 +11665,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const effectiveAspectRatio = lensPreset?.aspectRatioOverride || referenceAspectRatio;
             const modelAspectRatio = resolveModelAspectRatio(effectiveAspectRatio);
             const aspectRatioHint = buildAspectRatioPromptHint(effectiveAspectRatio, lensPreset?.aspectRatioHint);
-            const cameraLensPrompt = [cameraPreset?.prompt, lensPreset?.prompt].filter(Boolean).join(', ');
+            // A painted or illustrated project has no camera body; the lens preset keeps only its framing words (see stripPhotoWording).
+            const cameraLensPrompt = [styleLock ? '' : cameraPreset?.prompt, lensPreset?.prompt].filter(Boolean).join(', ');
             const shotYaw = shot.cameraYaw ?? 0;
             const shotPitch = shot.cameraPitch ?? 0;
             const angleHint = (shotYaw !== 0 || shotPitch !== 0)
@@ -11614,7 +11682,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 : '';
             const basePrompt = shot.continuityRefinedPrompt?.trim() || shot.prompt || shot.description || '';
             const modelToUse = referenceImageModel === 'gemini-pro' ? 'gemini-3-pro-image-preview' : 'gemini-3.1-flash-image-preview';
-            const referenceImages = contextImages;
+            // The style frame takes the second slot: the first identity image stays first (several models
+            // rework or weight it most), and models with only a few slots still receive the frame.
+            const styleFrame = styleFrameUrl
+                && !orderedReferenceUrls.includes(styleFrameUrl)
+                && !isLocalImageModel(referenceImageModel)
+                && !STORYBOARD_FIRST_IMAGE_IS_BASE.has(referenceImageModel)
+                ? await loadStyleFrame()
+                : null;
+            const referenceImages = styleFrame ? [...contextImages.slice(0, 1), styleFrame, ...contextImages.slice(1)] : contextImages;
             const compositionData = poseData || sketchData;
             const supplementalReferences = poseData && sketchData
                 ? [sketchData, ...referenceImages]
@@ -11649,7 +11725,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     ? pickImageModel({ prompt: rawPrompt, hasReferences: gptInputs.length > 0 }, REFERENCE_MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto'), 'seedream-v5-pro-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')).model
                     : referenceImageModel;
                 if (referenceImageModel === 'auto') console.info(`Auto model: ${activeReferenceModel}`);
-                const fullPrompt = adaptPromptForModel(activeReferenceModel, rawPrompt, { kind: 'image', aspectRatio: effectiveAspectRatio, hasReferences: supplementalReferences.length > 0 });
+                const sendsStyleFrame = Boolean(styleFrame) && !STORYBOARD_TEXT_ONLY_MODELS.has(activeReferenceModel) && !isHiggsfieldImageModel(activeReferenceModel);
+                const fullPrompt = adaptPromptForModel(activeReferenceModel, rawPrompt, { kind: 'image', aspectRatio: effectiveAspectRatio, hasReferences: supplementalReferences.length > 0, styleLock, negatives: worldLook.never, styleAnchor: sendsStyleFrame });
                 const seedreamInputs = compositionData ? [compositionData, ...supplementalReferences] : supplementalReferences;
                 const seedreamPrompt = compositionData
                     ? `${fullPrompt}\n\nUse the first input image as a strict composition reference${poseData ? ' (OpenPose pose map)' : ''}. Use remaining images as style/character/environment references.`
@@ -13399,7 +13476,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             : "Director Agent is analyzing script... (This may take a moment)");
         setIsDirecting(true);
         try {
-            const style = stylePrompt.trim() || (visualStyle || storyBible.selectedStyle || '').trim();
+            const style = styleForWriters(stylePrompt.trim() || (visualStyle || storyBible.selectedStyle || '').trim());
             const moodboardRefs = Array.from(new Set((storyBible.moodboard || []).map((m) => (m.label || '').trim()).filter(Boolean))).slice(0, 12);
             const namedRefs = (types: ReferenceItem['type'][]) => references
                 .filter((ref) => types.includes(ref.type) && ref.name?.trim())
@@ -14761,7 +14838,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         <div className={`project-hub h-full flex flex-col ${teamMode ? 'project-hub--team' : ''}`}>
             {/* Main Workspace Area */}
             <div className="flex-grow overflow-hidden relative">
-                <StyleReferencePicker open={styleRefsOpen} onClose={() => setStyleRefsOpen(false)} storyBible={storyBible} setStoryBible={setStoryBible} libraryAssets={libraryAssets} />
+                <StyleReferencePicker open={styleRefsOpen} onClose={() => setStyleRefsOpen(false)} storyBible={storyBible} setStoryBible={setStoryBible} libraryAssets={libraryAssets} references={references} shotPrompts={shotPrompts} />
                 {isLoading && (
                     <div className="project-hub__loading" role="status" aria-live="polite">
                         <span className="pk-spinner" />
@@ -15322,6 +15399,16 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     rows={3}
                                                     placeholder="e.g., Cyberpunk, Neo-Noir..."
                                                 />
+                                                {styleLock && (
+                                                    <p className="mt-1 text-xs text-gray-400">
+                                                        Style lock on: {styleLock.medium}. Photo wording (camera body, lens, “studio”, “photo of”) is left out of image prompts.
+                                                    </p>
+                                                )}
+                                                {(worldLook.style || worldLook.never.length > 0) && (
+                                                    <p className="mt-1 text-xs text-gray-400">
+                                                        World → Look is added to every image prompt{worldLook.never.length > 0 ? `, with ${worldLook.never.length} thing${worldLook.never.length === 1 ? '' : 's'} to keep out` : ''}.
+                                                    </p>
+                                                )}
                                             </div>
                                             {styleSuggestions.length > 0 && (
                                                 <div>
@@ -16924,7 +17011,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                 ref.name,
                                                                 ref.description,
                                                                 storyBible.script,
-                                                                `${stylePrompt}\n${promptStyleGuide(referenceImageModel, 'image')}`
+                                                                imagePromptBrief(referenceImageModel)
                                                             );
                                                             setReferences(prev => prev.map(r => r.id === id ? { ...r, prompt, tags } : r));
                                                         }}
@@ -17074,7 +17161,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             ref.name,
                                                             ref.description,
                                                             storyBible.script,
-                                                            `${stylePrompt}\n${promptStyleGuide(referenceImageModel, 'image')}`
+                                                            imagePromptBrief(referenceImageModel)
                                                         );
                                                         setReferences(prev => prev.map(r => r.id === id ? { ...r, prompt, tags } : r));
                                                     }}
@@ -17770,7 +17857,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             ref.name,
                                                             ref.description,
                                                             storyBible.script,
-                                                            `${stylePrompt}\n${promptStyleGuide(referenceImageModel, 'image')}`
+                                                            imagePromptBrief(referenceImageModel)
                                                         );
                                                         setReferences(prev => prev.map(r => r.id === id ? { ...r, prompt, tags } : r));
                                                     }}
@@ -18051,7 +18138,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             ref.name,
                                                             ref.description,
                                                             storyBible.script,
-                                                            `${stylePrompt}\n${promptStyleGuide(referenceImageModel, 'image')}`
+                                                            imagePromptBrief(referenceImageModel)
                                                         );
                                                         setReferences(prev => prev.map(r => r.id === id ? { ...r, prompt, tags } : r));
                                                     }}

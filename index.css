@@ -7946,6 +7946,8 @@ body[data-theme="light"] .settings select { color-scheme: light; }
 .style-pick__chip img { width: 1.6rem; height: 1.6rem; border-radius: 999px; object-fit: cover; }
 .style-pick__chip button { border: 0; background: transparent; color: var(--app-muted); font-size: 0.9rem; cursor: pointer; line-height: 1; }
 .style-pick__chip button:hover { color: var(--app-danger); }
+.style-pick__chip .style-pick__promote { font-size: var(--fs-2xs); }
+.style-pick__chip .style-pick__promote:hover { color: var(--app-accent); }
 .style-pick__controls { display: flex; gap: 1rem; }
 .style-pick__controls input[type="text"] { font-family: "IBM Plex Mono", ui-monospace, monospace; }
 .style-pick__scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0.75rem; padding-right: 0.25rem; }
