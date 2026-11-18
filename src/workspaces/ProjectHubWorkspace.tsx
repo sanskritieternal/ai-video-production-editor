@@ -10701,6 +10701,48 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         setIsLoading(false);
     };
 
+    // "Generate All" for the other character tabs. Each one only fills what is missing, so a second
+    // click never replaces work that is already there.
+    const characterReferences = references.filter((ref) => ref.type === 'character' && !ref.voiceOnly);
+    const charactersMissingBase = characterReferences.filter((ref) => !ref.imageUrl);
+    const charactersMissingOutfits = characterReferences.filter((ref) => ref.imageUrl && !(ref.outfits && ref.outfits.length > 0));
+    const charactersMissingAges = characterReferences.filter((ref) => ref.imageUrl && (ref.ageVariants || []).some((variant) => !variant.imageUrl && !variant.isGenerating));
+    const missingAgeCount = charactersMissingAges.reduce((sum, ref) => sum + (ref.ageVariants || []).filter((variant) => !variant.imageUrl && !variant.isGenerating).length, 0);
+
+    const handleGenerateAllCharacterBases = async () => {
+        if (charactersMissingBase.length === 0) return;
+        const result = await generateAllConceptsInternal(characterReferences);
+        if (result?.error) setError(result.error);
+    };
+
+    const handleGenerateAllCharacterOutfits = async () => {
+        if (charactersMissingOutfits.length === 0) return;
+        setIsLoading(`Generating outfits for ${charactersMissingOutfits.length} character(s)...`);
+        try {
+            for (const character of charactersMissingOutfits) {
+                await handleGenerateCharacterOutfits(character.id);
+            }
+        } catch (e) {
+            handleError(e);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleGenerateAllCharacterAges = async () => {
+        if (charactersMissingAges.length === 0) return;
+        setIsLoading(`Generating ${missingAgeCount} age variant(s)...`);
+        try {
+            for (const character of charactersMissingAges) {
+                await generateAllAgeVariants(character.id);
+            }
+        } catch (e) {
+            handleError(e);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
     // --- Storyboard Phase Logic ---
     const handleGenerateExtraShot = async () => {
         if (!storyBible.script) {
@@ -17171,6 +17213,36 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     className="text-xs font-semibold px-3 py-1.5 rounded bg-indigo-700/70 text-white hover:bg-indigo-600"
                                                 >
                                                     Generate All Angles
+                                                </button>
+                                            )}
+                                            {conceptCharacterSubtab === 'base_ref' && (
+                                                <button
+                                                    onClick={() => { void handleGenerateAllCharacterBases(); }}
+                                                    disabled={Boolean(isLoading) || charactersMissingBase.length === 0}
+                                                    title={charactersMissingBase.length === 0 ? 'Every character already has a base image.' : `Generate the base image for ${charactersMissingBase.length} character(s) that have none.`}
+                                                    className="text-xs font-semibold px-3 py-1.5 rounded bg-indigo-700/70 text-white hover:bg-indigo-600 disabled:opacity-50"
+                                                >
+                                                    Generate All Characters{charactersMissingBase.length > 0 ? ` (${charactersMissingBase.length})` : ''}
+                                                </button>
+                                            )}
+                                            {conceptCharacterSubtab === 'outfits' && (
+                                                <button
+                                                    onClick={() => { void handleGenerateAllCharacterOutfits(); }}
+                                                    disabled={Boolean(isLoading) || charactersMissingOutfits.length === 0}
+                                                    title={charactersMissingOutfits.length === 0 ? 'No character with a base image is waiting for outfits.' : `Generate outfits for ${charactersMissingOutfits.length} character(s) that have none yet.`}
+                                                    className="text-xs font-semibold px-3 py-1.5 rounded bg-indigo-700/70 text-white hover:bg-indigo-600 disabled:opacity-50"
+                                                >
+                                                    Generate All Outfits{charactersMissingOutfits.length > 0 ? ` (${charactersMissingOutfits.length})` : ''}
+                                                </button>
+                                            )}
+                                            {conceptCharacterSubtab === 'ages' && (
+                                                <button
+                                                    onClick={() => { void handleGenerateAllCharacterAges(); }}
+                                                    disabled={Boolean(isLoading) || missingAgeCount === 0}
+                                                    title={missingAgeCount === 0 ? 'Add an age to a character first; nothing is waiting to be generated.' : `Generate the ${missingAgeCount} age image(s) that are still missing.`}
+                                                    className="text-xs font-semibold px-3 py-1.5 rounded bg-indigo-700/70 text-white hover:bg-indigo-600 disabled:opacity-50"
+                                                >
+                                                    Generate All Ages{missingAgeCount > 0 ? ` (${missingAgeCount})` : ''}
                                                 </button>
                                             )}
                                         </div>

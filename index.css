@@ -5066,6 +5066,18 @@ body[data-theme="light"] .tl-track__header {
   background-color: rgb(var(--app-accent-rgb) / 0.8);
 }
 
+/* Text on a solid or near-solid accent fill stays white. The grey ramp above turns every
+   .text-white into the body text colour, which is dark in the light theme and unreadable on the
+   accent (active tabs, "Generate All …" buttons). Pale tints (/15, /20, /40) keep the body colour. */
+.project-hub .bg-indigo-500.text-white, .studio-workspace .bg-indigo-500.text-white,
+.project-hub .bg-indigo-600.text-white, .studio-workspace .bg-indigo-600.text-white,
+.project-hub .bg-indigo-700.text-white, .studio-workspace .bg-indigo-700.text-white,
+.project-hub .bg-indigo-600\/80.text-white, .studio-workspace .bg-indigo-600\/80.text-white,
+.project-hub .bg-indigo-700\/70.text-white, .studio-workspace .bg-indigo-700\/70.text-white,
+.project-hub .bg-indigo-700\/80.text-white, .studio-workspace .bg-indigo-700\/80.text-white {
+  color: #fff;
+}
+
 .project-hub .bg-indigo-800\/50,
 .studio-workspace .bg-indigo-800\/50 {
   background-color: rgb(var(--app-accent-rgb) / 0.5);
