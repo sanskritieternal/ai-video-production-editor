@@ -6,12 +6,14 @@ a project: universe/world, factions, map, lore, characters, environments,
 props, branding/look, camera & director style, storyboard, filming
 (motion/camera prompts), and voice — so you can take a full "production
 bible" from your own generator and know exactly where each piece of it
-belongs in this app, and which pieces don't have a slot yet.
+belongs in this app.
 
 Everything below is a real field in the codebase (`src/types.ts`,
 `src/data/worldbuildingTypes.ts`), not a proposal — this documents what
 already works today, confirmed live in a running project via the app's
-own UI, not just by reading source.
+own UI, not just by reading source. The 3 gaps found in an earlier pass
+have since been closed (§14); one real gap remains in how the app's MCP
+tools expose shot data (§15).
 
 ⚠️ There is also a **second, separate pipeline** — Microdrama Studio —
 with its own structure and vocabulary. It's not part of the §1–§13
@@ -87,7 +89,7 @@ consistencyNotes, tags[]
 This is the richest reference type — it covers exactly the
 personality/voice/arc fields a deity/character bible usually has.
 `elevenLabsVoiceId` is where a named **voice profile** per character
-lives (not per-scene — see §8 for the per-scene override).
+lives (not per-scene — see §9 for the per-scene override).
 
 ## 5. Props & Products (`storyBible.references[]`, `type: 'prop' | 'product'`)
 
@@ -231,8 +233,10 @@ directorPersonaOverride, outfitSelections{}
 Mapping:
 - **Camera Direction** → `cameraMovementPreset` (if it matches a preset)
   else free text in `motionPrompt`
-- **Transition to Next Scene** → no dedicated field yet (see §11) —
-  currently goes in `motionPrompt` or shot `description` as a note
+- **Transition to Next Scene** → `clip.transitionOut.type`, once the
+  shot is placed on the Timeline (see §12) — before that, there's no
+  slot at the Storyboard/Filming stage; carry it as a plan note in
+  shot `description` until placed
 
 ## 11. Chapters / batches (`SceneWallReel`, Scene Wall)
 
@@ -252,14 +256,14 @@ whole-project categories, not per-batch groupings.
 
 ## 12. Editing / Timeline layer (after a shot becomes a clip)
 
-Once a generated shot is placed on the Timeline it becomes a `Clip`,
-which is where **Duration**, **Start/End Time**, and **Transition to
-Next Scene** actually live as real, structured data — not at the
-Storyboard/`ShotPrompt` stage (§9–10), which only implies duration via
-the generated clip length:
+Once a generated shot is placed on the Timeline it becomes a
+`TimelineClip` (`src/types.ts`), which is where **Duration**,
+**Start/End Time**, and **Transition to Next Scene** actually live as
+real, structured data — not at the Storyboard/`ShotPrompt` stage
+(§9–10), which only implies duration via the generated clip length:
 
 ```
-Clip: { start, end, duration, sourceIn, sourceOut, speed, volume,
+TimelineClip: { start, end, duration, sourceIn, sourceOut, speed, volume,
         transitionOut: { type: TransitionType, duration },
         effects[], fxStack, textConfig, subtitleSegment, kenBurns,
         chromaKey, blendMode }
@@ -269,9 +273,10 @@ TransitionType: CROSS_FADE | FADE_TO_BLACK | FADE_TO_WHITE | DIP_TO_WHITE
   | FILM_BURN
 ```
 
-So: **Transition to Next Scene** → `clip.transitionOut.type` (pick the
-closest `TransitionType`, or leave free text for the editor to apply
-manually). **Duration / Start / End Time** → `clip.start/end/duration`
+So: **Transition to Next Scene** → `TimelineClip.transitionOut.type`
+(pick the closest `TransitionType`, or leave free text for the editor
+to apply manually). **Duration / Start / End Time** →
+`TimelineClip.start/end/duration`
 once the shot is on the timeline — if you need these values *before*
 that (at script-generation time, as a target/plan), there's still no
 slot for a planned duration at the Storyboard stage; carry it in
@@ -397,8 +402,8 @@ and Filming shot editors:
 - **Planned voiceover duration** (before the shot is on the Timeline)
   → `ShotPrompt.voiceoverDurationSeconds` (number). UI: a field next to
   Speaker Type in the Filming panel. Once the shot is placed on the
-  Timeline, `Clip.duration` (§12) becomes the authoritative value —
-  this field is only for the planning stage before that.
+  Timeline, `TimelineClip.duration` (§12) becomes the authoritative
+  value — this field is only for the planning stage before that.
 
 The one remaining gap from the earlier list — **planned duration at
 script-generation time** in general (not specific to voiceover) —
@@ -407,19 +412,149 @@ case above was added, since that's what your generator's field set
 actually needed. A general planned-duration field is still a candidate
 for a future extension if it turns out to matter beyond voiceover.
 
-## 15. How to actually get data in
+## 15. How to actually get data in — and the real MCP coverage map
 
-Two paths, both already available:
+Two paths:
 
-1. **Manual** — Worldbuilding panel for §1–3, Reference panel for §4–5,
-   Script phase for §8, Storyboard for §9–10.
+1. **Manual** — through the app's own UI, phase by phase (§1–§13).
 2. **Programmatic, while the app is open** — the `ai-video-studio` MCP
-   server exposes `project_update_story` (bible-level fields incl.
-   worldbuilding), `project_upsert_reference` (characters/environments/
-   props/products), `project_upsert_shots` (storyboard + filming
-   fields), `project_get_overview`. An external agent (like your script
-   generator, or me) can push structured data directly into these
-   instead of you retyping it through the UI.
+   server. An earlier pass found this coverage was much narrower than
+   the full schema; those gaps have since been closed by extending the
+   existing tools and adding 5 new ones (`project_update_creative_dna`,
+   `project_upsert_research_sources`/`project_list_research_sources`,
+   `project_upsert_extra_assets`/`project_list_extra_assets`,
+   `project_upsert_reels`/`project_list_reels`). The table below is
+   exhaustive — verified directly against
+   `src/services/projectAgentTools.ts`, not inferred. The remaining "UI
+   only" items are intentionally excluded (see "Deliberately not
+   scripted" below), not overlooked.
+
+### `project_update_story` — project basics (§5a)
+
+Covers: `title`, `logline`, `script`, `plotBeats`, `productionGuidelines`,
+`selectedStyle`, `targetAudience`, `productionFormat`, `projectType`,
+`directorPersona`, `directorPersonaPrompt`, `styleReferences[]`,
+`styleWeight`, `midjourneyParams`.
+
+**UI only**: `directorPersonas[]`/`directorPersonaPresets[]` (saved
+Persona Stacks are a UI bundling convenience, not raw data — set
+`directorPersona`/`directorPersonaPrompt` directly instead), and
+`categorizedMoodboard`/`moodboard` (an image pinboard, not structured
+data — upload references through the Moodboard tool).
+
+### `project_update_world` — Universe, Map & Factions (§1/§2)
+
+Covers: `universeName`, `genre`, `tone`, `era`, `coreConflict`,
+`magicSystem`, `technologyLevel`, `rules`, `history`, `factionsSummary`,
+`lookNotes`, `mapLegend`, `lookStyleIds[]`, `mapRegions[]` (`name, kind,
+climate, terrain, summary, notes` — position/color are visual-only, set
+in the app), `factions[]` (everything, **including** `baseRegionId` —
+resolved by matching an existing region's id or name), `environments[]`
+(everything, **including** `linkedRegionId` — resolved the same way),
+`glossary[]` (`term, meaning`).
+
+This closes what was previously the single biggest gap: the entire
+Map/Regions feature is now scriptable, and factions/environments can
+link to a region by name without knowing its generated id.
+
+### `project_upsert_reference` — Characters/Environments/Props/Products (§4/§5)
+
+Covers: `id`, `type`, `name`, `description`, `prompt`, `tags[]`,
+`consistencyNotes`, `consistencyLocks[]`, `baseReferenceMode`,
+`perspective`, `background`, `backstory`, `characterGoals`,
+`characterArc`, `personalityNotes`, `voiceNotes`, `speechStyle`,
+`gestureNotes`, `doDontRules`, `designNotes`, `baseAge`,
+`elevenLabsVoiceId`, `elevenLabsModelId`, `elevenLabsOutputFormat`,
+`propStatePrompt`, `brandingColorNotes`, `brandingApplicationPrompt`,
+`environmentTimeOfDay`, `environmentCoverageZones[]`, `imageUrl`,
+`imagePath`.
+
+**UI only**: `ageVariants[]` and the 3D world-gen fields
+(`worldProvider`, `worldPanoramaUrl`, `blockoutMeshUrl`, etc.) —
+deliberately, since generating these always triggers an image/3D
+render, not just a data write (see "Deliberately not scripted").
+
+### `project_upsert_outfits` — Outfits
+
+Covers: `name`, `description`, `prompt` — fully covered.
+
+### `project_upsert_shots` / `project_list_shots` — Storyboard & Filming (§9/§10)
+
+Covers: `shot`, `sceneNumber`, `sceneShotNumber`, `shotLabel`,
+`sceneSlugline`, `prompt`, `description`, `characters[]`, `environment`,
+`products[]`, `cameraAngle`, `shotTypePresetId`, `lightingPresetId`,
+`cameraPresetId`, `lensPresetId`, `cameraYaw`, `cameraPitch`,
+`motionPrompt`, `cameraMovementPreset`, `voiceoverText`,
+`voiceCharacterId`, `voiceChangerEnabled`, `speakerType`,
+`voiceoverDurationSeconds`, `keyMessage`, `directorPersonaOverride`,
+`creativeDNAOverride` (merged, not replaced), `analysisNotes[]`
+(**appended**, not replaced — so an agent's notes never erase the
+AI-generated continuity notes already in that array), `visualTriggers[]`,
+`imageUrl`/`imagePath`, `videoUrl`/`videoPath`, `resetContinuity`.
+
+This closes what was previously the second-biggest gap: voiceover,
+every camera-movement/lens/preset field, and the per-shot Director DNA
+override are now all scriptable.
+
+**UI only**: `motionControlMode`/`Orientation`/`KeepSound` (advanced
+Kling-specific motion-control settings) and `outfitSelections`
+(per-character wardrobe choice for the shot) — both niche, deliberately
+left manual for now (see below).
+
+### `project_update_creative_dna` — Director DNA (§7)
+
+New tool. Covers: `directorMode`, `emotionalVector`, `pacingMode`,
+`characterEnergy`, `cameraBehavior`, `editRhythm`, `lightingIntent`,
+`notes` — the project-wide default every shot inherits unless
+overridden via `project_upsert_shots.creativeDNAOverride`.
+
+### `project_upsert_research_sources` / `project_list_research_sources` — Research & sourcing (§12f)
+
+New tool. Covers: `url`, `title`, `tags[]`, matched by `url`. Does not
+run Internal Research searches (still UI only) — just lets an agent
+record known citations directly.
+
+### `project_upsert_extra_assets` / `project_list_extra_assets` — Marketing (§13)
+
+New tool. Covers the metadata: `category`, `name`, `linkedConceptIds[]`,
+`linkedShotNumbers[]`, `linkedScriptExcerpt`, `aspectRatio`, matched by
+category + name. Does **not** generate the poster/thumbnail image
+itself — that still goes through the Marketing phase UI, same as
+`project_upsert_reference` doesn't render a character's portrait on its
+own.
+
+### `project_upsert_reels` / `project_list_reels` — Chapters/Batches (§11)
+
+New tool. Covers: `name`, `sceneStart`/`sceneEnd` (written as
+`SceneWallReel.sceneRange`), matched by name. Does not touch individual
+`SceneWallSceneCard`s (per-scene `sceneCode`/`vfxLabel`) — those are
+still assigned to a reel through the Scene Wall UI.
+
+### Deliberately not scripted
+
+A few things stay UI-only on purpose, not because they were missed:
+
+- **Timeline/`TimelineClip`** (§12) — tied to actual rendered/edited
+  media; there's nothing meaningful to script before footage exists.
+- **`ageVariants[]` and 3D world-gen fields** — generating these always
+  triggers a render, not a plain data write; scripting them belongs
+  with the existing `project_generate_*` tools' pattern, not a plain
+  upsert.
+- **Moodboard canvas, Persona Stacks, `outfitSelections`,
+  `motionControlMode`/`Orientation`/`KeepSound`** — niche UI
+  conveniences or advanced per-provider settings, not core bible data.
+
+### What this means in practice
+
+The MCP-reachable surface now covers nearly everything a generator like
+yours would actually produce: project basics (including director
+persona and style), the full Universe/Map/Factions/Environments/
+Glossary, the bulk of a character's depth, outfits, the full storyboard
+and filming field set (including voiceover and camera movement),
+project-wide Director DNA, research citations, marketing metadata, and
+chapters/batches. What remains UI-only is either a UI-only convenience
+(Moodboard, Persona Stacks) or something that inherently requires
+triggering a render (age variants, 3D world-gen, Timeline editing).
 
 This doc is the field-by-field target. Once you share your actual bible
 files, the next step is a concrete mapping table from your exact field
@@ -432,9 +567,10 @@ Every field in this doc is free text in the app — nothing is enforced
 except sluglines (`SCRIPT_FORMAT_RULES.md`). These are *conventions*,
 not validation rules, drawn from how fields are actually written in a
 real running project plus the app's own field placeholders. This
-section goes field-by-field through every section above (§1–§13) so
-your generator's output is fully specified, the same way a slugline is
-— not just the handful of flagship fields.
+section goes field-by-field through every section above — §1–§13 plus
+§5a and the lettered §12 sub-sections (§12, §12a, §12c, §12f) — so your
+generator's output is fully specified, the same way a slugline is, not
+just the handful of flagship fields.
 
 ### §5a — Project basics
 
@@ -509,6 +645,8 @@ your generator's output is fully specified, the same way a slugline is
   each.
 - **faction leader** — a name only, matching a character reference's
   name exactly if that character exists.
+- **faction base region** — must reference an existing region name
+  exactly, or `None` if the faction has no fixed home region.
 - **faction agenda** — 1 sentence, present tense, states what they want
   *right now* (not their whole history).
 - **faction beliefs / allies / rivals** — comma-separated short phrases
@@ -615,6 +753,10 @@ your generator's output is fully specified, the same way a slugline is
 
 ### §9 — Storyboard shots
 
+- **Title** (the per-scene/shot title your generator produces) — not a
+  separate app field; fold it into the start of `description` or use it
+  as the `shotLabel`'s human-readable companion. Same capitalization
+  rule as a Project Title (§5a) but shorter: 2–6 words.
 - **shotLabel** — `S{scene}-{shot}` zero-padded, e.g. `S01-01`.
 - **prompt** (image-gen) — comma-separated clause list, not full
   sentences. Order: shot type → subject → setting → lighting/style
@@ -635,7 +777,22 @@ your generator's output is fully specified, the same way a slugline is
   e.g. a `[HI]`/`[EN]` note since the field itself carries no tag.
 - **voiceCharacterId** — must match an existing character reference's
   id exactly.
+- **speakerType** — exactly `narrator` or `character`, lowercase, no
+  other values. If the speaker isn't on screen, it's `narrator`
+  regardless of whether they're a named character elsewhere.
+- **voiceoverDurationSeconds** — a plain number of seconds (e.g. `7.5`),
+  not a timecode string. This is a *planned* value; once the shot is on
+  the Timeline, `TimelineClip.duration` (§12) is authoritative and this
+  field stops being read.
+- **keyMessage** — one sentence, states the scene's point for a human
+  reader planning the edit — never written as a prompt instruction and
+  never sent to any generation model.
 - **analysisNotes[]** — one short finding per entry, not a paragraph.
+- **Voice Direction** (a performance note alongside Voiceover) — 2–4
+  comma-separated descriptors, same style as a character's
+  `speechStyle` (§4) — write it inline next to the voiceover text or as
+  a one-off override of the character's `voiceNotes`, not as a separate
+  app field.
 
 ### §10 — Filming (motion & camera)
 
@@ -659,7 +816,7 @@ your generator's output is fully specified, the same way a slugline is
 - **vfxLabel** — a short tag only when the scene needs one (`"VFX:
   compositing"`), omitted otherwise — don't fill it with unrelated notes.
 
-### §12 — Timeline / Clip
+### §12 — Timeline / TimelineClip
 
 - **transitionOut.type** — must be one of the fixed `TransitionType`
   enum values (§12's code block); don't invent new transition names.
@@ -683,6 +840,20 @@ your generator's output is fully specified, the same way a slugline is
 - **voice "what should the voice say"** — exact spoken text, same rule
   as §9's `voiceoverText`.
 - **duration** (music cue) — numeric seconds only.
+- **Audio** (SFX/ambience) — a comma-separated clause list naming each
+  sound element and when it happens, same style as a `prompt` field —
+  not a sentence. `✅ "Wind, distant kite-string hum, no dialogue
+  overlap"` `❌ "there's some wind and stuff in the background"`
+
+### §12f — Research & sourcing
+
+- **url** — a real, resolvable URL, not a placeholder or a guessed
+  domain.
+- **title** — 3–10 words, the source's own title or a short description
+  of it, not the URL repeated.
+- **tags[]** — short lowercase keywords (`history`, `costume`,
+  `festival-accuracy`), for filtering by what the source supports, not
+  a description of the source itself.
 
 ### §13 — Marketing / extra assets
 
@@ -843,6 +1014,10 @@ cameraAngle: wide establishing
 voiceoverText: "Jab Surya Dev apni yatra uttar ki disha mein shuru
   karte hain..."
 voiceCharacterId: CH-DADI
+speakerType: narrator
+voiceoverDurationSeconds: 7.5
+keyMessage: Uttarayan marks the sun's return and the start of
+  auspicious rituals
 creativeDNAOverride: { lightingIntent: golden }
 ```
 

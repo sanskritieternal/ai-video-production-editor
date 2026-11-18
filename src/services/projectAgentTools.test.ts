@@ -33,6 +33,7 @@ test('project_upsert_reference can mark a character voice only and reports the s
       { shot: 1, prompt: '', description: '', characters: [], environment: null, contextReferences: [{ id: 'ctx-1-ref-narrator-wardrobe', name: 'Narrator', purpose: 'x', tag: 'wardrobe' }] },
       { shot: 2, prompt: '', description: '', characters: [], environment: null },
     ],
+    sceneWall: null,
     projectPath: null,
     projectName: 'Test',
     activePhase: 'script',
@@ -43,6 +44,7 @@ test('project_upsert_reference can mark a character voice only and reports the s
     setStoryBible: () => undefined,
     setReferences: (update) => { state.references = update(state.references); },
     setShotPrompts: (update) => { state.shotPrompts = update(state.shotPrompts); },
+    setSceneWall: () => undefined,
     openPhase: async () => undefined,
     automation: async () => ({} as any),
     settle: async () => undefined,
@@ -81,6 +83,55 @@ test('upsertReference matches by type + name and appends an image version', () =
   assert.deepEqual(second.reference.imageVersions, ['https://a/1.png', 'https://a/2.png']);
   assert.equal(second.reference.imageUrl, 'https://a/2.png');
   assert.equal(second.reference.selectedVersionIndex, 1);
+});
+
+test('upsertReference sets personality/voice/continuity fields and environment/time-of-day', () => {
+  const char = upsertReference([], {
+    type: 'character', name: 'Dadi', backstory: 'Village elder', characterGoals: 'Pass on tradition',
+    voiceNotes: 'Warm, measured', consistencyLocks: ['silver bangle'], baseAge: 65, elevenLabsVoiceId: 'voice-123',
+  }, ids());
+  assert.equal(char.reference.backstory, 'Village elder');
+  assert.equal(char.reference.characterGoals, 'Pass on tradition');
+  assert.deepEqual(char.reference.consistencyLocks, ['silver bangle']);
+  assert.equal(char.reference.baseAge, 65);
+  assert.equal(char.reference.elevenLabsVoiceId, 'voice-123');
+
+  const env = upsertReference([], { type: 'environment', name: 'Rooftop', environmentTimeOfDay: 'sunrise' }, ids());
+  assert.equal(env.reference.environmentTimeOfDay, 'sunrise');
+  const envInvalid = upsertReference([], { type: 'environment', name: 'Rooftop 2', environmentTimeOfDay: 'noon' }, ids());
+  assert.equal(envInvalid.reference.environmentTimeOfDay, undefined);
+});
+
+test('mergeWorld adds map regions and resolves faction/environment region links by name', () => {
+  let n = 0;
+  const id = (prefix: string) => `${prefix}-${++n}`;
+  const world = mergeWorld(undefined, {
+    mapRegions: [{ name: 'Mewar', kind: 'kingdom', climate: 'Semi-arid', terrain: 'Hills' }],
+    factions: [{ name: 'Mewar resistance', baseRegionId: 'Mewar' }],
+    environments: [{ name: 'Gogunda Hall', containerType: 'city', linkedRegionId: 'mewar' }],
+  }, id);
+  assert.equal(world.mapRegions.length, 1);
+  assert.equal(world.mapRegions[0].kind, 'kingdom');
+  assert.equal(world.factions[0].baseRegionId, world.mapRegions[0].id);
+  assert.equal(world.environments[0].linkedRegionId, world.mapRegions[0].id);
+});
+
+test('upsertShots sets motion/voiceover/preset fields, merges creativeDNAOverride, and appends analysisNotes', () => {
+  const base = [{ shot: 1, prompt: 'a', description: 'a', characters: [], environment: null, analysisNotes: ['existing note'] }];
+  const { shots } = upsertShots(base, [{
+    shot: 1, motionPrompt: 'Push in slowly', cameraMovementPreset: 'slow-push-in', voiceoverText: 'Hello there',
+    voiceCharacterId: 'CH-DADI', voiceChangerEnabled: true, cameraPresetId: 'ARRI Alexa 35', lensPresetId: '35mm',
+    creativeDNAOverride: { lightingIntent: 'golden' }, analysisNotes: ['new note'],
+  }]);
+  assert.equal(shots[0].motionPrompt, 'Push in slowly');
+  assert.equal(shots[0].cameraMovementPreset, 'slow-push-in');
+  assert.equal(shots[0].voiceoverText, 'Hello there');
+  assert.equal(shots[0].voiceCharacterId, 'CH-DADI');
+  assert.equal(shots[0].voiceChangerEnabled, true);
+  assert.equal(shots[0].cameraPresetId, 'ARRI Alexa 35');
+  assert.deepEqual(shots[0].creativeDNAOverride, { lightingIntent: 'golden' });
+  assert.deepEqual(shots[0].analysisNotes, ['existing note', 'new note']);
+  assert.throws(() => upsertShots(base, [{ shot: 1, creativeDNAOverride: { lightingIntent: 'spooky' } }]), /lightingIntent must be one of/);
 });
 
 test('upsertShots merges by number, adds new shots in order, and fills prompt/description', () => {
@@ -133,6 +184,7 @@ test('executor writes through the setters and reads its own writes before React 
     storyBible: { logline: '', characters: [], plotBeats: '', script: 'Old draft', productionGuidelines: '' },
     references: [],
     shotPrompts: [],
+    sceneWall: null,
     projectPath: null,
     projectName: 'Test',
     activePhase: 'script',
@@ -144,6 +196,7 @@ test('executor writes through the setters and reads its own writes before React 
     setStoryBible: (update) => { state.storyBible = update(state.storyBible); },
     setReferences: () => undefined, // simulate a render that has not happened yet
     setShotPrompts: () => undefined,
+    setSceneWall: (update) => { state.sceneWall = update(state.sceneWall); },
     openPhase: async (phase) => { opened.push(phase); },
     automation: async () => { throw new Error('not used'); },
     settle: async () => undefined,
@@ -165,6 +218,25 @@ test('executor writes through the setters and reads its own writes before React 
   assert.deepEqual(opened, ['storyboard']);
   await assert.rejects(() => executor.project_open_phase({ phase: 'timeline' }), /phase must be one of/);
   await assert.rejects(() => executor.project_update_story({}), /at least one/);
+
+  await executor.project_update_creative_dna({ directorMode: 'kinetic', pacingMode: 'urgent' });
+  assert.equal(state.storyBible.creativeDNA?.directorMode, 'kinetic');
+  assert.equal(state.storyBible.creativeDNA?.pacingMode, 'urgent');
+  assert.equal(state.storyBible.creativeDNA?.lightingIntent, 'natural');
+  await assert.rejects(() => executor.project_update_creative_dna({ directorMode: 'noir' }), /directorMode must be one of/);
+
+  await executor.project_upsert_research_sources({ sources: [{ url: 'https://x/a', title: 'Source A', tags: ['history'] }] });
+  await executor.project_upsert_research_sources({ sources: [{ url: 'https://x/a', tags: ['history', 'costume'] }] });
+  assert.equal(state.storyBible.researchSources?.length, 1);
+  assert.deepEqual(state.storyBible.researchSources?.[0].tags, ['history', 'costume']);
+
+  await executor.project_upsert_extra_assets({ assets: [{ category: 'poster', name: 'Main poster' }] });
+  assert.equal(state.storyBible.extraAssets?.assets.length, 1);
+  await assert.rejects(() => executor.project_upsert_extra_assets({ assets: [{ category: 'flyer', name: 'X' }] }), /category must be one of/);
+
+  await executor.project_upsert_reels({ reels: [{ name: 'Batch 01', sceneStart: 1, sceneEnd: 25 }] });
+  assert.equal(state.sceneWall?.reels.length, 1);
+  assert.deepEqual(state.sceneWall?.reels[0].sceneRange, { start: 1, end: 25 });
 });
 
 test('mergeWorld fills fields and merges factions, places and glossary by name', () => {
@@ -281,6 +353,7 @@ test('a failed shot render is reported without leaving an unhandled rejection', 
       storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' },
       references: [],
       shotPrompts: [{ shot: 1, prompt: '', description: '', characters: [], environment: null }],
+      sceneWall: null,
       projectPath: null,
       projectName: 'Test',
       activePhase: 'script',
@@ -292,6 +365,7 @@ test('a failed shot render is reported without leaving an unhandled rejection', 
       setStoryBible: () => undefined,
       setReferences: () => undefined,
       setShotPrompts: () => undefined,
+      setSceneWall: () => undefined,
       openPhase: async () => undefined,
       automation: async () => ({ generateShotImage: failing, generateShotVideo: failing } as any),
       settle: async () => undefined,

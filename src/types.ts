@@ -712,7 +712,12 @@ export type ScriptLength =
   | 'feature'
   | 'commercial'
   | 'micro-drama'
-  | 'reelshort';
+  | 'reelshort'
+  | 'explainer'
+  | 'documentary-treatment'
+  | 'audiobook'
+  | 'series-pilot'
+  | 'social-short';
 
 export type ProjectCollaboratorRole = 'owner' | 'admin' | 'editor' | 'viewer';
 

@@ -2075,6 +2075,11 @@ const getScriptLengthInstruction = (length: ScriptLength): string => {
         case 'commercial': return "Write a compelling 15-60 second TV Commercial / Ad script. Focus on: 1. The Hook (Grab attention immediately), 2. The Value Proposition (Solve a problem), 3. The Call to Action (CTA). Keep dialogue snappy. Mention specific products/logos visually.";
         case 'micro-drama': return "Write a compact vertical micro-drama script for 45-120 seconds (ReelShort style). Start with a hook in the first 3 seconds, include a sharp emotional twist, and end with a cliffhanger.";
         case 'reelshort': return "Write an episodic ReelShort-style script (2-4 minutes). Use fast pacing, high emotional stakes, short punchy dialogue beats, and 2-3 cliffhanger moments.";
+        case 'explainer': return "Write a 2-5 minute explainer/educational script. Structure it as one clear idea per beat, narration-led, with a short hook, a logical build-up of concepts, and a concise takeaway. Keep sentences simple and visual.";
+        case 'documentary-treatment': return "Write a 5-20 minute documentary treatment and opening segment. Outline the major observational beats and interview/b-roll structure first, then write the opening segment in standard format.";
+        case 'audiobook': return "Write a long-form narrated story script (audiobook style). Favor continuous narration over scene-broken dialogue; visuals should illustrate the narration rather than drive separate scenes. Maintain a consistent narrative voice throughout.";
+        case 'series-pilot': return "Write a detailed episodic series pilot treatment and opening scene. Outline the series' ongoing premise and the pilot episode's major beats first, then write the opening scene in standard screenplay format.";
+        case 'social-short': return "Write a 15-60 second social/Reels-style script. Open with an unmissable hook in the first 2 seconds, keep a single clear idea or punchline, and write for vertical, sound-off-friendly viewing.";
         default: return "Write a cinematic script with clear scene structure and visual storytelling.";
     }
 };

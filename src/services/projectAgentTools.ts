@@ -6,7 +6,7 @@
  *
  * The merge logic is pure (and unit-tested); `createProjectAgentTools` wires it to App state.
  */
-import type { CharacterOutfit, ReferenceItem, ScriptRevision, ShotPrompt, StoryBible, WorldbuildingEnvironment, WorldbuildingFaction, WorldbuildingState } from '../types';
+import type { CharacterOutfit, CreativeDNAProfile, ExtraAsset, ReferenceItem, ResearchSourceLink, SceneWallReel, SceneWallState, ScriptRevision, ShotPrompt, StoryBible, WorldbuildingEnvironment, WorldbuildingFaction, WorldbuildingMapRegion, WorldbuildingState } from '../types';
 import { createDefaultWorldbuildingState } from '../data/worldbuildingTypes.ts';
 import { mergeShotsIntoScenes, shotsReplacedByMerge, splitScriptIntoScenes } from '../utils/directorScenes.ts';
 import {
@@ -30,8 +30,15 @@ const buildDefaultProjectFolderPath = async (name?: string): Promise<string> => 
 };
 
 const REFERENCE_TYPES: ReferenceItem['type'][] = ['character', 'environment', 'product', 'prop'];
-const PRODUCTION_FORMAT_IDS: NonNullable<StoryBible['productionFormat']>[] = ['feature', 'short', 'commercial', 'microdrama', 'music-video', 'documentary', 'social'];
-const PROJECT_TYPES: NonNullable<StoryBible['projectType']>[] = ['teaser', 'trailer', 'short', 'feature', 'commercial', 'micro-drama', 'reelshort'];
+const ENVIRONMENT_TIMES_OF_DAY = ['auto', 'day', 'night', 'sunset', 'sunrise'] as const;
+/** Plain string fields on ReferenceItem copied through verbatim when passed. */
+const REFERENCE_TEXT_FIELDS = [
+  'backstory', 'characterGoals', 'characterArc', 'personalityNotes', 'voiceNotes', 'speechStyle',
+  'gestureNotes', 'doDontRules', 'designNotes', 'propStatePrompt', 'brandingColorNotes',
+  'brandingApplicationPrompt', 'elevenLabsVoiceId', 'elevenLabsModelId', 'elevenLabsOutputFormat',
+] as const;
+export const PRODUCTION_FORMAT_IDS: NonNullable<StoryBible['productionFormat']>[] = ['feature', 'short', 'commercial', 'microdrama', 'music-video', 'documentary', 'social', 'explainer', 'audiobook', 'animated-series', 'podcast', 'corporate', 'game-trailer'];
+const PROJECT_TYPES: NonNullable<StoryBible['projectType']>[] = ['teaser', 'trailer', 'short', 'feature', 'commercial', 'micro-drama', 'reelshort', 'explainer', 'documentary-treatment', 'audiobook', 'series-pilot', 'social-short'];
 
 // ---------------------------------------------------------------------------
 // Pure helpers
@@ -145,6 +152,11 @@ export const upsertReference = (references: ReferenceItem[], input: Record<strin
   if (type && !REFERENCE_TYPES.includes(type)) throw new Error(`type must be one of ${REFERENCE_TYPES.join(', ')}.`);
   const name = asString(input.name)?.trim();
   const existing = findReference(references, { id: asString(input.id), name, type });
+  const textPatch: Record<string, string> = {};
+  for (const field of REFERENCE_TEXT_FIELDS) {
+    const value = asString(input[field]);
+    if (value !== undefined) textPatch[field] = value;
+  }
   const patch = clean({
     type,
     name,
@@ -152,10 +164,15 @@ export const upsertReference = (references: ReferenceItem[], input: Record<strin
     prompt: asString(input.prompt),
     tags: asStringArray(input.tags),
     consistencyNotes: asString(input.consistencyNotes),
+    consistencyLocks: asStringArray(input.consistencyLocks),
+    baseAge: asNumber(input.baseAge),
     baseReferenceMode: (['auto', 'neutral', 'outfit'] as const).find((mode) => mode === input.baseReferenceMode),
     characterPerspective: (['auto', 'close_up', 'full_body', 'side', 'profile_full', 'back'] as const).find((value) => value === input.perspective),
     characterBackground: (['auto', 'white', 'black', 'green', 'natural'] as const).find((value) => value === input.background),
     voiceOnly: typeof input.voiceOnly === 'boolean' ? input.voiceOnly : undefined,
+    environmentTimeOfDay: (ENVIRONMENT_TIMES_OF_DAY as readonly string[]).includes(input.environmentTimeOfDay as string) ? input.environmentTimeOfDay as ReferenceItem['environmentTimeOfDay'] : undefined,
+    environmentCoverageZones: asStringArray(input.environmentCoverageZones),
+    ...textPatch,
   });
   const image = mediaFrom(input, 'image');
   if (existing) {
@@ -173,13 +190,13 @@ export const upsertReference = (references: ReferenceItem[], input: Record<strin
     prompt: asString(input.prompt) || asString(input.description) || '',
     imageUrl: null,
     isGenerating: false,
-    ...clean({ tags: asStringArray(input.tags), consistencyNotes: asString(input.consistencyNotes) }),
+    ...patch,
   };
   if (image) created = withImageVersion(created, image);
   return { references: [...references, created], reference: created, created: true };
 };
 
-const SHOT_TEXT_FIELDS = ['prompt', 'description', 'shotLabel', 'sceneSlugline', 'cameraAngle', 'shotTypePresetId', 'lightingPresetId', 'cameraPresetId', 'lensPresetId', 'keyMessage'] as const;
+const SHOT_TEXT_FIELDS = ['prompt', 'description', 'shotLabel', 'sceneSlugline', 'cameraAngle', 'shotTypePresetId', 'lightingPresetId', 'cameraPresetId', 'lensPresetId', 'keyMessage', 'motionPrompt', 'cameraMovementPreset', 'voiceoverText', 'voiceCharacterId', 'directorPersonaOverride'] as const;
 const SPEAKER_TYPES = ['narrator', 'character'] as const;
 
 /** Merge shot edits by shot number; new numbers become new shots. `replace` swaps the whole list. */
@@ -218,6 +235,13 @@ export const upsertShots = (shots: ShotPrompt[], inputs: Array<Record<string, un
     if (products) next.products = products;
     const visualTriggers = asStringArray(input.visualTriggers);
     if (visualTriggers) next.visualTriggers = visualTriggers;
+    const analysisNotes = asStringArray(input.analysisNotes);
+    if (analysisNotes) next.analysisNotes = [...new Set([...(current.analysisNotes || []), ...analysisNotes])];
+    if (typeof input.voiceChangerEnabled === 'boolean') next.voiceChangerEnabled = input.voiceChangerEnabled;
+    if (input.creativeDNAOverride && typeof input.creativeDNAOverride === 'object') {
+      const overridePatch = cleanCreativeDNAFields(input.creativeDNAOverride as Record<string, unknown>);
+      if (Object.keys(overridePatch).length) next.creativeDNAOverride = { ...current.creativeDNAOverride, ...overridePatch };
+    }
     if (input.environment === null || typeof input.environment === 'string') next.environment = (input.environment as string | null) || null;
     if (!next.description && next.prompt) next.description = next.prompt;
     if (!next.prompt && next.description) next.prompt = next.description;
@@ -240,9 +264,39 @@ export const upsertShots = (shots: ShotPrompt[], inputs: Array<Record<string, un
   return { shots: [...byNumber.values()].sort((a, b) => a.shot - b.shot), touched };
 };
 
-const WORLD_TEXT_FIELDS = ['universeName', 'genre', 'tone', 'era', 'coreConflict', 'magicSystem', 'technologyLevel', 'rules', 'history', 'factionsSummary', 'lookNotes'] as const;
+const WORLD_TEXT_FIELDS = ['universeName', 'genre', 'tone', 'era', 'coreConflict', 'magicSystem', 'technologyLevel', 'rules', 'history', 'factionsSummary', 'lookNotes', 'mapLegend'] as const;
+/** Resolve a region reference (an id, or a region name match) to its id. */
+const resolveRegionId = (regions: WorldbuildingState['mapRegions'], ref: unknown): string | undefined => {
+  const value = asString(ref)?.trim();
+  if (!value) return undefined;
+  return regions.find((region) => region.id === value || sameName(region.name, value))?.id;
+};
 const ENVIRONMENT_TYPES: WorldbuildingEnvironment['containerType'][] = ['region', 'city', 'dungeon', 'settlement', 'frontier', 'sanctuary'];
 const FACTION_COLORS = ['#c9a227', '#b3261e', '#3d5a80', '#6a4c93', '#2a9d8f', '#e76f51'];
+const REGION_KINDS: WorldbuildingMapRegion['kind'][] = ['continent', 'kingdom', 'city', 'wildlands', 'landmark', 'sea', 'route'];
+const REGION_COLORS = ['#a78bfa', '#f59e0b', '#34d399', '#f472b6', '#60a5fa', '#fb923c'];
+const CREATIVE_DNA_ENUMS: { [K in keyof CreativeDNAProfile]?: readonly string[] } = {
+  directorMode: ['intimate', 'prestige', 'kinetic', 'dreamlike', 'documentary', 'comic', 'product_hero'],
+  emotionalVector: ['restrained', 'tender', 'charged', 'anxious', 'triumphant'],
+  pacingMode: ['slow_burn', 'measured', 'urgent', 'hyper_cut'],
+  characterEnergy: ['stoic', 'playful', 'authoritative', 'chaotic', 'vulnerable', 'magnetic'],
+  cameraBehavior: ['locked', 'gliding', 'handheld', 'aggressive'],
+  editRhythm: ['invisible', 'motivated', 'music_led', 'trailer'],
+  lightingIntent: ['natural', 'contrast', 'golden', 'neon', 'studio'],
+};
+/** Validate and collect the Creative DNA enum fields present in input, throwing on an invalid value. */
+export const cleanCreativeDNAFields = (input: Record<string, unknown>): Partial<CreativeDNAProfile> => {
+  const patch: Partial<CreativeDNAProfile> = {};
+  for (const [field, allowed] of Object.entries(CREATIVE_DNA_ENUMS) as Array<[keyof CreativeDNAProfile, readonly string[]]>) {
+    const value = input[field];
+    if (value === undefined) continue;
+    if (!allowed.includes(value as string)) throw new Error(`${field} must be one of ${allowed.join(', ')}.`);
+    (patch as Record<string, unknown>)[field] = value;
+  }
+  const notes = asString(input.notes);
+  if (notes !== undefined) patch.notes = notes;
+  return patch;
+};
 
 /** Merge world fields; factions, environments and glossary entries are matched by name / term. */
 export const mergeWorld = (prev: WorldbuildingState | undefined, input: Record<string, unknown>, makeId: (prefix: string) => string): WorldbuildingState => {
@@ -251,7 +305,25 @@ export const mergeWorld = (prev: WorldbuildingState | undefined, input: Record<s
     const value = asString(input[field]);
     if (value !== undefined) (base as Record<string, unknown>)[field] = value;
   }
+  const lookStyleIds = asStringArray(input.lookStyleIds);
+  if (lookStyleIds !== undefined) base.lookStyleIds = lookStyleIds;
   const items = (value: unknown) => (Array.isArray(value) ? value.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object') : []);
+  // Regions are merged first so factions/environments below can resolve a region added in this same call.
+  const mapRegions = [...base.mapRegions];
+  for (const item of items(input.mapRegions)) {
+    const name = asString(item.name)?.trim();
+    if (!name) continue;
+    const index = mapRegions.findIndex((entry) => sameName(entry.name, name));
+    const kind = REGION_KINDS.includes(item.kind as WorldbuildingMapRegion['kind']) ? item.kind as WorldbuildingMapRegion['kind'] : undefined;
+    const current: WorldbuildingMapRegion = index >= 0 ? mapRegions[index] : {
+      id: makeId('region'), name, kind: kind || 'kingdom', summary: '', climate: '', terrain: '',
+      x: 20 + (mapRegions.length % 5) * 15, y: 20 + Math.floor(mapRegions.length / 5) * 15,
+      color: REGION_COLORS[mapRegions.length % REGION_COLORS.length], notes: '', factionIds: [],
+    };
+    const next = { ...current, ...clean({ kind, climate: asString(item.climate), terrain: asString(item.terrain), summary: asString(item.summary), notes: asString(item.notes) }) };
+    if (index >= 0) mapRegions[index] = next; else mapRegions.push(next);
+  }
+  base.mapRegions = mapRegions;
   const factions = [...base.factions];
   for (const item of items(input.factions)) {
     const name = asString(item.name)?.trim();
@@ -260,7 +332,7 @@ export const mergeWorld = (prev: WorldbuildingState | undefined, input: Record<s
     const current: WorldbuildingFaction = index >= 0 ? factions[index] : {
       id: makeId('faction'), name, archetype: '', influence: '', leader: '', color: FACTION_COLORS[factions.length % FACTION_COLORS.length], agenda: '', beliefs: '', allies: '', rivals: '', notes: '',
     };
-    const next = { ...current, ...clean({ archetype: asString(item.archetype), influence: asString(item.influence), leader: asString(item.leader), agenda: asString(item.agenda), beliefs: asString(item.beliefs), allies: asString(item.allies), rivals: asString(item.rivals), notes: asString(item.notes), color: asString(item.color) }) };
+    const next = { ...current, ...clean({ archetype: asString(item.archetype), influence: asString(item.influence), leader: asString(item.leader), baseRegionId: resolveRegionId(base.mapRegions, item.baseRegionId), agenda: asString(item.agenda), beliefs: asString(item.beliefs), allies: asString(item.allies), rivals: asString(item.rivals), notes: asString(item.notes), color: asString(item.color) }) };
     if (index >= 0) factions[index] = next; else factions.push(next);
   }
   const environments = [...base.environments];
@@ -272,7 +344,7 @@ export const mergeWorld = (prev: WorldbuildingState | undefined, input: Record<s
     const current: WorldbuildingEnvironment = index >= 0 ? environments[index] : {
       id: makeId('environment'), name, containerType: containerType || 'city', biome: '', mood: '', purpose: '', description: '', hazards: '', resources: '', notes: '',
     };
-    const next = { ...current, ...clean({ containerType, biome: asString(item.biome), mood: asString(item.mood), purpose: asString(item.purpose), description: asString(item.description), hazards: asString(item.hazards), resources: asString(item.resources), notes: asString(item.notes) }) };
+    const next = { ...current, ...clean({ containerType, linkedRegionId: resolveRegionId(base.mapRegions, item.linkedRegionId), biome: asString(item.biome), mood: asString(item.mood), purpose: asString(item.purpose), description: asString(item.description), hazards: asString(item.hazards), resources: asString(item.resources), notes: asString(item.notes) }) };
     if (index >= 0) environments[index] = next; else environments.push(next);
   }
   const glossary = [...base.glossary];
@@ -320,6 +392,29 @@ export const summarizeReference = (ref: ReferenceItem, full = false) => clean({
   voiceOnly: ref.voiceOnly || undefined,
   angleCount: ref.multiAngleUrls?.length || undefined,
   outfits: ref.outfits?.length ? ref.outfits.map((outfit) => clean({ id: full ? outfit.id : undefined, name: outfit.name, description: full ? outfit.description : undefined, imageUrl: describeMediaUrl(outfit.imageUrl) })) : undefined,
+  ...(full ? clean({
+    backstory: ref.backstory,
+    characterGoals: ref.characterGoals,
+    characterArc: ref.characterArc,
+    personalityNotes: ref.personalityNotes,
+    voiceNotes: ref.voiceNotes,
+    speechStyle: ref.speechStyle,
+    gestureNotes: ref.gestureNotes,
+    doDontRules: ref.doDontRules,
+    designNotes: ref.designNotes,
+    consistencyLocks: ref.consistencyLocks?.length ? ref.consistencyLocks : undefined,
+    baseAge: ref.baseAge,
+    characterPerspective: ref.characterPerspective,
+    characterBackground: ref.characterBackground,
+    elevenLabsVoiceId: ref.elevenLabsVoiceId,
+    elevenLabsModelId: ref.elevenLabsModelId,
+    elevenLabsOutputFormat: ref.elevenLabsOutputFormat,
+    propStatePrompt: ref.propStatePrompt,
+    brandingColorNotes: ref.brandingColorNotes,
+    brandingApplicationPrompt: ref.brandingApplicationPrompt,
+    environmentTimeOfDay: ref.environmentTimeOfDay,
+    environmentCoverageZones: ref.environmentCoverageZones?.length ? ref.environmentCoverageZones : undefined,
+  }) : {}),
 });
 
 export const summarizeShot = (shot: ShotPrompt, full = false) => clean({
@@ -337,6 +432,21 @@ export const summarizeShot = (shot: ShotPrompt, full = false) => clean({
   speakerType: shot.speakerType,
   voiceoverDurationSeconds: shot.voiceoverDurationSeconds,
   keyMessage: full ? shot.keyMessage : undefined,
+  ...(full ? clean({
+    shotTypePresetId: shot.shotTypePresetId,
+    lightingPresetId: shot.lightingPresetId,
+    cameraPresetId: shot.cameraPresetId,
+    lensPresetId: shot.lensPresetId,
+    motionPrompt: shot.motionPrompt,
+    cameraMovementPreset: shot.cameraMovementPreset,
+    voiceoverText: shot.voiceoverText,
+    voiceCharacterId: shot.voiceCharacterId,
+    voiceChangerEnabled: shot.voiceChangerEnabled,
+    directorPersonaOverride: shot.directorPersonaOverride,
+    creativeDNAOverride: shot.creativeDNAOverride,
+    analysisNotes: shot.analysisNotes?.length ? shot.analysisNotes : undefined,
+    visualTriggers: shot.visualTriggers?.length ? shot.visualTriggers : undefined,
+  }) : {}),
   /** The prompt actually rendered when a continuity pass rewrote it. */
   renderedPrompt: full && shot.continuityRefinedPrompt ? shot.continuityRefinedPrompt : undefined,
   imageUrl: describeMediaUrl(shot.imageUrl),
@@ -351,6 +461,13 @@ const AGENT_TOOL_LABELS: Record<string, string> = {
   project_get_story: 'Reading the story',
   project_update_story: 'Writing the story',
   project_update_world: 'Building the world',
+  project_update_creative_dna: 'Setting the director DNA',
+  project_upsert_research_sources: 'Saving research sources',
+  project_list_research_sources: 'Reading research sources',
+  project_upsert_extra_assets: 'Writing marketing deliverables',
+  project_list_extra_assets: 'Reading marketing deliverables',
+  project_upsert_reels: 'Writing chapters',
+  project_list_reels: 'Reading chapters',
   project_list_references: 'Reading cast and locations',
   project_upsert_reference: 'Editing cast and locations',
   project_delete_reference: 'Removing a reference',
@@ -414,6 +531,31 @@ const SHOT_SCHEMA = {
     keyMessage: str("The scene's pedagogical/thematic point. Planning note only — never rendered into a generation prompt."),
     resetContinuity: { type: 'boolean', description: 'Drop the continuity-refined prompt and review so the next render uses the prompt as written (prompt edits do this automatically).' },
     visualTriggers: strList('Visual cues that must appear.'),
+    shotTypePresetId: str('Shot-type preset id (wide/medium/close coverage), matching an existing preset.'),
+    lightingPresetId: str('Lighting preset id, matching an existing preset.'),
+    cameraPresetId: str('Camera preset id (e.g. "ARRI Alexa 35"), matching an existing preset.'),
+    lensPresetId: str('Lens preset id (e.g. "35mm"), matching an existing preset.'),
+    motionPrompt: str('Imperative, present-tense camera movement description for Filming, e.g. "Camera slowly pushes in...". <=2 sentences.'),
+    cameraMovementPreset: str('Camera-movement preset id, matching an existing preset, or leave unset to rely on motionPrompt alone.'),
+    voiceoverText: str('Exact spoken voiceover words for this shot, no stage directions.'),
+    voiceCharacterId: str('Id of the character reference whose voice profile narrates this shot.'),
+    voiceChangerEnabled: { type: 'boolean', description: 'Whether the voice changer is applied to the generated voiceover.' },
+    directorPersonaOverride: str('Director persona id to use for this shot only, overriding the project default.'),
+    creativeDNAOverride: {
+      type: 'object',
+      description: "Per-shot override of the project's Director/Creative DNA (project_update_creative_dna) — only the sub-fields that differ.",
+      properties: {
+        directorMode: str('intimate, prestige, kinetic, dreamlike, documentary, comic or product_hero.'),
+        emotionalVector: str('restrained, tender, charged, anxious or triumphant.'),
+        pacingMode: str('slow_burn, measured, urgent or hyper_cut.'),
+        characterEnergy: str('stoic, playful, authoritative, chaotic, vulnerable or magnetic.'),
+        cameraBehavior: str('locked, gliding, handheld or aggressive.'),
+        editRhythm: str('invisible, motivated, music_led or trailer.'),
+        lightingIntent: str('natural, contrast, golden, neon or studio.'),
+        notes: str('Free-text exception note.'),
+      },
+    },
+    analysisNotes: strList('Short findings to append (not replace) — one per entry, not a paragraph.'),
     imageUrl: str('Storyboard frame to attach: https URL or data URL.'),
     imagePath: str('Storyboard frame to attach: local file path.'),
     videoUrl: str('Shot video to attach: https URL.'),
@@ -434,7 +576,7 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
   },
   {
     name: 'project_update_story',
-    description: 'Write story bible fields. Only the fields you pass change. Use for the script, title, logline, plot beats, production guidelines, visual style or target audience.',
+    description: 'Write story bible fields. Only the fields you pass change. Use for the script, title, logline, plot beats, production guidelines, visual style, target audience, director persona or Midjourney-style params.',
     parameters: {
       type: 'object',
       properties: {
@@ -445,14 +587,19 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
         productionGuidelines: str('Production guidelines and constraints.'),
         selectedStyle: str('Visual style description used for every generation.'),
         targetAudience: str('Target audience.'),
-        productionFormat: str('Production format: feature, short, commercial, microdrama (vertical 9:16 episodes), music-video, documentary or social. Sets the storyboard frame and look.'),
-        projectType: str('Script type: teaser, trailer, short, feature, commercial, micro-drama or reelshort.'),
+        productionFormat: str('Production format: feature, short, commercial, microdrama (vertical 9:16 episodes), music-video, documentary, social, explainer, audiobook, animated-series, podcast, corporate or game-trailer. Sets the storyboard frame and look.'),
+        projectType: str('Script type: teaser, trailer, short, feature, commercial, micro-drama, reelshort, explainer, documentary-treatment, audiobook, series-pilot or social-short.'),
+        directorPersona: str('Name of a built-in or saved director persona (e.g. "None", "George Lucas", or a custom persona\'s saved name), or "Custom" to use directorPersonaPrompt below.'),
+        directorPersonaPrompt: str('Custom director-style prompt text, used when directorPersona is "Custom".'),
+        styleReferences: strList('Image URLs to use as Midjourney-style (--sref) anchors for every generation.'),
+        styleWeight: num('Midjourney style weight (--sw), 0-1000.'),
+        midjourneyParams: str('Default Midjourney flags appended to every prompt, e.g. "--v 8.2 --style raw".'),
       },
     },
   },
   {
     name: 'project_update_world',
-    description: 'Write the World phase (worldbuilding): universe name, genre, tone, era, core conflict, rules, history, technology, look notes, plus factions (power groups), environments (places) and glossary terms — matched by name, only passed fields change. For a contemporary drama, factions are families, companies or circles; rules are the social and legal stakes.',
+    description: 'Write the World phase (worldbuilding): universe name, genre, tone, era, core conflict, rules, history, technology, look notes, map legend, look style ids, plus map regions, factions (power groups), environments (places) and glossary terms — matched by name, only passed fields change. For a contemporary drama, factions are families, companies or circles; rules are the social and legal stakes.',
     parameters: {
       type: 'object',
       properties: {
@@ -467,11 +614,94 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
         history: str('Backstory of the world.'),
         factionsSummary: str('How the factions relate.'),
         lookNotes: str('Art direction for the whole world.'),
-        factions: { type: 'array', items: { type: 'object', properties: { name: str('Name.'), archetype: str('Archetype.'), influence: str('Influence.'), leader: str('Leader.'), agenda: str('Agenda.'), beliefs: str('Beliefs.'), allies: str('Allies.'), rivals: str('Rivals.'), notes: str('Notes.'), color: str('Hex color.') } }, description: 'Factions to add or edit.' },
-        environments: { type: 'array', items: { type: 'object', properties: { name: str('Name.'), containerType: str('region, city, dungeon, settlement, frontier or sanctuary.'), mood: str('Mood.'), purpose: str('Story purpose.'), description: str('Description.'), hazards: str('Dangers.'), resources: str('Resources / secrets.'), notes: str('Notes.') } }, description: 'World places to add or edit.' },
+        mapLegend: str('How travel/connectivity works on the map; schematic-vs-geographic disclaimers.'),
+        lookStyleIds: strList('Ids of selected Look style presets (from the World → Look picker; up to 4).'),
+        mapRegions: { type: 'array', items: { type: 'object', properties: { name: str('Name.'), kind: str('continent, kingdom, city, wildlands, landmark, sea or route.'), climate: str('Climate, short phrase.'), terrain: str('Terrain, short phrase.'), summary: str('Why this region matters narratively.'), notes: str('Notes.') } }, description: 'Map regions to add or edit, matched by name. Position/color are set visually in the app.' },
+        factions: { type: 'array', items: { type: 'object', properties: { name: str('Name.'), archetype: str('Archetype.'), influence: str('Influence.'), leader: str('Leader.'), baseRegionId: str('Id or exact name of the home region (from mapRegions above, in this or an earlier call), or omit for none.'), agenda: str('Agenda.'), beliefs: str('Beliefs.'), allies: str('Allies.'), rivals: str('Rivals.'), notes: str('Notes.'), color: str('Hex color.') } }, description: 'Factions to add or edit.' },
+        environments: { type: 'array', items: { type: 'object', properties: { name: str('Name.'), containerType: str('region, city, dungeon, settlement, frontier or sanctuary.'), linkedRegionId: str('Id or exact name of the region it belongs to (from mapRegions above, in this or an earlier call), or omit for none.'), mood: str('Mood.'), purpose: str('Story purpose.'), description: str('Description.'), hazards: str('Dangers.'), resources: str('Resources / secrets.'), notes: str('Notes.') } }, description: 'World places to add or edit.' },
         glossary: { type: 'array', items: { type: 'object', properties: { term: str('Term.'), meaning: str('Meaning.') } }, description: 'Glossary entries.' },
       },
     },
+  },
+  {
+    name: 'project_update_creative_dna',
+    description: 'Write the project-wide Director/Creative DNA default (used by every shot unless overridden). Only the fields you pass change.',
+    parameters: {
+      type: 'object',
+      properties: {
+        directorMode: str('intimate, prestige, kinetic, dreamlike, documentary, comic or product_hero.'),
+        emotionalVector: str('restrained, tender, charged, anxious or triumphant.'),
+        pacingMode: str('slow_burn, measured, urgent or hyper_cut.'),
+        characterEnergy: str('stoic, playful, authoritative, chaotic, vulnerable or magnetic.'),
+        cameraBehavior: str('locked, gliding, handheld or aggressive.'),
+        editRhythm: str('invisible, motivated, music_led or trailer.'),
+        lightingIntent: str('natural, contrast, golden, neon or studio.'),
+        notes: str('Exceptions to the default, e.g. "treat flashback scenes differently".'),
+      },
+    },
+  },
+  {
+    name: 'project_upsert_research_sources',
+    description: 'Add or edit research source citations (matched by url) — the links a shot\'s notes or script cite as evidence.',
+    parameters: {
+      type: 'object',
+      properties: {
+        sources: { type: 'array', items: { type: 'object', properties: { url: str('Source URL.'), title: str('Source title, 3-10 words.'), tags: strList('Short lowercase keywords, e.g. "history", "costume".') }, required: ['url'] }, description: 'Sources to add or edit.' },
+      },
+      required: ['sources'],
+    },
+  },
+  {
+    name: 'project_list_research_sources',
+    description: 'List saved research source citations.',
+    parameters: { type: 'object', properties: {} },
+  },
+  {
+    name: 'project_upsert_extra_assets',
+    description: 'Add or edit a Marketing deliverable\'s metadata (poster, thumbnail, social, promo or custom) — matched by name + category. Does not generate the image itself; use the Marketing phase UI for that.',
+    parameters: {
+      type: 'object',
+      properties: {
+        assets: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              category: str('poster, thumbnail, social_media, promo or custom.'),
+              name: str('3-8 words describing this specific deliverable.'),
+              linkedConceptIds: strList('Reference ids this deliverable features.'),
+              linkedShotNumbers: { type: 'array', items: { type: 'number' }, description: 'Shot numbers this deliverable is based on.' },
+              linkedScriptExcerpt: str('A verbatim quote from the script.'),
+              aspectRatio: str('e.g. "9:16", "16:9".'),
+            },
+            required: ['category', 'name'],
+          },
+          description: 'Deliverables to add or edit.',
+        },
+      },
+      required: ['assets'],
+    },
+  },
+  {
+    name: 'project_list_extra_assets',
+    description: 'List Marketing deliverables (posters, thumbnails, social, promo, custom) and their metadata.',
+    parameters: { type: 'object', properties: {} },
+  },
+  {
+    name: 'project_upsert_reels',
+    description: 'Add or edit Scene Wall reels (chapters/batches), matched by name — a reel groups a contiguous scene range under one label.',
+    parameters: {
+      type: 'object',
+      properties: {
+        reels: { type: 'array', items: { type: 'object', properties: { name: str('e.g. "Batch 01 — Scenes 1-25".'), sceneStart: num('First scene number in this reel.'), sceneEnd: num('Last scene number in this reel.') }, required: ['name'] }, description: 'Reels to add or edit.' },
+      },
+      required: ['reels'],
+    },
+  },
+  {
+    name: 'project_list_reels',
+    description: 'List Scene Wall reels (chapters/batches).',
+    parameters: { type: 'object', properties: {} },
   },
   {
     name: 'project_list_references',
@@ -507,12 +737,12 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
   },
   {
     name: 'project_list_shots',
-    description: 'Storyboard shots in full detail (prompts, cast, location, camera, frame and video URLs). Optionally a range.',
+    description: 'Storyboard shots in full detail (prompts, cast, location, camera, motion, voiceover, Director DNA overrides, frame and video URLs). Optionally a range.',
     parameters: { type: 'object', properties: { from: num('First shot number.'), to: num('Last shot number.') } },
   },
   {
     name: 'project_upsert_shots',
-    description: 'Add or edit storyboard shots. Existing shot numbers are merged (only passed fields change), new numbers are added. Set replace=true to replace the whole shot list (e.g. a fresh breakdown of the script). Frames and videos you made elsewhere can be attached per shot.',
+    description: 'Add or edit storyboard and filming fields for shots: composition, camera/lens/lighting presets, motion prompt and camera-movement preset, voiceover text and voice character, speaker type, planned voiceover duration, key message, and a per-shot Director DNA override. Existing shot numbers are merged (only passed fields change), new numbers are added. Set replace=true to replace the whole shot list (e.g. a fresh breakdown of the script). Frames and videos you made elsewhere can be attached per shot.',
     parameters: {
       type: 'object',
       properties: {
@@ -746,6 +976,7 @@ export type ProjectAgentState = {
   storyBible: StoryBible;
   references: ReferenceItem[];
   shotPrompts: ShotPrompt[];
+  sceneWall: SceneWallState | null;
   projectPath: string | null;
   projectName: string | null;
   activePhase: string | null;
@@ -785,6 +1016,7 @@ export type ProjectAgentContext = {
   setStoryBible: (update: (prev: StoryBible) => StoryBible) => void;
   setReferences: (update: (prev: ReferenceItem[]) => ReferenceItem[]) => void;
   setShotPrompts: (update: (prev: ShotPrompt[]) => ShotPrompt[]) => void;
+  setSceneWall: (update: (prev: SceneWallState | null) => SceneWallState | null) => void;
   openPhase: (phase: ProjectAgentPhase) => Promise<void>;
   automation: (phase?: ProjectAgentPhase) => Promise<ProjectAgentAutomation>;
   /** Save to disk; a project without a folder is created in folderPath. Later edits autosave. */
@@ -863,10 +1095,19 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
         targetAudience: b.targetAudience,
         projectType: b.projectType,
         characters: b.characters,
+        directorPersona: b.directorPersona,
+        directorPersonaPrompt: b.directorPersonaPrompt,
+        styleReferenceCount: b.styleReferences?.length || undefined,
+        styleWeight: b.styleWeight,
+        midjourneyParams: b.midjourneyParams,
+        creativeDNA: b.creativeDNA,
         world: b.worldbuilding ? clean({
           universeName: b.worldbuilding.universeName || undefined,
           tone: b.worldbuilding.tone || undefined,
           coreConflict: b.worldbuilding.coreConflict || undefined,
+          mapLegend: b.worldbuilding.mapLegend || undefined,
+          lookStyleIds: b.worldbuilding.lookStyleIds?.length ? b.worldbuilding.lookStyleIds : undefined,
+          mapRegions: b.worldbuilding.mapRegions.map((region) => region.name),
           factions: b.worldbuilding.factions.map((faction) => faction.name),
           environments: b.worldbuilding.environments.map((env) => env.name),
         }) : undefined,
@@ -874,11 +1115,17 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
     },
 
     project_update_story: async (args: Record<string, unknown>) => {
-      const fields = ['title', 'logline', 'script', 'plotBeats', 'productionGuidelines', 'selectedStyle', 'targetAudience', 'productionFormat', 'projectType'] as const;
+      const fields = ['title', 'logline', 'script', 'plotBeats', 'productionGuidelines', 'selectedStyle', 'targetAudience', 'productionFormat', 'projectType', 'directorPersona', 'directorPersonaPrompt', 'midjourneyParams'] as const;
       const patch = clean(Object.fromEntries(fields.map((field) => [field, asString(args[field])]))) as Partial<StoryBible>;
       if (patch.productionFormat && !PRODUCTION_FORMAT_IDS.includes(patch.productionFormat)) throw new Error(`productionFormat must be one of ${PRODUCTION_FORMAT_IDS.join(', ')}.`);
       if (patch.projectType && !PROJECT_TYPES.includes(patch.projectType)) throw new Error(`projectType must be one of ${PROJECT_TYPES.join(', ')}.`);
-      if (Object.keys(patch).length === 0) throw new Error(`Pass at least one of: ${fields.join(', ')}.`);
+      const styleWeight = asNumber(args.styleWeight);
+      if (styleWeight !== undefined) patch.styleWeight = Math.max(0, Math.min(1000, styleWeight));
+      const styleReferenceUrls = asStringArray(args.styleReferences);
+      if (styleReferenceUrls !== undefined) {
+        patch.styleReferences = styleReferenceUrls.map((url, index) => ({ id: `style-agent-${Date.now()}-${index}`, url, source: 'upload' as const }));
+      }
+      if (Object.keys(patch).length === 0) throw new Error(`Pass at least one of: ${[...fields, 'styleWeight', 'styleReferences'].join(', ')}.`);
       const prev = state().storyBible;
       const next: StoryBible = { ...prev, ...patch };
       if (patch.script !== undefined && prev.script && prev.script !== patch.script) {
@@ -901,8 +1148,116 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       pending.storyBible = next;
       ctx.setStoryBible((latest) => ({ ...latest, worldbuilding: world }));
       settle();
-      return { ok: true, universeName: world.universeName, factions: world.factions.map((faction) => faction.name), environments: world.environments.map((env) => env.name), glossary: world.glossary.length };
+      return { ok: true, universeName: world.universeName, mapRegions: world.mapRegions.map((region) => region.name), factions: world.factions.map((faction) => faction.name), environments: world.environments.map((env) => env.name), glossary: world.glossary.length };
     },
+
+    project_update_creative_dna: async (args: Record<string, unknown>) => {
+      const patch = cleanCreativeDNAFields(args);
+      if (Object.keys(patch).length === 0) throw new Error(`Pass at least one of: ${[...Object.keys(CREATIVE_DNA_ENUMS), 'notes'].join(', ')}.`);
+      const prev = state().storyBible;
+      const DEFAULT_DNA: CreativeDNAProfile = { directorMode: 'documentary', emotionalVector: 'restrained', pacingMode: 'measured', characterEnergy: 'stoic', cameraBehavior: 'locked', editRhythm: 'invisible', lightingIntent: 'natural' };
+      const next = { ...DEFAULT_DNA, ...(prev.creativeDNA || {}), ...patch };
+      pending.storyBible = { ...prev, creativeDNA: next };
+      ctx.setStoryBible((latest) => ({ ...latest, creativeDNA: { ...DEFAULT_DNA, ...(latest.creativeDNA || {}), ...patch } }));
+      settle();
+      return { ok: true, creativeDNA: next };
+    },
+
+    project_upsert_research_sources: async (args: Record<string, unknown>) => {
+      const inputs = Array.isArray(args.sources) ? args.sources.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object') : [];
+      if (inputs.length === 0) throw new Error('Pass at least one source.');
+      const prev = state().storyBible;
+      const sources = [...(prev.researchSources || [])];
+      const touched: string[] = [];
+      for (const item of inputs) {
+        const url = asString(item.url)?.trim();
+        if (!url) continue;
+        const index = sources.findIndex((entry) => entry.url === url);
+        const patch = clean({ title: asString(item.title), tags: asStringArray(item.tags) });
+        if (index >= 0) {
+          sources[index] = { ...sources[index], ...patch };
+        } else {
+          sources.push({ id: `source-agent-${Date.now()}-${sources.length}`, url, title: patch.title || url, tags: patch.tags, addedAt: new Date().toISOString() });
+        }
+        touched.push(url);
+      }
+      pending.storyBible = { ...prev, researchSources: sources };
+      ctx.setStoryBible((latest) => ({ ...latest, researchSources: sources }));
+      settle();
+      return { ok: true, sourceCount: sources.length, touched };
+    },
+
+    project_list_research_sources: async () => ({
+      sources: (state().storyBible.researchSources || []).map((source) => clean({ url: source.url, title: source.title, tags: source.tags?.length ? source.tags : undefined })),
+    }),
+
+    project_upsert_extra_assets: async (args: Record<string, unknown>) => {
+      const inputs = Array.isArray(args.assets) ? args.assets.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object') : [];
+      if (inputs.length === 0) throw new Error('Pass at least one asset.');
+      const EXTRA_ASSET_CATEGORIES: ExtraAsset['category'][] = ['poster', 'thumbnail', 'social_media', 'promo', 'custom'];
+      const prev = state().storyBible;
+      const assets = [...(prev.extraAssets?.assets || [])];
+      const touched: string[] = [];
+      for (const item of inputs) {
+        const category = asString(item.category) as ExtraAsset['category'] | undefined;
+        const name = asString(item.name)?.trim();
+        if (!category || !EXTRA_ASSET_CATEGORIES.includes(category)) throw new Error(`category must be one of ${EXTRA_ASSET_CATEGORIES.join(', ')}.`);
+        if (!name) continue;
+        const index = assets.findIndex((entry) => entry.category === category && sameName(entry.name, name));
+        const linkedShotNumbers = Array.isArray(item.linkedShotNumbers) ? item.linkedShotNumbers.filter((value): value is number => typeof value === 'number') : undefined;
+        const patch = clean({ linkedConceptIds: asStringArray(item.linkedConceptIds), linkedShotNumbers, linkedScriptExcerpt: asString(item.linkedScriptExcerpt), aspectRatio: asString(item.aspectRatio) });
+        if (index >= 0) {
+          assets[index] = { ...assets[index], ...patch };
+        } else {
+          assets.push({ id: `asset-agent-${Date.now()}-${assets.length}`, category, name, imageUrl: null, createdAt: new Date().toISOString(), ...patch });
+        }
+        touched.push(name);
+      }
+      pending.storyBible = { ...prev, extraAssets: { assets } };
+      ctx.setStoryBible((latest) => ({ ...latest, extraAssets: { assets } }));
+      settle();
+      return { ok: true, assetCount: assets.length, touched };
+    },
+
+    project_list_extra_assets: async () => ({
+      assets: (state().storyBible.extraAssets?.assets || []).map((asset) => clean({
+        category: asset.category, name: asset.name, imageUrl: describeMediaUrl(asset.imageUrl),
+        linkedConceptIds: asset.linkedConceptIds?.length ? asset.linkedConceptIds : undefined,
+        linkedShotNumbers: asset.linkedShotNumbers?.length ? asset.linkedShotNumbers : undefined,
+        aspectRatio: asset.aspectRatio,
+      })),
+    }),
+
+    project_upsert_reels: async (args: Record<string, unknown>) => {
+      const inputs = Array.isArray(args.reels) ? args.reels.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object') : [];
+      if (inputs.length === 0) throw new Error('Pass at least one reel.');
+      const prev = state().sceneWall;
+      const reels: SceneWallReel[] = [...(prev?.reels || [])];
+      const REEL_COLORS = ['#a78bfa', '#f59e0b', '#34d399', '#f472b6', '#60a5fa'];
+      const touched: string[] = [];
+      for (const item of inputs) {
+        const name = asString(item.name)?.trim();
+        if (!name) continue;
+        const index = reels.findIndex((entry) => sameName(entry.name, name));
+        const start = asNumber(item.sceneStart);
+        const end = asNumber(item.sceneEnd);
+        if (index >= 0) {
+          reels[index] = { ...reels[index], ...clean({ sceneRange: start !== undefined && end !== undefined ? { start, end } : undefined }) };
+        } else {
+          reels.push({ id: `reel-agent-${Date.now()}-${reels.length}`, name, index: reels.length, sceneRange: { start: start ?? 0, end: end ?? start ?? 0 }, color: REEL_COLORS[reels.length % REEL_COLORS.length] });
+        }
+        touched.push(name);
+      }
+      const next: SceneWallState = { ...(prev || { scenes: [] }), reels };
+      pending.sceneWall = next;
+      ctx.setSceneWall(() => next);
+      settle();
+      return { ok: true, reelCount: reels.length, touched };
+    },
+
+    project_list_reels: async () => ({
+      reels: (state().sceneWall?.reels || []).map((reel) => ({ name: reel.name, sceneRange: reel.sceneRange })),
+    }),
 
     project_list_references: async (args: Record<string, unknown>) => {
       const type = asString(args.type);

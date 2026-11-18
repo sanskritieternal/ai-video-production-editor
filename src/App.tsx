@@ -7883,6 +7883,7 @@ function App() {
         storyBible,
         references,
         shotPrompts,
+        sceneWall: sceneWallState,
         projectPath,
         projectName,
         activePhase: projectHubActivePhase,
@@ -7930,6 +7931,7 @@ function App() {
         setStoryBible: (update) => setStoryBible(update),
         setReferences: (update) => setReferencesWithHistory(update),
         setShotPrompts: (update) => setShotPromptsWithHistory(update),
+        setSceneWall: (update) => setSceneWallState(update),
         openPhase: async (phase) => {
             setActiveWorkspace('PROJECT');
             await nextPaint();
