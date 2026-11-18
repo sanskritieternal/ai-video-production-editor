@@ -110,3 +110,31 @@ test('a project keeps the folder recorded with its chats', () => {
   saveAssistantConversationStore(storage, store);
   assert.equal(loadAssistantConversationStore(storage).projects['saved-aaa'].path, 'D:/Projects/Ekadashi');
 });
+
+test('projects with the same name are told apart by their folder', () => {
+  const memory = new Map<string, string>();
+  const storage = { getItem: (key: string) => memory.get(key) ?? null, setItem: (key: string, value: string) => { memory.set(key, value); } };
+  let store = loadAssistantConversationStore(storage);
+  store = ensureAssistantProject(store, 'saved-1', 'Ekadashi', 'D:\\Projects\\02_Ekadashi\\AppProject');
+  store = ensureAssistantProject(store, 'saved-2', 'Ekadashi', 'D:/Projects/_import_test_scratch/');
+  store = ensureAssistantProject(store, 'saved-3', 'Harbour', 'D:/Projects/Harbour');
+  for (const id of ['saved-2', 'saved-3']) store = updateAssistantThread(store, id, store.projects[id].threads[0].id, { draft: 'x' });
+  const groups = groupAssistantThreads(store, 'saved-1');
+  assert.deepEqual(groups.map((group) => [group.label, group.detail]), [['Ekadashi', '02_Ekadashi/AppProject'], ['Ekadashi', 'Projects/_import_test_scratch'], ['Harbour', undefined]]);
+});
+
+test('a write to the store is announced so other panels can reload', () => {
+  const memory = new Map<string, string>();
+  const storage = { getItem: (key: string) => memory.get(key) ?? null, setItem: (key: string, value: string) => { memory.set(key, value); } };
+  const seen: Array<string | undefined> = [];
+  const previousWindow = (globalThis as any).window;
+  (globalThis as any).window = { dispatchEvent: (event: any) => { seen.push(event.type === 'assistant-conversations-changed' ? event.detail?.origin : 'other'); return true; } };
+  try {
+    const store = loadAssistantConversationStore(storage);
+    saveAssistantConversationStore(storage, store, 'panel-a');
+    saveAssistantConversationStore(storage, store);
+  } finally {
+    (globalThis as any).window = previousWindow;
+  }
+  assert.deepEqual(seen, ['panel-a', undefined]);
+});

@@ -179,7 +179,7 @@ body[data-theme="light"] .microdrama-workspace .to-gray-900 {
 .assistant-header__button--primary:hover { background: var(--app-action-hover); }
 
 /* Conversations grouped by project, on the full Assistant page. */
-.assistant-sidebar { display: flex; flex-direction: column; flex: 0 0 15.5rem; min-height: 0; border-right: 1px solid var(--app-border); background: var(--app-inset); }
+.assistant-sidebar { display: flex; flex-direction: column; flex: 0 0 15.5rem; width: 15.5rem; min-width: 0; min-height: 0; overflow: hidden; border-right: 1px solid var(--app-border); background: var(--app-inset); }
 .assistant-sidebar__head { display: grid; gap: 0.4rem; padding: 0.75rem; border-bottom: 1px solid var(--app-border); }
 .assistant-sidebar__head input { min-height: 2rem; border: 1px solid var(--app-border); border-radius: 0.45rem; background: var(--app-card); color: var(--app-text); padding: 0.35rem 0.55rem; font-size: 0.72rem; }
 .assistant-sidebar__new { min-height: 2rem; border: 1px solid var(--app-border); border-radius: 0.45rem; background: var(--app-card); color: var(--app-text); font-size: 0.78rem; font-weight: 600; text-align: left; padding: 0.35rem 0.6rem; cursor: pointer; }
@@ -190,6 +190,7 @@ body[data-theme="light"] .microdrama-workspace .to-gray-900 {
 .assistant-sidebar__project:hover { background: var(--app-overlay); }
 .assistant-sidebar__chevron { width: 0.8rem; flex: 0 0 auto; }
 .assistant-sidebar__project-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.assistant-sidebar__project-detail { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 0.62rem; font-weight: 400; opacity: 0.85; }
 .assistant-sidebar__badge { flex: 0 0 auto; padding: 0.05rem 0.4rem; border-radius: 999px; background: var(--app-action-bg); color: #fff; font-size: 0.6rem; font-weight: 600; }
 .assistant-sidebar__thread { display: block; width: 100%; padding: 0.4rem 0.5rem 0.4rem 1.6rem; border: 0; border-radius: 0.4rem; background: transparent; color: var(--app-text); font-size: 0.8rem; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .assistant-sidebar__thread:hover:not(:disabled) { background: var(--app-overlay); }
@@ -197,7 +198,7 @@ body[data-theme="light"] .microdrama-workspace .to-gray-900 {
 .assistant-sidebar__thread:disabled { color: var(--app-muted); cursor: default; }
 .assistant-sidebar__project:focus-visible, .assistant-sidebar__thread:focus-visible, .assistant-sidebar__new:focus-visible, .assistant-sidebar__head input:focus-visible { outline: 2px solid var(--app-focus-ring); outline-offset: 1px; }
 .assistant-sidebar__empty { padding: 0.3rem 0.5rem 0.3rem 1.6rem; color: var(--app-muted); font-size: 0.72rem; }
-@media (max-width: 900px) { .assistant-sidebar { flex-basis: 11.5rem; } }
+@media (max-width: 900px) { .assistant-sidebar { flex-basis: 11.5rem; width: 11.5rem; } }
 @media (max-width: 640px) { .assistant-sidebar { display: none; } }
 
 .assistant-backend { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; min-width: 0; }

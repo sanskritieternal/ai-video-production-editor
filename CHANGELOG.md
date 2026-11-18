@@ -10,11 +10,13 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
-- Nothing recorded yet.
+- In the Assistant's chat list, projects that share a name show their folder underneath so they can be told apart.
+- Clicking a chat whose project folder no longer exists now says so, instead of showing a raw load error.
 
 ### Fixed
 
-- Nothing recorded yet.
+- Chats started before a project has a folder now really move to the project when a folder is chosen or the project is saved while the assistant is open. In 3.2.5 the open assistant panel wrote its own older copy back and left the chats behind under the unsaved entry. Found by driving the installed 3.2.5 build.
+- The chat list on the Assistant page keeps its width when a project has a long name; before, it grew and pushed the Provider and Model dropdowns onto two lines.
 
 ### Removed
 

@@ -17,6 +17,7 @@ import {
   type LocalAgentInfo,
 } from '../services/localAgentsService';
 import {
+  ASSISTANT_STORE_CHANGED_EVENT,
   archiveAssistantThread,
   createAssistantThread,
   ensureAssistantProject,
@@ -258,10 +259,22 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
   const modelOptions = listAssistantModels(agentChoice, { localModel: localLlm.model, reported: reportedModels });
   const [threadSearch, setThreadSearch] = useState('');
   const [imageFile, setImageFile] = useState<File | null>(null);
+  // Reload when something else writes the store (a project save moving chats, another panel),
+  // so this panel's next write cannot undo it.
+  const storeOriginRef = useRef(`assistant-${Math.random().toString(36).slice(2, 10)}`);
+  useEffect(() => {
+    const onStoreChanged = (event: Event) => {
+      if ((event as CustomEvent<{ origin?: string }>).detail?.origin === storeOriginRef.current) return;
+      // Deferred: the write may be announced while another panel is rendering.
+      queueMicrotask(() => setConversationStore(loadAssistantConversationStore(localStorage)));
+    };
+    window.addEventListener(ASSISTANT_STORE_CHANGED_EVENT, onStoreChanged);
+    return () => window.removeEventListener(ASSISTANT_STORE_CHANGED_EVENT, onStoreChanged);
+  }, []);
   const commitStore = (updater: (current: AssistantConversationStore) => AssistantConversationStore) => {
     setConversationStore((current) => {
       const next = updater(current);
-      saveAssistantConversationStore(localStorage, next);
+      saveAssistantConversationStore(localStorage, next, storeOriginRef.current);
       return next;
     });
   };
@@ -790,7 +803,10 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
                     title={group.current ? 'The open project' : group.path || 'This project was never saved to a folder'}
                   >
                     <span className="assistant-sidebar__chevron" aria-hidden="true">{collapsed ? '›' : '⌄'}</span>
-                    <span className="assistant-sidebar__project-name">{group.label}</span>
+                    <span className="assistant-sidebar__project-name">
+                      {group.label}
+                      {group.detail && <span className="assistant-sidebar__project-detail">{group.detail}</span>}
+                    </span>
                     {group.current && <span className="assistant-sidebar__badge">Open</span>}
                   </button>
                   {!collapsed && (

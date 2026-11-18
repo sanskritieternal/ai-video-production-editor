@@ -3463,6 +3463,15 @@ function App() {
 
     openProjectForChatRef.current = async (path: string) => {
         try {
+            // A project deleted or moved since the chat was written cannot be opened; say so plainly.
+            const probe = await probeProjectFolder(path);
+            if (!probe.exists) {
+                alert(`This chat's project can no longer be found at:
+${path}
+
+It may have been moved or deleted.`);
+                return false;
+            }
             // Stay on the Assistant page: the user asked for a chat, not for the project's Script step.
             await handleLoadProject(path, { skipWorkspaceSwitch: true });
             return true;

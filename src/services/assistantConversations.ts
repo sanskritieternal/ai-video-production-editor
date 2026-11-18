@@ -115,8 +115,19 @@ export const loadAssistantConversationStore = (storage: StorageLike): AssistantC
   }
 };
 
-export const saveAssistantConversationStore = (storage: StorageLike, store: AssistantConversationStore) => {
+/** Fired on `window` after the store is written; `detail.origin` names the writer, if it gave one. */
+export const ASSISTANT_STORE_CHANGED_EVENT = 'assistant-conversations-changed';
+
+/**
+ * Write the store. Every open assistant panel keeps its own copy in memory, so a write made
+ * elsewhere (a project save moving chats, another panel) is announced: panels other than
+ * `origin` reload, instead of later overwriting the change with their stale copy.
+ */
+export const saveAssistantConversationStore = (storage: StorageLike, store: AssistantConversationStore, origin?: string) => {
   storage.setItem(ASSISTANT_CONVERSATIONS_KEY, JSON.stringify(store));
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+    window.dispatchEvent(new CustomEvent(ASSISTANT_STORE_CHANGED_EVENT, { detail: { origin } }));
+  }
 };
 
 export const hashAssistantProjectPath = (path: string): string => {
@@ -205,6 +216,8 @@ export type AssistantProjectGroup = {
   label: string;
   path?: string;
   current: boolean;
+  /** The folder's name, set only when another listed project has the same label. */
+  detail?: string;
   /** False for another project that has no folder: its chats can be seen but not opened. */
   openable: boolean;
   activeThreadId: string;
@@ -238,6 +251,13 @@ export const groupAssistantThreads = (
       .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0));
     if (!current && threads.length === 0) continue;
     groups.push({ id: project.id, label: project.label, path, current, openable: current || Boolean(path), activeThreadId: project.activeThreadId, threads });
+  }
+  const labelCount = new Map<string, number>();
+  for (const group of groups) labelCount.set(group.label.toLowerCase(), (labelCount.get(group.label.toLowerCase()) || 0) + 1);
+  for (const group of groups) {
+    if ((labelCount.get(group.label.toLowerCase()) || 0) < 2) continue;
+    const folder = group.path?.replace(/[\\/]+$/, '').split(/[\\/]/).slice(-2).join('/');
+    group.detail = folder || (group.openable ? undefined : 'never saved');
   }
   return groups.sort((a, b) => (a.current ? -1 : b.current ? 1 : newest(b.threads).localeCompare(newest(a.threads))));
 };
