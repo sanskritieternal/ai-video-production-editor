@@ -9213,8 +9213,52 @@ function App() {
             onSmartFill: handleSmartFill,
         };
 
+        // The project's own AI chat, opened from "AI Chat" above the numbered steps. Only one
+        // assistant panel may be live at a time (each streams agent output into the conversation),
+        // so while the popup is open this one steps aside.
+        const projectChatPanel = isAssistantVisible ? (
+            <div className="project-hub__chat-busy">The assistant is open in the popup. Close the popup to chat here.</div>
+        ) : (
+            <AIAssistant
+                apiKeyReady={apiKeyReady}
+                tools={assistantTools}
+                toolExecutor={scopedAiToolExecutor}
+                context={assistantContext}
+                onUserTurnStart={handleAssistantTurnStart}
+                prefill={assistantPrefill}
+                surface="embedded"
+                projectId={assistantProjectId}
+                projectLabel={projectName || storyBible.title || 'Untitled project'}
+                onConversationContextChange={handleAssistantConversationContextChange}
+                agentControl={(
+                        <StudioAgentStrip
+                            state={studioAgentState}
+                            activeTask={activeStudioAgentTask}
+                            approvalBundle={studioAgentApprovalBundle}
+                            selectedClipId={selectedClipId}
+                            showQuickActions={false}
+                            mode={startupPreferences.studioAgentMode}
+                            approvalMode={startupPreferences.studioAgentApprovalMode}
+                            yielded={studioAgentYieldedToManualControl}
+                            yieldReason={studioAgentYieldReason}
+                            originLabel={`${projectName || storyBible.title || 'Untitled project'} · ${assistantActiveThread.title}`}
+                            onExecute={executeStudioAgent}
+                            onResumeTaskQueue={resumeStudioAgentFromUi}
+                            onApprovePending={approveStudioAgentAction}
+                            onRejectPending={() => rejectStudioAgentAction()}
+                            onYield={yieldStudioAgentToManual}
+                            onStop={stopStudioAgentRun}
+                            onModeChange={handleStudioAgentModeChange}
+                            onApprovalModeChange={handleStudioAgentApprovalModeChange}
+                            controlActive={studioAgentAssistantControlActive}
+                        />
+                )}
+            />
+        );
+
         const renderProjectHub = (teamMode: boolean) => (
             <ProjectHubWorkspace
+                        chatPanel={teamMode ? undefined : projectChatPanel}
                         teamMode={teamMode}
                         storyBible={storyBible}
                         setStoryBible={setStoryBible}

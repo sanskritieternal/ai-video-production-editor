@@ -251,6 +251,8 @@ interface ProjectHubWorkspaceProps {
         activeShotNumber: number | null;
     }) => void;
     onBindStudioAutomation?: (bindings: ProjectHubStudioAutomationBindings | null) => void;
+    /** This project's AI chat. When given, an optional "AI Chat" entry sits above the numbered steps. */
+    chatPanel?: React.ReactNode;
     allowedFeatures?: StoryProjectFeature[];
     disabledFeatures?: StoryProjectFeature[];
     onSendWorldMeshToSetDesign?: (asset: SetDesignAsset) => void;
@@ -4238,6 +4240,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     onSendWorldMeshToSetDesign,
     onAskAssistant,
     teamMode = false,
+    chatPanel,
 }) => {
     const phaseCatalog = useMemo(
         () => ALL_PHASES.filter((phase) => (teamMode ? phase.id === 'team' : phase.id !== 'team' && (phase.id !== 'scene_wall' || canUseSceneWall))),
@@ -4318,6 +4321,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const preferred = storedUiPrefs.activePhase;
         return preferred && allowedPhaseIds.includes(preferred) ? preferred : initialPhaseValue;
     });
+    // The project's AI chat is not a production step: it opens over the current step and closes
+    // again as soon as any step is opened, from the list or by an agent.
+    const [chatOpen, setChatOpen] = useState(false);
+    useEffect(() => { setChatOpen(false); }, [activePhase]);
     const lastAppliedRequestedPhaseRef = useRef<ProductionPhase | null>(null);
     const [storyboardFocusShot, setStoryboardFocusShot] = useState<number | null>(null);
     /** Shot shown in the Burst Frame dialog (Storyboard → "Burst Frame"). */
@@ -14842,7 +14849,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 )}
 
                 <div key={activePhase} ref={phaseScrollRef} className="h-full overflow-y-auto project-hub__scroll custom-scrollbar">
-                    <div className="project-hub__inner">
+                    <div className={`project-hub__inner ${chatOpen && chatPanel ? 'project-hub__inner--chat' : ''}`}>
                         {error && (
                             <div className="pk-alert pk-alert--danger mb-4 flex justify-between items-start gap-3" role="alert">
                                 <span className="min-w-0 break-words">{error.length > 400 ? `${error.slice(0, 400)}…` : error}</span>
@@ -14889,16 +14896,34 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 <span className="project-hub__format-hint">{getProductionFormat(storyBible.productionFormat).tagline} — {getProductionFormat(storyBible.productionFormat).description}</span>
                             </label>
 
+                            {chatPanel && !teamMode && (
+                                <button
+                                    type="button"
+                                    onClick={() => setChatOpen((open) => !open)}
+                                    data-studio-action="project-chat"
+                                    aria-pressed={chatOpen}
+                                    className={`project-hub__phase project-hub__phase--chat ${chatOpen ? 'project-hub__phase--active' : ''}`}
+                                    title="Chat with the AI about this project. Optional."
+                                >
+                                    <span className="project-hub__phase-step" aria-hidden="true">·</span>
+                                    <SparklesIcon className="project-hub__phase-icon" />
+                                    <span className="project-hub__phase-text">
+                                        <span className="project-hub__phase-label">AI Chat</span>
+                                        <span className="project-hub__phase-hint">This project's conversations · optional</span>
+                                    </span>
+                                </button>
+                            )}
+
                             <ol className="project-hub__phases" role="list">
                                 {phases.map((phase, index) => {
-                                    const isActive = activePhase === phase.id || activeToolParent === phase.id;
+                                    const isActive = !chatOpen && (activePhase === phase.id || activeToolParent === phase.id);
                                     const isPast = Boolean(phaseDone[phase.id]);
                                     const emphasised = getProductionFormat(storyBible.productionFormat).emphasisPhases.includes(phase.id);
                                     return (
                                         <li key={phase.id}>
                                             <button
                                                 type="button"
-                                                onClick={() => setActivePhase(phase.id as ProductionPhase)}
+                                                onClick={() => { setChatOpen(false); setActivePhase(phase.id as ProductionPhase); }}
                                                 data-studio-action={`project-phase:${phase.id}`}
                                                 className={`project-hub__phase ${isActive ? 'project-hub__phase--active' : ''} ${isPast && !isActive ? 'project-hub__phase--done' : ''}`}
                                                 title={PHASE_DESCRIPTIONS[phase.id]}
@@ -14972,6 +14997,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 </div>
                             )}
                         </aside>
+
+                        {chatOpen && chatPanel && (
+                            <section className="project-hub__chat" aria-label="Project AI chat">{chatPanel}</section>
+                        )}
 
                         <header className="project-hub__phase-head">
                             <div>
