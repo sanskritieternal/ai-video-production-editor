@@ -10,6 +10,7 @@
 // stdio bridge (studio-mcp-stdio.js) and setup helpers can find them.
 
 const http = require('http');
+const { pickToolTarget } = require('./tool-target');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -46,7 +47,12 @@ const labelForClient = (name) => {
   return match ? match[1] : name;
 };
 
+// The renderer that registered the tools is the one that can run them. Calls go to it by
+// identity, not to "a visible window": a minimized editor is not visible, and the call then
+// went to whichever window happened to be first and was never answered.
+let toolHost = null;
 ipcMain.handle('studioTools:register', (_event, list) => {
+  toolHost = _event.sender;
   tools = Array.isArray(list) ? list : [];
   for (const resolve of toolWaiters) resolve();
   toolWaiters.clear();
@@ -106,7 +112,7 @@ const recordActivity = (entry) => {
 };
 
 const callTool = (name, args, source = 'agent', client = null, contextId = null) => new Promise((resolve, reject) => {
-  const target = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible()) || BrowserWindow.getAllWindows()[0];
+  const target = pickToolTarget(toolHost, BrowserWindow.getAllWindows());
   if (!target) return reject(new Error('No editor window to run the tool in.'));
   let resolvedArgs;
   try {
@@ -138,7 +144,7 @@ const callTool = (name, args, source = 'agent', client = null, contextId = null)
     reject: (error) => { recordActivity({ callId, tool: name, source, client: clientLabel, ok: false, error: error.message }); reject(error); },
     timer,
   });
-  target.webContents.send('studioTools:call', { callId, name, args: resolvedArgs, source, contextId });
+  target.send('studioTools:call', { callId, name, args: resolvedArgs, source, contextId });
 });
 
 const readBody = (req) => new Promise((resolve, reject) => {

@@ -71,3 +71,10 @@ test('an agent that is not signed in says so, with what to do', () => {
   assert.equal(describeAgentError(new Error("Error invoking remote method 'localAgents:prompt': Error: Codex has no model matching \"haiku\"."), codex), 'Codex has no model matching "haiku".');
   assert.equal(describeAgentError('', null), 'The agent failed.');
 });
+
+test('a model the installed agent is too old for says how to carry on', () => {
+  const claude = { label: 'Claude Code', loginHint: '' };
+  const message = describeAgentError(new Error("Error invoking remote method 'localAgents:prompt': Error: Internal error: API Error: 400 Claude Code 2.1.241 does not support this model; version 2.1.290 or newer is required. Run 'claude update', then try again."), claude);
+  assert.ok(message.startsWith('API Error: 400 Claude Code 2.1.241 does not support this model'));
+  assert.ok(message.endsWith('pick another model in the Model dropdown.'));
+});

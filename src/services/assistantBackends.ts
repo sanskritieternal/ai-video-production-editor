@@ -133,10 +133,13 @@ export const describeAgentError = (error: unknown, agent: { label: string; login
   const raw = (error instanceof Error ? error.message : String(error || 'The agent failed.'))
     .replace(/^Error invoking remote method '[^']*':\s*/i, '')
     .replace(/^Error:\s*/i, '')
+    .replace(/^Internal error:\s*/i, '')
     .trim();
   const label = agent?.label || 'The agent';
   if (/authentication required|not logged in|not signed in|unauthori[sz]ed|login required/i.test(raw)) {
     return `${label} is not signed in on this computer. ${agent?.loginHint || 'Sign in from a terminal, then send the message again.'}`.trim();
   }
+  // The installed agent is older than the model asked for: its own message says how to update.
+  if (/does not support this model/i.test(raw)) return `${raw} Until then, pick another model in the Model dropdown.`;
   return raw || `${label} failed.`;
 };

@@ -10,11 +10,12 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
-- Nothing recorded yet.
+- When an installed agent is too old for the chosen model, the assistant adds "pick another model in the Model dropdown" to the agent's own update instructions.
 
 ### Fixed
 
-- Nothing recorded yet.
+- A minimized editor did not answer tool calls from Claude Code, Codex or scripts: every call waited until the window was restored. The main process sent each call to "a visible window", a minimized editor is not visible, and the call then went to a hidden helper window that never answers. Calls now go to the window that registered the tools. Reproduced on the installed 3.2.10 build (20-second timeouts while minimized, about 100 ms when restored). The 8bef699 change that turned off background throttling did not fix this case.
+- An agent error was shown twice in the assistant, once from the turn event and once from the failed request. It is shown once.
 
 ### Removed
 

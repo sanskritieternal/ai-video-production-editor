@@ -328,6 +328,8 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
   const [pendingPermission, setPendingPermission] = useState<Extract<LocalAgentEvent, { type: 'permission' }> | null>(null);
   const [agentActivity, setAgentActivity] = useState<string | null>(null);
   const streamingIdRef = useRef<string | null>(null);
+  // True while this panel is the one waiting on an agent turn it started.
+  const agentTurnOwnedRef = useRef(false);
   const toolLinesRef = useRef<Map<string, string>>(new Map());
 
   // The tools themselves are published to local agents by App (studio MCP server), whether or not this panel is open.
@@ -397,7 +399,9 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
       } else if (event.type === 'turn') {
         if (event.phase === 'start') { streamingIdRef.current = null; toolLinesRef.current.clear(); setAgentActivity('Starting…'); }
         else { setAgentActivity(null); setIsLoading(false); streamingIdRef.current = null; setPendingPermission(null); }
-        if (event.phase === 'error' && event.error) appendToStream(`\n⚠️ ${event.error}`);
+        // The panel that sent the message reports the failure itself (once); only a panel that is
+        // merely watching the turn shows it from the event.
+        if (event.phase === 'error' && event.error && !agentTurnOwnedRef.current) appendToStream(`\n⚠️ ${describeAgentError(event.error, null)}`);
       } else if (event.type === 'exit') {
         setAgentActivity(null); setIsLoading(false); setPendingPermission(null);
         listLocalAgents().then(setLocalAgents);
@@ -418,11 +422,13 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
     setInput('');
     setIsLoading(true);
     setAgentActivity('Starting…');
+    agentTurnOwnedRef.current = true;
     try {
       await promptLocalAgent({ agent: agentChoice as LocalAgentId, text: context ? `${text}\n\n<studio_context>\n${context}\n</studio_context>` : text, permissionPolicy: 'ask', contextId: assistantContextId, model: modelChoice || undefined });
     } catch (error) {
       appendAssistantMessage(`⚠️ ${describeAgentError(error, activeLocalAgent)}`);
     } finally {
+      agentTurnOwnedRef.current = false;
       setIsLoading(false);
       setAgentActivity(null);
     }
