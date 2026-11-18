@@ -111,6 +111,12 @@ export const getPendingLocalAgentPermission = (agent: LocalAgentId, contextId?: 
 };
 
 /**
+ * Whether an agent counts as a connected provider: installed, runnable, and with a sign-in found.
+ * An agent whose sign-in cannot be detected is not counted, so the totals never overstate.
+ */
+export const isLocalAgentConnected = (agent: LocalAgentInfo) => agent.installed && agent.adapterAvailable && agent.login !== 'unknown';
+
+/**
  * The backend a new conversation starts on: Gemini when it has a key, otherwise the first local
  * agent that can actually run (signed-in ones first), so the first message does not fail on a
  * missing key.

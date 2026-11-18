@@ -13,7 +13,7 @@ const answered: any[] = [];
   },
 };
 const emit = (event: any) => listeners.forEach((listener) => listener(event));
-const { answerLocalAgentPermission, getPendingLocalAgentPermission, onLocalAgentEvent, pickDefaultAssistantBackend } = await import('./localAgentsService.ts');
+const { answerLocalAgentPermission, getPendingLocalAgentPermission, isLocalAgentConnected, onLocalAgentEvent, pickDefaultAssistantBackend } = await import('./localAgentsService.ts');
 
 const request = { type: 'permission', agent: 'claude-code', contextId: 'p1::t1', requestId: 'r1', toolCall: { title: 'Write shots' }, options: [{ optionId: 'allow', name: 'Allow', kind: 'allow_once' }] };
 
@@ -48,4 +48,13 @@ test('a new conversation starts on a backend that can run', () => {
   assert.equal(pickDefaultAssistantBackend(false, [agent('codex'), agent('claude-code', { login: 'signed-in' })]), 'claude-code');
   assert.equal(pickDefaultAssistantBackend(false, [agent('codex', { installed: false }), agent('claude-code', { adapterAvailable: false })]), 'gemini');
   assert.equal(pickDefaultAssistantBackend(false, []), 'gemini');
+});
+
+test('an agent counts as a connected provider only when it can run and a sign-in is found', () => {
+  const agent = (patch: Record<string, unknown>) => ({ id: 'codex', label: 'Codex', installed: true, binary: 'x', version: '1', adapterAvailable: true, login: 'signed-in', loginHint: '', running: false, ...patch }) as any;
+  assert.equal(isLocalAgentConnected(agent({})), true);
+  assert.equal(isLocalAgentConnected(agent({ login: 'likely' })), true);
+  assert.equal(isLocalAgentConnected(agent({ login: 'unknown' })), false);
+  assert.equal(isLocalAgentConnected(agent({ installed: false })), false);
+  assert.equal(isLocalAgentConnected(agent({ adapterAvailable: false })), false);
 });

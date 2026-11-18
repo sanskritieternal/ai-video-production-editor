@@ -3,6 +3,7 @@ import { ReferenceItem, ShotPrompt, RecentProject, Workspace } from '../types';
 import { calculateProjectProgress, ProjectProgressMetric } from '../services/projectProgress';
 import { getExportState, subscribeExportState } from './export-pro/exportStore';
 import { useTaskCenter } from '../hooks/useTaskCenter';
+import { isLocalAgentConnected, isLocalAgentsAvailable, listLocalAgents, type LocalAgentInfo } from '../services/localAgentsService';
 import { TaskRecord } from '../services/taskCenter';
 import {
     FolderIcon,
@@ -130,6 +131,15 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
     const tasks = useTaskCenter();
     const exportState = useSyncExternalStore(subscribeExportState, getExportState, getExportState);
     const connectedProviders = useConnectedProviders();
+    // Claude Code and Codex are providers too: they run on this computer with their own login.
+    const [localAgents, setLocalAgents] = useState<LocalAgentInfo[]>([]);
+    useEffect(() => {
+        if (!isLocalAgentsAvailable()) return;
+        let cancelled = false;
+        listLocalAgents().then((agents) => { if (!cancelled) setLocalAgents(agents); }).catch(() => undefined);
+        return () => { cancelled = true; };
+    }, []);
+    const connectedAgentCount = localAgents.filter(isLocalAgentConnected).length;
 
     const progress = useMemo(() => calculateProjectProgress({
         hasProvider: apiKeyReady,
@@ -202,7 +212,7 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
                 </div>
                 <div className="border rounded-xl p-4" style={cardStyle}>
                     <div className="text-xs mb-1" style={mutedStyle}>Providers connected</div>
-                    <div className="text-2xl font-bold" style={textStyle}>{connectedProviders.size}<span className="text-sm font-normal" style={mutedStyle}> / {PROVIDER_CHECKS.length}</span></div>
+                    <div className="text-2xl font-bold" style={textStyle}>{connectedProviders.size + connectedAgentCount}<span className="text-sm font-normal" style={mutedStyle}> / {PROVIDER_CHECKS.length + localAgents.length}</span></div>
                 </div>
             </div>
 
@@ -301,6 +311,19 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
                     <div className="text-xs mb-2" style={mutedStyle}>Provider health</div>
                     <div className="border rounded-xl p-3" style={cardStyle}>
                         <button type="button" onClick={onOpenSettings} className="w-full flex flex-col gap-2 text-left">
+                            {localAgents.map((agent) => {
+                                const ok = isLocalAgentConnected(agent);
+                                return (
+                                    <div key={agent.id} className="flex items-center justify-between text-sm">
+                                        <span style={textStyle}>{agent.label} <span className="text-[11px]" style={mutedStyle}>· local agent</span></span>
+                                        {ok ? (
+                                            <span className="flex items-center gap-1 text-[11px]" style={{ color: 'var(--app-success)' }}><CheckCircleIcon className="w-3.5 h-3.5" /><span>Signed in</span></span>
+                                        ) : (
+                                            <span className="flex items-center gap-1 text-[11px]" style={mutedStyle}><XIcon className="w-3.5 h-3.5" /><span>{agent.installed ? 'Sign-in not found' : 'Not installed'}</span></span>
+                                        )}
+                                    </div>
+                                );
+                            })}
                             {PROVIDER_CHECKS.map((provider) => {
                                 const ok = connectedProviders.has(provider.key);
                                 return (

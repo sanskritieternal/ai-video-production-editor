@@ -13,7 +13,7 @@ import { getCustomVideoAdapterConfig, setCustomVideoAdapterConfig, validateCusto
 import { createVeoStudioConfig } from '../services/veoStudioVideo';
 import { UNSPLASH_ACCESS_KEY_STORAGE_KEY } from '../services/unsplashService';
 import { connectMidjourney, disconnectMidjourney, getMidjourneyConcurrency, getMidjourneyStatus, isMidjourneyAgentAvailable, onMidjourneyEvent, setMidjourneyConcurrency, toggleMidjourneyWindow, type MidjourneyStatus } from '../services/midjourneyAgentService';
-import { isLocalAgentsAvailable, listLocalAgents, openLocalAgentLogin, stopLocalAgent, type LocalAgentInfo } from '../services/localAgentsService';
+import { isLocalAgentConnected, isLocalAgentsAvailable, listLocalAgents, openLocalAgentLogin, stopLocalAgent, type LocalAgentInfo } from '../services/localAgentsService';
 import {
     PIPELINE_TEXT_PROVIDERS,
     describePipelineTextSelection,
@@ -464,7 +464,9 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         { id: 'machgen', label: 'MachGen', value: machgenKey, setValue: setMachgenKey, saved: machgenSaved, setSaved: setMachgenSaved, placeholder: 'MGA_<key_id>:<secret>', usedFor: 'MiniMax H3 Turbo (fast, cheap video with audio), MiniMax H3, LTX-2.3 Pro, Vidu Q3 Turbo, Wan 2.2, FLUX.2 dev, HiDream O1.', href: 'https://www.machgen.ai/profile/api-keys', hrefLabel: 'machgen.ai' },
         { id: 'unsplash', label: 'Unsplash', value: unsplashKey, setValue: setUnsplashKey, saved: unsplashSaved, setSaved: setUnsplashSaved, placeholder: 'Unsplash Access Key', usedFor: 'Stock library search. Access Key only, never the Secret Key.', href: 'https://unsplash.com/developers', hrefLabel: 'unsplash.com/developers' },
     ];
-    const connectedCount = providers.filter((row) => row.value.trim()).length;
+    // Keys saved, plus Claude Code / Codex when their sign-in is found: both are ways to reach a model.
+    const connectedCount = providers.filter((row) => row.value.trim()).length + localAgents.filter(isLocalAgentConnected).length;
+    const providerTotal = providers.length + localAgents.length;
     const essentialMissing = providers.filter((row) => row.essential && !row.value.trim()).length;
     const configuredCapabilityProviders = new Set([
         googleSaved && 'gemini', replicateSaved && 'replicate', xaiSaved && 'xai', elevenLabsSaved && 'elevenlabs',
@@ -567,7 +569,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
     );
 
     const nav: Array<{ id: SettingsSection; label: string; hint: string; icon: React.FC<{ className?: string }> }> = [
-        { id: 'providers', label: 'AI providers', hint: `${connectedCount} of ${providers.length} connected`, icon: SparklesIcon },
+        { id: 'providers', label: 'AI providers', hint: `${connectedCount} of ${providerTotal} connected`, icon: SparklesIcon },
         { id: 'agents', label: 'Local agents', hint: localAgents.some((a) => a.installed) ? localAgents.filter((a) => a.installed).map((a) => a.label).join(', ') : 'Claude Code, Codex', icon: KeyboardIcon },
         { id: 'connect', label: 'Claude & Codex', hint: 'control this project from outside', icon: SparklesIcon },
         { id: 'cloud', label: 'Cloud', hint: dropboxConnected || googleDriveConnected ? 'connected' : 'Dropbox, Google Drive', icon: FolderIcon },
