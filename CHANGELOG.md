@@ -30,6 +30,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
+- External agents (Claude Code, Codex) can import a written project package — Brief, Research, Production Bible, Script and Shots files — with the new `project_import_package` tool, from a folder path, file paths or inline file contents. It previews by default and writes only with `apply: true`; existing references are matched by name and shots by number, so generated images survive a re-import. Reading from a path needs the desktop app. Covered by automated tests; not yet exercised against a packaged build. Format: [PRODUCTION_BIBLE_FORMAT.md](docs/PRODUCTION_BIBLE_FORMAT.md).
 - A controlled Electron request bridge for remote provider calls, with host and redirect validation, connection-time public DNS checks, streamed responses, upload handling, and no-store responses.
 - A visible project recovery mode with paused autosave and explicit **Save recovered copy** or confirmed **Repair primary file** actions.
 
@@ -43,6 +44,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
+- The in-app AI Assistant can now choose the Explainer, Documentary treatment, Audiobook, Series pilot and Social short script types when it writes a script; its tool previously offered only the original seven.
 - External navigation and IPC now reject untrusted windows and frames, and the Studio blocks injected inline scripts and direct remote connections with a content policy.
 - VEO-generated embedded image/video output and storyboard video-version history now persist as project files instead of renderer-only blob URLs. Save and full restart/reload passed in the installed Windows QA app.
 - Damaged or missing `project.json` files now open a valid backup without silently rewriting either copy; repair preserves the only known-good backup and restored media references survive reopen.
@@ -55,6 +57,27 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.1] - 2026-11-18
+
+Tag `v3.2.1`. This section lists only the changes made on 2026-11-18. Entries still under **Unreleased** above were implemented earlier and have not been checked against this build, so they were not moved here.
+
+### Added
+
+- Studio Agent actions now appear in the header Activity drawer as "Studio Agent · <action>" rows, with a **Stop** button while they run. Stop there does the same as **Stop run** in the Assistant: completed steps are kept and **Retry Run** continues from the first incomplete step. A provider call already in flight still finishes before the agent halts.
+- Six production formats in **My Project → Format**: Explainer / Educational, Audiobook / Narrated Story, Animated Series, Podcast / Talk Show, Corporate / Training, and Game Trailer / Cinematic.
+- Five script types in the Script step: Explainer, Documentary treatment, Audiobook, Series pilot and Social / Reels short.
+- Tools for external agents to fill in creative DNA, research sources, extra (marketing) assets and Scene Wall reels, and to read the Scene Wall.
+
+### Changed
+
+- The Production Bible and Scene templates and [PRODUCTION_BIBLE_FORMAT.md](docs/PRODUCTION_BIBLE_FORMAT.md) were rewritten to one exact, machine-readable format.
+- Package metadata (author, repository, issues and homepage links) now points at this repository.
+- Each packaged build now gets its own version number and a matching `vX.Y.Z` tag, so the version the app reports identifies the build.
+
+## [3.2.0] - 2026-11-18
+
+Tag `v3.2.0`. The same application changes as 3.2.1 without the package metadata change. Earlier builds also reported 3.2.0 and are not distinguished here.
+
 ## Release entry rules
 
 1. Add a short user-facing entry under **Unreleased** when a change is implemented and verified. Remove the “Nothing recorded yet” placeholder for that category. State the affected workflow and practical result; link a detailed audit when useful.
@@ -63,4 +86,4 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 4. Before a release, verify the entries against the actual release commit and checks, then move them under `## [X.Y.Z] - YYYY-MM-DD`. Keep the package version, release tag, and release notes consistent. Leave **Unreleased** at the top for the next cycle.
 5. Write public release notes from the versioned entry. Do not include secrets, private project names, private media, machine-specific paths, or unverified provider-output claims.
 
-The current `package.json` version is **3.2.0**. Older releases have not been reconstructed from Git history here; add a historical section only after checking the matching tag and shipped artifacts. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
+The current `package.json` version is **3.2.1**. Older releases have not been reconstructed from Git history here; add a historical section only after checking the matching tag and shipped artifacts. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
