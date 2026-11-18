@@ -323,6 +323,9 @@ const parseShots = (body: string, pkg: ParsedProjectPackage, registry: Registry)
     seen.add(shotNumber);
     const shot: PackageShot = { shot: shotNumber };
     for (const field of SHOT_TEXT) { const value = text(fields[field]); if (value) shot[field] = value; }
+    // "none" normally means "left empty", but for camera movement it is a preset of its own
+    // ("No Movement"): keep it, so the shot says what the file says instead of nothing.
+    if (/^(none|no movement)$/i.test((fields.cameraMovementPreset || '').trim())) shot.cameraMovementPreset = 'none';
     Object.assign(shot, drop({
       sceneNumber: number(fields.sceneNumber), sceneShotNumber: number(fields.sceneShotNumber),
       cameraYaw: number(fields.cameraYaw), cameraPitch: number(fields.cameraPitch),

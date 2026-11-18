@@ -290,3 +290,16 @@ test('a shots file with preset names is read as ids, and unknown presets are war
   assert.equal(pkg.shots[1].cameraPresetId, 'Panavision XL');
   assert.ok(pkg.warnings.some((warning) => /cameraPresetId "Panavision XL" matches no preset \(shot 2\)/.test(warning)));
 });
+
+test('"none" as a camera movement is the No Movement preset, not an empty field', () => {
+  const block = (shot: number, movement: string) => ['## Shot ' + shot, '', '```', 'shot: ' + shot, 'prompt: A still frame', 'lensPresetId: none', ...(movement ? ['cameraMovementPreset: ' + movement] : []), '```', ''].join(String.fromCharCode(10));
+  const text = ['# Shots', '', block(1, 'none'), block(2, 'No Movement'), block(3, '')].join(String.fromCharCode(10));
+  const pkg = parseProjectPackage([{ name: 'shots.md', text }]);
+  assert.equal(pkg.shots[0].cameraMovementPreset, 'none');
+  assert.equal(pkg.shots[1].cameraMovementPreset, 'none');
+  // Left out of the file: still not set.
+  assert.equal(pkg.shots[2].cameraMovementPreset, undefined);
+  // For other fields "none" keeps meaning "empty".
+  assert.equal(pkg.shots[0].lensPresetId, undefined);
+  assert.equal(pkg.warnings.filter((warning) => warning.includes('matches no preset')).length, 0);
+});

@@ -14,7 +14,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
-- Nothing recorded yet.
+- A Shots file line `cameraMovementPreset: none` is imported as the No Movement preset. Before, "none" was read as an empty field and the shot was left with no movement set; the editor showed the same thing, but the stored value did not match the file.
 
 ### Removed
 
