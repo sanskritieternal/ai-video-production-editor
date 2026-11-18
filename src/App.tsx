@@ -1534,6 +1534,8 @@ function App() {
         return () => window.clearInterval(timer);
     }, []);
 
+    // Stop pressed on the agent's row in the Activity drawer stops the whole run, same as the Stop Run button.
+    const stopStudioAgentRunRef = useRef<(() => unknown) | null>(null);
     const {
         state: studioAgentState,
         execute: executeStudioAgent,
@@ -1542,6 +1544,7 @@ function App() {
         cancelCurrent: cancelStudioAgentExecution,
         restorePending: restorePendingStudioAgentApproval,
     } = useStudioAgentRuntime({
+        onCancelRequested: () => { stopStudioAgentRunRef.current?.(); },
         snapshot: studioSnapshot,
         actor: {
             id: localCollaborator.id,
@@ -2112,6 +2115,8 @@ function App() {
         setStudioAgentYieldReason(null);
         return { success: true, message: reason };
     }, [cancelStudioAgentExecution, findIncompleteStudioAgentTask, mutateStudioAgentTask, studioAgentActiveTaskId]);
+
+    stopStudioAgentRunRef.current = stopStudioAgentRun;
 
     const handleStudioAgentModeChange = useCallback((mode: StudioAgentControlMode) => {
         if (mode === 'manual' && (studioAgentAssistantControlActive || studioAgentState.pendingApproval)) {

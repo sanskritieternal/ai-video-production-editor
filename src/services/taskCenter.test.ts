@@ -72,3 +72,39 @@ test('job history retains the effective provider and stable model identity', () 
   assert.equal(record?.modelId, 'bytedance/seedream/v5/pro/text-to-image');
   cleanup();
 });
+
+test('an owner that cancels its own row from inside the cancel callback stops exactly once', () => {
+  cleanup();
+  // Mirrors the Studio Agent runtime: the row's cancel callback asks the owner to stop,
+  // and the owner's stop cancels the row again through its handle.
+  let active: ReturnType<typeof startTask> | null = null;
+  let stops = 0;
+  const stopOwner = () => {
+    stops += 1;
+    const current = active;
+    active = null;
+    current?.cancel();
+  };
+  const task = startTask({
+    label: 'Studio Agent · Write script', kind: 'agent', cancelMessage: 'Stopped.',
+    cancel: () => { if (active?.id === task.id) stopOwner(); },
+  });
+  active = task;
+  cancelTask(task.id);
+  let record = getTasks().find((entry) => entry.id === task.id);
+  assert.equal(stops, 1);
+  assert.equal(record?.status, 'cancelled');
+  assert.equal(record?.message, 'Stopped.');
+
+  // Stopping from the owner's side (Stop Run button) cancels the row without re-entering the owner.
+  const second = startTask({
+    label: 'Studio Agent · Storyboard', kind: 'agent',
+    cancel: () => { if (active?.id === second.id) stopOwner(); },
+  });
+  active = second;
+  stopOwner();
+  record = getTasks().find((entry) => entry.id === second.id);
+  assert.equal(stops, 2);
+  assert.equal(record?.status, 'cancelled');
+  cleanup();
+});
