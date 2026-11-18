@@ -10,6 +10,22 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
+- Nothing recorded yet.
+
+### Fixed
+
+- Nothing recorded yet.
+
+### Removed
+
+- Nothing recorded yet.
+
+## [3.2.6] - 2026-11-18
+
+Tag `v3.2.6`.
+
+### Changed
+
 - In the Assistant's chat list, projects that share a name show their folder underneath so they can be told apart.
 - Clicking a chat whose project folder no longer exists now says so, instead of showing a raw load error.
 
@@ -17,10 +33,6 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Chats started before a project has a folder now really move to the project when a folder is chosen or the project is saved while the assistant is open. In 3.2.5 the open assistant panel wrote its own older copy back and left the chats behind under the unsaved entry. Found by driving the installed 3.2.5 build.
 - The chat list on the Assistant page keeps its width when a project has a long name; before, it grew and pushed the Provider and Model dropdowns onto two lines.
-
-### Removed
-
-- Nothing recorded yet.
 
 ## [3.2.5] - 2026-11-18
 
@@ -259,4 +271,4 @@ Release commit `f8e60a1`. The git tag `v3.2.0` was created later, on 2026-11-18,
 4. Before a release, verify the entries against the actual release commit and checks, then move them under `## [X.Y.Z] - YYYY-MM-DD`. Keep the package version, release tag, and release notes consistent. Leave **Unreleased** at the top for the next cycle.
 5. Write public release notes from the versioned entry. Do not include secrets, private project names, private media, machine-specific paths, or unverified provider-output claims.
 
-The current `package.json` version is **3.2.5**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
+The current `package.json` version is **3.2.6**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
