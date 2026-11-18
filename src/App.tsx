@@ -76,6 +76,8 @@ import ActivityCenter from './components/ActivityCenter';
 import { useTaskCenter } from './hooks/useTaskCenter';
 import { useAgentTaskBridge } from './hooks/useAgentTaskBridge';
 import { estimateProgress, setTaskCenterContext, startTask, summarizeTasks } from './services/taskCenter';
+import { confirmAction, getPendingConfirmations, notify } from './services/appDialogs';
+import AppDialogHost from './components/AppDialogHost';
 import ApiKeyModal from './components/ApiKeyModal';
 import OnboardingModal from './components/OnboardingModal';
 import FloatingActionButton from './components/FloatingActionButton';
@@ -1510,7 +1512,7 @@ function App() {
     );
     const openProjectForChatRef = useRef<(path: string) => Promise<boolean>>(async () => false);
     const handleOpenProjectChat = useCallback(async (target: { projectId: string; path: string; label: string; threadTitle: string }) => {
-        if (!window.confirm(`“${target.threadTitle}” belongs to the project “${target.label}”.\n\nOpen that project to continue the chat? The current project is saved first.`)) return false;
+        if (!(await confirmAction(`“${target.threadTitle}” belongs to the project “${target.label}”.\n\nOpen that project to continue the chat? The current project is saved first.`, { title: 'Open the chat’s project', confirmLabel: 'Open project' }))) return false;
         return openProjectForChatRef.current(target.path);
     }, []);
 
@@ -2710,7 +2712,7 @@ function App() {
             .catch((error) => {
                 console.error('Cloud OAuth callback failed', error);
                 const msg = error instanceof Error ? error.message : String(error);
-                alert(`Could not connect your cloud account: ${msg}`);
+                notify(`Could not connect your cloud account: ${msg}`);
                 setShowSettings(true);
             });
     }, []);
@@ -2896,6 +2898,7 @@ function App() {
         }
     }, []);
 
+    const openProjectPickerRef = useRef<() => void>(() => {});
     useEffect(() => {
         const wasActive = localStorage.getItem(SESSION_ACTIVE_KEY) === 'true';
         const autosaveRaw = localStorage.getItem(AUTOSAVE_META_KEY);
@@ -2915,7 +2918,24 @@ function App() {
                     // Land on the Dashboard instead of jumping straight into the project editor -
                     // the data is still recovered and ready, but the user gets an overview (and a
                     // Resume button) first rather than being dropped into a specific phase unasked.
-                    handleLoadProject(autosaveMeta.projectPath, { skipWorkspaceSwitch: true });
+                    const recoveredPath = autosaveMeta.projectPath;
+                    const savedLabel = autosaveMeta.savedAt && !Number.isNaN(Date.parse(autosaveMeta.savedAt))
+                        ? ` Last saved ${new Date(autosaveMeta.savedAt).toLocaleString()}.`
+                        : '';
+                    void handleLoadProject(recoveredPath, { skipWorkspaceSwitch: true }).then((loaded) => {
+                        // A failed load has already said so; do not claim the project is open.
+                        if (!loaded) return;
+                        // Say which project came back, where it cannot be missed, and offer the way out.
+                        notify(`The editor did not close normally last time. Reopened ${label}.${savedLabel}
+${recoveredPath}`, {
+                            tone: 'warning',
+                            sticky: true,
+                            actions: [
+                                { label: 'Keep this project', onSelect: () => {} },
+                                { label: 'Open a different project', onSelect: () => openProjectPickerRef.current() },
+                            ],
+                        });
+                    });
                 }
             } catch {
                 localStorage.removeItem(AUTOSAVE_META_KEY);
@@ -3280,9 +3300,9 @@ function App() {
             // projectPath on purpose to discard in-memory changes (Reload Project, pulling an
             // incoming cloud sync), where saving first would defeat the point of the reload.
             if (!opts?.skipSaveCurrent && projectPath) {
-                const saved = await saveProjectAt(undefined, { throwOnError: true }).catch((e) => {
+                const saved = await saveProjectAt(undefined, { throwOnError: true }).catch(async (e) => {
                     const msg = e instanceof Error ? e.message : String(e);
-                    return window.confirm(`Could not save the current project: ${msg}\n\nSwitch projects anyway and discard any unsaved changes?`)
+                    return (await confirmAction(`Could not save the current project: ${msg}\n\nSwitch projects anyway and discard any unsaved changes?`, { confirmLabel: 'Discard and switch', cancelLabel: 'Stay here', danger: true }))
                         ? 'discard'
                         : null;
                 });
@@ -3405,19 +3425,22 @@ function App() {
                 }),
             );
             if (project.recovery) {
-                alert(
+                notify(
                     `Recovery mode: project.json could not be loaded. The project was opened from ${project.recovery.source}.\n\n` +
                     'Neither file was changed. Automatic saving is paused. Use Save Project to repair the primary file, or Save recovered copy to preserve both originals.',
                 );
             }
+            return true;
         } catch (e) {
             const msg = e instanceof Error ? e.message : String(e);
-            alert(`Project load failed: ${msg}`);
+            notify(`Project load failed: ${msg}`);
         } finally {
             setIsProjectLoading(false);
             isHydratingRef.current = false;
         }
     };
+
+    openProjectPickerRef.current = () => { void handleLoadProject(); };
 
     const handleSelectProjectFolder = async () => {
         try {
@@ -3425,7 +3448,7 @@ function App() {
             if (!folderPath) return;
             const probe = await probeProjectFolder(folderPath);
             if (probe.exists) {
-                const shouldLoad = window.confirm('An existing project was found in this folder. Load it now?');
+                const shouldLoad = await confirmAction('An existing project was found in this folder. Load it now?', { confirmLabel: 'Load project', cancelLabel: 'Not now' });
                 if (shouldLoad) {
                     await handleLoadProject(folderPath);
                     return;
@@ -3462,7 +3485,7 @@ function App() {
             setVideoGenSeed(null);
         } catch (e) {
             const msg = e instanceof Error ? e.message : String(e);
-            alert(`Project folder setup failed: ${msg}`);
+            notify(`Project folder setup failed: ${msg}`);
         }
     };
 
@@ -3471,7 +3494,7 @@ function App() {
             // A project deleted or moved since the chat was written cannot be opened; say so plainly.
             const probe = await probeProjectFolder(path);
             if (!probe.exists) {
-                alert(`This chat's project can no longer be found at:
+                notify(`This chat's project can no longer be found at:
 ${path}
 
 It may have been moved or deleted.`);
@@ -3481,7 +3504,7 @@ It may have been moved or deleted.`);
             await handleLoadProject(path, { skipWorkspaceSwitch: true });
             return true;
         } catch (error) {
-            alert(`Could not open that project: ${error instanceof Error ? error.message : String(error)}`);
+            notify(`Could not open that project: ${error instanceof Error ? error.message : String(error)}`);
             return false;
         }
     };
@@ -3499,11 +3522,11 @@ It may have been moved or deleted.`);
         try {
             const probe = await probeProjectFolder(folderPath);
             if (probe.exists) {
-                const shouldLoad = window.confirm('A project already exists in this folder. Open it instead of creating a new one here?');
+                const shouldLoad = await confirmAction('A project already exists in this folder. Open it instead of creating a new one here?', { confirmLabel: 'Open it' });
                 if (shouldLoad) {
                     await handleLoadProject(folderPath);
                 } else {
-                    alert('Choose an empty folder to create a new project.');
+                    notify('Choose an empty folder to create a new project.');
                 }
                 return false;
             }
@@ -3531,7 +3554,7 @@ It may have been moved or deleted.`);
             return true;
         } catch (e) {
             const msg = e instanceof Error ? e.message : String(e);
-            alert(`Could not create the new project: ${msg}`);
+            notify(`Could not create the new project: ${msg}`);
             return false;
         }
     };
@@ -3682,16 +3705,17 @@ It may have been moved or deleted.`);
                 folderPath = targetFolder || await selectProjectFolder();
                 if (!folderPath) return null;
                 if (opts?.asNew && projectRecovery && folderPath === projectPath) {
-                    alert('Choose a different folder for the recovered copy, or use Repair primary file.');
+                    notify('Choose a different folder for the recovered copy, or use Repair primary file.');
                     return null;
                 }
                 await initializeProjectFolder(folderPath);
                 setProjectPath(folderPath);
             }
             if (projectRecovery && !opts?.asNew && folderPath === projectPath) {
-                const shouldRepair = window.confirm(
+                const shouldRepair = await confirmAction(
                     'Repair project.json using the recovered project now?\n\n' +
                     'The damaged primary will be replaced. The known-good project.backup.json will be preserved.',
+                    { title: 'Repair the project file', confirmLabel: 'Repair', danger: true },
                 );
                 if (!shouldRepair) return null;
             }
@@ -3791,7 +3815,7 @@ It may have been moved or deleted.`);
         } catch (e) {
             if (opts?.throwOnError) throw e;
             const msg = e instanceof Error ? e.message : String(e);
-            alert(`Project save failed: ${msg}`);
+            notify(`Project save failed: ${msg}`);
             return null;
         } finally {
             isProjectSavingRef.current = false;
@@ -3805,7 +3829,7 @@ It may have been moved or deleted.`);
             await openProjectFolder(projectPath);
         } catch (e) {
             const msg = e instanceof Error ? e.message : String(e);
-            alert(`Open folder failed: ${msg}`);
+            notify(`Open folder failed: ${msg}`);
         }
     };
 
@@ -3817,7 +3841,7 @@ It may have been moved or deleted.`);
     const handleCloseProjectFromMenu = async () => {
         if (projectPath) {
             const saved = await saveProjectAt(undefined, { throwOnError: true }).catch((e) => {
-                alert(`Could not save before closing: ${e instanceof Error ? e.message : String(e)}`);
+                notify(`Could not save before closing: ${e instanceof Error ? e.message : String(e)}`);
                 return null;
             });
             if (!saved) return;
@@ -4263,14 +4287,14 @@ It may have been moved or deleted.`);
         if (errorMessage.includes('403') || errorMessage.includes('PERMISSION_DENIED') || errorMessage.includes('permission')) {
             // Check if it is a Replicate error specifically
             if (errorMessage.includes("Replicate")) {
-                alert("Replicate API Error: Please check your Replicate API Token in settings.");
+                notify("Replicate API Error: Please check your Replicate API Token in settings.");
                 setShowSettings(true);
             } else {
                 setApiKeyReady(false);
-                alert("Google API Permission Denied. The key may be invalid, expired, or lack access to the selected model.");
+                notify("Google API Permission Denied. The key may be invalid, expired, or lack access to the selected model.");
             }
         } else {
-            alert(`AI Error: ${errorMessage}`);
+            notify(`AI Error: ${errorMessage}`);
         }
     };
 
@@ -4428,15 +4452,15 @@ It may have been moved or deleted.`);
         if (preferredTrackId) {
             const preferredTrack = timelineTracks.find((track) => track.id === preferredTrackId);
             if (!preferredTrack) {
-                alert('The target track no longer exists.');
+                notify('The target track no longer exists.');
                 return null;
             }
             if (preferredTrack.isLocked) {
-                alert('Unlock the target track before dropping footage on it.');
+                notify('Unlock the target track before dropping footage on it.');
                 return null;
             }
             if (preferredTrack.type !== trackType) {
-                alert(trackType === 'audio' ? 'Drop audio onto an audio track.' : 'Drop visuals onto a video track.');
+                notify(trackType === 'audio' ? 'Drop audio onto an audio track.' : 'Drop visuals onto a video track.');
                 return null;
             }
             return preferredTrack;
@@ -4510,7 +4534,7 @@ It may have been moved or deleted.`);
     const handleImportTimelineOtio = async (file: File, mode: OpenTimelineIOImportMode = 'replace') => {
         const imported = parseOpenTimelineIOToTimeline(await file.text());
         if (mode === 'replace' && timelineClips.length > 0) {
-            const shouldReplace = window.confirm(`Replace the current timeline with "${imported.projectName}" from ${file.name}? Media already in the bin will be reused by URL.`);
+            const shouldReplace = await confirmAction(`Replace the current timeline with "${imported.projectName}" from ${file.name}? Media already in the bin will be reused by URL.`, { title: 'Replace the timeline', confirmLabel: 'Replace', danger: true });
             if (!shouldReplace) {
                 return 'OTIO import cancelled.';
             }
@@ -4542,7 +4566,7 @@ It may have been moved or deleted.`);
         if (!track) {
             if (!placement?.trackId) {
                 const trackType = getTrackTypeForMedia(media);
-                alert(`No unlocked ${trackType} track available.`);
+                notify(`No unlocked ${trackType} track available.`);
             }
             return;
         }
@@ -4658,7 +4682,7 @@ It may have been moved or deleted.`);
             ? resolveTimelineTrackForMedia({ id: 'title-probe', name: 'Title Probe', type: 'image', url: '', source: 'generated', duration: clipDuration } as MediaItem, options.trackId)
             : ensureTitleOverlayTrack(clipStart, clipStart + clipDuration);
         if (!track) {
-            alert('No unlocked video track available.');
+            notify('No unlocked video track available.');
             return;
         }
 
@@ -5172,7 +5196,7 @@ It may have been moved or deleted.`);
 
     const handleImportLibraryAsset = async (asset: LibraryAsset, options: LibraryImportOptions = {}) => {
         if (!asset.url) {
-            alert('This library asset has no source URL.');
+            notify('This library asset has no source URL.');
             return;
         }
 
@@ -5181,7 +5205,7 @@ It may have been moved or deleted.`);
         const canCollect = Boolean(shouldCollect && projectPath && window.electron?.project);
 
         if (shouldCollect && !canCollect) {
-            alert('Save the project locally in the desktop app first to collect footage into the project folder. Importing by reference instead.');
+            notify('Save the project locally in the desktop app first to collect footage into the project folder. Importing by reference instead.');
         }
 
         let importedItem = mediaItems.find((item) =>
@@ -5229,7 +5253,7 @@ It may have been moved or deleted.`);
                         setMediaItems(prev => [...prev, importedItem!]);
                     }
                 } catch (error) {
-                    alert(error instanceof Error ? `Could not collect asset into project: ${error.message}` : 'Could not collect asset into project.');
+                    notify(error instanceof Error ? `Could not collect asset into project: ${error.message}` : 'Could not collect asset into project.');
                     if (!importedItem) return;
                 }
             }
@@ -5252,7 +5276,7 @@ It may have been moved or deleted.`);
                 trackId: options.trackId,
             });
             if (!editResult.ok) {
-                alert(editResult.message);
+                notify(editResult.message);
             }
             return;
         }
@@ -5322,7 +5346,7 @@ It may have been moved or deleted.`);
         const unlockedVideoTracks = timelineTracks.filter((track) => track.type === 'video' && !track.isLocked);
 
         if (unlockedVideoTracks.length === 0) {
-            alert('No unlocked video tracks found.');
+            notify('No unlocked video tracks found.');
             return;
         }
 
@@ -5361,7 +5385,7 @@ It may have been moved or deleted.`);
         });
 
         if (smartFillGaps.length === 0) {
-            alert(`No gaps longer than ${SMART_FILL_MIN_GAP_SECONDS.toFixed(1)}s found on unlocked video tracks.`);
+            notify(`No gaps longer than ${SMART_FILL_MIN_GAP_SECONDS.toFixed(1)}s found on unlocked video tracks.`);
             return;
         }
 
@@ -7310,6 +7334,8 @@ It may have been moved or deleted.`);
 
     const getStudioAgentStatusPayload = useCallback(() => ({
         success: true,
+        // A question waiting for the user. It no longer blocks tool calls, but the action that asked is paused until answered.
+        pendingConfirmations: getPendingConfirmations(),
         mode: startupPreferences.studioAgentMode,
         activation: studioAgentAssistantControlActive ? 'assistant-active' : 'idle',
         approvalMode: startupPreferences.studioAgentApprovalMode,
@@ -8485,7 +8511,7 @@ It may have been moved or deleted.`);
             },
             onApplyEffectStack: (stackId: string) => {
                 if (!selectedClipId) {
-                    alert('Select a clip first.');
+                    notify('Select a clip first.');
                     return;
                 }
                 applyEffectStackToClip(selectedClipId, stackId);
@@ -8511,7 +8537,7 @@ It may have been moved or deleted.`);
                     effect.id !== EffectType.KLING_26 &&
                     effect.id !== EffectType.KLING_MOTION_CONTROL
                 ) {
-                    alert("Please select a clip first.");
+                    notify("Please select a clip first.");
                     return;
                 }
                 if (effect.id === EffectType.VEOGEN) {
@@ -8556,7 +8582,7 @@ It may have been moved or deleted.`);
                         const multiplier = values.model === 'veo-3.1-generate-preview' ? 1.4 : 1;
                         const estimate = buildCostEstimate(values.prompt || '', TOKEN_BUDGETS.video, multiplier);
                         if (estimate.severity === 'high') {
-                            const proceed = window.confirm(
+                            const proceed = await confirmAction(
                                 `High cost warning: ${estimate.adjustedTokens || estimate.tokens} tokens vs budget ${estimate.budget}. Continue?`
                             );
                             if (!proceed) return;
@@ -8642,7 +8668,7 @@ It may have been moved or deleted.`);
                 } else if (effect.id === EffectType.REPLICATE_FLUX_EDIT) {
                     const currentMedia = selectedClipId ? mediaItems.find(m => m.id === timelineClips.find(c => c.id === selectedClipId)?.mediaId) : null;
                     if (!currentMedia || currentMedia.type !== 'image') {
-                        alert("Please select an image clip first to use Flux Edit.");
+                        notify("Please select an image clip first to use Flux Edit.");
                         return;
                     }
                     setModalConfig({
@@ -8675,7 +8701,7 @@ It may have been moved or deleted.`);
                 } else if (effect.id === EffectType.REPLICATE_QWEN_EDIT) {
                     const currentMedia = selectedClipId ? mediaItems.find(m => m.id === timelineClips.find(c => c.id === selectedClipId)?.mediaId) : null;
                     if (!currentMedia || currentMedia.type !== 'image') {
-                        alert("Please select an image clip first to use Qwen Edit.");
+                        notify("Please select an image clip first to use Qwen Edit.");
                         return;
                     }
                     setModalConfig({
@@ -8718,10 +8744,10 @@ It may have been moved or deleted.`);
                 } else if (effect.id === EffectType.REPLICATE_UPSCALER) {
                     const currentMedia = selectedClipId ? mediaItems.find(m => m.id === timelineClips.find(c => c.id === selectedClipId)?.mediaId) : null;
                     if (!currentMedia || currentMedia.type !== 'image') {
-                        alert("Please select an image clip first to upscale.");
+                        notify("Please select an image clip first to upscale.");
                         return;
                     }
-                    if (!confirm("Upscale this image (4x) using Clarity/Real-ESRGAN?")) return;
+                    if (!(await confirmAction("Upscale this image (4x) using Clarity/Real-ESRGAN?", { confirmLabel: 'Upscale' }))) return;
 
                     try {
                         const response = await fetch(currentMedia.url);
@@ -8766,7 +8792,7 @@ It may have been moved or deleted.`);
                         setModalConfig(null);
                         const estimate = buildCostEstimate(values.prompt || '', TOKEN_BUDGETS.image);
                         if (estimate.severity === 'high') {
-                            const proceed = window.confirm(
+                            const proceed = await confirmAction(
                                 `High cost warning: ${estimate.adjustedTokens || estimate.tokens} tokens vs budget ${estimate.budget}. Continue?`
                             );
                             if (!proceed) return;
@@ -8822,7 +8848,7 @@ It may have been moved or deleted.`);
                         const sizeMultiplier = values.imageSize === '4K' ? 1.6 : values.imageSize === '2K' ? 1.3 : 1;
                         const estimate = buildCostEstimate(values.prompt || '', TOKEN_BUDGETS.image, sizeMultiplier);
                         if (estimate.severity === 'high') {
-                            const proceed = window.confirm(
+                            const proceed = await confirmAction(
                                 `High cost warning: ${estimate.adjustedTokens || estimate.tokens} tokens vs budget ${estimate.budget}. Continue?`
                             );
                             if (!proceed) return;
@@ -8883,7 +8909,7 @@ It may have been moved or deleted.`);
                     });
                 } else if (effect.id === EffectType.OMNI_HUMAN) {
                     if (avatars.length === 0) {
-                        alert('No avatars found. Create one in the Avatar workspace first.');
+                        notify('No avatars found. Create one in the Avatar workspace first.');
                         return;
                     }
                     setModalConfig({
@@ -8910,12 +8936,12 @@ It may have been moved or deleted.`);
                         try {
                             const avatar = avatars.find(a => a.id === values.avatarId);
                             if (!avatar?.imageUrl) {
-                                alert('Selected avatar has no reference image.');
+                                notify('Selected avatar has no reference image.');
                                 return;
                             }
                             const audioFile = values.audio as File | undefined;
                             if (!audioFile) {
-                                alert('Please select an audio file.');
+                                notify('Please select an audio file.');
                                 return;
                             }
                             const imagePayload = await urlToImagePayload(avatar.imageUrl);
@@ -8926,7 +8952,7 @@ It may have been moved or deleted.`);
                     });
                 } else if (effect.id === EffectType.WAN_ANIMATE_REPLACE) {
                     if (avatars.length === 0) {
-                        alert('No avatars found. Create one in the Avatar workspace first.');
+                        notify('No avatars found. Create one in the Avatar workspace first.');
                         return;
                     }
                     setModalConfig({
@@ -8978,12 +9004,12 @@ It may have been moved or deleted.`);
                         try {
                             const avatar = avatars.find(a => a.id === values.avatarId);
                             if (!avatar?.imageUrl) {
-                                alert('Selected avatar has no reference image.');
+                                notify('Selected avatar has no reference image.');
                                 return;
                             }
                             const videoFile = values.video as File | undefined;
                             if (!videoFile) {
-                                alert('Please select a video file.');
+                                notify('Please select a video file.');
                                 return;
                             }
                             const imagePayload = await urlToImagePayload(avatar.imageUrl);
@@ -9000,7 +9026,7 @@ It may have been moved or deleted.`);
                     });
                 } else if (effect.id === EffectType.WAN_IMAGE_TO_VIDEO) {
                     if (avatars.length === 0) {
-                        alert('No avatars found. Create one in the Avatar workspace first.');
+                        notify('No avatars found. Create one in the Avatar workspace first.');
                         return;
                     }
                     setModalConfig({
@@ -9044,7 +9070,7 @@ It may have been moved or deleted.`);
                         try {
                             const avatar = avatars.find(a => a.id === values.avatarId);
                             if (!avatar?.imageUrl) {
-                                alert('Selected avatar has no reference image.');
+                                notify('Selected avatar has no reference image.');
                                 return;
                             }
                             const imagePayload = await urlToImagePayload(avatar.imageUrl);
@@ -9113,7 +9139,7 @@ It may have been moved or deleted.`);
                     });
                 } else if (effect.id === EffectType.KLING_MOTION_CONTROL) {
                     if (avatars.length === 0) {
-                        alert('No avatars found. Create one in the Avatar workspace first.');
+                        notify('No avatars found. Create one in the Avatar workspace first.');
                         return;
                     }
                     setModalConfig({
@@ -9159,12 +9185,12 @@ It may have been moved or deleted.`);
                         try {
                             const avatar = avatars.find(a => a.id === values.avatarId);
                             if (!avatar?.imageUrl) {
-                                alert('Selected avatar has no reference image.');
+                                notify('Selected avatar has no reference image.');
                                 return;
                             }
                             const videoFile = values.video as File | undefined;
                             if (!videoFile) {
-                                alert('Please select a motion video.');
+                                notify('Please select a motion video.');
                                 return;
                             }
                             const imagePayload = await urlToImagePayload(avatar.imageUrl);
@@ -9877,6 +9903,7 @@ It may have been moved or deleted.`);
 
     return (
         <div className="app-shell app-frame">
+            <AppDialogHost />
             <Header
                 onUndo={undo}
                 onRedo={redo}
@@ -10243,7 +10270,7 @@ It may have been moved or deleted.`);
                             credits: pricing.credits,
                         });
                         if (!validation.ok) {
-                            alert(validation.message || 'Hosted generation blocked by billing guardrail.');
+                            notify(validation.message || 'Hosted generation blocked by billing guardrail.');
                             return;
                         }
                     }

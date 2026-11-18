@@ -1,7 +1,7 @@
 # Feature proposals — November 2026
 
 Recorded: 2026-11-18, against version 3.2.12 (branch `feat/veo-studio-integration`).
-Status: items 1 to 3 were **built in the dev tree on 2026-11-18** (uncommitted, not yet in a packaged build); see "Build notes" below. Items 4 to 14 are proposals only. These are not yet numbered tracks in the [main index](README.md); add them there once a proposal is accepted.
+Status: items 1 to 3 were **built in the dev tree on 2026-11-18** (uncommitted, not yet in a packaged build); see "Build notes" below. Items 5 and 6 and the first stage of item 4 were **built in the dev tree on 2026-11-19** (not yet in a packaged build); see "Build notes for items 4 to 6". Items 7 to 14 are proposals only. These are not yet numbered tracks in the [main index](README.md); add them there once a proposal is accepted.
 
 ## Build notes for items 1 to 3
 
@@ -19,6 +19,22 @@ Left out of this build, still open:
 - Lore terms are still not added to image prompts.
 
 Not yet verified live: the Settings panel changes (they need the desktop app, not the web preview), "Suggest from script" against a real text model, and Claude Desktop picking up the config at the new Windows path.
+
+## Build notes for items 4 to 6
+
+Built 2026-11-19 against 3.2.14. Type check clean; full suite 1,221 passed and 1 skipped; notices, the question box and the Plugins page exercised in the web preview.
+
+- **Item 4, stage 1 only.** `src/services/appDialogs.ts` (`notify`, `confirmAction`) and `src/components/AppDialogHost.tsx`, mounted once in `App.tsx`. All 53 native `alert`/`confirm` calls in `App.tsx` are replaced. A guard test (`appDialogs.test.ts`) fails if a native dialog returns to a migrated file. `getStudioAgentStatus` reports open questions as `pendingConfirmations`.
+- **Item 5.** The stale pointer was already fixed earlier (the recovery marker is written on open and on save). What was added is the visible notice after recovery, with a way to pick another project. No notice is shown when the reopen fails; the load error is shown instead.
+- **Item 6.** `addPluginLut` / `removePluginLut` in `pluginService.ts`; row wording in `pluginAssetState.ts`. LUTs were already fetched at install (first 24); the new button covers the rest and any that failed.
+
+Still open:
+
+- Item 4: 52 native dialogs remain outside `App.tsx` (Avatar 10, AI Assistant 9, Analysis 5, World panel 5, Microdrama 4, Inspector 4, Looks palette 3, others 12). Agents cannot yet answer a pending question with the approve/reject tools; they can only see it. Success messages were not moved to the Activity list.
+- Item 5: the proposal's side-by-side choice between two projects was not built, because only one project is ever restored.
+- Item 6: "Show in folder" after saving a DCTL was not built. The save goes through the system download dialog and the app does not learn where the file went.
+
+Not verified live: the reopened-project notice after a real force-quit (needs the desktop app), a LUT download from GitHub (the web preview blocks outside requests, so a local test file was used), and the added LUT appearing in the Color page list.
 
 Sources: the user notes in [docs/improvement needed.md](../docs/improvement%20needed.md), the open and mitigated findings in the [full feature QA pass](../docs/qa-full-feature-test-2026-11-14.md), [ROADMAP.md](../ROADMAP.md), the deferred track 19 in the main index, and a read of the code named in each section.
 

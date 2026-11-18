@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   FEATURED_PLUGINS,
+  addPluginLut,
   inspectGitHubPlugin,
   installPlugin,
   loadInstalledPlugins,
   removePlugin,
+  removePluginLut,
   setPluginEnabled,
   subscribePlugins,
   updatePlugin,
@@ -12,6 +14,8 @@ import {
   type PluginPreview,
   type PluginRecord,
 } from '../services/pluginService';
+import { describePluginAsset, pluginGroupNote, pluginLutId } from '../services/pluginAssetState';
+import { notify } from '../services/appDialogs';
 import { BoxIcon, DownloadIcon, SearchIcon, TrashIcon, XIcon } from '../components/icons';
 
 const ASSET_KIND_LABELS: Record<PluginAsset['kind'], string> = {
@@ -59,9 +63,43 @@ const groupAssets = (assets: PluginAsset[]) => {
   return order.filter((kind) => groups.has(kind)).map((kind) => ({ kind, assets: groups.get(kind)! }));
 };
 
-const AssetList: React.FC<{ assets: PluginAsset[]; compact?: boolean }> = ({ assets, compact }) => {
+type AssetListProps = {
+  assets: PluginAsset[];
+  compact?: boolean;
+  pluginId: string;
+  /** Set for an installed plugin: the ids of its LUTs already in Color. */
+  addedLutIds?: ReadonlySet<string>;
+  pluginEnabled?: boolean;
+};
+
+const AssetList: React.FC<AssetListProps> = ({ assets, compact, pluginId, addedLutIds, pluginEnabled = true }) => {
   const platform = detectPlatform();
   const groups = groupAssets(assets);
+  const [busyAssetId, setBusyAssetId] = useState<string | null>(null);
+  const installed = Boolean(addedLutIds);
+
+  const handleColorAction = async (asset: PluginAsset, action: 'add' | 'remove') => {
+    if (action === 'remove') {
+      removePluginLut(pluginId, pluginLutId(pluginId, asset.id));
+      notify(`${asset.name} removed from Color.`, { tone: 'info' });
+      return;
+    }
+    setBusyAssetId(asset.id);
+    try {
+      const added = await addPluginLut(pluginId, asset.id);
+      notify(
+        pluginEnabled
+          ? `${added.name} is now in Color, under the plugin LUTs.`
+          : `${added.name} was added, but this plugin is turned off. Turn it on to see its LUTs in Color.`,
+        { tone: pluginEnabled ? 'success' : 'warning' },
+      );
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Could not add that LUT to Color.', { tone: 'error' });
+    } finally {
+      setBusyAssetId(null);
+    }
+  };
+
   if (groups.length === 0) return <p className="plugin-empty">No downloadable files detected in this repository.</p>;
   return (
     <div className="plugin-assets">
@@ -71,9 +109,11 @@ const AssetList: React.FC<{ assets: PluginAsset[]; compact?: boolean }> = ({ ass
             {ASSET_KIND_LABELS[group.kind]}
             <span>{group.assets.length}</span>
           </div>
+          {pluginGroupNote(group.kind) && <p className="plugin-assets__note">{pluginGroupNote(group.kind)}</p>}
           <ul className="plugin-assets__list" role="list">
-            {group.assets.slice(0, compact ? 6 : 40).map((asset) => {
+            {group.assets.slice(0, compact ? 6 : 40).map((asset, assetIndex) => {
               const recommended = group.kind === 'installer' && (asset.platform === platform);
+              const row = describePluginAsset(asset, { pluginId, installed, addedLutIds: addedLutIds || new Set(), lutIndex: assetIndex });
               return (
                 <li key={asset.id} className={`plugin-asset ${recommended ? 'plugin-asset--recommended' : ''}`}>
                   <div className="plugin-asset__text">
@@ -90,10 +130,23 @@ const AssetList: React.FC<{ assets: PluginAsset[]; compact?: boolean }> = ({ ass
                       the system browser instead (see electron/main.js), which either just
                       displays a small text file like a DCTL inline or silently downloads it
                       somewhere the app can't see — "Open" looked like it did nothing. */}
-                  <a className="toolbar-button toolbar-button--text" href={asset.url} rel="noreferrer" download>
-                    <DownloadIcon className="w-3.5 h-3.5" />
-                    {group.kind === 'installer' ? 'Download' : 'Open'}
-                  </a>
+                  <div className="plugin-asset__actions">
+                    {row.state && <span className="plugin-asset__state">{row.state}</span>}
+                    {row.colorAction && (
+                      <button
+                        type="button"
+                        className={row.colorAction === 'add' ? 'app-button app-primary text-xs' : 'toolbar-button toolbar-button--text'}
+                        onClick={() => void handleColorAction(asset, row.colorAction!)}
+                        disabled={busyAssetId !== null}
+                      >
+                        {busyAssetId === asset.id ? 'Adding…' : row.colorAction === 'add' ? 'Add to Color' : 'Remove'}
+                      </button>
+                    )}
+                    <a className="toolbar-button toolbar-button--text" href={asset.url} rel="noreferrer" download>
+                      <DownloadIcon className="w-3.5 h-3.5" />
+                      {row.saveLabel}
+                    </a>
+                  </div>
                 </li>
               );
             })}
@@ -228,13 +281,18 @@ const PluginsWorkspace: React.FC<{ onOpenGrading?: () => void }> = ({ onOpenGrad
             )}
             {selected.luts.length > 0 && (
               <div className="plugin-luts">
-                <div className="plugin-assets__title">Ready in Color <span>{selected.luts.length}</span></div>
+                <div className="plugin-assets__title">In Color now <span>{selected.luts.length}</span></div>
                 <div className="plugin-luts__grid">
                   {selected.luts.map((lut) => <span key={lut.id} className="plugin-lut">{lut.name}</span>)}
                 </div>
               </div>
             )}
-            <AssetList assets={selected.assets} />
+            <AssetList
+              assets={selected.assets}
+              pluginId={selected.id}
+              addedLutIds={new Set(selected.luts.map((lut) => lut.id))}
+              pluginEnabled={selected.enabled}
+            />
             {selected.readme && (
               <details className="plugin-readme">
                 <summary>README</summary>
@@ -246,7 +304,7 @@ const PluginsWorkspace: React.FC<{ onOpenGrading?: () => void }> = ({ onOpenGrad
           <section className="plugin-install">
             <div className="plugin-install__hero">
               <h2>Plugins</h2>
-              <p>Install effect packs, LUTs, DCTLs and presets straight from GitHub. Files the studio understands (.cube LUTs) become available in Color right away; host plugins for DaVinci Resolve, Premiere or Nuke get one-click installer downloads.</p>
+              <p>Install effect packs, LUTs, DCTLs and presets straight from GitHub. .cube LUTs are added to Color when you install a pack, and you can add or remove single LUTs afterwards. DCTL and OpenFX files do not run in this editor: they are saved for DaVinci Resolve, Premiere or Nuke.</p>
             </div>
             <form
               className="plugin-install__form"
@@ -284,7 +342,7 @@ const PluginsWorkspace: React.FC<{ onOpenGrading?: () => void }> = ({ onOpenGrad
                 </div>
                 <p className="plugin-detail__description">{preview.description}</p>
                 {preview.tags.length > 0 && <div className="plugin-tags">{preview.tags.map((tag) => <span key={tag} className="status-chip">{tag}</span>)}</div>}
-                <AssetList assets={preview.assets} compact />
+                <AssetList assets={preview.assets} compact pluginId={preview.id} />
               </div>
             )}
 

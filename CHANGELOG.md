@@ -7,9 +7,14 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Added
 
 - Looks you add to your Library in the app become built-in looks in the next build. The app now also keeps the Library in a file (`look-library.json` in its data folder), and `npm run bake-looks` copies every look that is not built in yet, with its thumbnail and "never show" list, into the app's source. A baked look replaces its "Yours" tile, so it is shown once.
+- **Notices and questions inside the app.** Messages that used to open a system dialog (save and load errors, "select a clip first", cost warnings, "replace the timeline?") now appear in the editor itself: notices in the bottom-right corner, questions in a small centred box. Enter confirms, Escape cancels. This covers the main window's own messages; other pages still use system dialogs for now.
+- **A clear message after an unclean shutdown.** When the editor reopens a project after it did not close normally, a notice now names the project, its last save time and its folder, with **Keep this project** and **Open a different project**. It stays until answered.
+- **Plugins: Add to Color.** Each .cube LUT in an installed pack has an **Add to Color** button, shows **In Color** once added, and can be removed again. Packs with more than 24 LUTs can now have the rest added one at a time.
 
 ### Changed
 
+- Plugins: DCTL and OpenFX files are labelled as files for DaVinci Resolve or another host, with a note that this editor does not run them. The link reads "Save for DaVinci Resolve" instead of "Open".
+- Agent tool calls keep answering while one of the new in-app questions is open. `getStudioAgentStatus` lists any question that is waiting for the user under `pendingConfirmations`.
 - World → Look: the tick in the look editor now reads "Add to my Library: kept on this computer and available in every project".
 
 ### Fixed
