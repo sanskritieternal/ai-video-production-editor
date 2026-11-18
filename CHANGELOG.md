@@ -4,6 +4,30 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+Changes made after the 3.2.1 build. They are not in an installed build yet.
+
+### Added
+
+- External agents (Claude Code, Codex) can import a written project package — Brief, Research, Production Bible, Script and Shots files — with the new `project_import_package` tool, from a folder path, file paths or inline file contents. It previews by default and writes only with `apply: true`; existing references are matched by name and shots by number, so generated images survive a re-import. Reading from a path needs the desktop app. Covered by automated tests; not yet exercised against a packaged build. Format: [PRODUCTION_BIBLE_FORMAT.md](docs/PRODUCTION_BIBLE_FORMAT.md).
+
+### Changed
+
+- Nothing recorded yet.
+
+### Fixed
+
+- The in-app AI Assistant can now choose the Explainer, Documentary treatment, Audiobook, Series pilot and Social short script types when it writes a script; its tool previously offered only the original seven.
+
+### Removed
+
+- Nothing recorded yet.
+
+## [3.2.1] - 2026-11-18
+
+Tag `v3.2.1` (commit `d291647`). Everything between the 3.2.0 release of 2026-10-28 and this build. The entries were written while the work was done, up to 2026-11-12; entries marked *(from commit history)* were added afterwards from the commit log and were not re-tested for this changelog.
+
+### Highlights
+
 - Added a read-only P1-03 Light/Dark audit that captures identical default states for every workspace exposed to the current Pro-mode session, records unavailable pages explicitly, and avoids project/provider mutations.
 - Migrated Microdrama's Light mode from a forced dark palette to shared semantic surfaces, text and borders while preserving its original Dark mode, workflow accents, tabs and actions.
 - Updated the shared right-side AI Assistant drawer to follow Light and Dark semantic surfaces and reserved header space so Close no longer covers Clear Chat.
@@ -30,9 +54,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- External agents (Claude Code, Codex) can import a written project package — Brief, Research, Production Bible, Script and Shots files — with the new `project_import_package` tool, from a folder path, file paths or inline file contents. It previews by default and writes only with `apply: true`; existing references are matched by name and shots by number, so generated images survive a re-import. Reading from a path needs the desktop app. Covered by automated tests; not yet exercised against a packaged build. Format: [PRODUCTION_BIBLE_FORMAT.md](docs/PRODUCTION_BIBLE_FORMAT.md).
 - A controlled Electron request bridge for remote provider calls, with host and redirect validation, connection-time public DNS checks, streamed responses, upload handling, and no-store responses.
 - A visible project recovery mode with paused autosave and explicit **Save recovered copy** or confirmed **Repair primary file** actions.
+- Studio Agent actions now appear in the header Activity drawer as "Studio Agent · <action>" rows, with a **Stop** button while they run. Stop there does the same as **Stop run** in the Assistant: completed steps are kept and **Retry Run** continues from the first incomplete step. A provider call already in flight still finishes before the agent halts.
+- Six production formats in **My Project → Format**: Explainer / Educational, Audiobook / Narrated Story, Animated Series, Podcast / Talk Show, Corporate / Training, and Game Trailer / Cinematic.
+- Five script types in the Script step: Explainer, Documentary treatment, Audiobook, Series pilot and Social / Reels short.
+- Tools for external agents to fill in creative DNA, research sources, extra (marketing) assets and Scene Wall reels, and to read the Scene Wall.
+- Burst Frame in the Storyboard, with references and a references-only mode. *(from commit history)*
+- AI provider defaults, a custom video adapter with a self-test, and the VEO Studio video API with secure downloads and 1080p defaults. *(from commit history)*
+- A Dashboard page in the sidebar with a cross-project overview; the app now opens on it instead of the editor. *(from commit history)*
+- A Projects page of its own with a filterable table in place of the card grid, a **New Project** button, and rename and delete actions. *(from commit history)*
+- A "voice only" flag for narrators, so they are skipped for images and shot context; agents can set it and clear the saved context. *(from commit history)*
+- Renderer diagnostics logging. *(from commit history)*
+- Reference documents for the production bible and the script format rules. *(from commit history)*
 
 ### Changed
 
@@ -41,10 +75,16 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - The shared Studio shell now uses paired Light/Dark semantic roles for overlay and inset surfaces, separators, disabled text and focus rings; the existing two-theme selector and stored preference remain unchanged. Initial evidence is recorded in [the P1-03 shared-shell audit](docs/ui-audit/shared-shell-p1-03.md).
 - The installed Windows app now retains the chosen Light/Dark appearance after a normal close and reopen; final P1-03 evidence is recorded in the [workspace theme audit](docs/ui-audit/p1-03-workspace-theme-audit.md).
 - Integration test files that create local HTTP servers or FFmpeg processes now run serially on Windows. Final verification: 977 tests, 976 passed, zero failed, and one intentional native-host skip.
+- The Production Bible and Scene templates and [PRODUCTION_BIBLE_FORMAT.md](docs/PRODUCTION_BIBLE_FORMAT.md) were rewritten to one exact, machine-readable format.
+- Package metadata (author, repository, issues and homepage links) now points at this repository.
+- Each packaged build now gets its own version number and a matching `vX.Y.Z` tag, so the version the app reports identifies the build.
+- Opening a project from Projects lands on the project overview, and the navigation label was renamed. *(from commit history)*
+- Painted and illustrated styles are locked so generated images stop drifting towards photoreal. *(from commit history)*
+- `project.json` is parsed and written on a worker thread, so large projects no longer block the app while saving or loading. *(from commit history)*
+- Per-shot image and video generation in batches has a hard timeout, and transient connection failures are retried once. *(from commit history)*
 
 ### Fixed
 
-- The in-app AI Assistant can now choose the Explainer, Documentary treatment, Audiobook, Series pilot and Social short script types when it writes a script; its tool previously offered only the original seven.
 - External navigation and IPC now reject untrusted windows and frames, and the Studio blocks injected inline scripts and direct remote connections with a content policy.
 - VEO-generated embedded image/video output and storyboard video-version history now persist as project files instead of renderer-only blob URLs. Save and full restart/reload passed in the installed Windows QA app.
 - Damaged or missing `project.json` files now open a valid backup without silently rewriting either copy; repair preserves the only known-good backup and restored media references survive reopen.
@@ -52,31 +92,98 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Compact and zoomed post-production pages now keep Cut controls, Color scope tabs, Export transport controls and the shared post-page bar fully visible without removing tools.
 - Studio Connect project-phase navigation now waits for the requested page to become active, so a remembered project page cannot make automation report success while displaying a different phase.
 - Storyboard PDF cards no longer flow into anonymous blank-heavy browser pages or repeat identical description/prompt text; long content moves to a clearly labeled continuation without truncation.
+- A minimized editor now keeps answering tool calls from Claude Code and Codex; before, every call waited until the window was restored. *(from commit history)*
+- A failed agent render no longer replaces the editor with "Renderer error". *(from commit history)*
+- When the renderer process dies the app recovers by itself instead of leaving a dead black window; Windows window-occlusion tracking is disabled. *(from commit history)*
+- VEO Studio session stability: slow saves, batch generation hangs, stale fetches and data loss in unsaved projects. *(from commit history)*
+- Crash recovery no longer reopens a stale project, and the chat and guide panels no longer overlap. *(from commit history)*
+- The New Project dialog and other modals no longer render nearly invisible. *(from commit history)*
+- A blank screen when opening a project, caused by a stale library phase. *(from commit history)*
+- Images given as `data:` URLs: conversion no longer fails silently, shot image versions no longer leak raw data into `project.json`, and saved images and context references get the right file extension. *(from commit history)*
+- Base reference images now follow the project style, and props that are not flagged are no longer matched to shots. *(from commit history)*
+- A dependency of the development tooling was updated to close a ReDoS advisory. *(from commit history)*
 
 ### Removed
 
-- Nothing recorded yet.
+- Nothing recorded.
 
-## [3.2.1] - 2026-11-18
+## Earlier releases
 
-Tag `v3.2.1`. This section lists only the changes made on 2026-11-18. Entries still under **Unreleased** above were implemented earlier and have not been checked against this build, so they were not moved here.
+The sections below were reconstructed on 2026-11-18 from the commit history and the version changes in `package.json`. They were not checked against the installers that shipped, and are a summary rather than a full record.
+
+## [3.2.0] - 2026-10-28
+
+Release commit `f8e60a1`. The git tag `v3.2.0` was created later, on 2026-11-18, and sits on commit `485d53a` (the first build of that day), not on this release commit.
 
 ### Added
 
-- Studio Agent actions now appear in the header Activity drawer as "Studio Agent · <action>" rows, with a **Stop** button while they run. Stop there does the same as **Stop run** in the Assistant: completed steps are kept and **Retry Run** continues from the first incomplete step. A provider call already in flight still finishes before the agent halts.
-- Six production formats in **My Project → Format**: Explainer / Educational, Audiobook / Narrated Story, Animated Series, Podcast / Talk Show, Corporate / Training, and Game Trailer / Cinematic.
-- Five script types in the Script step: Explainer, Documentary treatment, Audiobook, Series pilot and Social / Reels short.
-- Tools for external agents to fill in creative DNA, research sources, extra (marketing) assets and Scene Wall reels, and to read the Scene Wall.
+- Sound workspace with Fairlight, Pro Tools and Studio views, a sound mix engine, and agent tools for sound generation, stems, mastering and the sound library.
+- Set Design workspace in the style of Blender, fully controllable by agents.
+- Shot Designer-style camera plan in the Scene Map; Scene Map and Set Design share the selection and undo/redo.
+- GPU lens and film FX engine, a native OFX host, and a pro editing layout.
+- Burst Frame workflow in video generation.
+- 21:9 frame, and agent control over aspect ratio and character backdrop.
+- Fusion AE view, with module extras saved in the project.
+- Agent tools to create, review, use the AI panels, and list and select timeline clips; ready-made MCP prompts for Claude and Codex.
+- Brand logo, start animation and start sound.
 
 ### Changed
 
-- The Production Bible and Scene templates and [PRODUCTION_BIBLE_FORMAT.md](docs/PRODUCTION_BIBLE_FORMAT.md) were rewritten to one exact, machine-readable format.
-- Package metadata (author, repository, issues and homepage links) now points at this repository.
-- Each packaged build now gets its own version number and a matching `vX.Y.Z` tag, so the version the app reports identifies the build.
+- Agent tools that spend upscale credits are marked as paid.
+- Timeline times given to agent tools as plain numbers are read as seconds.
 
-## [3.2.0] - 2026-11-18
+## [3.1.0] - 2026-10-24
 
-Tag `v3.2.0`. The same application changes as 3.2.1 without the package metadata change. Earlier builds also reported 3.2.0 and are not distinguished here.
+### Added
+
+- Claude Code, Codex and Claude Desktop can drive the editor over MCP and REST: per-shot generation, model selection, world, project lifecycle, director and wardrobe, live activity, background jobs for long batches, and cancelling a job between shots.
+- Local AI workspace: local LLMs, one-click model downloads, a ComfyUI runner and Draw Things; local models Z-Image Turbo, FLUX.2 Klein 4B, Wan 2.2 5B, LTX-2.3 and LTX-2.5. Onboarding finds Draw Things, ComfyUI, Ollama and LM Studio.
+- Models: FLUX.3 (image, edit, Klein, video), Krea 3, Nano Banana 2.1 and Qwen Image 2.1 via fal; MachGen as a provider with MiniMax H3 Turbo.
+- Visual continuity review in screen order, automatic reverse-angle references, and the establishing shot used as the scene's geography.
+- Environment angles with any edit model, and Build 3D blockouts.
+- A model choice for outfits and garment pieces.
+- Storyboard shows and sends each shot's matching concept references.
+- Tutorials and guides: the "First 10 minutes" video, a Node Space text-to-image guide, a BYOK provider setup guide and a beginner walkthrough.
+
+### Changed
+
+- Director: one scene splitter, coverage rules, typed cast, locations and props, per-shot wardrobe, and safe apply.
+- Local agents moved to the maintained ACP adapters and a newer Codex.
+- Concept and Marketing renders go to the selected fal models.
+- Crash recovery reopens the last auto-save without a blocking confirmation.
+
+### Fixed
+
+- Dropped prompts, mixed-up Midjourney jobs and wrong outfit prompts.
+- Continuity review no longer reads an empty model answer as a score of 0.
+- Long error banner messages wrap, and the banner clears when switching projects.
+
+## [3.0.0] - 2026-10-01
+
+### Added
+
+- Jeff, a Midjourney browser agent for Concept and Storyboard, with parallel jobs, style references, softened resubmission of moderated prompts, and cancel.
+- Local agents over ACP.
+- Team workspace as the collaboration layer next to the project.
+- Auto model choice and format-driven aspect ratio in the generation workspaces.
+- Higgsfield as a second model host, with a provider router.
+- Models via fal: GPT Image 2.5, Wan 3.0 / Prime, Kling 3.0 Std/4K, MiniMax H3, Hailuo 2.3, PixVerse 6 and LTX 2.5 Pro.
+- Activity queue showing Jeff jobs, local-agent turns and Deliver renders, with cancel for fal queue jobs.
+- Prompt preview per model, model-specific prompt shaping, and character age variants.
+- Sonilo video-to-music and video-to-SFX nodes in Node Space.
+- Onboarding accepts the four essential provider keys in step 2.
+
+### Changed
+
+- The studio shell was rebuilt as a macOS-style workspace.
+- Edit, World, Media, Fusion, Fairlight, the Inspector and Settings were rebuilt on a shared page layout; Trim, Color and Fusion follow the Edit sequence.
+- Project Hub: production order follows the data flow, work goes scene by scene, and Director and Scene Wall became Storyboard tools.
+- Storyboard and Filming use a tile grid with one sticky inspector; frames and tiles follow the chosen aspect ratio, which fixes the 9:16 layout.
+- Gemini falls back to a model the key can use when the configured one returns 404.
+
+## [2.5.0] - 2026-06-16
+
+- The full application source code was published. Before this, from 2026-05-03, the repository was a download page only.
 
 ## Release entry rules
 
@@ -86,4 +193,4 @@ Tag `v3.2.0`. The same application changes as 3.2.1 without the package metadata
 4. Before a release, verify the entries against the actual release commit and checks, then move them under `## [X.Y.Z] - YYYY-MM-DD`. Keep the package version, release tag, and release notes consistent. Leave **Unreleased** at the top for the next cycle.
 5. Write public release notes from the versioned entry. Do not include secrets, private project names, private media, machine-specific paths, or unverified provider-output claims.
 
-The current `package.json` version is **3.2.1**. Older releases have not been reconstructed from Git history here; add a historical section only after checking the matching tag and shipped artifacts. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
+The current `package.json` version is **3.2.1**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
