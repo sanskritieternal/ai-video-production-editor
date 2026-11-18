@@ -33,6 +33,7 @@ Tag `v3.2.8`.
 
 - The open project can be deleted from the Projects page. It is closed first, so nothing is saved back into a folder that is being removed. Before, its delete button was disabled.
 - On Windows the window uses the multi-size `.ico` for its taskbar button instead of a 1024-pixel PNG.
+- The assistant's Provider dropdown is grouped. **Local — on this computer** holds Claude Code, Codex and the Ollama / LM Studio model (previously labelled "Local model"); **Cloud API** holds Gemini. Claude Code and Codex now count as local providers.
 
 ### Fixed
 

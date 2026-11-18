@@ -10,10 +10,12 @@ const memory = () => { const data = new Map<string, string>(); return { getItem:
 
 test('every provider is listed, and the ones that cannot run say why', () => {
   const providers = listAssistantProviders({ geminiReady: false, localReady: true, localModel: 'qwen3:8b', agents: [agent('claude-code'), agent('codex', { installed: false })] });
-  assert.deepEqual(providers.map((provider) => [provider.id, provider.available]), [['gemini', false], ['local', true], ['claude-code', true], ['codex', false]]);
-  assert.match(providers[0].hint, /Gemini API key/);
-  assert.match(providers[1].hint, /qwen3:8b/);
-  assert.equal(providers[3].hint, 'Install it first.');
+  // Claude Code and Codex count as local, with a model served on this computer; Gemini is the cloud API.
+  assert.deepEqual(providers.map((provider) => [provider.id, provider.group, provider.available]), [['claude-code', 'local', true], ['codex', 'local', false], ['local', 'local', true], ['gemini', 'cloud', false]]);
+  assert.equal(providers[1].hint, 'Install it first.');
+  assert.equal(providers[2].label, 'Ollama / LM Studio');
+  assert.match(providers[2].hint, /qwen3:8b/);
+  assert.match(providers[3].hint, /Gemini API key/);
 });
 
 test('models: fixed lists first, replaced by what an agent reports', () => {

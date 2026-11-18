@@ -5,7 +5,12 @@
 import type { LocalAgentId, LocalAgentInfo } from './localAgentsService.ts';
 
 export type AssistantProviderId = 'gemini' | 'local' | LocalAgentId;
-export type AssistantProviderOption = { id: AssistantProviderId; label: string; available: boolean; hint: string };
+/** `group`: 'local' runs on this computer (Claude Code, Codex, an Ollama / LM Studio model); 'cloud' is a hosted API. */
+export type AssistantProviderOption = { id: AssistantProviderId; label: string; available: boolean; hint: string; group: 'local' | 'cloud' };
+export const ASSISTANT_PROVIDER_GROUPS: Array<{ id: 'local' | 'cloud'; label: string }> = [
+  { id: 'local', label: 'Local — on this computer' },
+  { id: 'cloud', label: 'Cloud API' },
+];
 /** `id` is what is sent to the provider; an empty id means "let the provider decide". */
 export type AssistantModelOption = { id: string; label: string };
 export type AssistantBackendChoice = { provider: AssistantProviderId; model: string };
@@ -39,15 +44,16 @@ export const listAssistantProviders = (input: {
   localModel?: string;
   agents: LocalAgentInfo[];
 }): AssistantProviderOption[] => [
-  { id: 'gemini', label: 'Gemini', available: input.geminiReady, hint: input.geminiReady ? 'Uses your Gemini API key.' : 'Add a Gemini API key in Settings to use this.' },
-  {
-    id: 'local', label: 'Local model', available: input.localReady,
-    hint: input.localReady ? `Runs on this computer${input.localModel ? ` (${input.localModel})` : ''}.` : 'Choose a local model in Local AI (Ollama, LM Studio or an OpenAI-compatible server).',
-  },
+  // Local first: the agents signed in from the terminal, then a model served on this computer.
   ...input.agents.map((agent): AssistantProviderOption => {
     const available = agent.installed && agent.adapterAvailable;
-    return { id: agent.id, label: agent.label, available, hint: available ? 'Uses your own login for this agent.' : agent.loginHint || `${agent.label} is not installed on this computer.` };
+    return { id: agent.id, label: agent.label, group: 'local', available, hint: available ? 'Runs on this computer with your own login for this agent.' : agent.loginHint || `${agent.label} is not installed on this computer.` };
   }),
+  {
+    id: 'local', label: 'Ollama / LM Studio', group: 'local', available: input.localReady,
+    hint: input.localReady ? `Runs on this computer${input.localModel ? ` (${input.localModel})` : ''}.` : 'Choose a model in Local AI (Ollama, LM Studio or an OpenAI-compatible server).',
+  },
+  { id: 'gemini', label: 'Gemini', group: 'cloud', available: input.geminiReady, hint: input.geminiReady ? 'Uses your Gemini API key.' : 'Add a Gemini API key in Settings to use this.' },
 ];
 
 export const listAssistantModels = (provider: AssistantProviderId, input: { localModel?: string; reported?: ReportedAgentModels } = {}): AssistantModelOption[] => {

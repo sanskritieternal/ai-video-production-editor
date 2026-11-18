@@ -35,7 +35,7 @@ import {
   type AssistantThread,
 } from '../services/assistantConversations';
 import {
-  describeAgentError, isAssistantAgentProvider, listAssistantModels, listAssistantProviders, loadLastAssistantBackend, loadReportedAgentModels,
+  ASSISTANT_PROVIDER_GROUPS, describeAgentError, isAssistantAgentProvider, listAssistantModels, listAssistantProviders, loadLastAssistantBackend, loadReportedAgentModels,
   resolveAssistantBackend, saveLastAssistantBackend, saveReportedAgentModels,
   type AssistantBackendChoice, type AssistantProviderId, type ReportedAgentModels,
 } from '../services/assistantBackends';
@@ -896,10 +896,14 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
                 aria-label="AI provider"
                 title={providerOptions.find((provider) => provider.id === agentChoice)?.hint}
               >
-                {providerOptions.map((provider) => (
-                  <option key={provider.id} value={provider.id} disabled={!provider.available && provider.id !== agentChoice} title={provider.hint}>
-                    {provider.available ? provider.label : `${provider.label} — not set up`}
-                  </option>
+                {ASSISTANT_PROVIDER_GROUPS.map((group) => (
+                  <optgroup key={group.id} label={group.label}>
+                    {providerOptions.filter((provider) => provider.group === group.id).map((provider) => (
+                      <option key={provider.id} value={provider.id} disabled={!provider.available && provider.id !== agentChoice} title={provider.hint}>
+                        {provider.available ? provider.label : `${provider.label} — not set up`}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
             </label>
