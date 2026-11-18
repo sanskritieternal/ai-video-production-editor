@@ -10,11 +10,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
-- Nothing recorded yet.
+- Removed the explicit Windows taskbar details added in 3.2.9 (app id, icon file beside the app). They did not fix the blank taskbar button; refreshing the Windows icon cache did.
 
 ### Fixed
 
-- Nothing recorded yet.
+- When **Delete files too** is refused, the reason is shown on its own, without "Error invoking remote method 'project:trashFolder': Error:" in front of it.
 
 ### Removed
 
@@ -30,7 +30,7 @@ Tag `v3.2.9`.
 
 ### Fixed
 
-- The Windows taskbar button showed a blank page instead of the app's logo. Windows had a stale icon remembered for the installed exe's path; the window's own icon was correct all along, and the same build run from another folder showed the logo. The app now names its icon file to Windows explicitly, so the taskbar no longer depends on that remembered entry. The earlier change to a `.ico` window icon (3.2.8) did not fix this.
+- The Windows taskbar button showed a blank page instead of the app's logo. The cause was outside the app: Windows had a stale icon cached for the installed exe's path (the window's own icon was correct, and the same build run from another folder showed the logo). Refreshing the Windows icon cache with `ie4uinit.exe -show` and restarting the editor fixed it on the affected machine. This build also set explicit taskbar details for the window; that did not change the button and is removed again in the next build.
 
 ## [3.2.8] - 2026-11-18
 

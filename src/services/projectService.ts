@@ -690,7 +690,13 @@ export const trashProjectFolder = async (folderPath: string) => {
   if (!api.trashFolder) {
     throw new Error('Project file access is only available in the desktop app.');
   }
-  return api.trashFolder({ folderPath: resolvedFolderPath });
+  try {
+    return await api.trashFolder({ folderPath: resolvedFolderPath });
+  } catch (error) {
+    // The main process's reason is what the user needs; drop the IPC wrapper around it.
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(message.replace(/^Error invoking remote method '[^']*':\s*/i, '').replace(/^Error:\s*/i, ''));
+  }
 };
 
 /** Fast, read-only progress counts for a project folder, for list/table views that show several projects at once (see electron/main.js project:statSummary for why this doesn't reuse loadProjectFromFolder). Returns null if the folder has no readable project.json. */
