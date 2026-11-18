@@ -1,3 +1,10 @@
+/** The media type a data URL declares, read from its header without decoding the payload. */
+export const dataUrlMime = (url: string) => {
+  const commaIndex = url.indexOf(',');
+  if (!url.startsWith('data:') || commaIndex < 0) return '';
+  return url.slice(5, commaIndex).split(';', 1)[0] || '';
+};
+
 export const decodeDataUrl = (url: string) => {
   const commaIndex = url.indexOf(',');
   if (!url.startsWith('data:') || commaIndex < 0) {

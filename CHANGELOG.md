@@ -19,7 +19,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
-- Nothing recorded yet.
+- **The editor ran out of memory while generating storyboard frames** ("The editor stopped responding and had to recover. Reason: oom"). Every new frame stays in the app as embedded image data until the project is reloaded, and two things copied all of those frames again and again: the live-collaboration sync, which ran even with no collaboration server set up and rebuilt a text copy of every shot on each change, and the autosave, which decoded and re-sent every new frame on each save. Measured with 60 new frames of 0.8 MB each: the editor's script memory went from 16 MB to 1.5 GB, and to 2.7 GB after the next autosave; it now goes to 65 MB and the autosave adds nothing. The collaboration sync is now off unless a server is configured, and a save writes each new frame, reference angle, outfit image and context copy once.
 
 ### Removed
 

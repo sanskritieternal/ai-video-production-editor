@@ -1,7 +1,8 @@
 import { persistCharacterAgeVariants, restoreAngleMetadata } from './imageUrlPersistence.ts';
 import { persistMarketingImages } from './marketingAssetPersistence.ts';
 import { getFileExtension } from '../utils/fileExtension.ts';
-import { decodeDataUrl } from './dataUrl.ts';
+import { dataUrlMime, decodeDataUrl } from './dataUrl.ts';
+import { openEmbeddedAssetLedger, type EmbeddedAssetLedger } from './embeddedAssetLedger.ts';
 import type {
   ElectronProjectApi,
   AngleMetadata,
@@ -317,12 +318,25 @@ const fetchAsset = async (url: string, api: ElectronProjectApi) => {
 // resolvePath's hardcoded default extension, e.g. .png, which almost never matched the
 // file's real one - every save then saw a "changed" path and rewrote a duplicate under the
 // wrong extension, leaving the correctly-named original behind as an orphan).
+//
+// An image generated in this session is a data URL until the project is reloaded. Those were
+// decoded and sent again on every save; the ledger records what the last successful save wrote
+// so each one is decoded once (see embeddedAssetLedger.ts).
 const fetchAssetUnlessUnchanged = async (
   url: string,
   api: ElectronProjectApi,
   resolvedFolderPath: string,
+  ledger: EmbeddedAssetLedger,
   resolvePath: (mime: string) => string,
 ): Promise<{ buffer: ArrayBuffer | null; path: string }> => {
+  if (url.startsWith('data:')) {
+    const path = resolvePath(dataUrlMime(url));
+    ledger.note(path, url);
+    if (ledger.isWritten(path, url)) {
+      return { buffer: null, path };
+    }
+    return { buffer: decodeDataUrl(url).buffer, path };
+  }
   const isFileUrl = url.startsWith('file://');
   if (isFileUrl) {
     const existingExt = getFileExtension(fileUrlToPath(url));
@@ -742,6 +756,7 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
     : undefined;
   const namingTemplate = resolveNamingTemplate(snapshot.namingTemplates);
   const usedPaths = new Set<string>();
+  const ledger = openEmbeddedAssetLedger(folderPath);
   const baseTokens: NamingTokens = {
     project: projectName,
     date: savedAt,
@@ -814,7 +829,7 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
       imageVersionPaths = [];
       for (let v = 0; v < versionList.length; v++) {
         const versionUrl = versionList[v];
-        const { buffer, path } = await fetchAssetUnlessUnchanged(versionUrl, api, folderPath, (mime) => {
+        const { buffer, path } = await fetchAssetUnlessUnchanged(versionUrl, api, folderPath, ledger, (mime) => {
           const ext = resolveExtension(reference.name || 'reference', mime, 'png');
           const fallbackPath = buildReferenceVersionPath(reference, ext, i, v);
           return applyNamingTemplate(fallbackPath, {
@@ -837,17 +852,18 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
       multiAnglePaths = [];
       for (let a = 0; a < multiAngleUrls.length; a++) {
         const angleUrl = multiAngleUrls[a];
-        const { buffer, mime } = await fetchAsset(angleUrl, api);
-        const ext = resolveExtension(`${reference.name || 'reference'}_angle_${a + 1}`, mime, 'png');
-        const fallbackPath = buildReferenceAnglePath(reference, ext, i, a);
-        const path = applyNamingTemplate(fallbackPath, {
-          ...baseTokens,
-          type: 'reference_angle',
-          name: reference.name,
-          id: reference.id,
-          version: a + 1,
+        const { buffer, path } = await fetchAssetUnlessUnchanged(angleUrl, api, folderPath, ledger, (mime) => {
+          const ext = resolveExtension(`${reference.name || 'reference'}_angle_${a + 1}`, mime, 'png');
+          const fallbackPath = buildReferenceAnglePath(reference, ext, i, a);
+          return applyNamingTemplate(fallbackPath, {
+            ...baseTokens,
+            type: 'reference_angle',
+            name: reference.name,
+            id: reference.id,
+            version: a + 1,
+          });
         });
-        assets.push({ relativePath: path, data: buffer });
+        if (buffer) assets.push({ relativePath: path, data: buffer });
         multiAnglePaths.push(path);
       }
     }
@@ -876,16 +892,18 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
 
         let outfitImagePath: string | null = null;
         if (outfitImageUrl) {
-          const { buffer, mime } = await fetchAsset(outfitImageUrl, api);
-          const ext = resolveExtension(`${outfit.name || `outfit_${o + 1}`}`, mime, 'png');
-          outfitImagePath = applyNamingTemplate(buildOutfitImagePath(reference, outfit, ext, i, o), {
-            ...baseTokens,
-            type: 'reference_outfit',
-            name: `${reference.name || 'reference'} ${outfit.name || `outfit ${o + 1}`}`,
-            id: outfit.id,
-            version: 1,
+          const { buffer, path } = await fetchAssetUnlessUnchanged(outfitImageUrl, api, folderPath, ledger, (mime) => {
+            const ext = resolveExtension(`${outfit.name || `outfit_${o + 1}`}`, mime, 'png');
+            return applyNamingTemplate(buildOutfitImagePath(reference, outfit, ext, i, o), {
+              ...baseTokens,
+              type: 'reference_outfit',
+              name: `${reference.name || 'reference'} ${outfit.name || `outfit ${o + 1}`}`,
+              id: outfit.id,
+              version: 1,
+            });
           });
-          assets.push({ relativePath: outfitImagePath, data: buffer });
+          outfitImagePath = path;
+          if (buffer) assets.push({ relativePath: path, data: buffer });
         }
 
         let clothingReferencePaths: string[] | undefined = undefined;
@@ -1121,7 +1139,7 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
         record.imageVersionPaths = [];
         for (let v = 0; v < imageVersionList.length; v++) {
           const versionUrl = imageVersionList[v];
-          const { buffer, path } = await fetchAssetUnlessUnchanged(versionUrl, api, folderPath, (mime) => {
+          const { buffer, path } = await fetchAssetUnlessUnchanged(versionUrl, api, folderPath, ledger, (mime) => {
             const ext = resolveExtension(`shot_${shot.shot}_image`, mime, 'png');
             const fallbackPath = buildStoryboardImageVersionPath(shot.shot, ext, v);
             return applyNamingTemplate(fallbackPath, {
@@ -1198,7 +1216,7 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
         record.videoVersionPaths = [];
         for (let v = 0; v < videoVersionList.length; v++) {
           const versionUrl = videoVersionList[v];
-          const { buffer, path } = await fetchAssetUnlessUnchanged(versionUrl, api, folderPath, (mime) => {
+          const { buffer, path } = await fetchAssetUnlessUnchanged(versionUrl, api, folderPath, ledger, (mime) => {
             const ext = resolveExtension(`shot_${shot.shot}_video`, mime, 'mp4');
             const fallbackPath = videoVersionList.length === 1
               ? buildStoryboardVideoPath(shot.shot, ext)
@@ -1292,18 +1310,19 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
           const { imageUrl: ctxImageUrl, ...ctxRest } = ctx;
           const ctxRecord: ProjectShotContextReferenceRecord = { ...ctxRest, imagePath: null };
           if (ctxImageUrl) {
-            const { buffer, mime } = await fetchAsset(ctxImageUrl, api);
-            const ext = resolveExtension(ctx.name || `context_${i + 1}`, mime, 'png');
-            const fallbackPath = buildStoryboardContextPath(shot.shot, i, ext, ctx.name);
-            const path = applyNamingTemplate(fallbackPath, {
-              ...baseTokens,
-              type: 'storyboard_context',
-              shot: shot.shot,
-              scene: shot.shot,
-              name: ctx.name || `context_${i + 1}`,
-              version: i + 1,
+            const { buffer, path } = await fetchAssetUnlessUnchanged(ctxImageUrl, api, folderPath, ledger, (mime) => {
+              const ext = resolveExtension(ctx.name || `context_${i + 1}`, mime, 'png');
+              const fallbackPath = buildStoryboardContextPath(shot.shot, i, ext, ctx.name);
+              return applyNamingTemplate(fallbackPath, {
+                ...baseTokens,
+                type: 'storyboard_context',
+                shot: shot.shot,
+                scene: shot.shot,
+                name: ctx.name || `context_${i + 1}`,
+                version: i + 1,
+              });
             });
-            assets.push({ relativePath: path, data: buffer });
+            if (buffer) assets.push({ relativePath: path, data: buffer });
             ctxRecord.imagePath = path;
           }
           record.contextReferences.push(ctxRecord);
@@ -1390,6 +1409,8 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
   };
 
   await api.saveProject({ folderPath, project: projectFile, assets });
+  // Only now are the embedded images known to be on disk.
+  ledger.commit();
   return { savedAt };
 };
 

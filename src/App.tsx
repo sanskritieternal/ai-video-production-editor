@@ -215,7 +215,9 @@ import {
     type ProjectRealtimeStatus,
 } from './services/realtimeCollaborationService';
 import {
+    collaborativeSnapshotSignature as buildCollaborativeSnapshotSignature,
     createCollaborativeProjectSession,
+    isCollaborationServerConfigured,
     type CollaborativeProjectSession as StructuredCollaborativeProjectSession,
     toProjectSnapshot,
 } from './services/collaborativeProjectService';
@@ -1303,9 +1305,12 @@ function App() {
         timelineTracks,
         selectedClipId,
     }), [reviewData, selectedClipId, shotPrompts, timelineClips, timelineTracks]);
+    // No collaboration server means no second reader of the shared document: skip the
+    // fingerprint and the document itself (see the session effect below).
+    const collaborationServerConfigured = isCollaborationServerConfigured(env.hocuspocus.url);
     const collaborativeSnapshotSignature = useMemo(
-        () => JSON.stringify(collaborativeSnapshot),
-        [collaborativeSnapshot],
+        () => (collaborationServerConfigured ? buildCollaborativeSnapshotSignature(collaborativeSnapshot) : ''),
+        [collaborationServerConfigured, collaborativeSnapshot],
     );
     const resolveCreativeDNAForImageUrl = useCallback((imageUrl: string) => {
         const matchedShot = shotPrompts.find((shot) =>
@@ -2447,7 +2452,9 @@ function App() {
     ]);
 
     useEffect(() => {
-        if (!projectRealtimeId) {
+        // Without a server the document was still created and rewritten on every shot change,
+        // re-encoding every embedded frame each time, with nobody on the other end.
+        if (!projectRealtimeId || !collaborationServerConfigured) {
             setCollaborationDocStatus('disabled');
             return;
         }
@@ -2471,7 +2478,7 @@ function App() {
 
         const detachSnapshot = session.onSnapshotChange((doc) => {
             const next = toProjectSnapshot(doc);
-            const nextSignature = JSON.stringify(next);
+            const nextSignature = buildCollaborativeSnapshotSignature(next);
             if (nextSignature === collaborativeSnapshotSignatureRef.current) {
                 return;
             }
@@ -2499,6 +2506,7 @@ function App() {
     }, [
         localCollaborator.id,
         projectRealtimeId,
+        collaborationServerConfigured,
         env.hocuspocus.token,
         env.hocuspocus.url,
     ]);
