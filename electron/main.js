@@ -12,6 +12,10 @@ if (process.env.STUDIO_USER_DATA_DIR) {
   app.setPath('userData', require('path').resolve(process.env.STUDIO_USER_DATA_DIR));
 }
 // A second main process cannot safely share Chromium's settings database.
+// One identity for the taskbar button, notifications and the window details set in createWindow.
+const WINDOWS_APP_ID = 'com.aivideoproductioneditor.app';
+if (process.platform === 'win32') app.setAppUserModelId(WINDOWS_APP_ID);
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
   process.exit(0);
@@ -65,6 +69,7 @@ const {
 const { shutdownJsonWorker } = require('./json-worker-pool');
 const { resolveProjectPath, toFileUrl } = require('./projectPaths');
 const { createQuitCoordinator } = require('./quitCoordinator');
+const { unsafeToTrashReason } = require('./trash-guard');
 const { redactSecrets } = require('./redactSecrets');
 const { spawn } = require('child_process');
 const { renderTimeline, prepareVideoProxy, resolveSourcePath, ffmpegBinaryPath } = require('./ffmpeg-handler');
@@ -153,6 +158,23 @@ function createWindow() {
       backgroundThrottling: false,
     },
   });
+
+  // Windows remembers a taskbar icon per exe path, and that memory can go stale (the button
+  // then shows a blank page while the window's own icon is fine). Naming the icon file
+  // explicitly makes the taskbar load it from there instead.
+  if (process.platform === 'win32' && app.isPackaged) {
+    try {
+      win.setAppDetails({
+        appId: WINDOWS_APP_ID,
+        appIconPath: path.join(process.resourcesPath, 'app-icon.ico'),
+        appIconIndex: 0,
+        relaunchCommand: `"${process.execPath}"`,
+        relaunchDisplayName: 'AI Video Production Editor',
+      });
+    } catch (error) {
+      console.warn('Could not set the taskbar details:', error && error.message);
+    }
+  }
 
   // Remove the default menu bar for a cinematic look
   studioWindow = win;
@@ -521,6 +543,15 @@ ipcMain.handle('project:trashFolder', async (_event, { folderPath }) => {
   } catch {
     return { ok: true, alreadyGone: true };
   }
+  // A project can sit in a broad folder (a drive, the home folder, the folder the editor is
+  // installed in). Removing that "project" would take everything else in it along.
+  const unsafe = unsafeToTrashReason(folderPath, [
+    { path: process.execPath, label: 'the editor itself' },
+    { path: app.getAppPath(), label: 'the editor itself' },
+    { path: app.getPath('userData'), label: "the editor's own data" },
+    { path: app.getPath('home'), label: 'your user folder' },
+  ]);
+  if (unsafe) throw new Error(unsafe);
   // Sanity-check it's actually a project folder before trashing it - this is
   // a destructive action triggered from a list of remembered paths, so a
   // stale/corrupted entry must never end up deleting an unrelated directory.

@@ -6,7 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- Nothing recorded yet.
+- **Delete files too** now refuses a project whose folder is a whole drive, or contains the editor itself, the editor's data folder or your user folder, and says to use **Remove from list** instead. A project can be given a broad folder by mistake, and deleting its files would have taken everything else in that folder with it.
 
 ### Changed
 
@@ -14,7 +14,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
-- Nothing recorded yet.
+- The Windows taskbar button showed a blank page instead of the app's logo. Windows had a stale icon remembered for the installed exe's path; the window's own icon was correct all along, and the same build run from another folder showed the logo. The app now names its icon file to Windows explicitly, so the taskbar no longer depends on that remembered entry. The earlier change to a `.ico` window icon (3.2.8) did not fix this.
 
 ### Removed
 
