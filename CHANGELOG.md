@@ -6,6 +6,26 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
+- Nothing recorded yet.
+
+### Changed
+
+- Nothing recorded yet.
+
+### Fixed
+
+- Nothing recorded yet.
+
+### Removed
+
+- Nothing recorded yet.
+
+## [3.2.8] - 2026-11-18
+
+Tag `v3.2.8`.
+
+### Added
+
 - Chats can be deleted. On the AI Assistant page each chat in the list has a delete button, and each project heading has one that deletes all of that project's chats; the row of actions above a conversation has **Delete** next to Archive. Deleting asks first and cannot be undone. Only chats are removed, never a project or its files.
 - Deleting a project now asks what to remove: **Remove from list** takes it off the Projects list and Dashboard and leaves the folder on disk; **Delete files too** also moves the folder to the app's DeletedProjects recovery folder, as before.
 
@@ -17,10 +37,6 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Fixed
 
 - When Claude Code or Codex is not signed in, the assistant now says so and gives the command to run (for Codex, `codex login`), instead of "Error invoking remote method 'localAgents:prompt': Error: Authentication required".
-
-### Removed
-
-- Nothing recorded yet.
 
 ## [3.2.7] - 2026-11-18
 
@@ -284,4 +300,4 @@ Release commit `f8e60a1`. The git tag `v3.2.0` was created later, on 2026-11-18,
 4. Before a release, verify the entries against the actual release commit and checks, then move them under `## [X.Y.Z] - YYYY-MM-DD`. Keep the package version, release tag, and release notes consistent. Leave **Unreleased** at the top for the next cycle.
 5. Write public release notes from the versioned entry. Do not include secrets, private project names, private media, machine-specific paths, or unverified provider-output claims.
 
-The current `package.json` version is **3.2.7**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
+The current `package.json` version is **3.2.8**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
