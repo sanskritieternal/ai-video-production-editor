@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ASSISTANT_CONVERSATIONS_KEY, LEGACY_ASSISTANT_DRAFT_KEY, LEGACY_ASSISTANT_MESSAGES_KEY, archiveAssistantThread, createAssistantThread,
+  deleteAssistantProject, deleteAssistantThread,
   ensureAssistantProject, exportAssistantThread, groupAssistantThreads, hashAssistantProjectPath, importLegacyAssistantThread,
   loadAssistantConversationStore, saveAssistantConversationStore, setActiveAssistantThread, transferAssistantProject,
   updateAssistantThread,
@@ -137,4 +138,40 @@ test('a write to the store is announced so other panels can reload', () => {
     (globalThis as any).window = previousWindow;
   }
   assert.deepEqual(seen, ['panel-a', undefined]);
+});
+
+test('deleting chats: one chat, a whole project, and the open project keeps a place to write', () => {
+  const memory = new Map<string, string>();
+  const storage = { getItem: (key: string) => memory.get(key) ?? null, setItem: (key: string, value: string) => { memory.set(key, value); } };
+  let store = ensureAssistantProject(loadAssistantConversationStore(storage), 'saved-open', 'Open project');
+  store = ensureAssistantProject(store, 'saved-other', 'Other project');
+  store = createAssistantThread(store, 'saved-other', 'Second');
+  const [second, first] = store.projects['saved-other'].threads;
+
+  // One of two chats in another project: the other stays.
+  store = deleteAssistantThread(store, 'saved-other', second.id, 'saved-open');
+  assert.deepEqual(store.projects['saved-other'].threads.map((thread) => thread.id), [first.id]);
+  assert.equal(store.projects['saved-other'].activeThreadId, first.id);
+
+  // Its last chat: the project leaves the list.
+  store = deleteAssistantThread(store, 'saved-other', first.id, 'saved-open');
+  assert.equal(store.projects['saved-other'], undefined);
+
+  // The open project's only chat is replaced by an empty one.
+  const only = store.projects['saved-open'].threads[0];
+  store = updateAssistantThread(store, 'saved-open', only.id, { draft: 'keep?' });
+  store = deleteAssistantThread(store, 'saved-open', only.id, 'saved-open');
+  assert.equal(store.projects['saved-open'].threads.length, 1);
+  assert.notEqual(store.projects['saved-open'].threads[0].id, only.id);
+  assert.equal(store.projects['saved-open'].threads[0].draft, '');
+
+  // Deleting a whole project's chats: removed elsewhere, reset to one empty chat when it is the open project.
+  store = ensureAssistantProject(store, 'saved-third', 'Third');
+  store = deleteAssistantProject(store, 'saved-third', 'saved-open');
+  assert.equal(store.projects['saved-third'], undefined);
+  store = createAssistantThread(store, 'saved-open', 'Another');
+  store = deleteAssistantProject(store, 'saved-open', 'saved-open');
+  assert.equal(store.projects['saved-open'].threads.length, 1);
+  // Unknown ids change nothing.
+  assert.equal(deleteAssistantThread(store, 'nope', 'x', 'saved-open'), store);
 });

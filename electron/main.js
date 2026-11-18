@@ -140,7 +140,8 @@ function createWindow() {
       ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 18, y: 18 } }
       : {}),
     // Window/taskbar icon (Windows/Linux; macOS uses the bundle icon). public/ is copied to dist/ by Vite.
-    icon: path.join(__dirname, app.isPackaged ? '../dist/app-icon.png' : '../public/app-icon.png'),
+    // Windows draws the taskbar button from this: a multi-size .ico is the format it handles reliably.
+    icon: path.join(__dirname, app.isPackaged ? '../dist' : '../public', process.platform === 'win32' ? 'app-icon.ico' : 'app-icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,

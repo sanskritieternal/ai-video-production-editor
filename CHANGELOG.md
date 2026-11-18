@@ -6,11 +6,13 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- Nothing recorded yet.
+- Chats can be deleted. On the AI Assistant page each chat in the list has a delete button, and each project heading has one that deletes all of that project's chats; the row of actions above a conversation has **Delete** next to Archive. Deleting asks first and cannot be undone. Only chats are removed, never a project or its files.
+- Deleting a project now asks what to remove: **Remove from list** takes it off the Projects list and Dashboard and leaves the folder on disk; **Delete files too** also moves the folder to the app's DeletedProjects recovery folder, as before.
 
 ### Changed
 
-- Nothing recorded yet.
+- The open project can be deleted from the Projects page. It is closed first, so nothing is saved back into a folder that is being removed. Before, its delete button was disabled.
+- On Windows the window uses the multi-size `.ico` for its taskbar button instead of a 1024-pixel PNG.
 
 ### Fixed
 

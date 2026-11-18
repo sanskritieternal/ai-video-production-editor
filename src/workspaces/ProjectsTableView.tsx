@@ -7,7 +7,7 @@ interface ProjectsTableViewProps {
     recentProjects: RecentProject[];
     currentProjectPath: string | null;
     onOpenRecentProject: (path: string) => void;
-    onDeleteProject?: (path: string) => Promise<void>;
+    onDeleteProject?: (path: string, mode: 'files' | 'list') => Promise<void>;
     onRenameProject?: (path: string, name: string) => Promise<void>;
     onOpenProjectPicker: () => void;
     onCreateNewProject: (folderPath: string, name: string) => Promise<boolean>;
@@ -132,16 +132,17 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
         });
     }, [rows, statusFilter, search]);
 
-    const handleDeleteClick = async (path: string) => {
+    // First click asks; the second names what to do: only forget the project here, or remove its folder too.
+    const handleDeleteClick = async (path: string, mode?: 'files' | 'list') => {
         if (!onDeleteProject) return;
-        if (confirmingDelete !== path) {
+        if (confirmingDelete !== path || !mode) {
             setConfirmingDelete(path);
             setDeleteError(null);
             return;
         }
         setDeleting(path);
         try {
-            await onDeleteProject(path);
+            await onDeleteProject(path, mode);
         } catch (error) {
             setDeleteError({ path, message: error instanceof Error ? error.message : 'Could not delete this project.' });
         } finally {
@@ -339,16 +340,26 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                                             <div className="flex items-center justify-end gap-1.5">
                                                 {confirmingDelete === project.path ? (
                                                     <>
-                                                        <span className="text-[11px]" style={{ color: 'var(--app-danger)' }}>Delete?</span>
+                                                        <span className="text-[11px]" style={{ color: 'var(--app-danger)' }}>{isCurrent ? 'Close and delete?' : 'Delete?'}</span>
                                                         <button type="button" onClick={() => setConfirmingDelete(null)} className="app-button app-tertiary text-xs">Cancel</button>
                                                         <button
                                                             type="button"
-                                                            onClick={() => handleDeleteClick(project.path)}
+                                                            onClick={() => handleDeleteClick(project.path, 'list')}
+                                                            disabled={deleting === project.path}
+                                                            className="app-button app-tertiary text-xs disabled:opacity-60"
+                                                            title="Take it off this list. The folder and its files stay on disk."
+                                                        >
+                                                            Remove from list
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleDeleteClick(project.path, 'files')}
                                                             disabled={deleting === project.path}
                                                             className="app-button app-tertiary text-xs disabled:opacity-60"
                                                             style={{ color: 'var(--app-danger)' }}
+                                                            title="Remove the project folder too. It is moved to the app's DeletedProjects recovery folder, not erased."
                                                         >
-                                                            {deleting === project.path ? 'Deleting…' : 'Confirm'}
+                                                            {deleting === project.path ? 'Deleting…' : 'Delete files too'}
                                                         </button>
                                                     </>
                                                 ) : (
@@ -356,11 +367,10 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                                                         {onDeleteProject && (
                                                             <button
                                                                 type="button"
-                                                                onClick={() => !isCurrent && handleDeleteClick(project.path)}
-                                                                disabled={isCurrent}
-                                                                className="app-icon-button disabled:opacity-30 disabled:cursor-not-allowed"
+                                                                onClick={() => handleDeleteClick(project.path)}
+                                                                className="app-icon-button"
                                                                 aria-label={`Delete ${project.name || basename(project.path)}`}
-                                                                title={isCurrent ? 'Close this project before deleting it' : 'Delete project'}
+                                                                title={isCurrent ? 'Delete this project (it is closed first)' : 'Delete project'}
                                                             >
                                                                 <TrashIcon className="w-3.5 h-3.5" />
                                                             </button>

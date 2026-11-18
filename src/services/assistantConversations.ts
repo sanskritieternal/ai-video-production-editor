@@ -261,3 +261,32 @@ export const groupAssistantThreads = (
   }
   return groups.sort((a, b) => (a.current ? -1 : b.current ? 1 : newest(b.threads).localeCompare(newest(a.threads))));
 };
+
+/**
+ * Delete one conversation for good. The open project always keeps a conversation to write in, so
+ * its last one is replaced by an empty one; another project whose last conversation goes is
+ * removed from the store.
+ */
+export const deleteAssistantThread = (store: AssistantConversationStore, projectId: string, threadId: string, currentProjectId: string): AssistantConversationStore => {
+  const project = store.projects[projectId];
+  if (!project || !project.threads.some((thread) => thread.id === threadId)) return store;
+  const remaining = project.threads.filter((thread) => thread.id !== threadId);
+  if (remaining.length === 0 && projectId !== currentProjectId) return deleteAssistantProject(store, projectId, currentProjectId);
+  const threads = remaining.length ? remaining : [newThread(projectId)];
+  const activeThreadId = project.activeThreadId === threadId ? (threads.find((thread) => !thread.archived) || threads[0]).id : project.activeThreadId;
+  return { ...store, projects: { ...store.projects, [projectId]: { ...project, activeThreadId, threads } } };
+};
+
+/** Delete every conversation of a project for good. The open project is left with one empty conversation. */
+export const deleteAssistantProject = (store: AssistantConversationStore, projectId: string, currentProjectId: string): AssistantConversationStore => {
+  const project = store.projects[projectId];
+  if (!project) return store;
+  const projects = { ...store.projects };
+  if (projectId === currentProjectId) {
+    const thread = newThread(projectId);
+    projects[projectId] = { ...project, activeThreadId: thread.id, threads: [thread] };
+  } else {
+    delete projects[projectId];
+  }
+  return { ...store, projects };
+};

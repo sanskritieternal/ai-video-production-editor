@@ -20,6 +20,8 @@ import {
   ASSISTANT_STORE_CHANGED_EVENT,
   archiveAssistantThread,
   createAssistantThread,
+  deleteAssistantProject,
+  deleteAssistantThread,
   ensureAssistantProject,
   groupAssistantThreads,
   exportAssistantThread,
@@ -766,6 +768,19 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
     if (opened) commitStore((current) => setActiveAssistantThread(current, group.id, thread.id));
   };
 
+  const handleDeleteThread = (group: { id: string; label: string }, thread: AssistantThread) => {
+    if (!window.confirm(`Delete the chat “${thread.title}” from “${group.label}”?\n\nThis cannot be undone.`)) return;
+    commitStore((current) => deleteAssistantThread(current, group.id, thread.id, projectId));
+  };
+  const handleDeleteProjectChats = (group: { id: string; label: string; current: boolean; threads: AssistantThread[] }) => {
+    const what = group.current ? 'every chat of the open project' : 'this project and all its chats from the chat list';
+    if (!window.confirm(`Delete ${what} (“${group.label}”)?\n\nOnly the chats are deleted, not the project or its files. This cannot be undone.`)) return;
+    commitStore((current) => deleteAssistantProject(current, group.id, projectId));
+  };
+  const handleDeleteActiveThread = () => {
+    if (activeThread) handleDeleteThread({ id: projectId, label: projectLabel || 'this project' }, activeThread);
+  };
+
   const handleRenameThread = () => {
     if (!activeThread) return;
     const title = window.prompt('Rename conversation', activeThread.title)?.trim();
@@ -802,6 +817,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
               const collapsed = collapsedProjects[group.id] ?? false;
               return (
                 <section key={group.id} className="assistant-sidebar__group">
+                  <div className="assistant-sidebar__row">
                   <button
                     type="button"
                     className="assistant-sidebar__project"
@@ -816,13 +832,23 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
                     </span>
                     {group.current && <span className="assistant-sidebar__badge">Open</span>}
                   </button>
+                  <button
+                    type="button"
+                    className="assistant-sidebar__delete"
+                    onClick={() => handleDeleteProjectChats(group)}
+                    aria-label={`Delete all chats of ${group.label}`}
+                    title={group.current ? 'Delete all chats of this project' : 'Delete this project’s chats from the list'}
+                  >
+                    ×
+                  </button>
+                  </div>
                   {!collapsed && (
                     <ul role="list">
                       {group.threads.length === 0 && <li className="assistant-sidebar__empty">No chats match.</li>}
                       {group.threads.map((thread) => {
                         const selected = group.current && thread.id === activeThreadId;
                         return (
-                          <li key={thread.id}>
+                          <li key={thread.id} className="assistant-sidebar__row">
                             <button
                               type="button"
                               className={`assistant-sidebar__thread ${selected ? 'assistant-sidebar__thread--active' : ''}`}
@@ -832,6 +858,15 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
                               title={group.openable ? (group.current ? thread.title : `Open ${group.label} to continue this chat`) : 'This chat belongs to a project that was never saved, so it cannot be opened.'}
                             >
                               {thread.title}
+                            </button>
+                            <button
+                              type="button"
+                              className="assistant-sidebar__delete"
+                              onClick={() => handleDeleteThread(group, thread)}
+                              aria-label={`Delete chat ${thread.title}`}
+                              title="Delete this chat"
+                            >
+                              ×
                             </button>
                           </li>
                         );
@@ -896,6 +931,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
           <button type="button" onClick={handleNewThread}>New chat</button>
           <button type="button" onClick={handleRenameThread}>Rename</button>
           <button type="button" onClick={handleArchiveThread}>Archive</button>
+          <button type="button" onClick={handleDeleteActiveThread}>Delete</button>
           <button type="button" onClick={handleExportThread}>Export</button>
         </div>
         {(conversationStore.legacyMessages.length > 0 || Boolean(conversationStore.legacyDraft)) && (

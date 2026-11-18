@@ -3147,8 +3147,13 @@ function App() {
         });
     }, []);
 
-    const handleDeleteRecentProject = useCallback(async (path: string) => {
-        await trashProjectFolder(path);
+    // `mode`: 'files' moves the project folder to the app's recovery folder; 'list' only forgets
+    // it here and leaves the folder untouched. The open project is closed first, so nothing
+    // autosaves back into a folder that is being removed.
+    const closeProjectForDeleteRef = useRef<() => void>(() => undefined);
+    const handleDeleteRecentProject = useCallback(async (path: string, mode: 'files' | 'list' = 'files') => {
+        if (path === projectPathRef.current) closeProjectForDeleteRef.current();
+        if (mode === 'files') await trashProjectFolder(path);
         setRecentProjects(prev => {
             const next = prev.filter(item => item.path !== path);
             localStorage.setItem('recent_projects_v1', JSON.stringify(next));
@@ -7979,6 +7984,7 @@ It may have been moved or deleted.`);
     loadProjectRef.current = handleLoadProject;
     const closeProjectRef = useRef(handleCloseProject);
     closeProjectRef.current = handleCloseProject;
+    closeProjectForDeleteRef.current = handleCloseProject;
     const resetReferencesRef = useRef(resetReferences);
     resetReferencesRef.current = resetReferences;
     const resetMediaItemsRef = useRef(resetMediaItems);

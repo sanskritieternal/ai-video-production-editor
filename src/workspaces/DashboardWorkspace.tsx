@@ -27,7 +27,7 @@ interface DashboardWorkspaceProps {
     apiKeyReady: boolean;
     recentProjects: RecentProject[];
     onOpenRecentProject: (path: string) => void;
-    onDeleteProject: (path: string) => Promise<void>;
+    onDeleteProject: (path: string, mode: 'files' | 'list') => Promise<void>;
     onOpenProjectPicker: () => void;
     onNavigateToProjects: () => void;
     onOpenWorkspace: (workspace: Workspace) => void;
@@ -150,15 +150,15 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
     const [deleting, setDeleting] = useState<string | null>(null);
     const [deleteError, setDeleteError] = useState<{ path: string; message: string } | null>(null);
 
-    const handleDeleteClick = async (path: string) => {
-        if (confirmingDelete !== path) {
+    const handleDeleteClick = async (path: string, mode?: 'files' | 'list') => {
+        if (confirmingDelete !== path || !mode) {
             setConfirmingDelete(path);
             setDeleteError(null);
             return;
         }
         setDeleting(path);
         try {
-            await onDeleteProject(path);
+            await onDeleteProject(path, mode);
         } catch (error) {
             // A failed delete (e.g. the folder was already moved/removed outside the
             // app) must show up as an inline message, not an unhandled rejection -
@@ -250,20 +250,28 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
                                     <div className="text-[11px] mb-2" style={{ color: 'var(--app-danger)' }}>{deleteError.message}</div>
                                 )}
                                 {confirmingDelete === project.path ? (
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-[11px]" style={{ color: 'var(--app-danger)' }}>Delete this project?</span>
-                                        <div className="flex items-center gap-1.5">
+                                    <div className="flex flex-wrap items-center justify-end gap-1.5">
+                                            <span className="text-[11px]" style={{ color: 'var(--app-danger)' }}>Delete?</span>
                                             <button type="button" onClick={() => setConfirmingDelete(null)} className="app-button app-tertiary text-xs">Cancel</button>
                                             <button
                                                 type="button"
-                                                onClick={() => handleDeleteClick(project.path)}
+                                                onClick={() => handleDeleteClick(project.path, 'list')}
+                                                disabled={deleting === project.path}
+                                                className="app-button app-tertiary text-xs disabled:opacity-60"
+                                                title="Take it off this list. The folder and its files stay on disk."
+                                            >
+                                                Remove from list
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleDeleteClick(project.path, 'files')}
                                                 disabled={deleting === project.path}
                                                 className="app-button app-tertiary text-xs disabled:opacity-60"
                                                 style={{ color: 'var(--app-danger)' }}
+                                                title="Remove the project folder too. It is moved to the app's DeletedProjects recovery folder, not erased."
                                             >
-                                                {deleting === project.path ? 'Deleting…' : 'Delete'}
+                                                {deleting === project.path ? 'Deleting…' : 'Delete files too'}
                                             </button>
-                                        </div>
                                     </div>
                                 ) : (
                                     <div className="flex items-center justify-between">
