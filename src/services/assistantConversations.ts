@@ -36,6 +36,8 @@ export type AssistantThread = {
 export type AssistantProjectChats = {
   id: string;
   label: string;
+  /** Folder of the project, once it has one. Lets a chat be opened from another project. */
+  path?: string;
   activeThreadId: string;
   threads: AssistantThread[];
 };
@@ -105,7 +107,7 @@ export const loadAssistantConversationStore = (storage: StorageLike): AssistantC
     for (const [id, value] of Object.entries(parsed.projects as Record<string, any>)) {
       const threads = Array.isArray(value?.threads) ? value.threads.map((thread: any) => normalizeThread(thread, id)) : [];
       const ensured = threads.length ? threads : [newThread(id)];
-      projects[id] = { id, label: typeof value?.label === 'string' ? value.label : 'Project', activeThreadId: ensured.some((thread) => thread.id === value?.activeThreadId) ? value.activeThreadId : ensured[0].id, threads: ensured };
+      projects[id] = { id, label: typeof value?.label === 'string' ? value.label : 'Project', ...(typeof value?.path === 'string' && value.path ? { path: value.path } : {}), activeThreadId: ensured.some((thread) => thread.id === value?.activeThreadId) ? value.activeThreadId : ensured[0].id, threads: ensured };
     }
     return { version: 1, projects, legacyMessages: safeMessages(parsed.legacyMessages).length ? safeMessages(parsed.legacyMessages) : legacy, legacyDraft: typeof parsed.legacyDraft === 'string' ? parsed.legacyDraft : legacyDraft, legacyImportedAt: typeof parsed.legacyImportedAt === 'string' ? parsed.legacyImportedAt : undefined };
   } catch {
@@ -135,11 +137,15 @@ export const getUnsavedAssistantProjectId = (storage: StorageLike): string => {
   return created;
 };
 
-export const ensureAssistantProject = (store: AssistantConversationStore, projectId: string, label: string): AssistantConversationStore => {
+export const ensureAssistantProject = (store: AssistantConversationStore, projectId: string, label: string, path?: string | null): AssistantConversationStore => {
   const existing = store.projects[projectId];
-  if (existing) return existing.label === label ? store : { ...store, projects: { ...store.projects, [projectId]: { ...existing, label } } };
+  if (existing) {
+    const nextPath = path || existing.path;
+    if (existing.label === label && existing.path === nextPath) return store;
+    return { ...store, projects: { ...store.projects, [projectId]: { ...existing, label, ...(nextPath ? { path: nextPath } : {}) } } };
+  }
   const thread = newThread(projectId);
-  return { ...store, projects: { ...store.projects, [projectId]: { id: projectId, label, activeThreadId: thread.id, threads: [thread] } } };
+  return { ...store, projects: { ...store.projects, [projectId]: { id: projectId, label, ...(path ? { path } : {}), activeThreadId: thread.id, threads: [thread] } } };
 };
 
 export const createAssistantThread = (store: AssistantConversationStore, projectId: string, title = 'New conversation'): AssistantConversationStore => {
@@ -192,3 +198,46 @@ export const archiveAssistantThread = (store: AssistantConversationStore, projec
 };
 
 export const exportAssistantThread = (thread: AssistantThread) => JSON.stringify({ exportedAt: now(), thread }, null, 2);
+
+/** One project's conversations as shown in the Assistant's sidebar. */
+export type AssistantProjectGroup = {
+  id: string;
+  label: string;
+  path?: string;
+  current: boolean;
+  /** False for another project that has no folder: its chats can be seen but not opened. */
+  openable: boolean;
+  activeThreadId: string;
+  threads: AssistantThread[];
+};
+
+const hasContent = (thread: AssistantThread) => thread.messages.length > 0 || Boolean(thread.draft.trim());
+
+/**
+ * Conversations grouped by project for the sidebar: the open project first (always listed),
+ * then the others by most recent activity. Archived conversations are left out, and so are
+ * other projects' untouched "New conversation" placeholders. A search matches conversation
+ * titles and project names.
+ */
+export const groupAssistantThreads = (
+  store: AssistantConversationStore,
+  currentProjectId: string,
+  search = '',
+  resolvePath: (projectId: string) => string | undefined = () => undefined,
+): AssistantProjectGroup[] => {
+  const query = search.trim().toLowerCase();
+  const newest = (threads: AssistantThread[]) => threads.reduce((latest, thread) => (thread.updatedAt > latest ? thread.updatedAt : latest), '');
+  const groups: AssistantProjectGroup[] = [];
+  for (const project of Object.values(store.projects)) {
+    const current = project.id === currentProjectId;
+    const path = project.path || resolvePath(project.id);
+    const projectMatches = Boolean(query) && project.label.toLowerCase().includes(query);
+    const threads = project.threads
+      .filter((thread) => !thread.archived && (current || hasContent(thread)))
+      .filter((thread) => !query || projectMatches || thread.title.toLowerCase().includes(query) || (current && thread.id === project.activeThreadId))
+      .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0));
+    if (!current && threads.length === 0) continue;
+    groups.push({ id: project.id, label: project.label, path, current, openable: current || Boolean(path), activeThreadId: project.activeThreadId, threads });
+  }
+  return groups.sort((a, b) => (a.current ? -1 : b.current ? 1 : newest(b.threads).localeCompare(newest(a.threads))));
+};

@@ -1503,6 +1503,17 @@ function App() {
         studioAgentApprovalBundleRef.current = studioAgentApprovalBundle;
     }, [studioAgentApprovalBundle]);
 
+    // Chats are stored under a hash of the project folder; older entries did not record the folder itself.
+    const resolveAssistantProjectPath = useCallback(
+        (assistantId: string) => recentProjects.find((entry) => hashAssistantProjectPath(entry.path) === assistantId)?.path,
+        [recentProjects],
+    );
+    const openProjectForChatRef = useRef<(path: string) => Promise<boolean>>(async () => false);
+    const handleOpenProjectChat = useCallback(async (target: { projectId: string; path: string; label: string; threadTitle: string }) => {
+        if (!window.confirm(`“${target.threadTitle}” belongs to the project “${target.label}”.\n\nOpen that project to continue the chat? The current project is saved first.`)) return false;
+        return openProjectForChatRef.current(target.path);
+    }, []);
+
     const handleAssistantConversationContextChange = useCallback((context: { projectId: string; threadId: string; title: string }) => {
         if (context.projectId !== assistantProjectId) return;
         setAssistantActiveThread((current) => current.id === context.threadId && current.title === context.title
@@ -3416,6 +3427,19 @@ function App() {
                 }
             }
             await initializeProjectFolder(folderPath);
+            if (!projectPath) {
+                // Chats started before the project had a folder belong to it from now on.
+                const targetAssistantProjectId = hashAssistantProjectPath(folderPath);
+                const assistantStore = loadAssistantConversationStore(localStorage);
+                if (assistantStore.projects[assistantProjectId] && !assistantStore.projects[targetAssistantProjectId]) {
+                    const movedStore = transferAssistantProject(assistantStore, assistantProjectId, targetAssistantProjectId, storyBible.title || 'Untitled Project', 'move');
+                    const sourceThreads = assistantStore.projects[assistantProjectId]?.threads || [];
+                    const targetThreads = movedStore.projects[targetAssistantProjectId]?.threads || [];
+                    const threadIdMap = new Map(sourceThreads.map((thread, index) => [thread.id, targetThreads[index]?.id]).filter((entry): entry is [string, string] => Boolean(entry[1])));
+                    transferStudioAgentHandoffs(localStorage, assistantProjectId, targetAssistantProjectId, threadIdMap, 'move');
+                    saveAssistantConversationStore(localStorage, movedStore);
+                }
+            }
             setProjectFileWritten(false);
             setProjectPath(folderPath);
             setProjectName(storyBible.title || 'Untitled Project');
@@ -3434,6 +3458,17 @@ function App() {
         } catch (e) {
             const msg = e instanceof Error ? e.message : String(e);
             alert(`Project folder setup failed: ${msg}`);
+        }
+    };
+
+    openProjectForChatRef.current = async (path: string) => {
+        try {
+            // Stay on the Assistant page: the user asked for a chat, not for the project's Script step.
+            await handleLoadProject(path, { skipWorkspaceSwitch: true });
+            return true;
+        } catch (error) {
+            alert(`Could not open that project: ${error instanceof Error ? error.message : String(error)}`);
+            return false;
         }
     };
 
@@ -9228,6 +9263,7 @@ function App() {
                 prefill={assistantPrefill}
                 surface="embedded"
                 projectId={assistantProjectId}
+                projectPath={projectPath}
                 projectLabel={projectName || storyBible.title || 'Untitled project'}
                 onConversationContextChange={handleAssistantConversationContextChange}
                 agentControl={(
@@ -9681,6 +9717,9 @@ function App() {
                         prefill={assistantPrefill}
                         surface="workspace"
                         projectId={assistantProjectId}
+                        projectPath={projectPath}
+                        resolveProjectPath={resolveAssistantProjectPath}
+                        onOpenProjectChat={handleOpenProjectChat}
                         projectLabel={projectName || storyBible.title || 'Untitled project'}
                         onConversationContextChange={handleAssistantConversationContextChange}
                         agentControl={(
@@ -10059,6 +10098,7 @@ function App() {
                             prefill={assistantPrefill}
                             surface="popup"
                             projectId={assistantProjectId}
+                            projectPath={projectPath}
                             projectLabel={projectName || storyBible.title || 'Untitled project'}
                             onConversationContextChange={handleAssistantConversationContextChange}
                             agentControl={(

@@ -20,6 +20,7 @@ import {
   archiveAssistantThread,
   createAssistantThread,
   ensureAssistantProject,
+  groupAssistantThreads,
   exportAssistantThread,
   importLegacyAssistantThread,
   loadAssistantConversationStore,
@@ -50,6 +51,12 @@ interface AIAssistantProps {
   surface?: 'workspace' | 'popup' | 'embedded';
   projectLabel?: string;
   projectId?: string;
+  /** Folder of the open project, remembered with its chats so they can be opened from elsewhere. */
+  projectPath?: string | null;
+  /** Folder of a project known only by its chat id (looked up in the recent projects). */
+  resolveProjectPath?: (projectId: string) => string | undefined;
+  /** Open another project to continue one of its chats. Resolves false when the user declines or it fails. */
+  onOpenProjectChat?: (target: { projectId: string; path: string; label: string; threadTitle: string }) => Promise<boolean>;
   onOpenWorkspace?: () => void;
   onOpenPopup?: () => void;
   onClose?: () => void;
@@ -220,7 +227,7 @@ const extractGrounding = (response: any): ChatMessage['grounding'] => {
   return links.length > 0 ? links : undefined;
 };
 
-const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecutor, context, onUserTurnStart, prefill, surface = 'embedded', projectLabel, projectId = 'embedded-shared', onOpenWorkspace, onOpenPopup, onClose, agentControl, onConversationContextChange }) => {
+const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecutor, context, onUserTurnStart, prefill, surface = 'embedded', projectLabel, projectId = 'embedded-shared', projectPath, resolveProjectPath, onOpenProjectChat, onOpenWorkspace, onOpenPopup, onClose, agentControl, onConversationContextChange }) => {
   const [conversationStore, setConversationStore] = useState<AssistantConversationStore>(() => {
     const loaded = loadAssistantConversationStore(localStorage);
     const ensured = ensureAssistantProject(loaded, projectId, projectLabel || 'Untitled project');
@@ -285,9 +292,9 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
   };
 
   useEffect(() => {
-    commitStore((current) => ensureAssistantProject(current, projectId, projectLabel || 'Untitled project'));
+    commitStore((current) => ensureAssistantProject(current, projectId, projectLabel || 'Untitled project', projectPath));
     setImageFile(null);
-  }, [projectId, projectLabel]);
+  }, [projectId, projectLabel, projectPath]);
   useEffect(() => {
     if (!activeThreadId) return;
     onConversationContextChange?.({ projectId, threadId: activeThreadId, contextId: assistantContextId, title: activeThread?.title || 'Conversation' });
@@ -724,6 +731,21 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
   ));
   const handleNewThread = () => commitStore((current) => createAssistantThread(current, projectId));
   const handleSelectThread = (threadId: string) => { setImageFile(null); commitStore((current) => setActiveAssistantThread(current, projectId, threadId)); };
+  // The sidebar of the full Assistant page: every project's conversations, the open project first.
+  const showSidebar = surface === 'workspace';
+  const [collapsedProjects, setCollapsedProjects] = useState<Record<string, boolean>>({});
+  const projectGroups = useMemo(
+    () => (showSidebar ? groupAssistantThreads(conversationStore, projectId, threadSearch, resolveProjectPath) : []),
+    [showSidebar, conversationStore, projectId, threadSearch, resolveProjectPath],
+  );
+  const handleOpenGroupThread = async (group: { id: string; label: string; path?: string; current: boolean; openable: boolean }, thread: AssistantThread) => {
+    if (group.current) { handleSelectThread(thread.id); return; }
+    if (!group.openable || !group.path || !onOpenProjectChat) return;
+    const opened = await onOpenProjectChat({ projectId: group.id, path: group.path, label: group.label, threadTitle: thread.title });
+    // Select the conversation only once its project is open, so a declined switch changes nothing.
+    if (opened) commitStore((current) => setActiveAssistantThread(current, group.id, thread.id));
+  };
+
   const handleRenameThread = () => {
     if (!activeThread) return;
     const title = window.prompt('Rename conversation', activeThread.title)?.trim();
@@ -748,7 +770,58 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
   };
 
   return (
-    <div className={`assistant-surface assistant-surface--${surface} w-full h-full flex flex-col overflow-hidden`} data-assistant-surface={surface}>
+    <div className={`assistant-surface assistant-surface--${surface} w-full h-full flex overflow-hidden`} data-assistant-surface={surface}>
+      {showSidebar && (
+        <aside className="assistant-sidebar" aria-label="Conversations by project">
+          <div className="assistant-sidebar__head">
+            <button type="button" className="assistant-sidebar__new" onClick={handleNewThread}>+ New chat</button>
+            <input value={threadSearch} onChange={(event) => setThreadSearch(event.target.value)} placeholder="Search chats" aria-label="Search chats in all projects" />
+          </div>
+          <div className="assistant-sidebar__list custom-scrollbar">
+            {projectGroups.map((group) => {
+              const collapsed = collapsedProjects[group.id] ?? false;
+              return (
+                <section key={group.id} className="assistant-sidebar__group">
+                  <button
+                    type="button"
+                    className="assistant-sidebar__project"
+                    aria-expanded={!collapsed}
+                    onClick={() => setCollapsedProjects((current) => ({ ...current, [group.id]: !collapsed }))}
+                    title={group.current ? 'The open project' : group.path || 'This project was never saved to a folder'}
+                  >
+                    <span className="assistant-sidebar__chevron" aria-hidden="true">{collapsed ? '›' : '⌄'}</span>
+                    <span className="assistant-sidebar__project-name">{group.label}</span>
+                    {group.current && <span className="assistant-sidebar__badge">Open</span>}
+                  </button>
+                  {!collapsed && (
+                    <ul role="list">
+                      {group.threads.length === 0 && <li className="assistant-sidebar__empty">No chats match.</li>}
+                      {group.threads.map((thread) => {
+                        const selected = group.current && thread.id === activeThreadId;
+                        return (
+                          <li key={thread.id}>
+                            <button
+                              type="button"
+                              className={`assistant-sidebar__thread ${selected ? 'assistant-sidebar__thread--active' : ''}`}
+                              aria-current={selected ? 'true' : undefined}
+                              disabled={!group.openable}
+                              onClick={() => { void handleOpenGroupThread(group, thread); }}
+                              title={group.openable ? (group.current ? thread.title : `Open ${group.label} to continue this chat`) : 'This chat belongs to a project that was never saved, so it cannot be opened.'}
+                            >
+                              {thread.title}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        </aside>
+      )}
+      <div className="assistant-main flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden">
       <header className="assistant-header flex items-center justify-between gap-3 p-4 border-b border-gray-700 flex-shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <MagicWandIcon className="w-6 h-6 text-indigo-400 flex-shrink-0" />
@@ -789,11 +862,14 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
       </header>
 
       <section className={`assistant-conversations assistant-conversations--${surface}`} aria-label="Assistant conversations">
-        <div className="assistant-conversations__row">
-          <input value={threadSearch} onChange={(event) => setThreadSearch(event.target.value)} placeholder="Search conversations" aria-label="Search conversations" />
-          <select value={activeThreadId} onChange={(event) => handleSelectThread(event.target.value)} aria-label="Current conversation">
-            {visibleThreads.map((thread) => <option key={thread.id} value={thread.id}>{thread.title}</option>)}
-          </select>
+        <div className={`assistant-conversations__row ${showSidebar ? 'assistant-conversations__row--actions' : ''}`}>
+          {/* The full page lists and searches conversations in its sidebar instead. */}
+          {!showSidebar && <input value={threadSearch} onChange={(event) => setThreadSearch(event.target.value)} placeholder="Search conversations" aria-label="Search conversations" />}
+          {!showSidebar && (
+            <select value={activeThreadId} onChange={(event) => handleSelectThread(event.target.value)} aria-label="Current conversation">
+              {visibleThreads.map((thread) => <option key={thread.id} value={thread.id}>{thread.title}</option>)}
+            </select>
+          )}
           <button type="button" onClick={handleNewThread}>New chat</button>
           <button type="button" onClick={handleRenameThread}>Rename</button>
           <button type="button" onClick={handleArchiveThread}>Archive</button>
@@ -1053,6 +1129,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
             Send
           </button>
         </div>
+      </div>
       </div>
     </div>
   );

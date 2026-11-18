@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ASSISTANT_CONVERSATIONS_KEY, LEGACY_ASSISTANT_DRAFT_KEY, LEGACY_ASSISTANT_MESSAGES_KEY, archiveAssistantThread, createAssistantThread,
-  ensureAssistantProject, exportAssistantThread, hashAssistantProjectPath, importLegacyAssistantThread,
+  ensureAssistantProject, exportAssistantThread, groupAssistantThreads, hashAssistantProjectPath, importLegacyAssistantThread,
   loadAssistantConversationStore, saveAssistantConversationStore, setActiveAssistantThread, transferAssistantProject,
   updateAssistantThread,
 } from './assistantConversations.ts';
@@ -67,4 +67,46 @@ test('storage round trip and project path hashing are deterministic', () => {
   assert.ok(storage.values.has(ASSISTANT_CONVERSATIONS_KEY));
   assert.equal(loadAssistantConversationStore(storage as any).projects.a.label, 'A');
   assert.equal(hashAssistantProjectPath('F:\\Movie\\Project'), hashAssistantProjectPath('f:/movie/project/'));
+});
+
+test('the sidebar groups chats by project, the open project first, and hides empty placeholders elsewhere', () => {
+  const memory = new Map<string, string>();
+  const storage = { getItem: (key: string) => memory.get(key) ?? null, setItem: (key: string, value: string) => { memory.set(key, value); } };
+  let store = loadAssistantConversationStore(storage);
+  store = ensureAssistantProject(store, 'saved-aaa', 'Ekadashi', 'D:/Projects/Ekadashi');
+  store = ensureAssistantProject(store, 'saved-bbb', 'Harbour');
+  store = ensureAssistantProject(store, 'unsaved-1', 'Untitled project');
+  const first = (id: string) => store.projects[id].threads[0].id;
+  store = updateAssistantThread(store, 'saved-aaa', first('saved-aaa'), { title: 'Shot list ideas', messages: [{ id: 'm1', role: 'user', text: 'hi' }] as any, updatedAt: '2026-11-10T10:00:00.000Z' });
+  store = updateAssistantThread(store, 'saved-bbb', first('saved-bbb'), { title: 'Poster copy', messages: [{ id: 'm2', role: 'user', text: 'hi' }] as any, updatedAt: '2026-11-12T10:00:00.000Z' });
+
+  // Harbour is open. Its folder is not stored with the chats, so it is looked up.
+  const groups = groupAssistantThreads(store, 'saved-bbb', '', (id) => (id === 'saved-bbb' ? 'D:/Projects/Harbour' : undefined));
+  assert.deepEqual(groups.map((group) => [group.label, group.current, group.openable]), [['Harbour', true, true], ['Ekadashi', false, true]]);
+  assert.equal(groups[1].path, 'D:/Projects/Ekadashi');
+  assert.deepEqual(groups[1].threads.map((thread) => thread.title), ['Shot list ideas']);
+
+  // The untouched placeholder of the unsaved project is not listed; once it has content it is, but cannot be opened.
+  store = updateAssistantThread(store, 'unsaved-1', first('unsaved-1'), { title: 'Loose idea', draft: 'what if' });
+  const withUnsaved = groupAssistantThreads(store, 'saved-bbb');
+  const unsaved = withUnsaved.find((group) => group.id === 'unsaved-1');
+  assert.equal(unsaved?.openable, false);
+
+  // Search matches chat titles and project names; the open project stays listed.
+  assert.deepEqual(groupAssistantThreads(store, 'saved-bbb', 'shot').map((group) => group.label), ['Harbour', 'Ekadashi']);
+  assert.deepEqual(groupAssistantThreads(store, 'saved-bbb', 'ekad').map((group) => [group.label, group.threads.length]), [['Harbour', 1], ['Ekadashi', 1]]);
+  assert.deepEqual(groupAssistantThreads(store, 'saved-bbb', 'zzz').map((group) => group.label), ['Harbour']);
+});
+
+test('a project keeps the folder recorded with its chats', () => {
+  const memory = new Map<string, string>();
+  const storage = { getItem: (key: string) => memory.get(key) ?? null, setItem: (key: string, value: string) => { memory.set(key, value); } };
+  let store = ensureAssistantProject(loadAssistantConversationStore(storage), 'saved-aaa', 'Ekadashi');
+  assert.equal(store.projects['saved-aaa'].path, undefined);
+  store = ensureAssistantProject(store, 'saved-aaa', 'Ekadashi', 'D:/Projects/Ekadashi');
+  assert.equal(store.projects['saved-aaa'].path, 'D:/Projects/Ekadashi');
+  // A later call without a folder does not forget it.
+  assert.equal(ensureAssistantProject(store, 'saved-aaa', 'Ekadashi renamed').projects['saved-aaa'].path, 'D:/Projects/Ekadashi');
+  saveAssistantConversationStore(storage, store);
+  assert.equal(loadAssistantConversationStore(storage).projects['saved-aaa'].path, 'D:/Projects/Ekadashi');
 });

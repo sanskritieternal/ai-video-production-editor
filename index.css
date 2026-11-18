@@ -178,6 +178,28 @@ body[data-theme="light"] .microdrama-workspace .to-gray-900 {
 .assistant-header__button--primary { background: var(--app-action-bg); border-color: var(--app-action-bg); color: #fff; }
 .assistant-header__button--primary:hover { background: var(--app-action-hover); }
 
+/* Conversations grouped by project, on the full Assistant page. */
+.assistant-sidebar { display: flex; flex-direction: column; flex: 0 0 15.5rem; min-height: 0; border-right: 1px solid var(--app-border); background: var(--app-inset); }
+.assistant-sidebar__head { display: grid; gap: 0.4rem; padding: 0.75rem; border-bottom: 1px solid var(--app-border); }
+.assistant-sidebar__head input { min-height: 2rem; border: 1px solid var(--app-border); border-radius: 0.45rem; background: var(--app-card); color: var(--app-text); padding: 0.35rem 0.55rem; font-size: 0.72rem; }
+.assistant-sidebar__new { min-height: 2rem; border: 1px solid var(--app-border); border-radius: 0.45rem; background: var(--app-card); color: var(--app-text); font-size: 0.78rem; font-weight: 600; text-align: left; padding: 0.35rem 0.6rem; cursor: pointer; }
+.assistant-sidebar__new:hover { background: var(--app-overlay); }
+.assistant-sidebar__list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0.4rem 0.4rem 1rem; }
+.assistant-sidebar__group ul { list-style: none; margin: 0 0 0.5rem; padding: 0; display: grid; gap: 1px; }
+.assistant-sidebar__project { display: flex; align-items: center; gap: 0.35rem; width: 100%; padding: 0.4rem 0.45rem; border: 0; background: transparent; color: var(--app-muted); font-size: 0.72rem; font-weight: 600; text-align: left; cursor: pointer; border-radius: 0.4rem; }
+.assistant-sidebar__project:hover { background: var(--app-overlay); }
+.assistant-sidebar__chevron { width: 0.8rem; flex: 0 0 auto; }
+.assistant-sidebar__project-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.assistant-sidebar__badge { flex: 0 0 auto; padding: 0.05rem 0.4rem; border-radius: 999px; background: var(--app-action-bg); color: #fff; font-size: 0.6rem; font-weight: 600; }
+.assistant-sidebar__thread { display: block; width: 100%; padding: 0.4rem 0.5rem 0.4rem 1.6rem; border: 0; border-radius: 0.4rem; background: transparent; color: var(--app-text); font-size: 0.8rem; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.assistant-sidebar__thread:hover:not(:disabled) { background: var(--app-overlay); }
+.assistant-sidebar__thread--active { background: var(--app-overlay); font-weight: 600; }
+.assistant-sidebar__thread:disabled { color: var(--app-muted); cursor: default; }
+.assistant-sidebar__project:focus-visible, .assistant-sidebar__thread:focus-visible, .assistant-sidebar__new:focus-visible, .assistant-sidebar__head input:focus-visible { outline: 2px solid var(--app-focus-ring); outline-offset: 1px; }
+.assistant-sidebar__empty { padding: 0.3rem 0.5rem 0.3rem 1.6rem; color: var(--app-muted); font-size: 0.72rem; }
+@media (max-width: 900px) { .assistant-sidebar { flex-basis: 11.5rem; } }
+@media (max-width: 640px) { .assistant-sidebar { display: none; } }
+
 .assistant-backend { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; min-width: 0; }
 .assistant-backend__field { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; font-size: 10px; color: var(--app-muted); }
 .assistant-backend__field select {
@@ -207,6 +229,8 @@ body[data-theme="light"] .microdrama-workspace .to-gray-900 {
   gap: 0.4rem;
   align-items: center;
 }
+
+.assistant-conversations__row--actions { display: flex; flex-wrap: wrap; justify-content: flex-end; }
 
 .assistant-conversations input,
 .assistant-conversations select,
