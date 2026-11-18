@@ -10,16 +10,28 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
+- Nothing recorded yet.
+
+### Fixed
+
+- Nothing recorded yet.
+
+### Removed
+
+- Nothing recorded yet.
+
+## [3.2.11] - 2026-11-18
+
+Tag `v3.2.11`.
+
+### Changed
+
 - When an installed agent is too old for the chosen model, the assistant adds "pick another model in the Model dropdown" to the agent's own update instructions.
 
 ### Fixed
 
 - A minimized editor did not answer tool calls from Claude Code, Codex or scripts: every call waited until the window was restored. The main process sent each call to "a visible window", a minimized editor is not visible, and the call then went to a hidden helper window that never answers. Calls now go to the window that registered the tools. Reproduced on the installed 3.2.10 build (20-second timeouts while minimized, about 100 ms when restored). The 8bef699 change that turned off background throttling did not fix this case.
 - An agent error was shown twice in the assistant, once from the turn event and once from the failed request. It is shown once.
-
-### Removed
-
-- Nothing recorded yet.
 
 ## [3.2.10] - 2026-11-18
 
@@ -327,4 +339,4 @@ Release commit `f8e60a1`. The git tag `v3.2.0` was created later, on 2026-11-18,
 4. Before a release, verify the entries against the actual release commit and checks, then move them under `## [X.Y.Z] - YYYY-MM-DD`. Keep the package version, release tag, and release notes consistent. Leave **Unreleased** at the top for the next cycle.
 5. Write public release notes from the versioned entry. Do not include secrets, private project names, private media, machine-specific paths, or unverified provider-output claims.
 
-The current `package.json` version is **3.2.10**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
+The current `package.json` version is **3.2.11**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
