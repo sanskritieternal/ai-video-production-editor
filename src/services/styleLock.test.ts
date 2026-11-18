@@ -169,3 +169,10 @@ test('the "never shown" list reaches the prompt as negatives', () => {
 test('a style part that is already said is not repeated', () => {
   assert.equal(joinStyleParts('watercolor illustration, soft washes', 'Watercolor illustration', 'muted greens'), 'watercolor illustration, soft washes, muted greens');
 });
+
+test('a built-in look with an avoid list keeps those things out too', () => {
+  const presets = [{ id: 'user-dust', prompt: 'sun-bleached dust', avoid: 'chrome; neon signs' }, { id: 'noir', prompt: 'high contrast noir' }];
+  const look = buildWorldLook({ lookStyleIds: ['user-dust', 'noir'] }, presets);
+  assert.equal(look.style, 'sun-bleached dust, high contrast noir');
+  assert.deepEqual(look.never, ['chrome', 'neon signs']);
+});

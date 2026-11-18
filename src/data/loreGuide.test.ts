@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { LORE_CATEGORIES, buildLoreSuggestionPrompt, loreEntryGaps, normalizeLoreCategory, parseLoreSuggestions } from './loreGuide.ts';
+import { LORE_CATEGORIES, isCoveredByBuiltIn, buildLoreSuggestionPrompt, loreEntryGaps, normalizeLoreCategory, parseLoreSuggestions } from './loreGuide.ts';
 
 test('every lore category has questions and a complete example', () => {
   assert.equal(new Set(LORE_CATEGORIES.map((category) => category.id)).size, LORE_CATEGORIES.length);
@@ -44,4 +44,10 @@ test('a reply that is not a JSON array yields no suggestions', () => {
   assert.deepEqual(parseLoreSuggestions('Sorry, I cannot help.'), []);
   assert.deepEqual(parseLoreSuggestions('[{"term": broken'), []);
   assert.deepEqual(parseLoreSuggestions(''), []);
+});
+
+test('a saved look is hidden once a built-in look has the same name', () => {
+  const builtIn = [{ label: 'Cinematic Botanical Documentary' }];
+  assert.equal(isCoveredByBuiltIn({ label: ' cinematic botanical documentary ' }, builtIn), true);
+  assert.equal(isCoveredByBuiltIn({ label: 'Dust and brass' }, builtIn), false);
 });

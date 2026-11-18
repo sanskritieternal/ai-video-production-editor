@@ -42,7 +42,9 @@ import {
   CUSTOM_LOOK_PREFIX,
   LORE_CATEGORIES,
   getLoreCategoryGuide,
+  isCoveredByBuiltIn,
   loadLookLibrary,
+  syncLookLibraryWithFile,
   loreEntryGaps,
   saveLookLibrary,
   type LoreSuggestion,
@@ -344,6 +346,12 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
   const [lookNotice, setLookNotice] = useState('');
   const [lookLibrary, setLookLibrary] = useState<WorldbuildingCustomLook[]>(() => (typeof window === 'undefined' ? [] : loadLookLibrary()));
   const mapRef = useRef<HTMLDivElement>(null);
+  // Desktop app: line the browser copy of the Library up with its file once.
+  useEffect(() => {
+    let cancelled = false;
+    void syncLookLibraryWithFile(loadLookLibrary()).then((restored) => { if (restored && !cancelled) setLookLibrary(restored); });
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     if (selectedRegionId && world.mapRegions.some((item) => item.id === selectedRegionId)) return;
@@ -1091,7 +1099,8 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
   const renderLook = () => {
     const selectedIds = world.lookStyleIds || [];
     const full = selectedIds.length >= MAX_LOOK_STYLES;
-    const libraryToAdd = lookLibrary.filter((look) => !customLooks.some((entry) => entry.id === look.id));
+    // A look of the user's that has since become built in is shown once, as the built-in tile.
+    const libraryToAdd = lookLibrary.filter((look) => !customLooks.some((entry) => entry.id === look.id) && !isCoveredByBuiltIn(look, STYLE_PRESETS));
     const draftExists = Boolean(lookDraft && customLooks.some((look) => look.id === lookDraft.id));
     return (
       <div className="wb-grid wb-grid--look">
@@ -1179,7 +1188,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
               <p className="wb-note">The thumbnail only identifies the tile. It is not sent to the image model.</p>
               <label className="wb-tick">
                 <input type="checkbox" checked={lookKeep} onChange={(event) => setLookKeep(event.target.checked)} />
-                <span>Add to the Library on this device, so every project can use it</span>
+                <span>Add to my Library: kept on this computer and available in every project</span>
               </label>
               {lookNotice && <p className="wb-note wb-note--warn">{lookNotice}</p>}
               <div className="wb-actions">

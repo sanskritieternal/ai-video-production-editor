@@ -223,12 +223,42 @@ export const loadLookLibrary = (): WorldbuildingCustomLook[] => {
   }
 };
 
-/** Returns false when the browser refused to store it (storage full or unavailable). */
+const lookLibraryFile = () => (typeof window === 'undefined' ? undefined : window.electron?.lookLibrary);
+
+/**
+ * Returns false when the browser refused to store it (storage full or unavailable).
+ * In the desktop app the list is also written to a file beside the app's data, which the build
+ * step reads to turn these looks into built-in ones.
+ */
 export const saveLookLibrary = (looks: WorldbuildingCustomLook[]): boolean => {
   try {
     window.localStorage.setItem(LOOK_LIBRARY_KEY, JSON.stringify(looks));
-    return true;
   } catch {
     return false;
   }
+  void lookLibraryFile()?.save({ looks }).catch(() => undefined);
+  return true;
 };
+
+/**
+ * Brings the browser copy and the file into line once, when the Look page opens: a file with looks
+ * restores an empty browser copy, and a browser copy is written out when the file has none yet.
+ * Returns the list to show, or null when nothing changed.
+ */
+export const syncLookLibraryWithFile = async (current: WorldbuildingCustomLook[]): Promise<WorldbuildingCustomLook[] | null> => {
+  const file = lookLibraryFile();
+  if (!file) return null;
+  try {
+    const stored = (await file.load()).looks.map(cleanLook).filter((look): look is WorldbuildingCustomLook => Boolean(look));
+    if (current.length === 0 && stored.length > 0) {
+      try { window.localStorage.setItem(LOOK_LIBRARY_KEY, JSON.stringify(stored)); } catch { /* shown from memory only */ }
+      return stored;
+    }
+    if (current.length > 0 && JSON.stringify(stored) !== JSON.stringify(current)) await file.save({ looks: current });
+  } catch { /* the browser copy still works on its own */ }
+  return null;
+};
+
+/** A look the user added that a built-in look of the same name now covers. */
+export const isCoveredByBuiltIn = (look: { label: string }, builtIn: ReadonlyArray<{ label: string }>): boolean =>
+  builtIn.some((preset) => preset.label.trim().toLowerCase() === look.label.trim().toLowerCase());

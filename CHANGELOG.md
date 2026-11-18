@@ -6,11 +6,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- Nothing recorded yet.
+- Looks you add to your Library in the app become built-in looks in the next build. The app now also keeps the Library in a file (`look-library.json` in its data folder), and `npm run bake-looks` copies every look that is not built in yet, with its thumbnail and "never show" list, into the app's source. A baked look replaces its "Yours" tile, so it is shown once.
 
 ### Changed
 
-- Nothing recorded yet.
+- World → Look: the tick in the look editor now reads "Add to my Library: kept on this computer and available in every project".
 
 ### Fixed
 

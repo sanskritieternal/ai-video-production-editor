@@ -10,6 +10,10 @@ declare global {
                 onBeforeClose: (callback: () => void) => () => void;
                 confirmReadyToClose: () => void;
             };
+            lookLibrary?: {
+                load: () => Promise<{ looks: unknown[] }>;
+                save: (payload: { looks: unknown[] }) => Promise<{ ok: boolean; count?: number; error?: string }>;
+            };
             networkProxy?: {
                 config: () => Promise<{ origin: string; token: string }>;
             };

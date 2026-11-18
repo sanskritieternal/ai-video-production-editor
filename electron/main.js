@@ -843,6 +843,7 @@ ipcMain.handle('localAgents:answerPermission', async (_event, payload) => localA
 ipcMain.handle('localAgents:openLogin', async (_event, payload) => localAgents.openLogin(payload));
 // External agents (Claude Code, Codex, Claude Desktop, scripts) reach the same tools over MCP / REST.
 agentConnect.register(ipcMain);
+require('./look-library').register({ ipcMain, app });
 
 // Jeff: the Midjourney browser agent (see midjourney-agent.js)
 ipcMain.handle('midjourney:status', async (_event, payload) => midjourneyAgent.status(payload || {}));

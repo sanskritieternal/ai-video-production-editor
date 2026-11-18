@@ -181,7 +181,7 @@ export const splitLookNotes = (notes: string | null | undefined): { direction: s
 
 export const buildWorldLook = (
   world: unknown,
-  presets: ReadonlyArray<{ id: string; prompt: string }>,
+  presets: ReadonlyArray<{ id: string; prompt: string; avoid?: string }>,
 ): WorldLook => {
   const source = (world && typeof world === 'object' ? world : {}) as { lookStyleIds?: unknown; lookNotes?: unknown; customLooks?: unknown };
   const ids = Array.isArray(source.lookStyleIds) ? source.lookStyleIds.filter((id): id is string => typeof id === 'string') : [];
@@ -192,10 +192,12 @@ export const buildWorldLook = (
   const presetPrompts = ids
     .map((id) => {
       const own = custom.find((look) => look.id === id);
-      if (!own) return presets.find((preset) => preset.id === id)?.prompt?.trim();
-      if (typeof own.avoid === 'string') {
-        for (const term of own.avoid.split(/\s*[,;\n]\s*/)) if (term.trim()) customNever.push(term.trim());
+      // A built-in look can carry an avoid list too (looks baked in from the user's Library do).
+      const avoid = own ? own.avoid : presets.find((preset) => preset.id === id)?.avoid;
+      if (typeof avoid === 'string') {
+        for (const term of avoid.split(/\s*[,;\n]\s*/)) if (term.trim()) customNever.push(term.trim());
       }
+      if (!own) return presets.find((preset) => preset.id === id)?.prompt?.trim();
       return typeof own.prompt === 'string' ? own.prompt.trim().replace(/[.\s]+$/, '') : '';
     })
     .filter((prompt): prompt is string => Boolean(prompt));

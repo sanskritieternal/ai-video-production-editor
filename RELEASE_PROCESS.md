@@ -12,6 +12,22 @@ shipped** changes. Keep proposals in [future-improve/README.md](future-improve/R
 and detailed live UI before/after evidence under the
 [UI improvement plan](docs/live-studio-ui-improvement-plan.md).
 
+## Looks from the Library become built in
+
+Before the version bump of a build made on the computer where the app is used, run:
+
+```
+npm run bake-looks
+```
+
+It reads the Library of looks the user added in the app (World → Look → "Add to my
+Library"), which the app keeps in `look-library.json` in its data folder, and adds
+each look that is not built in yet: the thumbnail goes to `src/assets/styles/user/`,
+the entry to `src/data/userStylePresets.json`, and
+`src/data/userStylePresets.generated.ts` is regenerated. Commit those changes with
+the build. Looks are matched by name, so a second run adds nothing, and with no
+library file the script does nothing. `--dry-run` shows what it would add.
+
 ## Before a release
 
 1. Verify the release contents and checks. The desktop workflow runs `npm test`,

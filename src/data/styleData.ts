@@ -50,15 +50,18 @@ import styleFriendly3dAnimation from '../assets/styles/style_friendly_3d_animati
 import styleClassicCelAnimation from '../assets/styles/style_classic_cel_animation.png';
 import styleStopMotion from '../assets/styles/style_stop_motion.png';
 import styleComicBook from '../assets/styles/style_comic_book.png';
+import { USER_STYLE_PRESETS } from './userStylePresets.generated';
 
 export type StylePreset = {
   id: string;
   label: string;
   prompt: string;
   image: string;
+  /** Things this look keeps out of the image (comma-separated). Set on looks baked in from the user's Library. */
+  avoid?: string;
 };
 
-export const STYLE_PRESETS: StylePreset[] = [
+const BUILT_IN_STYLE_PRESETS: StylePreset[] = [
   {
     id: 'historical-drama',
     label: 'Historical Drama',
@@ -366,3 +369,6 @@ export const STYLE_PRESETS: StylePreset[] = [
     image: styleComicBook,
   }
 ];
+
+/** The hand-written looks followed by the ones baked in from the user's Library (scripts/bake-look-library.mjs). */
+export const STYLE_PRESETS: StylePreset[] = [...BUILT_IN_STYLE_PRESETS, ...USER_STYLE_PRESETS];
