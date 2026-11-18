@@ -14,7 +14,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
-- Nothing recorded yet.
+- The assistant's Provider dropdown listed Gemini as available whenever any provider key was saved. It now needs a Gemini key (or the AI Studio host); without one Gemini shows as "not set up", and a new conversation starts on a provider that can run.
 
 ### Removed
 

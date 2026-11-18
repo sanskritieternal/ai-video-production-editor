@@ -247,9 +247,16 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
   useEffect(() => onLocalLlmConfigChange(setLocalLlm), []);
   const [lastBackend, setLastBackend] = useState<AssistantBackendChoice | null>(() => loadLastAssistantBackend(typeof localStorage === 'undefined' ? null : localStorage));
   const [reportedModels, setReportedModels] = useState<ReportedAgentModels>(() => loadReportedAgentModels(typeof localStorage === 'undefined' ? null : localStorage));
+  // `apiKeyReady` is true when any provider key is saved (fal, Replicate, ...). Gemini itself needs
+  // its own key, or the AI Studio host that supplies one.
+  const geminiKeyReady = apiKeyReady && Boolean(
+    process.env.API_KEY
+    || (typeof localStorage !== 'undefined' && localStorage.getItem('gemini_api_key'))
+    || (typeof window !== 'undefined' && (window as any).aistudio),
+  );
   const providerOptions = useMemo(
-    () => listAssistantProviders({ geminiReady: apiKeyReady, localReady: isLocalLlmReady(localLlm), localModel: localLlm.model, agents: localAgents }),
-    [apiKeyReady, localLlm, localAgents],
+    () => listAssistantProviders({ geminiReady: geminiKeyReady, localReady: isLocalLlmReady(localLlm), localModel: localLlm.model, agents: localAgents }),
+    [geminiKeyReady, localLlm, localAgents],
   );
   // A conversation the user has not set up yet starts on a provider that can run.
   const backend = resolveAssistantBackend(activeThread, lastBackend, providerOptions, localAgents);
