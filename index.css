@@ -184,6 +184,10 @@ body[data-theme="light"] .microdrama-workspace .to-gray-900 {
 .assistant-sidebar__head input { min-height: 2rem; border: 1px solid var(--app-border); border-radius: 0.45rem; background: var(--app-card); color: var(--app-text); padding: 0.35rem 0.55rem; font-size: 0.72rem; }
 .assistant-sidebar__new { min-height: 2rem; border: 1px solid var(--app-border); border-radius: 0.45rem; background: var(--app-card); color: var(--app-text); font-size: 0.78rem; font-weight: 600; text-align: left; padding: 0.35rem 0.6rem; cursor: pointer; }
 .assistant-sidebar__new:hover { background: var(--app-overlay); }
+.assistant-sidebar__cleanup { border: 0; background: transparent; color: var(--app-muted); font-size: 0.68rem; text-align: left; padding: 0.1rem 0.15rem; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.assistant-sidebar__cleanup:hover:not(:disabled) { color: var(--app-text); }
+.assistant-sidebar__cleanup:disabled { cursor: default; text-decoration: none; }
+.assistant-sidebar__cleanup:focus-visible { outline: 2px solid var(--app-focus-ring); outline-offset: 1px; }
 .assistant-sidebar__list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0.4rem 0.4rem 1rem; }
 .assistant-sidebar__group ul { list-style: none; margin: 0 0 0.5rem; padding: 0; display: grid; gap: 1px; }
 .assistant-sidebar__project { display: flex; align-items: center; gap: 0.35rem; width: 100%; padding: 0.4rem 0.45rem; border: 0; background: transparent; color: var(--app-muted); font-size: 0.72rem; font-weight: 600; text-align: left; cursor: pointer; border-radius: 0.4rem; }

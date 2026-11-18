@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ASSISTANT_CONVERSATIONS_KEY, LEGACY_ASSISTANT_DRAFT_KEY, LEGACY_ASSISTANT_MESSAGES_KEY, archiveAssistantThread, createAssistantThread,
-  deleteAssistantProject, deleteAssistantThread,
+  deleteAssistantProject, deleteAssistantProjects, deleteAssistantThread, listAssistantCleanupCandidates,
   ensureAssistantProject, exportAssistantThread, groupAssistantThreads, hashAssistantProjectPath, importLegacyAssistantThread,
   loadAssistantConversationStore, saveAssistantConversationStore, setActiveAssistantThread, transferAssistantProject,
   updateAssistantThread,
@@ -174,4 +174,26 @@ test('deleting chats: one chat, a whole project, and the open project keeps a pl
   assert.equal(store.projects['saved-open'].threads.length, 1);
   // Unknown ids change nothing.
   assert.equal(deleteAssistantThread(store, 'nope', 'x', 'saved-open'), store);
+});
+
+test('cleanup lists every other project with its folder, and removes several at once but never the open one', () => {
+  const memory = new Map<string, string>();
+  const storage = { getItem: (key: string) => memory.get(key) ?? null, setItem: (key: string, value: string) => { memory.set(key, value); } };
+  let store = ensureAssistantProject(loadAssistantConversationStore(storage), 'saved-open', 'Open project', 'D:/Open');
+  store = ensureAssistantProject(store, 'saved-kept', 'Still there', 'D:/Kept');
+  store = ensureAssistantProject(store, 'saved-gone', 'Deleted project', 'D:/Gone');
+  store = ensureAssistantProject(store, 'saved-old', 'Older entry without a folder');
+  store = ensureAssistantProject(store, 'unsaved-1', 'Untitled project');
+  store = createAssistantThread(store, 'saved-gone', 'Second chat');
+
+  const candidates = listAssistantCleanupCandidates(store, 'saved-open', (id) => (id === 'saved-old' ? 'D:/Old' : undefined));
+  assert.deepEqual(candidates.map((entry) => [entry.id, entry.path, entry.chats]), [
+    ['saved-kept', 'D:/Kept', 1], ['saved-gone', 'D:/Gone', 2], ['saved-old', 'D:/Old', 1], ['unsaved-1', undefined, 1],
+  ]);
+
+  // The caller found the folder of one gone and one never saved; the open project is passed by mistake too.
+  const cleaned = deleteAssistantProjects(store, ['saved-gone', 'unsaved-1', 'saved-open'], 'saved-open');
+  assert.deepEqual(Object.keys(cleaned.projects).sort(), ['saved-kept', 'saved-old', 'saved-open']);
+  assert.equal(cleaned.projects['saved-open'].threads.length, 1);
+  assert.equal(deleteAssistantProjects(store, [], 'saved-open'), store);
 });

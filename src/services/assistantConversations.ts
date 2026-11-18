@@ -290,3 +290,24 @@ export const deleteAssistantProject = (store: AssistantConversationStore, projec
   }
   return { ...store, projects };
 };
+
+/** A project's chats that may be unreachable: no folder at all, or a folder that must be checked. */
+export type AssistantCleanupCandidate = { id: string; label: string; path?: string; chats: number };
+
+/**
+ * Every project other than the open one, with the folder its chats belong to (if any) and how
+ * many chats it holds. The caller decides which are gone: one with no folder was never saved
+ * and can never be opened; one with a folder is gone only if that folder no longer holds a project.
+ */
+export const listAssistantCleanupCandidates = (
+  store: AssistantConversationStore,
+  currentProjectId: string,
+  resolvePath: (projectId: string) => string | undefined = () => undefined,
+): AssistantCleanupCandidate[] =>
+  Object.values(store.projects)
+    .filter((project) => project.id !== currentProjectId)
+    .map((project) => ({ id: project.id, label: project.label, path: project.path || resolvePath(project.id), chats: project.threads.filter((thread) => !thread.archived).length }));
+
+/** Delete the chats of several projects at once. The open project is never removed. */
+export const deleteAssistantProjects = (store: AssistantConversationStore, projectIds: string[], currentProjectId: string): AssistantConversationStore =>
+  projectIds.filter((id) => id !== currentProjectId).reduce((next, id) => deleteAssistantProject(next, id, currentProjectId), store);

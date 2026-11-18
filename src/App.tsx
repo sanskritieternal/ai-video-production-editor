@@ -9736,6 +9736,7 @@ It may have been moved or deleted.`);
                         projectId={assistantProjectId}
                         projectPath={projectPath}
                         resolveProjectPath={resolveAssistantProjectPath}
+                        projectFolderExists={async (path) => (await probeProjectFolder(path)).exists}
                         onOpenProjectChat={handleOpenProjectChat}
                         projectLabel={projectName || storyBible.title || 'Untitled project'}
                         onConversationContextChange={handleAssistantConversationContextChange}

@@ -6,7 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- Nothing recorded yet.
+- **Clean up missing projects** in the AI Assistant's chat list. One click finds the projects whose chats can no longer be opened (never saved to a folder, or the folder no longer holds a project), lists them with their chat counts, and deletes those chats after confirmation. A folder that cannot be checked is treated as still there. The open project is never included.
 
 ### Changed
 

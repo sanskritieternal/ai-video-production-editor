@@ -21,7 +21,9 @@ import {
   archiveAssistantThread,
   createAssistantThread,
   deleteAssistantProject,
+  deleteAssistantProjects,
   deleteAssistantThread,
+  listAssistantCleanupCandidates,
   ensureAssistantProject,
   groupAssistantThreads,
   exportAssistantThread,
@@ -58,6 +60,8 @@ interface AIAssistantProps {
   projectPath?: string | null;
   /** Folder of a project known only by its chat id (looked up in the recent projects). */
   resolveProjectPath?: (projectId: string) => string | undefined;
+  /** Whether a folder still holds a project; used to find chats whose project is gone. */
+  projectFolderExists?: (path: string) => Promise<boolean>;
   /** Open another project to continue one of its chats. Resolves false when the user declines or it fails. */
   onOpenProjectChat?: (target: { projectId: string; path: string; label: string; threadTitle: string }) => Promise<boolean>;
   onOpenWorkspace?: () => void;
@@ -230,7 +234,7 @@ const extractGrounding = (response: any): ChatMessage['grounding'] => {
   return links.length > 0 ? links : undefined;
 };
 
-const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecutor, context, onUserTurnStart, prefill, surface = 'embedded', projectLabel, projectId = 'embedded-shared', projectPath, resolveProjectPath, onOpenProjectChat, onOpenWorkspace, onOpenPopup, onClose, agentControl, onConversationContextChange }) => {
+const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecutor, context, onUserTurnStart, prefill, surface = 'embedded', projectLabel, projectId = 'embedded-shared', projectPath, resolveProjectPath, projectFolderExists, onOpenProjectChat,onOpenWorkspace, onOpenPopup, onClose, agentControl, onConversationContextChange }) => {
   const [conversationStore, setConversationStore] = useState<AssistantConversationStore>(() => {
     const loaded = loadAssistantConversationStore(localStorage);
     const ensured = ensureAssistantProject(loaded, projectId, projectLabel || 'Untitled project');
@@ -778,6 +782,31 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
     if (!window.confirm(`Delete the chat “${thread.title}” from “${group.label}”?\n\nThis cannot be undone.`)) return;
     commitStore((current) => deleteAssistantThread(current, group.id, thread.id, projectId));
   };
+  // One click for what would otherwise be many: remove the chats of projects that can no longer
+  // be opened, either because they never had a folder or because the folder is gone.
+  const [cleaningChats, setCleaningChats] = useState(false);
+  const handleCleanUpChats = async () => {
+    if (cleaningChats) return;
+    setCleaningChats(true);
+    try {
+      const gone: Array<{ id: string; label: string; chats: number; why: string }> = [];
+      for (const candidate of listAssistantCleanupCandidates(conversationStore, projectId, resolveProjectPath)) {
+        if (!candidate.path) gone.push({ ...candidate, why: 'never saved' });
+        else if (projectFolderExists) {
+          // If the folder cannot be checked, keep the chats: only a definite "not there" removes them.
+          let exists = true;
+          try { exists = await projectFolderExists(candidate.path); } catch { exists = true; }
+          if (!exists) gone.push({ ...candidate, why: 'folder not found' });
+        }
+      }
+      if (gone.length === 0) { window.alert('Nothing to clean up: every other project in the chat list can still be opened.'); return; }
+      const lines = gone.map((entry) => `• ${entry.label} (${entry.why}) — ${entry.chats} chat${entry.chats === 1 ? '' : 's'}`).join('\n');
+      if (!window.confirm(`Delete the chats of ${gone.length} project${gone.length === 1 ? '' : 's'} that can no longer be opened?\n\n${lines}\n\nOnly chats are deleted. This cannot be undone.`)) return;
+      commitStore((current) => deleteAssistantProjects(current, gone.map((entry) => entry.id), projectId));
+    } finally {
+      setCleaningChats(false);
+    }
+  };
   const handleDeleteProjectChats = (group: { id: string; label: string; current: boolean; threads: AssistantThread[] }) => {
     const what = group.current ? 'every chat of the open project' : 'this project and all its chats from the chat list';
     if (!window.confirm(`Delete ${what} (“${group.label}”)?\n\nOnly the chats are deleted, not the project or its files. This cannot be undone.`)) return;
@@ -816,6 +845,15 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
         <aside className="assistant-sidebar" aria-label="Conversations by project">
           <div className="assistant-sidebar__head">
             <button type="button" className="assistant-sidebar__new" onClick={handleNewThread}>+ New chat</button>
+            <button
+              type="button"
+              className="assistant-sidebar__cleanup"
+              onClick={() => { void handleCleanUpChats(); }}
+              disabled={cleaningChats}
+              title="Delete the chats of projects that were never saved or whose folder no longer exists"
+            >
+              {cleaningChats ? 'Checking…' : 'Clean up missing projects'}
+            </button>
             <input value={threadSearch} onChange={(event) => setThreadSearch(event.target.value)} placeholder="Search chats" aria-label="Search chats in all projects" />
           </div>
           <div className="assistant-sidebar__list custom-scrollbar">
