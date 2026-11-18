@@ -10,6 +10,22 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
+- Nothing recorded yet.
+
+### Fixed
+
+- Nothing recorded yet.
+
+### Removed
+
+- Nothing recorded yet.
+
+## [3.2.4] - 2026-11-18
+
+Tag `v3.2.4`.
+
+### Changed
+
 - A new AI Assistant conversation starts on a backend that can run: Gemini when it has a key, otherwise an installed local agent (Claude Code, Codex), signed-in ones first. Before, it always started on Gemini and the first message failed with "API Key is missing" when no key was set.
 - After choosing a new project folder the header shows "Not saved yet" until the first save or auto-save writes `project.json`. Before, it showed "Saved" straight away.
 
@@ -17,10 +33,6 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Chapters written as reels by a package import or `project_upsert_reels` are kept when the Scene Wall is switched on or the project is reopened. Before, a wall with reels but no scenes was replaced with default "Reel 1, SC001–020" blocks.
 - A local agent's permission prompt is no longer lost when the AI Assistant is switched between the popup and the full view; the newly shown panel puts the waiting prompt back. The prompt also clears when its turn ends.
-
-### Removed
-
-- Nothing recorded yet.
 
 ## [3.2.3] - 2026-11-18
 
@@ -225,4 +237,4 @@ Release commit `f8e60a1`. The git tag `v3.2.0` was created later, on 2026-11-18,
 4. Before a release, verify the entries against the actual release commit and checks, then move them under `## [X.Y.Z] - YYYY-MM-DD`. Keep the package version, release tag, and release notes consistent. Leave **Unreleased** at the top for the next cycle.
 5. Write public release notes from the versioned entry. Do not include secrets, private project names, private media, machine-specific paths, or unverified provider-output claims.
 
-The current `package.json` version is **3.2.3**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
+The current `package.json` version is **3.2.4**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
