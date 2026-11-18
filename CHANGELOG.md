@@ -4,11 +4,9 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
-Changes made after the 3.2.1 build. They are not in an installed build yet.
-
 ### Added
 
-- External agents (Claude Code, Codex) can import a written project package — Brief, Research, Production Bible, Script and Shots files — with the new `project_import_package` tool, from a folder path, file paths or inline file contents. It previews by default and writes only with `apply: true`; existing references are matched by name and shots by number, so generated images survive a re-import. Reading from a path needs the desktop app. Covered by automated tests; not yet exercised against a packaged build. Format: [PRODUCTION_BIBLE_FORMAT.md](docs/PRODUCTION_BIBLE_FORMAT.md).
+- Nothing recorded yet.
 
 ### Changed
 
@@ -16,11 +14,23 @@ Changes made after the 3.2.1 build. They are not in an installed build yet.
 
 ### Fixed
 
-- The in-app AI Assistant can now choose the Explainer, Documentary treatment, Audiobook, Series pilot and Social short script types when it writes a script; its tool previously offered only the original seven.
+- Nothing recorded yet.
 
 ### Removed
 
 - Nothing recorded yet.
+
+## [3.2.2] - 2026-11-18
+
+Tag `v3.2.2`.
+
+### Added
+
+- External agents (Claude Code, Codex) can import a written project package — Brief, Research, Production Bible, Script and Shots files — with the new `project_import_package` tool, from a folder path, file paths or inline file contents. It previews by default and writes only with `apply: true`; existing references are matched by name and shots by number, so generated images survive a re-import. Reading from a path needs the desktop app. Covered by automated tests; not yet exercised against a packaged build. Format: [PRODUCTION_BIBLE_FORMAT.md](docs/PRODUCTION_BIBLE_FORMAT.md).
+
+### Fixed
+
+- The in-app AI Assistant can now choose the Explainer, Documentary treatment, Audiobook, Series pilot and Social short script types when it writes a script; its tool previously offered only the original seven.
 
 ## [3.2.1] - 2026-11-18
 
@@ -193,4 +203,4 @@ Release commit `f8e60a1`. The git tag `v3.2.0` was created later, on 2026-11-18,
 4. Before a release, verify the entries against the actual release commit and checks, then move them under `## [X.Y.Z] - YYYY-MM-DD`. Keep the package version, release tag, and release notes consistent. Leave **Unreleased** at the top for the next cycle.
 5. Write public release notes from the versioned entry. Do not include secrets, private project names, private media, machine-specific paths, or unverified provider-output claims.
 
-The current `package.json` version is **3.2.1**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
+The current `package.json` version is **3.2.2**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
