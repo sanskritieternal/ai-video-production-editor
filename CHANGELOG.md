@@ -6,6 +6,26 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
+- Nothing recorded yet.
+
+### Changed
+
+- Nothing recorded yet.
+
+### Fixed
+
+- Nothing recorded yet.
+
+### Removed
+
+- Nothing recorded yet.
+
+## [3.2.15] - 2026-11-19
+
+Tag `v3.2.15`.
+
+### Added
+
 - Looks you add to your Library in the app become built-in looks in the next build. The app now also keeps the Library in a file (`look-library.json` in its data folder), and `npm run bake-looks` copies every look that is not built in yet, with its thumbnail and "never show" list, into the app's source. A baked look replaces its "Yours" tile, so it is shown once.
 - **Notices and questions inside the app.** Messages that used to open a system dialog (save and load errors, "select a clip first", cost warnings, "replace the timeline?") now appear in the editor itself: notices in the bottom-right corner, questions in a small centred box. Enter confirms, Escape cancels. This covers the main window's own messages; other pages still use system dialogs for now.
 - **A clear message after an unclean shutdown.** When the editor reopens a project after it did not close normally, a notice now names the project, its last save time and its folder, with **Keep this project** and **Open a different project**. It stays until answered.
@@ -20,10 +40,6 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Fixed
 
 - **The editor ran out of memory while generating storyboard frames** ("The editor stopped responding and had to recover. Reason: oom"). Every new frame stays in the app as embedded image data until the project is reloaded, and two things copied all of those frames again and again: the live-collaboration sync, which ran even with no collaboration server set up and rebuilt a text copy of every shot on each change, and the autosave, which decoded and re-sent every new frame on each save. Measured with 60 new frames of 0.8 MB each: the editor's script memory went from 16 MB to 1.5 GB, and to 2.7 GB after the next autosave; it now goes to 65 MB and the autosave adds nothing. The collaboration sync is now off unless a server is configured, and a save writes each new frame, reference angle, outfit image and context copy once.
-
-### Removed
-
-- Nothing recorded yet.
 
 ## [3.2.14] - 2026-11-19
 
@@ -394,4 +410,4 @@ Release commit `f8e60a1`. The git tag `v3.2.0` was created later, on 2026-11-18,
 4. Before a release, verify the entries against the actual release commit and checks, then move them under `## [X.Y.Z] - YYYY-MM-DD`. Keep the package version, release tag, and release notes consistent. Leave **Unreleased** at the top for the next cycle.
 5. Write public release notes from the versioned entry. Do not include secrets, private project names, private media, machine-specific paths, or unverified provider-output claims.
 
-The current `package.json` version is **3.2.14**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
+The current `package.json` version is **3.2.15**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
