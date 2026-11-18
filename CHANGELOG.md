@@ -10,15 +10,27 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
+- Nothing recorded yet.
+
+### Fixed
+
+- Nothing recorded yet.
+
+### Removed
+
+- Nothing recorded yet.
+
+## [3.2.10] - 2026-11-18
+
+Tag `v3.2.10`.
+
+### Changed
+
 - Removed the explicit Windows taskbar details added in 3.2.9 (app id, icon file beside the app). They did not fix the blank taskbar button; refreshing the Windows icon cache did.
 
 ### Fixed
 
 - When **Delete files too** is refused, the reason is shown on its own, without "Error invoking remote method 'project:trashFolder': Error:" in front of it.
-
-### Removed
-
-- Nothing recorded yet.
 
 ## [3.2.9] - 2026-11-18
 
@@ -314,4 +326,4 @@ Release commit `f8e60a1`. The git tag `v3.2.0` was created later, on 2026-11-18,
 4. Before a release, verify the entries against the actual release commit and checks, then move them under `## [X.Y.Z] - YYYY-MM-DD`. Keep the package version, release tag, and release notes consistent. Leave **Unreleased** at the top for the next cycle.
 5. Write public release notes from the versioned entry. Do not include secrets, private project names, private media, machine-specific paths, or unverified provider-output claims.
 
-The current `package.json` version is **3.2.9**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
+The current `package.json` version is **3.2.10**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
