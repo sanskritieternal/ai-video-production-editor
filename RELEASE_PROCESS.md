@@ -1,7 +1,13 @@
 # Release process and changelog
 
-This checkout contains application source. Its current `package.json` version is
-`3.2.0`. Keep [CHANGELOG.md](CHANGELOG.md) as the user-facing record of **verified,
+This checkout contains application source. The current version is whatever
+`package.json` says; the top versioned section of [CHANGELOG.md](CHANGELOG.md)
+matches it. Every packaged build gets its own patch version and a matching
+`vX.Y.Z` tag, so the version the app reports identifies the build. Those tags are
+kept local unless a release is meant: pushing a `v*` tag triggers the Desktop
+Release workflow.
+
+Keep [CHANGELOG.md](CHANGELOG.md) as the user-facing record of **verified,
 shipped** changes. Keep proposals in [future-improve/README.md](future-improve/README.md)
 and detailed live UI before/after evidence under the
 [UI improvement plan](docs/live-studio-ui-improvement-plan.md).
@@ -17,6 +23,15 @@ and detailed live UI before/after evidence under the
    invent historical entries or claim an unverified provider output.
 3. Use that versioned section as the basis for GitHub Release notes. Inspect the
    actual release assets and notes after the workflow completes.
+
+**Workflow status in this repository (checked 2026-11-18).** Both workflows
+(Repository Guard and Desktop Release) are switched off on GitHub. Every run since
+the first push on 2026-11-06 ended in `startup_failure` before any job started,
+with no workflow name attached, including for Repository Guard, whose file is
+valid. That points at the account or repository (Actions billing or a
+restriction), not at the workflow files. Re-enable them with
+`gh workflow enable "Repository Guard"` and `gh workflow enable "Desktop Release"`
+once the cause is resolved under GitHub → Settings → Billing / Actions.
 
 The current `.github/workflows/desktop-release.yml` runs on `v*` tags and builds
 macOS and Windows installers from the tagged checkout. Its publish step currently
