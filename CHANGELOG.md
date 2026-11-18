@@ -6,6 +6,26 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
+- Nothing recorded yet.
+
+### Changed
+
+- Nothing recorded yet.
+
+### Fixed
+
+- Nothing recorded yet.
+
+### Removed
+
+- Nothing recorded yet.
+
+## [3.2.3] - 2026-11-18
+
+Tag `v3.2.3`.
+
+### Added
+
 - `project_list_presets`, a tool for external agents that returns the id and display name of every camera, lens, camera-movement, shot-type and lighting preset. The same tables are now in [PRODUCTION_BIBLE_FORMAT.md](docs/PRODUCTION_BIBLE_FORMAT.md) §16.
 
 ### Changed
@@ -19,10 +39,6 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Camera, lens and camera-movement presets written by their displayed name ("Dolly In", "ARRI Alexa 35", "24mm Wide") are now stored as the preset id, in both `project_upsert_shots` and the package import. Before, the name was stored as written and the editor showed "No Movement" or "Auto".
 - A preset value that matches nothing is still kept, but is now reported: in the import preview's warnings and in the result of `project_upsert_shots`, with the shots that use it and the ids that would work.
 - On Windows the Project menu now says "Show in File Explorer" and "Ctrl+S" instead of "Reveal in Finder" and "⌘S".
-
-### Removed
-
-- Nothing recorded yet.
 
 ## [3.2.2] - 2026-11-18
 
@@ -207,4 +223,4 @@ Release commit `f8e60a1`. The git tag `v3.2.0` was created later, on 2026-11-18,
 4. Before a release, verify the entries against the actual release commit and checks, then move them under `## [X.Y.Z] - YYYY-MM-DD`. Keep the package version, release tag, and release notes consistent. Leave **Unreleased** at the top for the next cycle.
 5. Write public release notes from the versioned entry. Do not include secrets, private project names, private media, machine-specific paths, or unverified provider-output claims.
 
-The current `package.json` version is **3.2.2**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
+The current `package.json` version is **3.2.3**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
