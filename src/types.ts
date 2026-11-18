@@ -1388,6 +1388,8 @@ export type ChatMessage = {
   grounding?: { uri: string; title: string; }[];
   rating?: 'up' | 'down';
   createdAt?: string;
+  /** Documents attached to a user message: sent to the model with the text, shown as chips. */
+  attachments?: { name: string; text: string; clipped?: boolean }[];
 };
 
 export type ProductionStep = {

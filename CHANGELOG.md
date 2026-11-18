@@ -28,10 +28,15 @@ Tag `v3.2.14`.
 
 - **Clean up missing projects** in the AI Assistant's chat list. One click finds the projects whose chats can no longer be opened (never saved to a folder, or the folder no longer holds a project), lists them with their chat counts, and deletes those chats after confirmation. A folder that cannot be checked is treated as still there. The open project is never included.
 - **Cinematic Botanical Documentary** is a new built-in look and visual style (nature-documentary photography, warm golden light, greens, turmeric gold, clay and cream).
+- AI Assistant: documents can be attached to a message, not only images. PDF, Word, Markdown, text, CSV, Excel, JSON and subtitle files are read as text and sent with the message to every provider (Claude Code, Codex, Gemini, local models). Up to five files per message; each shows as a chip that can be removed, and stays listed under the sent message. A very long file is cut to its first part, and the chat says so.
 
 ### Changed
 
 - World → Look: looks you add to the Library now appear as tiles in the Library itself, marked "Yours", in every project on the device. Clicking one copies it into the project and selects it; the × on the tile removes it from the Library. The tick in the look editor is now called "Add to the Library on this device" (it was "Keep in My looks"), and the separate "My looks" side panel is gone.
+
+### Fixed
+
+- AI Assistant inside a project and in the light theme: your own message, the active Chat / Search / Deep Think chip and the Send button had dark text on the blue background and could not be read. They are white on blue again.
 
 ## [3.2.13] - 2026-11-18
 

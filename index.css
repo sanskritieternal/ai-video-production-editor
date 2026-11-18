@@ -287,6 +287,38 @@ body[data-theme="light"] .microdrama-workspace .to-gray-900 {
 
 .assistant-message--model { background: var(--app-card); color: var(--app-text); }
 .assistant-message--user { background: var(--app-action-bg); color: #fff; }
+/* Filled accent controls keep white text. The project page and the light theme recolour every
+   .text-white to the body text colour, which made the user bubble, the active mode chip and Send
+   unreadable; the doubled class outranks both of those rules. */
+.assistant-surface.assistant-surface .assistant-message--user,
+.assistant-surface.assistant-surface .assistant-message--user .assistant-message__text,
+.assistant-surface.assistant-surface .bg-indigo-500.text-white,
+.assistant-surface.assistant-surface .bg-indigo-600.text-white,
+.assistant-surface.assistant-surface .bg-red-500.text-white {
+  color: #fff;
+}
+.assistant-surface.assistant-surface .assistant-composer button.bg-indigo-600:disabled { color: rgb(255 255 255 / 0.75); }
+.assistant-message__files { display: flex; flex-wrap: wrap; gap: 0.3rem; justify-content: flex-end; margin-top: 0.35rem; }
+.assistant-message__file { padding: 0.1rem 0.5rem; border-radius: 999px; background: rgb(255 255 255 / 0.2); font-size: 0.7rem; }
+.assistant-attachments { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.5rem; }
+.assistant-attachment {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  padding: 0.2rem 0.3rem 0.2rem 0.6rem;
+  border: 1px solid var(--app-border);
+  border-radius: 999px;
+  background: var(--app-inset);
+  color: var(--app-text);
+  font-size: 0.74rem;
+}
+.assistant-attachment--busy { padding-right: 0.6rem; color: var(--app-muted); }
+.assistant-attachment__name { overflow: hidden; max-width: 16rem; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.assistant-attachment__size { color: var(--app-muted); white-space: nowrap; }
+.assistant-attachment button { width: 1.2rem; height: 1.2rem; border: 0; border-radius: 999px; background: transparent; color: var(--app-muted); line-height: 1; cursor: pointer; }
+.assistant-attachment button:hover { background: var(--app-overlay); color: var(--app-text); }
+.assistant-attach-notice { margin: 0 0 0.5rem; color: var(--app-warm); font-size: 0.74rem; }
 .assistant-messages { overscroll-behavior: contain; scrollbar-gutter: stable; }
 .assistant-composer { background: var(--app-panel); border-color: var(--app-border); }
 .assistant-composer textarea { max-height: 9rem; overflow-y: auto; }

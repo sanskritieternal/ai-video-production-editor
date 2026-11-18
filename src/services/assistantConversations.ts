@@ -11,6 +11,9 @@ export type AssistantAttachment = {
   type: string;
   size: number;
   dataUrl?: string;
+  /** Text read from a document (PDF, Word, Markdown, …); images use dataUrl instead. */
+  text?: string;
+  clipped?: boolean;
 };
 
 export type AssistantThread = {
@@ -64,6 +67,12 @@ const safeMessages = (value: unknown): ChatMessage[] => Array.isArray(value)
     grounding: Array.isArray(entry.grounding) ? entry.grounding : undefined,
     rating: entry.rating === 'up' || entry.rating === 'down' ? entry.rating : undefined,
     createdAt: typeof entry.createdAt === 'string' ? entry.createdAt : now(),
+    ...(Array.isArray(entry.attachments) && entry.attachments.length > 0 ? {
+      attachments: entry.attachments
+        .filter((item: any) => item && typeof item.name === 'string' && typeof item.text === 'string')
+        .slice(0, 8)
+        .map((item: any) => ({ name: item.name, text: item.text, ...(item.clipped === true ? { clipped: true } : {}) })),
+    } : {}),
   })) : [];
 
 const newThread = (projectId: string, title = 'New conversation'): AssistantThread => {

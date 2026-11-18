@@ -3,6 +3,15 @@ import { ChatMessage } from '../types';
 import { runChat, analyzeImage } from '../services/geminiService';
 import { MagicWandIcon, UploadIcon } from './icons';
 import { fileToBase64 } from '../utils/helpers';
+import {
+  ASSISTANT_ATTACHMENT_ACCEPT,
+  MAX_ATTACHED_DOCUMENTS,
+  attachmentKind,
+  clipDocumentText,
+  composeMessageWithDocuments,
+  formatFileSize,
+  type AttachedDocument,
+} from '../services/assistantAttachments';
 import { FunctionDeclaration } from '@google/genai';
 import {
   answerLocalAgentPermission,
@@ -416,19 +425,21 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
   const activeLocalAgent = isAgentBackend ? localAgents.find((a) => a.id === agentChoice) || null : null;
   const agentLabel = providerOptions.find((provider) => provider.id === agentChoice)?.label || activeLocalAgent?.label || agentChoice;
 
-  const handleLocalAgentTurn = async (text: string) => {
+  const handleLocalAgentTurn = async (text: string, attached: AttachedDocument[] = []) => {
     if (!activeLocalAgent?.installed) {
       appendAssistantMessage(`${agentLabel} is not installed on this machine. ${activeLocalAgent?.loginHint || ''}`.trim());
       return;
     }
-    setMessages((prev) => [...prev, buildMessage('user', text)]);
+    setMessages((prev) => [...prev, buildMessage('user', text, attached.length ? { attachments: attached } : undefined)]);
     onUserTurnStart?.(text);
     setInput('');
+    if (attached.length) patchActiveThread({ attachments: [] });
     setIsLoading(true);
     setAgentActivity('Starting…');
+    const outgoing = composeMessageWithDocuments(text, attached);
     agentTurnOwnedRef.current = true;
     try {
-      await promptLocalAgent({ agent: agentChoice as LocalAgentId, text: context ? `${text}\n\n<studio_context>\n${context}\n</studio_context>` : text, permissionPolicy: 'ask', contextId: assistantContextId, model: modelChoice || undefined });
+      await promptLocalAgent({ agent: agentChoice as LocalAgentId, text: context ? `${outgoing}\n\n<studio_context>\n${context}\n</studio_context>` : outgoing, permissionPolicy: 'ask', contextId: assistantContextId, model: modelChoice || undefined });
     } catch (error) {
       appendAssistantMessage(`⚠️ ${describeAgentError(error, activeLocalAgent)}`);
     } finally {
@@ -437,7 +448,11 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
       setAgentActivity(null);
     }
   };
-  const image = activeThread?.attachments[0] || null;
+  const pendingAttachments = activeThread?.attachments || [];
+  const image = pendingAttachments.find((item) => item.dataUrl && item.type.startsWith('image/')) || null;
+  const pendingDocuments = pendingAttachments.filter((item) => typeof item.text === 'string');
+  const [attachNotice, setAttachNotice] = useState('');
+  const [attachBusy, setAttachBusy] = useState(false);
   const [coachEnabled, setCoachEnabled] = useState(true);
   const [walkthroughStep, setWalkthroughStep] = useState(0);
   const [tipIndex, setTipIndex] = useState(0);
@@ -642,9 +657,10 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
 
   const handleSubmit = async (e?: React.FormEvent) => {
     e?.preventDefault();
-    if (!input.trim() && !image) return;
+    if (!input.trim() && !image && pendingDocuments.length === 0) return;
 
     const userMessageText = input.trim();
+    const attached: AttachedDocument[] = pendingDocuments.map((item) => ({ name: item.name, text: item.text || '', ...(item.clipped ? { clipped: true } : {}) }));
     const rememberPrefix = '/remember ';
     if (userMessageText.toLowerCase().startsWith(rememberPrefix)) {
       const remembered = userMessageText.slice(rememberPrefix.length).trim();
@@ -673,7 +689,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
     }
 
     if (isAgentBackend) {
-      await handleLocalAgentTurn(userMessageText);
+      await handleLocalAgentTurn(userMessageText, attached);
       return;
     }
 
@@ -686,7 +702,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
       return;
     }
 
-    const newHistory: ChatMessage[] = [...messages, buildMessage('user', userMessageText)];
+    const newHistory: ChatMessage[] = [...messages, buildMessage('user', userMessageText, attached.length ? { attachments: attached } : undefined)];
     onUserTurnStart?.(userMessageText);
     setMessages(newHistory);
     setInput('');
@@ -700,6 +716,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
         patchActiveThread({ attachments: [] });
         setImageFile(null);
       } else {
+        if (attached.length) patchActiveThread({ attachments: [] });
         let currentHistory = [...newHistory];
         while (true) {
           const response = await runChat(currentHistory, mode, tools, systemInstruction, { backend: agentChoice === 'local' ? 'local' : 'gemini', model: modelChoice || undefined });
@@ -745,16 +762,52 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
 
   const handleUploadClick = () => fileInputRef.current?.click();
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setImageFile(file);
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (files.length === 0) return;
+    setAttachNotice('');
+    const imageFileChosen = files.find((file) => attachmentKind(file) === 'image');
+    if (imageFileChosen) {
+      // One image at a time, as before: it replaces whatever was attached.
+      setImageFile(imageFileChosen);
       const reader = new FileReader();
       reader.onload = () => {
-        const attachment: AssistantAttachment = { id: `attachment-${Date.now()}`, name: file.name, type: file.type, size: file.size, dataUrl: typeof reader.result === 'string' ? reader.result : undefined };
+        const attachment: AssistantAttachment = { id: `attachment-${Date.now()}`, name: imageFileChosen.name, type: imageFileChosen.type, size: imageFileChosen.size, dataUrl: typeof reader.result === 'string' ? reader.result : undefined };
         patchActiveThread({ attachments: [attachment] });
       };
-      reader.readAsDataURL(file);
+      reader.readAsDataURL(imageFileChosen);
+      if (files.length > 1) setAttachNotice('An image is sent on its own, so the other files were not attached.');
+      return;
+    }
+    setAttachBusy(true);
+    const problems: string[] = [];
+    const added: AssistantAttachment[] = [];
+    try {
+      for (const file of files) {
+        const kind = attachmentKind(file);
+        if (kind === 'unsupported') { problems.push(`${file.name}: this file type cannot be read.`); continue; }
+        try {
+          const raw = kind === 'text'
+            ? await file.text()
+            : await (await import('../services/documentParsingService')).parseScriptDocument(file);
+          const { text, clipped } = clipDocumentText(raw);
+          if (!text) { problems.push(`${file.name}: no text was found in it.`); continue; }
+          added.push({ id: `attachment-${Date.now()}-${added.length}`, name: file.name, type: file.type || 'text/plain', size: file.size, text, ...(clipped ? { clipped: true } : {}) });
+          if (clipped) problems.push(`${file.name} is long, so only the first part will be sent.`);
+        } catch (error) {
+          problems.push(`${file.name}: ${error instanceof Error ? error.message : 'could not be read.'}`);
+        }
+      }
+      if (added.length > 0) {
+        const combined = [...pendingDocuments.filter((item) => !added.some((entry) => entry.name === item.name)), ...added];
+        if (combined.length > MAX_ATTACHED_DOCUMENTS) problems.push(`Only ${MAX_ATTACHED_DOCUMENTS} files can be attached to one message.`);
+        setImageFile(null);
+        patchActiveThread({ attachments: combined.slice(0, MAX_ATTACHED_DOCUMENTS) });
+      }
+    } finally {
+      setAttachBusy(false);
+      setAttachNotice(problems.join(' '));
     }
   };
 
@@ -1144,7 +1197,12 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
           return (
             <div key={msg.id || index} className={`mb-4 ${msg.role === 'user' ? 'text-right' : 'text-left'}`}>
               <div className={`assistant-message inline-block p-3 rounded-lg max-w-[92%] ${msg.role === 'user' ? 'assistant-message--user bg-indigo-600 text-white' : 'assistant-message--model bg-gray-700'}`}>
-                <p className="assistant-message__text whitespace-pre-wrap">{text}</p>
+                {text && <p className="assistant-message__text whitespace-pre-wrap">{text}</p>}
+                {msg.attachments && msg.attachments.length > 0 && (
+                  <div className="assistant-message__files">
+                    {msg.attachments.map((file, fileIndex) => <span key={`${file.name}-${fileIndex}`} className="assistant-message__file">{file.name}</span>)}
+                  </div>
+                )}
                 {msg.grounding && msg.grounding.length > 0 && (
                   <div className="mt-2 border-t border-gray-600 pt-2">
                     <p className="text-xs text-gray-400 mb-1">Sources:</p>
@@ -1213,9 +1271,22 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
             <button type="button" onClick={() => { patchActiveThread({ attachments: [] }); setImageFile(null); }} className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-5 h-5 text-xs" aria-label="Remove attachment">&times;</button>
           </div>
         )}
+        {(pendingDocuments.length > 0 || attachBusy) && (
+          <div className="assistant-attachments">
+            {pendingDocuments.map((item) => (
+              <span key={item.id} className="assistant-attachment" title={item.clipped ? 'Only the first part of this file will be sent.' : item.name}>
+                <span className="assistant-attachment__name">{item.name}</span>
+                <span className="assistant-attachment__size">{formatFileSize(item.size)}{item.clipped ? ' · first part' : ''}</span>
+                <button type="button" onClick={() => patchActiveThread({ attachments: pendingAttachments.filter((entry) => entry.id !== item.id) })} aria-label={`Remove ${item.name}`}>&times;</button>
+              </span>
+            ))}
+            {attachBusy && <span className="assistant-attachment assistant-attachment--busy">Reading file…</span>}
+          </div>
+        )}
+        {attachNotice && <p className="assistant-attach-notice" role="status">{attachNotice}</p>}
         <div className="flex items-center gap-2">
-          <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
-          <button type="button" onClick={handleUploadClick} className="p-2 bg-gray-700 rounded-lg hover:bg-gray-600" aria-label="Attach image">
+          <input type="file" ref={fileInputRef} onChange={(event) => { void handleFileChange(event); }} className="hidden" accept={ASSISTANT_ATTACHMENT_ACCEPT} multiple />
+          <button type="button" onClick={handleUploadClick} className="p-2 bg-gray-700 rounded-lg hover:bg-gray-600" aria-label="Attach a file" title="Attach an image or a document (PDF, Word, Markdown, text, spreadsheet)">
             <UploadIcon className="w-5 h-5" />
           </button>
           <textarea

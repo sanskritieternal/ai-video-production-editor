@@ -11,6 +11,7 @@ import { trackTask } from './taskCenter';
 import { styleLockFromBrief } from './styleLock';
 import { extractVerdictObject, parseVisualContinuityVerdict, VISUAL_CONTINUITY_SCHEMA, type VisualContinuityVerdict } from '../utils/visualContinuity';
 import { getGoogleModelProvider } from './googleModelProvider';
+import { composeMessageWithDocuments } from './assistantAttachments';
 import { isCodexTextReady, withPipelineText } from './pipelineTextService';
 import { generateImageWithGemini3ProReplicate, generateTextWithGemini3ProReplicate, generateVideoWithVeoReplicate } from './replicateService';
 
@@ -1594,8 +1595,10 @@ export const runChat = async (
                 const parts = normalizeToolCallParts(h.toolCalls);
                 return parts.length > 0 ? { role: 'model', parts } : null;
             }
-            if (typeof h.text === 'string' && h.text.trim().length > 0) {
-                return { role: h.role, parts: [{ text: h.text }] };
+            // Attached documents are not part of the visible text; they are added here for the model.
+            const text = h.role === 'user' ? composeMessageWithDocuments(typeof h.text === 'string' ? h.text : '', h.attachments) : h.text;
+            if (typeof text === 'string' && text.trim().length > 0) {
+                return { role: h.role, parts: [{ text }] };
             }
             return null;
         })
