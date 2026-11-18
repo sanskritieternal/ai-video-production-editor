@@ -488,7 +488,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
         ? (inLibrary ? lookLibrary.map((entry) => (entry.id === look.id ? look : entry)) : [...lookLibrary, look])
         : lookLibrary.filter((entry) => entry.id !== look.id);
       if (saveLookLibrary(nextLibrary)) setLookLibrary(nextLibrary);
-      else { setLookNotice('Saved in this project, but My looks is full on this device. Remove a look or use a smaller thumbnail.'); setLookDraft(look); return; }
+      else { setLookNotice('Saved in this project, but the Library is full on this device. Remove a look you added or use a smaller thumbnail.'); setLookDraft(look); return; }
     }
     setLookDraft(null);
     setLookNotice('');
@@ -1126,8 +1126,19 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
             </div>
           </div>
           <div className="wb-look-group">
-            <h4>Library <small>{STYLE_PRESETS.length}</small></h4>
+            <h4>Library <small>{STYLE_PRESETS.length + libraryToAdd.length}</small></h4>
             <div className="wb-style-grid">
+              {/* Looks the user added to the Library on this device; picking one copies it into the project. */}
+              {libraryToAdd.map((look) => (
+                <div key={look.id} className="wb-style-wrap">
+                  <button type="button" className={`wb-style ${look.imageUrl ? '' : 'wb-style--plain'}`} onClick={() => addLibraryLook(look)} title={look.prompt}>
+                    {look.imageUrl && <img src={look.imageUrl} alt="" loading="lazy" />}
+                    <span className="wb-style__name">{look.label}</span>
+                    <span className="wb-style__badge">Yours</span>
+                  </button>
+                  <button type="button" className="wb-style__edit wb-style__edit--danger" onClick={() => removeLibraryLook(look.id)} title={`Remove ${look.label} from the Library`} aria-label={`Remove ${look.label} from the Library`}><XIcon className="w-3.5 h-3.5" /></button>
+                </div>
+              ))}
               {STYLE_PRESETS.map((style) => {
                 const active = selectedIds.includes(style.id);
                 const disabled = !active && full;
@@ -1168,7 +1179,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
               <p className="wb-note">The thumbnail only identifies the tile. It is not sent to the image model.</p>
               <label className="wb-tick">
                 <input type="checkbox" checked={lookKeep} onChange={(event) => setLookKeep(event.target.checked)} />
-                <span>Keep in My looks on this device, to reuse in other projects</span>
+                <span>Add to the Library on this device, so every project can use it</span>
               </label>
               {lookNotice && <p className="wb-note wb-note--warn">{lookNotice}</p>}
               <div className="wb-actions">
@@ -1202,26 +1213,6 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
               </div>
             )}
           </section>
-          {libraryToAdd.length > 0 && (
-            <section className="wb-sheet wb-sheet--tight">
-              <div className="wb-sheet__head"><h3>My looks</h3><p>Saved on this device from other projects.</p></div>
-              <div className="wb-look-list">
-                {libraryToAdd.map((look) => (
-                  <div key={look.id} className="wb-look-item">
-                    {look.imageUrl ? <img src={look.imageUrl} alt="" /> : <span className="wb-look-item__blank" aria-hidden="true" />}
-                    <span className="wb-look-item__text">
-                      <span className="wb-look-item__name">{look.label}</span>
-                      <span className="wb-look-item__prompt">{look.prompt}</span>
-                    </span>
-                    <span className="wb-look-item__actions">
-                      <button type="button" className="wb-icon-btn" onClick={() => addLibraryLook(look)} title="Add to this project"><AddIcon className="w-4 h-4" /></button>
-                      <button type="button" className="wb-icon-btn wb-icon-btn--danger" onClick={() => removeLibraryLook(look.id)} title="Remove from My looks"><XIcon className="w-4 h-4" /></button>
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
           <section className="wb-sheet wb-sheet--tight">
             <div className="wb-sheet__head"><h3>Art direction notes</h3></div>
             <textarea className="wb-textarea" value={world.lookNotes || ''} onChange={(event) => updateWorld({ lookNotes: event.target.value })} placeholder="Palette, lenses, materials, what must never appear…" />
