@@ -10,7 +10,7 @@ interface ProjectsTableViewProps {
     onDeleteProject?: (path: string, mode: 'files' | 'list') => Promise<void>;
     onRenameProject?: (path: string, name: string) => Promise<void>;
     onOpenProjectPicker: () => void;
-    onCreateNewProject: (folderPath: string, name: string) => Promise<boolean>;
+    onCreateNewProject: (folderPath: string, name: string, startIn?: 'PROJECT' | 'MICRODRAMA' | 'NODES') => Promise<boolean>;
 }
 
 type ProjectSummary = {
@@ -85,6 +85,7 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
     const [renameError, setRenameError] = useState<{ path: string; message: string } | null>(null);
     const [newProjectOpen, setNewProjectOpen] = useState(false);
     const [newProjectName, setNewProjectName] = useState('');
+    const [newProjectStartIn, setNewProjectStartIn] = useState<'PROJECT' | 'MICRODRAMA' | 'NODES'>('PROJECT');
     const [creatingProject, setCreatingProject] = useState(false);
     const [createError, setCreateError] = useState<string | null>(null);
 
@@ -184,10 +185,11 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                 setCreatingProject(false);
                 return;
             }
-            const success = await onCreateNewProject(folderPath, newProjectName.trim() || 'Untitled Project');
+            const success = await onCreateNewProject(folderPath, newProjectName.trim() || 'Untitled Project', newProjectStartIn);
             if (success) {
                 setNewProjectOpen(false);
                 setNewProjectName('');
+                setNewProjectStartIn('PROJECT');
             }
         } catch (error) {
             setCreateError(error instanceof Error ? error.message : 'Could not create the new project.');
@@ -408,6 +410,21 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                                 style={{ ...cellStyle, background: 'var(--app-inset)', borderColor: 'var(--app-border)' }}
                                 onKeyDown={(event) => { if (event.key === 'Enter' && !creatingProject) handleCreateSubmit(); }}
                             />
+                            <div className="space-y-1">
+                                <label htmlFor="new-project-start-in" className="text-xs font-semibold" style={cellStyle}>Start in</label>
+                                <select
+                                    id="new-project-start-in"
+                                    value={newProjectStartIn}
+                                    onChange={(event) => setNewProjectStartIn(event.target.value as 'PROJECT' | 'MICRODRAMA' | 'NODES')}
+                                    disabled={creatingProject}
+                                    className="w-full border rounded-lg p-2 text-sm"
+                                    style={{ ...cellStyle, background: 'var(--app-inset)', borderColor: 'var(--app-border)' }}
+                                >
+                                    <option value="PROJECT">Project Space — script to storyboard to video</option>
+                                    <option value="MICRODRAMA">Microdrama — 9:16 vertical series</option>
+                                    <option value="NODES">Nodes — build an AI workflow graph</option>
+                                </select>
+                            </div>
                             <p className="text-xs" style={mutedStyle}>You'll be asked to pick or create a folder to save it in.</p>
                             {createError && <div className="text-xs" style={{ color: 'var(--app-danger)' }}>{createError}</div>}
                             <div className="flex justify-end gap-2 pt-1">

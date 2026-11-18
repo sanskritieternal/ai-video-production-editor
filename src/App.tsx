@@ -3495,7 +3495,7 @@ It may have been moved or deleted.`);
     };
 
     /** Create a brand-new, empty project at folderPath and switch into it. Refuses to clobber an existing project.json there. Returns true on success. */
-    const handleCreateNewProject = async (folderPath: string, name: string): Promise<boolean> => {
+    const handleCreateNewProject = async (folderPath: string, name: string, startIn: 'PROJECT' | 'MICRODRAMA' | 'NODES' = 'PROJECT'): Promise<boolean> => {
         try {
             const probe = await probeProjectFolder(folderPath);
             if (probe.exists) {
@@ -3512,7 +3512,7 @@ It may have been moved or deleted.`);
             }
             handleCloseProject();
             const trimmedName = name.trim() || 'Untitled Project';
-            setStoryBible({ ...INITIAL_BIBLE, title: trimmedName });
+            setStoryBible({ ...INITIAL_BIBLE, title: trimmedName, ...(startIn === 'MICRODRAMA' ? { productionFormat: 'microdrama' as const } : {}) });
             resetReferences([]);
             revokeMediaItemObjectUrls(mediaItems);
             resetMediaItems([]);
@@ -3524,8 +3524,10 @@ It may have been moved or deleted.`);
             await nextPaint();
             const saved = await saveProjectAt(folderPath, { name: trimmedName, throwOnError: true });
             if (!saved) return false;
-            setActiveWorkspace('PROJECT');
-            setProjectHubRequestedPhase('script');
+            // Microdrama and Nodes are alternative starting points over the same project data.
+            const target = startIn !== 'PROJECT' && canAccessWorkspace(startIn) ? startIn : 'PROJECT';
+            setActiveWorkspace(target);
+            if (target === 'PROJECT') setProjectHubRequestedPhase('script');
             return true;
         } catch (e) {
             const msg = e instanceof Error ? e.message : String(e);

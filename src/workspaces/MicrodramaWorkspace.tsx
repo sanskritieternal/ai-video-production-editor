@@ -354,14 +354,14 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                         <FireIcon />
                         Microdrama Studio Workspace
                     </h1>
-                    <p className="text-xs text-gray-400 mt-0.5">Automated 9:16 Mobile-First Production & Screenplay Pipeline (爆点 Formula)</p>
+                    <p className="text-xs text-gray-400 mt-0.5">Automated 9:16 Mobile-First Production & Screenplay Pipeline (Hook Formula)</p>
                 </div>
                 <div className="flex gap-2">
                     <button
                         onClick={() => setActiveTab('script')}
                         className={`px-4 py-2 text-xs font-semibold rounded-lg flex items-center gap-2 transition ${activeTab === 'script' ? 'bg-red-600 text-white' : 'bg-gray-800 hover:bg-gray-700 text-gray-300'}`}
                     >
-                        <ScriptIcon /> Screenplay (爆点)
+                        <ScriptIcon /> Screenplay (Hook Formula)
                     </button>
                     <button
                         onClick={() => setActiveTab('video')}
@@ -461,7 +461,7 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                         {/* Real-time Detonation Assessment Sidebar */}
                         <div className="space-y-4">
                             <div className="bg-gray-900/40 border border-gray-800 rounded-xl p-5">
-                                <h3 className="text-sm font-bold text-white mb-3 uppercase tracking-wider">爆点 Pacing Checklist</h3>
+                                <h3 className="text-sm font-bold text-white mb-3 uppercase tracking-wider">Peak-Moment Pacing Checklist</h3>
                                 <div className="space-y-3">
                                     {scriptValidations.map((val, idx) => (
                                         <div key={idx} className="flex items-start gap-3 p-2.5 rounded-lg bg-gray-950/60 border border-gray-800/80">
