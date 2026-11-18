@@ -20,6 +20,28 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.13] - 2026-11-18
+
+Tag `v3.2.13`.
+
+### Added
+
+- World → Lore: each term can have a type, details, an on-screen look and an example line. A "What to add" guide lists what a complete entry answers for each of nine types, with a filled example that can be added and edited. A collapsed term shows what it is still missing.
+- World → Lore: "Suggest from script" asks the selected text model for terms the script uses but the world does not explain, and shows them as a tick list. Nothing is added until confirmed. Not yet run against a live text model.
+- World → Look: looks can be created in the project with a name, style text, a "never show" list and an optional thumbnail. They sit beside the library looks, count toward the same limit of four, and their text and avoid list are added to image prompts. "Keep in My looks" saves a look on the device for reuse in other projects.
+- Settings → Claude & Codex: a copyable server entry for any MCP client (it holds no token), the bridge script and connection file paths with Copy and Show in folder, and a Test connection button that says whether the connection file, the server or the token is at fault.
+- New projects can choose where to start: Project, Microdrama or Nodes.
+- `project_update_world` accepts `category`, `details`, `visualCue` and `usage` on lore entries, and `customLooks`, which can be selected by label in `lookStyleIds`.
+
+### Changed
+
+- Microdrama labels are in English ("Hook Formula").
+- Settings → Claude & Codex says "this computer" instead of "this Mac" and shows where each client's registration is stored.
+
+### Fixed
+
+- Connecting Claude Desktop on Windows or Linux wrote the server entry to the macOS config location, which Claude Desktop never reads there. The path now follows the platform, including the package folder used by the Windows Store install. A connection made with an earlier build shows as not connected until Connect is pressed again. Not yet confirmed with Claude Desktop itself.
+
 ## [3.2.12] - 2026-11-18
 
 Tag `v3.2.12`.
@@ -347,4 +369,4 @@ Release commit `f8e60a1`. The git tag `v3.2.0` was created later, on 2026-11-18,
 4. Before a release, verify the entries against the actual release commit and checks, then move them under `## [X.Y.Z] - YYYY-MM-DD`. Keep the package version, release tag, and release notes consistent. Leave **Unreleased** at the top for the next cycle.
 5. Write public release notes from the versioned entry. Do not include secrets, private project names, private media, machine-specific paths, or unverified provider-output claims.
 
-The current `package.json` version is **3.2.12**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
+The current `package.json` version is **3.2.13**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
