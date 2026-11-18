@@ -6,12 +6,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- **Clean up missing projects** in the AI Assistant's chat list. One click finds the projects whose chats can no longer be opened (never saved to a folder, or the folder no longer holds a project), lists them with their chat counts, and deletes those chats after confirmation. A folder that cannot be checked is treated as still there. The open project is never included.
-- **Cinematic Botanical Documentary** is a new built-in look and visual style (nature-documentary photography, warm golden light, greens, turmeric gold, clay and cream).
+- Nothing recorded yet.
 
 ### Changed
 
-- World → Look: looks you add to the Library now appear as tiles in the Library itself, marked "Yours", in every project on the device. Clicking one copies it into the project and selects it; the × on the tile removes it from the Library. The tick in the look editor is now called "Add to the Library on this device" (it was "Keep in My looks"), and the separate "My looks" side panel is gone.
+- Nothing recorded yet.
 
 ### Fixed
 
@@ -20,6 +19,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Removed
 
 - Nothing recorded yet.
+
+## [3.2.14] - 2026-11-19
+
+Tag `v3.2.14`.
+
+### Added
+
+- **Clean up missing projects** in the AI Assistant's chat list. One click finds the projects whose chats can no longer be opened (never saved to a folder, or the folder no longer holds a project), lists them with their chat counts, and deletes those chats after confirmation. A folder that cannot be checked is treated as still there. The open project is never included.
+- **Cinematic Botanical Documentary** is a new built-in look and visual style (nature-documentary photography, warm golden light, greens, turmeric gold, clay and cream).
+
+### Changed
+
+- World → Look: looks you add to the Library now appear as tiles in the Library itself, marked "Yours", in every project on the device. Clicking one copies it into the project and selects it; the × on the tile removes it from the Library. The tick in the look editor is now called "Add to the Library on this device" (it was "Keep in My looks"), and the separate "My looks" side panel is gone.
 
 ## [3.2.13] - 2026-11-18
 
@@ -370,4 +382,4 @@ Release commit `f8e60a1`. The git tag `v3.2.0` was created later, on 2026-11-18,
 4. Before a release, verify the entries against the actual release commit and checks, then move them under `## [X.Y.Z] - YYYY-MM-DD`. Keep the package version, release tag, and release notes consistent. Leave **Unreleased** at the top for the next cycle.
 5. Write public release notes from the versioned entry. Do not include secrets, private project names, private media, machine-specific paths, or unverified provider-output claims.
 
-The current `package.json` version is **3.2.13**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
+The current `package.json` version is **3.2.14**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
