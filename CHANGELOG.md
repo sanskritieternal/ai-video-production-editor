@@ -24,6 +24,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 Tag `v3.2.6`.
 
+Checked in the installed build by driving the app: the chat move after choosing a folder, the folder shown under same-named projects, and the chat list width. Not checked: the message for a chat whose project folder is gone.
+
 ### Changed
 
 - In the Assistant's chat list, projects that share a name show their folder underneath so they can be told apart.
@@ -38,10 +40,11 @@ Tag `v3.2.6`.
 
 Tag `v3.2.5`.
 
+Checked in the installed build by driving the app: a message sent through Claude Code on a chosen model and answered; the Model list replaced by the models the Claude login offers; the provider list; the AI Chat entry in a project; switching to another project from the chat list. Not checked: Codex, Gemini and a local model as providers. One defect found in this build is fixed in 3.2.6 (chats left behind when a folder is chosen).
+
 ### Added
 
 - The AI Assistant has a **Provider** dropdown and a **Model** dropdown in place of the row of agent buttons. Providers: Gemini, Local model (Ollama, LM Studio or an OpenAI-compatible server), Claude Code and Codex; ones that are not set up are listed as such and cannot be picked. Each conversation remembers its own provider and model, and a new conversation starts with the last choice made. Gemini offers Default, 3.1 Pro and 3.1 Flash. Claude Code and Codex start with a short built-in list and switch to the models your login actually offers once the agent has started; asking for a model the login lacks fails with the agent's list in the message.
-
 - An optional **AI Chat** entry above "1 Script" in a project's step list. It opens that project's conversations in the main area in place of the current step; opening any step closes it, and Script stays step 1 of 7. While the assistant popup is open, the embedded chat steps aside.
 - The AI Assistant page has a sidebar that lists conversations grouped by project, the open project first, with search across all projects and a New chat button. Clicking a chat from another project asks first, then saves the current project and opens that one with the chat selected. Chats of a project that was never saved are listed but cannot be opened.
 
