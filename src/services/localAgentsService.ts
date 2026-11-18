@@ -74,9 +74,51 @@ export const promptLocalAgent = (payload: { agent: LocalAgentId; text: string; c
 
 export const cancelLocalAgent = (agent: LocalAgentId, contextId?: string) => agentsApi()?.cancel({ agent, contextId });
 export const stopLocalAgent = (agent: LocalAgentId, contextId?: string) => agentsApi()?.stop({ agent, contextId });
-export const answerLocalAgentPermission = (agent: LocalAgentId, requestId: string, optionId: string, contextId?: string) => agentsApi()?.answerPermission({ agent, contextId, requestId, optionId });
+export const answerLocalAgentPermission = (agent: LocalAgentId, requestId: string, optionId: string, contextId?: string) => { pendingPermissions.delete(permissionKey(agent, contextId)); pendingPermissions.delete(permissionKey(agent)); return agentsApi()?.answerPermission({ agent, contextId, requestId, optionId }); };
 export const openLocalAgentLogin = (agent: LocalAgentId) => agentsApi()?.openLogin({ agent });
-export const onLocalAgentEvent = (callback: (event: LocalAgentEvent) => void): (() => void) => agentsApi()?.onEvent(callback) || (() => undefined);
+export const onLocalAgentEvent = (callback: (event: LocalAgentEvent) => void): (() => void) => {
+  trackPendingPermissions();
+  return agentsApi()?.onEvent(callback) || (() => undefined);
+};
+
+// A permission request outlives the panel that first showed it: the assistant exists as a popup
+// and as a full page, and switching between them remounts it. The request is kept here until it
+// is answered or its turn ends, so the newly shown panel can put the prompt back.
+export type LocalAgentPermissionRequest = Extract<LocalAgentEvent, { type: 'permission' }>;
+const pendingPermissions = new Map<string, LocalAgentPermissionRequest>();
+const permissionKey = (agent: LocalAgentId, contextId?: string) => `${agent}\u0000${contextId || ''}`;
+let permissionTrackingStarted = false;
+const trackPendingPermissions = () => {
+  if (permissionTrackingStarted) return;
+  const api = agentsApi();
+  if (!api) return;
+  permissionTrackingStarted = true;
+  api.onEvent((event) => {
+    if (event.type === 'permission') pendingPermissions.set(permissionKey(event.agent, event.contextId), event);
+    else if ((event.type === 'turn' && event.phase !== 'start') || event.type === 'exit') {
+      // A turn that ended, failed or was cancelled can no longer be answered.
+      for (const [key, pending] of pendingPermissions) {
+        if (pending.agent === event.agent && (!event.contextId || !pending.contextId || pending.contextId === event.contextId)) pendingPermissions.delete(key);
+      }
+    }
+  });
+};
+/** The permission request still waiting for an answer in this conversation, if any. */
+export const getPendingLocalAgentPermission = (agent: LocalAgentId, contextId?: string): LocalAgentPermissionRequest | null => {
+  trackPendingPermissions();
+  return pendingPermissions.get(permissionKey(agent, contextId)) || pendingPermissions.get(permissionKey(agent)) || null;
+};
+
+/**
+ * The backend a new conversation starts on: Gemini when it has a key, otherwise the first local
+ * agent that can actually run (signed-in ones first), so the first message does not fail on a
+ * missing key.
+ */
+export const pickDefaultAssistantBackend = (geminiReady: boolean, agents: LocalAgentInfo[]): 'gemini' | LocalAgentId => {
+  if (geminiReady) return 'gemini';
+  const usable = agents.filter((agent) => agent.installed && agent.adapterAvailable);
+  return (usable.find((agent) => agent.login === 'signed-in') || usable.find((agent) => agent.login === 'likely') || usable[0])?.id || 'gemini';
+};
 
 /** Gemini's FunctionDeclaration schema uses upper-case Type enums; MCP wants plain JSON Schema. */
 const toJsonSchema = (schema: any): any => {

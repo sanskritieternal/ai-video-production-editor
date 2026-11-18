@@ -1089,6 +1089,8 @@ function App() {
     const [assistantActiveThread, setAssistantActiveThread] = useState<{ id: string; title: string }>({ id: 'default', title: 'Conversation' });
     const [lastAgentApplyBatch, setLastAgentApplyBatch] = useState<AgentApplyBatchSummary | null>(null);
     const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+    // False between choosing a new folder and the first save: the header must not say "Saved" yet.
+    const [projectFileWritten, setProjectFileWritten] = useState(true);
     const [lastAutoSavedAt, setLastAutoSavedAt] = useState<string | null>(null);
     const [isProjectSaving, setIsProjectSaving] = useState(false);
     // Mirrors isProjectSaving for saveProjectAt's own re-entrancy wait below (a closed-over
@@ -3217,7 +3219,7 @@ function App() {
     const toggleSceneWallFeature = useCallback((enabled: boolean) => {
         if (enabled) {
             setSceneWallState((prev) => {
-                if (prev) {
+                if (prev && prev.scenes?.length) {
                     const normalized = normalizeSceneWallState(prev);
                     return {
                         ...normalized,
@@ -3225,10 +3227,13 @@ function App() {
                         updatedAt: new Date().toISOString(),
                     };
                 }
+                // No scenes yet. An import or an agent may already have written chapters as
+                // reels: build the wall from the script and keep those reels.
                 return buildSceneWallFromProjectContext({
                     scriptText: storyBible.script || '',
                     shotPrompts,
                     references,
+                    existing: prev,
                     enabled: true,
                     scriptSourceName: 'Project Script',
                 });
@@ -3357,6 +3362,7 @@ function App() {
             setProjectPath(folderPath);
             setProjectName(project.name || project.storyBible?.title || 'Untitled Project');
             setLastSavedAt(project.savedAt || null);
+            setProjectFileWritten(true);
             setLastAutoSavedAt(null);
             if (!opts?.skipWorkspaceSwitch) {
                 setActiveWorkspace('PROJECT');
@@ -3410,6 +3416,7 @@ function App() {
                 }
             }
             await initializeProjectFolder(folderPath);
+            setProjectFileWritten(false);
             setProjectPath(folderPath);
             setProjectName(storyBible.title || 'Untitled Project');
             setLastAgentApplyBatch(null);
@@ -3699,6 +3706,7 @@ function App() {
                 saveAssistantConversationStore(localStorage, nextAssistantStore);
             }
             setLastSavedAt(savedAt);
+            setProjectFileWritten(true);
             setProjectRecovery(null);
             setProjectName(savedName);
             setLastAutoSavedAt(null);
@@ -3779,6 +3787,7 @@ function App() {
         setProjectName(null);
         setLastAgentApplyBatch(null);
         setLastSavedAt(null);
+        setProjectFileWritten(true);
         setLastAutoSavedAt(null);
         setProjectCollaboration(DEFAULT_PROJECT_COLLABORATION);
         setProjectSync(DEFAULT_PROJECT_SYNC);
@@ -3861,6 +3870,7 @@ function App() {
             );
             lastAutoSaveRef.current = Date.now();
             setLastAutoSavedAt(savedAt);
+            setProjectFileWritten(true);
             suppressAutosaveRef.current = true;
             setProjectCollaboration(collaborationForSave);
             setProjectSyncStatus(prev => ({
@@ -9749,7 +9759,7 @@ function App() {
             : isAutoSaving
                 ? { label: 'Auto-saving', tone: 'busy' }
                 : projectPath
-                    ? { label: 'Saved', tone: 'ready' }
+                    ? projectFileWritten ? { label: 'Saved', tone: 'ready' } : { label: 'Not saved yet', tone: 'attention' }
                     : { label: 'Choose a folder', tone: 'attention' };
     const openActivityTaskSource = (task: (typeof taskCenterTasks)[number]) => {
         setActivityDrawerOpen(false);
@@ -9774,6 +9784,7 @@ function App() {
                 projectName={projectName || storyBible.title}
                 projectPath={projectPath}
                 lastSavedAt={lastSavedAt}
+                projectFileWritten={projectFileWritten}
                 lastAutoSavedAt={lastAutoSavedAt}
                 isProjectSaving={isProjectSaving}
                 isAutoSaving={isAutoSaving}

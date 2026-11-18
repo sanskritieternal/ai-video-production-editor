@@ -684,12 +684,21 @@ export const normalizeSceneWallState = (input: SceneWallState | null | undefined
       );
 
   if (scenes.length === 0) {
+    // Reels with no scenes yet are what an import or an agent writes (chapters such as
+    // "Batch 01 — Scenes 1-25"). Keep their names and ranges and lay out scenes to fit them,
+    // instead of replacing them with default "Reel 1…" blocks.
+    const keptReels = hasReels ? normalizeManualReels(input.reels, 0, DEFAULT_SCENES_PER_REEL) : [];
+    const keptSceneCount = Math.min(2000, Math.max(0, ...keptReels.map((reel) => reel.sceneRange.end)));
+    const defaults = createDefaultSceneWallState(
+      (reels.length || DEFAULT_REEL_COUNT) * DEFAULT_SCENES_PER_REEL,
+      reels.length || DEFAULT_REEL_COUNT,
+      DEFAULT_SCENES_PER_REEL,
+    );
+    const keptScenes = Array.from({ length: keptSceneCount }, (_, index) =>
+      createSceneWallSceneCard(index + 1, getReelForSceneNumber(keptReels, index + 1)?.id, { order: index + 1 }));
     return {
-      ...createDefaultSceneWallState(
-        (reels.length || DEFAULT_REEL_COUNT) * DEFAULT_SCENES_PER_REEL,
-        reels.length || DEFAULT_REEL_COUNT,
-        DEFAULT_SCENES_PER_REEL,
-      ),
+      ...defaults,
+      ...(keptSceneCount > 0 ? { reels: keptReels, scenes: keptScenes, selectedSceneId: keptScenes[0]?.id } : {}),
       enabled: input.enabled !== false,
       vfxPrefix: sanitizeVfxPrefix(input.vfxPrefix || DEFAULT_VFX_PREFIX),
       autoLinkStoryboard: input.autoLinkStoryboard !== false,

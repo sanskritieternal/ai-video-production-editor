@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSceneWallFromProjectContext, moveSceneWallScene, parseSluglinesFromScript } from './sceneWallTypes.ts';
+import { buildSceneWallFromProjectContext, moveSceneWallScene, normalizeSceneWallState, parseSluglinesFromScript } from './sceneWallTypes.ts';
 import type { ShotPrompt } from '../types.ts';
 
 test('Unicode sluglines and uneven shot counts preserve real scene grouping', () => {
@@ -81,4 +81,29 @@ test('scene movement is deterministic across reels, ordering and parking', () =>
   const restored = moveSceneWallScene(parked, a.id, { reelId: a.reelId, parked: false });
   assert.equal(restored.scenes.find(scene => scene.id === a.id)?.parked, false);
   assert.equal(restored.selectedSceneId, a.id);
+});
+
+test('chapters written as reels before the wall has scenes keep their names and ranges', () => {
+  // What a package import or project_upsert_reels leaves behind: reels, no scenes.
+  const imported = { scenes: [], reels: [
+    { id: 'reel-import-1', name: 'Batch 01 — Scenes 1-3', index: 0, sceneRange: { start: 1, end: 3 }, color: '#a78bfa' },
+    { id: 'reel-import-2', name: 'Batch 02 — Scenes 4-5', index: 1, sceneRange: { start: 4, end: 5 }, color: '#f59e0b' },
+  ] } as any;
+
+  // Loading the project (or switching the wall on with no script) normalizes it.
+  const normalized = normalizeSceneWallState(imported);
+  assert.deepEqual(normalized.reels.map((reel) => reel.name), ['Batch 01 — Scenes 1-3', 'Batch 02 — Scenes 4-5']);
+  assert.deepEqual(normalized.reels.map((reel) => reel.sceneRange), [{ start: 1, end: 3 }, { start: 4, end: 5 }]);
+  assert.equal(normalized.scenes.length, 5);
+  assert.deepEqual(normalized.scenes.map((scene) => scene.reelId), ['reel-import-1', 'reel-import-1', 'reel-import-1', 'reel-import-2', 'reel-import-2']);
+
+  // Switching the wall on with a script builds scenes from it and still keeps the reels.
+  const scriptText = ['INT. A - DAY', 'x', 'INT. B - DAY', 'x', 'INT. C - DAY', 'x', 'INT. D - DAY', 'x', 'INT. E - DAY', 'x'].join(String.fromCharCode(10));
+  const built = buildSceneWallFromProjectContext({ scriptText, existing: imported });
+  assert.deepEqual(built.reels.map((reel) => reel.name), ['Batch 01 — Scenes 1-3', 'Batch 02 — Scenes 4-5']);
+  assert.equal(built.scenes.length, 5);
+  assert.equal(built.scenes[3].reelId, 'reel-import-2');
+
+  // With neither reels nor scenes the defaults are unchanged.
+  assert.equal(normalizeSceneWallState({ scenes: [], reels: [] } as any).reels[0].name, 'Reel 1');
 });

@@ -13,6 +13,8 @@ interface HeaderProps {
     projectName?: string | null;
     projectPath?: string | null;
     lastSavedAt?: string | null;
+    /** False between choosing a new folder and the first save: nothing is on disk yet. */
+    projectFileWritten?: boolean;
     lastAutoSavedAt?: string | null;
     isProjectSaving?: boolean;
     isAutoSaving?: boolean;
@@ -95,6 +97,7 @@ const Header: React.FC<HeaderProps> = ({
     projectName,
     projectPath,
     lastSavedAt,
+    projectFileWritten = true,
     lastAutoSavedAt,
     isProjectSaving,
     isAutoSaving,
@@ -152,7 +155,7 @@ const Header: React.FC<HeaderProps> = ({
             : isAutoSaving
                 ? { label: 'Auto-saving', tone: 'busy' }
                 : projectPath
-                    ? { label: 'Saved', tone: 'ready' }
+                    ? projectFileWritten ? { label: 'Saved', tone: 'ready' } : { label: 'Not saved yet', tone: 'attention' }
                     : { label: 'No folder', tone: 'attention' };
     const themeOptions: Array<{ id: Theme; label: string }> = [
         { id: 'dark', label: 'Dark' },

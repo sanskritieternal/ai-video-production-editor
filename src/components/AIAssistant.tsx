@@ -10,6 +10,8 @@ import {
   isLocalAgentsAvailable,
   listLocalAgents,
   onLocalAgentEvent,
+  getPendingLocalAgentPermission,
+  pickDefaultAssistantBackend,
   promptLocalAgent,
   type LocalAgentEvent,
   type LocalAgentId,
@@ -227,7 +229,9 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
   const messages = activeThread?.messages || [];
   const input = activeThread?.draft || '';
   const mode: AssistantMode = activeThread?.mode || 'chat';
-  const agentChoice: AgentChoice = activeThread?.provider || 'gemini';
+  const [localAgents, setLocalAgents] = useState<LocalAgentInfo[]>([]);
+  // A conversation with no backend chosen yet starts on one that is configured.
+  const agentChoice: AgentChoice = activeThread?.provider || pickDefaultAssistantBackend(apiKeyReady, localAgents);
   const [threadSearch, setThreadSearch] = useState('');
   const [imageFile, setImageFile] = useState<File | null>(null);
   const commitStore = (updater: (current: AssistantConversationStore) => AssistantConversationStore) => {
@@ -271,7 +275,6 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
     if (prefill?.text) setInput(prefill.text);
   }, [prefill?.nonce, prefill?.text]);
   const [isLoading, setIsLoading] = useState(false);
-  const [localAgents, setLocalAgents] = useState<LocalAgentInfo[]>([]);
   const [pendingPermission, setPendingPermission] = useState<Extract<LocalAgentEvent, { type: 'permission' }> | null>(null);
   const [agentActivity, setAgentActivity] = useState<string | null>(null);
   const streamingIdRef = useRef<string | null>(null);
@@ -313,6 +316,8 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
         return next;
       });
     };
+    // Put back a prompt that is still waiting: this panel may have just replaced the popup or the full page.
+    setPendingPermission(agentChoice === 'gemini' ? null : getPendingLocalAgentPermission(agentChoice as LocalAgentId, assistantContextId));
     return onLocalAgentEvent((event) => {
       if (event.agent !== agentChoice) return;
       if (event.contextId && event.contextId !== assistantContextId) return;
@@ -332,10 +337,10 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
         patchActiveThread({ agentSessionIds: { ...(activeThread?.agentSessionIds || {}), [event.agent]: event.sessionId } });
       } else if (event.type === 'turn') {
         if (event.phase === 'start') { streamingIdRef.current = null; toolLinesRef.current.clear(); setAgentActivity('Starting…'); }
-        else { setAgentActivity(null); setIsLoading(false); streamingIdRef.current = null; }
+        else { setAgentActivity(null); setIsLoading(false); streamingIdRef.current = null; setPendingPermission(null); }
         if (event.phase === 'error' && event.error) appendToStream(`\n⚠️ ${event.error}`);
       } else if (event.type === 'exit') {
-        setAgentActivity(null); setIsLoading(false);
+        setAgentActivity(null); setIsLoading(false); setPendingPermission(null);
         listLocalAgents().then(setLocalAgents);
       }
     });

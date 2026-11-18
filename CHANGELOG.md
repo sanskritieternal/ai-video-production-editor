@@ -10,11 +10,13 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
-- Nothing recorded yet.
+- A new AI Assistant conversation starts on a backend that can run: Gemini when it has a key, otherwise an installed local agent (Claude Code, Codex), signed-in ones first. Before, it always started on Gemini and the first message failed with "API Key is missing" when no key was set.
+- After choosing a new project folder the header shows "Not saved yet" until the first save or auto-save writes `project.json`. Before, it showed "Saved" straight away.
 
 ### Fixed
 
-- Nothing recorded yet.
+- Chapters written as reels by a package import or `project_upsert_reels` are kept when the Scene Wall is switched on or the project is reopened. Before, a wall with reels but no scenes was replaced with default "Reel 1, SC001–020" blocks.
+- A local agent's permission prompt is no longer lost when the AI Assistant is switched between the popup and the full view; the newly shown panel puts the waiting prompt back. The prompt also clears when its turn ends.
 
 ### Removed
 
