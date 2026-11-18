@@ -14,8 +14,10 @@ const execFileAsync = promisify(execFile);
 const HOME = os.homedir();
 const SERVER_NAME = 'ai-video-studio';
 const { findBinary, pathWithExtras } = require('./agent-binary');
+const { claudeDesktopConfigPath, testConnection } = require('./agent-connect-utils');
 const BRIDGE_FILE = path.join(path.dirname(studioMcp.DISCOVERY_FILE), 'studio-mcp-stdio.js');
-const CLAUDE_DESKTOP_CONFIG = path.join(HOME, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json');
+
+const CLAUDE_DESKTOP_CONFIG = claudeDesktopConfigPath();
 const CODEX_CONFIG = path.join(process.env.CODEX_HOME || path.join(HOME, '.codex'), 'config.toml');
 const CLAUDE_CODE_CONFIG = path.join(HOME, '.claude.json');
 
@@ -59,14 +61,16 @@ const isConfigured = (id) => {
 };
 
 const isInstalled = (id) => {
-  if (id === 'claude-desktop') return fs.existsSync('/Applications/Claude.app') || fs.existsSync(path.dirname(CLAUDE_DESKTOP_CONFIG));
+  if (id === 'claude-desktop') return (process.platform === 'darwin' && fs.existsSync('/Applications/Claude.app')) || fs.existsSync(path.dirname(CLAUDE_DESKTOP_CONFIG));
   return Boolean(findBinary(CLIENTS[id].binary));
 };
 
 const status = () => ({
   server: studioMcp.getInfo(),
   serverName: SERVER_NAME,
-  bridge: { ...bridgeSpecPreview() },
+  platform: process.platform,
+  bridge: { ...bridgeSpecPreview(), installed: fs.existsSync(BRIDGE_FILE) },
+  configFiles: { 'claude-code': CLAUDE_CODE_CONFIG, codex: CODEX_CONFIG, 'claude-desktop': CLAUDE_DESKTOP_CONFIG },
   clients: Object.entries(CLIENTS).map(([id, meta]) => ({
     id,
     label: meta.label,
@@ -130,12 +134,31 @@ const disconnect = async ({ client }) => {
   throw new Error(`Unknown client: ${client}`);
 };
 
+/** Writes the bridge script so a manually configured client has something to run. */
+const prepareManualSetup = () => {
+  const spec = bridgeSpec();
+  return { ok: true, bridge: { ...spec, installed: true }, discoveryFile: studioMcp.DISCOVERY_FILE };
+};
+
+/** Reveals the bridge or the connection file in the file manager; no other path is accepted. */
+const reveal = ({ target } = {}) => {
+  const file = target === 'bridge' ? BRIDGE_FILE : target === 'discovery' ? studioMcp.DISCOVERY_FILE : null;
+  if (!file) throw new Error(`Unknown target: ${target}`);
+  const { shell } = require('electron');
+  if (fs.existsSync(file)) shell.showItemInFolder(file);
+  else void shell.openPath(path.dirname(file));
+  return { ok: true };
+};
+
 const register = (ipcMain) => {
   ipcMain.handle('studioConnect:status', async () => status());
   ipcMain.handle('studioConnect:connect', async (_event, payload) => connect(payload || {}));
   ipcMain.handle('studioConnect:disconnect', async (_event, payload) => disconnect(payload || {}));
   ipcMain.handle('studioConnect:regenerateToken', async () => ({ token: studioMcp.regenerateToken() }));
   ipcMain.handle('studioConnect:activity', async () => studioMcp.getActivity());
+  ipcMain.handle('studioConnect:test', async () => testConnection({ readDiscovery: () => readJson(studioMcp.DISCOVERY_FILE) }));
+  ipcMain.handle('studioConnect:prepareManual', async () => prepareManualSetup());
+  ipcMain.handle('studioConnect:reveal', async (_event, payload) => reveal(payload || {}));
 };
 
 module.exports = { register, status, connect, disconnect, SERVER_NAME };

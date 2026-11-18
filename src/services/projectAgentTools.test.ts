@@ -256,6 +256,32 @@ test('mergeWorld fills fields and merges factions, places and glossary by name',
   assert.equal(second.glossary[0].meaning, '51% of Ashcroft Global');
 });
 
+test('mergeWorld fills lore details later and adds, edits and selects custom looks by label', () => {
+  let n = 0;
+  const id = (prefix: string) => `${prefix}-${++n}`;
+  const first = mergeWorld(undefined, { glossary: [{ term: 'The Tithe', meaning: 'Cost of a spell', category: 'Magic' }, { term: 'No meaning yet', details: 'skipped' }] }, id);
+  assert.equal(first.glossary.length, 1);
+  assert.equal(first.glossary[0].category, 'power');
+  assert.equal(first.customLooks, undefined);
+  const second = mergeWorld(first, {
+    glossary: [{ term: 'the tithe', visualCue: 'Hair whitening', category: 'nonsense' }],
+    customLooks: [{ label: 'Dust and brass', prompt: 'sun-bleached dust', avoid: 'chrome' }, { label: 'No prompt' }],
+    lookStyleIds: ['noir-bw', 'dust and brass'],
+  }, id);
+  assert.equal(second.glossary[0].meaning, 'Cost of a spell');
+  assert.equal(second.glossary[0].category, 'power');
+  assert.equal(second.glossary[0].visualCue, 'Hair whitening');
+  assert.equal(second.customLooks?.length, 1);
+  const lookId = second.customLooks?.[0].id || '';
+  assert.match(lookId, /^custom:look-/);
+  assert.deepEqual(second.lookStyleIds, ['noir-bw', lookId]);
+  const third = mergeWorld(second, { customLooks: [{ label: 'DUST AND BRASS', avoid: 'chrome, plastic' }] }, id);
+  assert.equal(third.customLooks?.[0].id, lookId);
+  assert.equal(third.customLooks?.[0].prompt, 'sun-bleached dust');
+  assert.equal(third.customLooks?.[0].avoid, 'chrome, plastic');
+  assert.deepEqual(third.lookStyleIds, ['noir-bw', lookId]);
+});
+
 test('upsertOutfits adds by name, updates in place and can replace the wardrobe', () => {
   let n = 0;
   const id = () => `o-${++n}`;

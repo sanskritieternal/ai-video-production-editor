@@ -183,13 +183,24 @@ export const buildWorldLook = (
   world: unknown,
   presets: ReadonlyArray<{ id: string; prompt: string }>,
 ): WorldLook => {
-  const source = (world && typeof world === 'object' ? world : {}) as { lookStyleIds?: unknown; lookNotes?: unknown };
+  const source = (world && typeof world === 'object' ? world : {}) as { lookStyleIds?: unknown; lookNotes?: unknown; customLooks?: unknown };
   const ids = Array.isArray(source.lookStyleIds) ? source.lookStyleIds.filter((id): id is string => typeof id === 'string') : [];
+  // Looks the user defined in this project sit beside the built-in presets, in selection order.
+  const custom = (Array.isArray(source.customLooks) ? source.customLooks : [])
+    .filter((look): look is { id: string; prompt?: unknown; avoid?: unknown } => Boolean(look) && typeof look === 'object' && typeof (look as { id?: unknown }).id === 'string');
+  const customNever: string[] = [];
   const presetPrompts = ids
-    .map((id) => presets.find((preset) => preset.id === id)?.prompt?.trim())
+    .map((id) => {
+      const own = custom.find((look) => look.id === id);
+      if (!own) return presets.find((preset) => preset.id === id)?.prompt?.trim();
+      if (typeof own.avoid === 'string') {
+        for (const term of own.avoid.split(/\s*[,;\n]\s*/)) if (term.trim()) customNever.push(term.trim());
+      }
+      return typeof own.prompt === 'string' ? own.prompt.trim().replace(/[.\s]+$/, '') : '';
+    })
     .filter((prompt): prompt is string => Boolean(prompt));
   const { direction, never } = splitLookNotes(typeof source.lookNotes === 'string' ? source.lookNotes : '');
-  return { style: [...presetPrompts, ...direction].join(', '), never };
+  return { style: [...presetPrompts, ...direction].join(', '), never: Array.from(new Set([...customNever, ...never])) };
 };
 
 /** Joins style texts, leaving out a later part that an earlier one already says. */

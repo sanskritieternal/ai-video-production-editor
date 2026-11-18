@@ -6,8 +6,9 @@
  *
  * The merge logic is pure (and unit-tested); `createProjectAgentTools` wires it to App state.
  */
-import type { CharacterOutfit, CreativeDNAProfile, ExtraAsset, ReferenceItem, ResearchSourceLink, SceneWallReel, SceneWallState, ScriptRevision, ShotPrompt, StoryBible, WorldbuildingEnvironment, WorldbuildingFaction, WorldbuildingMapRegion, WorldbuildingState } from '../types';
+import type { CharacterOutfit, CreativeDNAProfile, ExtraAsset, ReferenceItem, ResearchSourceLink, SceneWallReel, SceneWallState, ScriptRevision, ShotPrompt, StoryBible, WorldbuildingCustomLook, WorldbuildingEnvironment, WorldbuildingFaction, WorldbuildingGlossaryEntry, WorldbuildingMapRegion, WorldbuildingState } from '../types';
 import { createDefaultWorldbuildingState } from '../data/worldbuildingTypes.ts';
+import { CUSTOM_LOOK_PREFIX, normalizeLoreCategory } from '../data/loreGuide.ts';
 import { mergeShotsIntoScenes, shotsReplacedByMerge, splitScriptIntoScenes } from '../utils/directorScenes.ts';
 import {
   buildSceneShots, DIRECTOR_CAMERA_MOVES, DIRECTOR_COUNT_RULE, DIRECTOR_COVERAGE_RULE, DIRECTOR_FORMAT_RULES, DIRECTOR_LIGHTING,
@@ -362,12 +363,27 @@ export const mergeWorld = (prev: WorldbuildingState | undefined, input: Record<s
   for (const item of items(input.glossary)) {
     const term = asString(item.term)?.trim();
     const meaning = asString(item.meaning);
-    if (!term || meaning === undefined) continue;
+    if (!term) continue;
     const index = glossary.findIndex((entry) => sameName(entry.term, term));
-    if (index >= 0) glossary[index] = { ...glossary[index], meaning };
-    else glossary.push({ id: makeId('term'), term, meaning });
+    // A new term needs a meaning; an existing one can have any single field filled in later.
+    if (index < 0 && meaning === undefined) continue;
+    const extras: Partial<WorldbuildingGlossaryEntry> = clean({ meaning, category: normalizeLoreCategory(item.category), details: asString(item.details), visualCue: asString(item.visualCue), usage: asString(item.usage) });
+    if (index >= 0) glossary[index] = { ...glossary[index], ...extras };
+    else glossary.push({ id: makeId('term'), term, meaning: meaning || '', ...extras });
   }
-  return { ...base, factions, environments, glossary };
+  // Custom looks are matched by label; a new one gets a "custom:" id so it can be listed in lookStyleIds.
+  const customLooks = [...(base.customLooks || [])];
+  for (const item of items(input.customLooks)) {
+    const label = asString(item.label)?.trim();
+    if (!label) continue;
+    const index = customLooks.findIndex((entry) => sameName(entry.label, label));
+    const patch: Partial<WorldbuildingCustomLook> = clean({ prompt: asString(item.prompt), avoid: asString(item.avoid) });
+    if (index >= 0) customLooks[index] = { ...customLooks[index], ...patch };
+    else if (patch.prompt?.trim()) customLooks.push({ id: `${CUSTOM_LOOK_PREFIX}${makeId('look')}`, label, prompt: patch.prompt, ...(patch.avoid ? { avoid: patch.avoid } : {}) });
+  }
+  // lookStyleIds may name a custom look by its label; store the id.
+  const lookIds = (base.lookStyleIds || []).map((id) => customLooks.find((look) => look.id === id || sameName(look.label, id))?.id || id);
+  return { ...base, factions, environments, glossary, lookStyleIds: Array.from(new Set(lookIds)), ...(customLooks.length ? { customLooks } : {}) };
 };
 
 /** Add or edit a character's outfits by name; replace drops the outfits not passed. */
@@ -630,11 +646,12 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
         factionsSummary: str('How the factions relate.'),
         lookNotes: str('Art direction for the whole world.'),
         mapLegend: str('How travel/connectivity works on the map; schematic-vs-geographic disclaimers.'),
-        lookStyleIds: strList('Ids of selected Look style presets (from the World → Look picker; up to 4).'),
+        lookStyleIds: strList('Ids of selected looks, up to 4: built-in Look style preset ids and/or custom looks (their "custom:…" id or their label). Replaces the selection.'),
+        customLooks: { type: 'array', items: { type: 'object', properties: { label: str('Name of the look.'), prompt: str('Style text added to every image prompt while the look is selected: medium, palette, light, texture.'), avoid: str('Comma-separated things that must never appear with this look.') } }, description: 'Project-defined looks to add or edit, matched by label. Select one by listing its label or id in lookStyleIds.' },
         mapRegions: { type: 'array', items: { type: 'object', properties: { name: str('Name.'), kind: str('continent, kingdom, city, wildlands, landmark, sea or route.'), climate: str('Climate, short phrase.'), terrain: str('Terrain, short phrase.'), summary: str('Why this region matters narratively.'), notes: str('Notes.') } }, description: 'Map regions to add or edit, matched by name. Position/color are set visually in the app.' },
         factions: { type: 'array', items: { type: 'object', properties: { name: str('Name.'), archetype: str('Archetype.'), influence: str('Influence.'), leader: str('Leader.'), baseRegionId: str('Id or exact name of the home region (from mapRegions above, in this or an earlier call), or omit for none.'), agenda: str('Agenda.'), beliefs: str('Beliefs.'), allies: str('Allies.'), rivals: str('Rivals.'), notes: str('Notes.'), color: str('Hex color.') } }, description: 'Factions to add or edit.' },
         environments: { type: 'array', items: { type: 'object', properties: { name: str('Name.'), containerType: str('region, city, dungeon, settlement, frontier or sanctuary.'), linkedRegionId: str('Id or exact name of the region it belongs to (from mapRegions above, in this or an earlier call), or omit for none.'), mood: str('Mood.'), purpose: str('Story purpose.'), description: str('Description.'), hazards: str('Dangers.'), resources: str('Resources / secrets.'), notes: str('Notes.') } }, description: 'World places to add or edit.' },
-        glossary: { type: 'array', items: { type: 'object', properties: { term: str('Term.'), meaning: str('Meaning.') } }, description: 'Glossary entries.' },
+        glossary: { type: 'array', items: { type: 'object', properties: { term: str('Term.'), meaning: str('Meaning in one short sentence.'), category: str('title, place, object, power, technology, faith, creature, slang or event.'), details: str('Longer description: origin, who uses it, what it means for the story.'), visualCue: str('How it looks on screen, usable in an image prompt.'), usage: str('An example line that uses the term.') } }, description: 'Lore entries to add or edit, matched by term. A new term needs a meaning; later calls can fill in single fields.' },
       },
     },
   },
@@ -1164,6 +1181,7 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
           coreConflict: b.worldbuilding.coreConflict || undefined,
           mapLegend: b.worldbuilding.mapLegend || undefined,
           lookStyleIds: b.worldbuilding.lookStyleIds?.length ? b.worldbuilding.lookStyleIds : undefined,
+          customLooks: b.worldbuilding.customLooks?.length ? b.worldbuilding.customLooks.map((look) => ({ id: look.id, label: look.label })) : undefined,
           mapRegions: b.worldbuilding.mapRegions.map((region) => region.name),
           factions: b.worldbuilding.factions.map((faction) => faction.name),
           environments: b.worldbuilding.environments.map((env) => env.name),

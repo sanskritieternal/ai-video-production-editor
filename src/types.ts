@@ -1186,10 +1186,40 @@ export type WorldbuildingEnvironment = {
   notes: string;
 };
 
+export type WorldbuildingGlossaryCategory =
+  | 'title'
+  | 'place'
+  | 'object'
+  | 'power'
+  | 'technology'
+  | 'faith'
+  | 'creature'
+  | 'slang'
+  | 'event';
+
 export type WorldbuildingGlossaryEntry = {
   id: string;
   term: string;
   meaning: string;
+  /** What kind of thing the term is; drives the on-page writing guide. */
+  category?: WorldbuildingGlossaryCategory;
+  /** Longer description: origin, who uses it, what it means for the story. */
+  details?: string;
+  /** How it looks on screen, written so it can go into an image prompt. */
+  visualCue?: string;
+  /** An example line of dialogue or narration that uses the term. */
+  usage?: string;
+};
+
+/** A look the user defined themselves; its id starts with "custom:" and can sit in lookStyleIds. */
+export type WorldbuildingCustomLook = {
+  id: string;
+  label: string;
+  prompt: string;
+  /** Comma-separated things that must never appear when this look is active. */
+  avoid?: string;
+  /** Small thumbnail (data URL) shown on the tile. */
+  imageUrl?: string;
 };
 
 export type WorldbuildingState = {
@@ -1210,6 +1240,8 @@ export type WorldbuildingState = {
   glossary: WorldbuildingGlossaryEntry[];
   /** Visual style references (ids from the style library) that define the world's look. */
   lookStyleIds?: string[];
+  /** Looks defined in this project; selected ones are listed in lookStyleIds by id. */
+  customLooks?: WorldbuildingCustomLook[];
   /** Free-form art direction notes for the world's look. */
   lookNotes?: string;
   /** Id of the template the world was seeded from, if any. */

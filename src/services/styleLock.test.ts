@@ -145,6 +145,22 @@ test('the world look joins selected presets and notes, and survives a malformed 
   assert.deepEqual(buildWorldLook(undefined, presets), { style: '', never: [] });
 });
 
+test('a selected custom look adds its prompt in order and its avoid list; an unselected one adds nothing', () => {
+  const presets = [{ id: 'noir', prompt: 'high contrast noir' }];
+  const world = {
+    lookStyleIds: ['custom:dust', 'noir'],
+    lookNotes: 'Avoid: neon signs',
+    customLooks: [
+      { id: 'custom:dust', label: 'Dust and brass', prompt: 'sun-bleached dust, tarnished brass.', avoid: 'chrome, neon signs' },
+      { id: 'custom:unused', label: 'Unused', prompt: 'pastel candy colours', avoid: 'shadows' },
+      'broken',
+    ],
+  };
+  const look = buildWorldLook(world, presets);
+  assert.equal(look.style, 'sun-bleached dust, tarnished brass, high contrast noir');
+  assert.deepEqual(look.never, ['chrome', 'neon signs']);
+});
+
 test('the "never shown" list reaches the prompt as negatives', () => {
   const out = adaptPromptForModel('nano', SHOT, { kind: 'image', aspectRatio: '16:9', styleLock: LOCK, negatives: ['gore', 'text inside the image'] });
   assert.match(out, /Avoid: gore, text inside the image\./);

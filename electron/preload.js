@@ -151,6 +151,9 @@ contextBridge.exposeInMainWorld('electron', {
     disconnect: (payload) => ipcRenderer.invoke('studioConnect:disconnect', payload),
     regenerateToken: () => ipcRenderer.invoke('studioConnect:regenerateToken'),
     activity: () => ipcRenderer.invoke('studioConnect:activity'),
+    test: () => ipcRenderer.invoke('studioConnect:test'),
+    prepareManual: () => ipcRenderer.invoke('studioConnect:prepareManual'),
+    reveal: (payload) => ipcRenderer.invoke('studioConnect:reveal', payload),
     onActivity: (callback) => {
       const handler = (_event, value) => callback(value);
       ipcRenderer.on('studioConnect:activity', handler);

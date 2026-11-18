@@ -48,7 +48,10 @@ import {
     analyzeScriptForSceneWallChunk,
     transcribeAudio,
     transcribeVideo,
+    generateTextWithGemini3Pro,
 } from '../services/geminiService';
+import { buildLoreSuggestionPrompt, parseLoreSuggestions } from '../data/loreGuide';
+import { summarizeWorld } from '../data/worldbuildingPresets';
 import { generateSpeechWithElevenLabs, fetchElevenLabsVoices, ElevenLabsVoice } from '../services/elevenLabsService';
 import { generateImageWithZTurbo, generateImageWithZImage, generateImageWithFlux, generateImageWithFluxKlein, generateImageWithFlux2Turbo, generateImageWithSeedream, generateImageWithSeedreamReferences, generateImageWithWan27ImagePro, generateImageWithQwenImage, generateImageWithGptImage15, generateOpenPose, generateVideoWithSeedance, generateVideoWithWanI2V, generateVideoWithKling, generateVideoWithKlingMotionControl, generateVideoWithLtx, generateVideoWithLtx23Fast, generateVideoWithLtx23Pro, generateVideoWithLtxAudioToVideo, generateVideoWithPVideo, inpaintWithNanoBanana, inpaintWithFlux2Pro, inpaintWithZTurboInpaint, editImageWithQwen, editImageWithQwenMultiAngle, editImageWithFireRed, relightImageWithReplicate, generateImageWithNanoBananaPro, generateImageWithGemini3ProReplicateOnly } from '../services/replicateService';
 import { generateImageWithGrok, generateVideoWithGrok } from '../services/xaiService';
@@ -16267,6 +16270,17 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 conceptLabel={getPhaseLabel(conceptLandingPhase)}
                                 scriptReady={Boolean(storyBible.script?.trim())}
                                 conceptCount={references.length}
+                                onSuggestLore={async () => {
+                                    const existingTerms = (storyBible.worldbuilding?.glossary || []).map((entry) => entry.term);
+                                    const reply = await generateTextWithGemini3Pro(buildLoreSuggestionPrompt({
+                                        script: storyBible.script || '',
+                                        worldSummary: storyBible.worldbuilding ? summarizeWorld(storyBible.worldbuilding) : '',
+                                        existingTerms,
+                                    }));
+                                    const suggestions = parseLoreSuggestions(reply, existingTerms);
+                                    if (!suggestions.length && !/\[[\s\S]*\]/.test(reply)) throw new Error('The text model did not return a usable list. Try again, or pick another text model in Settings.');
+                                    return suggestions;
+                                }}
                             />
                         )}
 
