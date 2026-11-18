@@ -178,6 +178,21 @@ body[data-theme="light"] .microdrama-workspace .to-gray-900 {
 .assistant-header__button--primary { background: var(--app-action-bg); border-color: var(--app-action-bg); color: #fff; }
 .assistant-header__button--primary:hover { background: var(--app-action-hover); }
 
+.assistant-backend { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; min-width: 0; }
+.assistant-backend__field { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; font-size: 10px; color: var(--app-muted); }
+.assistant-backend__field select {
+  min-width: 8.5rem;
+  max-width: 14rem;
+  border: 1px solid var(--app-border);
+  border-radius: 0.5rem;
+  background: var(--app-inset);
+  color: var(--app-text);
+  padding: 0.3rem 0.5rem;
+  font-size: 12px;
+}
+.assistant-backend__field select:focus-visible { outline: 2px solid var(--app-focus-ring); outline-offset: 2px; }
+.assistant-backend__field select:disabled { opacity: 0.6; }
+
 .assistant-conversations {
   flex: 0 0 auto;
   padding: 0.55rem 1rem;

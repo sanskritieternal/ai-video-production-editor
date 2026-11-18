@@ -1,6 +1,6 @@
 import { GoogleGenAI, Modality, Type, GenerateContentResponse, Chat, FunctionDeclaration, GenerateImagesResponse } from "@google/genai";
 import { withModelFallback } from './geminiModelFallback';
-import { isLocalLlmReady, withLocalLlm } from './localLlmService';
+import { generateContentWithLocalLlm, getLocalLlmConfig, isLocalLlmReady, withLocalLlm } from './localLlmService';
 import { MediaItem, ScriptAnalysisResult, StoryBible, ChatMessage, ShotPrompt, ReviewFeedback, ScriptLength, CinematographyCritique, AudioScoreRequest, TimelineClip, ReferenceItem, AudioCue, ScriptQualityReport, ScriptDoctorImprovement, NeurocinematicsAnalysisResult, AudioPsychoacousticsResult, DirectorShot, DirectorTreatment, SubtitleWordTiming, ShotContinuityReview } from '../types';
 import { getVideoDuration, fileToBase64, decode } from "../utils/helpers";
 import { recordUsage } from '../utils/usageTracker';
@@ -1522,8 +1522,12 @@ export const runChat = async (
     mode: 'chat' | 'search' | 'maps' | 'thinking',
     tools?: FunctionDeclaration[],
     systemInstruction?: string,
+    /** `backend: 'local'` answers with the local model; a `model` with the Gemini backend forces that Gemini model. */
+    options?: { backend?: 'gemini' | 'local'; model?: string },
 ): Promise<GenerateContentResponse> => {
-    const ai = getAiClient();
+    const useLocal = options?.backend === 'local';
+    if (useLocal && !isLocalLlmReady()) throw new Error('No local model is set up. Choose one in Local AI, or pick another provider.');
+    const ai = useLocal ? null : getAiClient();
     const normalizeToolResponseParts = (toolResponses: any[] | undefined) => {
         if (!Array.isArray(toolResponses)) return [];
         return toolResponses
@@ -1615,7 +1619,19 @@ export const runChat = async (
             break;
     }
 
-    const response = await withRetry(() => ai.models.generateContent({ model, contents, config }));
+    if (useLocal) {
+        // Search and Maps grounding are Gemini features; a local model gets the Studio tools only.
+        config.tools = functionTool.length > 0 ? functionTool : undefined;
+        delete config.thinkingConfig;
+        const local = getLocalLlmConfig();
+        return await generateContentWithLocalLlm({ model, contents, config }, { ...local, textProvider: 'local', ...(options?.model ? { model: options.model } : {}) }) as GenerateContentResponse;
+    }
+    if (options?.model) {
+        // A model the user picked is an explicit request for Gemini: do not reroute it to another text provider.
+        model = options.model;
+        config.__pipelineTextProvider = 'gemini-api';
+    }
+    const response = await withRetry(() => ai!.models.generateContent({ model, contents, config }));
     return response;
 };
 

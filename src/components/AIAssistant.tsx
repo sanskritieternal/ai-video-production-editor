@@ -11,7 +11,6 @@ import {
   listLocalAgents,
   onLocalAgentEvent,
   getPendingLocalAgentPermission,
-  pickDefaultAssistantBackend,
   promptLocalAgent,
   type LocalAgentEvent,
   type LocalAgentId,
@@ -31,8 +30,14 @@ import {
   type AssistantConversationStore,
   type AssistantThread,
 } from '../services/assistantConversations';
+import {
+  isAssistantAgentProvider, listAssistantModels, listAssistantProviders, loadLastAssistantBackend, loadReportedAgentModels,
+  resolveAssistantBackend, saveLastAssistantBackend, saveReportedAgentModels,
+  type AssistantBackendChoice, type AssistantProviderId, type ReportedAgentModels,
+} from '../services/assistantBackends';
+import { getLocalLlmConfig, isLocalLlmReady, onLocalLlmConfigChange } from '../services/localLlmService';
 
-type AgentChoice = 'gemini' | LocalAgentId;
+type AgentChoice = AssistantProviderId;
 
 interface AIAssistantProps {
   apiKeyReady: boolean;
@@ -230,8 +235,20 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
   const input = activeThread?.draft || '';
   const mode: AssistantMode = activeThread?.mode || 'chat';
   const [localAgents, setLocalAgents] = useState<LocalAgentInfo[]>([]);
-  // A conversation with no backend chosen yet starts on one that is configured.
-  const agentChoice: AgentChoice = activeThread?.provider || pickDefaultAssistantBackend(apiKeyReady, localAgents);
+  const [localLlm, setLocalLlm] = useState(() => getLocalLlmConfig());
+  useEffect(() => onLocalLlmConfigChange(setLocalLlm), []);
+  const [lastBackend, setLastBackend] = useState<AssistantBackendChoice | null>(() => loadLastAssistantBackend(typeof localStorage === 'undefined' ? null : localStorage));
+  const [reportedModels, setReportedModels] = useState<ReportedAgentModels>(() => loadReportedAgentModels(typeof localStorage === 'undefined' ? null : localStorage));
+  const providerOptions = useMemo(
+    () => listAssistantProviders({ geminiReady: apiKeyReady, localReady: isLocalLlmReady(localLlm), localModel: localLlm.model, agents: localAgents }),
+    [apiKeyReady, localLlm, localAgents],
+  );
+  // A conversation the user has not set up yet starts on a provider that can run.
+  const backend = resolveAssistantBackend(activeThread, lastBackend, providerOptions, localAgents);
+  const agentChoice: AgentChoice = backend.provider;
+  const modelChoice = backend.model;
+  const isAgentBackend = isAssistantAgentProvider(agentChoice);
+  const modelOptions = listAssistantModels(agentChoice, { localModel: localLlm.model, reported: reportedModels });
   const [threadSearch, setThreadSearch] = useState('');
   const [imageFile, setImageFile] = useState<File | null>(null);
   const commitStore = (updater: (current: AssistantConversationStore) => AssistantConversationStore) => {
@@ -261,7 +278,11 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
     });
   };
   const setMode = (value: AssistantMode) => patchActiveThread({ mode: value === 'search' || value === 'thinking' ? value : 'chat' });
-  const setAgentChoice = (value: AgentChoice) => patchActiveThread({ provider: value });
+  const chooseBackend = (choice: AssistantBackendChoice) => {
+    patchActiveThread({ provider: choice.provider, providerChosen: true, model: choice.model });
+    setLastBackend(choice);
+    saveLastAssistantBackend(typeof localStorage === 'undefined' ? null : localStorage, choice);
+  };
 
   useEffect(() => {
     commitStore((current) => ensureAssistantProject(current, projectId, projectLabel || 'Untitled project'));
@@ -317,8 +338,17 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
       });
     };
     // Put back a prompt that is still waiting: this panel may have just replaced the popup or the full page.
-    setPendingPermission(agentChoice === 'gemini' ? null : getPendingLocalAgentPermission(agentChoice as LocalAgentId, assistantContextId));
+    setPendingPermission(isAssistantAgentProvider(agentChoice) ? getPendingLocalAgentPermission(agentChoice, assistantContextId) : null);
     return onLocalAgentEvent((event) => {
+      if (event.type === 'models') {
+        // What this login can actually use replaces the built-in list for that agent.
+        setReportedModels((current) => {
+          const next = { ...current, [event.agent]: event.models };
+          saveReportedAgentModels(typeof localStorage === 'undefined' ? null : localStorage, next);
+          return next;
+        });
+        return;
+      }
       if (event.agent !== agentChoice) return;
       if (event.contextId && event.contextId !== assistantContextId) return;
       if (event.type === 'update') {
@@ -346,8 +376,8 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
     });
   }, [agentChoice, assistantContextId]);
 
-  const activeLocalAgent = agentChoice === 'gemini' ? null : localAgents.find((a) => a.id === agentChoice) || null;
-  const agentLabel = agentChoice === 'gemini' ? 'Gemini' : activeLocalAgent?.label || agentChoice;
+  const activeLocalAgent = isAgentBackend ? localAgents.find((a) => a.id === agentChoice) || null : null;
+  const agentLabel = providerOptions.find((provider) => provider.id === agentChoice)?.label || activeLocalAgent?.label || agentChoice;
 
   const handleLocalAgentTurn = async (text: string) => {
     if (!activeLocalAgent?.installed) {
@@ -360,7 +390,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
     setIsLoading(true);
     setAgentActivity('Starting…');
     try {
-      await promptLocalAgent({ agent: agentChoice as LocalAgentId, text: context ? `${text}\n\n<studio_context>\n${context}\n</studio_context>` : text, permissionPolicy: 'ask', contextId: assistantContextId });
+      await promptLocalAgent({ agent: agentChoice as LocalAgentId, text: context ? `${text}\n\n<studio_context>\n${context}\n</studio_context>` : text, permissionPolicy: 'ask', contextId: assistantContextId, model: modelChoice || undefined });
     } catch (error) {
       appendAssistantMessage(`⚠️ ${error instanceof Error ? error.message : String(error)}`);
     } finally {
@@ -603,12 +633,16 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
       return;
     }
 
-    if (agentChoice !== 'gemini') {
+    if (isAgentBackend) {
       await handleLocalAgentTurn(userMessageText);
       return;
     }
 
-    if (!apiKeyReady) {
+    if (agentChoice === 'local' && !isLocalLlmReady(localLlm)) {
+      alert('No local model is set up. Choose one in Local AI, or pick another provider.');
+      return;
+    }
+    if (agentChoice === 'gemini' && !apiKeyReady) {
       alert('Please select an API key first.');
       return;
     }
@@ -629,7 +663,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
       } else {
         let currentHistory = [...newHistory];
         while (true) {
-          const response = await runChat(currentHistory, mode, tools, systemInstruction);
+          const response = await runChat(currentHistory, mode, tools, systemInstruction, { backend: agentChoice === 'local' ? 'local' : 'gemini', model: modelChoice || undefined });
           const functionCalls = response.functionCalls;
 
           if (!functionCalls || functionCalls.length === 0) {
@@ -722,15 +756,29 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
             <h2 className="text-xl font-bold leading-tight">AI Assistant</h2>
             {projectLabel && <p className="assistant-project-label truncate text-[11px] text-gray-400">Project: {projectLabel} · {activeThread?.title || 'Conversation'}</p>}
           </div>
-          {localAgents.length > 0 && (
-            <div className="edit-seg" role="tablist" aria-label="Agent">
-              {([{ id: 'gemini' as AgentChoice, label: 'Gemini', ok: true }, ...localAgents.map((a) => ({ id: a.id as AgentChoice, label: a.label, ok: a.installed && a.adapterAvailable }))]).map((entry) => (
-                <button key={entry.id} type="button" role="tab" aria-selected={agentChoice === entry.id} className={`edit-seg__item ${agentChoice === entry.id ? 'edit-seg__item--active' : ''}`} onClick={() => setAgentChoice(entry.id)} disabled={!entry.ok} title={entry.ok ? `Use ${entry.label}` : `${entry.label} is not installed`}>
-                  {entry.label}
-                </button>
-              ))}
-            </div>
-          )}
+          <div className="assistant-backend">
+            <label className="assistant-backend__field">
+              <span>Provider</span>
+              <select
+                value={agentChoice}
+                onChange={(event) => chooseBackend({ provider: event.target.value as AgentChoice, model: '' })}
+                aria-label="AI provider"
+                title={providerOptions.find((provider) => provider.id === agentChoice)?.hint}
+              >
+                {providerOptions.map((provider) => (
+                  <option key={provider.id} value={provider.id} disabled={!provider.available && provider.id !== agentChoice} title={provider.hint}>
+                    {provider.available ? provider.label : `${provider.label} — not set up`}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="assistant-backend__field">
+              <span>Model</span>
+              <select value={modelOptions.some((model) => model.id === modelChoice) ? modelChoice : ''} onChange={(event) => chooseBackend({ provider: agentChoice, model: event.target.value })} aria-label="AI model" disabled={modelOptions.length < 2}>
+                {modelOptions.map((model) => <option key={model.id || 'default'} value={model.id}>{model.label}</option>)}
+              </select>
+            </label>
+          </div>
         </div>
         <div className="assistant-header__actions flex flex-wrap items-center justify-end gap-2">
           {surface === 'popup' && onOpenWorkspace && <button type="button" onClick={onOpenWorkspace} className="assistant-header__button">Full view</button>}
@@ -962,7 +1010,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
         {isLoading && (
           <div className="text-center text-gray-400 flex items-center justify-center gap-2">
             <span>{agentActivity || `${agentLabel} is thinking…`}</span>
-            {agentChoice !== 'gemini' && <button type="button" className="edit-text-btn" onClick={() => { void cancelLocalAgent(agentChoice as LocalAgentId, assistantContextId); }}>Stop</button>}
+            {isAgentBackend && <button type="button" className="edit-text-btn" onClick={() => { void cancelLocalAgent(agentChoice as LocalAgentId, assistantContextId); }}>Stop</button>}
           </div>
         )}
         <div ref={messagesEndRef} />

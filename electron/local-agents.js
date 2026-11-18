@@ -6,6 +6,7 @@
 // handed to the agent as an MCP server (studio-mcp-server.js), so "cut the silence
 // and add subtitles" becomes an agent session that operates the app.
 
+const { readModelOption, matchModel } = require('./agent-models');
 const { spawn, execFile } = require('child_process');
 const path = require('path');
 const fs = require('fs');
@@ -255,7 +256,23 @@ class AcpConnection {
       mcpServers: mcpUrl ? [{ name: 'studio', type: 'http', url: mcpUrl, headers: [{ name: 'Authorization', value: `Bearer ${studioMcp.getToken()}` }] }] : [],
     });
     this.sessionId = session.sessionId;
+    this.modelOption = readModelOption(session.configOptions);
     return session;
+  }
+
+  /**
+   * Switch the session to the asked-for model. Returns the model now in use, or throws with the
+   * models this login offers when the request matches none of them.
+   */
+  async useModel(wanted) {
+    const option = this.modelOption;
+    if (!option) throw new Error(`${this.agent.label} did not report any selectable models, so "${wanted}" cannot be chosen. Use Default.`);
+    const value = matchModel(option.models, wanted);
+    if (!value) throw new Error(`${this.agent.label} has no model matching "${wanted}". Available: ${option.models.map((model) => model.name).join(', ')}.`);
+    if (option.current === value) return value;
+    const result = await this.request('session/set_config_option', { sessionId: this.sessionId, configId: option.configId, value });
+    this.modelOption = readModelOption(result && result.configOptions) || { ...option, current: value };
+    return value;
   }
 
   async prompt(text) {
@@ -301,13 +318,25 @@ const ensureSession = async (id, { cwd, permissionPolicy, contextId = 'default' 
     throw error;
   }
   emit({ type: 'session', agent: id, contextId, sessionId: connection.sessionId });
+  emitModels(connection);
   return connection;
 };
 
-const prompt = async ({ agent, text, cwd, permissionPolicy, contextId = 'default' }) => {
+/** Tell the editor which models this login offers, so its picker can list the real ones. */
+const emitModels = (connection) => {
+  const option = connection.modelOption;
+  if (option) emit({ type: 'models', agent: connection.id, contextId: connection.contextId, current: option.current, models: option.models });
+};
+
+const prompt = async ({ agent, text, cwd, permissionPolicy, contextId = 'default', model }) => {
   const connection = await ensureSession(agent, { cwd, permissionPolicy, contextId });
   emit({ type: 'turn', agent, contextId, phase: 'start' });
   try {
+    // An empty model means "leave the agent on its own default".
+    if (typeof model === 'string' && model.trim()) {
+      await connection.useModel(model.trim());
+      emitModels(connection);
+    }
     const result = await connection.prompt(text);
     emit({ type: 'turn', agent, contextId, phase: 'end', stopReason: result && result.stopReason });
     return { ok: true, stopReason: result && result.stopReason };

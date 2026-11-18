@@ -6,7 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- Nothing recorded yet.
+- The AI Assistant has a **Provider** dropdown and a **Model** dropdown in place of the row of agent buttons. Providers: Gemini, Local model (Ollama, LM Studio or an OpenAI-compatible server), Claude Code and Codex; ones that are not set up are listed as such and cannot be picked. Each conversation remembers its own provider and model, and a new conversation starts with the last choice made. Gemini offers Default, 3.1 Pro and 3.1 Flash. Claude Code and Codex start with a short built-in list and switch to the models your login actually offers once the agent has started; asking for a model the login lacks fails with the agent's list in the message.
 
 ### Changed
 
@@ -14,7 +14,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
-- Nothing recorded yet.
+- A conversation that has never had a provider picked now really starts on one that can run. The 3.2.4 change meant to do this had no effect, because every conversation was created already marked as Gemini.
 
 ### Removed
 

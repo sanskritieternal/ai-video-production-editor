@@ -34,12 +34,13 @@ export type LocalAgentEvent =
   | { type: 'permission'; agent: LocalAgentId; contextId?: string; requestId: string; toolCall: AcpToolCallUpdate; options: Array<{ optionId: string; name: string; kind: 'allow_once' | 'allow_always' | 'reject_once' | 'reject_always' }> }
   | { type: 'turn'; agent: LocalAgentId; contextId?: string; phase: 'start' | 'end' | 'error'; stopReason?: string; error?: string }
   | { type: 'session'; agent: LocalAgentId; contextId?: string; sessionId: string }
+  | { type: 'models'; agent: LocalAgentId; contextId?: string; current: string | null; models: Array<{ value: string; name: string }> }
   | { type: 'exit'; agent: LocalAgentId; contextId?: string; code: number | null }
   | { type: 'log'; agent: LocalAgentId; contextId?: string; text: string };
 
 type LocalAgentsBridge = {
   list: () => Promise<LocalAgentInfo[]>;
-  prompt: (payload: { agent: LocalAgentId; text: string; cwd?: string | null; permissionPolicy?: 'ask' | 'allow'; contextId?: string }) => Promise<{ ok: true; stopReason?: string }>;
+  prompt: (payload: { agent: LocalAgentId; text: string; cwd?: string | null; permissionPolicy?: 'ask' | 'allow'; contextId?: string; model?: string }) => Promise<{ ok: true; stopReason?: string }>;
   cancel: (payload: { agent: LocalAgentId; contextId?: string }) => Promise<{ ok: boolean }>;
   stop: (payload: { agent: LocalAgentId; contextId?: string }) => Promise<{ ok: boolean }>;
   answerPermission: (payload: { agent: LocalAgentId; contextId?: string; requestId: string; optionId: string }) => Promise<{ ok: boolean }>;
@@ -66,7 +67,7 @@ export const listLocalAgents = async (): Promise<LocalAgentInfo[]> => {
   try { return await api.list(); } catch { return []; }
 };
 
-export const promptLocalAgent = (payload: { agent: LocalAgentId; text: string; cwd?: string | null; permissionPolicy?: 'ask' | 'allow'; contextId?: string }) => {
+export const promptLocalAgent = (payload: { agent: LocalAgentId; text: string; cwd?: string | null; permissionPolicy?: 'ask' | 'allow'; contextId?: string; model?: string }) => {
   const api = agentsApi();
   if (!api) throw new Error('Local agents are only available in the desktop app.');
   return api.prompt(payload);
