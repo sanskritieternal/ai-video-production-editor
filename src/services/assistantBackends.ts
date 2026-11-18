@@ -118,3 +118,19 @@ export const loadReportedAgentModels = (storage: StorageLike | null | undefined)
 export const saveReportedAgentModels = (storage: StorageLike | null | undefined, models: ReportedAgentModels) => {
   try { storage?.setItem(ASSISTANT_AGENT_MODELS_KEY, JSON.stringify(models)); } catch { /* the list is rebuilt the next time the agent starts */ }
 };
+
+/**
+ * An agent's failure as the user should read it: without the IPC wrapper text, and with what to
+ * do when the agent is simply not signed in.
+ */
+export const describeAgentError = (error: unknown, agent: { label: string; loginHint?: string } | null | undefined): string => {
+  const raw = (error instanceof Error ? error.message : String(error || 'The agent failed.'))
+    .replace(/^Error invoking remote method '[^']*':\s*/i, '')
+    .replace(/^Error:\s*/i, '')
+    .trim();
+  const label = agent?.label || 'The agent';
+  if (/authentication required|not logged in|not signed in|unauthori[sz]ed|login required/i.test(raw)) {
+    return `${label} is not signed in on this computer. ${agent?.loginHint || 'Sign in from a terminal, then send the message again.'}`.trim();
+  }
+  return raw || `${label} failed.`;
+};

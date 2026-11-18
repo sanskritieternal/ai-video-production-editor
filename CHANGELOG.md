@@ -14,7 +14,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
-- Nothing recorded yet.
+- When Claude Code or Codex is not signed in, the assistant now says so and gives the command to run (for Codex, `codex login`), instead of "Error invoking remote method 'localAgents:prompt': Error: Authentication required".
 
 ### Removed
 

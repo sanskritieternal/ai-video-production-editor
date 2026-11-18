@@ -33,7 +33,7 @@ import {
   type AssistantThread,
 } from '../services/assistantConversations';
 import {
-  isAssistantAgentProvider, listAssistantModels, listAssistantProviders, loadLastAssistantBackend, loadReportedAgentModels,
+  describeAgentError, isAssistantAgentProvider, listAssistantModels, listAssistantProviders, loadLastAssistantBackend, loadReportedAgentModels,
   resolveAssistantBackend, saveLastAssistantBackend, saveReportedAgentModels,
   type AssistantBackendChoice, type AssistantProviderId, type ReportedAgentModels,
 } from '../services/assistantBackends';
@@ -419,7 +419,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
     try {
       await promptLocalAgent({ agent: agentChoice as LocalAgentId, text: context ? `${text}\n\n<studio_context>\n${context}\n</studio_context>` : text, permissionPolicy: 'ask', contextId: assistantContextId, model: modelChoice || undefined });
     } catch (error) {
-      appendAssistantMessage(`⚠️ ${error instanceof Error ? error.message : String(error)}`);
+      appendAssistantMessage(`⚠️ ${describeAgentError(error, activeLocalAgent)}`);
     } finally {
       setIsLoading(false);
       setAgentActivity(null);

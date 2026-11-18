@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  listAssistantModels, listAssistantProviders, loadLastAssistantBackend, loadReportedAgentModels, resolveAssistantBackend,
+  describeAgentError, listAssistantModels, listAssistantProviders, loadLastAssistantBackend, loadReportedAgentModels, resolveAssistantBackend,
   saveLastAssistantBackend, saveReportedAgentModels,
 } from './assistantBackends.ts';
 
@@ -57,4 +57,15 @@ test('the last choice and reported models survive a reload and ignore damaged da
   storage.setItem('assistant_agent_models_v1', 'not json');
   assert.equal(loadLastAssistantBackend(storage), null);
   assert.deepEqual(loadReportedAgentModels(storage), {});
+});
+
+test('an agent that is not signed in says so, with what to do', () => {
+  const codex = { label: 'Codex', loginHint: 'Run `codex login` in a terminal once and sign in with your ChatGPT account.' };
+  assert.equal(
+    describeAgentError(new Error("Error invoking remote method 'localAgents:prompt': Error: Authentication required"), codex),
+    'Codex is not signed in on this computer. Run `codex login` in a terminal once and sign in with your ChatGPT account.',
+  );
+  // Other failures keep their own text, minus the IPC wrapper.
+  assert.equal(describeAgentError(new Error("Error invoking remote method 'localAgents:prompt': Error: Codex has no model matching \"haiku\"."), codex), 'Codex has no model matching "haiku".');
+  assert.equal(describeAgentError('', null), 'The agent failed.');
 });
