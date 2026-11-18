@@ -418,3 +418,65 @@ test('a cancelled background job stops between shots and keeps finished work', a
   assert.equal(status.jobs[0].status, 'cancelled');
   assert.ok(rendered.length > 0 && rendered.length < 6);
 });
+
+test('project_import_package previews first, applies only when asked, and reads from disk paths', async () => {
+  const state: ProjectAgentState = {
+    storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' },
+    references: [],
+    shotPrompts: [],
+    sceneWall: null,
+    projectPath: null,
+    projectName: 'Test',
+    activePhase: 'script',
+    activeWorkspace: 'PROJECT',
+  };
+  const disk: Record<string, string> = {
+    '/pkg/02_Production_Bible.md': '# Production Bible — Harbour\n\n## 3. Project basics\n\n```\ntitle: Harbour\nlogline: A night at the docks.\n```\n',
+    '/pkg/03_Script.txt': 'INT. HARBOUR OFFICE - NIGHT\n\nRain on the glass.\n',
+    '/pkg/notes.png': 'not text',
+  };
+  const writes: string[] = [];
+  const executor = createProjectAgentExecutor({
+    getState: () => state,
+    setStoryBible: (update) => { writes.push('story'); state.storyBible = update(state.storyBible); },
+    setReferences: (update) => { writes.push('references'); state.references = update(state.references); },
+    setShotPrompts: (update) => { writes.push('shots'); state.shotPrompts = update(state.shotPrompts); },
+    setSceneWall: (update) => { writes.push('sceneWall'); state.sceneWall = update(state.sceneWall); },
+    openPhase: async () => undefined,
+    automation: async () => { throw new Error('not used'); },
+    settle: async () => undefined,
+    saveProject: async () => ({ folderPath: '/tmp/x', savedAt: 'now', name: 'Test' }),
+    saveProjectAs: async () => ({ folderPath: '/tmp/y', savedAt: 'now', name: 'Test' }),
+    newProject: async () => undefined,
+    openProject: async () => undefined,
+    loadImage: async () => ({ base64: '', mimeType: 'image/jpeg' }),
+    readTextFile: async (filePath) => { if (!(filePath in disk)) throw new Error('ENOENT'); return disk[filePath]; },
+    listFolder: async (folderPath) => Object.keys(disk).filter((path) => path.startsWith(`${folderPath}/`)).map((path) => ({ name: path.split('/').pop()!, path, isDir: false, size: disk[path].length })),
+  });
+
+  // Preview: reports what it found and changes nothing.
+  const preview = await executor.project_import_package({ folderPath: '/pkg' }) as any;
+  assert.equal(preview.applied, false);
+  assert.deepEqual(preview.readAs, { bible: '02_Production_Bible.md', script: '03_Script.txt' });
+  assert.equal(preview.summary.title, 'Harbour');
+  assert.deepEqual(writes, []);
+  assert.equal(state.storyBible.script, '');
+
+  // Apply: the same files are written into the project.
+  const applied = await executor.project_import_package({ folderPath: '/pkg', apply: true }) as any;
+  assert.equal(applied.applied, true);
+  assert.equal(state.storyBible.title, 'Harbour');
+  assert.match(state.storyBible.script, /HARBOUR OFFICE/);
+  const overview = await executor.project_get_overview({}) as any;
+  assert.equal(overview.story?.title ?? overview.title ?? state.storyBible.title, 'Harbour');
+
+  // Inline files work without disk access; an unreadable path is reported, not fatal.
+  const mixed = await executor.project_import_package({ paths: ['/pkg/missing.md'], files: [{ name: 'script.txt', text: 'EXT. QUAY - DAWN\n\nGulls.\n' }] }) as any;
+  assert.equal(mixed.readAs.script, 'script.txt');
+  assert.ok(mixed.warnings.some((warning: string) => warning.includes('missing.md')));
+  assert.equal(mixed.summary.replacesScript, true);
+
+  // Nothing to read is an error, and so is applying files that are not a package.
+  await assert.rejects(() => executor.project_import_package({}), /folderPath, paths or files/);
+  await assert.rejects(() => executor.project_import_package({ files: [{ name: 'random.md', text: '# Shopping\n\nmilk' }], apply: true }), /Nothing was imported/);
+});

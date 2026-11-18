@@ -13,6 +13,8 @@ import {
   buildSceneShots, DIRECTOR_CAMERA_MOVES, DIRECTOR_COUNT_RULE, DIRECTOR_COVERAGE_RULE, DIRECTOR_FORMAT_RULES, DIRECTOR_LIGHTING,
   DIRECTOR_MOVE_RULE, DIRECTOR_NAMES_RULE, DIRECTOR_PROMPT_RULE, DIRECTOR_SHOT_TYPES, DIRECTOR_TEXT_RULE, reviewScene, reviewStoryboard, summarizeDirectorScenes,
 } from '../utils/directorAgent.ts';
+// Used only inside functions: projectPackage.ts imports helpers back from this file.
+import { applyProjectPackage, parseProjectPackage, summarizeProjectPackage, type PackageFile } from './projectPackage.ts';
 
 export type ProjectAgentPhase = 'script' | 'worldbuilding' | 'director' | 'concept' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing';
 export const PROJECT_AGENT_PHASES: ProjectAgentPhase[] = ['script', 'worldbuilding', 'director', 'concept', 'scene_wall', 'storyboard', 'filming', 'review', 'marketing'];
@@ -467,6 +469,7 @@ const AGENT_TOOL_LABELS: Record<string, string> = {
   project_upsert_extra_assets: 'Writing marketing deliverables',
   project_list_extra_assets: 'Reading marketing deliverables',
   project_upsert_reels: 'Writing chapters',
+  project_import_package: 'Importing project files',
   project_list_reels: 'Reading chapters',
   project_list_references: 'Reading cast and locations',
   project_upsert_reference: 'Editing cast and locations',
@@ -686,6 +689,20 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
     name: 'project_list_extra_assets',
     description: 'List Marketing deliverables (posters, thumbnails, social, promo, custom) and their metadata.',
     parameters: { type: 'object', properties: {} },
+  },
+  {
+    name: 'project_import_package',
+    description: 'Read a written project package (Brief, Research, Production Bible, Script, Shots — markdown or text in the format of docs/PRODUCTION_BIBLE_FORMAT.md) and merge it into the open project. Without apply it only previews: what was recognised, what would be created or updated, and warnings — nothing changes. Call it once to preview, then again with apply: true. Parsing is exact (no AI); existing references are matched by name and shots by number, so generated images survive a re-import.',
+    parameters: {
+      type: 'object',
+      properties: {
+        folderPath: str('Absolute path of a folder holding the package files; its .md, .markdown, .txt and .fountain files are read (not subfolders).'),
+        paths: strList('Absolute paths of individual package files, instead of or in addition to folderPath.'),
+        files: { type: 'array', items: { type: 'object', properties: { name: str('File name, e.g. "02_Production_Bible.md" — the name decides what the file is read as.'), text: str('Full file contents.') }, required: ['name', 'text'] }, description: 'Package files passed inline, for agents that cannot give the editor a path.' },
+        apply: { type: 'boolean', description: 'true = write the package into the project. Default false = preview only.' },
+        replaceShots: { type: 'boolean', description: 'With apply: drop storyboard shots the package does not list. Default false (keep them, merge by shot number).' },
+      },
+    },
   },
   {
     name: 'project_upsert_reels',
@@ -1031,6 +1048,10 @@ export type ProjectAgentContext = {
   settle: () => Promise<void>;
   /** Image URL → base64 JPEG (downscaled), for project_view_image. */
   loadImage: (url: string, maxSize: number) => Promise<{ base64: string; mimeType: string }>;
+  /** Read a text file from disk, for project_import_package. Absent where there is no file access (browser). */
+  readTextFile?: (filePath: string) => Promise<string>;
+  /** List the files directly inside a folder, for project_import_package. */
+  listFolder?: (folderPath: string) => Promise<Array<{ name: string; path: string; isDir: boolean; size: number }>>;
 };
 
 /** Marker the tool server understands: pass MCP content blocks (e.g. images) through as-is. */
@@ -1227,6 +1248,56 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
         aspectRatio: asset.aspectRatio,
       })),
     }),
+
+    project_import_package: async (args: Record<string, unknown>) => {
+      const MAX_FILE_BYTES = 5 * 1024 * 1024;
+      const files: PackageFile[] = [];
+      const unread: string[] = [];
+      const baseName = (filePath: string) => filePath.split(/[\\/]/).pop() || filePath;
+      for (const item of Array.isArray(args.files) ? args.files : []) {
+        if (item && typeof item === 'object' && typeof (item as any).name === 'string' && typeof (item as any).text === 'string') files.push({ name: (item as any).name, text: (item as any).text });
+      }
+      const paths = [...(asStringArray(args.paths) || [])];
+      const folderPath = asString(args.folderPath)?.trim();
+      if (folderPath) {
+        if (!ctx.listFolder) throw new Error('This editor cannot read folders from disk. Pass the file contents in files instead.');
+        const entries = await ctx.listFolder(folderPath);
+        const wanted = entries.filter((entry) => !entry.isDir && /\.(md|markdown|txt|fountain)$/i.test(entry.name)).sort((a, b) => a.name.localeCompare(b.name));
+        if (wanted.length === 0) throw new Error(`No .md, .markdown, .txt or .fountain files were found directly in ${folderPath}.`);
+        for (const entry of wanted) {
+          if (entry.size > MAX_FILE_BYTES) unread.push(`"${entry.name}" is larger than 5 MB and was skipped.`);
+          else paths.push(entry.path);
+        }
+      }
+      for (const filePath of paths) {
+        if (!ctx.readTextFile) throw new Error('This editor cannot read files from disk. Pass the file contents in files instead.');
+        try { files.push({ name: baseName(filePath), text: await ctx.readTextFile(filePath) }); }
+        catch (error) { unread.push(`"${filePath}" could not be read: ${shortError(error, 160)}`); }
+      }
+      if (files.length === 0) throw new Error(unread.length ? unread.join(' ') : 'Pass folderPath, paths or files.');
+
+      const pkg = parseProjectPackage(files);
+      const current = state();
+      const before = { storyBible: current.storyBible, references: current.references, shotPrompts: current.shotPrompts, sceneWall: current.sceneWall };
+      const summary = summarizeProjectPackage(pkg, before);
+      const warnings = [...unread, ...pkg.warnings];
+      const recognised = Object.keys(pkg.files).length > 0;
+      if (args.apply !== true) {
+        return clean({ applied: false, readAs: pkg.files, summary, warnings, next: recognised ? 'Nothing was changed. Call again with apply: true to write this into the project.' : undefined });
+      }
+      if (!recognised) throw new Error(`Nothing was imported: ${warnings.join(' ') || 'no project files were recognised.'}`);
+      const result = applyProjectPackage(before, pkg, { replaceShots: args.replaceShots === true });
+      pending.storyBible = result.state.storyBible;
+      pending.references = result.state.references;
+      pending.shotPrompts = result.state.shotPrompts;
+      pending.sceneWall = result.state.sceneWall;
+      ctx.setStoryBible(() => result.state.storyBible);
+      ctx.setReferences(() => result.state.references);
+      ctx.setShotPrompts(() => result.state.shotPrompts);
+      ctx.setSceneWall(() => result.state.sceneWall);
+      settle();
+      return clean({ applied: true, readAs: pkg.files, summary, report: result.report, warnings });
+    },
 
     project_upsert_reels: async (args: Record<string, unknown>) => {
       const inputs = Array.isArray(args.reels) ? args.reels.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object') : [];

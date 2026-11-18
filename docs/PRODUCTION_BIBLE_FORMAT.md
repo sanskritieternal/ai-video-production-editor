@@ -523,6 +523,25 @@ itself — that still goes through the Marketing phase UI, same as
 `project_upsert_reference` doesn't render a character's portrait on its
 own.
 
+### `project_import_package` — import the written files in one call
+
+New tool. Reads a package of written files (Brief, Research, Production
+Bible, Script, Shots) in the format of this document and merges it into
+the open project, instead of filling each section through its own tool.
+
+- Give it `folderPath` (reads the `.md`, `.markdown`, `.txt` and
+  `.fountain` files directly in that folder), `paths` (individual
+  files), or `files` (`name` + `text` inline, for agents that cannot
+  hand the editor a path). The file name decides what a file is read as.
+- Without `apply` it only previews: which file was read as what, counts
+  of what would be created or updated, and warnings. Nothing changes.
+  Call it again with `apply: true` to write.
+- Existing references are matched by name and shots by number, so
+  generated images survive a re-import. `replaceShots: true` drops shots
+  the package does not list.
+- Parsing is exact, not AI: anything it cannot place is reported in
+  `warnings`, never guessed.
+
 ### `project_upsert_reels` / `project_list_reels` — Chapters/Batches (§11)
 
 New tool. Covers: `name`, `sceneStart`/`sceneEnd` (written as

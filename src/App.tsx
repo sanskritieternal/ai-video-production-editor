@@ -6929,7 +6929,7 @@ function App() {
                     },
                     length: {
                         type: Type.STRING,
-                        enum: ['teaser', 'trailer', 'short', 'feature', 'commercial', 'micro-drama', 'reelshort'],
+                        enum: ['teaser', 'trailer', 'short', 'feature', 'commercial', 'micro-drama', 'reelshort', 'explainer', 'documentary-treatment', 'audiobook', 'series-pilot', 'social-short'],
                         description: 'Optional target script format.',
                     },
                     mode: {
@@ -7004,7 +7004,7 @@ function App() {
                     },
                     length: {
                         type: Type.STRING,
-                        description: 'Optional script format such as teaser, trailer, short, feature, commercial, micro-drama, or reelshort.',
+                        description: 'Optional script format such as teaser, trailer, short, feature, commercial, micro-drama, reelshort, explainer, documentary-treatment, audiobook, series-pilot or social-short.',
                     },
                     mode: {
                         type: Type.STRING,
@@ -7980,6 +7980,16 @@ function App() {
             await nextPaint();
         },
         loadImage: loadImageAsJpeg,
+        readTextFile: window.electron?.project?.readFile
+            ? async (filePath) => new TextDecoder('utf-8').decode(await window.electron!.project!.readFile!({ filePath }))
+            : undefined,
+        listFolder: (window.electron as any)?.mediaBrowse?.listDir
+            ? async (folderPath) => {
+                const listing = await (window.electron as any).mediaBrowse.listDir({ dirPath: folderPath });
+                if (!listing?.ok) throw new Error(listing?.error || `Could not read ${folderPath}.`);
+                return listing.entries as Array<{ name: string; path: string; isDir: boolean; size: number }>;
+            }
+            : undefined,
     }), [setReferencesWithHistory, setShotPromptsWithHistory]);
 
     // Show what an external agent is doing in the Activity center while it works ("Claude Code · Writing shots").
