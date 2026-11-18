@@ -6,6 +6,26 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
+- Nothing recorded yet.
+
+### Changed
+
+- Nothing recorded yet.
+
+### Fixed
+
+- Nothing recorded yet.
+
+### Removed
+
+- Nothing recorded yet.
+
+## [3.2.5] - 2026-11-18
+
+Tag `v3.2.5`.
+
+### Added
+
 - The AI Assistant has a **Provider** dropdown and a **Model** dropdown in place of the row of agent buttons. Providers: Gemini, Local model (Ollama, LM Studio or an OpenAI-compatible server), Claude Code and Codex; ones that are not set up are listed as such and cannot be picked. Each conversation remembers its own provider and model, and a new conversation starts with the last choice made. Gemini offers Default, 3.1 Pro and 3.1 Flash. Claude Code and Codex start with a short built-in list and switch to the models your login actually offers once the agent has started; asking for a model the login lacks fails with the agent's list in the message.
 
 - An optional **AI Chat** entry above "1 Script" in a project's step list. It opens that project's conversations in the main area in place of the current step; opening any step closes it, and Script stays step 1 of 7. While the assistant popup is open, the embedded chat steps aside.
@@ -19,10 +39,6 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Fixed
 
 - A conversation that has never had a provider picked now really starts on one that can run. The 3.2.4 change meant to do this had no effect, because every conversation was created already marked as Gemini.
-
-### Removed
-
-- Nothing recorded yet.
 
 ## [3.2.4] - 2026-11-18
 
@@ -241,4 +257,4 @@ Release commit `f8e60a1`. The git tag `v3.2.0` was created later, on 2026-11-18,
 4. Before a release, verify the entries against the actual release commit and checks, then move them under `## [X.Y.Z] - YYYY-MM-DD`. Keep the package version, release tag, and release notes consistent. Leave **Unreleased** at the top for the next cycle.
 5. Write public release notes from the versioned entry. Do not include secrets, private project names, private media, machine-specific paths, or unverified provider-output claims.
 
-The current `package.json` version is **3.2.4**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
+The current `package.json` version is **3.2.5**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
