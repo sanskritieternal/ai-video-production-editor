@@ -14,6 +14,10 @@ import {
   DIRECTOR_MOVE_RULE, DIRECTOR_NAMES_RULE, DIRECTOR_PROMPT_RULE, DIRECTOR_SHOT_TYPES, DIRECTOR_TEXT_RULE, reviewScene, reviewStoryboard, summarizeDirectorScenes,
 } from '../utils/directorAgent.ts';
 // Used only inside functions: projectPackage.ts imports helpers back from this file.
+import {
+  CAMERA_MOVEMENT_PRESETS, CAMERA_PRESET_OPTIONS, describeUnknownPresets, LENS_PRESET_OPTIONS, LIGHTING_PRESET_OPTIONS,
+  normalizeShotPresetFields, SHOT_TYPE_PRESET_OPTIONS, type ShotPresetField,
+} from '../data/shotPresetIds.ts';
 import { applyProjectPackage, parseProjectPackage, summarizeProjectPackage, type PackageFile } from './projectPackage.ts';
 
 export type ProjectAgentPhase = 'script' | 'worldbuilding' | 'director' | 'concept' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing';
@@ -207,6 +211,7 @@ export const upsertShots = (shots: ShotPrompt[], inputs: Array<Record<string, un
   const byNumber = new Map(base.map((shot) => [shot.shot, shot]));
   let nextNumber = Math.max(0, ...base.map((shot) => shot.shot)) + 1;
   const touched: number[] = [];
+  const unknownPresets: Array<{ shot: number; field: ShotPresetField; value: string }> = [];
   for (const input of inputs) {
     const number = asNumber(input.shot) ?? nextNumber;
     nextNumber = Math.max(nextNumber, number + 1);
@@ -216,6 +221,10 @@ export const upsertShots = (shots: ShotPrompt[], inputs: Array<Record<string, un
       const value = asString(input[field]);
       if (value !== undefined) (next as Record<string, unknown>)[field] = value;
     }
+    // Camera, lens and movement are looked up by id in the editor; accept the displayed name too.
+    const presets = normalizeShotPresetFields(input);
+    Object.assign(next, presets.patch);
+    for (const entry of presets.unknown) unknownPresets.push({ shot: number, ...entry });
     const sceneNumber = asNumber(input.sceneNumber);
     if (sceneNumber !== undefined) next.sceneNumber = sceneNumber;
     const sceneShotNumber = asNumber(input.sceneShotNumber);
@@ -263,7 +272,7 @@ export const upsertShots = (shots: ShotPrompt[], inputs: Array<Record<string, un
     byNumber.set(number, next);
     touched.push(number);
   }
-  return { shots: [...byNumber.values()].sort((a, b) => a.shot - b.shot), touched };
+  return { shots: [...byNumber.values()].sort((a, b) => a.shot - b.shot), touched, warnings: describeUnknownPresets(unknownPresets) };
 };
 
 const WORLD_TEXT_FIELDS = ['universeName', 'genre', 'tone', 'era', 'coreConflict', 'magicSystem', 'technologyLevel', 'rules', 'history', 'factionsSummary', 'lookNotes', 'mapLegend'] as const;
@@ -430,7 +439,9 @@ export const summarizeShot = (shot: ShotPrompt, full = false) => clean({
   environment: shot.environment || undefined,
   products: shot.products?.length ? shot.products : undefined,
   cameraAngle: shot.cameraAngle,
-  cameraYaw: shot.cameraYaw || undefined,
+  sceneShotNumber: shot.sceneShotNumber,
+  cameraYaw: full ? shot.cameraYaw : shot.cameraYaw || undefined,
+  cameraPitch: full ? shot.cameraPitch : shot.cameraPitch || undefined,
   speakerType: shot.speakerType,
   voiceoverDurationSeconds: shot.voiceoverDurationSeconds,
   keyMessage: full ? shot.keyMessage : undefined,
@@ -470,6 +481,7 @@ const AGENT_TOOL_LABELS: Record<string, string> = {
   project_list_extra_assets: 'Reading marketing deliverables',
   project_upsert_reels: 'Writing chapters',
   project_import_package: 'Importing project files',
+  project_list_presets: 'Reading presets',
   project_list_reels: 'Reading chapters',
   project_list_references: 'Reading cast and locations',
   project_upsert_reference: 'Editing cast and locations',
@@ -534,12 +546,12 @@ const SHOT_SCHEMA = {
     keyMessage: str("The scene's pedagogical/thematic point. Planning note only — never rendered into a generation prompt."),
     resetContinuity: { type: 'boolean', description: 'Drop the continuity-refined prompt and review so the next render uses the prompt as written (prompt edits do this automatically).' },
     visualTriggers: strList('Visual cues that must appear.'),
-    shotTypePresetId: str('Shot-type preset id (wide/medium/close coverage), matching an existing preset.'),
-    lightingPresetId: str('Lighting preset id, matching an existing preset.'),
-    cameraPresetId: str('Camera preset id (e.g. "ARRI Alexa 35"), matching an existing preset.'),
-    lensPresetId: str('Lens preset id (e.g. "35mm"), matching an existing preset.'),
+    shotTypePresetId: str('Shot-type preset id (e.g. "closeup", "wide"); project_list_presets lists them.'),
+    lightingPresetId: str('Lighting preset id (e.g. "golden", "natural"); project_list_presets lists them.'),
+    cameraPresetId: str('Camera preset: its id (e.g. "arri-alexa35") or the name shown in the editor ("ARRI Alexa 35"); stored as the id. project_list_presets lists them. An unknown value is kept but reported in warnings.'),
+    lensPresetId: str('Lens preset: its id (e.g. "24mm") or displayed name ("24mm Wide"); stored as the id. See project_list_presets.'),
     motionPrompt: str('Imperative, present-tense camera movement description for Filming, e.g. "Camera slowly pushes in...". <=2 sentences.'),
-    cameraMovementPreset: str('Camera-movement preset id, matching an existing preset, or leave unset to rely on motionPrompt alone.'),
+    cameraMovementPreset: str('Camera-movement preset: its id (e.g. "dolly-in") or displayed name ("Dolly In"); stored as the id. See project_list_presets. Leave unset to rely on motionPrompt alone.'),
     voiceoverText: str('Exact spoken voiceover words for this shot, no stage directions.'),
     voiceCharacterId: str('Id of the character reference whose voice profile narrates this shot.'),
     voiceChangerEnabled: { type: 'boolean', description: 'Whether the voice changer is applied to the generated voiceover.' },
@@ -742,6 +754,25 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
         perspective: str('Characters only: framing of the reference image — auto, close_up, full_body, side, profile_full or back.'),
         background: str('Characters only: backdrop of the reference image — auto (as the prompt says), white, black, green (screen) or natural (their environment, for cinematic portraits).'),
         voiceOnly: { type: 'boolean', description: 'Characters only: heard but never shown (a narrator). No reference image is generated for them and they are never attached to a shot as visual context; setting it also takes them out of the context already saved on shots.' },
+        consistencyLocks: strList('Short traits that must never change (e.g. "red scarf", "scar over left eyebrow").'),
+        baseAge: num('Characters only: age in years of the base look.'),
+        backstory: str('Characters: backstory.'),
+        characterGoals: str('Characters: what they want.'),
+        characterArc: str('Characters: how they change.'),
+        personalityNotes: str('Characters: personality.'),
+        voiceNotes: str('Characters: how the voice sounds.'),
+        speechStyle: str('Characters: how they speak.'),
+        gestureNotes: str('Characters: habitual gestures and posture.'),
+        doDontRules: str('Rules for depicting this reference: always / never.'),
+        designNotes: str('Design notes (shape language, materials, palette).'),
+        propStatePrompt: str('Props and products: the state it is in (e.g. "worn, one corner torn").'),
+        brandingColorNotes: str('Products: brand colours.'),
+        brandingApplicationPrompt: str('Products: how branding is applied (logo placement, label).'),
+        environmentTimeOfDay: str(`Environments only: ${ENVIRONMENT_TIMES_OF_DAY.join(', ')}.`),
+        environmentCoverageZones: strList('Environments only: named areas of the location that shots can use.'),
+        elevenLabsVoiceId: str('Characters: ElevenLabs voice id for their lines.'),
+        elevenLabsModelId: str('Characters: ElevenLabs model id.'),
+        elevenLabsOutputFormat: str('Characters: ElevenLabs output format.'),
         imageUrl: str('Reference image: https URL or data URL.'),
         imagePath: str('Reference image: local file path.'),
       },
@@ -751,6 +782,11 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
     name: 'project_delete_reference',
     description: 'Remove a character, location, product or prop by id or name (undo is available in the editor).',
     parameters: { type: 'object', properties: { id: str('Reference id.'), name: str('Reference name.') } },
+  },
+  {
+    name: 'project_list_presets',
+    description: 'The ids and display names of the per-shot presets: camera, lens, camera movement, shot type and lighting. Use these ids in project_upsert_shots and in a Shots file.',
+    parameters: { type: 'object', properties: {} },
   },
   {
     name: 'project_list_shots',
@@ -1378,7 +1414,19 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       pending.shotPrompts = result.shots;
       ctx.setShotPrompts((latest) => upsertShots(latest, inputs, args.replace === true).shots);
       settle();
-      return { ok: true, shotCount: result.shots.length, touched: result.touched };
+      return clean({ ok: true, shotCount: result.shots.length, touched: result.touched, warnings: result.warnings.length ? result.warnings : undefined });
+    },
+
+    project_list_presets: async () => {
+      const options = (list: Array<{ id: string; label: string }>) => list.map(({ id, label }) => ({ id, label }));
+      return {
+        cameraPresetId: options(CAMERA_PRESET_OPTIONS),
+        lensPresetId: options(LENS_PRESET_OPTIONS),
+        cameraMovementPreset: options(CAMERA_MOVEMENT_PRESETS),
+        shotTypePresetId: options(SHOT_TYPE_PRESET_OPTIONS),
+        lightingPresetId: options(LIGHTING_PRESET_OPTIONS),
+        note: 'For camera, lens and camera movement the id or the label is accepted and the id is stored. Shot type and lighting take the id.',
+      };
     },
 
     project_delete_shots: async (args: Record<string, unknown>) => {

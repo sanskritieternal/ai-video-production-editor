@@ -6,15 +6,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- Nothing recorded yet.
+- `project_list_presets`, a tool for external agents that returns the id and display name of every camera, lens, camera-movement, shot-type and lighting preset. The same tables are now in [PRODUCTION_BIBLE_FORMAT.md](docs/PRODUCTION_BIBLE_FORMAT.md) §16.
 
 ### Changed
 
-- Nothing recorded yet.
+- `project_upsert_reference` now advertises the fields it already accepted: the character sheet fields, `consistencyLocks`, `propStatePrompt`, branding notes, `environmentTimeOfDay`, coverage zones and the ElevenLabs voice fields.
+- `project_list_shots` now returns `cameraPitch` and `sceneShotNumber`, and `cameraYaw` even when it is 0.
+- The format document no longer contradicts itself about remaining tool gaps, and its examples use real preset ids.
 
 ### Fixed
 
-- Nothing recorded yet.
+- Camera, lens and camera-movement presets written by their displayed name ("Dolly In", "ARRI Alexa 35", "24mm Wide") are now stored as the preset id, in both `project_upsert_shots` and the package import. Before, the name was stored as written and the editor showed "No Movement" or "Auto".
+- A preset value that matches nothing is still kept, but is now reported: in the import preview's warnings and in the result of `project_upsert_shots`, with the shots that use it and the ids that would work.
+- On Windows the Project menu now says "Show in File Explorer" and "Ctrl+S" instead of "Reveal in Finder" and "⌘S".
 
 ### Removed
 

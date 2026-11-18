@@ -128,7 +128,7 @@ test('upsertShots sets motion/voiceover/preset fields, merges creativeDNAOverrid
   assert.equal(shots[0].voiceoverText, 'Hello there');
   assert.equal(shots[0].voiceCharacterId, 'CH-DADI');
   assert.equal(shots[0].voiceChangerEnabled, true);
-  assert.equal(shots[0].cameraPresetId, 'ARRI Alexa 35');
+  assert.equal(shots[0].cameraPresetId, 'arri-alexa35'); // the displayed name is stored as its id
   assert.deepEqual(shots[0].creativeDNAOverride, { lightingIntent: 'golden' });
   assert.deepEqual(shots[0].analysisNotes, ['existing note', 'new note']);
   assert.throws(() => upsertShots(base, [{ shot: 1, creativeDNAOverride: { lightingIntent: 'spooky' } }]), /lightingIntent must be one of/);
@@ -479,4 +479,17 @@ test('project_import_package previews first, applies only when asked, and reads 
   // Nothing to read is an error, and so is applying files that are not a package.
   await assert.rejects(() => executor.project_import_package({}), /folderPath, paths or files/);
   await assert.rejects(() => executor.project_import_package({ files: [{ name: 'random.md', text: '# Shopping\n\nmilk' }], apply: true }), /Nothing was imported/);
+});
+
+test('upsertShots stores preset ids for names, keeps and reports unknown ones', () => {
+  const result = upsertShots([], [
+    { shot: 1, prompt: 'Opening', cameraMovementPreset: 'Dolly In', cameraPresetId: 'ARRI Alexa 35', lensPresetId: '24mm Wide' },
+    { shot: 2, prompt: 'Second', cameraMovementPreset: 'slow-push-in' },
+  ]);
+  assert.equal(result.shots[0].cameraMovementPreset, 'dolly-in');
+  assert.equal(result.shots[0].cameraPresetId, 'arri-alexa35');
+  assert.equal(result.shots[0].lensPresetId, '24mm');
+  assert.equal(result.shots[1].cameraMovementPreset, 'slow-push-in');
+  assert.equal(result.warnings.length, 1);
+  assert.match(result.warnings[0], /cameraMovementPreset "slow-push-in" matches no preset \(shot 2\)/);
 });

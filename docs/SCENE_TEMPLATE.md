@@ -40,10 +40,10 @@ app fills in itself during generation and aren't listed here).
 | `shotTypePresetId` | string (preset id) | Storyboard | ✅ | Shot-type preset, e.g. wide/medium/close coverage |
 | `lightingPresetId` | string (preset id) | Storyboard | ✅ | |
 | `visualTriggers[]` | string[] | Storyboard | ✅ | Visual cues that must appear in the shot |
-| `cameraPresetId` / `lensPresetId` | string (preset id) | Storyboard → shot card → Camera/Lens dropdowns (same fixed lists as the Bible's Persona Stacks — ARRI Alexa 35, RED V-Raptor 8K, etc. / 14mm Ultra Wide, 24mm Wide, etc.) | ✅ | Exact preset ids, not descriptive text |
+| `cameraPresetId` / `lensPresetId` | string (preset id) | Storyboard → shot card → Camera/Lens dropdowns (same fixed lists as the Bible's Persona Stacks — ARRI Alexa 35, RED V-Raptor 8K, etc. / 14mm Ultra Wide, 24mm Wide, etc.) | ✅ | Preset id (`arri-alexa35`, `24mm`) or its name in the editor; ids are listed in PRODUCTION_BIBLE_FORMAT.md §16 and by `project_list_presets` |
 | `cameraYaw` / `cameraPitch` | number (degrees) | Storyboard | ✅ | `-180..180` / `-60..60` |
 | `motionPrompt` | string | Filming → shot panel → Motion Prompt box | ✅ | Imperative, present tense, ≤2 sentences |
-| `cameraMovementPreset` | string (preset id) | Filming → shot panel → Camera Movement Preset dropdown (default "No Movement"; open the dropdown in-app for the current full list) | ✅ | Must match an existing preset exactly, or leave unset |
+| `cameraMovementPreset` | string (preset id) | Filming → shot panel → Camera Movement Preset dropdown (default "No Movement"; open the dropdown in-app for the current full list) | ✅ | Preset id (`dolly-in`) or its name in the editor (`Dolly In`), or leave unset; ids are listed in PRODUCTION_BIBLE_FORMAT.md §16 |
 | `voiceoverText` | string | Filming → shot panel → Voiceover (ElevenLabs) box | ✅ | Exact spoken words only, no stage directions |
 | `voiceCharacterId` | string (reference ID) | Filming → shot panel → Voice Character dropdown | ✅ | Must match an existing character's id |
 | `voiceChangerEnabled` | boolean | Filming → shot panel → Voice Changer checkbox | ✅ | |
@@ -127,10 +127,10 @@ products:
 prompt: "wide establishing shot, Indian village rooftop at dawn, families flying kites, golden morning light, warm saffron tones"
 description: Wide shot of village rooftops at dawn, families flying kites, golden light. AUDIO: wind, distant kite-string hum, no dialogue overlap.
 cameraAngle: wide establishing
-cameraPresetId / lensPresetId: wide-35mm
+cameraPresetId / lensPresetId: arri-alexa35 / 24mm
 cameraYaw / cameraPitch: 0 / 0
 motionPrompt: Camera slowly pushes in over the rooftops as kites rise into frame, gentle parallax, soft morning haze
-cameraMovementPreset: slow-push-in
+cameraMovementPreset: dolly-in
 voiceoverText: "Jab Surya Dev apni yatra uttar ki disha mein shuru karte hain..."
 voiceCharacterId: CH-DADI
 speakerType: narrator

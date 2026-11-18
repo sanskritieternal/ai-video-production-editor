@@ -12,8 +12,7 @@ Everything below is a real field in the codebase (`src/types.ts`,
 `src/data/worldbuildingTypes.ts`), not a proposal — this documents what
 already works today, confirmed live in a running project via the app's
 own UI, not just by reading source. The 3 gaps found in an earlier pass
-have since been closed (§14); one real gap remains in how the app's MCP
-tools expose shot data (§15).
+have since been closed (§14), and §15 lists what each MCP tool covers.
 
 ⚠️ There is also a **second, separate pipeline** — Microdrama Studio —
 with its own structure and vocabulary. It's not part of the §1–§13
@@ -523,6 +522,11 @@ itself — that still goes through the Marketing phase UI, same as
 `project_upsert_reference` doesn't render a character's portrait on its
 own.
 
+### `project_list_presets` — the preset ids
+
+New tool. Returns the id and display name of every camera, lens,
+camera-movement, shot-type and lighting preset (the tables in §16), so a generator can write ids without opening the app.
+
 ### `project_import_package` — import the written files in one call
 
 New tool. Reads a package of written files (Brief, Research, Production
@@ -819,11 +823,118 @@ just the handful of flagship fields.
   sentence, ≤2 sentences. `✅ "Camera slowly pushes in over the
   rooftops as kites rise into frame."` `❌ "there should be some kind
   of movement maybe zooming"`
-- **cameraMovementPreset** — must match an existing preset name exactly
-  if used; otherwise leave unset and rely on `motionPrompt` alone —
-  don't invent a preset name that doesn't exist.
-- **cameraPresetId / lensPresetId** — exact preset ids, not descriptive
-  text (`"wide-35mm"` style id, not `"a wide lens"`).
+- **cameraMovementPreset** — a preset from the table below, written as
+  its id (`dolly-in`) or as the name shown in the editor (`Dolly In`);
+  the app stores the id. Leave it unset to rely on `motionPrompt`
+  alone — don't invent a preset.
+- **cameraPresetId / lensPresetId** — a preset from the tables below, as
+  its id (`arri-alexa35`, `24mm`) or its name (`ARRI Alexa 35`,
+  `24mm Wide`), not descriptive text (`"a wide lens"`).
+- A value that matches no preset is kept as written, but the editor
+  then shows its default (Auto / No Movement). The import preview and
+  `project_upsert_shots` report every such value under `warnings`.
+  `project_list_presets` returns these tables to an agent.
+
+Camera movement (`cameraMovementPreset`):
+
+| id | Name in the editor |
+|---|---|
+| `none` | No Movement |
+| `zoom-in` | Zoom In |
+| `zoom-out` | Zoom Out |
+| `pan-left` | Pan Left |
+| `pan-right` | Pan Right |
+| `pan-up` | Pan Up |
+| `pan-down` | Pan Down |
+| `tilt-up` | Tilt Up |
+| `tilt-down` | Tilt Down |
+| `dolly-in` | Dolly In |
+| `dolly-out` | Dolly Out |
+| `truck-left` | Truck Left |
+| `truck-right` | Truck Right |
+| `orbit` | Orbit |
+| `handheld` | Handheld |
+| `camera-shake` | Camera Shake |
+
+Camera (`cameraPresetId`):
+
+| id | Name in the editor |
+|---|---|
+| `auto` | Auto (No Camera Hint) |
+| `arri-alexa35` | ARRI Alexa 35 |
+| `red-vraptor` | RED V-Raptor 8K |
+| `sony-venice2` | Sony Venice 2 |
+| `blackmagic-6k` | Blackmagic 6K |
+| `film-35mm` | 35mm Film |
+| `film-16mm` | 16mm Film |
+| `imax-70mm` | IMAX 70mm |
+| `iphone-15` | iPhone 15 Pro |
+
+Lens (`lensPresetId`):
+
+| id | Name in the editor |
+|---|---|
+| `auto` | Auto (No Lens Hint) |
+| `14mm` | 14mm Ultra Wide |
+| `24mm` | 24mm Wide |
+| `35mm` | 35mm |
+| `50mm` | 50mm |
+| `85mm` | 85mm Portrait |
+| `135mm` | 135mm Telephoto |
+| `anamorphic-40` | 40mm Anamorphic 2x |
+| `tilt-shift-45` | 45mm Tilt-Shift |
+| `probe-24` | 24mm Probe Macro |
+| `vintage-58` | 58mm Vintage |
+
+Shot type (`shotTypePresetId`, id only):
+
+| id | Name in the editor |
+|---|---|
+| `closeup` | Close Up |
+| `extreme_closeup` | Macro / Extreme Close Up |
+| `medium` | Medium Shot |
+| `full_body` | Full Body |
+| `ots` | Over The Shoulder |
+| `wide` | Wide Shot |
+| `extreme_wide` | Extreme Wide |
+| `low_angle` | Low Angle |
+| `overhead` | Overhead |
+| `b_roll` | Detail / B-Roll |
+| `cowboy` | Cowboy Shot |
+| `pov` | Point of View |
+| `dutch` | Dutch Angle |
+| `high_angle` | High Angle |
+| `rack_focus` | Rack Focus |
+| `dolly_zoom` | Dolly Zoom |
+| `tracking` | Tracking Shot |
+| `panning` | Panning Shot |
+| `tilt` | Tilt Shot |
+| `establishing` | Establishing Shot |
+
+Lighting (`lightingPresetId`, id only):
+
+| id | Name in the editor |
+|---|---|
+| `golden` | Golden Hour |
+| `studio` | Studio |
+| `cinematic` | Cinematic Warm |
+| `neon` | Neon / Cyberpunk |
+| `dramatic` | Dramatic / Low Key |
+| `fantasy` | Fantasy / Ethereal |
+| `natural` | Natural / Window |
+| `rembrandt` | Rembrandt |
+| `split` | Split Lighting |
+| `butterfly` | Butterfly |
+| `rim` | Rim Lighting |
+| `silhouette` | Silhouette |
+| `practical` | Practical |
+| `volumetric` | Volumetric |
+| `biolum` | Bioluminescence |
+| `candle` | Candlelight |
+| `hard` | Hard Light |
+| `blue_hour` | Blue Hour |
+| `chiaroscuro` | Chiaroscuro |
+
 - **cameraYaw / cameraPitch** — numeric degrees only.
 
 ### §11 — Chapters / batches
@@ -970,7 +1081,7 @@ elevenLabsVoiceId: [voice profile ID — this is where your "Voice
 
 **Props** (`references[]`, `type: prop`)
 ```
-id: PR-KITE
+id: PROP-KITE
 name: Patang (Kite)
 description: Colorful diamond kite, symbol of reaching toward the sun
 propStatePrompt: "new, vibrant kite, red and yellow paper, taut
@@ -1044,8 +1155,8 @@ creativeDNAOverride: { lightingIntent: golden }
 ```
 motionPrompt: Camera slowly pushes in over the rooftops as kites rise
   into frame, gentle parallax, soft morning haze
-cameraMovementPreset: slow-push-in
-cameraPresetId / lensPresetId: wide-35mm
+cameraMovementPreset: dolly-in
+cameraPresetId / lensPresetId: arri-alexa35 / 24mm
 ```
 
 **Scene Map — blocking** (optional; skip for simple wide establishing

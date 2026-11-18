@@ -8,6 +8,7 @@ import { BURST_ASPECT_RATIOS, BURST_FRAME_SETTINGS, BURST_REFERENCE_VIDEO_MODELS
 import { registerLiveCommands } from '../mcp/liveCommands';
 import { MediaItem, StoryBible, ProjectCollaboration, ProjectSyncConfig, ProjectCollaboratorRole, ProjectCollaborativeLock, ReferenceItem, ShotPrompt, ShotContinuityReview, ReviewFeedback, ScriptLength, CinematographyCritique, ScriptQualityReport, ScriptDoctorImprovement, RecentProject, CharacterOutfit, OutfitGarmentPiece, GarmentCategory, ProjectChatAttachment, ProjectMeetingProvider, ProjectStorageProvider, DirectorTreatment, DirectorSceneSelectionScope, DirectorStoryboardSnapshot, ExtraAsset, AngleMetadata, AnglePresetSelection, SceneWallState, SetDesignAsset } from '../types';
 import { PRODUCTION_FORMATS, getProductionFormat } from '../data/productionFormats';
+import { CAMERA_MOVEMENT_PRESETS } from '../data/shotPresetIds';
 import { establishingShotOf, nextInScreenOrder, previousInScreenOrder, screenOrder, shotsBeforeInScreenOrder } from '../utils/shotOrder';
 import { buildVisualContinuityPrompt, toShotContinuityReview, type ContinuityImageRole } from '../utils/visualContinuity';
 import {
@@ -1395,25 +1396,6 @@ const getReferenceAngleMeta = (reference: ReferenceItem): AngleMetadata[] => {
     if (urls.length === 0) return [];
     return buildAngleMetaFromUrls(urls);
 };
-const CAMERA_MOVEMENT_PRESETS = [
-    { id: 'none', label: 'No Movement', prompt: '' },
-    { id: 'zoom-in', label: 'Zoom In', prompt: 'slow zoom in' },
-    { id: 'zoom-out', label: 'Zoom Out', prompt: 'slow zoom out' },
-    { id: 'pan-left', label: 'Pan Left', prompt: 'smooth pan left' },
-    { id: 'pan-right', label: 'Pan Right', prompt: 'smooth pan right' },
-    { id: 'pan-up', label: 'Pan Up', prompt: 'smooth pan up' },
-    { id: 'pan-down', label: 'Pan Down', prompt: 'smooth pan down' },
-    { id: 'tilt-up', label: 'Tilt Up', prompt: 'gentle tilt up' },
-    { id: 'tilt-down', label: 'Tilt Down', prompt: 'gentle tilt down' },
-    { id: 'dolly-in', label: 'Dolly In', prompt: 'slow dolly in' },
-    { id: 'dolly-out', label: 'Dolly Out', prompt: 'slow dolly out' },
-    { id: 'truck-left', label: 'Truck Left', prompt: 'camera truck left' },
-    { id: 'truck-right', label: 'Truck Right', prompt: 'camera truck right' },
-    { id: 'orbit', label: 'Orbit', prompt: 'slow orbital move around subject' },
-    { id: 'handheld', label: 'Handheld', prompt: 'handheld camera, subtle micro jitters' },
-    { id: 'camera-shake', label: 'Camera Shake', prompt: 'noticeable camera shake, impact vibration' },
-];
-
 type PosePreset = {
     id: string;
     label: string;

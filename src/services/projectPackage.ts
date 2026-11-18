@@ -10,6 +10,7 @@ import type { CreativeDNAProfile, ExtraAsset, ReferenceItem, SceneWallReel, Scen
 import {
   cleanCreativeDNAFields, dropContextOfReference, findReference, mergeWorld, PRODUCTION_FORMAT_IDS, upsertReference, upsertShots,
 } from './projectAgentTools.ts';
+import { describeUnknownPresets, normalizeShotPresetFields, type ShotPresetField } from '../data/shotPresetIds.ts';
 
 export type PackageFileKind = 'brief' | 'research' | 'bible' | 'script' | 'shots';
 export type PackageFile = { name: string; text: string };
@@ -390,6 +391,13 @@ export const parseProjectPackage = (files: PackageFile[]): ParsedProjectPackage 
   if (script?.trim()) pkg.story.script = script.trim();
   const shots = body('shots');
   if (shots) parseShots(shots, pkg, registry);
+  const unknownPresets: Array<{ shot: number; field: ShotPresetField; value: string }> = [];
+  for (const shot of pkg.shots) {
+    const presets = normalizeShotPresetFields(shot);
+    Object.assign(shot, presets.patch);
+    for (const entry of presets.unknown) unknownPresets.push({ shot: shot.shot, ...entry });
+  }
+  pkg.warnings.push(...describeUnknownPresets(unknownPresets));
 
   // The brief fills what the bible left open.
   if (!pkg.story.title && pkg.brief.topic) pkg.story.title = pkg.brief.topic;

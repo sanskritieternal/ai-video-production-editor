@@ -281,3 +281,12 @@ test('a changed script keeps the old one as a revision', () => {
   assert.equal(state.storyBible.scriptRevisions?.[0].script, 'INT. OLD - DAY');
   assert.equal(summarizeProjectPackage(pkg, base).replacesScript, true);
 });
+
+test('a shots file with preset names is read as ids, and unknown presets are warned about in the preview', () => {
+  const shots = '# Shots\n\n## Shot 1\n\n```\nshot: 1\nprompt: Wide of the quay\ncameraMovementPreset: Dolly In\nlensPresetId: 24mm Wide\n```\n\n## Shot 2\n\n```\nshot: 2\nprompt: Close on the rope\ncameraPresetId: Panavision XL\n```\n';
+  const pkg = parseProjectPackage([{ name: 'shots.md', text: shots }]);
+  assert.equal(pkg.shots[0].cameraMovementPreset, 'dolly-in');
+  assert.equal(pkg.shots[0].lensPresetId, '24mm');
+  assert.equal(pkg.shots[1].cameraPresetId, 'Panavision XL');
+  assert.ok(pkg.warnings.some((warning) => /cameraPresetId "Panavision XL" matches no preset \(shot 2\)/.test(warning)));
+});
