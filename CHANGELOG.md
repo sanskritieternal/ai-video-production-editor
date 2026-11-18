@@ -6,7 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- **Delete files too** now refuses a project whose folder is a whole drive, or contains the editor itself, the editor's data folder or your user folder, and says to use **Remove from list** instead. A project can be given a broad folder by mistake, and deleting its files would have taken everything else in that folder with it.
+- Nothing recorded yet.
 
 ### Changed
 
@@ -14,11 +14,23 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
-- The Windows taskbar button showed a blank page instead of the app's logo. Windows had a stale icon remembered for the installed exe's path; the window's own icon was correct all along, and the same build run from another folder showed the logo. The app now names its icon file to Windows explicitly, so the taskbar no longer depends on that remembered entry. The earlier change to a `.ico` window icon (3.2.8) did not fix this.
+- Nothing recorded yet.
 
 ### Removed
 
 - Nothing recorded yet.
+
+## [3.2.9] - 2026-11-18
+
+Tag `v3.2.9`.
+
+### Added
+
+- **Delete files too** now refuses a project whose folder is a whole drive, or contains the editor itself, the editor's data folder or your user folder, and says to use **Remove from list** instead. A project can be given a broad folder by mistake, and deleting its files would have taken everything else in that folder with it.
+
+### Fixed
+
+- The Windows taskbar button showed a blank page instead of the app's logo. Windows had a stale icon remembered for the installed exe's path; the window's own icon was correct all along, and the same build run from another folder showed the logo. The app now names its icon file to Windows explicitly, so the taskbar no longer depends on that remembered entry. The earlier change to a `.ico` window icon (3.2.8) did not fix this.
 
 ## [3.2.8] - 2026-11-18
 
@@ -302,4 +314,4 @@ Release commit `f8e60a1`. The git tag `v3.2.0` was created later, on 2026-11-18,
 4. Before a release, verify the entries against the actual release commit and checks, then move them under `## [X.Y.Z] - YYYY-MM-DD`. Keep the package version, release tag, and release notes consistent. Leave **Unreleased** at the top for the next cycle.
 5. Write public release notes from the versioned entry. Do not include secrets, private project names, private media, machine-specific paths, or unverified provider-output claims.
 
-The current `package.json` version is **3.2.8**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
+The current `package.json` version is **3.2.9**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
