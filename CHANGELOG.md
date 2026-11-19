@@ -20,6 +20,14 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.25] - 2026-11-19
+
+Tag `v3.2.25`.
+
+### Fixed
+
+- **Empty-state text on the Edit monitors in the light theme.** "No source loaded" and "Your sequence is empty" were dark grey on the black monitor screen and could not be read. Text and hover washes inside the always-dark viewers (Edit monitors, Color, Composite, Export, Trim and Upscale viewers, scopes and previews) now use light colours in the light theme. Checked on the Edit monitor in a dev build; the other viewers were not looked at.
+
 ## [3.2.24] - 2026-11-19
 
 Tag `v3.2.24`.

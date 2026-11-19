@@ -8061,3 +8061,19 @@ body[data-theme="light"] .analysis-route--blocked { color: #8a5a00; }
 :is(.bg-action, .bg-accent-fill, .bg-success-fill, .bg-danger-fill, .bg-warn-fill):is(button, label, a, div, span, summary) { color: #fff; }
 /* A disabled button that swaps its fill for a neutral one must not keep white text on it. */
 :is(.bg-action, .bg-accent-fill, .bg-success-fill, .bg-danger-fill, .bg-warn-fill)[class*="disabled:bg-"]:disabled { color: rgb(var(--c-fg-subtle)); }
+
+/* Surfaces that stay dark in the light theme (video/image viewers, scopes, 3D and photo canvases): inside them the
+   translucent "white wash" and the text colours must be the dark palette's, otherwise empty-state text, overlays and
+   hover washes come out as dark ink on black. */
+body[data-theme="light"] :is(
+  .edit-monitor-panel__stage, .ppx-monitor__stage, .cp-viewer__stage, .cutp-viewer__stage, .cv-stage,
+  .fusion-viewer__stage, .xp-viewer__stage, .ups-stage, .psx-viewport, .sdx-viewport, .scenemap3d__viewport,
+  .color-viewer, .color-viewer__stage, .media-viewer__stage, .mpx-preview, .ups-viewport, .snd-viewer,
+  .lib-quicklook__body, .lib-inspector__preview, .mood-preview__body, .cp-scope, .color-scopes__canvas
+) {
+  --wash: 255 255 255;
+  --app-text: #e6e6e8;
+  --app-muted: #a4a7b0;
+  --edit-hairline: rgb(255 255 255 / 0.12);
+  color: #e6e6e8;
+}
