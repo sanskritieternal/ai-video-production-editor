@@ -68,6 +68,7 @@ import { getDefaultHubImageModel, getDefaultHubVideoModel, subscribeAiProviderDe
 import { defineModelCatalog, describeModelStatus, findModelCapability, isModelTaskSupported } from '../services/modelCapabilityRegistry';
 import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, getCustomVideoDurationConfig } from '../services/customVideoAdapter';
 import { adaptPromptForModel, promptStyleGuide } from '../services/promptStyle';
+import { modelSpeaksFromPrompt, withNarration } from '../services/videoNarrationPrompt';
 import { buildWorldLook, joinStyleParts, resolveStyleLock, styleLockWriterNote } from '../services/styleLock';
 import PromptPreview from '../components/PromptPreview';
 import { FAL_VIDEO_CATALOG, getFalVideoCatalogEntry, isFalCatalogVideoModel, pickCatalogAspect } from '../services/falVideoCatalog';
@@ -12938,9 +12939,23 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     }, FILMING_VIDEO_MODELS.filter((id) => id !== 'auto' && id !== 'custom-video'), 'seedance-2.5-i2v-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')).model
                     : videoModel;
                 if (videoModel === 'auto') console.info(`Auto video model for shot ${shot.shot}: ${activeVideoModel}`);
+                // These models voice only what the prompt says. The shot's line lives in voiceoverText,
+                // so it is added to the prompt that is sent (not to the saved motion prompt). A shot
+                // that already has a recorded voiceover keeps that instead.
+                const speaksFromPrompt = !burstPrompt && !voiceoverPayload
+                    && modelSpeaksFromPrompt(activeVideoModel, activeVideoModel === 'custom-video' ? getCustomVideoAdapterConfig().protocol : undefined);
+                const narrationSpeaker = speaksFromPrompt && shot.voiceoverText?.trim() ? resolveShotVoiceCharacter(shot) : undefined;
+                const spokenMotionPrompt = speaksFromPrompt
+                    ? withNarration(candidateMotionPrompt, shot.voiceoverText, {
+                        type: shot.speakerType || (narrationSpeaker?.voiceOnly ? 'narrator' : shot.characters?.length ? 'character' : 'narrator'),
+                        name: narrationSpeaker?.name,
+                        voiceNotes: narrationSpeaker?.voiceNotes || narrationSpeaker?.speechStyle,
+                        voiceOnly: narrationSpeaker?.voiceOnly,
+                    })
+                    : candidateMotionPrompt;
                 if (activeVideoModel === 'custom-video') {
                     return generateWithCustomVideoAdapter(getCustomVideoAdapterConfig(), {
-                        prompt: candidateMotionPrompt,
+                        prompt: spokenMotionPrompt,
                         durationSeconds: normalizedDurationSeconds,
                         aspectRatio: referenceAspectRatio,
                         imageBase64: referencePayload?.base64,
@@ -13003,7 +13018,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 }
                 if (activeVideoModel.startsWith('veo-') || activeVideoModel === 'gemini-omni-1.1-flash') {
                     return generateVideoWithVeo(
-                        [candidateMotionPrompt, veoElementsHint].filter(Boolean).join(' '),
+                        [spokenMotionPrompt, veoElementsHint].filter(Boolean).join(' '),
                         (msg) => console.log(`Filming Shot ${shot.shot}: ${msg}`),
                         '16:9',
                         referencePayload,

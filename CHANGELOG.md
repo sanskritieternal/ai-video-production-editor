@@ -22,6 +22,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
+- When Codex is the text provider but is not signed in, Storyboard and other text steps now say "Sign in to Codex first" instead of showing the CLI's raw log with the request text in it. A network failure is named as one too.
+- Videos filmed with VEO Studio or Veo had ambience and music but no voice, because the shot's voiceover line was never sent to the model. The line is now added to the prompt as an off-screen narrator (or as the named character's line), with the voice notes from the character sheet. A shot that already has a recorded voiceover is left as it was, and the saved motion prompt is not changed.
 - With VEO Studio connected, choosing a local text model or adding a voice key made new projects default to Gemini for images and video again. VEO Studio now stays the default until an image or video provider key is added.
 
 ### Removed
