@@ -14,12 +14,20 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
-- Settings → Local agents: when the text provider is Codex and Codex is not signed in, the page now says so and that text steps will fail. Codex shows "not signed in" instead of "sign-in unknown".
-- Settings → Local agents: the button read "Sign in in Terminal" even when a login was found. It now says "Sign in", or "Sign in again" when a login exists.
+- Nothing recorded yet.
 
 ### Removed
 
 - Nothing recorded yet.
+
+## [3.2.18] - 2026-11-19
+
+Tag `v3.2.18`.
+
+### Fixed
+
+- Settings → Local agents: when the text provider is Codex and Codex is not signed in, the page now says so and that text steps will fail. Codex shows "not signed in" instead of "sign-in unknown".
+- Settings → Local agents: the button read "Sign in in Terminal" even when a login was found. It now says "Sign in", or "Sign in again" when a login exists.
 
 ## [3.2.17] - 2026-11-19
 
@@ -452,4 +460,4 @@ Release commit `f8e60a1`. The git tag `v3.2.0` was created later, on 2026-11-18,
 4. Before a release, verify the entries against the actual release commit and checks, then move them under `## [X.Y.Z] - YYYY-MM-DD`. Keep the package version, release tag, and release notes consistent. Leave **Unreleased** at the top for the next cycle.
 5. Write public release notes from the versioned entry. Do not include secrets, private project names, private media, machine-specific paths, or unverified provider-output claims.
 
-The current `package.json` version is **3.2.17**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
+The current `package.json` version is **3.2.18**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
