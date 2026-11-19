@@ -6,6 +6,26 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
+- Nothing recorded yet.
+
+### Changed
+
+- Nothing recorded yet.
+
+### Fixed
+
+- Nothing recorded yet.
+
+### Removed
+
+- Nothing recorded yet.
+
+## [3.2.16] - 2026-11-19
+
+Tag `v3.2.16`.
+
+### Added
+
 - **Analysis without a Gemini key.** Quick Scan and Audience Fit can run on a local model (Ollama, LM Studio) as well as Gemini. The page shows which provider and model each pass will use. Deep Analysis and the Audio Pass still need Gemini, because they send video or audio, and the page says so.
 - **Analysis: partial results.** When a model leaves parts of the result out, the page shows what did come back and lists what is missing, instead of failing the whole scan.
 - **Welcome screen: "Already on this computer".** The Connect step now looks for ComfyUI, Draw Things, Ollama, LM Studio, VEO Studio and signed-in Claude Code or Codex, and lists what is ready. If you add no key, the editor starts with what it found (for example a local text model and the Local AI image and video models). The last step links to the Claude & Codex setup in Settings.
@@ -25,10 +45,6 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - When Codex is the text provider but is not signed in, Storyboard and other text steps now say "Sign in to Codex first" instead of showing the CLI's raw log with the request text in it. A network failure is named as one too.
 - Videos filmed with VEO Studio or Veo had ambience and music but no voice, because the shot's voiceover line was never sent to the model. The line is now added to the prompt as an off-screen narrator (or as the named character's line), with the voice notes from the character sheet. A shot that already has a recorded voiceover is left as it was, and the saved motion prompt is not changed.
 - With VEO Studio connected, choosing a local text model or adding a voice key made new projects default to Gemini for images and video again. VEO Studio now stays the default until an image or video provider key is added.
-
-### Removed
-
-- Nothing recorded yet.
 
 ## [3.2.15] - 2026-11-19
 
@@ -420,4 +436,4 @@ Release commit `f8e60a1`. The git tag `v3.2.0` was created later, on 2026-11-18,
 4. Before a release, verify the entries against the actual release commit and checks, then move them under `## [X.Y.Z] - YYYY-MM-DD`. Keep the package version, release tag, and release notes consistent. Leave **Unreleased** at the top for the next cycle.
 5. Write public release notes from the versioned entry. Do not include secrets, private project names, private media, machine-specific paths, or unverified provider-output claims.
 
-The current `package.json` version is **3.2.15**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
+The current `package.json` version is **3.2.16**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
