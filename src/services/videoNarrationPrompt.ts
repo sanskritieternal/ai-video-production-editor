@@ -11,25 +11,46 @@ export type NarrationSpeaker = {
   voiceNotes?: string;
   /** True for a reference that is never drawn (a narrator). */
   voiceOnly?: boolean;
-  /** A man's or a woman's voice. When unset it is read from the voice notes if they say. */
-  voiceGender?: VoiceGender;
+  /** Who is speaking. When unset it is read from the voice notes and the description, if they say. */
+  voiceType?: VoiceType;
+  /** Other text about the speaker (the description), read for the voice type when it is not chosen. */
+  about?: string;
 };
 
-export type VoiceGender = 'male' | 'female';
-export const VOICE_GENDER_LABELS: Record<VoiceGender, string> = { male: 'Male voice', female: 'Female voice' };
+/** Who a voice belongs to. Naming it fixes both the gender and the rough age. */
+export type VoiceType = 'man' | 'woman' | 'boy' | 'girl';
+export const VOICE_TYPES: VoiceType[] = ['man', 'woman', 'boy', 'girl'];
+export const VOICE_TYPE_LABELS: Record<VoiceType, string> = { man: 'Man', woman: 'Woman', boy: 'Boy', girl: 'Girl' };
+const VOICE_PEOPLE: Record<VoiceType, { person: string; article: string }> = {
+  man: { person: 'adult man', article: 'an' },
+  woman: { person: 'adult woman', article: 'an' },
+  boy: { person: 'young boy', article: 'a' },
+  girl: { person: 'young girl', article: 'a' },
+};
+export const isVoiceType = (value: unknown): value is VoiceType => VOICE_TYPES.includes(value as VoiceType);
 
-/** Reads "male", "woman", "baritone" and the like from a voice description; null when it does not say. */
-export const inferVoiceGender = (text: string | null | undefined): VoiceGender | null => {
+const VOICE_WORDS: Record<VoiceType, RegExp> = {
+  man: /\b(man|man's|male|gentleman|masculine|baritone|tenor|grandfather|father|uncle)\b/,
+  woman: /\b(woman|woman's|female|lady|feminine|soprano|alto|contralto|mezzo|grandmother|mother|aunt)\b/,
+  boy: /\b(boy|boy's|schoolboy)\b/,
+  girl: /\b(girl|girl's|schoolgirl)\b/,
+};
+
+/**
+ * Reads "man", "woman", "boy" or "girl" (and words like "male" or "baritone") from what is
+ * written about a speaker. Returns null when the text does not say, or names more than one.
+ */
+export const inferVoiceType = (text: string | null | undefined): VoiceType | null => {
   const value = String(text || '').toLowerCase();
-  const female = /\b(female|woman|woman's|women|lady|girl|she|her|feminine|soprano|alto|contralto|mezzo)\b/.test(value);
-  const male = /\b(male|man|man's|men|gentleman|boy|he|his|masculine|baritone|bass|tenor)\b/.test(value);
-  if (female === male) return null;
-  return female ? 'female' : 'male';
+  const found = VOICE_TYPES.filter((type) => VOICE_WORDS[type].test(value));
+  return found.length === 1 ? found[0] : null;
 };
 
-/** The voice a model is asked for: the chosen gender, else what the notes say, else null. */
-export const resolveVoiceGender = (speaker: Pick<NarrationSpeaker, 'voiceGender' | 'voiceNotes'>): VoiceGender | null =>
-  (speaker.voiceGender === 'male' || speaker.voiceGender === 'female' ? speaker.voiceGender : inferVoiceGender(speaker.voiceNotes));
+/** The voice a model is asked for: the one chosen, else what the notes say, else what the description says. */
+export const resolveVoiceType = (speaker: Pick<NarrationSpeaker, 'voiceType' | 'voiceNotes' | 'about'>): VoiceType | null => {
+  if (isVoiceType(speaker.voiceType)) return speaker.voiceType;
+  return inferVoiceType(speaker.voiceNotes) || inferVoiceType(speaker.about);
+};
 
 export type SpeakingModelOptions = {
   /** Protocol of the self-hosted adapter, for 'custom-video'. */
@@ -135,15 +156,15 @@ export const buildNarrationSentence = (line: string, speaker: NarrationSpeaker =
   if (!spoken) return '';
   const name = squash(speaker.name || '');
   const unseen = speaker.type !== 'character' || speaker.voiceOnly === true;
-  // Every clip is generated on its own, so the voice is pinned down as far as words can: its
-  // gender is named in the same words each time, and the model is told it is one fixed speaker.
-  const gender = resolveVoiceGender(speaker);
-  const person = gender === 'male' ? 'man' : gender === 'female' ? 'woman' : 'speaker';
-  const fixed = gender
-    ? ` The voice is one adult ${person}, the same ${person} in every clip of this film: do not change the voice's gender, age, pitch or accent.`
+  // Every clip is generated on its own, so the voice is pinned down as far as words can: who
+  // speaks is named in the same words each time, and the model is told it is one fixed speaker.
+  const voice = resolveVoiceType(speaker);
+  const who = voice ? VOICE_PEOPLE[voice] : null;
+  const fixed = who
+    ? ` The voice is one ${who.person}, the same ${who.person} in every clip of this film: do not change the voice's gender, age, pitch or accent.`
     : ' The voice is one speaker, the same in every clip of this film: do not change its age, pitch or accent.';
   if (unseen) {
-    return `Audio: an off-screen ${gender ? `${gender} ` : ''}narrator says in voice-over: ${quoteLine(spoken)}${voiceClause(speaker.voiceNotes)}${fixed} `
+    return `Audio: an off-screen narrator${who ? `, ${who.article} ${who.person},` : ''} says in voice-over: ${quoteLine(spoken)}${voiceClause(speaker.voiceNotes)}${fixed} `
       + 'The narrator is never seen and nobody on screen speaks or moves their lips. Keep music and ambience quiet under the voice. No subtitles, no on-screen text.';
   }
   return `Audio: ${name || 'The character'} says: ${quoteLine(spoken)}${voiceClause(speaker.voiceNotes)}${fixed} No subtitles, no on-screen text.`;

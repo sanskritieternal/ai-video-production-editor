@@ -1357,8 +1357,8 @@ export type ReferenceItem = {
   brandingApplicationPrompt?: string;
   personalityNotes?: string;
   voiceNotes?: string;
-  /** Whether the character's voice is a man's or a woman's. Unset lets the video model choose, and it chooses anew for every clip. */
-  voiceGender?: 'male' | 'female';
+  /** Who the character's voice belongs to. Unset is read from the voice notes and the description; if they do not say, the video model chooses anew for every clip. */
+  voiceType?: 'man' | 'woman' | 'boy' | 'girl';
   speechStyle?: string;
   gestureNotes?: string;
   doDontRules?: string;

@@ -68,7 +68,7 @@ import { getDefaultHubImageModel, getDefaultHubVideoModel, subscribeAiProviderDe
 import { defineModelCatalog, describeModelStatus, findModelCapability, isModelTaskSupported } from '../services/modelCapabilityRegistry';
 import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, getCustomVideoDurationConfig } from '../services/customVideoAdapter';
 import { adaptPromptForModel, promptStyleGuide } from '../services/promptStyle';
-import { applyVoicePlan, modelSpeaksFromPrompt, planVoice, resolveVoiceGender, resolveVoiceSource, VOICE_GENDER_LABELS, VOICE_SOURCES, VOICE_SOURCE_HINTS, VOICE_SOURCE_LABELS, type VoiceGender, type VoiceSource } from '../services/videoNarrationPrompt';
+import { applyVoicePlan, modelSpeaksFromPrompt, planVoice, resolveVoiceSource, resolveVoiceType, VOICE_SOURCES, VOICE_SOURCE_HINTS, VOICE_SOURCE_LABELS, VOICE_TYPES, VOICE_TYPE_LABELS, type VoiceSource, type VoiceType } from '../services/videoNarrationPrompt';
 import type { BatchItem } from '../services/batchRun';
 import { useBatchRun } from '../hooks/useBatchRun';
 import { BatchControls } from '../components/BatchControls';
@@ -2096,26 +2096,28 @@ const ReferenceCard: React.FC<{
                     </label>
                 )}
 
-                {reference.type === 'character' && (
-                    <label className="ref-card__base" style={{ display: 'grid', gap: 4 }}>
-                        <span className="pk-label">Voice when the video model speaks</span>
-                        <select
-                            className="app-select"
-                            aria-label={`Voice of ${reference.name || 'this character'}`}
-                            value={reference.voiceGender || ''}
-                            onChange={(e) => onUpdate(reference.id, { voiceGender: (e.target.value || undefined) as VoiceGender | undefined })}
-                        >
-                            <option value="">{resolveVoiceGender({ voiceNotes: reference.voiceNotes || reference.speechStyle })
-                                ? `From the voice notes (${VOICE_GENDER_LABELS[resolveVoiceGender({ voiceNotes: reference.voiceNotes || reference.speechStyle }) as VoiceGender].toLowerCase()})`
-                                : 'Not set: the model chooses'}</option>
-                            <option value="male">{VOICE_GENDER_LABELS.male}</option>
-                            <option value="female">{VOICE_GENDER_LABELS.female}</option>
-                        </select>
-                        {!resolveVoiceGender({ voiceGender: reference.voiceGender, voiceNotes: reference.voiceNotes || reference.speechStyle }) && (
-                            <span className="pk-hint">Not set, so each clip may get a man's or a woman's voice. Choose one to keep it the same.</span>
-                        )}
-                    </label>
-                )}
+                {reference.type === 'character' && (() => {
+                    const written = resolveVoiceType({ voiceNotes: reference.voiceNotes || reference.speechStyle, about: reference.description });
+                    return (
+                        <label className="ref-card__base" style={{ display: 'grid', gap: 4 }}>
+                            <span className="pk-label">Voice when the video model speaks</span>
+                            <select
+                                className="app-select"
+                                aria-label={`Voice of ${reference.name || 'this character'}`}
+                                value={reference.voiceType || ''}
+                                onChange={(e) => onUpdate(reference.id, { voiceType: (e.target.value || undefined) as VoiceType | undefined })}
+                            >
+                                <option value="">{written ? `From the description (${VOICE_TYPE_LABELS[written].toLowerCase()})` : 'Not set: the model chooses'}</option>
+                                {VOICE_TYPES.map((type) => <option key={type} value={type}>{VOICE_TYPE_LABELS[type]}</option>)}
+                            </select>
+                            {!reference.voiceType && !written && (
+                                <span className="pk-hint">
+                                    Not set, so the voice can change from clip to clip. Choose one here, or write "man", "woman", "boy" or "girl" in the description{reference.voiceOnly ? ' (this character has no image, so the description is all the model gets)' : ''}.
+                                </span>
+                            )}
+                        </label>
+                    );
+                })()}
 
                 {resolvedBaseMode && !isVoiceOnlyCharacter && (
                     <div className="ref-card__base" title="What the base reference wears: a neutral base layer in T-pose, or the first outfit. Auto picks Outfit for creatures, uniforms, armour and children.">
@@ -13001,7 +13003,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     type: shot.speakerType || (narrationSpeaker?.voiceOnly ? 'narrator' : shot.characters?.length ? 'character' : 'narrator'),
                     name: narrationSpeaker?.name,
                     voiceNotes: narrationSpeaker?.voiceNotes || narrationSpeaker?.speechStyle,
-                    voiceGender: narrationSpeaker?.voiceGender,
+                    voiceType: narrationSpeaker?.voiceType,
+                    about: narrationSpeaker?.description,
                     voiceOnly: narrationSpeaker?.voiceOnly,
                 });
                 if (voicePlan.note) {
