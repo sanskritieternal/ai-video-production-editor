@@ -2,6 +2,8 @@ import React, { useRef, useEffect, useImperativeHandle, forwardRef, useCallback,
 import { PlaybackResolutionContext } from '../workspaces/edit-pro/PlaybackResolutionContext';
 import { ClipEffectLayer, MediaItem, TimelineClip, TimelineTrack, EffectType, Keyframe, TransitionType } from '../types';
 import { PlayIcon } from './icons';
+import { BrandLogoOverlay } from './BrandLogoOverlay';
+import { useActiveBrandKit } from '../services/brandKitStore';
 import { buildFilterString, getBloomStrength, getGrainStrength, getHalationStrength, getVignetteStrength, normalizeFilters } from '../utils/colorGrading';
 import { applyCubeLutToImageData } from '../utils/lut';
 import { buildStyleFilterForEffect, getClipEffectLayers, hasOverlayRenderer, mergeFilterChunk } from '../utils/effects';
@@ -25,6 +27,8 @@ interface PreviewPlayerProps {
     aspectClassName?: string;
     aspectStyle?: React.CSSProperties;
     showControls?: boolean;
+    /** Show the open project's brand kit logos over the frame, as the export will burn them in. */
+    showBrandKit?: boolean;
 }
 
 // Interpolation (incl. 'hold') lives in src/fx/keyframes.ts, shared with FX param keyframes.
@@ -295,7 +299,9 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
     aspectClassName = 'aspect-video',
     aspectStyle,
     showControls = true,
+    showBrandKit = true,
 }, ref) => {
+    const brandKit = useActiveBrandKit();
     const canvasRef = useRef<HTMLCanvasElement>(null);
     // Monitor playback resolution (Voll/½/¼) caps the FX preview size; undefined = default.
     const { fxMaxDimension } = useContext(PlaybackResolutionContext);
@@ -1188,6 +1194,7 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
                     height={canvasHeight}
                     className="w-full h-full object-contain"
                 />
+                {showBrandKit && brandKit && <BrandLogoOverlay logos={brandKit.logos} frameWidth={canvasWidth} frameHeight={canvasHeight} />}
             </div>
             {showControls && (
                 <div className="flex items-center justify-between bg-card/50 p-2 rounded-lg border border-line">

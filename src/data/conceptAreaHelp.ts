@@ -49,18 +49,19 @@ export const CONCEPT_AREA_HELP: Record<ConceptAreaId, ConceptAreaHelp> = {
     used: [
       'When a shot names the object, or its text mentions it, the image is sent with the prompt so it is not reinvented.',
     ],
-    skip: 'Background items that are seen once do not need a card. A real product or a logo belongs in Branding.',
+    skip: 'Background items that are seen once do not need a card. A real product belongs in Products.',
   },
   branding: {
-    summary: 'Real products, packaging and logos that must match the real thing in every shot.',
+    summary: 'Real products and packaging that appear inside the shots and must match the real thing.',
     add: [
-      'One card per product or logo. Upload a photo or the logo file: a generated logo will not match yours.',
+      'One card per product or pack. Upload a photo of the real thing: a generated one will not match yours.',
+      'A logo that is part of the scene, on a pack or a sign, also goes here. The channel logo stamped over the finished video goes in Brand Kit.',
       'Other views or colourways of the same product in the Variations tab.',
     ],
     used: [
       'When a shot names the product, or its text mentions it, the image is sent with the prompt so that exact item appears.',
       'The product shows as a tag on the shot card, so you can see which shots feature it.',
     ],
-    skip: 'Leave this empty unless the film shows a real product or brand, as in an advert or a product demo. An invented object that recurs belongs in Props.',
+    skip: 'Leave this empty unless the film shows a real product, as in an advert or a product demo. An invented object that recurs belongs in Props.',
   },
 };

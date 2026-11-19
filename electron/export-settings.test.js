@@ -86,6 +86,73 @@ test('buildImageOverlayGraph scales relative to output width and positions with 
     assert.equal(overlay, "[prog][out_img]overlay=x='main_w-overlay_w-main_w*0.03':y='main_h-overlay_h-main_h*0.03':shortest=1:format=auto[out]");
 });
 
+test('brand logos: one per corner, images only, values kept in range', () => {
+    const logos = ds.normalizeDeliveryOptions({ overlays: { brandLogos: [
+        { path: '/kits/a/logo-top-left.png', corner: 'top-left', scalePercent: 12, marginFraction: 0.0926, opacity: 0.9 },
+        { path: '/kits/a/second.png', corner: 'top-left' },
+        { path: '/kits/a/clip.mp4', corner: 'top-right' },
+        { path: '/kits/a/logo.png', corner: 'middle' },
+        { path: '/kits/a/logo-bottom-right.webp', corner: 'bottom-right', scalePercent: 900, marginFraction: 9, opacity: -1 },
+    ] } }).overlays.brandLogos;
+    assert.deepEqual(logos, [
+        { path: '/kits/a/logo-top-left.png', corner: 'top-left', scalePercent: 12, marginFraction: 0.0926, opacity: 0.9 },
+        { path: '/kits/a/logo-bottom-right.webp', corner: 'bottom-right', scalePercent: 100, marginFraction: 0.5, opacity: 0 },
+    ]);
+    assert.deepEqual(ds.normalizeDeliveryOptions({}).overlays.brandLogos, []);
+});
+
+test('buildBrandLogoGraph chains one overlay per logo from its own corner', () => {
+    const logos = ds.normalizeBrandLogos([
+        { path: '/a.png', corner: 'top-left', scalePercent: 12, marginFraction: 0.0926, opacity: 1 },
+        { path: '/b.png', corner: 'bottom-right', scalePercent: 20, marginFraction: 0.05, opacity: 0.5 },
+    ]);
+    const { filters, outLabel } = ds.buildBrandLogoGraph({ baseLabel: 'prog', firstInputIndex: 4, logos, width: 1920 });
+    assert.deepEqual(filters, [
+        '[4:v]format=rgba,scale=230:-2,colorchannelmixer=aa=1[brand0_img]',
+        "[prog][brand0_img]overlay=x='main_h*0.0926':y='main_h*0.0926':shortest=1:format=auto[brand0]",
+        '[5:v]format=rgba,scale=384:-2,colorchannelmixer=aa=0.5[brand1_img]',
+        "[brand0][brand1_img]overlay=x='main_w-overlay_w-main_h*0.05':y='main_h-overlay_h-main_h*0.05':shortest=1:format=auto[brand1]",
+    ]);
+    assert.equal(outLabel, 'brand1');
+    assert.deepEqual(ds.buildBrandLogoGraph({ baseLabel: 'prog', firstInputIndex: 4, logos: [], width: 1920 }), { filters: [], outLabel: 'prog' });
+});
+
+test('opening and closing clips are accepted for a video export only', () => {
+    const video = ds.normalizeDeliveryOptions({ outputKind: 'video', bumpers: { intro: ' /kits/a/intro.1.mp4 ', outro: '/kits/a/outro.1.MOV' } }).bumpers;
+    assert.deepEqual(video, { intro: '/kits/a/intro.1.mp4', outro: '/kits/a/outro.1.MOV' });
+    assert.deepEqual(ds.normalizeDeliveryOptions({ outputKind: 'still', bumpers: { intro: '/kits/a/intro.1.mp4' } }).bumpers, { intro: null, outro: null });
+    assert.deepEqual(ds.normalizeDeliveryOptions({ outputKind: 'video', bumpers: { intro: '/kits/a/logo.png', outro: 5 } }).bumpers, { intro: null, outro: null });
+    assert.deepEqual(ds.normalizeDeliveryOptions({}).bumpers, { intro: null, outro: null });
+});
+
+test('buildBumperGraph joins opening, program and closing with matching sound', () => {
+    const graph = ds.buildBumperGraph({
+        videoLabel: 'brand1', audioLabel: 'aout', width: 1920, height: 1080, fps: 24, sampleRate: 48000, channels: 2,
+        bumpers: [
+            { position: 'outro', inputIndex: 6, hasAudio: false, durationSeconds: 2.5 },
+            { position: 'intro', inputIndex: 5, hasAudio: true, durationSeconds: 3 },
+        ],
+    });
+    assert.deepEqual(graph.filters, [
+        '[5:v]scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=24,setpts=PTS-STARTPTS[bump0v]',
+        '[5:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,apad=whole_dur=3,atrim=duration=3,asetpts=PTS-STARTPTS[bump0a]',
+        '[6:v]scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=24,setpts=PTS-STARTPTS[bump1v]',
+        'anullsrc=r=48000:cl=stereo,atrim=duration=2.5[bump1a]',
+        '[brand1]setsar=1,fps=24,setpts=PTS-STARTPTS[bumpprogv]',
+        '[aout]asetpts=PTS-STARTPTS[bumpproga]',
+        '[bump0v][bump0a][bumpprogv][bumpproga][bump1v][bump1a]concat=n=3:v=1:a=1[joinedv][joineda]',
+    ]);
+    assert.deepEqual([graph.videoLabel, graph.audioLabel], ['joinedv', 'joineda']);
+});
+
+test('buildBumperGraph without sound joins video only, and without clips changes nothing', () => {
+    const silent = ds.buildBumperGraph({ videoLabel: 'prog', audioLabel: null, width: 1080, height: 1920, fps: 30, bumpers: [{ position: 'intro', inputIndex: 2, hasAudio: true, durationSeconds: 4 }] });
+    assert.equal(silent.filters.length, 3);
+    assert.equal(silent.filters[2], '[bump0v][bumpprogv]concat=n=2:v=1:a=0[joinedv]');
+    assert.equal(silent.audioLabel, null);
+    assert.deepEqual(ds.buildBumperGraph({ videoLabel: 'prog', audioLabel: 'aout', bumpers: [], width: 1920, height: 1080, fps: 24 }), { filters: [], videoLabel: 'prog', audioLabel: 'aout' });
+});
+
 test('buildAtempoChain splits speeds outside 0.5–2', () => {
     assert.deepEqual(ds.buildAtempoChain(1), []);
     assert.deepEqual(ds.buildAtempoChain(4), ['atempo=2', 'atempo=2']);

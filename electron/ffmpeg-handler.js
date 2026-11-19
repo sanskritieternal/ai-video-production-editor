@@ -1339,6 +1339,16 @@ const finishDeliveryCommand = ({ cmd, complexFilter, canvasLabel, inputIndex, wi
         nextInput += 1;
     }
 
+    // Brand kit logos. A logo whose file is gone is left out instead of failing the export.
+    const brandLogos = (options.overlays.brandLogos || []).filter((logo) => fs.existsSync(logo.path));
+    if (brandLogos.length > 0) {
+        brandLogos.forEach((logo) => cmd.input(logo.path).inputOptions(['-loop 1']));
+        const brand = delivery.buildBrandLogoGraph({ baseLabel: label, firstInputIndex: nextInput, logos: brandLogos, width });
+        complexFilter.push(...brand.filters);
+        label = brand.outLabel;
+        nextInput += brandLogos.length;
+    }
+
     const isImageOutput = options.outputKind === 'still' || options.outputKind === 'sequence';
     let audioLabel = null;
     if (!isImageOutput && options.audio.enabled) {
@@ -1359,6 +1369,23 @@ const finishDeliveryCommand = ({ cmd, complexFilter, canvasLabel, inputIndex, wi
         });
         complexFilter.push(...graph.filters);
         audioLabel = graph.outLabel;
+    }
+
+    // Brand kit opening and closing clips, joined around the finished program (logos included).
+    const bumpers = isImageOutput ? [] : (deliveryJob.bumpers || []);
+    if (bumpers.length > 0) {
+        const placed = bumpers.map((bumper) => {
+            cmd.input(bumper.path);
+            nextInput += 1;
+            return { ...bumper, inputIndex: nextInput - 1 };
+        });
+        const joined = delivery.buildBumperGraph({
+            videoLabel: label, audioLabel, bumpers: placed, width, height, fps,
+            sampleRate: options.audio.sampleRate, channels: options.audio.channels,
+        });
+        complexFilter.push(...joined.filters);
+        label = joined.videoLabel;
+        audioLabel = joined.audioLabel;
     }
 
     if (nextInput === 0) {
@@ -1542,6 +1569,19 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
         deliveryJob.soundMix = true;
     }
 
+    // Brand kit clips: a clip that is missing or unreadable is left out instead of failing the export.
+    deliveryJob.bumpers = [];
+    if (options.outputKind === 'video') {
+        for (const position of ['intro', 'outro']) {
+            const file = options.bumpers?.[position];
+            if (!file || !fs.existsSync(file)) continue;
+            const info = await inspectVideoStream(file);
+            if (!info || !(info.durationSeconds > 0)) continue;
+            deliveryJob.bumpers.push({ position, path: file, hasAudio: Boolean(info.hasAudio), durationSeconds: info.durationSeconds });
+        }
+    }
+    const bumperSeconds = deliveryJob.bumpers.reduce((total, bumper) => total + bumper.durationSeconds, 0);
+
     let encoderConfig = isAudio || isImage
         ? buildEncoderConfig(isAudio ? options.audio.codec : options.imageFormat, isAudio ? 'Audio' : options.imageFormat.toUpperCase(), null)
         : await getEncoderPreference(settings?.gpuAcceleration || 'auto', outputSettings.codec, outputSettings.bitDepth);
@@ -1572,7 +1612,7 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
                 bitrateKbps,
                 deliveryJob,
             });
-        await runDeliveryCommand(cmd, { durationSeconds: range.duration, onProgress, meta: meta(activeEncoder), sentinelPath });
+        await runDeliveryCommand(cmd, { durationSeconds: range.duration + (isAudio ? 0 : bumperSeconds), onProgress, meta: meta(activeEncoder), sentinelPath });
     };
 
     try {

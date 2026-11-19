@@ -132,6 +132,8 @@ import DashboardWorkspace from './workspaces/DashboardWorkspace';
 import ProjectsTableView from './workspaces/ProjectsTableView';
 import { useAutonomousRun } from './hooks/useAutonomousRun';
 import MoodboardWorkspace from './workspaces/MoodboardWorkspace';
+import BrandKitWorkspace from './workspaces/BrandKitWorkspace';
+import { setActiveBrandKitId } from './services/brandKitStore';
 import NotebookLMWorkspace from './workspaces/NotebookLMWorkspace';
 import MicrodramaWorkspace from './workspaces/MicrodramaWorkspace';
 import PluginsWorkspace from './workspaces/PluginsWorkspace';
@@ -1295,6 +1297,9 @@ function App() {
         // presence and shot/clip selection.
         return teamId ? `${teamId}:${normalized}` : normalized;
     }, [projectName, projectPath, storyBible.title, teamId]);
+
+    // The player shows the logos of the open project's brand kit.
+    useEffect(() => { setActiveBrandKitId(storyBible.brandKitId); }, [storyBible.brandKitId]);
     const resolvedCreativeDNA = useMemo(
         () => resolveCreativeDNAProfile({ storyBible }),
         [storyBible],
@@ -9869,6 +9874,13 @@ It may have been moved or deleted.`);
                 <MoodboardWorkspace
                     storyBible={storyBible}
                     setStoryBible={setStoryBible}
+                />
+            );
+            case 'BRAND_KIT': return (
+                <BrandKitWorkspace
+                    projectKitId={storyBible.brandKitId || null}
+                    projectName={projectName ? `"${projectName}"` : undefined}
+                    onUseInProject={(kitId) => setStoryBible((prev) => ({ ...prev, brandKitId: kitId || undefined }))}
                 />
             );
             case 'LOCAL_AI': return <LocalAiWorkspace />;

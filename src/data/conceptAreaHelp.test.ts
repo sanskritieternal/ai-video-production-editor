@@ -12,7 +12,8 @@ test('every Concept area says what to add, how it is used and when to skip it', 
   }
 });
 
-test('Branding and Props point at each other so the difference is clear', () => {
+test('Products and Props point at each other, and Products points at Brand Kit', () => {
   assert.match(CONCEPT_AREA_HELP.branding.skip, /Props/);
-  assert.match(CONCEPT_AREA_HELP.props.skip, /Branding/);
+  assert.match(CONCEPT_AREA_HELP.props.skip, /Products/);
+  assert.match(CONCEPT_AREA_HELP.branding.add.join(' '), /Brand Kit/);
 });

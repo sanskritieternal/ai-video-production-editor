@@ -60,6 +60,8 @@ export type AudioSettings = {
 export type TextBurnIn = { enabled: boolean; position: OverlayPosition; sizePercent: number; opacity: number };
 
 export type EffectsSettings = {
+    /** Burn in the logos of the project's brand kit. Missing in older saved settings, which counts as on. */
+    brandKit?: { enabled: boolean };
     imageOverlay: { enabled: boolean; path: string; position: OverlayPosition; scalePercent: number; opacity: number };
     timecode: TextBurnIn;
     name: TextBurnIn & { text: string };
@@ -110,6 +112,7 @@ export const DEFAULT_DELIVERY_SETTINGS: DeliverySettings = {
     },
     audio: { enabled: true, codec: 'aac', sampleRate: 48000, channels: 2, bitrateKbps: 320, fromMixer: false },
     effects: {
+        brandKit: { enabled: true },
         imageOverlay: { enabled: false, path: '', position: 'top-right', scalePercent: 12, opacity: 1 },
         timecode: { enabled: false, position: 'bottom-center', sizePercent: 4, opacity: 0.6 },
         name: { enabled: false, text: '', position: 'top-left', sizePercent: 3.5, opacity: 0.6 },
@@ -390,7 +393,12 @@ export const outputFileName = (kind: DestinationKind, settings: DeliverySettings
  * Settings object sent to `project:exportVideo` (renderTimeline). The top-level keys are the
  * classic HQ fields; `delivery` switches ffmpeg-handler.js to the Export-page pipeline.
  */
-export const buildRenderPayload = (kind: RenderKind, settings: DeliverySettings, range: ResolvedRange, jobId: string, stillTime?: number) => {
+export type RenderBrandLogo = { path: string; corner: string; scalePercent: number; marginFraction: number; opacity: number };
+/** What the project's brand kit adds to an export. */
+export type RenderBrand = { logos: RenderBrandLogo[]; introPath: string | null; outroPath: string | null };
+const NO_BRAND: RenderBrand = { logos: [], introPath: null, outroPath: null };
+
+export const buildRenderPayload = (kind: RenderKind, settings: DeliverySettings, range: ResolvedRange, jobId: string, stillTime?: number, brand: RenderBrand = NO_BRAND) => {
     const video = constrainVideo(settings.video);
     const effects = settings.effects;
     const isStill = kind === 'still';
@@ -425,7 +433,10 @@ export const buildRenderPayload = (kind: RenderKind, settings: DeliverySettings,
                 timecode: effects.timecode,
                 name: effects.name,
                 image: { ...effects.imageOverlay },
+                brandLogos: kind !== 'audio' && effects.brandKit?.enabled !== false ? brand.logos : [],
             },
+            // The opening and closing clips belong to a finished film, not to a still, a sequence or a sound file.
+            bumpers: kind === 'media' && effects.brandKit?.enabled !== false ? { intro: brand.introPath, outro: brand.outroPath } : { intro: null, outro: null },
             outputLut: effects.outputLut,
             metadata: settings.metadata,
             outputDirectory: settings.outputDirectory,
@@ -438,6 +449,7 @@ export const buildRenderPayload = (kind: RenderKind, settings: DeliverySettings,
 export type EffectCapability = { id: string; label: string; supported: boolean; reason?: string };
 
 export const EFFECT_CAPABILITIES: EffectCapability[] = [
+    { id: 'brandKit', label: 'Brand kit (logos, opening and closing clips)', supported: true },
     { id: 'imageOverlay', label: 'Image overlay', supported: true },
     { id: 'timecode', label: 'Timecode burn-in', supported: true },
     { id: 'name', label: 'Name burn-in', supported: true },

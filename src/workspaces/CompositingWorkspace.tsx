@@ -810,7 +810,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
         <PreviewPlayer
           timelineClips={props.timelineClips} timelineTracks={props.timelineTracks} mediaItems={mediaItems}
           playheadPosition={props.playheadPosition} isPlaying={props.isPlaying} onTogglePlayback={props.onTogglePlayback}
-          canvasWidth={1280} canvasHeight={720} aspectStyle={{ aspectRatio: '16 / 9' }} showControls={false}
+          canvasWidth={1280} canvasHeight={720} aspectStyle={{ aspectRatio: '16 / 9' }} showControls={false} showBrandKit={false}
         />
         {props.timelineClips.length === 0 && (
           <div className="fusion-viewer__empty">

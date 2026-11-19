@@ -453,6 +453,7 @@ export const EffectsFields: React.FC<FieldEnv> = ({ settings, dispatch, hasElect
     );
     return (
         <>
+            <Check aid="export.settings.effects.brandKit" label="Brand kit: logos, opening and closing clips (chosen in Concept → Brand Kit)" checked={fx.brandKit?.enabled !== false} disabled={browser} reason={reason} onChange={(enabled) => e('brandKit', { enabled })} />
             <Check aid="export.settings.effects.imageOverlay" label="Image overlay" checked={fx.imageOverlay.enabled} disabled={browser} reason={reason} onChange={(enabled) => e('imageOverlay', { enabled })} />
             {fx.imageOverlay.enabled && !browser ? (
                 <>

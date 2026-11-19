@@ -73,6 +73,7 @@ import type { BatchItem } from '../services/batchRun';
 import { useBatchRun } from '../hooks/useBatchRun';
 import { BatchControls } from '../components/BatchControls';
 import { ConceptAreaHelp } from '../components/ConceptAreaHelp';
+import { ConceptBrandKitPanel } from '../components/ConceptBrandKitPanel';
 import { buildWorldLook, joinStyleParts, resolveStyleLock, styleLockWriterNote } from '../services/styleLock';
 import PromptPreview from '../components/PromptPreview';
 import { FAL_VIDEO_CATALOG, getFalVideoCatalogEntry, isFalCatalogVideoModel, pickCatalogAspect } from '../services/falVideoCatalog';
@@ -244,7 +245,7 @@ interface ProjectHubWorkspaceProps {
     onOpenProjectPicker: () => void;
     onCreateNewProject?: (folderPath: string, name: string) => Promise<boolean> | boolean;
     onOpenSettings?: () => void;
-    onOpenWorkspace?: (workspace: 'EXPORT' | 'PROJECTS') => void;
+    onOpenWorkspace?: (workspace: 'EXPORT' | 'PROJECTS' | 'BRAND_KIT') => void;
     canUseSceneWall?: boolean;
     sceneWallEnabled?: boolean;
     sceneWallState?: SceneWallState | null;
@@ -271,7 +272,7 @@ interface ProjectHubWorkspaceProps {
 }
 
 type ProductionPhase = 'script' | 'worldbuilding' | 'director' | 'concept' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing' | 'team';
-type ConceptEntityTab = 'characters' | 'environments' | 'props' | 'branding';
+type ConceptEntityTab = 'characters' | 'environments' | 'props' | 'branding' | 'brand_kit';
 type ConceptCharacterSubtab = 'base_ref' | 'angles' | 'outfits' | 'ages';
 type ConceptEnvironmentSubtab = 'base_ref' | 'angles' | 'time_of_day';
 type ConceptPropSubtab = 'base_ref' | 'angles' | 'state';
@@ -1114,7 +1115,7 @@ const isProductionPhase = (value: string): value is ProductionPhase =>
     ALL_PHASES.some((phase) => phase.id === value);
 
 const isConceptEntityTab = (value: string): value is ConceptEntityTab =>
-    value === 'characters' || value === 'environments' || value === 'props' || value === 'branding';
+    value === 'characters' || value === 'environments' || value === 'props' || value === 'branding' || value === 'brand_kit';
 
 const isConceptCharacterSubtab = (value: string): value is ConceptCharacterSubtab =>
     value === 'base_ref' || value === 'angles' || value === 'outfits' || value === 'ages';
@@ -17052,10 +17053,17 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             onClick={() => setConceptEntityTab('branding')}
                                             className={`text-xs px-3 py-1.5 rounded border ${conceptEntityTab === 'branding' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                         >
-                                            Branding
+                                            Products
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setConceptEntityTab('brand_kit')}
+                                            className={`text-xs px-3 py-1.5 rounded border ${conceptEntityTab === 'brand_kit' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
+                                        >
+                                            Brand Kit
                                         </button>
                                     </div>
-                                    <div className="flex flex-wrap items-center gap-2">
+                                    <div className={`flex flex-wrap items-center gap-2 ${conceptEntityTab === 'brand_kit' ? 'hidden' : ''}`}>
                                         <span className="text-[10px] uppercase tracking-wide text-fg-subtle">Tab</span>
                                         {conceptEntityTab === 'characters' && (
                                             <>
@@ -17160,14 +17168,25 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     </div>
                                 </div>
 
-                                {/* Commercial/Ad Specific: Product & Brand Assets */}
+                                {conceptEntityTab === 'brand_kit' && (
+                                    <ConceptBrandKitPanel
+                                        kitId={storyBible.brandKitId || null}
+                                        onChange={(kitId) => updateBible({ brandKitId: kitId || undefined })}
+                                        onOpenBrandKits={onOpenWorkspace ? () => onOpenWorkspace('BRAND_KIT') : undefined}
+                                        sampleImageUrl={shotPrompts.find((shot) => shot.imageUrl)?.imageUrl || null}
+                                        frameWidth={isPortraitAspect(referenceAspectRatio) ? 1080 : 1920}
+                                        frameHeight={isPortraitAspect(referenceAspectRatio) ? 1920 : 1080}
+                                    />
+                                )}
+
+                                {/* Products: real items that appear inside the shots */}
                                 {conceptEntityTab === 'branding' && (
                                     <div>
                                         <div className="flex items-center gap-2 mb-2">
                                             <div className="p-2 bg-danger/20 rounded-lg">
                                                 <BoxIcon className="w-6 h-6 text-danger" />
                                             </div>
-                                            <h3 className="text-xl font-bold text-fg">Product & Brand Assets</h3>
+                                            <h3 className="text-xl font-bold text-fg">Products</h3>
                                         </div>
                                         <ConceptAreaHelp area="branding" />
                                         {conceptBrandingSubtab === 'base_ref' && (
@@ -17203,7 +17222,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     <div className="w-12 h-12 rounded-full border-2 border-line-strong flex items-center justify-center group-hover:border-danger mb-2 transition-colors">
                                                         <span className="text-2xl font-light">+</span>
                                                     </div>
-                                                    <span className="text-sm font-medium">Add Product/Logo</span>
+                                                    <span className="text-sm font-medium">Add Product</span>
                                                 </button>
                                             </div>
                                         )}

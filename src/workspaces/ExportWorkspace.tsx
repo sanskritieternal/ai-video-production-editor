@@ -9,6 +9,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { bakeFxForExport, clipsNeedingBake } from '../fx/bake';
 import { startTask, type TaskHandle } from '../services/taskCenter';
+import { toExportBrand } from '../services/brandKits';
+import { useActiveBrandKit } from '../services/brandKitStore';
 import { MediaItem, TimelineClip, TimelineTrack } from '../types';
 import type { PreviewPlayerHandle } from '../components/PreviewPlayer';
 import { getQuickExportFormat, type ExportColorProfile, type ExportContainer, type ExportVideoCodec } from '../utils/exportSettings';
@@ -124,6 +126,9 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
     const fps = settings.video.fps;
 
     // Latest props/context for callbacks that outlive a render (runner, live commands).
+    const brandKit = useActiveBrandKit();
+    const brandKitRef = useRef(brandKit);
+    brandKitRef.current = brandKit;
     const live = useRef({ mediaItems, timelineClips, timelineTracks, projectPath, soundMix, timelineDuration, timelineName, previewTime, sourceInfo });
     live.current = { mediaItems, timelineClips, timelineTracks, projectPath, soundMix, timelineDuration, timelineName, previewTime, sourceInfo };
 
@@ -324,7 +329,8 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         const { projectPath: folder, timelineClips: clips, timelineTracks: tracks, mediaItems: media, soundMix: mix } = live.current;
         if (!folder) throw new Error('Save the project in a folder before exporting.');
         if (job.kind === 'interchange') throw new Error('Interchange jobs are not rendered.');
-        const normalizedSettings = buildRenderPayload(job.kind, job.settings, job.range, job.id, job.stillTime);
+        // The kit is read when the job renders, so a job queued earlier gets the kit as it is now.
+        const normalizedSettings = buildRenderPayload(job.kind, job.settings, job.range, job.id, job.stillTime, toExportBrand(brandKitRef.current));
         const setProgress = (percent: number) => onProgress(percent, '');
         const setRenderDetail = (detail: string) => onProgress(-1, detail);
 

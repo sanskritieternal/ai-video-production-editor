@@ -149,6 +149,11 @@ contextBridge.exposeInMainWorld('electron', {
     load: () => ipcRenderer.invoke('lookLibrary:load'),
     save: (payload) => ipcRenderer.invoke('lookLibrary:save', payload),
   },
+  brandKits: {
+    load: () => ipcRenderer.invoke('brandKits:load'),
+    save: (payload) => ipcRenderer.invoke('brandKits:save', payload),
+    importAsset: (payload) => ipcRenderer.invoke('brandKits:importAsset', payload),
+  },
   studioConnect: {
     status: () => ipcRenderer.invoke('studioConnect:status'),
     connect: (payload) => ipcRenderer.invoke('studioConnect:connect', payload),

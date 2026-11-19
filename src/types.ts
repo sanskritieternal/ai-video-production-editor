@@ -30,6 +30,7 @@ export type Workspace =
   | 'REVIEW'
   | 'REQUESTS'
   | 'MOODBOARD'
+  | 'BRAND_KIT'
   | 'PLUGINS'
   | 'LOCAL_AI'
   | 'TEAM'
@@ -1259,6 +1260,8 @@ export type StoryBible = {
   scriptRevisions?: ScriptRevision[];
   productionGuidelines: string;
   selectedStyle?: string;
+  /** The brand kit (logos stamped on the finished video) this project uses. Kits live in the app, not in the project. */
+  brandKitId?: string;
   directorPersona?: string;
   directorPersonaPrompt?: string;
   directorStoryboardSnapshots?: DirectorStoryboardSnapshot[];
