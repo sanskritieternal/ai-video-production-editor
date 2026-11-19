@@ -558,3 +558,10 @@ test('project_set_scene_wall switches the wall, keeps imported chapters and repo
   assert.deepEqual(switched, [true, false]);
   await assert.rejects(() => executor.project_set_scene_wall({}), /enabled: true or false/);
 });
+
+test('a character\'s voice gender can be set by an agent and bad values are ignored', () => {
+  const made = upsertReference([], { type: 'character', name: 'Narrator', voiceOnly: true, voiceGender: 'Male' }, ids());
+  assert.equal(made.reference.voiceGender, 'male');
+  const kept = upsertReference(made.references, { name: 'Narrator', voiceGender: 'robot' }, ids());
+  assert.equal(kept.reference.voiceGender, 'male', 'an unknown value does not clear the choice');
+});

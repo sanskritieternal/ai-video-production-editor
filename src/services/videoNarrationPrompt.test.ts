@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyVoicePlan, buildNarrationSentence, modelSpeaksFromPrompt, NO_SPEECH_SENTENCE, planVoice, resolveVoiceSource, withNarration, withoutSpeech } from './videoNarrationPrompt.ts';
+import { inferVoiceGender, resolveVoiceGender, applyVoicePlan, buildNarrationSentence, modelSpeaksFromPrompt, NO_SPEECH_SENTENCE, planVoice, resolveVoiceSource, withNarration, withoutSpeech } from './videoNarrationPrompt.ts';
 
 const MOTION = 'Dolly in slowly toward a row of glass jars on a sunlit wooden shelf. Camera movement: slow dolly in.';
 const LINE = 'Most of us meet Ayurveda as a jar on a kitchen shelf.';
@@ -105,4 +105,31 @@ test('the prompt follows the plan and is not changed twice', () => {
   assert.ok(!silent.includes(LINE));
   assert.equal(withoutSpeech(silent), silent);
   assert.equal(applyVoicePlan(MOTION, { mode: 'unchanged' }, LINE), MOTION);
+});
+
+test('the voice gender is read from the notes when they say, and not guessed when they do not', () => {
+  assert.equal(inferVoiceGender('Warm baritone, unhurried'), 'male');
+  assert.equal(inferVoiceGender('A calm woman in her fifties'), 'female');
+  assert.equal(inferVoiceGender('Adult voice, calm and measured, warm without sentimentality, clear diction for Sanskrit terms'), null);
+  assert.equal(inferVoiceGender('the theme of the film'), null, 'no match inside other words');
+  assert.equal(inferVoiceGender('male or female, either works'), null, 'both named: undecided');
+  assert.equal(resolveVoiceGender({ voiceGender: 'female', voiceNotes: 'deep baritone' }), 'female', 'the chosen gender wins over the notes');
+  assert.equal(resolveVoiceGender({ voiceNotes: 'deep baritone' }), 'male');
+  assert.equal(resolveVoiceGender({}), null);
+});
+
+test('a narrator with a gender is described the same way in every clip', () => {
+  const speaker = { type: 'narrator' as const, voiceOnly: true, voiceGender: 'male' as const, voiceNotes: 'Adult voice, calm and measured' };
+  const first = buildNarrationSentence('Say the word Ayurveda.', speaker);
+  const second = buildNarrationSentence('A root for this ailment.', speaker);
+  assert.ok(first.startsWith('Audio: an off-screen male narrator says in voice-over: "Say the word Ayurveda."'));
+  const fixed = 'The voice is one adult man, the same man in every clip of this film: do not change the voice\'s gender, age, pitch or accent.';
+  assert.ok(first.includes(fixed) && second.includes(fixed), 'the same sentence pins the voice in both clips');
+  assert.equal(first.replace('Say the word Ayurveda.', ''), second.replace('A root for this ailment.', ''), 'everything but the line is identical');
+});
+
+test('without a gender the model is still told to keep one speaker', () => {
+  const sentence = buildNarrationSentence(LINE, { type: 'narrator', voiceNotes: 'Adult voice, calm and measured' });
+  assert.ok(sentence.includes('an off-screen narrator says'));
+  assert.ok(sentence.includes('The voice is one speaker, the same in every clip of this film'));
 });

@@ -11,7 +11,25 @@ export type NarrationSpeaker = {
   voiceNotes?: string;
   /** True for a reference that is never drawn (a narrator). */
   voiceOnly?: boolean;
+  /** A man's or a woman's voice. When unset it is read from the voice notes if they say. */
+  voiceGender?: VoiceGender;
 };
+
+export type VoiceGender = 'male' | 'female';
+export const VOICE_GENDER_LABELS: Record<VoiceGender, string> = { male: 'Male voice', female: 'Female voice' };
+
+/** Reads "male", "woman", "baritone" and the like from a voice description; null when it does not say. */
+export const inferVoiceGender = (text: string | null | undefined): VoiceGender | null => {
+  const value = String(text || '').toLowerCase();
+  const female = /\b(female|woman|woman's|women|lady|girl|she|her|feminine|soprano|alto|contralto|mezzo)\b/.test(value);
+  const male = /\b(male|man|man's|men|gentleman|boy|he|his|masculine|baritone|bass|tenor)\b/.test(value);
+  if (female === male) return null;
+  return female ? 'female' : 'male';
+};
+
+/** The voice a model is asked for: the chosen gender, else what the notes say, else null. */
+export const resolveVoiceGender = (speaker: Pick<NarrationSpeaker, 'voiceGender' | 'voiceNotes'>): VoiceGender | null =>
+  (speaker.voiceGender === 'male' || speaker.voiceGender === 'female' ? speaker.voiceGender : inferVoiceGender(speaker.voiceNotes));
 
 export type SpeakingModelOptions = {
   /** Protocol of the self-hosted adapter, for 'custom-video'. */
@@ -117,11 +135,18 @@ export const buildNarrationSentence = (line: string, speaker: NarrationSpeaker =
   if (!spoken) return '';
   const name = squash(speaker.name || '');
   const unseen = speaker.type !== 'character' || speaker.voiceOnly === true;
+  // Every clip is generated on its own, so the voice is pinned down as far as words can: its
+  // gender is named in the same words each time, and the model is told it is one fixed speaker.
+  const gender = resolveVoiceGender(speaker);
+  const person = gender === 'male' ? 'man' : gender === 'female' ? 'woman' : 'speaker';
+  const fixed = gender
+    ? ` The voice is one adult ${person}, the same ${person} in every clip of this film: do not change the voice's gender, age, pitch or accent.`
+    : ' The voice is one speaker, the same in every clip of this film: do not change its age, pitch or accent.';
   if (unseen) {
-    return `Audio: an off-screen narrator says in voice-over: ${quoteLine(spoken)}${voiceClause(speaker.voiceNotes)} `
+    return `Audio: an off-screen ${gender ? `${gender} ` : ''}narrator says in voice-over: ${quoteLine(spoken)}${voiceClause(speaker.voiceNotes)}${fixed} `
       + 'The narrator is never seen and nobody on screen speaks or moves their lips. Keep music and ambience quiet under the voice. No subtitles, no on-screen text.';
   }
-  return `Audio: ${name || 'The character'} says: ${quoteLine(spoken)}${voiceClause(speaker.voiceNotes)} No subtitles, no on-screen text.`;
+  return `Audio: ${name || 'The character'} says: ${quoteLine(spoken)}${voiceClause(speaker.voiceNotes)}${fixed} No subtitles, no on-screen text.`;
 };
 
 /** Tells a model that makes its own sound not to add speech. Returns the prompt unchanged when it already says so. */

@@ -14,7 +14,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
-- Nothing recorded yet.
+- A narrator spoken by the video model could come out as a man in one clip and a woman in the next, because the prompt never said which. A character now has a "Voice when the video model speaks" choice (male or female; it is also read from the voice notes when they say), and every clip's prompt names that voice in the same words and tells the model it is one fixed speaker. Clips are still generated one at a time, so the voice can still differ slightly; a recorded voiceover is the way to get exactly the same voice.
 
 ### Removed
 

@@ -68,7 +68,7 @@ import { getDefaultHubImageModel, getDefaultHubVideoModel, subscribeAiProviderDe
 import { defineModelCatalog, describeModelStatus, findModelCapability, isModelTaskSupported } from '../services/modelCapabilityRegistry';
 import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, getCustomVideoDurationConfig } from '../services/customVideoAdapter';
 import { adaptPromptForModel, promptStyleGuide } from '../services/promptStyle';
-import { applyVoicePlan, modelSpeaksFromPrompt, planVoice, resolveVoiceSource, VOICE_SOURCES, VOICE_SOURCE_HINTS, VOICE_SOURCE_LABELS, type VoiceSource } from '../services/videoNarrationPrompt';
+import { applyVoicePlan, modelSpeaksFromPrompt, planVoice, resolveVoiceGender, resolveVoiceSource, VOICE_GENDER_LABELS, VOICE_SOURCES, VOICE_SOURCE_HINTS, VOICE_SOURCE_LABELS, type VoiceGender, type VoiceSource } from '../services/videoNarrationPrompt';
 import type { BatchItem } from '../services/batchRun';
 import { useBatchRun } from '../hooks/useBatchRun';
 import { BatchControls } from '../components/BatchControls';
@@ -2093,6 +2093,27 @@ const ReferenceCard: React.FC<{
                             onChange={(e) => onUpdate(reference.id, { voiceOnly: e.target.checked })}
                         />
                         <span className="pk-label">Voice only (no image)</span>
+                    </label>
+                )}
+
+                {reference.type === 'character' && (
+                    <label className="ref-card__base" style={{ display: 'grid', gap: 4 }}>
+                        <span className="pk-label">Voice when the video model speaks</span>
+                        <select
+                            className="app-select"
+                            aria-label={`Voice of ${reference.name || 'this character'}`}
+                            value={reference.voiceGender || ''}
+                            onChange={(e) => onUpdate(reference.id, { voiceGender: (e.target.value || undefined) as VoiceGender | undefined })}
+                        >
+                            <option value="">{resolveVoiceGender({ voiceNotes: reference.voiceNotes || reference.speechStyle })
+                                ? `From the voice notes (${VOICE_GENDER_LABELS[resolveVoiceGender({ voiceNotes: reference.voiceNotes || reference.speechStyle }) as VoiceGender].toLowerCase()})`
+                                : 'Not set: the model chooses'}</option>
+                            <option value="male">{VOICE_GENDER_LABELS.male}</option>
+                            <option value="female">{VOICE_GENDER_LABELS.female}</option>
+                        </select>
+                        {!resolveVoiceGender({ voiceGender: reference.voiceGender, voiceNotes: reference.voiceNotes || reference.speechStyle }) && (
+                            <span className="pk-hint">Not set, so each clip may get a man's or a woman's voice. Choose one to keep it the same.</span>
+                        )}
                     </label>
                 )}
 
@@ -12980,6 +13001,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     type: shot.speakerType || (narrationSpeaker?.voiceOnly ? 'narrator' : shot.characters?.length ? 'character' : 'narrator'),
                     name: narrationSpeaker?.name,
                     voiceNotes: narrationSpeaker?.voiceNotes || narrationSpeaker?.speechStyle,
+                    voiceGender: narrationSpeaker?.voiceGender,
                     voiceOnly: narrationSpeaker?.voiceOnly,
                 });
                 if (voicePlan.note) {
