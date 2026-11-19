@@ -20,6 +20,15 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.26] - 2026-11-19
+
+Tag `v3.2.26`.
+
+### Fixed
+
+- **No error toast for a missing last project.** After an unclean exit the editor tries to reopen the last project. If that folder has been moved or deleted it now says so once and forgets it, instead of showing a raw "Project load failed … ENOENT" error on every start. The "Recovered … after an unclean shutdown" notice appears only when the project really reopened. Not tested in the desktop app.
+- **Composite node graph and other recessed panels in the light theme.** They were a flat mid-grey (a translucent black fill over a light panel) and now use the theme's inset colour. Small labels on dark overlays (for example the Media Bin) keep white text. Checked on the Composite graph in a dev build; the other recessed panels were not all looked at.
+
 ## [3.2.25] - 2026-11-19
 
 Tag `v3.2.25`.
