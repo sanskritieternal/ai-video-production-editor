@@ -6,8 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- **Agents can switch the Scene Wall.** New tool `project_set_scene_wall` turns the wall on or off, the same as the switch in the Storyboard step. Turning it on keeps chapters that were already imported. `project_get_overview` now reports `sceneWall` (on or off, scene count, chapter count), and `project_import_package` says when chapters are being imported while the wall is off.
-- A second editor started for testing can keep its own connection file (`STUDIO_CONNECT_FILE`), so it no longer replaces the file that open Claude or Codex sessions read.
+- Nothing recorded yet.
 
 ### Changed
 
@@ -20,6 +19,15 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Removed
 
 - Nothing recorded yet.
+
+## [3.2.20] - 2026-11-19
+
+Tag `v3.2.20`.
+
+### Added
+
+- **Agents can switch the Scene Wall.** New tool `project_set_scene_wall` turns the wall on or off, the same as the switch in the Storyboard step. Turning it on keeps chapters that were already imported. `project_get_overview` now reports `sceneWall` (on or off, scene count, chapter count), and `project_import_package` says when chapters are being imported while the wall is off.
+- A second editor started for testing can keep its own connection file (`STUDIO_CONNECT_FILE`), so it no longer replaces the file that open Claude or Codex sessions read.
 
 ## [3.2.19] - 2026-11-19
 
@@ -470,4 +478,4 @@ Release commit `f8e60a1`. The git tag `v3.2.0` was created later, on 2026-11-18,
 4. Before a release, verify the entries against the actual release commit and checks, then move them under `## [X.Y.Z] - YYYY-MM-DD`. Keep the package version, release tag, and release notes consistent. Leave **Unreleased** at the top for the next cycle.
 5. Write public release notes from the versioned entry. Do not include secrets, private project names, private media, machine-specific paths, or unverified provider-output claims.
 
-The current `package.json` version is **3.2.19**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
+The current `package.json` version is **3.2.20**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
