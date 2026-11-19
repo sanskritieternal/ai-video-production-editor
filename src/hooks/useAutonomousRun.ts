@@ -7,6 +7,7 @@ import { createAutonomousQueue, type AutonomousQueue, type AutonomousQueueSnapsh
 import { runAutonomousProject, type AutonomousDeps } from '../services/autonomousProject';
 import { collectMediaIntoProject, selectProjectFolder, writeProjectMetaFile } from '../services/projectService';
 import { notify } from '../services/appDialogs';
+import { setAutonomousLock } from '../services/autonomousLock';
 
 const LINKS_KEY = 'autonomousScriptFolders';
 
@@ -63,10 +64,6 @@ export const useAutonomousRun = (getRefs: () => RunnerRefs) => {
   }, []);
 
   const run = useCallback(async (paths: string[]) => {
-    if (queueRef.current && ['running', 'pausing', 'paused'].includes(queueRef.current.snapshot().status)) {
-      notify('An autonomous run is already going. Pause or stop it first.');
-      return;
-    }
     setBusy(true);
     try {
       // Ask for the script folder once per project, then remember it.
@@ -86,11 +83,29 @@ export const useAutonomousRun = (getRefs: () => RunnerRefs) => {
       if (skipped.length) notify(`${skipped.length} project${skipped.length === 1 ? ' was' : 's were'} skipped because no script folder was chosen.`);
       if (!ready.length) return;
 
+      // A run is already going: the new projects join its list and run after the ones before them.
+      const live = queueRef.current;
+      if (live && ['running', 'pausing', 'paused'].includes(live.snapshot().status)) {
+        const added = ready.filter((path) => live.addProject(path)).length;
+        notify(added ? `${added} project${added === 1 ? '' : 's'} added to the autonomous list.` : 'Those projects are already in the autonomous list.', { tone: 'info' });
+        return;
+      }
+
+      // A new run keeps what the last one finished or parked, so the list does not vanish.
+      const kept = (queueRef.current?.snapshot().projects || [])
+        .filter((item) => !ready.includes(item.path) && (item.status === 'done' || item.status === 'needs-you'));
+      const initial = [...kept, ...ready.map((path) => ({ path, status: 'queued' as const, attempts: 0 }))];
+
       holdRef.current = false;
       stopRef.current = false;
       const queue = createAutonomousQueue({
         paths: ready,
-        onChange: setSnapshot,
+        initial,
+        onChange: (next) => {
+          // Locked while a project is being worked on; a paused or finished queue gives the page back.
+          setAutonomousLock(next.status === 'running' || next.status === 'pausing');
+          setSnapshot(next);
+        },
         runProject: (path) => {
           const { tools, getState } = getRefs();
           return runAutonomousProject(path, {

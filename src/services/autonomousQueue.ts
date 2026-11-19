@@ -46,6 +46,7 @@ export type AutonomousQueue = {
   stop: () => void;
   /** Put a parked project back in the queue after you fixed what stopped it. */
   retryProject: (path: string) => void;
+  addProject: (path: string) => boolean;
   snapshot: () => AutonomousQueueSnapshot;
 };
 
@@ -181,6 +182,19 @@ export const createAutonomousQueue = (options: AutonomousQueueOptions): Autonomo
       } else {
         emit();
       }
+    },
+    /** Add a project to a queue that is already going (or finished). Returns false when it is already listed. */
+    addProject: (path) => {
+      if (projects.some((entry) => entry.path === path)) return false;
+      projects.push({ path, status: 'queued', attempts: 0 });
+      if (status === 'finished') {
+        status = 'running';
+        emit();
+        launch();
+      } else {
+        emit();
+      }
+      return true;
     },
     snapshot,
   };

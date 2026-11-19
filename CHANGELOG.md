@@ -6,13 +6,38 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
+- Nothing recorded yet.
+
+### Changed
+
+- Nothing recorded yet.
+
+### Fixed
+
+- Nothing recorded yet.
+
+### Removed
+
+- Nothing recorded yet.
+
+## [3.2.28] - 2026-11-20
+
+Tag `v3.2.28`.
+
+### Added
+
+
 - **Voice source.** The Filming page has a "Voice" choice for the project, and each shot can set its own under its voiceover text: Automatic (as before), Video model speaks, Recorded voiceover, or No voice. With "Recorded voiceover" and "No voice", a model that makes its own sound is told not to add speech.
 - **More video models speak the shot's line.** Besides VEO Studio and Veo, the line is now sent to Kling v3 and O3 and LTX 2.3 Pro when their audio switch is on, to Seedance 2.0 and 2.5 (image and text), Grok Imagine, Gemini Omni, and catalogue models that have an audio switch. Models that take a recorded voiceover as input are unchanged.
 - **Failed items are marked on their cards.** After a batch, each shot tile that failed shows a "Failed" chip with the reason, and each Concept reference that failed shows the reason on its card.
+- **Run autonomous from New project.** The New project dialog has a "Run autonomous" box: tick it and the new project goes straight into the autonomous list, asks for its script folder, and runs. A project added while a run is going joins the end of the list.
+- **Autonomous list.** Projects in an autonomous run appear in their own table above the projects table, with No., Status (Waiting, Running, Done, Needs you), Details, and Retry, Change script folder and Open. The projects table has its No. column back.
 - **Brand kit clips in the player.** When the project's kit has an opening or closing clip, the player shows a button for each. Pressing one plays the clip over the frame, fitted the way the export fits it.
 
 ### Changed
 
+- While an autonomous run is working, the Generate, Regenerate and Retry-failed buttons on the Concept, Storyboard and Filming pages are locked (with a note saying why), so a stray click cannot start a second paid batch. A paused or finished run gives them back.
+- A failed item that now has a result, made by hand or by a later run, drops off the "N failed" list and "Retry N failed". A paused "Generate remaining" or "Retry failed" batch whose items all have a result closes itself with a notice, and the page shows "N of N done" instead of "Paused".
 - The setup checklist says how many listed references still have no image, and starting a Storyboard batch while references have no image asks first and names them.
 
 ### Fixed
@@ -22,6 +47,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Removed
 
 - Nothing recorded yet.
+
+Checked by unit tests (queue, lock, failed list and settled-batch logic) and a type check. The lock, the autonomous list and the self-closing paused banner were not watched in the running app.
 
 ## [3.2.27] - 2026-11-19
 

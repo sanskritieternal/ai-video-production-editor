@@ -322,3 +322,12 @@ export const resumeFromCheckpoint = (checkpoint: BatchCheckpoint, items: BatchIt
   const queue = items.filter((item) => wanted.has(item.id) && !item.blocked && !(skipDone && item.done)).map((item) => item.id);
   return { queue, completed: checkpoint.completed.filter((id) => !lost.has(id)), failed: checkpoint.failed };
 };
+
+/** Failures whose item has a result by now (made by hand, or by a later run) no longer need the user. */
+export const unresolvedFailures = <T extends { id: string }>(failures: T[], items: BatchItem[]): T[] => {
+  const done = new Set(items.filter((item) => item.done).map((item) => item.id));
+  return failures.filter((failure) => !done.has(failure.id));
+};
+
+/** Every item that can run already has a result, so a held "remaining" batch has nothing left to do. */
+export const isBatchSettled = (items: BatchItem[]): boolean => items.length > 0 && items.every((item) => item.done || Boolean(item.blocked));

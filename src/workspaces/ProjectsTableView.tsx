@@ -103,6 +103,7 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
     const [newProjectOpen, setNewProjectOpen] = useState(false);
     const [newProjectName, setNewProjectName] = useState('');
     const [newProjectStartIn, setNewProjectStartIn] = useState<'PROJECT' | 'MICRODRAMA' | 'NODES'>('PROJECT');
+    const [newProjectAutonomous, setNewProjectAutonomous] = useState(false);
     const [creatingProject, setCreatingProject] = useState(false);
     const [createError, setCreateError] = useState<string | null>(null);
 
@@ -158,6 +159,11 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
             return kept.length === current.size ? current : new Set(kept);
         });
     }, [recentProjects]);
+
+    const autonomousRows = useMemo(() => Object.entries(autonomousState || {}).map(([path, entry]) => {
+        const known = recentProjects.find((project) => project.path === path);
+        return { path, name: known?.name || basename(path), status: entry.status, error: entry.error };
+    }), [autonomousState, recentProjects]);
 
     const visiblePaths = filteredRows.map((row) => row.project.path);
     const allVisibleSelected = visiblePaths.length > 0 && visiblePaths.every((path) => selected.has(path));
@@ -228,9 +234,13 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
             }
             const success = await onCreateNewProject(folderPath, newProjectName.trim() || 'Untitled Project', newProjectStartIn);
             if (success) {
+                const addToAutonomous = newProjectAutonomous && !!onRunAutonomous;
                 setNewProjectOpen(false);
                 setNewProjectName('');
                 setNewProjectStartIn('PROJECT');
+                setNewProjectAutonomous(false);
+                // Straight into the autonomous list: it asks for the script folder, then runs.
+                if (addToAutonomous) onRunAutonomous([folderPath]);
             }
         } catch (error) {
             setCreateError(error instanceof Error ? error.message : 'Could not create the new project.');
@@ -320,6 +330,50 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                 </div>
             )}
 
+            {autonomousRows.length > 0 && (
+                <div className="space-y-2">
+                    <h3 className="text-sm font-semibold" style={cellStyle}>Autonomous list <span style={mutedStyle}>{autonomousRows.length}</span></h3>
+                    <div className="overflow-x-auto border rounded-xl" style={{ borderColor: 'var(--app-border)' }}>
+                        <table className="w-full text-sm" style={{ borderCollapse: 'collapse' }}>
+                            <thead>
+                                <tr className="text-left text-xs" style={mutedStyle}>
+                                    <th className="pl-4 pr-2 py-2.5 font-normal w-10">No.</th>
+                                    <th className="px-4 py-2.5 font-normal">Project</th>
+                                    <th className="px-4 py-2.5 font-normal">Status</th>
+                                    <th className="px-4 py-2.5 font-normal">Details</th>
+                                    <th className="px-4 py-2.5 font-normal text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {autonomousRows.map(({ path, name, status, error }, index) => (
+                                    <tr key={path} className="border-t" style={{ borderColor: 'var(--app-border)' }}>
+                                        <td className="pl-4 pr-2 py-3 w-10 tabular-nums" style={mutedStyle}>{index + 1}</td>
+                                        <td className="px-4 py-3 font-semibold truncate max-w-[220px]" style={cellStyle} title={path}>{name}</td>
+                                        <td className="px-4 py-3">
+                                            <span className="text-xs font-semibold" style={{ color: status === 'needs-you' ? 'var(--app-danger)' : status === 'done' ? 'var(--app-success)' : status === 'running' ? 'var(--app-accent)' : 'var(--app-muted)' }}>
+                                                {{ queued: 'Waiting', running: 'Running', done: 'Done', 'needs-you': 'Needs you' }[status]}
+                                            </span>
+                                        </td>
+                                        <td className="px-4 py-3 text-xs max-w-[420px]" style={mutedStyle} title={error}>{error || (status === 'running' ? 'Working on it now' : status === 'done' ? 'Saved to the Output folder next to the script' : '')}</td>
+                                        <td className="px-4 py-3">
+                                            <div className="flex items-center justify-end gap-1.5">
+                                                {status === 'needs-you' && autonomousControl && (
+                                                    <>
+                                                        <button type="button" className="app-button app-secondary text-xs" onClick={() => autonomousControl.onRetry(path)}>Retry</button>
+                                                        <button type="button" className="app-button app-tertiary text-xs" onClick={() => { void autonomousControl.onRelink(path); }}>Change script folder</button>
+                                                    </>
+                                                )}
+                                                <button type="button" onClick={() => onOpenRecentProject(path)} className="app-button app-tertiary text-xs">Open</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            )}
+
             {rows.length === 0 ? (
                 <div className="app-panel flex flex-col items-center justify-center py-20 border-2 border-dashed" style={{ borderColor: 'var(--app-border)' }}>
                     <span className="mb-4" style={mutedStyle}><FolderIcon className="w-12 h-12" /></span>
@@ -340,6 +394,7 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                                         aria-label="Select all shown projects"
                                     />
                                 </th>
+                                <th className="px-2 py-2.5 font-normal w-10">No.</th>
                                 <th className="px-4 py-2.5 font-normal">Project</th>
                                 <th className="px-4 py-2.5 font-normal">Status</th>
                                 <th className="px-4 py-2.5 font-normal">Shots</th>
@@ -349,7 +404,7 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                             </tr>
                         </thead>
                         <tbody>
-                            {filteredRows.map(({ project, summary, status }) => {
+                            {filteredRows.map(({ project, summary, status }, index) => {
                                 const isCurrent = project.path === currentProjectPath;
                                 return (
                                     <tr key={project.path} className="border-t" style={{ borderColor: 'var(--app-border)' }}>
@@ -361,6 +416,7 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                                                 aria-label={`Select ${project.name || basename(project.path)}`}
                                             />
                                         </td>
+                                        <td className="px-2 py-3 w-10 tabular-nums" style={mutedStyle}>{index + 1}</td>
                                         <td className="px-4 py-3">
                                             {renamingPath === project.path ? (
                                                 <div>
@@ -420,16 +476,7 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                                                 {STATUS_META[status].label}
                                             </span>
                                             {autonomousState?.[project.path] && (
-                                                <div className="text-[11px] mt-0.5" style={{ color: autonomousState[project.path].status === 'needs-you' ? 'var(--app-danger)' : 'var(--app-muted)' }} title={autonomousState[project.path].error}>
-                                                    {{ queued: 'Autonomous: queued', running: 'Autonomous: running', done: 'Autonomous: done', 'needs-you': 'Needs you' }[autonomousState[project.path].status]}
-                                                    {autonomousState[project.path].error ? ` — ${autonomousState[project.path].error}` : ''}
-                                                    {autonomousState[project.path].status === 'needs-you' && autonomousControl && (
-                                                        <span className="ml-2 inline-flex gap-1.5">
-                                                            <button type="button" className="underline" onClick={() => autonomousControl.onRetry(project.path)}>Retry</button>
-                                                            <button type="button" className="underline" onClick={() => { void autonomousControl.onRelink(project.path); }}>Change script folder</button>
-                                                        </span>
-                                                    )}
-                                                </div>
+                                                <div className="text-[11px] mt-0.5" style={mutedStyle}>In the autonomous list below</div>
                                             )}
                                         </td>
                                         <td className="px-4 py-3" style={mutedStyle}>
@@ -528,6 +575,21 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                                 </select>
                             </div>
                             <p className="text-xs" style={mutedStyle}>You'll be asked to pick or create a folder to save it in.</p>
+                            {onRunAutonomous && (
+                                <label className="flex items-start gap-2 text-sm cursor-pointer" style={cellStyle}>
+                                    <input
+                                        type="checkbox"
+                                        className="mt-0.5"
+                                        checked={newProjectAutonomous}
+                                        onChange={(event) => setNewProjectAutonomous(event.target.checked)}
+                                        disabled={creatingProject}
+                                    />
+                                    <span>
+                                        Run autonomous
+                                        <span className="block text-xs" style={mutedStyle}>Add it to the autonomous list now. You choose its script folder next, then it runs on its own until you pause.</span>
+                                    </span>
+                                </label>
+                            )}
                             {createError && <div className="text-xs" style={{ color: 'var(--app-danger)' }}>{createError}</div>}
                             <div className="flex justify-end gap-2 pt-1">
                                 <button type="button" onClick={() => setNewProjectOpen(false)} disabled={creatingProject} className="app-button app-tertiary text-sm">Cancel</button>

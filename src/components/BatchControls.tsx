@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { AUTONOMOUS_LOCK_REASON, isAutonomousLocked, subscribeAutonomousLock } from '../services/autonomousLock';
 import { createPortal } from 'react-dom';
 import type { BatchItem } from '../services/batchRun';
 import type { BatchRunController } from '../hooks/useBatchRun';
@@ -176,8 +177,11 @@ const FailedList: React.FC<{ failures: BatchRunController['failures'] }> = ({ fa
   );
 };
 
-export const BatchControls: React.FC<Props> = ({ batch, items, verb, scope, disabled, disabledReason }) => {
+export const BatchControls: React.FC<Props> = ({ batch, items, verb, scope, disabled: disabledProp, disabledReason: reasonProp }) => {
   const [picker, setPicker] = useState<PickerMode | null>(null);
+  const autonomousLocked = useSyncExternalStore(subscribeAutonomousLock, isAutonomousLocked);
+  const disabled = disabledProp || autonomousLocked;
+  const disabledReason = autonomousLocked ? AUTONOMOUS_LOCK_REASON : reasonProp;
   const runnable = items.filter((item) => !item.blocked);
   const remaining = runnable.filter((item) => !item.done).length;
   const withResult = runnable.filter((item) => item.done).length;
@@ -226,6 +230,9 @@ export const BatchControls: React.FC<Props> = ({ batch, items, verb, scope, disa
         </span>
       )}
       <FailedList failures={batch.failures} />
+      {runnable.length > 0 && remaining === 0 && !disabledProp && (
+        <span className="batch-controls__status" role="status">{withResult} of {runnable.length} done</span>
+      )}
       {failedIds.length > 0 && (
         <button type="button" className="app-button app-secondary" disabled={disabled} onClick={() => { void batch.start('failed'); }} title="Run only the items that failed in the last batch">
           <RedoIcon className="w-4 h-4" /> Retry {failedIds.length} failed

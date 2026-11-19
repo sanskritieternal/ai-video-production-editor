@@ -117,3 +117,27 @@ test('duplicate paths run once and a checkpoint resumes interrupted work', async
   const dup = createAutonomousQueue({ paths: ['x', 'x'], runProject: async () => true });
   assert.equal(dup.snapshot().projects.length, 1);
 });
+
+test('a project added while the queue is going runs after the ones before it', async () => {
+  const calls: string[] = [];
+  let queue: ReturnType<typeof createAutonomousQueue>;
+  queue = createAutonomousQueue({
+    paths: ['a'],
+    runProject: async (path) => {
+      calls.push(path);
+      if (path === 'a') {
+        assert.equal(queue.addProject('b'), true);
+        assert.equal(queue.addProject('b'), false);
+      }
+      return true;
+    },
+  });
+  const end = await queue.start();
+  assert.deepEqual(calls, ['a', 'b']);
+  assert.equal(end.status, 'finished');
+  // After it finished, adding another project starts the queue again.
+  assert.equal(queue.addProject('c'), true);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.deepEqual(calls, ['a', 'b', 'c']);
+  assert.equal(queue.snapshot().status, 'finished');
+});

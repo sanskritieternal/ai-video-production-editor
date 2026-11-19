@@ -228,3 +228,16 @@ test('a resumed batch carries the earlier counts', async () => {
   assert.deepEqual(end.completed, ['a', 'c']);
   assert.equal(end.failed.length, 1);
 });
+
+test('fixed failures drop off the list and a batch with nothing left is settled', async () => {
+  const { unresolvedFailures, isBatchSettled } = await import('./batchRun.ts');
+  const items = [
+    { id: 'a', label: 'A', done: true },
+    { id: 'b', label: 'B', done: false },
+    { id: 'c', label: 'C', done: false, blocked: 'no prompt' },
+  ];
+  assert.deepEqual(unresolvedFailures([{ id: 'a' }, { id: 'b' }], items), [{ id: 'b' }]);
+  assert.equal(isBatchSettled(items), false);
+  assert.equal(isBatchSettled(items.map((item) => (item.id === 'b' ? { ...item, done: true } : item))), true);
+  assert.equal(isBatchSettled([]), false);
+});

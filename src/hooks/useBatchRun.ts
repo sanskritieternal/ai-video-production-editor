@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  createBatchRun, planBatchQueue, describeBatchProgress, checkpointFromSnapshot, saveBatchCheckpoint, loadBatchCheckpoint, pendingFromCheckpoint, resumeFromCheckpoint,
+  createBatchRun, planBatchQueue, describeBatchProgress, checkpointFromSnapshot, unresolvedFailures, isBatchSettled, saveBatchCheckpoint, loadBatchCheckpoint, pendingFromCheckpoint, resumeFromCheckpoint,
   type BatchCheckpoint, type BatchFailure, type BatchItem, type BatchItemResult, type BatchPlanMode, type BatchPlanOptions, type BatchRun, type BatchSnapshot,
 } from '../services/batchRun';
 import { startTask, type TaskHandle, type TaskKind } from '../services/taskCenter';
 import { confirmAction, notify } from '../services/appDialogs';
+import { AUTONOMOUS_LOCK_REASON, isAutonomousLocked } from '../services/autonomousLock';
 import { setBatchFailures } from '../services/batchFailures';
 
 // A batch keeps going when the user leaves the page, so the run itself lives outside React,
@@ -13,6 +14,9 @@ type Live = {
   run: BatchRun | null;
   snapshot: BatchSnapshot | null;
   lastFailed: BatchFailure[];
+  mode: BatchPlanMode | null;
+  /** The page closed a held batch itself because nothing was left to do. */
+  settled: boolean;
   runItem: (id: string) => Promise<BatchItemResult>;
   labelOf: (id: string) => string;
   task: TaskHandle | null;
@@ -22,7 +26,7 @@ const live = new Map<string, Live>();
 const liveFor = (key: string): Live => {
   let entry = live.get(key);
   if (!entry) {
-    entry = { run: null, snapshot: null, lastFailed: [], runItem: async () => false, labelOf: (id) => id, task: null, listeners: new Set() };
+    entry = { run: null, snapshot: null, lastFailed: [], mode: null, settled: false, runItem: async () => false, labelOf: (id) => id, task: null, listeners: new Set() };
     live.set(key, entry);
   }
   return entry;
@@ -81,6 +85,18 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
   const active = Boolean(snapshot && ACTIVE.includes(snapshot.status));
   const noun = (count: number) => (count === 1 ? nouns.one : nouns.many);
 
+  // A batch held after failures stays "Paused" even when the user then made every missing item by
+  // hand. Once nothing is left to run, close it so the page shows the normal controls again.
+  const settledNow = isBatchSettled(items);
+  useEffect(() => {
+    const target = liveFor(key);
+    if (!settledNow || !target.run || target.settled) return;
+    if (target.mode !== 'remaining' && target.mode !== 'failed') return;
+    if (target.snapshot?.status !== 'paused') return;
+    target.settled = true;
+    target.run.stop();
+  }, [key, settledNow, snapshot?.status, entry]);
+
   const launch = useCallback((queue: string[], mode: BatchPlanMode, carried?: { completed: string[]; failed: BatchFailure[] }) => {
     const target = liveFor(key);
     const current = optionsRef.current;
@@ -88,6 +104,8 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
     const announce = () => target.listeners.forEach((listener) => listener());
     const projectId = current.projectKey || 'unsaved';
     target.lastFailed = [];
+    target.mode = mode;
+    target.settled = false;
     // A new batch starts with a clean page, keeping the failures a resumed batch already had.
     setBatchFailures(current.page, carried?.failed || []);
     target.task = startTask({
@@ -136,11 +154,13 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
       const summary = `${made} ${made === 1 ? current.nouns.one : current.nouns.many} done`
         + (end.failed.length ? `, ${end.failed.length} failed` : '')
         + (end.status === 'stopped' && end.pending.length ? `, ${end.pending.length} not started` : '');
-      if (end.status === 'stopped') target.task?.cancel();
+      if (end.status === 'stopped' && target.settled) target.task?.complete(summary);
+      else if (end.status === 'stopped') target.task?.cancel();
       else if (end.failed.length) target.task?.fail(`${current.title}: ${summary}.`);
       else target.task?.complete(summary);
       target.task = null;
-      notify(`${current.title} ${end.status === 'stopped' ? 'stopped' : 'finished'}: ${summary}.`, { tone: end.failed.length ? 'warning' : 'success' });
+      if (target.settled) notify(`${current.title}: every ${current.nouns.one} now has a result.`, { tone: 'success' });
+      else notify(`${current.title} ${end.status === 'stopped' ? 'stopped' : 'finished'}: ${summary}.`, { tone: end.failed.length ? 'warning' : 'success' });
       announce();
     });
   }, [key]);
@@ -149,6 +169,7 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
     const target = liveFor(key);
     if (target.snapshot && ACTIVE.includes(target.snapshot.status)) return false;
     const current = optionsRef.current;
+    if (isAutonomousLocked()) { notify(AUTONOMOUS_LOCK_REASON, { tone: 'info' }); return false; }
     const plan = planBatchQueue(current.items, mode, { ...planOptions, failedIds: planOptions.failedIds || target.lastFailed.map((failure) => failure.id) });
     if (plan.queue.length === 0) {
       notify(plan.blocked.length
@@ -193,9 +214,9 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
   return {
     snapshot,
     active,
-    lastFailed: active ? [] : entry.lastFailed,
-    /** Every item that failed in the running batch, or in the last one, with the reason. */
-    failures: (active ? snapshot?.failed || [] : entry.lastFailed).map((failure) => ({ id: failure.id, label: entry.labelOf(failure.id), error: failure.error })),
+    lastFailed: active ? [] : unresolvedFailures(entry.lastFailed, items),
+    /** Every item that failed in the running batch, or in the last one, with the reason. Fixed ones drop off. */
+    failures: unresolvedFailures(active ? snapshot?.failed || [] : entry.lastFailed, items).map((failure) => ({ id: failure.id, label: entry.labelOf(failure.id), error: failure.error })),
     checkpoint: active || checkpointLeft.length === 0 ? null : checkpoint,
     checkpointLeft: checkpointLeft.length,
     progressText: snapshot ? describeBatchProgress(snapshot, entry.labelOf) : '',
