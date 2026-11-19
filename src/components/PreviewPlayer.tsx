@@ -1181,7 +1181,7 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
 
     return (
         <div className="relative w-full h-full flex flex-col gap-2">
-            <div className={`bg-black ${aspectClassName} rounded-lg flex items-center justify-center w-full h-full border border-gray-700 relative overflow-hidden`} style={aspectStyle}>
+            <div className={`bg-black ${aspectClassName} rounded-lg flex items-center justify-center w-full h-full border border-line relative overflow-hidden`} style={aspectStyle}>
                 <canvas
                     ref={canvasRef}
                     width={canvasWidth}
@@ -1190,27 +1190,27 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
                 />
             </div>
             {showControls && (
-                <div className="flex items-center justify-between bg-gray-800/50 p-2 rounded-lg border border-gray-700">
+                <div className="flex items-center justify-between bg-card/50 p-2 rounded-lg border border-line">
                     <div className="flex items-center gap-4">
                         <button
                             onClick={onTogglePlayback}
-                            className="w-8 h-8 bg-indigo-600 hover:bg-indigo-500 rounded-full flex items-center justify-center transition-transform transform active:scale-95"
+                            className="w-8 h-8 bg-action hover:brightness-110 rounded-full flex items-center justify-center transition-transform transform active:scale-95"
                         >
                             {isPlaying ? (
-                                <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 text-fg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
                             ) : (
-                                <PlayIcon className="w-4 h-4 text-white" />
+                                <PlayIcon className="w-4 h-4 text-fg" />
                             )}
                         </button>
-                        <div className="text-white font-mono text-sm">
-                            <span className="text-indigo-300">{formatTime(playheadPosition)}</span>
-                            <span className="text-gray-500 mx-1">/</span>
-                            <span className="text-gray-400">{formatTime(totalDuration)}</span>
+                        <div className="text-fg font-mono text-sm">
+                            <span className="text-accent">{formatTime(playheadPosition)}</span>
+                            <span className="text-fg-subtle mx-1">/</span>
+                            <span className="text-fg-muted">{formatTime(totalDuration)}</span>
                         </div>
                     </div>
-                    <div className="text-xs text-gray-500">
+                    <div className="text-xs text-fg-subtle">
                         {timelineClips.length} Clips • Canvas Renderer
                     </div>
                 </div>

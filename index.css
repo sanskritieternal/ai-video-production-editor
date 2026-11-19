@@ -34,13 +34,13 @@
   --app-muted: #b3bbc7;
   --app-text-disabled: #7f8997;
   --app-focus-ring: #aab4ff;
-  --app-accent: #7c8cff;
+  --app-accent: #8b95ff;
   --app-accent-strong: #aab4ff;
   --app-action-bg: #4f46e5;
   --app-action-hover: #4338ca;
   --app-warm: #d8b46a;
   --app-success: #57b894;
-  --app-danger: #dd7c7c;
+  --app-danger: #f08a8a;
   --app-glow: rgba(124, 140, 255, 0.16);
   --app-bg-rgb: 15 17 21;
   --app-panel-rgb: 23 26 32;
@@ -53,85 +53,41 @@
   --apple-hairline: rgb(255 255 255 / 0.12);
   --apple-shadow: 0 18px 50px rgb(0 0 0 / 0.18);
   --apple-inner-light: inset 0 1px 0 rgb(255 255 255 / 0.08);
-}
-/* P1-03: Microdrama keeps its cinematic red identity while following the
-   app-selected Light mode. Dark mode continues to use its original palette. */
-body[data-theme="light"] .microdrama-workspace {
-  background: var(--app-bg);
-  color: var(--app-text);
-}
 
-body[data-theme="light"] .microdrama-workspace > :first-child {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--app-danger) 8%, var(--app-panel)), var(--app-panel));
-  border-color: color-mix(in srgb, var(--app-danger) 24%, var(--app-border-subtle));
-}
+  /* Semantic colour channels for Tailwind (bg-surface, text-fg, border-line ...).
+     Space-separated RGB so opacity modifiers like bg-card/60 work. One set per theme. */
+  --c-bg: 15 17 21;
+  --c-panel: 23 26 32;
+  --c-card: 29 33 40;
+  --c-inset: 17 20 26;
+  --c-raised: 38 44 53;
+  --c-raised-2: 50 58 70;
+  --c-line: 47 55 66;
+  --c-line-strong: 60 70 83;
+  --c-fg: 243 244 246;
+  --c-fg-muted: 179 187 199;
+  --c-fg-subtle: 127 137 151;
+  --c-accent: 139 149 255;
+  --c-accent-strong: 170 180 255;
+  --c-action: 79 70 229;
+  --c-success: 87 184 148;
+  --c-warn: 216 180 106;
+  --c-danger: 240 138 138;
 
-body[data-theme="light"] .microdrama-workspace .bg-gray-950,
-body[data-theme="light"] .microdrama-workspace .bg-gray-950\/60,
-body[data-theme="light"] .microdrama-workspace .bg-gray-950\/90 {
-  background-color: var(--app-inset);
+  /* Legacy names some components still reference (with dark fallbacks): point them at the theme tokens. */
+  --background-primary: var(--app-bg);
+  --background-secondary: var(--app-panel);
+  --background-tertiary: var(--app-card);
+  --background-hover: rgb(var(--c-raised));
+  --text-primary: var(--app-text);
+  --text-secondary: var(--app-muted);
+  --text-muted: var(--app-text-disabled);
+  --border-color: var(--app-border);
+  --border-subtle: var(--app-border-subtle);
+  --border-glow: var(--app-glow);
+  --accent-primary: var(--app-accent);
+  --accent-secondary: var(--app-accent-strong);
 }
-
-body[data-theme="light"] .microdrama-workspace .bg-gray-900,
-body[data-theme="light"] .microdrama-workspace .bg-gray-900\/40,
-body[data-theme="light"] .microdrama-workspace .bg-gray-900\/80,
-body[data-theme="light"] .microdrama-workspace .bg-gray-800 {
-  background-color: var(--app-panel);
-}
-
-body[data-theme="light"] .microdrama-workspace .hover\:bg-gray-700:hover,
-body[data-theme="light"] .microdrama-workspace .hover\:bg-gray-900\/80:hover {
-  background-color: var(--app-overlay);
-}
-
-body[data-theme="light"] .microdrama-workspace .text-white,
-body[data-theme="light"] .microdrama-workspace .text-gray-100,
-body[data-theme="light"] .microdrama-workspace .text-gray-200 {
-  color: var(--app-text);
-}
-
-body[data-theme="light"] .microdrama-workspace .text-gray-300,
-body[data-theme="light"] .microdrama-workspace .text-gray-400 {
-  color: var(--app-muted);
-}
-
-body[data-theme="light"] .microdrama-workspace .text-gray-500 {
-  color: var(--app-text-disabled);
-}
-
-body[data-theme="light"] .microdrama-workspace .border-gray-800,
-body[data-theme="light"] .microdrama-workspace .border-gray-800\/40,
-body[data-theme="light"] .microdrama-workspace .border-gray-800\/80 {
-  border-color: var(--app-border);
-}
-
-body[data-theme="light"] .microdrama-workspace .hover\:border-gray-700:hover {
-  border-color: var(--app-border-strong);
-}
-
-body[data-theme="light"] .microdrama-workspace input,
-body[data-theme="light"] .microdrama-workspace textarea,
-body[data-theme="light"] .microdrama-workspace select {
-  background-color: var(--app-inset);
-  border-color: var(--app-border);
-  color: var(--app-text);
-}
-
-body[data-theme="light"] .microdrama-workspace input::placeholder,
-body[data-theme="light"] .microdrama-workspace textarea::placeholder {
-  color: var(--app-muted);
-}
-
-body[data-theme="light"] .microdrama-workspace .from-red-950\/20,
-body[data-theme="light"] .microdrama-workspace .from-red-950\/40 {
-  --tw-gradient-from: color-mix(in srgb, var(--app-danger) 7%, var(--app-panel)) var(--tw-gradient-from-position);
-}
-
-body[data-theme="light"] .microdrama-workspace .to-gray-950,
-body[data-theme="light"] .microdrama-workspace .to-gray-900 {
-  --tw-gradient-to: var(--app-panel) var(--tw-gradient-to-position);
-}
-
 /* P1-03: the shared Assistant drawer follows the selected application theme. */
 .assistant-drawer,
 .assistant-surface {
@@ -288,16 +244,15 @@ body[data-theme="light"] .microdrama-workspace .to-gray-900 {
 .assistant-message--model { background: var(--app-card); color: var(--app-text); }
 .assistant-message--user { background: var(--app-action-bg); color: #fff; }
 /* Filled accent controls keep white text. The project page and the light theme recolour every
-   .text-white to the body text colour, which made the user bubble, the active mode chip and Send
+   .text-white to the body text colour,
+which made the user bubble,
+the active mode chip and Send
    unreadable; the doubled class outranks both of those rules. */
 .assistant-surface.assistant-surface .assistant-message--user,
 .assistant-surface.assistant-surface .assistant-message--user .assistant-message__text,
-.assistant-surface.assistant-surface .bg-indigo-500.text-white,
-.assistant-surface.assistant-surface .bg-indigo-600.text-white,
 .assistant-surface.assistant-surface .bg-red-500.text-white {
   color: #fff;
 }
-.assistant-surface.assistant-surface .assistant-composer button.bg-indigo-600:disabled { color: rgb(255 255 255 / 0.75); }
 .assistant-message__files { display: flex; flex-wrap: wrap; gap: 0.3rem; justify-content: flex-end; margin-top: 0.35rem; }
 .assistant-message__file { padding: 0.1rem 0.5rem; border-radius: 999px; background: rgb(255 255 255 / 0.2); font-size: 0.7rem; }
 .assistant-attachments { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.5rem; }
@@ -337,38 +292,8 @@ body[data-theme="light"] .microdrama-workspace .to-gray-900 {
   .assistant-agent-control { max-height: 5.5rem; padding: 0.4rem 0.65rem; }
 }
 
-body[data-theme="light"] .assistant-surface .bg-gray-950,
-body[data-theme="light"] .assistant-surface .bg-gray-900,
-body[data-theme="light"] .assistant-surface .bg-gray-900\/40 {
-  background-color: var(--app-inset);
-}
-
-body[data-theme="light"] .assistant-surface .bg-gray-800,
-body[data-theme="light"] .assistant-surface .bg-gray-700,
-body[data-theme="light"] .assistant-surface .bg-gray-700\/40 {
-  background-color: var(--app-card);
-}
-
-body[data-theme="light"] .assistant-surface .hover\:bg-gray-700:hover,
-body[data-theme="light"] .assistant-surface .hover\:bg-gray-600:hover {
-  background-color: var(--app-overlay);
-}
-
-body[data-theme="light"] .assistant-surface .text-white,
-body[data-theme="light"] .assistant-surface .text-gray-200,
-body[data-theme="light"] .assistant-surface .text-gray-300 {
+body[data-theme="light"] .assistant-surface .text-white {
   color: var(--app-text);
-}
-
-body[data-theme="light"] .assistant-surface .text-gray-400,
-body[data-theme="light"] .assistant-surface .text-gray-500 {
-  color: var(--app-muted);
-}
-
-body[data-theme="light"] .assistant-surface .border-gray-500,
-body[data-theme="light"] .assistant-surface .border-gray-600,
-body[data-theme="light"] .assistant-surface .border-gray-700 {
-  border-color: var(--app-border);
 }
 
 body[data-theme="light"] .assistant-surface textarea,
@@ -385,31 +310,8 @@ body[data-theme="light"] .avatar-workspace {
   color: var(--app-text);
 }
 
-body[data-theme="light"] .avatar-workspace .bg-gray-800\/70,
-body[data-theme="light"] .avatar-workspace .bg-gray-900\/60,
-body[data-theme="light"] .avatar-workspace .bg-gray-900\/30 {
-  background-color: var(--app-panel);
-}
-
-body[data-theme="light"] .avatar-workspace .bg-gray-900,
-body[data-theme="light"] .avatar-workspace .bg-gray-800,
-body[data-theme="light"] .avatar-workspace .bg-gray-700 {
-  background-color: var(--app-inset);
-}
-
-body[data-theme="light"] .avatar-workspace .text-white,
-body[data-theme="light"] .avatar-workspace .text-gray-200,
-body[data-theme="light"] .avatar-workspace .text-gray-300 {
+body[data-theme="light"] .avatar-workspace .text-white {
   color: var(--app-text);
-}
-
-body[data-theme="light"] .avatar-workspace .text-gray-400,
-body[data-theme="light"] .avatar-workspace .text-gray-500 {
-  color: var(--app-muted);
-}
-
-body[data-theme="light"] .avatar-workspace .border-gray-700 {
-  border-color: var(--app-border);
 }
 
 body[data-theme="light"] .avatar-workspace input,
@@ -426,36 +328,6 @@ body[data-theme="light"] .analysis-workspace {
   color: var(--app-text);
 }
 
-body[data-theme="light"] .analysis-workspace .bg-neutral-900,
-body[data-theme="light"] .analysis-workspace .bg-neutral-900\/50,
-body[data-theme="light"] .analysis-workspace .bg-neutral-900\/60,
-body[data-theme="light"] .analysis-workspace .bg-neutral-900\/80,
-body[data-theme="light"] .analysis-workspace .bg-neutral-800,
-body[data-theme="light"] .analysis-workspace .bg-neutral-800\/50,
-body[data-theme="light"] .analysis-workspace .bg-neutral-800\/70 {
-  background-color: var(--app-panel);
-}
-
-body[data-theme="light"] .analysis-workspace > .bg-neutral-900\/50 {
-  background-color: var(--app-bg);
-}
-
-body[data-theme="light"] .analysis-workspace .border-neutral-600,
-body[data-theme="light"] .analysis-workspace .border-neutral-700,
-body[data-theme="light"] .analysis-workspace .border-neutral-800 {
-  border-color: var(--app-border);
-}
-
-body[data-theme="light"] .analysis-workspace .text-neutral-200,
-body[data-theme="light"] .analysis-workspace .text-neutral-300 {
-  color: var(--app-text);
-}
-
-body[data-theme="light"] .analysis-workspace .text-neutral-400,
-body[data-theme="light"] .analysis-workspace .text-neutral-500 {
-  color: var(--app-muted);
-}
-
 body[data-theme="light"] .analysis-workspace input,
 body[data-theme="light"] .analysis-workspace textarea,
 body[data-theme="light"] .analysis-workspace select {
@@ -464,61 +336,14 @@ body[data-theme="light"] .analysis-workspace select {
   color: var(--app-text);
 }
 
-/* Readable semantic accents on light surfaces. Filled actions retain inverse text. */
-body[data-theme="light"] .studio-workspace .text-red-300,
-body[data-theme="light"] .studio-workspace .text-red-400 { color: var(--app-danger); }
-body[data-theme="light"] .studio-workspace .text-amber-300,
-body[data-theme="light"] .studio-workspace .text-amber-400 { color: var(--app-warm); }
-body[data-theme="light"] .studio-workspace .text-emerald-200,
-body[data-theme="light"] .studio-workspace .text-emerald-300,
-body[data-theme="light"] .studio-workspace .text-emerald-400,
-body[data-theme="light"] .studio-workspace .text-green-300,
-body[data-theme="light"] .studio-workspace .text-green-400 { color: var(--app-success); }
-body[data-theme="light"] .studio-workspace .text-sky-200,
-body[data-theme="light"] .studio-workspace .text-sky-100,
-body[data-theme="light"] .studio-workspace .text-sky-300,
-body[data-theme="light"] .studio-workspace .text-sky-400,
-body[data-theme="light"] .studio-workspace .text-blue-300,
-body[data-theme="light"] .studio-workspace .text-blue-400,
-body[data-theme="light"] .studio-workspace .text-cyan-300 { color: var(--app-accent); }
-body[data-theme="light"] .studio-workspace .text-purple-300,
-body[data-theme="light"] .studio-workspace .text-purple-400 { color: #6d28d9; }
-
 body[data-theme="light"] .research-workspace {
   background: var(--app-bg);
   color: var(--app-text);
 }
-body[data-theme="light"] .research-workspace .bg-gray-950,
 body[data-theme="light"] .research-workspace .bg-black\/20 { background-color: var(--app-bg); }
-body[data-theme="light"] .research-workspace .bg-white\/5 { background-color: var(--app-panel); }
-body[data-theme="light"] .research-workspace .border-white\/10 { border-color: var(--app-border); }
-body[data-theme="light"] .research-workspace .text-white,
-body[data-theme="light"] .research-workspace .text-gray-300 { color: var(--app-text); }
-body[data-theme="light"] .research-workspace .text-gray-400,
-body[data-theme="light"] .research-workspace .text-gray-500 { color: var(--app-muted); }
-body[data-theme="light"] .research-workspace .text-cyan-100,
-body[data-theme="light"] .research-workspace .text-cyan-200 { color: var(--app-accent); }
+body[data-theme="light"] .research-workspace .text-white { color: var(--app-text); }
 
-body[data-theme="light"] .requests-workspace .text-slate-300 { color: var(--app-text); }
-body[data-theme="light"] .requests-workspace .text-slate-400 { color: var(--app-muted); }
-body[data-theme="light"] .requests-workspace .border-slate-500\/20,
-body[data-theme="light"] .requests-workspace .border-slate-500\/40 { border-color: var(--app-border); }
-
-body[data-theme="light"] .review-workspace .text-slate-300 { color: var(--app-text); }
-body[data-theme="light"] .review-workspace .text-slate-400 { color: var(--app-muted); }
-body[data-theme="light"] .review-workspace .border-slate-500\/20,
-body[data-theme="light"] .review-workspace .border-slate-500\/30,
-body[data-theme="light"] .review-workspace .border-slate-500\/40 { border-color: var(--app-border); }
-body[data-theme="light"] .review-workspace .bg-sky-400\/10,
-body[data-theme="light"] .review-workspace .bg-emerald-400\/10,
-body[data-theme="light"] .review-workspace .bg-amber-400\/10 { color: var(--app-text); }
-
-body[data-theme="light"] .studio-workspace .bg-red-600.text-white,
-body[data-theme="light"] .studio-workspace .bg-amber-600.text-white,
-body[data-theme="light"] .studio-workspace .bg-indigo-500.text-white,
-body[data-theme="light"] .studio-workspace .bg-indigo-600.text-white,
-body[data-theme="light"] .studio-workspace .bg-sky-500.text-white,
-body[data-theme="light"] .studio-workspace .bg-blue-600.text-white {
+body[data-theme="light"] .studio-workspace .bg-red-600.text-white {
   color: #fff;
 }
 
@@ -551,37 +376,55 @@ h3 {
 }
 
 body[data-theme="light"] {
-  --app-bg: #f5f2eb;
+  --app-bg: #f6f7f9;
   --app-panel: #ffffff;
-  --app-card: #f7f3ec;
-  --app-inset: #f0ece5;
+  --app-card: #f1f3f6;
+  --app-inset: #eceff3;
   --app-overlay: #ffffff;
-  --app-border: #e4ddd3;
-  --app-border-strong: #c9c0b5;
-  --app-border-subtle: #eee8df;
-  --app-text: #1f2937;
-  --app-muted: #566273;
-  --app-text-disabled: #9ca3af;
-  --app-focus-ring: #0284c7;
-  --app-accent: #0369a1;
-  --app-accent-strong: #075985;
-  --app-action-bg: #0369a1;
-  --app-action-hover: #075985;
+  --app-border: #dfe3e9;
+  --app-border-strong: #c3cad4;
+  --app-border-subtle: #eaedf1;
+  --app-text: #1a1f29;
+  --app-muted: #586373;
+  --app-text-disabled: #8b95a3;
+  --app-focus-ring: #4f46e5;
+  --app-accent: #4f46e5;
+  --app-accent-strong: #4338ca;
+  --app-action-bg: #4f46e5;
+  --app-action-hover: #4338ca;
   --app-warm: #8a5a00;
   --app-success: #047857;
   --app-danger: #b42318;
-  --app-glow: rgba(14, 165, 233, 0.18);
-  --app-bg-rgb: 245 242 235;
+  --app-glow: rgba(79, 70, 229, 0.16);
+  --app-bg-rgb: 246 247 249;
   --app-panel-rgb: 255 255 255;
-  --app-card-rgb: 247 243 236;
-  --app-muted-rgb: 86 98 115;
-  --app-accent-rgb: 3 105 161;
+  --app-card-rgb: 241 243 246;
+  --app-muted-rgb: 88 99 115;
+  --app-accent-rgb: 79 70 229;
   --app-warm-rgb: 138 90 0;
   --apple-surface: rgb(255 255 255 / 0.72);
   --apple-surface-strong: rgb(255 255 255 / 0.9);
   --apple-hairline: rgb(15 23 42 / 0.09);
   --apple-shadow: 0 18px 42px rgb(15 23 42 / 0.1);
   --apple-inner-light: inset 0 1px 0 rgb(255 255 255 / 0.84);
+
+  --c-bg: 246 247 249;
+  --c-panel: 255 255 255;
+  --c-card: 241 243 246;
+  --c-inset: 236 239 243;
+  --c-raised: 230 233 238;
+  --c-raised-2: 214 219 227;
+  --c-line: 223 227 233;
+  --c-line-strong: 195 202 212;
+  --c-fg: 26 31 41;
+  --c-fg-muted: 88 99 115;
+  --c-fg-subtle: 139 149 163;
+  --c-accent: 79 70 229;
+  --c-accent-strong: 67 56 202;
+  --c-action: 79 70 229;
+  --c-success: 4 120 87;
+  --c-warn: 138 90 0;
+  --c-danger: 180 35 24;
 }
 
 body[data-theme="light"] .node-validation-errors {
@@ -593,18 +436,9 @@ body[data-theme="light"] .node-validation-errors {
 body[data-theme="light"] {
   color-scheme: light;
   background-image:
-    radial-gradient(900px 520px at 10% -10%, rgba(14, 165, 233, 0.14), transparent 60%),
-    radial-gradient(800px 600px at 90% 10%, rgba(245, 158, 11, 0.12), transparent 65%),
-    linear-gradient(140deg, #f5f2eb 0%, #f8f4ef 45%, #f5f2eb 100%);
+    radial-gradient(900px 520px at 10% -10%, rgba(79, 70, 229, 0.08), transparent 60%),
+    linear-gradient(140deg, #f6f7f9 0%, #f9fafb 45%, #f6f7f9 100%);
 }
-
-
-
-
-
-
-
-
 
 code,
 pre,
@@ -2580,13 +2414,13 @@ body[data-theme="light"] .app-toggle {
 }
 
 .generation-readiness__pill--ready {
-  color: #bbf7d0;
+  color: var(--app-success);
   background: rgb(34 197 94 / 0.14);
   border: 1px solid rgb(34 197 94 / 0.24);
 }
 
 .generation-readiness__pill--needed {
-  color: #fed7aa;
+  color: var(--app-warm);
   background: rgb(249 115 22 / 0.14);
   border: 1px solid rgb(249 115 22 / 0.24);
 }
@@ -2723,7 +2557,7 @@ body[data-theme="light"] .app-toggle {
 }
 
 .guides-disclosure__status--needed {
-  color: #fed7aa;
+  color: var(--app-warm);
   background: rgb(249 115 22 / 0.14);
   border: 1px solid rgb(249 115 22 / 0.24);
 }
@@ -2999,37 +2833,13 @@ body[data-theme="light"] .agent-strip {
 }
 
 body[data-theme="light"] .presence-card .text-white,
-body[data-theme="light"] .presence-card .text-slate-100,
 body[data-theme="light"] .agent-strip .text-white,
-body[data-theme="light"] .agent-strip .text-slate-100,
-body[data-theme="studio"] .presence-card .text-slate-100,
 body[data-theme="studio"] .agent-strip .text-white {
   color: var(--app-text) !important;
 }
 
-body[data-theme="light"] .presence-card .text-slate-200,
-body[data-theme="light"] .presence-card .text-slate-300,
-body[data-theme="light"] .presence-card .text-slate-400,
-body[data-theme="light"] .agent-strip .text-slate-200,
-body[data-theme="light"] .agent-strip .text-slate-300,
-body[data-theme="light"] .agent-strip .text-slate-400,
-body[data-theme="studio"] .presence-card .text-slate-300,
-body[data-theme="studio"] .agent-strip .text-slate-200,
-body[data-theme="studio"] .agent-strip .text-slate-300 {
-  color: var(--app-muted) !important;
-}
-
-body[data-theme="light"] .presence-card .border-white\/10,
-body[data-theme="light"] .agent-strip .border-white\/10,
-body[data-theme="studio"] .presence-card .border-white\/10 {
-  border-color: rgb(var(--app-muted-rgb) / 0.18) !important;
-}
-
-body[data-theme="light"] .presence-card .bg-white\/5,
-body[data-theme="light"] .agent-strip .bg-white\/5,
 body[data-theme="light"] .presence-card .bg-black\/20,
 body[data-theme="light"] .agent-strip .bg-black\/20,
-body[data-theme="studio"] .agent-strip .bg-white\/5,
 body[data-theme="studio"] .presence-card .bg-black\/20 {
   background-color: rgb(var(--app-panel-rgb) / 0.68) !important;
 }
@@ -3500,8 +3310,7 @@ body[data-theme="light"] .edit-monitor-panel {
     #05070b;
 }
 
-.edit-monitor-panel__stage > .relative,
-.edit-monitor-panel__stage .rounded-lg.border-gray-700 {
+.edit-monitor-panel__stage > .relative {
   border-radius: 0 !important;
   border: 0 !important;
 }
@@ -4860,17 +4669,6 @@ body[data-theme="light"] .tl-track__header {
 
 /* One grey ramp: fixed Tailwind greys resolve to theme tokens so light and dark stay coherent. */
 .studio-workspace .text-white, .project-hub .text-white, .page-shell .text-white { color: var(--app-text); }
-.studio-workspace .text-gray-100, .studio-workspace .text-gray-200, .studio-workspace .text-gray-300,
-.project-hub .text-gray-100, .project-hub .text-gray-200, .project-hub .text-gray-300,
-.page-shell .text-gray-100, .page-shell .text-gray-200, .page-shell .text-gray-300 { color: var(--app-text); opacity: 0.92; }
-.studio-workspace .text-gray-400, .studio-workspace .text-gray-500, .studio-workspace .text-gray-600,
-.project-hub .text-gray-400, .project-hub .text-gray-500, .project-hub .text-gray-600,
-.page-shell .text-gray-400, .page-shell .text-gray-500, .page-shell .text-gray-600 { color: var(--app-muted); }
-.studio-workspace .border-gray-700, .studio-workspace .border-gray-700\/70, .studio-workspace .border-gray-800, .studio-workspace .border-gray-600,
-.project-hub .border-gray-700, .project-hub .border-gray-700\/70, .project-hub .border-gray-800, .project-hub .border-gray-600,
-.page-shell .border-gray-700, .page-shell .border-gray-700\/70, .page-shell .border-gray-800, .page-shell .border-gray-600 { border-color: var(--edit-hairline-strong, rgb(var(--app-muted-rgb) / 0.24)); }
-.studio-workspace .text-indigo-200, .studio-workspace .text-indigo-300, .studio-workspace .text-indigo-400,
-.project-hub .text-indigo-200, .project-hub .text-indigo-300, .project-hub .text-indigo-400 { color: var(--app-accent-strong); }
 
 /* One input look everywhere: soft, rounded, quiet until focused. */
 .studio-workspace input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]),
@@ -4890,148 +4688,9 @@ body[data-theme="light"] .tl-track__header {
 .studio-workspace .uppercase.tracking-wide, .studio-workspace .uppercase.tracking-wider, .studio-workspace .uppercase.tracking-widest, .studio-workspace .uppercase.tracking-\[0\.2em\],
 .project-hub .uppercase.tracking-wide, .project-hub .uppercase.tracking-wider, .project-hub .uppercase.tracking-widest, .project-hub .uppercase.tracking-\[0\.2em\] { letter-spacing: 0.08em; font-weight: 600; }
 
-/* Primary actions read as primary; everything else stays quiet. */
-.studio-workspace .bg-indigo-600, .studio-workspace .bg-indigo-500, .project-hub .bg-indigo-600, .project-hub .bg-indigo-500 { background-color: var(--app-accent); color: #fff; }
-.studio-workspace .hover\:bg-indigo-500:hover, .studio-workspace .hover\:bg-indigo-700:hover, .project-hub .hover\:bg-indigo-500:hover, .project-hub .hover\:bg-indigo-700:hover { background-color: var(--app-accent-strong); }
-.studio-workspace .hover\:border-indigo-500:hover, .studio-workspace .hover\:border-indigo-500\/60:hover, .project-hub .hover\:border-indigo-500:hover { border-color: var(--app-accent); }
-
-.project-hub .bg-gray-900,
-.studio-workspace .bg-gray-900 {
-  background-color: var(--app-bg);
-}
-
-.project-hub .bg-gray-800,
-.studio-workspace .bg-gray-800 {
-  background-color: var(--app-panel);
-}
-
-.project-hub .bg-gray-700,
-.studio-workspace .bg-gray-700 {
-  background-color: var(--app-card);
-}
-
-.project-hub .bg-gray-950,
-.studio-workspace .bg-gray-950 {
-  background-color: rgb(var(--app-bg-rgb) / 0.95);
-}
-
-.project-hub .bg-gray-950\/60,
-.studio-workspace .bg-gray-950\/60 {
-  background-color: rgb(var(--app-bg-rgb) / 0.6);
-}
-
-.project-hub .bg-gray-700\/50,
-.studio-workspace .bg-gray-700\/50 {
-  background-color: rgb(var(--app-card-rgb) / 0.5);
-}
-
-.project-hub .bg-gray-700\/30,
-.studio-workspace .bg-gray-700\/30 {
-  background-color: rgb(var(--app-card-rgb) / 0.3);
-}
-
-.project-hub .bg-gray-800\/30,
-.studio-workspace .bg-gray-800\/30 {
-  background-color: rgb(var(--app-panel-rgb) / 0.3);
-}
-
-.project-hub .bg-gray-800\/50,
-.studio-workspace .bg-gray-800\/50 {
-  background-color: rgb(var(--app-panel-rgb) / 0.5);
-}
-
-.project-hub .bg-gray-800\/60,
-.studio-workspace .bg-gray-800\/60 {
-  background-color: rgb(var(--app-panel-rgb) / 0.6);
-}
-
-.project-hub .bg-gray-800\/70,
-.studio-workspace .bg-gray-800\/70 {
-  background-color: rgb(var(--app-panel-rgb) / 0.7);
-}
-
-.project-hub .bg-gray-800\/80,
-.studio-workspace .bg-gray-800\/80 {
-  background-color: rgb(var(--app-panel-rgb) / 0.8);
-}
-
-.project-hub .bg-gray-800\/90,
-.studio-workspace .bg-gray-800\/90 {
-  background-color: rgb(var(--app-panel-rgb) / 0.9);
-}
-
-.project-hub .bg-gray-900\/30,
-.studio-workspace .bg-gray-900\/30 {
-  background-color: rgb(var(--app-bg-rgb) / 0.3);
-}
-
-.project-hub .bg-gray-900\/50,
-.studio-workspace .bg-gray-900\/50 {
-  background-color: rgb(var(--app-bg-rgb) / 0.5);
-}
-
-.project-hub .bg-gray-900\/60,
-.studio-workspace .bg-gray-900\/60 {
-  background-color: rgb(var(--app-bg-rgb) / 0.6);
-}
-
-.project-hub .bg-gray-900\/70,
-.studio-workspace .bg-gray-900\/70 {
-  background-color: rgb(var(--app-bg-rgb) / 0.7);
-}
-
-.project-hub .bg-gray-900\/95,
-.studio-workspace .bg-gray-900\/95 {
-  background-color: rgb(var(--app-bg-rgb) / 0.95);
-}
-
-.project-hub .border-gray-500,
-.project-hub .border-gray-600,
-.project-hub .border-gray-700,
-.project-hub .border-gray-800,
-.studio-workspace .border-gray-500,
-.studio-workspace .border-gray-600,
-.studio-workspace .border-gray-700,
-.studio-workspace .border-gray-800 {
-  border-color: var(--app-border);
-}
-
-.project-hub .text-gray-200,
-.project-hub .text-gray-300,
-.studio-workspace .text-gray-200,
-.studio-workspace .text-gray-300 {
-  color: var(--app-text);
-}
-
 .project-hub .text-white,
 .studio-workspace .text-white {
   color: var(--app-text);
-}
-
-.project-hub .text-gray-400,
-.project-hub .text-gray-500,
-.studio-workspace .text-gray-400,
-.studio-workspace .text-gray-500 {
-  color: var(--app-muted);
-}
-
-.project-hub .text-gray-600,
-.project-hub .text-gray-700,
-.studio-workspace .text-gray-600,
-.studio-workspace .text-gray-700 {
-  color: rgb(var(--app-muted-rgb) / 0.7);
-}
-
-.project-hub .bg-indigo-500,
-.project-hub .bg-indigo-600,
-.studio-workspace .bg-indigo-500,
-.studio-workspace .bg-indigo-600 {
-  background-color: var(--app-accent);
-}
-
-.project-hub .bg-indigo-700,
-.studio-workspace .bg-indigo-700 {
-  background-color: var(--app-accent-strong);
 }
 
 .project-hub .bg-indigo-900,
@@ -5039,172 +4698,23 @@ body[data-theme="light"] .tl-track__header {
   background-color: rgb(var(--app-accent-rgb) / 0.2);
 }
 
-.project-hub .bg-indigo-500\/20,
-.project-hub .bg-indigo-600\/20,
-.studio-workspace .bg-indigo-500\/20,
-.studio-workspace .bg-indigo-600\/20 {
-  background-color: rgb(var(--app-accent-rgb) / 0.2);
-}
-
-.project-hub .bg-indigo-500\/10,
-.studio-workspace .bg-indigo-500\/10 {
-  background-color: rgb(var(--app-accent-rgb) / 0.1);
-}
-
-.project-hub .bg-indigo-400\/70,
-.studio-workspace .bg-indigo-400\/70 {
-  background-color: rgb(var(--app-accent-rgb) / 0.7);
-}
-
-.project-hub .bg-indigo-600\/40,
-.studio-workspace .bg-indigo-600\/40 {
-  background-color: rgb(var(--app-accent-rgb) / 0.4);
-}
-
-.project-hub .bg-indigo-600\/80,
-.studio-workspace .bg-indigo-600\/80 {
-  background-color: rgb(var(--app-accent-rgb) / 0.8);
-}
-
 /* Text on a solid or near-solid accent fill stays white. The grey ramp above turns every
-   .text-white into the body text colour, which is dark in the light theme and unreadable on the
-   accent (active tabs, "Generate All …" buttons). Pale tints (/15, /20, /40) keep the body colour. */
-.project-hub .bg-indigo-500.text-white, .studio-workspace .bg-indigo-500.text-white,
-.project-hub .bg-indigo-600.text-white, .studio-workspace .bg-indigo-600.text-white,
-.project-hub .bg-indigo-700.text-white, .studio-workspace .bg-indigo-700.text-white,
-.project-hub .bg-indigo-600\/80.text-white, .studio-workspace .bg-indigo-600\/80.text-white,
-.project-hub .bg-indigo-700\/70.text-white, .studio-workspace .bg-indigo-700\/70.text-white,
-.project-hub .bg-indigo-700\/80.text-white, .studio-workspace .bg-indigo-700\/80.text-white {
+   .text-white into the body text colour,
+which is dark in the light theme and unreadable on the
+   accent (active tabs,
+"Generate All …" buttons). Pale tints (/15,
+/20 {
   color: #fff;
 }
 
-.project-hub .bg-indigo-800\/50,
-.studio-workspace .bg-indigo-800\/50 {
-  background-color: rgb(var(--app-accent-rgb) / 0.5);
-}
-
-.project-hub .bg-indigo-700\/70,
-.studio-workspace .bg-indigo-700\/70 {
-  background-color: rgb(var(--app-accent-rgb) / 0.7);
-}
-
-.project-hub .bg-indigo-900\/20,
-.studio-workspace .bg-indigo-900\/20 {
-  background-color: rgb(var(--app-accent-rgb) / 0.2);
-}
-
-.project-hub .bg-indigo-900\/30,
-.studio-workspace .bg-indigo-900\/30 {
-  background-color: rgb(var(--app-accent-rgb) / 0.3);
-}
-
-.project-hub .bg-indigo-900\/50,
-.studio-workspace .bg-indigo-900\/50 {
-  background-color: rgb(var(--app-accent-rgb) / 0.5);
-}
-
-.project-hub .text-indigo-100,
-.project-hub .text-indigo-200,
-.project-hub .text-indigo-300,
-.project-hub .text-indigo-400,
-.project-hub .text-indigo-500,
-.studio-workspace .text-indigo-100,
-.studio-workspace .text-indigo-200,
-.studio-workspace .text-indigo-300,
-.studio-workspace .text-indigo-400,
-.studio-workspace .text-indigo-500 {
-  color: var(--app-accent);
-}
-
-.project-hub .border-indigo-400,
-.project-hub .border-indigo-500,
 .project-hub .border-indigo-700,
-.project-hub .border-indigo-900,
-.studio-workspace .border-indigo-400,
-.studio-workspace .border-indigo-500,
-.studio-workspace .border-indigo-700,
-.studio-workspace .border-indigo-900 {
+.studio-workspace .border-indigo-700 {
   border-color: var(--app-accent);
-}
-
-.studio-workspace .bg-purple-500,
-.studio-workspace .bg-purple-600 {
-  background-color: var(--app-accent);
-}
-
-.studio-workspace .bg-purple-700 {
-  background-color: var(--app-accent-strong);
-}
-
-.studio-workspace .bg-purple-900 {
-  background-color: rgb(var(--app-accent-rgb) / 0.2);
-}
-
-.studio-workspace .text-purple-200,
-.studio-workspace .text-purple-300,
-.studio-workspace .text-purple-400 {
-  color: var(--app-accent);
-}
-
-.studio-workspace .border-purple-500 {
-  border-color: var(--app-accent);
-}
-
-.project-hub .hover\:bg-indigo-500:hover,
-.project-hub .hover\:bg-indigo-600:hover,
-.studio-workspace .hover\:bg-indigo-500:hover,
-.studio-workspace .hover\:bg-indigo-600:hover {
-  background-color: var(--app-accent-strong);
-}
-
-.project-hub .hover\:bg-indigo-600\/40:hover,
-.studio-workspace .hover\:bg-indigo-600\/40:hover {
-  background-color: rgb(var(--app-accent-rgb) / 0.4);
-}
-
-.project-hub .hover\:bg-indigo-800\/50:hover,
-.studio-workspace .hover\:bg-indigo-800\/50:hover {
-  background-color: rgb(var(--app-accent-rgb) / 0.5);
-}
-
-.project-hub .hover\:bg-indigo-900\/50:hover,
-.studio-workspace .hover\:bg-indigo-900\/50:hover {
-  background-color: rgb(var(--app-accent-rgb) / 0.5);
-}
-
-.project-hub .hover\:bg-gray-800:hover,
-.studio-workspace .hover\:bg-gray-800:hover {
-  background-color: var(--app-panel);
-}
-
-.project-hub .hover\:bg-gray-700:hover,
-.studio-workspace .hover\:bg-gray-700:hover {
-  background-color: var(--app-card);
-}
-
-.project-hub .hover\:bg-gray-600:hover,
-.studio-workspace .hover\:bg-gray-600:hover {
-  background-color: rgb(var(--app-card-rgb) / 0.9);
-}
-
-.project-hub .hover\:bg-gray-500:hover,
-.studio-workspace .hover\:bg-gray-500:hover {
-  background-color: rgb(var(--app-card-rgb) / 0.8);
 }
 
 .project-hub .hover\:text-white:hover,
 .studio-workspace .hover\:text-white:hover {
   color: var(--app-text);
-}
-
-.project-hub .hover\:border-indigo-500:hover,
-.studio-workspace .hover\:border-indigo-500:hover {
-  border-color: var(--app-accent);
-}
-
-.project-hub .focus\:ring-indigo-500:focus,
-.studio-workspace .focus\:ring-indigo-500:focus {
-  --tw-ring-color: var(--app-accent);
 }
 
 .project-hub input[type="text"],
@@ -5291,7 +4801,6 @@ body[data-theme="studio"] .studio-workspace textarea {
     transform: translateY(0);
   }
 }
-
 
 @media (max-width: 760px) {
   .project-hub-workflow-wrap {
@@ -6349,7 +5858,6 @@ body[data-theme="light"] .studio-workspace select, body[data-theme="light"] .pro
 .script-section > summary:hover { background: var(--shell-hover); }
 .script-section > *:not(summary) { padding-left: 0.85rem; padding-right: 0.85rem; }
 .script-section > :last-child:not(summary) { padding-bottom: 0.85rem; }
-.script-section .bg-gray-900 { background: rgb(var(--app-bg-rgb) / 0.55) !important; }
 .script-section label.uppercase { text-transform: none !important; letter-spacing: 0 !important; }
 .script-page__editor { order: 1; }
 .script-page__inspector { order: 2; }
@@ -7795,13 +7303,7 @@ label.wb-btn { cursor: pointer; }
 .media-meta__mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
 .media-meta__block { grid-template-columns: 1fr !important; }
 .media-meta__block dd { white-space: normal; line-height: 1.4; color: var(--app-muted); }
-
-/* Media pool inside the media page: let the shared MediaBin follow the page surface instead of its own dark chrome. */
-.media-page__pool > .bg-gray-800\/50 { background: transparent; padding: 0.75rem; }
-.media-page__pool .bg-gray-900\/40, .media-page__pool .bg-gray-900\/60, .media-page__pool .bg-gray-950\/80 { background: var(--edit-control-bg); }
-.media-page__pool .border-gray-700, .media-page__pool .border-gray-700\/70 { border-color: var(--edit-hairline-strong); }
-.media-page__pool .text-gray-200, .media-page__pool .text-white { color: var(--app-text); }
-.media-page__pool .text-gray-400, .media-page__pool .text-gray-500 { color: var(--app-muted); }
+.media-page__pool .text-white { color: var(--app-text); }
 .media-page__pool input::placeholder { color: var(--app-muted); opacity: 0.8; }
 
 /* ─── Panel kit: shared building blocks for the Edit-page browsers (Lookbook, Titles, Music, Auto Cut, Agent) ─── */
@@ -7949,15 +7451,7 @@ label.wb-btn { cursor: pointer; }
 .project-hub .text-2xl.font-semibold, .project-hub h2.text-2xl { font-size: var(--fs-xl); font-weight: 650; letter-spacing: -0.02em; }
 .project-hub .font-bold { font-weight: 600; }
 .project-hub .tracking-widest, .project-hub .tracking-wider, .project-hub .tracking-wide { letter-spacing: 0.08em; }
-.project-hub button.bg-gray-700, .project-hub button.bg-gray-800, .project-hub .bg-gray-700.rounded, .project-hub .bg-gray-800.rounded { background-color: var(--edit-control-bg, rgb(var(--app-muted-rgb) / 0.08)); color: var(--app-text); border-radius: var(--radius-sm); }
-.project-hub button.bg-gray-700:hover, .project-hub button.bg-gray-800:hover, .project-hub .hover\:bg-gray-600:hover, .project-hub .hover\:bg-gray-700:hover { background-color: var(--edit-control-hover, rgb(var(--app-muted-rgb) / 0.16)); }
-.project-hub .bg-gray-800.p-1.rounded-lg.border { background-color: var(--edit-control-bg, rgb(var(--app-muted-rgb) / 0.08)); border-color: transparent; border-radius: 0.55rem; }
-.project-hub .bg-gray-800.p-1.rounded-lg.border > button.bg-indigo-600, .project-hub .bg-gray-800.p-1.rounded-lg.border > button[aria-pressed="true"] { background-color: var(--app-panel); color: var(--app-text); box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); }
 .project-hub .border-dashed { border-color: var(--edit-hairline-strong, rgb(var(--app-muted-rgb) / 0.24)); }
-.project-hub .text-amber-300, .project-hub .text-yellow-400 { color: var(--app-warm); }
-.project-hub .text-red-400, .project-hub .text-red-200 { color: var(--app-danger); }
-.project-hub .text-green-400, .project-hub .text-emerald-300 { color: var(--app-success); }
-.project-hub .bg-red-500\/10 { background: rgb(221 124 124 / 0.12); border-color: rgb(221 124 124 / 0.4); }
 .project-hub__nav { gap: 0.75rem; border-radius: var(--radius-lg); }
 .project-hub__phase-hint { font-size: var(--fs-2xs); }
 .project-hub__phase-head h3 { font-weight: 650; letter-spacing: -0.02em; }
@@ -7977,8 +7471,6 @@ label.wb-btn { cursor: pointer; }
 .phase-bar__actions .app-button { min-height: 2rem; padding: 0.4rem 0.85rem; font-size: var(--fs-xs); }
 .phase-bar__actions .app-button svg { width: 0.95rem; height: 0.95rem; }
 .phase-bar__tools { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
-.phase-bar__tools > .flex.items-center.gap-2.bg-gray-800 { background: transparent; border: 0; padding: 0; }
-.phase-bar__tools .text-xs.font-bold.text-gray-400 { font-size: var(--fs-2xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
 .phase-settings { border: 1px solid var(--edit-hairline, rgb(var(--app-muted-rgb) / 0.14)); border-radius: var(--radius-md); background: rgb(var(--app-bg-rgb) / 0.25); }
 .phase-settings > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.7rem; font-size: var(--fs-xs); font-weight: 600; color: var(--app-text); user-select: none; }
 .phase-settings > summary::-webkit-details-marker { display: none; }
@@ -7986,13 +7478,7 @@ label.wb-btn { cursor: pointer; }
 .phase-settings[open] > summary::after { transform: rotate(90deg); }
 .phase-settings > summary small { color: var(--app-muted); font-weight: 500; font-size: var(--fs-2xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .phase-settings__body { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem 0.7rem 0.7rem; border-top: 1px solid var(--edit-hairline, rgb(var(--app-muted-rgb) / 0.14)); }
-.phase-settings__body > .flex.items-center.bg-gray-800, .phase-settings__body > .flex.flex-wrap.items-center.bg-gray-800 { background: transparent; border: 0; padding: 0.25rem 0; }
 .phase-next { margin-left: 0.25rem; }
-/* Chip strips (camera / lens / aspect) and toggle labels: accent tokens instead of indigo/cyan/fuchsia */
-.project-hub .bg-indigo-900\/40, .project-hub .bg-indigo-900\/50, .project-hub .bg-indigo-950\/40, .project-hub .bg-cyan-500\/10, .project-hub .bg-fuchsia-500\/10 { background: var(--edit-accent-soft, rgb(var(--app-accent-rgb) / 0.14)); }
-.project-hub .border-indigo-500\/50, .project-hub .border-indigo-500\/60, .project-hub .border-cyan-500\/30, .project-hub .border-fuchsia-500\/30 { border-color: rgb(var(--app-accent-rgb) / 0.5); }
-.project-hub .text-cyan-100, .project-hub .text-fuchsia-100, .project-hub .text-cyan-300 { color: var(--app-accent-strong); }
-.project-hub .bg-gray-900\/60.border-gray-700, .project-hub .bg-gray-900.border-gray-700 { background: var(--edit-control-bg, rgb(var(--app-muted-rgb) / 0.08)); border-color: transparent; }
 .project-hub .app-input.cursor-pointer { min-height: 1.9rem; padding: 0.3rem 0.55rem; font-size: var(--fs-xs); }
 
 /* ─── Shot boards (Storyboard / Filming): tile grid on the left, one inspector on the right ─── */
@@ -8001,9 +7487,6 @@ label.wb-btn { cursor: pointer; }
 .shot-page__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 0.75rem 0.6rem; align-content: start; }
 .shot-page__inspector { position: sticky; top: 3.6rem; max-height: calc(100vh - 6.5rem); overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem; border: 1px solid var(--edit-hairline, rgb(var(--app-muted-rgb) / 0.14)); border-radius: var(--radius-lg); background: rgb(var(--app-panel-rgb) / 0.55); }
 .shot-page__inspector-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.2rem 0.35rem; font-size: var(--fs-sm); font-weight: 650; color: var(--app-text); }
-.shot-page__inspector > .bg-gray-800.rounded-xl { border-radius: var(--radius-md) !important; box-shadow: none !important; }
-.shot-page__inspector > .bg-gray-800.rounded-xl.md\:flex-row { flex-direction: column !important; min-height: 0 !important; }
-.shot-page__inspector > .bg-gray-800.rounded-xl.md\:flex-row > * { width: 100% !important; max-width: none !important; }
 .shot-tile { display: flex; flex-direction: column; gap: 0.35rem; padding: 0; border: 0; background: transparent; color: var(--app-text); text-align: left; cursor: pointer; }
 .shot-tile__thumb { position: relative; display: block; aspect-ratio: 16 / 9; width: 100%; overflow: hidden; border-radius: 0.55rem; background: #000; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.25); transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 140ms ease; }
 body[data-theme="light"] .shot-tile__thumb { box-shadow: inset 0 0 0 1px rgb(15 23 42 / 0.08), 0 1px 2px rgb(15 23 42 / 0.12); }
@@ -8028,9 +7511,6 @@ body[data-theme="light"] .shot-tile__thumb { box-shadow: inset 0 0 0 1px rgb(15 
 .shot-page__grid--portrait { grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); }
 .shot-page__inspector .shot-frame--portrait { aspect-ratio: auto !important; height: 24rem; }
 .shot-page__inspector .shot-frame img, .shot-page__inspector .shot-frame video { object-fit: contain; }
-.shot-page__inspector > .bg-gray-800.rounded-xl.md\:flex-row > .md\:w-1\/3 { max-height: 22rem; }
-.shot-page__inspector > .bg-gray-800.rounded-xl.md\:flex-row > .md\:w-1\/3 img { object-fit: contain; max-height: 22rem; }
-.shot-page__inspector > .bg-gray-800.rounded-xl.md\:flex-row > .md\:w-1\/3 video { object-fit: contain; max-height: 22rem; }
 
 /* ─── Settings sheet (System-Settings anatomy: sections left, one section at a time right, one Save) ─── */
 .settings { display: grid; grid-template-columns: 13rem minmax(0, 1fr); width: min(60rem, 100%); height: min(42rem, 90vh); border: 1px solid var(--edit-hairline, rgb(var(--app-muted-rgb) / 0.14)); border-radius: var(--radius-lg); background: var(--app-panel); color: var(--app-text); box-shadow: 0 30px 80px rgb(0 0 0 / 0.35); overflow: hidden; text-align: left; }
@@ -8170,26 +7650,16 @@ body[data-theme="light"] .settings select { color-scheme: light; }
 .tr-tile__overlay { position: absolute; inset: 0; pointer-events: none; }
 .tr-tile__progress { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--app-accent); }
 
-/* ─── Edit browser: harmonise the older panels (Titles, Agent, Auto Cut, Music, Lookbook, Media)
+/* ─── Edit browser: harmonise the older panels (Titles,
+Agent,
+Auto Cut,
+Music,
+Lookbook,
+Media)
    with the Effects/Transitions browser without rewriting them: theme tokens instead of fixed greys,
-   one header size, one input look, one label size. ─── */
-.edit-browser__content > .bg-gray-800\/50 { background: transparent; padding: 0.75rem; }
-.edit-browser__content .bg-gray-900,
-.edit-browser__content .bg-gray-900\/40,
-.edit-browser__content .bg-gray-900\/50,
-.edit-browser__content .bg-gray-900\/60,
-.edit-browser__content .bg-gray-900\/70,
-.edit-browser__content .bg-gray-950\/60,
-.edit-browser__content .bg-gray-950\/70,
-.edit-browser__content .bg-gray-950\/80,
-.edit-browser__content .bg-gray-800\/40 { background: var(--edit-control-bg); }
-.edit-browser__content .bg-gray-800 { background: var(--edit-surface-soft); }
-.edit-browser__content .border-gray-700,
-.edit-browser__content .border-gray-700\/70,
-.edit-browser__content .border-gray-800 { border-color: var(--edit-hairline-strong); }
+one header size,
+one input look { background: transparent; padding: 0.75rem; }
 .edit-browser__content .text-white { color: var(--app-text); }
-.edit-browser__content .text-gray-200, .edit-browser__content .text-gray-300 { color: var(--app-text); opacity: 0.92; }
-.edit-browser__content .text-gray-400, .edit-browser__content .text-gray-500, .edit-browser__content .text-gray-600 { color: var(--app-muted); }
 .edit-browser__content .text-\[10px\], .edit-browser__content .text-\[11px\] { font-size: 0.66rem; line-height: 1.45; }
 .edit-browser__content input[type="text"], .edit-browser__content input[type="search"], .edit-browser__content input:not([type]),
 .edit-browser__content textarea, .edit-browser__content select {
@@ -8200,10 +7670,6 @@ body[data-theme="light"] .settings select { color-scheme: light; }
 .edit-browser__content textarea:focus, .edit-browser__content select:focus { outline: none; background: var(--app-panel); border-color: var(--app-accent); box-shadow: 0 0 0 3px var(--app-glow); }
 .edit-browser__content input::placeholder, .edit-browser__content textarea::placeholder { color: var(--app-muted); opacity: 0.75; }
 .edit-browser__content .rounded-lg.border.p-3 { border-radius: 0.6rem; }
-.edit-browser__content .hover\:border-indigo-500:hover, .edit-browser__content .hover\:border-indigo-500\/60:hover { border-color: var(--app-accent); }
-.edit-browser__content .bg-indigo-600, .edit-browser__content .bg-indigo-600\/80 { background: var(--app-accent); color: #fff; }
-.edit-browser__content .hover\:bg-indigo-500:hover { background: var(--app-accent-strong); }
-.edit-browser__content .text-indigo-300, .edit-browser__content .text-indigo-400, .edit-browser__content .text-indigo-200 { color: var(--app-accent-strong); }
 
 /* ─── Fusion page (DaVinci-style: tools · dual viewer · work area) ─── */
 
@@ -8401,35 +7867,19 @@ body[data-theme="light"] .app-button.app-primary, body[data-theme="light"] .app-
 
 /* Wardrobe cards follow the same theme as their text. */
 .project-hub .outfit-workspace { background: var(--app-card); color: var(--app-text); }
-.project-hub .outfit-workspace .bg-gray-900\/60, .project-hub .outfit-workspace .bg-gray-900, .project-hub .outfit-workspace .bg-gray-800 { background: var(--app-panel); }
 /* The rule above re-themes these specific inner panels to a light background in Light mode;
    match the text that sits directly on them (not the card's own still-dark bg-gray-950/80
-   shell, whose text must stay light-on-dark). */
-body[data-theme="light"] .outfit-workspace .bg-gray-900\/60 .text-gray-500,
-body[data-theme="light"] .outfit-workspace .bg-gray-900\/60 .text-gray-400,
-body[data-theme="light"] .outfit-workspace .bg-gray-900 .text-gray-500 { color: var(--app-muted); }
-body[data-theme="light"] .outfit-workspace .bg-gray-800.text-gray-200,
-body[data-theme="light"] .outfit-workspace .bg-gray-800.text-white { color: var(--app-text); }
+   shell { color: var(--app-muted); }
 .relight-workspace { background: var(--app-card) !important; color: var(--app-text); }
 .character-sheet-workspace { background: var(--app-card) !important; color: var(--app-text); }
-.node-workspace button[aria-pressed="true"] { color: #0c4a6e !important; background: #bae6fd !important; }
+.node-workspace button[aria-pressed="true"] { color: #fff !important; background: var(--app-action-bg) !important; }
 
 /* P1-03 contrast gate: action fills are distinct from accent text/selection. */
-.app-primary, .app-primary:hover,
-.studio-workspace .bg-indigo-500,
-.studio-workspace .bg-indigo-600,
-.project-hub .bg-indigo-500,
-.project-hub .bg-indigo-600 { background-color: var(--app-action-bg); }
-.app-primary:hover:not(:disabled),
-.studio-workspace .hover\:bg-indigo-500:hover,
-.project-hub .hover\:bg-indigo-500:hover { background-color: var(--app-action-hover); }
-.studio-workspace .bg-indigo-500.text-white,
-.studio-workspace .bg-indigo-600.text-white,
-.project-hub .bg-indigo-500.text-white,
-.project-hub .bg-indigo-600.text-white { color: #fff; }
+.app-primary,
+.app-primary:hover { background-color: var(--app-action-bg); }
+.app-primary:hover:not(:disabled) { background-color: var(--app-action-hover); }
 
-.studio-workspace .generation-readiness__pill--needed,
-.studio-workspace .text-amber-200 { color: var(--app-warm); }
+.studio-workspace .generation-readiness__pill--needed { color: var(--app-warm); }
 
 /* Purposefully dark professional workspaces use a fixed readable neutral ramp
    even while the surrounding application shell is in Light mode. */
@@ -8446,33 +7896,11 @@ body[data-theme="light"] .outfit-workspace .bg-gray-800.text-white { color: var(
 .snd .snd-btn--on,
 .snd .fl-gen__tool--active,
 .snd .edit-seg__item--active { background: #b87322; border-color: #b87322; color: #111; }
-
-.design-workspace .text-gray-500 { color: #b5b7bf; }
-.design-workspace .text-gray-400 { color: #c3c5cc; }
-body[data-theme="light"] .node-workspace .bg-black\/20 { background: var(--app-inset); }
-body[data-theme="light"] .node-workspace .text-gray-400,
-body[data-theme="light"] .node-workspace .text-gray-500 { color: var(--app-muted); }
-.node-workspace .react-flow__attribution { color: #5b6574; background: transparent; }
-
-.analysis-workspace .text-neutral-500,
-.analysis-workspace .text-neutral-600 { color: #aeb0b8; }
+.node-workspace .react-flow__attribution { background: transparent; }
 .analysis-workspace .analysis-workspace__empty { color: var(--app-muted); }
 
-body[data-theme="light"] .image-quick-flow,
-body[data-theme="light"] .image-quick-flow .text-gray-300,
-body[data-theme="light"] .image-quick-flow .text-gray-400,
-body[data-theme="light"] .image-quick-flow .text-gray-600 { color: var(--app-text) !important; }
+body[data-theme="light"] .image-quick-flow { color: var(--app-text) !important; }
 body[data-theme="light"] .image-quick-flow { background: var(--app-panel) !important; }
-
-body[data-theme="light"] .research-workspace .text-amber-100 { color: var(--app-warm); }
-
-body[data-theme="light"] .microdrama-workspace .bg-red-600 { background-color: var(--app-danger); }
-body[data-theme="light"] .microdrama-workspace .bg-amber-600 { background-color: var(--app-warm); }
-body[data-theme="light"] .microdrama-workspace .bg-red-600.text-white,
-body[data-theme="light"] .microdrama-workspace .bg-amber-600.text-white { color: #fff; }
-.microdrama-workspace .bg-red-600 { background-color: #b42318; }
-.microdrama-workspace .bg-amber-600 { background-color: #8a5a00; }
-body[data-theme="light"] .microdrama-workspace .text-red-300 { color: #9f1c14; }
 
 .mood-tool--active { background: var(--app-action-bg); color: #fff; }
 .mood-tool--active .mood-tool__glyph,
@@ -8483,16 +7911,14 @@ body[data-theme="light"] .tl-root--pro .tl-tick__label { color: #fff !important;
 .tl-root--pro .tl-track__badge--targeted { color: #111 !important; }
 .project-hub__phase--active .project-hub__phase-step { background: var(--app-action-bg); color: #fff; }
 
-.scene-map-workspace .toolbar-segmented__item { color: #bfc4cd; }
-.scene-map-workspace .toolbar-segmented__item--active { background: #f4f4f5; color: #18181b; }
+.scene-map-workspace .toolbar-segmented__item { color: var(--app-muted); }
+.scene-map-workspace .toolbar-segmented__item--active { background: var(--app-action-bg); color: #fff; }
 
 .snd .fl-gen__tool--active,
 .snd .edit-seg__item--active { background: #b87322 !important; color: #111 !important; }
 .snd .fl-form__advanced summary,
-.snd .fl-form__advanced label { color: #b5b7bf !important; }
+.snd .fl-form__advanced label { color: var(--snd-dim) !important; }
 .snd .fl-form__check { color: var(--snd-text) !important; }
-
-.ppx-dark .border-indigo-500.bg-indigo-600\/20.text-indigo-200 { color: #f4f4f5; }
 
 /* Final P1-03 contrast gates for editor rulers, third-party node attribution,
    and the analysis upload action. These remain legible in both app themes. */
@@ -8504,11 +7930,7 @@ body[data-theme="light"] .tl-root--pro .tl-tick__label { color: #fff !important;
   border-radius: 2px;
 }
 .node-workspace .react-flow__attribution,
-.node-workspace .react-flow__attribution a { color: #384152 !important; }
-body[data-theme="dark"] .node-workspace .react-flow__attribution,
-body[data-theme="dark"] .node-workspace .react-flow__attribution a { color: #c7cbd3 !important; }
-.analysis-workspace .bg-sky-500 { background-color: #0369a1 !important; color: #fff !important; }
-.analysis-workspace .hover\:bg-sky-400:hover { background-color: #075985 !important; }
+.node-workspace .react-flow__attribution a { color: var(--app-muted) !important; }
 
 @media (max-height: 750px) {
   .cutp { box-sizing: border-box; }
@@ -8676,3 +8098,9 @@ body[data-theme="light"] .analysis-route--blocked { color: #8a5a00; }
 .batch-failed__row + .batch-failed__row { border-top: 1px solid var(--app-border-strong); border-radius: 0; }
 .batch-failed__row strong { color: var(--app-text); font-weight: 650; }
 .batch-failed__row span { color: var(--app-muted); font-size: 0.78rem; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-line; }
+
+/* React Flow minimap: its default white card/mask is dark-theme-hostile; follow the theme tokens. */
+.node-workspace .react-flow__minimap { --xy-minimap-background-color: var(--app-card); --xy-minimap-background-color-props: var(--app-card); background: var(--app-card); border: 1px solid var(--app-border); border-radius: 0.5rem; overflow: hidden; }
+.node-workspace .react-flow__minimap svg { background: var(--app-card); }
+.node-workspace .react-flow__minimap-mask { fill: rgb(var(--c-bg) / 0.7); }
+.node-workspace .react-flow__minimap-node { fill: var(--app-border-strong); stroke: none; }

@@ -574,20 +574,20 @@ const MediaBin: React.FC<MediaBinProps> = ({
   }, [libraryAssets, libraryFilter, librarySearch]);
 
   return (
-    <div className={`bg-gray-800/50 p-4 flex flex-col h-full media-bin ${density === 'compact' ? 'media-bin--compact' : ''}`}>
+    <div className={`bg-card/50 p-4 flex flex-col h-full media-bin ${density === 'compact' ? 'media-bin--compact' : ''}`}>
       <div className="flex items-center justify-between gap-3 mb-4 media-bin__titlebar">
-        <h3 className="text-lg font-semibold text-white media-bin__title">Media Bin</h3>
+        <h3 className="text-lg font-semibold text-fg media-bin__title">Media Bin</h3>
         {hasLibrarySupport && (
-          <div className="inline-flex rounded-lg border border-gray-700 bg-gray-900/60 p-1 text-[11px]">
+          <div className="inline-flex rounded-lg border border-line bg-panel/60 p-1 text-[11px]">
             <button
               onClick={() => setActiveView('project')}
-              className={`px-2.5 py-1 rounded ${activeView === 'project' ? 'bg-indigo-600 text-white' : 'text-gray-400 hover:text-gray-200'}`}
+              className={`px-2.5 py-1 rounded ${activeView === 'project' ? 'bg-action text-white' : 'text-fg-muted hover:text-fg'}`}
             >
               Project
             </button>
             <button
               onClick={() => setActiveView('library')}
-              className={`px-2.5 py-1 rounded ${activeView === 'library' ? 'bg-indigo-600 text-white' : 'text-gray-400 hover:text-gray-200'}`}
+              className={`px-2.5 py-1 rounded ${activeView === 'library' ? 'bg-action text-white' : 'text-fg-muted hover:text-fg'}`}
             >
               Library
             </button>
@@ -597,8 +597,8 @@ const MediaBin: React.FC<MediaBinProps> = ({
       <div className="flex-grow overflow-y-auto pr-2 -mr-2">
         {activeView === 'project' ? (
           <div className="space-y-3">
-            <div className="rounded-lg border border-gray-700/70 bg-gray-900/40 p-3 space-y-3 media-bin__filters">
-              <div className="flex items-center justify-between gap-3 text-[11px] text-gray-400 media-bin__meta">
+            <div className="rounded-lg border border-line/70 bg-panel/40 p-3 space-y-3 media-bin__filters">
+              <div className="flex items-center justify-between gap-3 text-[11px] text-fg-muted media-bin__meta">
                 <div>Smart bins are ranked against the current cut.</div>
                 <div>
                   {timelineClips.length} clips in timeline
@@ -606,12 +606,12 @@ const MediaBin: React.FC<MediaBinProps> = ({
                 </div>
               </div>
               <div className="relative">
-                <SearchIcon className="w-4 h-4 text-gray-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <SearchIcon className="w-4 h-4 text-fg-subtle absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   value={projectSearch}
                   onChange={(event) => setProjectSearch(event.target.value)}
                   placeholder="Search current project media, prompts, generators..."
-                  className="w-full bg-gray-950/80 border border-gray-700 rounded-lg pl-9 pr-3 py-2 text-xs text-gray-200"
+                  className="w-full bg-surface/80 border border-line rounded-lg pl-9 pr-3 py-2 text-xs text-fg"
                 />
               </div>
               <div className="flex flex-wrap gap-2 media-bin__bins">
@@ -622,8 +622,8 @@ const MediaBin: React.FC<MediaBinProps> = ({
                     title={bin.hint}
                     className={`px-2.5 py-1 rounded border text-[11px] ${
                       projectBin === bin.id
-                        ? 'border-indigo-500 bg-indigo-600/20 text-indigo-200'
-                        : 'border-gray-700 text-gray-400 hover:text-gray-200'
+                        ? 'border-accent bg-accent/20 text-accent'
+                        : 'border-line text-fg-muted hover:text-fg'
                     }`}
                   >
                     {bin.label} ({bin.count})
@@ -634,13 +634,13 @@ const MediaBin: React.FC<MediaBinProps> = ({
 
             {filteredProjectMedia.length === 0 ? (
               mediaItems.length === 0 ? (
-                <div className="text-center text-gray-500 flex flex-col items-center justify-center h-56 border border-dashed border-gray-700 rounded-lg">
+                <div className="text-center text-fg-subtle flex flex-col items-center justify-center h-56 border border-dashed border-line rounded-lg">
                   <UploadIcon className="w-12 h-12 mb-2" />
                   <p>Your media will appear here.</p>
                   <p>Upload files or collect footage from the library.</p>
                 </div>
               ) : (
-                <div className="text-center text-gray-500 flex flex-col items-center justify-center h-40 border border-dashed border-gray-700 rounded-lg">
+                <div className="text-center text-fg-subtle flex flex-col items-center justify-center h-40 border border-dashed border-line rounded-lg">
                   <FolderIcon className="w-10 h-10 mb-2" />
                   <p>No media matches this smart bin.</p>
                 </div>
@@ -701,7 +701,7 @@ const MediaBin: React.FC<MediaBinProps> = ({
                       key={item.id}
                       draggable={!isArchive}
                       onDragStart={(e) => handleProjectDragStart(e, item.id)}
-                      className={`relative group aspect-square bg-gray-900 rounded-md overflow-hidden border-2 ${selectedMediaId === item.id ? 'border-indigo-400 ring-2 ring-indigo-400/40' : 'border-transparent'} hover:border-indigo-500 transition-all ${isArchive ? 'cursor-default' : 'cursor-pointer'}`}
+                      className={`relative group aspect-square bg-panel rounded-md overflow-hidden border-2 ${selectedMediaId === item.id ? 'border-accent ring-2 ring-accent/40' : 'border-transparent'} hover:border-accent transition-all ${isArchive ? 'cursor-default' : 'cursor-pointer'}`}
                       onClick={() => {
                         if (isArchive) return;
                         if (onSelectMedia) onSelectMedia(item.id);
@@ -714,58 +714,58 @@ const MediaBin: React.FC<MediaBinProps> = ({
                     >
                       <div className="absolute top-1 left-1 z-10 flex max-w-[75%] flex-col items-start gap-1">
                         {item.generatedBy && (
-                          <div className="bg-black/70 text-[10px] text-gray-200 px-2 py-1 rounded max-w-full truncate">
+                          <div className="bg-black/70 text-[10px] text-fg px-2 py-1 rounded max-w-full truncate">
                             {item.generatedBy}
                           </div>
                         )}
                         {proxyLabel && (
                           <div
-                            className="bg-sky-950/85 text-[10px] text-sky-100 px-2 py-1 rounded border border-sky-700/70 max-w-full truncate"
+                            className="bg-accent/85 text-[10px] text-accent px-2 py-1 rounded border border-accent/70 max-w-full truncate"
                             title="Auto Cut uses the desktop proxy. Export keeps the original source linked."
                           >
                             {proxyLabel}
                           </div>
                         )}
                       </div>
-                      <div className="absolute top-1 right-1 bg-black/70 text-[10px] text-indigo-100 px-2 py-1 rounded z-10">
+                      <div className="absolute top-1 right-1 bg-black/70 text-[10px] text-accent px-2 py-1 rounded z-10">
                         {usageLabel}
                       </div>
                       {item.type === 'image' ? (
                         isLikelyImageUrl(item.url) ? (
                           <img src={item.url} alt={item.name} className="w-full h-full object-cover" />
                         ) : (
-                          <div className="w-full h-full bg-gray-800 flex items-center justify-center">
-                            <BoxIcon className="w-12 h-12 text-gray-500" />
+                          <div className="w-full h-full bg-card flex items-center justify-center">
+                            <BoxIcon className="w-12 h-12 text-fg-subtle" />
                           </div>
                         )
                       ) : item.type === 'video' && !isArchive ? (
                         <video src={item.url} className="w-full h-full object-cover" muted playsInline />
                       ) : isArchive ? (
-                        <div className="w-full h-full bg-gray-800 flex flex-col items-center justify-center gap-2 text-gray-500">
+                        <div className="w-full h-full bg-card flex flex-col items-center justify-center gap-2 text-fg-subtle">
                           <BoxIcon className="w-12 h-12" />
                           <span className="text-[10px] uppercase tracking-[0.18em]">EXR ZIP</span>
                         </div>
                       ) : (
-                        <div className="w-full h-full bg-gray-800 flex items-center justify-center">
-                          <AudioIcon className="w-12 h-12 text-gray-500" />
+                        <div className="w-full h-full bg-card flex items-center justify-center">
+                          <AudioIcon className="w-12 h-12 text-fg-subtle" />
                         </div>
                       )}
                       <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center p-2">
-                        <p className="text-white text-xs text-center break-words">{item.name}</p>
-                        <p className="text-indigo-400 text-xs mt-1">{isArchive ? 'Download HDR frames' : 'Drag or Click to add'}</p>
+                        <p className="text-fg text-xs text-center break-words">{item.name}</p>
+                        <p className="text-accent text-xs mt-1">{isArchive ? 'Download HDR frames' : 'Drag or Click to add'}</p>
                         {hasProxy && (
-                          <p className="text-[10px] text-sky-200 mt-2 text-center">
+                          <p className="text-[10px] text-accent mt-2 text-center">
                             Auto Cut uses the proxy. Export relinks the original file.
                           </p>
                         )}
                         {item.prompt && (
-                          <p className="text-[10px] text-gray-300 mt-2 line-clamp-3 text-center">{item.prompt}</p>
+                          <p className="text-[10px] text-fg-muted mt-2 line-clamp-3 text-center">{item.prompt}</p>
                         )}
                         <a
                           href={item.url}
                           download
                           onClick={(event) => event.stopPropagation()}
-                          className="mt-2 inline-flex items-center gap-1 text-xs text-white bg-gray-700/80 hover:bg-gray-600 px-2 py-1 rounded"
+                          className="mt-2 inline-flex items-center gap-1 text-xs text-fg bg-raised/80 hover:bg-raised-2 px-2 py-1 rounded"
                         >
                           <DownloadIcon className="w-3 h-3" />
                           Download
@@ -777,7 +777,7 @@ const MediaBin: React.FC<MediaBinProps> = ({
                               event.stopPropagation();
                               onLoadMediaToSource(item.id);
                             }}
-                            className="mt-2 inline-flex items-center gap-1 text-xs text-white bg-indigo-600/80 hover:bg-indigo-500 px-2 py-1 rounded"
+                            className="mt-2 inline-flex items-center gap-1 text-xs text-fg bg-accent/80 hover:brightness-110 px-2 py-1 rounded"
                           >
                             Load to Source
                           </button>
@@ -785,21 +785,21 @@ const MediaBin: React.FC<MediaBinProps> = ({
                       </div>
                       <div className="absolute bottom-1 left-1 flex items-center gap-1">
                         {durationLabel && !hasProxy && (
-                          <div className="bg-gray-900/70 text-[10px] text-gray-200 px-2 py-1 rounded">
+                          <div className="bg-panel/70 text-[10px] text-fg px-2 py-1 rounded">
                             {durationLabel}
                           </div>
                         )}
                         {projectBin === 'broll' && getBrollScore(item) >= 5 && (
-                          <div className="bg-emerald-900/70 text-[10px] text-emerald-200 px-2 py-1 rounded">
+                          <div className="bg-success/70 text-[10px] text-success px-2 py-1 rounded">
                             B-roll Match {getBrollScore(item)}
                           </div>
                         )}
                       </div>
-                      <div className="absolute bottom-1 right-1 bg-gray-900/70 p-1 rounded">
-                        {isArchive ? <BoxIcon className="w-4 h-4 text-gray-300" /> :
-                         item.type === 'image' ? <ImageIcon className="w-4 h-4 text-gray-300" /> :
-                         item.type === 'video' ? <VideoIcon className="w-4 h-4 text-gray-300" /> :
-                         <AudioIcon className="w-4 h-4 text-gray-300" />}
+                      <div className="absolute bottom-1 right-1 bg-panel/70 p-1 rounded">
+                        {isArchive ? <BoxIcon className="w-4 h-4 text-fg-muted" /> :
+                         item.type === 'image' ? <ImageIcon className="w-4 h-4 text-fg-muted" /> :
+                         item.type === 'video' ? <VideoIcon className="w-4 h-4 text-fg-muted" /> :
+                         <AudioIcon className="w-4 h-4 text-fg-muted" />}
                       </div>
                     </div>
                   );
@@ -809,20 +809,20 @@ const MediaBin: React.FC<MediaBinProps> = ({
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="rounded-lg border border-gray-700/70 bg-gray-900/40 p-3 space-y-3">
-              <div className="flex items-center gap-2 text-[11px] text-gray-400">
+            <div className="rounded-lg border border-line/70 bg-panel/40 p-3 space-y-3">
+              <div className="flex items-center gap-2 text-[11px] text-fg-muted">
                 <FolderIcon className="w-4 h-4" />
                 {canCollectIntoProject
                   ? 'Collect footage from saved projects directly into this edit and drop it onto tracks.'
                   : 'Pull footage from saved projects into this edit without leaving the page.'}
               </div>
               <div className="relative">
-                <SearchIcon className="w-4 h-4 text-gray-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <SearchIcon className="w-4 h-4 text-fg-subtle absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   value={librarySearch}
                   onChange={(event) => setLibrarySearch(event.target.value)}
                   placeholder="Search library footage, projects, prompts..."
-                  className="w-full bg-gray-950/80 border border-gray-700 rounded-lg pl-9 pr-3 py-2 text-xs text-gray-200"
+                  className="w-full bg-surface/80 border border-line rounded-lg pl-9 pr-3 py-2 text-xs text-fg"
                 />
               </div>
               <div className="flex flex-wrap gap-2">
@@ -837,20 +837,20 @@ const MediaBin: React.FC<MediaBinProps> = ({
                     onClick={() => setLibraryFilter(option.id as typeof libraryFilter)}
                     className={`px-2.5 py-1 rounded border text-[11px] ${
                       libraryFilter === option.id
-                        ? 'border-indigo-500 bg-indigo-600/20 text-indigo-200'
-                        : 'border-gray-700 text-gray-400 hover:text-gray-200'
+                        ? 'border-accent bg-accent/20 text-accent'
+                        : 'border-line text-fg-muted hover:text-fg'
                     }`}
                   >
                     {option.label}
                   </button>
                 ))}
               </div>
-              {libraryLoading && <div className="text-xs text-gray-500">Loading library assets...</div>}
-              {libraryError && <div className="text-xs text-amber-300">{libraryError}</div>}
+              {libraryLoading && <div className="text-xs text-fg-subtle">Loading library assets...</div>}
+              {libraryError && <div className="text-xs text-warn">{libraryError}</div>}
             </div>
 
             {filteredLibraryAssets.length === 0 && !libraryLoading ? (
-              <div className="text-center text-gray-500 flex flex-col items-center justify-center h-40 border border-dashed border-gray-700 rounded-lg">
+              <div className="text-center text-fg-subtle flex flex-col items-center justify-center h-40 border border-dashed border-line rounded-lg">
                 <FolderIcon className="w-10 h-10 mb-2" />
                 <p>No matching library assets found.</p>
               </div>
@@ -870,14 +870,14 @@ const MediaBin: React.FC<MediaBinProps> = ({
                       key={asset.id}
                       draggable={Boolean(asset.url && hasLibrarySupport && !isArchive)}
                       onDragStart={(event) => handleLibraryDragStart(event, asset)}
-                      className="relative group aspect-square bg-gray-900 rounded-md overflow-hidden border border-gray-700 hover:border-indigo-500 transition-all"
+                      className="relative group aspect-square bg-panel rounded-md overflow-hidden border border-line hover:border-accent transition-all"
                     >
                       {(asset.kind === 'image' || asset.kind === 'reference') && asset.url ? (
                         isLikelyImageUrl(asset.url) ? (
                           <img src={asset.url} alt={asset.name} className="w-full h-full object-cover" />
                         ) : (
-                          <div className="w-full h-full bg-gray-800 flex items-center justify-center">
-                            <BoxIcon className="w-12 h-12 text-gray-500" />
+                          <div className="w-full h-full bg-card flex items-center justify-center">
+                            <BoxIcon className="w-12 h-12 text-fg-subtle" />
                           </div>
                         )
                       ) : asset.kind === 'video' && asset.url && !isArchive ? (
@@ -908,68 +908,68 @@ const MediaBin: React.FC<MediaBinProps> = ({
                           }}
                         />
                       ) : isArchive ? (
-                        <div className="w-full h-full bg-gray-800 flex flex-col items-center justify-center gap-2 text-gray-500">
+                        <div className="w-full h-full bg-card flex flex-col items-center justify-center gap-2 text-fg-subtle">
                           <BoxIcon className="w-12 h-12" />
                           <span className="text-[10px] uppercase tracking-[0.18em]">EXR ZIP</span>
                         </div>
                       ) : asset.kind === 'audio' ? (
-                        <div className="w-full h-full bg-gray-800 flex items-center justify-center">
-                          <AudioIcon className="w-12 h-12 text-gray-500" />
+                        <div className="w-full h-full bg-card flex items-center justify-center">
+                          <AudioIcon className="w-12 h-12 text-fg-subtle" />
                         </div>
                       ) : (
-                        <div className="w-full h-full bg-gray-800 flex items-center justify-center">
-                          <BoxIcon className="w-12 h-12 text-gray-500" />
+                        <div className="w-full h-full bg-card flex items-center justify-center">
+                          <BoxIcon className="w-12 h-12 text-fg-subtle" />
                         </div>
                       )}
                       <div className="absolute top-1 left-1 right-1 flex items-start justify-between gap-1">
-                        <div className="bg-black/70 text-[10px] text-gray-200 px-2 py-1 rounded max-w-[65%] truncate">
+                        <div className="bg-black/70 text-[10px] text-fg px-2 py-1 rounded max-w-[65%] truncate">
                           {asset.projectName}
                         </div>
-                        <div className="bg-black/70 text-[10px] text-indigo-200 px-2 py-1 rounded uppercase">
+                        <div className="bg-black/70 text-[10px] text-accent px-2 py-1 rounded uppercase">
                           {asset.kind}
                         </div>
                       </div>
                       {status && (
                         <div className={`absolute top-9 right-1 text-[10px] px-2 py-1 rounded ${
                           status === 'collected'
-                            ? 'bg-emerald-900/80 text-emerald-200'
+                            ? 'bg-success/80 text-success'
                             : status === 'error'
-                              ? 'bg-rose-900/80 text-rose-200'
-                              : 'bg-amber-900/80 text-amber-200'
+                              ? 'bg-danger/80 text-danger'
+                              : 'bg-warn/80 text-warn'
                         }`}>
                           {status === 'queued' ? 'Queued' : status === 'copying' ? 'Copying…' : status === 'collected' ? 'Collected' : 'Copy Failed'}
                         </div>
                       )}
                       <div className="absolute bottom-1 left-1 flex items-center gap-1">
                         {durationLabel && (
-                          <div className="bg-gray-900/70 text-[10px] text-gray-200 px-2 py-1 rounded">
+                          <div className="bg-panel/70 text-[10px] text-fg px-2 py-1 rounded">
                             {durationLabel}
                           </div>
                         )}
                         {trimDuration && trimDuration < (asset.duration || 0) && (
-                          <div className="bg-sky-900/70 text-[10px] text-sky-200 px-2 py-1 rounded">
+                          <div className="bg-accent/70 text-[10px] text-accent px-2 py-1 rounded">
                             In/Out {formatDuration(trimDuration)}
                           </div>
                         )}
                         {canCollectIntoProject && !isArchive && (
-                          <div className="bg-emerald-900/70 text-[10px] text-emerald-200 px-2 py-1 rounded">
+                          <div className="bg-success/70 text-[10px] text-success px-2 py-1 rounded">
                             Drag to track
                           </div>
                         )}
                       </div>
                       <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-2">
-                        <p className="text-white text-xs font-medium line-clamp-2">{asset.name}</p>
+                        <p className="text-fg text-xs font-medium line-clamp-2">{asset.name}</p>
                         {(asset.detail || asset.prompt) && (
-                          <p className="text-gray-300 text-[10px] mt-1 line-clamp-2">{asset.detail || asset.prompt}</p>
+                          <p className="text-fg-muted text-[10px] mt-1 line-clamp-2">{asset.detail || asset.prompt}</p>
                         )}
                         {asset.kind === 'video' && asset.duration && !isArchive && (
-                          <div className="mt-2 rounded border border-gray-700 bg-gray-950/70 p-2 space-y-2">
-                            <div className="flex items-center justify-between text-[10px] text-gray-400">
+                          <div className="mt-2 rounded border border-line bg-surface/70 p-2 space-y-2">
+                            <div className="flex items-center justify-between text-[10px] text-fg-muted">
                               <span>Hover-scrub + clip picker</span>
                               <span>{formatDuration(trim.sourceIn)} to {formatDuration(trim.sourceOut)}</span>
                             </div>
                             <div>
-                              <label className="text-[10px] text-gray-500">In</label>
+                              <label className="text-[10px] text-fg-subtle">In</label>
                               <input
                                 type="range"
                                 min={0}
@@ -981,7 +981,7 @@ const MediaBin: React.FC<MediaBinProps> = ({
                               />
                             </div>
                             <div>
-                              <label className="text-[10px] text-gray-500">Out</label>
+                              <label className="text-[10px] text-fg-subtle">Out</label>
                               <input
                                 type="range"
                                 min={0}
@@ -999,7 +999,7 @@ const MediaBin: React.FC<MediaBinProps> = ({
                             <button
                               onClick={() => onLoadLibraryAssetToSource(getTrimmedAsset(asset))}
                               disabled={isPending || !asset.url || isArchive}
-                              className="text-xs text-white bg-slate-700 hover:bg-slate-600 disabled:opacity-60 disabled:cursor-not-allowed px-2 py-1.5 rounded"
+                              className="text-xs text-fg bg-raised hover:bg-raised-2 disabled:opacity-60 disabled:cursor-not-allowed px-2 py-1.5 rounded"
                             >
                               Load to Source
                             </button>
@@ -1011,7 +1011,7 @@ const MediaBin: React.FC<MediaBinProps> = ({
                               sourceOut: trim.sourceOut,
                             })}
                             disabled={isPending}
-                            className="text-xs text-white bg-gray-700/90 hover:bg-gray-600 disabled:opacity-60 disabled:cursor-not-allowed px-2 py-1.5 rounded"
+                            className="text-xs text-fg bg-raised/90 hover:bg-raised-2 disabled:opacity-60 disabled:cursor-not-allowed px-2 py-1.5 rounded"
                           >
                             {isPending
                               ? status === 'queued' ? 'Queued…' : 'Copying…'
@@ -1027,7 +1027,7 @@ const MediaBin: React.FC<MediaBinProps> = ({
                               sourceOut: trim.sourceOut,
                             })}
                             disabled={isPending || isArchive}
-                            className="text-xs text-white bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 disabled:cursor-not-allowed px-2 py-1.5 rounded"
+                            className="text-xs text-white bg-action hover:brightness-110 disabled:opacity-60 disabled:cursor-not-allowed px-2 py-1.5 rounded"
                           >
                             {canCollectIntoProject ? 'Collect + Add to Timeline' : 'Import + Add to Timeline'}
                           </button>
@@ -1051,7 +1051,7 @@ const MediaBin: React.FC<MediaBinProps> = ({
       />
       <button
         onClick={handleUploadClick}
-        className="mt-4 w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2 transition-transform transform hover:scale-105"
+        className="mt-4 w-full bg-action hover:brightness-110 text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2 transition-transform transform hover:scale-105"
       >
         <UploadIcon className="w-5 h-5" />
         Upload Media

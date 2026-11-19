@@ -1840,12 +1840,12 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             <div className="grid gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(320px,0.9fr)]">
               <div className="app-card p-5 space-y-4">
                 <div>
-                  <div className="text-xs uppercase tracking-[0.12em] text-gray-500">Main Idea</div>
-                  <p className="mt-1 text-sm text-gray-400">
+                  <div className="text-xs uppercase tracking-[0.12em] text-fg-subtle">Main Idea</div>
+                  <p className="mt-1 text-sm text-fg-muted">
                     Write what should happen in the clip. This should be enough for a first result.
                   </p>
                 </div>
-                <label className="flex items-center gap-2 text-xs text-gray-300" data-automation-id="burst-frame.toggle">
+                <label className="flex items-center gap-2 text-xs text-fg-muted" data-automation-id="burst-frame.toggle">
                   <input type="checkbox" checked={burstMode} onChange={(event) => setBurstMode(event.target.checked)} />
                   Burst Frame (Phil Langer): 20 settings from one start image
                 </label>
@@ -1862,7 +1862,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                   />
                 )}
                 <div>
-                  <label className="text-xs uppercase tracking-[0.12em] text-gray-500">What Should The Video Show?</label>
+                  <label className="text-xs uppercase tracking-[0.12em] text-fg-subtle">What Should The Video Show?</label>
                   <textarea
                     value={prompt}
                     onChange={(event) => setPrompt(event.target.value)}
@@ -1875,13 +1875,13 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
 
               <div className="app-card p-5 space-y-4">
                 <div>
-                  <div className="text-xs uppercase tracking-[0.12em] text-gray-500">Quick Setup</div>
-                  <p className="mt-1 text-sm text-gray-400">
+                  <div className="text-xs uppercase tracking-[0.12em] text-fg-subtle">Quick Setup</div>
+                  <p className="mt-1 text-sm text-fg-muted">
                     Choose the engine, clip format, and duration. Model-specific controls stay below.
                   </p>
                 </div>
               <div>
-                <label className="text-xs uppercase tracking-[0.12em] text-gray-500">Video Engine</label>
+                <label className="text-xs uppercase tracking-[0.12em] text-fg-subtle">Video Engine</label>
                 <select
                   value={modelId}
                   onChange={(event) => setModelId(event.target.value as VideoModelId)}
@@ -1900,21 +1900,21 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
               <div className="video-model-summary">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="text-[10px] uppercase tracking-[0.14em] text-gray-500">Selected model</div>
-                    <div className="text-sm font-semibold text-gray-100">{modelOption?.label || 'Unknown model'}</div>
+                    <div className="text-[10px] uppercase tracking-[0.14em] text-fg-subtle">Selected model</div>
+                    <div className="text-sm font-semibold text-fg">{modelOption?.label || 'Unknown model'}</div>
                     {findModelCapability(modelId, 'video-workspace') && (
                       <div className="model-capability-status mt-1">{describeModelStatus(findModelCapability(modelId, 'video-workspace')!)}</div>
                     )}
                   </div>
                   {generationCostEstimate && (
-                    <div className="text-right text-xs text-gray-400">
+                    <div className="text-right text-xs text-fg-muted">
                       {billingMode === 'byok'
                         ? `${formatUsd(generationCostEstimate.providerUsd)} est.`
                         : `${generationCostEstimate.credits} credits est.`}
                     </div>
                   )}
                 </div>
-                <p className="mt-2 text-sm text-gray-300">{selectedModelGuidance}</p>
+                <p className="mt-2 text-sm text-fg-muted">{selectedModelGuidance}</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {selectedModelBadges.map((badge) => (
                     <span key={badge} className="video-model-tag">{badge}</span>
@@ -1923,7 +1923,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
               </div>
               <div className="grid gap-4 md:grid-cols-2">
               <div>
-                <label className="text-xs uppercase tracking-[0.12em] text-gray-500">Format</label>
+                <label className="text-xs uppercase tracking-[0.12em] text-fg-subtle">Format</label>
                 {supportsAspectRatioControl ? (
                   <>
                     <div className="flex flex-wrap gap-2 mt-2" data-testid="video-aspect-ratio-controls">
@@ -1939,17 +1939,17 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                       ))}
                     </div>
                     {MODEL_ASPECT_RATIOS[modelId]?.length !== ASPECT_RATIOS.length && (
-                      <p className="text-[11px] text-gray-500 mt-2">Only ratios accepted by this model are shown.</p>
+                      <p className="text-[11px] text-fg-subtle mt-2">Only ratios accepted by this model are shown.</p>
                     )}
                   </>
                 ) : (
-                  <div className="mt-2 rounded-lg border border-white/8 bg-black/10 px-3 py-2 text-sm text-gray-300" data-testid="video-aspect-ratio-controlled">
+                  <div className="mt-2 rounded-lg border border-fg/8 bg-black/10 px-3 py-2 text-sm text-fg-muted" data-testid="video-aspect-ratio-controlled">
                     Source or provider controlled
                   </div>
                 )}
               </div>
               <div>
-                <label className="text-xs uppercase tracking-[0.12em] text-gray-500">Duration</label>
+                <label className="text-xs uppercase tracking-[0.12em] text-fg-subtle">Duration</label>
                 <select
                   value={normalizedDurationSeconds}
                   onChange={(event) => setVideoDurationSeconds(Number(event.target.value) || durationConfig.fallback)}
@@ -1962,26 +1962,26 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     </option>
                   ))}
                 </select>
-                <p className="text-[11px] text-gray-500 mt-2">
+                <p className="text-[11px] text-fg-subtle mt-2">
                   {durationConfig.supported
                     ? 'Adjustable for this model.'
                     : `Fixed by provider (uses ${durationConfig.fallback}s).`}
                 </p>
               </div>
               </div>
-              <div className="rounded-xl border border-white/8 bg-black/10 p-3" data-testid="video-request-summary">
-                <div className="text-[10px] uppercase tracking-[0.14em] text-gray-500">Request that will be sent</div>
-                <div className="mt-2 grid gap-2 text-xs text-gray-300 sm:grid-cols-2 xl:grid-cols-3">
-                  <span><strong className="text-gray-100">Duration:</strong> {normalizedDurationSeconds}s</span>
-                  <span><strong className="text-gray-100">Format:</strong> {supportsAspectRatioControl ? aspectRatio : 'source/provider controlled'}</span>
-                  <span><strong className="text-gray-100">Resolution:</strong> {submittedResolution}</span>
-                  <span><strong className="text-gray-100">Frame rate:</strong> {submittedFps}</span>
-                  <span><strong className="text-gray-100">Audio:</strong> {submittedAudio}</span>
-                  <span><strong className="text-gray-100">References:</strong> {submittedReferences}</span>
+              <div className="rounded-xl border border-fg/8 bg-black/10 p-3" data-testid="video-request-summary">
+                <div className="text-[10px] uppercase tracking-[0.14em] text-fg-subtle">Request that will be sent</div>
+                <div className="mt-2 grid gap-2 text-xs text-fg-muted sm:grid-cols-2 xl:grid-cols-3">
+                  <span><strong className="text-fg">Duration:</strong> {normalizedDurationSeconds}s</span>
+                  <span><strong className="text-fg">Format:</strong> {supportsAspectRatioControl ? aspectRatio : 'source/provider controlled'}</span>
+                  <span><strong className="text-fg">Resolution:</strong> {submittedResolution}</span>
+                  <span><strong className="text-fg">Frame rate:</strong> {submittedFps}</span>
+                  <span><strong className="text-fg">Audio:</strong> {submittedAudio}</span>
+                  <span><strong className="text-fg">References:</strong> {submittedReferences}</span>
                 </div>
               </div>
               {generationCostEstimate && (
-                <div className="rounded-xl border border-white/8 bg-black/10 px-3 py-2 text-sm text-gray-300">
+                <div className="rounded-xl border border-fg/8 bg-black/10 px-3 py-2 text-sm text-fg-muted">
                   {billingMode === 'byok'
                     ? `Estimated provider cost: ${formatUsd(generationCostEstimate.providerUsd)}`
                     : `Estimated cost: ${generationCostEstimate.credits} credits`}
@@ -2010,8 +2010,8 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             {supportsElements && (
               <div className="app-panel p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Elements</div>
-                  <span className="text-[10px] text-gray-500">{supportsVeoElements ? 'Veo hint + Kling bindings' : 'Kling bindings'}</span>
+                  <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Elements</div>
+                  <span className="text-[10px] text-fg-subtle">{supportsVeoElements ? 'Veo hint + Kling bindings' : 'Kling bindings'}</span>
                 </div>
                 <div className="flex gap-2">
                   <input
@@ -2038,7 +2038,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     {elements.map((item, index) => (
                       <button
                         key={`${item}-${index}`}
-                        className="text-xs bg-indigo-600/30 text-indigo-200 px-3 py-1 rounded-full"
+                        className="text-xs bg-accent/30 text-accent px-3 py-1 rounded-full"
                         onClick={() => setElements((prev) => prev.filter((_, i) => i !== index))}
                       >
                         {item}
@@ -2047,12 +2047,12 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                   </div>
                 )}
                 {supportsVeoElements && (
-                  <div className="rounded-lg border border-gray-700 bg-gray-900/40 p-3 space-y-2">
+                  <div className="rounded-lg border border-line bg-panel/40 p-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="text-[11px] uppercase tracking-[0.2em] text-gray-500">Veo Element References</div>
-                      <span className="text-[10px] text-gray-500">{elementReferenceAssets.length}/3</span>
+                      <div className="text-[11px] uppercase tracking-[0.2em] text-fg-subtle">Veo Element References</div>
+                      <span className="text-[10px] text-fg-subtle">{elementReferenceAssets.length}/3</span>
                     </div>
-                    <div className="text-[11px] text-gray-500">
+                    <div className="text-[11px] text-fg-subtle">
                       Add up to 3 image references from the library using “Add as Element Ref”.
                     </div>
                     {elementReferenceAssets.length > 0 && (
@@ -2061,7 +2061,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                           <button
                             key={item.id}
                             type="button"
-                            className="text-xs bg-cyan-600/20 text-cyan-200 px-3 py-1 rounded-full"
+                            className="text-xs bg-accent/20 text-accent px-3 py-1 rounded-full"
                             onClick={() => setElementReferenceAssets((prev) => prev.filter((entry) => entry.id !== item.id))}
                           >
                             {item.name}
@@ -2076,10 +2076,10 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
 
             {supportsKlingAdvanced && (
               <div className="app-panel p-4 space-y-3">
-                <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Kling Advanced</div>
+                <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Kling Advanced</div>
                 <div className="grid gap-3 md:grid-cols-2">
                   <div>
-                    <label className="text-[10px] text-gray-400">Shot Type</label>
+                    <label className="text-[10px] text-fg-muted">Shot Type</label>
                     <select
                       value={klingShotType}
                       onChange={(event) => setKlingShotType(event.target.value as 'static' | 'dynamic' | 'customize' | 'intelligent')}
@@ -2091,7 +2091,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                       <option value="intelligent">intelligent</option>
                     </select>
                   </div>
-                  <label className="text-xs text-gray-300 flex items-center gap-2 mt-5">
+                  <label className="text-xs text-fg-muted flex items-center gap-2 mt-5">
                     <input
                       type="checkbox"
                       checked={klingGenerateAudio}
@@ -2107,7 +2107,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                   className="app-textarea h-20"
                 />
                 {modelId === 'kling-o3-pro-fal' && (
-                  <label className="text-xs text-gray-300 flex items-center gap-2">
+                  <label className="text-xs text-fg-muted flex items-center gap-2">
                     <input
                       type="checkbox"
                       checked={klingUseReferenceVideoForO3}
@@ -2148,10 +2148,10 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             {supportsStoryboardRefs && (
               <div className="app-panel p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Storyboard References</div>
-                  <span className="text-[10px] text-gray-500">{storyboardReferenceAssets.length}/9</span>
+                  <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Storyboard References</div>
+                  <span className="text-[10px] text-fg-subtle">{storyboardReferenceAssets.length}/9</span>
                 </div>
-                <p className="text-[11px] text-gray-500">
+                <p className="text-[11px] text-fg-subtle">
                   {usesStoryboardCollageFallback
                     ? 'Add multiple library frames to auto-build a storyboard collage for Seedance multi-shot prompting.'
                     : isSeedanceOmni(modelId)
@@ -2164,7 +2164,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                       <button
                         key={item.id}
                         type="button"
-                        className="text-xs bg-emerald-600/20 text-emerald-200 px-3 py-1 rounded-full"
+                        className="text-xs bg-success/20 text-success px-3 py-1 rounded-full"
                         onClick={() => setStoryboardReferenceAssets((prev) => prev.filter((entry) => entry.id !== item.id))}
                       >
                         {item.name}
@@ -2172,7 +2172,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     ))}
                   </div>
                 ) : (
-                  <div className="rounded-lg border border-dashed border-gray-700 p-3 text-[11px] text-gray-500">
+                  <div className="rounded-lg border border-dashed border-line p-3 text-[11px] text-fg-subtle">
                     Add image or reference assets from the library to build the storyboard stack.
                   </div>
                 )}
@@ -2181,10 +2181,10 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
 
             {(modelId === 'ltx-23-fast' || modelId === 'ltx-23-pro') && (
               <div className="app-panel p-4 space-y-3">
-                <div className="text-xs uppercase tracking-[0.2em] text-gray-400">LTX 2.3 Controls</div>
+                <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">LTX 2.3 Controls</div>
                 <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                   <div>
-                    <label className="text-[10px] text-gray-400">Resolution</label>
+                    <label className="text-[10px] text-fg-muted">Resolution</label>
                     <select value={ltxResolution} onChange={(event) => setLtxResolution(event.target.value as '1080p' | '2k' | '4k')} className="app-select mt-1">
                       <option value="1080p">1080p</option>
                       <option value="2k">2K</option>
@@ -2192,7 +2192,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="text-[10px] text-gray-400">FPS</label>
+                    <label className="text-[10px] text-fg-muted">FPS</label>
                     <select value={ltxFps} onChange={(event) => setLtxFps(Number(event.target.value) as 24 | 25 | 48 | 50)} className="app-select mt-1">
                       <option value={24}>24</option>
                       <option value={25}>25</option>
@@ -2202,7 +2202,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                   </div>
                   {modelId === 'ltx-23-pro' && (
                     <div>
-                      <label className="text-[10px] text-gray-400">Camera Motion</label>
+                      <label className="text-[10px] text-fg-muted">Camera Motion</label>
                       <select value={ltxCameraMotion} onChange={(event) => setLtxCameraMotion(event.target.value as 'none' | 'low' | 'medium' | 'high')} className="app-select mt-1">
                         <option value="none">None</option>
                         <option value="low">Low</option>
@@ -2212,13 +2212,13 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     </div>
                   )}
                   {modelId === 'ltx-23-pro' && (
-                    <label className="text-xs text-gray-300 flex items-center gap-2 mt-5">
+                    <label className="text-xs text-fg-muted flex items-center gap-2 mt-5">
                       <input type="checkbox" checked={ltxGenerateAudio} onChange={(event) => setLtxGenerateAudio(event.target.checked)} />
                       Generate audio
                     </label>
                   )}
                 </div>
-                <p className="text-[11px] text-gray-500">
+                <p className="text-[11px] text-fg-subtle">
                   {modelId === 'ltx-23-pro'
                     ? 'LTX 2.3 Pro can switch between text, image, and audio-driven generation based on the inputs you provide.'
                     : 'LTX 2.3 Fast supports start and end frame guidance with higher frame-rate control.'}
@@ -2228,10 +2228,10 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
 
             {modelId === 'ltx-audio' && (
               <div className="app-panel p-4 space-y-3">
-                <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Audio-to-Video Controls</div>
+                <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Audio-to-Video Controls</div>
                 <div className="grid gap-3 md:grid-cols-2">
                   <div>
-                    <label className="text-[10px] text-gray-400">Resolution</label>
+                    <label className="text-[10px] text-fg-muted">Resolution</label>
                     <select value={ltxAudioResolution} onChange={(event) => setLtxAudioResolution(event.target.value as '720p' | '1080p' | '1440p' | '2160p')} className="app-select mt-1">
                       <option value="720p">720p</option>
                       <option value="1080p">1080p</option>
@@ -2239,7 +2239,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                       <option value="2160p">2160p</option>
                     </select>
                   </div>
-                  <div className="text-[11px] text-gray-500 flex items-end">
+                  <div className="text-[11px] text-fg-subtle flex items-end">
                     Add an audio track, optionally add a start frame, and the model will drive motion from the sound.
                   </div>
                 </div>
@@ -2248,39 +2248,39 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
 
             {modelId === 'p-video' && (
               <div className="app-panel p-4 space-y-3">
-                <div className="text-xs uppercase tracking-[0.2em] text-gray-400">P-Video Controls</div>
+                <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">P-Video Controls</div>
                 <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                   <div>
-                    <label className="text-[10px] text-gray-400">Resolution</label>
+                    <label className="text-[10px] text-fg-muted">Resolution</label>
                     <select value={pVideoResolution} onChange={(event) => setPVideoResolution(event.target.value as '720p' | '1080p')} className="app-select mt-1">
                       <option value="720p">720p</option>
                       <option value="1080p">1080p</option>
                     </select>
                   </div>
                   <div>
-                    <label className="text-[10px] text-gray-400">FPS</label>
+                    <label className="text-[10px] text-fg-muted">FPS</label>
                     <select value={pVideoFps} onChange={(event) => setPVideoFps(Number(event.target.value) as 24 | 48)} className="app-select mt-1">
                       <option value={24}>24</option>
                       <option value={48}>48</option>
                     </select>
                   </div>
-                  <label className="text-xs text-gray-300 flex items-center gap-2 mt-5">
+                  <label className="text-xs text-fg-muted flex items-center gap-2 mt-5">
                     <input type="checkbox" checked={pVideoDraftMode} onChange={(event) => setPVideoDraftMode(event.target.checked)} />
                     Draft mode
                   </label>
-                  <label className="text-xs text-gray-300 flex items-center gap-2 mt-5">
+                  <label className="text-xs text-fg-muted flex items-center gap-2 mt-5">
                     <input type="checkbox" checked={pVideoPromptUpsampling} onChange={(event) => setPVideoPromptUpsampling(event.target.checked)} />
                     Prompt upsampling
                   </label>
                 </div>
-                <p className="text-[11px] text-gray-500">P-Video can run text-only, image-conditioned, or audio-conditioned generations.</p>
+                <p className="text-[11px] text-fg-subtle">P-Video can run text-only, image-conditioned, or audio-conditioned generations.</p>
               </div>
             )}
 
             {modelId === 'seedance-25-t2v-fal' && (
               <div className="app-panel p-4 space-y-3">
-                <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Seedance 2.5 Text-to-Video</div>
-                <label className="text-xs text-gray-300 flex items-center gap-2">
+                <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Seedance 2.5 Text-to-Video</div>
+                <label className="text-xs text-fg-muted flex items-center gap-2">
                   <input
                     type="checkbox"
                     checked={seedanceGenerateAudio}
@@ -2288,7 +2288,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                   />
                   Generate synced audio
                 </label>
-                <label className="text-xs text-gray-300 flex items-center justify-between gap-2">
+                <label className="text-xs text-fg-muted flex items-center justify-between gap-2">
                   <span>Resolution</span>
                   <select
                     className="app-select app-select--compact"
@@ -2300,7 +2300,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     <option value="1080p">1080p</option>
                   </select>
                 </label>
-                <p className="text-[11px] text-gray-500">
+                <p className="text-[11px] text-fg-subtle">
                   Native 4-30s single-shot generation from text only. Pick an aspect ratio above; audio is generated in sync.
                 </p>
               </div>
@@ -2308,8 +2308,8 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
 
             {isSeedanceI2V(modelId) && (
               <div className="app-panel p-4 space-y-3">
-                <div className="text-xs uppercase tracking-[0.2em] text-gray-400">{isSeedance25(modelId) ? 'Seedance 2.5 Controls' : 'Seedance 2.0 Controls'}</div>
-                <label className="text-xs text-gray-300 flex items-center gap-2">
+                <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">{isSeedance25(modelId) ? 'Seedance 2.5 Controls' : 'Seedance 2.0 Controls'}</div>
+                <label className="text-xs text-fg-muted flex items-center gap-2">
                   <input
                     type="checkbox"
                     checked={seedanceGenerateAudio}
@@ -2318,7 +2318,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                   Generate synced audio
                 </label>
                 {isSeedance25(modelId) && (
-                  <label className="text-xs text-gray-300 flex items-center justify-between gap-2">
+                  <label className="text-xs text-fg-muted flex items-center justify-between gap-2">
                     <span>Resolution</span>
                     <select
                       className="app-select app-select--compact"
@@ -2331,7 +2331,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     </select>
                   </label>
                 )}
-                <p className="text-[11px] text-gray-500">
+                <p className="text-[11px] text-fg-subtle">
                   {isSeedance25(modelId)
                     ? 'FAL Seedance 2.5 image-to-video: start frame, optional end frame, 4-30s single shot with synced audio, up to 1080p.'
                     : 'Uses FAL Seedance 2.0 image-to-video with start frame, optional end frame, 4-15s duration, and fixed 720p output.'}
@@ -2341,8 +2341,8 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
 
             {isSeedanceOmni(modelId) && (
               <div className="app-panel p-4 space-y-3">
-                <div className="text-xs uppercase tracking-[0.2em] text-gray-400">{isSeedance25(modelId) ? 'Seedance 2.5 Omni' : 'Seedance 2.0 Omni'}</div>
-                <label className="text-xs text-gray-300 flex items-center gap-2">
+                <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">{isSeedance25(modelId) ? 'Seedance 2.5 Omni' : 'Seedance 2.0 Omni'}</div>
+                <label className="text-xs text-fg-muted flex items-center gap-2">
                   <input
                     type="checkbox"
                     checked={seedanceOmniGenerateAudio}
@@ -2351,7 +2351,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                   Generate synced audio
                 </label>
                 {isSeedance25(modelId) && (
-                  <label className="text-xs text-gray-300 flex items-center justify-between gap-2">
+                  <label className="text-xs text-fg-muted flex items-center justify-between gap-2">
                     <span>Resolution</span>
                     <select
                       className="app-select app-select--compact"
@@ -2364,7 +2364,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     </select>
                   </label>
                 )}
-                <p className="text-[11px] text-gray-500">
+                <p className="text-[11px] text-fg-subtle">
                   {isSeedance25(modelId)
                     ? 'Native reference-to-video flow. Seedance 2.5 accepts up to 30 image refs, reference videos, and audio cues for 4-30s shots.'
                     : 'Native reference-to-video flow. Uses up to 9 image refs plus an optional reference video and optional audio cue.'}
@@ -2374,8 +2374,8 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
 
             {modelId === 'pixverse-c1-ref-fal' && (
               <div className="app-panel p-4 space-y-3">
-                <div className="text-xs uppercase tracking-[0.2em] text-gray-400">PixVerse C1 Reference</div>
-                <label className="text-xs text-gray-300 flex items-center gap-2">
+                <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">PixVerse C1 Reference</div>
+                <label className="text-xs text-fg-muted flex items-center gap-2">
                   <input
                     type="checkbox"
                     checked={pixverseGenerateAudio}
@@ -2383,7 +2383,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                   />
                   Generate model audio
                 </label>
-                <p className="text-[11px] text-gray-500">
+                <p className="text-[11px] text-fg-subtle">
                   Uses named image references. Start frame becomes the primary subject, and storyboard refs extend the scene/background guidance.
                 </p>
               </div>
@@ -2392,8 +2392,8 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             {(modelOption?.supportsImage !== false || supportsEndFrame) && <div className="grid gap-4 md:grid-cols-2">
               {modelOption?.supportsImage !== false && (
               <div>
-                <label className="text-xs uppercase tracking-[0.12em] text-gray-500">Start Frame</label>
-                <div className="mt-2 app-panel p-4 border border-dashed border-gray-600 space-y-3">
+                <label className="text-xs uppercase tracking-[0.12em] text-fg-subtle">Start Frame</label>
+                <div className="mt-2 app-panel p-4 border border-dashed border-line-strong space-y-3">
                   {referencePreviewUrl ? (
                     <>
                       <img
@@ -2431,7 +2431,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     </label>
                   )}
                 </div>
-                <p className="text-xs text-gray-500 mt-2">
+                <p className="text-xs text-fg-subtle mt-2">
                   {modelOption?.requiresImage
                     ? 'This model requires a start frame.'
                     : 'Optional: add a start frame for composition.'}
@@ -2440,8 +2440,8 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
               )}
               {supportsEndFrame && (
               <div>
-                <label className="text-xs uppercase tracking-[0.12em] text-gray-500">End Frame</label>
-                <div className="mt-2 app-panel p-4 border border-dashed border-gray-600 space-y-3">
+                <label className="text-xs uppercase tracking-[0.12em] text-fg-subtle">End Frame</label>
+                <div className="mt-2 app-panel p-4 border border-dashed border-line-strong space-y-3">
                   {endFramePreviewUrl ? (
                     <>
                       <img
@@ -2479,17 +2479,17 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     </label>
                   )}
                 </div>
-                <p className="text-xs text-gray-500 mt-2">Optional ending composition for this model.</p>
+                <p className="text-xs text-fg-subtle mt-2">Optional ending composition for this model.</p>
               </div>
               )}
             </div>}
 
             {supportsMotionReference && (
               <div>
-                <label className="text-xs uppercase tracking-[0.12em] text-gray-500">
+                <label className="text-xs uppercase tracking-[0.12em] text-fg-subtle">
                   {isSeedanceOmni(modelId) ? 'Reference Video' : 'Motion Reference Video'}
                 </label>
-                <div className="mt-2 app-panel p-4 border border-dashed border-gray-600 space-y-3">
+                <div className="mt-2 app-panel p-4 border border-dashed border-line-strong space-y-3">
                   {motionReferencePreviewUrl ? (
                     <>
                       <video
@@ -2528,18 +2528,18 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                   )}
                 </div>
                 {modelId === 'kling-o3-pro-fal' && !klingUseReferenceVideoForO3 && (
-                  <p className="text-xs text-gray-500 mt-2">Optional for Kling O3. Enable “Use motion reference video” above to require it.</p>
+                  <p className="text-xs text-fg-subtle mt-2">Optional for Kling O3. Enable “Use motion reference video” above to require it.</p>
                 )}
                 {isSeedanceOmni(modelId) && (
-                  <p className="text-xs text-gray-500 mt-2">Optional: Seedance Omni can use one extra video reference alongside the storyboard images.</p>
+                  <p className="text-xs text-fg-subtle mt-2">Optional: Seedance Omni can use one extra video reference alongside the storyboard images.</p>
                 )}
               </div>
             )}
 
             {supportsAudioInput && (
               <div>
-                <label className="text-xs uppercase tracking-[0.12em] text-gray-500">Audio Track</label>
-                <div className="mt-2 app-panel p-4 border border-dashed border-gray-600 space-y-3">
+                <label className="text-xs uppercase tracking-[0.12em] text-fg-subtle">Audio Track</label>
+                <div className="mt-2 app-panel p-4 border border-dashed border-line-strong space-y-3">
                   {audioPreviewUrl ? (
                     <>
                       <audio controls src={audioPreviewUrl} className="w-full" />
@@ -2568,7 +2568,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     </label>
                   )}
                 </div>
-                <p className="text-xs text-gray-500 mt-2">
+                <p className="text-xs text-fg-subtle mt-2">
                   {needsAudio
                     ? `${modelOption?.label || 'This model'} requires an audio track.`
                     : 'Optional: add audio to drive timing, sync, or motion when the model supports it.'}
@@ -2584,8 +2584,8 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                 <div className="generation-readiness">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <div className="text-[10px] uppercase tracking-[0.14em] text-gray-500">Generation readiness</div>
-                      <div className="text-sm font-semibold text-gray-100">
+                      <div className="text-[10px] uppercase tracking-[0.14em] text-fg-subtle">Generation readiness</div>
+                      <div className="text-sm font-semibold text-fg">
                         {generationBlockers.length === 0 ? 'Ready to generate' : `${generationBlockers.length} item${generationBlockers.length === 1 ? '' : 's'} needed`}
                       </div>
                     </div>
@@ -2621,7 +2621,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                       : generationError ? 'Retry Generation' : 'Generate Video'}
                   </button>
                 )}
-                <div className="rounded-lg border border-sky-500/30 bg-sky-500/10 p-3 text-xs text-sky-100">
+                <div className="rounded-lg border border-accent/30 bg-accent/10 p-3 text-xs text-accent">
                   <div className="flex items-center justify-between text-[10px] uppercase tracking-wide">
                     <span>Estimated Cost</span>
                     <span>{billingMode === 'byok' ? 'BYOK' : 'Hosted'}</span>
@@ -2629,26 +2629,26 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                   {generationCostEstimate ? (
                     <>
                       {billingMode === 'byok' ? (
-                        <div className="mt-2 text-sm text-white">
+                        <div className="mt-2 text-sm text-fg">
                           Provider price: {formatUsd(generationCostEstimate.providerUsd)}
                         </div>
                       ) : (
-                        <div className="mt-2 text-sm text-white">
+                        <div className="mt-2 text-sm text-fg">
                           This generation: {generationCostEstimate.credits} credits ({formatUsd(generationCostEstimate.hostedUsd)})
                         </div>
                       )}
                     </>
                   ) : (
-                    <div className="mt-2 text-sm text-white">Price estimate unavailable for this model.</div>
+                    <div className="mt-2 text-sm text-fg">Price estimate unavailable for this model.</div>
                   )}
                   <div className="text-[11px] app-muted mt-1">{generationCostDetail}</div>
                 </div>
-                {modelId === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio' && <label className="block text-xs text-gray-500">Resume an existing VEO job (optional)
+                {modelId === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio' && <label className="block text-xs text-fg-subtle">Resume an existing VEO job (optional)
                   <input className="app-input mt-1" placeholder="job_… (leave empty for a new video)" value={veoResumeJobId} onChange={(event) => setVeoResumeJobId(event.target.value)} />
                   <span>Enter the job ID shown in the status to retry polling or downloading without generating again.</span>
                 </label>}
                 {status && (
-                  <div className="rounded-xl border border-white/8 bg-black/10 px-4 py-3 text-sm text-gray-300">
+                  <div className="rounded-xl border border-fg/8 bg-black/10 px-4 py-3 text-sm text-fg-muted">
                     {status}
                   </div>
                 )}
@@ -2658,9 +2658,9 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
 
           <aside className="space-y-4">
             <section className="app-panel p-5 space-y-3">
-              <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Latest results</div>
+              <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Latest results</div>
               {latestResults.length === 0 ? (
-                <div className="text-sm text-gray-500">Generate a video to see previews here.</div>
+                <div className="text-sm text-fg-subtle">Generate a video to see previews here.</div>
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2">
                   {latestResults.map((item) => (
@@ -2675,9 +2675,9 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                       </div>
                       <div className="flex items-center justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="text-xs text-gray-400 truncate">{item.name}</p>
+                          <p className="text-xs text-fg-muted truncate">{item.name}</p>
                           {item.generatedBy && (
-                            <p className="text-[10px] text-indigo-300">{item.generatedBy}</p>
+                            <p className="text-[10px] text-accent">{item.generatedBy}</p>
                           )}
                         </div>
                         <a
@@ -2697,7 +2697,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
 
             <section className="app-panel p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs uppercase tracking-[0.2em] text-gray-400">Library assets</span>
+                <span className="text-xs uppercase tracking-[0.2em] text-fg-muted">Library assets</span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -2721,18 +2721,18 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                 placeholder="Search library assets..."
                 className="app-input"
               />
-              {libraryLoading && <p className="text-xs text-gray-500">Loading library assets...</p>}
-              {libraryError && <p className="text-xs text-amber-300">{libraryError}</p>}
+              {libraryLoading && <p className="text-xs text-fg-subtle">Loading library assets...</p>}
+              {libraryError && <p className="text-xs text-warn">{libraryError}</p>}
               <div className="grid gap-3 max-h-[360px] overflow-auto pr-1">
                 {filteredLibraryAssets.map((asset) => (
                   <div key={asset.id} className="app-card p-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-xs text-gray-200 truncate">{asset.name}</p>
-                        <p className="text-[10px] text-gray-500 truncate">{asset.projectName}</p>
+                        <p className="text-xs text-fg truncate">{asset.name}</p>
+                        <p className="text-[10px] text-fg-subtle truncate">{asset.projectName}</p>
                       </div>
                       {asset.generatedBy && (
-                        <span className="text-[10px] text-indigo-300">{asset.generatedBy}</span>
+                        <span className="text-[10px] text-accent">{asset.generatedBy}</span>
                       )}
                     </div>
                     {asset.url && (asset.kind === 'image' || asset.kind === 'reference') ? (
@@ -2753,7 +2753,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                         />
                       </div>
                     ) : (
-                      <div className="aspect-video bg-gray-900/50 rounded-lg flex items-center justify-center text-[10px] text-gray-500">
+                      <div className="aspect-video bg-panel/50 rounded-lg flex items-center justify-center text-[10px] text-fg-subtle">
                         {asset.kind} asset
                       </div>
                     )}
@@ -2833,7 +2833,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                           {isSeedanceOmni(modelId) ? 'Use as Ref Video' : 'Use as Motion Ref'}
                         </button>
                       ) : (
-                        <span className="text-[10px] text-gray-500">Not compatible</span>
+                        <span className="text-[10px] text-fg-subtle">Not compatible</span>
                       )}
                       {asset.url && (
                         <a href={asset.url} download className="app-button app-tertiary text-xs">
@@ -2845,7 +2845,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                   </div>
                 ))}
                 {filteredLibraryAssets.length === 0 && !libraryLoading && (
-                  <div className="text-xs text-gray-500 text-center">No library assets found.</div>
+                  <div className="text-xs text-fg-subtle text-center">No library assets found.</div>
                 )}
               </div>
             </section>
@@ -2857,7 +2857,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             onClick={() => setAssetPreview(null)}
           >
             <div
-              className="relative w-full max-w-6xl max-h-[90vh] rounded-xl border border-gray-700 bg-black/90 overflow-hidden"
+              className="relative w-full max-w-6xl max-h-[90vh] rounded-xl border border-line bg-black/90 overflow-hidden"
               onClick={(event) => event.stopPropagation()}
             >
               <button

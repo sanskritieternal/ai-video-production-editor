@@ -53,33 +53,33 @@ export const SelectionModal: React.FC<SelectionModalProps> = ({
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-            <div className="bg-[#121212] w-full max-w-5xl h-[85vh] rounded-2xl border border-gray-800 flex flex-col shadow-2xl overflow-hidden">
+            <div className="bg-panel w-full max-w-5xl h-[85vh] rounded-2xl border border-line flex flex-col shadow-2xl overflow-hidden">
 
                 {/* Header */}
-                <div className="p-6 border-b border-gray-800 flex items-center justify-between shrink-0">
+                <div className="p-6 border-b border-line flex items-center justify-between shrink-0">
                     <div>
-                        <h2 className="text-xl font-bold tracking-tight text-white uppercase">{title}</h2>
-                        <p className="text-xs text-indigo-400 font-mono mt-1">// {presets.length} OPTIONS AVAILABLE</p>
+                        <h2 className="text-xl font-bold tracking-tight text-fg uppercase">{title}</h2>
+                        <p className="text-xs text-accent font-mono mt-1">// {presets.length} OPTIONS AVAILABLE</p>
                     </div>
                     <button
                         onClick={onClose}
-                        className="p-2 hover:bg-gray-800 rounded-full transition-colors text-gray-400 hover:text-white"
+                        className="p-2 hover:bg-card rounded-full transition-colors text-fg-muted hover:text-fg"
                     >
                         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
                     </button>
                 </div>
 
                 {/* Search Bar */}
-                <div className="px-6 py-4 shrink-0 bg-[#121212]">
+                <div className="px-6 py-4 shrink-0 bg-panel">
                     <div className="relative">
                         <input
                             type="text"
                             placeholder="Filter options..."
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            className="w-full bg-black/40 border border-gray-700 text-gray-200 px-4 py-3 pl-10 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors placeholder-gray-600"
+                            className="w-full bg-black/40 border border-line text-fg px-4 py-3 pl-10 rounded-lg focus:outline-none focus:border-accent transition-colors placeholder-fg-subtle"
                         />
-                        <svg className="w-5 h-5 absolute left-3 top-3.5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                        <svg className="w-5 h-5 absolute left-3 top-3.5 text-fg-subtle" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
                     </div>
                 </div>
 
@@ -91,25 +91,25 @@ export const SelectionModal: React.FC<SelectionModalProps> = ({
                         {onAddCustom && !isAdding && (
                             <button
                                 onClick={() => setIsAdding(true)}
-                                className="group relative aspect-square rounded-xl border-2 border-dashed border-gray-700 hover:border-indigo-500 flex flex-col items-center justify-center gap-2 transition-all hover:bg-gray-900/50"
+                                className="group relative aspect-square rounded-xl border-2 border-dashed border-line hover:border-accent flex flex-col items-center justify-center gap-2 transition-all hover:bg-panel/50"
                             >
-                                <div className="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center group-hover:bg-indigo-500/20 group-hover:text-indigo-400 transition-colors text-gray-500">
+                                <div className="w-10 h-10 rounded-full bg-card flex items-center justify-center group-hover:bg-accent/20 group-hover:text-accent transition-colors text-fg-subtle">
                                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
                                 </div>
-                                <span className="text-sm font-medium text-gray-400 group-hover:text-indigo-400">Add Custom</span>
+                                <span className="text-sm font-medium text-fg-muted group-hover:text-accent">Add Custom</span>
                             </button>
                         )}
 
                         {/* Custom Add Form (Inline Card) */}
                         {isAdding && (
-                            <div className="col-span-2 md:col-span-1 row-span-2 md:row-span-1 aspect-square md:aspect-auto rounded-xl bg-gray-900 border border-indigo-500 p-4 flex flex-col gap-3">
-                                <h3 className="text-sm font-bold text-white">New Preset</h3>
+                            <div className="col-span-2 md:col-span-1 row-span-2 md:row-span-1 aspect-square md:aspect-auto rounded-xl bg-panel border border-accent p-4 flex flex-col gap-3">
+                                <h3 className="text-sm font-bold text-fg">New Preset</h3>
                                 <input className="app-input text-xs" placeholder="Label (e.g. Green Cyber Noir)" value={newLabel} onChange={e => setNewLabel(e.target.value)} />
                                 <input className="app-input text-xs" placeholder="Image URL" value={newImage} onChange={e => setNewImage(e.target.value)} />
                                 <textarea className="app-input text-xs flex-1 resize-none" placeholder="Prompt modifiers..." value={newPrompt} onChange={e => setNewPrompt(e.target.value)} />
                                 <div className="flex gap-2">
-                                    <button onClick={handleSaveCustom} className="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white text-xs py-2 rounded">Save</button>
-                                    <button onClick={() => setIsAdding(false)} className="px-3 bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs py-2 rounded">Cancel</button>
+                                    <button onClick={handleSaveCustom} className="flex-1 bg-action hover:brightness-110 text-white text-xs py-2 rounded">Save</button>
+                                    <button onClick={() => setIsAdding(false)} className="px-3 bg-card hover:bg-raised text-fg-muted text-xs py-2 rounded">Cancel</button>
                                 </div>
                             </div>
                         )}
@@ -123,13 +123,13 @@ export const SelectionModal: React.FC<SelectionModalProps> = ({
                   relative group cursor-pointer rounded-xl overflow-hidden aspect-square
                   border-2 transition-all duration-300
                   ${selectedId === preset.id
-                                        ? 'border-indigo-500 shadow-[0_0_20px_rgba(99,102,241,0.5)] scale-105 z-10'
-                                        : 'border-transparent hover:border-gray-600 hover:scale-105 hover:z-10'
+                                        ? 'border-accent shadow-[0_0_20px_rgba(99,102,241,0.5)] scale-105 z-10'
+                                        : 'border-transparent hover:border-line-strong hover:scale-105 hover:z-10'
                                     }
                 `}
                             >
                                 {/* Image */}
-                                <div className="absolute inset-0 bg-gray-800">
+                                <div className="absolute inset-0 bg-card">
                                     {preset.image ? (
                                         <img
                                             src={preset.image}
@@ -141,7 +141,7 @@ export const SelectionModal: React.FC<SelectionModalProps> = ({
                                             }}
                                         />
                                     ) : (
-                                        <div className="w-full h-full flex items-center justify-center bg-gray-800 text-gray-600">
+                                        <div className="w-full h-full flex items-center justify-center bg-card text-fg-subtle">
                                             <span className="text-xs">No Image</span>
                                         </div>
                                     )}
@@ -158,7 +158,7 @@ export const SelectionModal: React.FC<SelectionModalProps> = ({
                                 <div className="absolute bottom-0 left-0 right-0 p-3">
                                     <span className={`
                     text-xs font-bold uppercase tracking-wider transition-colors duration-300 block truncate
-                    ${selectedId === preset.id ? 'text-indigo-400' : 'text-gray-200 group-hover:text-white'}
+                    ${selectedId === preset.id ? 'text-accent' : 'text-fg group-hover:text-fg'}
                   `}>
                                         {preset.label}
                                     </span>
@@ -166,8 +166,8 @@ export const SelectionModal: React.FC<SelectionModalProps> = ({
 
                                 {/* Selected Checkmark */}
                                 {selectedId === preset.id && (
-                                    <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-indigo-500 flex items-center justify-center shadow-lg">
-                                        <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                                    <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-action flex items-center justify-center shadow-lg">
+                                        <svg className="w-3 h-3 text-fg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                                         </svg>
                                     </div>
@@ -180,7 +180,7 @@ export const SelectionModal: React.FC<SelectionModalProps> = ({
                                             e.stopPropagation();
                                             onRemoveCustom(preset.id);
                                         }}
-                                        className="absolute top-2 left-2 p-1.5 rounded-full bg-black/50 text-red-400 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black hover:text-red-300"
+                                        className="absolute top-2 left-2 p-1.5 rounded-full bg-black/50 text-danger opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black hover:text-danger"
                                         title="Delete Preset"
                                     >
                                         <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
@@ -192,8 +192,8 @@ export const SelectionModal: React.FC<SelectionModalProps> = ({
                 </div>
 
                 {/* Footer / Actions (Optional) */}
-                <div className="p-4 border-t border-gray-800 bg-[#121212] flex justify-end">
-                    <button onClick={onClose} className="px-6 py-2 bg-gray-800 hover:bg-gray-700 text-white rounded-lg text-sm font-medium transition-colors">
+                <div className="p-4 border-t border-line bg-panel flex justify-end">
+                    <button onClick={onClose} className="px-6 py-2 bg-card hover:bg-raised text-fg rounded-lg text-sm font-medium transition-colors">
                         Done
                     </button>
                 </div>

@@ -980,12 +980,12 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
         </aside>
       )}
       <div className="assistant-main flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden">
-      <header className="assistant-header flex items-center justify-between gap-3 p-4 border-b border-gray-700 flex-shrink-0">
+      <header className="assistant-header flex items-center justify-between gap-3 p-4 border-b border-line flex-shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <MagicWandIcon className="w-6 h-6 text-indigo-400 flex-shrink-0" />
+          <MagicWandIcon className="w-6 h-6 text-accent flex-shrink-0" />
           <div className="min-w-0">
             <h2 className="text-xl font-bold leading-tight">AI Assistant</h2>
-            {projectLabel && <p className="assistant-project-label truncate text-[11px] text-gray-400">Project: {projectLabel} · {activeThread?.title || 'Conversation'}</p>}
+            {projectLabel && <p className="assistant-project-label truncate text-[11px] text-fg-muted">Project: {projectLabel} · {activeThread?.title || 'Conversation'}</p>}
           </div>
           <div className="assistant-backend">
             <label className="assistant-backend__field">
@@ -1054,47 +1054,47 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
       {agentControl && <div className="assistant-agent-control">{agentControl}</div>}
 
       {coachEnabled ? (
-        <div className="p-4 border-b border-gray-700 bg-gray-900/40 max-h-[42vh] overflow-y-auto">
+        <div className="p-4 border-b border-line bg-panel/40 max-h-[42vh] overflow-y-auto">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h3 className="text-sm font-semibold text-white">Quick Start Guide</h3>
-              <p className="text-[10px] text-gray-400">Your AI assistant — ask anything or use the quick actions below.</p>
+              <h3 className="text-sm font-semibold text-fg">Quick Start Guide</h3>
+              <p className="text-[10px] text-fg-muted">Your AI assistant — ask anything or use the quick actions below.</p>
             </div>
             <button
               type="button"
               onClick={() => setCoachEnabled(false)}
-              className="text-[10px] text-gray-400 hover:text-gray-200"
+              className="text-[10px] text-fg-muted hover:text-fg"
             >
               Hide Guide
             </button>
           </div>
-          <div className="mt-3 text-[11px] text-gray-300 bg-gray-900 border border-gray-700 rounded-lg p-3">
+          <div className="mt-3 text-[11px] text-fg-muted bg-panel border border-line rounded-lg p-3">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] uppercase tracking-wide text-gray-500">Tip</span>
+              <span className="text-[10px] uppercase tracking-wide text-fg-subtle">Tip</span>
               <button
                 type="button"
                 onClick={cycleTip}
-                className="text-[10px] text-indigo-300 hover:text-indigo-200"
+                className="text-[10px] text-accent hover:text-accent"
               >
                 New tip
               </button>
             </div>
             <p>{COACH_TIPS[tipIndex]}</p>
           </div>
-          <div className="mt-3 bg-gray-900 border border-gray-700 rounded-lg p-3">
+          <div className="mt-3 bg-panel border border-line rounded-lg p-3">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] uppercase tracking-wide text-gray-500">Walkthrough</span>
-              <span className="text-[10px] text-gray-500">
+              <span className="text-[10px] uppercase tracking-wide text-fg-subtle">Walkthrough</span>
+              <span className="text-[10px] text-fg-subtle">
                 {walkthroughStep + 1}/{WALKTHROUGH_STEPS.length}
               </span>
             </div>
-            <div className="mt-2 text-sm text-white">{WALKTHROUGH_STEPS[walkthroughStep].title}</div>
-            <p className="text-[11px] text-gray-400 mt-1">{WALKTHROUGH_STEPS[walkthroughStep].description}</p>
+            <div className="mt-2 text-sm text-fg">{WALKTHROUGH_STEPS[walkthroughStep].title}</div>
+            <p className="text-[11px] text-fg-muted mt-1">{WALKTHROUGH_STEPS[walkthroughStep].description}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={handleWalkthroughBack}
-                className="text-[11px] bg-gray-700 hover:bg-gray-600 text-white px-2 py-1 rounded"
+                className="text-[11px] bg-raised hover:bg-raised-2 text-fg px-2 py-1 rounded"
                 disabled={walkthroughStep === 0}
               >
                 Back
@@ -1102,7 +1102,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
               <button
                 type="button"
                 onClick={handleWalkthroughNext}
-                className="text-[11px] bg-indigo-600 hover:bg-indigo-500 text-white px-2 py-1 rounded"
+                className="text-[11px] bg-action hover:brightness-110 text-white px-2 py-1 rounded"
                 disabled={walkthroughStep >= WALKTHROUGH_STEPS.length - 1}
               >
                 Next
@@ -1111,7 +1111,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
                 <button
                   type="button"
                   onClick={() => runQuickAction(WALKTHROUGH_STEPS[walkthroughStep].action!)}
-                  className="text-[11px] bg-gray-800 hover:bg-gray-700 text-white px-2 py-1 rounded"
+                  className="text-[11px] bg-card hover:bg-raised text-fg px-2 py-1 rounded"
                 >
                   {WALKTHROUGH_STEPS[walkthroughStep].action!.label}
                 </button>
@@ -1119,19 +1119,19 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
               <button
                 type="button"
                 onClick={handleWalkthroughReset}
-                className="text-[11px] text-gray-400 hover:text-gray-200"
+                className="text-[11px] text-fg-muted hover:text-fg"
               >
                 Restart
               </button>
             </div>
           </div>
-          <div className="mt-3 bg-gray-900 border border-gray-700 rounded-lg p-3">
-            <div className="text-[10px] uppercase tracking-wide text-gray-500 mb-2">Assistant Memory</div>
-            <p className="text-[10px] text-gray-400 mb-2">Tell the assistant how to behave. Supports chat commands: <code>/remember ...</code> and <code>/clear-memory</code>.</p>
+          <div className="mt-3 bg-panel border border-line rounded-lg p-3">
+            <div className="text-[10px] uppercase tracking-wide text-fg-subtle mb-2">Assistant Memory</div>
+            <p className="text-[10px] text-fg-muted mb-2">Tell the assistant how to behave. Supports chat commands: <code>/remember ...</code> and <code>/clear-memory</code>.</p>
             <textarea
               value={memoryDraft}
               onChange={(event) => setMemoryDraft(event.target.value)}
-              className="w-full bg-gray-950 border border-gray-700 rounded-md p-2 text-[11px] text-gray-200 resize-none"
+              className="w-full bg-surface border border-line rounded-md p-2 text-[11px] text-fg resize-none"
               rows={3}
               placeholder="Example: Keep answers short. Always propose executable steps first."
             />
@@ -1139,37 +1139,37 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
               <button
                 type="button"
                 onClick={handleSaveMemory}
-                className="text-[11px] bg-indigo-600 hover:bg-indigo-500 text-white px-2 py-1 rounded"
+                className="text-[11px] bg-action hover:brightness-110 text-white px-2 py-1 rounded"
               >
                 Save Memory
               </button>
-              <div className="text-[10px] text-gray-500">
+              <div className="text-[10px] text-fg-subtle">
                 Feedback: {feedbackStats.up} helpful / {feedbackStats.down} needs work
               </div>
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-[10px] uppercase tracking-wide text-gray-500 mb-2">Go to</div>
+            <div className="text-[10px] uppercase tracking-wide text-fg-subtle mb-2">Go to</div>
             <div className="flex flex-wrap gap-2">
               {QUICK_ACTIONS.map((action) => (
                 <button
                   key={action.id}
                   type="button"
                   onClick={() => runQuickAction(action)}
-                  className="text-[11px] bg-gray-800 hover:bg-gray-700 text-white px-2 py-1 rounded"
+                  className="text-[11px] bg-card hover:bg-raised text-fg px-2 py-1 rounded"
                 >
                   {action.label}
                 </button>
               ))}
             </div>
-            <div className="text-[10px] uppercase tracking-wide text-gray-500 mt-3 mb-2">Ask AI</div>
+            <div className="text-[10px] uppercase tracking-wide text-fg-subtle mt-3 mb-2">Ask AI</div>
             <div className="flex flex-wrap gap-2">
               {QUICK_PROMPTS.map((action) => (
                 <button
                   key={action.id}
                   type="button"
                   onClick={() => runQuickAction(action)}
-                  className="text-[11px] bg-gray-800 hover:bg-gray-700 text-white px-2 py-1 rounded"
+                  className="text-[11px] bg-card hover:bg-raised text-fg px-2 py-1 rounded"
                 >
                   {action.label}
                 </button>
@@ -1178,12 +1178,12 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
           </div>
         </div>
       ) : (
-        <div className="p-3 border-b border-gray-700 bg-gray-900/40 flex items-center justify-between">
-          <span className="text-[11px] text-gray-400">Guide is hidden.</span>
+        <div className="p-3 border-b border-line bg-panel/40 flex items-center justify-between">
+          <span className="text-[11px] text-fg-muted">Guide is hidden.</span>
           <button
             type="button"
             onClick={() => setCoachEnabled(true)}
-            className="text-[11px] text-indigo-300 hover:text-indigo-200"
+            className="text-[11px] text-accent hover:text-accent"
           >
             Enable
           </button>
@@ -1199,7 +1199,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
           const isModelReply = msg.role === 'model' && !msg.toolCalls;
           return (
             <div key={msg.id || index} className={`mb-4 ${msg.role === 'user' ? 'text-right' : 'text-left'}`}>
-              <div className={`assistant-message inline-block p-3 rounded-lg max-w-[92%] ${msg.role === 'user' ? 'assistant-message--user bg-indigo-600 text-white' : 'assistant-message--model bg-gray-700'}`}>
+              <div className={`assistant-message inline-block p-3 rounded-lg max-w-[92%] ${msg.role === 'user' ? 'assistant-message--user bg-action text-white' : 'assistant-message--model bg-raised'}`}>
                 {text && <p className="assistant-message__text whitespace-pre-wrap">{text}</p>}
                 {msg.attachments && msg.attachments.length > 0 && (
                   <div className="assistant-message__files">
@@ -1207,10 +1207,10 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
                   </div>
                 )}
                 {msg.grounding && msg.grounding.length > 0 && (
-                  <div className="mt-2 border-t border-gray-600 pt-2">
-                    <p className="text-xs text-gray-400 mb-1">Sources:</p>
+                  <div className="mt-2 border-t border-line-strong pt-2">
+                    <p className="text-xs text-fg-muted mb-1">Sources:</p>
                     {msg.grounding.map((g, i) => (
-                      <a href={g.uri} target="_blank" rel="noopener noreferrer" key={i} className="text-xs text-indigo-300 block hover:underline truncate">
+                      <a href={g.uri} target="_blank" rel="noopener noreferrer" key={i} className="text-xs text-accent block hover:underline truncate">
                         {g.title || g.uri}
                       </a>
                     ))}
@@ -1221,14 +1221,14 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
                     <button
                       type="button"
                       onClick={() => handleRateMessage(msg.id, 'up')}
-                      className={`text-[10px] px-2 py-0.5 rounded border ${msg.rating === 'up' ? 'bg-green-700 border-green-600 text-white' : 'border-gray-500 text-gray-300 hover:border-gray-300'}`}
+                      className={`text-[10px] px-2 py-0.5 rounded border ${msg.rating === 'up' ? 'bg-green-700 border-success text-white' : 'border-line-strong text-fg-muted hover:border-line-strong'}`}
                     >
                       Helpful
                     </button>
                     <button
                       type="button"
                       onClick={() => handleRateMessage(msg.id, 'down')}
-                      className={`text-[10px] px-2 py-0.5 rounded border ${msg.rating === 'down' ? 'bg-red-700 border-red-600 text-white' : 'border-gray-500 text-gray-300 hover:border-gray-300'}`}
+                      className={`text-[10px] px-2 py-0.5 rounded border ${msg.rating === 'down' ? 'bg-red-700 border-danger text-white' : 'border-line-strong text-fg-muted hover:border-line-strong'}`}
                     >
                       Improve
                     </button>
@@ -1252,7 +1252,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
           </div>
         )}
         {isLoading && (
-          <div className="text-center text-gray-400 flex items-center justify-center gap-2">
+          <div className="text-center text-fg-muted flex items-center justify-center gap-2">
             <span>{agentActivity || `${agentLabel} is thinking…`}</span>
             {isAgentBackend && <button type="button" className="edit-text-btn" onClick={() => { void cancelLocalAgent(agentChoice as LocalAgentId, assistantContextId); }}>Stop</button>}
           </div>
@@ -1260,10 +1260,10 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
         <div ref={messagesEndRef} />
       </div>
 
-      <div className="assistant-composer p-4 border-t border-gray-700 flex-shrink-0">
+      <div className="assistant-composer p-4 border-t border-line flex-shrink-0">
         <div className="flex items-center justify-center gap-2 mb-2">
           {(['chat', 'search', 'thinking'] as AssistantMode[]).map((m) => (
-            <button type="button" key={m} onClick={() => setMode(m)} className={`px-3 py-1 text-xs rounded-full ${mode === m ? 'bg-indigo-500 text-white' : 'bg-gray-700 hover:bg-gray-600'}`}>
+            <button type="button" key={m} onClick={() => setMode(m)} className={`px-3 py-1 text-xs rounded-full ${mode === m ? 'bg-action text-white' : 'bg-raised hover:bg-raised-2'}`}>
               {m === 'chat' ? '💬 Chat' : m === 'search' ? '🔍 Search' : m === 'thinking' ? '🧠 Deep Think' : m}
             </button>
           ))}
@@ -1289,7 +1289,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
         {attachNotice && <p className="assistant-attach-notice" role="status">{attachNotice}</p>}
         <div className="flex items-center gap-2">
           <input type="file" ref={fileInputRef} onChange={(event) => { void handleFileChange(event); }} className="hidden" accept={ASSISTANT_ATTACHMENT_ACCEPT} multiple />
-          <button type="button" onClick={handleUploadClick} className="p-2 bg-gray-700 rounded-lg hover:bg-gray-600" aria-label="Attach a file" title="Attach an image or a document (PDF, Word, Markdown, text, spreadsheet)">
+          <button type="button" onClick={handleUploadClick} className="p-2 bg-raised rounded-lg hover:bg-raised-2" aria-label="Attach a file" title="Attach an image or a document (PDF, Word, Markdown, text, spreadsheet)">
             <UploadIcon className="w-5 h-5" />
           </button>
           <textarea
@@ -1302,11 +1302,11 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
               }
             }}
             placeholder="Ask anything — e.g. 'Make me a cinematic image of a sunset'"
-            className="flex-grow bg-gray-900 border border-gray-600 rounded-lg p-2 focus:ring-2 focus:ring-indigo-500 resize-none"
+            className="flex-grow bg-panel border border-line-strong rounded-lg p-2 focus:ring-2 focus:ring-accent resize-none"
             rows={2}
             aria-label="Assistant message"
           />
-          <button onClick={() => handleSubmit()} disabled={isLoading} className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2 px-4 rounded-lg disabled:bg-gray-600 self-stretch">
+          <button onClick={() => handleSubmit()} disabled={isLoading} className="bg-action hover:brightness-110 text-white font-bold py-2 px-4 rounded-lg disabled:bg-raised-2 self-stretch">
             Send
           </button>
         </div>

@@ -899,15 +899,15 @@ const AutoCutPanel: React.FC<AutoCutPanelProps> = ({
     };
 
     const getScoreColor = (score: number): string => {
-        if (score >= 85) return 'text-green-400';
-        if (score >= 70) return 'text-yellow-400';
-        return 'text-red-400';
+        if (score >= 85) return 'text-success';
+        if (score >= 70) return 'text-warn';
+        return 'text-danger';
     };
 
     const getScoreBg = (score: number): string => {
-        if (score >= 85) return 'bg-green-500/20';
-        if (score >= 70) return 'bg-yellow-500/20';
-        return 'bg-red-500/20';
+        if (score >= 85) return 'bg-success/20';
+        if (score >= 70) return 'bg-warn/20';
+        return 'bg-danger/20';
     };
 
     const scoreClass = (score: number) => (score >= 85 ? 'pk-score--good' : score >= 70 ? 'pk-score--mid' : 'pk-score--low');

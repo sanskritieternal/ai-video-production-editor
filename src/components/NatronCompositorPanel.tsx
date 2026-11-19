@@ -178,22 +178,22 @@ const applyViewerChannel = (
 const NatronFlowNode: React.FC<NodeProps<NatronFlowNodeData>> = ({ data, selected }) => {
   const node = data.node;
   const toneByKind: Record<string, string> = {
-    read: 'border-sky-400/55 text-sky-200',
-    keyer: 'border-lime-400/55 text-lime-200',
-    transform: 'border-cyan-400/55 text-cyan-200',
-    grade: 'border-amber-400/55 text-amber-200',
-    merge: 'border-emerald-400/55 text-emerald-200',
-    viewer: 'border-indigo-400/65 text-indigo-200',
-    write: 'border-fuchsia-400/55 text-fuchsia-200',
+    read: 'border-accent/55 text-accent',
+    keyer: 'border-success/55 text-success',
+    transform: 'border-accent/55 text-accent',
+    grade: 'border-warn/55 text-warn',
+    merge: 'border-success/55 text-success',
+    viewer: 'border-accent/65 text-accent',
+    write: 'border-accent/55 text-accent',
   };
   const canReceive = node.kind !== 'read';
   const canOutput = node.kind !== 'viewer' && node.kind !== 'write';
 
   return (
     <div
-      className={`min-w-[150px] rounded-lg border bg-gray-950/95 px-3 py-2 shadow-xl ${
+      className={`min-w-[150px] rounded-lg border bg-surface/95 px-3 py-2 shadow-xl ${
         toneByKind[node.kind]
-      } ${selected ? 'ring-2 ring-white/50' : ''}`}
+      } ${selected ? 'ring-2 ring-fg/50' : ''}`}
     >
       {node.kind === 'merge' && (
         <>
@@ -203,13 +203,13 @@ const NatronFlowNode: React.FC<NodeProps<NatronFlowNodeData>> = ({ data, selecte
       )}
       {canReceive && node.kind !== 'merge' && <Handle type="target" id="input" position={Position.Left} />}
       <div className="text-[10px] uppercase tracking-[0.18em] opacity-70">{node.kind}</div>
-      <div className="mt-1 text-sm font-semibold text-gray-100">{node.label}</div>
+      <div className="mt-1 text-sm font-semibold text-fg">{node.label}</div>
       {node.kind === 'read' && (
-        <div className="mt-1 text-[10px] text-gray-500">
+        <div className="mt-1 text-[10px] text-fg-subtle">
           {node.role === 'A' ? 'foreground' : 'background'}
         </div>
       )}
-      {node.kind === 'merge' && node.disabled && <div className="mt-1 text-[10px] text-amber-300">B passthrough</div>}
+      {node.kind === 'merge' && node.disabled && <div className="mt-1 text-[10px] text-warn">B passthrough</div>}
       {canOutput && <Handle type="source" id="out" position={Position.Right} />}
     </div>
   );
@@ -354,12 +354,12 @@ const NatronCompositorPanel: React.FC<NatronCompositorPanelProps> = ({ mediaItem
   };
 
   const renderProperties = () => {
-    if (!selectedNode) return <div className="text-xs text-gray-500">Select a node.</div>;
+    if (!selectedNode) return <div className="text-xs text-fg-subtle">Select a node.</div>;
 
     if (selectedNode.kind === 'read') {
       return (
         <div className="space-y-3">
-          <div className="text-xs uppercase tracking-[0.18em] text-gray-400">{selectedNode.label}</div>
+          <div className="text-xs uppercase tracking-[0.18em] text-fg-muted">{selectedNode.label}</div>
           <select
             value={selectedNode.mediaId || ''}
             onChange={(event) => updateNode(selectedNode.id, { mediaId: event.target.value })}
@@ -377,9 +377,9 @@ const NatronCompositorPanel: React.FC<NatronCompositorPanelProps> = ({ mediaItem
     if (selectedNode.kind === 'transform') {
       return (
         <div className="space-y-3">
-          <div className="text-xs uppercase tracking-[0.18em] text-gray-400">Transform</div>
+          <div className="text-xs uppercase tracking-[0.18em] text-fg-muted">Transform</div>
           <div className="grid grid-cols-2 gap-3">
-            <label className="text-xs text-gray-300">X
+            <label className="text-xs text-fg-muted">X
               <input
                 type="number"
                 value={numberParam(selectedNode, 'translateX', 0)}
@@ -387,7 +387,7 @@ const NatronCompositorPanel: React.FC<NatronCompositorPanelProps> = ({ mediaItem
                 className="app-input mt-1"
               />
             </label>
-            <label className="text-xs text-gray-300">Y
+            <label className="text-xs text-fg-muted">Y
               <input
                 type="number"
                 value={numberParam(selectedNode, 'translateY', 0)}
@@ -396,7 +396,7 @@ const NatronCompositorPanel: React.FC<NatronCompositorPanelProps> = ({ mediaItem
               />
             </label>
           </div>
-          <label className="block text-xs text-gray-300">Scale
+          <label className="block text-xs text-fg-muted">Scale
             <input
               type="range"
               min={0.1}
@@ -407,7 +407,7 @@ const NatronCompositorPanel: React.FC<NatronCompositorPanelProps> = ({ mediaItem
               className="mt-2 w-full"
             />
           </label>
-          <label className="block text-xs text-gray-300">Rotation
+          <label className="block text-xs text-fg-muted">Rotation
             <input
               type="range"
               min={-180}
@@ -425,16 +425,16 @@ const NatronCompositorPanel: React.FC<NatronCompositorPanelProps> = ({ mediaItem
     if (selectedNode.kind === 'keyer') {
       return (
         <div className="space-y-3">
-          <div className="text-xs uppercase tracking-[0.18em] text-gray-400">Keyer</div>
-          <label className="block text-xs text-gray-300">Key color
+          <div className="text-xs uppercase tracking-[0.18em] text-fg-muted">Keyer</div>
+          <label className="block text-xs text-fg-muted">Key color
             <input
               type="color"
               value={String(selectedNode.params.keyColor || '#00ff00')}
               onChange={(event) => updateSelectedParam('keyColor', event.target.value)}
-              className="mt-2 h-10 w-full rounded border border-white/10 bg-black/40"
+              className="mt-2 h-10 w-full rounded border border-fg/10 bg-black/40"
             />
           </label>
-          <label className="block text-xs text-gray-300">
+          <label className="block text-xs text-fg-muted">
             Tolerance {Math.round(settings.keyer.tolerance * 100)}%
             <input
               type="range"
@@ -446,7 +446,7 @@ const NatronCompositorPanel: React.FC<NatronCompositorPanelProps> = ({ mediaItem
               className="mt-2 w-full"
             />
           </label>
-          <label className="block text-xs text-gray-300">
+          <label className="block text-xs text-fg-muted">
             Softness {Math.round(settings.keyer.softness * 100)}%
             <input
               type="range"
@@ -458,7 +458,7 @@ const NatronCompositorPanel: React.FC<NatronCompositorPanelProps> = ({ mediaItem
               className="mt-2 w-full"
             />
           </label>
-          <label className="block text-xs text-gray-300">
+          <label className="block text-xs text-fg-muted">
             Despill {Math.round(settings.keyer.despill * 100)}%
             <input
               type="range"
@@ -470,7 +470,7 @@ const NatronCompositorPanel: React.FC<NatronCompositorPanelProps> = ({ mediaItem
               className="mt-2 w-full"
             />
           </label>
-          <label className="flex items-center gap-2 text-xs text-gray-300">
+          <label className="flex items-center gap-2 text-xs text-fg-muted">
             <input
               type="checkbox"
               checked={Boolean(selectedNode.disabled)}
@@ -485,8 +485,8 @@ const NatronCompositorPanel: React.FC<NatronCompositorPanelProps> = ({ mediaItem
     if (selectedNode.kind === 'grade') {
       return (
         <div className="space-y-3">
-          <div className="text-xs uppercase tracking-[0.18em] text-gray-400">Grade</div>
-          <label className="block text-xs text-gray-300">Exposure
+          <div className="text-xs uppercase tracking-[0.18em] text-fg-muted">Grade</div>
+          <label className="block text-xs text-fg-muted">Exposure
             <input
               type="range"
               min={-2}
@@ -497,7 +497,7 @@ const NatronCompositorPanel: React.FC<NatronCompositorPanelProps> = ({ mediaItem
               className="mt-2 w-full"
             />
           </label>
-          <label className="block text-xs text-gray-300">Gamma
+          <label className="block text-xs text-fg-muted">Gamma
             <input
               type="range"
               min={0.2}
@@ -508,7 +508,7 @@ const NatronCompositorPanel: React.FC<NatronCompositorPanelProps> = ({ mediaItem
               className="mt-2 w-full"
             />
           </label>
-          <label className="block text-xs text-gray-300">Saturation
+          <label className="block text-xs text-fg-muted">Saturation
             <input
               type="range"
               min={0}
@@ -526,7 +526,7 @@ const NatronCompositorPanel: React.FC<NatronCompositorPanelProps> = ({ mediaItem
     if (selectedNode.kind === 'merge') {
       return (
         <div className="space-y-3">
-          <div className="text-xs uppercase tracking-[0.18em] text-gray-400">Merge A over B</div>
+          <div className="text-xs uppercase tracking-[0.18em] text-fg-muted">Merge A over B</div>
           <select
             value={String(selectedNode.params.mode || 'source-over')}
             onChange={(event) => updateSelectedParam('mode', event.target.value)}
@@ -536,7 +536,7 @@ const NatronCompositorPanel: React.FC<NatronCompositorPanelProps> = ({ mediaItem
               <option key={mode} value={mode}>{textForBlendMode(mode)}</option>
             ))}
           </select>
-          <label className="block text-xs text-gray-300">Opacity {Math.round(settings.opacity * 100)}%
+          <label className="block text-xs text-fg-muted">Opacity {Math.round(settings.opacity * 100)}%
             <input
               type="range"
               min={0}
@@ -547,7 +547,7 @@ const NatronCompositorPanel: React.FC<NatronCompositorPanelProps> = ({ mediaItem
               className="mt-2 w-full"
             />
           </label>
-          <label className="flex items-center gap-2 text-xs text-gray-300">
+          <label className="flex items-center gap-2 text-xs text-fg-muted">
             <input
               type="checkbox"
               checked={Boolean(selectedNode.disabled)}
@@ -562,7 +562,7 @@ const NatronCompositorPanel: React.FC<NatronCompositorPanelProps> = ({ mediaItem
     if (selectedNode.kind === 'viewer') {
       return (
         <div className="space-y-3">
-          <div className="text-xs uppercase tracking-[0.18em] text-gray-400">Viewer</div>
+          <div className="text-xs uppercase tracking-[0.18em] text-fg-muted">Viewer</div>
           <select
             value={String(selectedNode.params.channel || 'rgba')}
             onChange={(event) => updateSelectedParam('channel', event.target.value)}
@@ -577,8 +577,8 @@ const NatronCompositorPanel: React.FC<NatronCompositorPanelProps> = ({ mediaItem
     }
 
     return (
-      <div className="space-y-2 text-xs text-gray-400">
-        <div className="uppercase tracking-[0.18em] text-gray-500">{selectedNode.label}</div>
+      <div className="space-y-2 text-xs text-fg-muted">
+        <div className="uppercase tracking-[0.18em] text-fg-subtle">{selectedNode.label}</div>
         <div>{selectedNode.kind === 'write' ? 'PNG output node.' : 'Select a processing node to edit parameters.'}</div>
       </div>
     );
@@ -588,14 +588,14 @@ const NatronCompositorPanel: React.FC<NatronCompositorPanelProps> = ({ mediaItem
     <section className="app-panel p-5 space-y-4">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Natron Node Composite</div>
-          <p className="text-xs text-gray-500 mt-1">Read A/B plates, grade the foreground, merge, view, and write a PNG render.</p>
+          <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Natron Node Composite</div>
+          <p className="text-xs text-fg-subtle mt-1">Read A/B plates, grade the foreground, merge, view, and write a PNG render.</p>
         </div>
-        <div className="text-[10px] uppercase tracking-[0.18em] text-indigo-300">Read / Merge / Viewer</div>
+        <div className="text-[10px] uppercase tracking-[0.18em] text-accent">Read / Merge / Viewer</div>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_360px]">
-        <div className="rounded-lg border border-white/10 bg-black/35 overflow-hidden" style={{ width: '100%', height: 360 }}>
+        <div className="rounded-lg border border-fg/10 bg-black/35 overflow-hidden" style={{ width: '100%', height: 360 }}>
           <ReactFlow
             className="h-full w-full"
             nodes={flowNodes}
@@ -615,8 +615,8 @@ const NatronCompositorPanel: React.FC<NatronCompositorPanelProps> = ({ mediaItem
         <div className="app-card p-4 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <div className="text-xs uppercase tracking-[0.18em] text-gray-400">Properties</div>
-              <div className="text-sm text-gray-200">{selectedNode?.label || 'None'}</div>
+              <div className="text-xs uppercase tracking-[0.18em] text-fg-muted">Properties</div>
+              <div className="text-sm text-fg">{selectedNode?.label || 'None'}</div>
             </div>
             <button type="button" className="app-button app-secondary text-xs" onClick={resetTemplate}>
               Reset
@@ -636,30 +636,30 @@ const NatronCompositorPanel: React.FC<NatronCompositorPanelProps> = ({ mediaItem
               {isRendering ? 'Rendering...' : 'Render Graph'}
             </button>
           </div>
-          {status && <p className="text-xs text-gray-300">{status}</p>}
+          {status && <p className="text-xs text-fg-muted">{status}</p>}
         </div>
       </div>
 
       <div className="grid gap-3 lg:grid-cols-3">
-        <div className="rounded-lg border border-white/10 bg-black/25 p-3">
-          <div className="text-[10px] uppercase tracking-[0.18em] text-sky-300">Read B</div>
-          <div className="mt-2 aspect-video rounded bg-black/60 overflow-hidden flex items-center justify-center text-xs text-gray-500">
+        <div className="rounded-lg border border-fg/10 bg-black/25 p-3">
+          <div className="text-[10px] uppercase tracking-[0.18em] text-accent">Read B</div>
+          <div className="mt-2 aspect-video rounded bg-black/60 overflow-hidden flex items-center justify-center text-xs text-fg-subtle">
             {selectedBackground ? (
               <img src={selectedBackground.url} alt="Read B preview" className="h-full w-full object-cover" />
             ) : 'No background'}
           </div>
         </div>
-        <div className="rounded-lg border border-white/10 bg-black/25 p-3">
-          <div className="text-[10px] uppercase tracking-[0.18em] text-emerald-300">Read A</div>
-          <div className="mt-2 aspect-video rounded bg-black/60 overflow-hidden flex items-center justify-center text-xs text-gray-500">
+        <div className="rounded-lg border border-fg/10 bg-black/25 p-3">
+          <div className="text-[10px] uppercase tracking-[0.18em] text-success">Read A</div>
+          <div className="mt-2 aspect-video rounded bg-black/60 overflow-hidden flex items-center justify-center text-xs text-fg-subtle">
             {selectedForeground ? (
               <img src={selectedForeground.url} alt="Read A preview" className="h-full w-full object-cover" />
             ) : 'No foreground'}
           </div>
         </div>
-        <div className="rounded-lg border border-white/10 bg-black/25 p-3">
-          <div className="text-[10px] uppercase tracking-[0.18em] text-indigo-300">Viewer</div>
-          <div className="mt-2 aspect-video rounded bg-black/60 overflow-hidden flex items-center justify-center text-xs text-gray-500">
+        <div className="rounded-lg border border-fg/10 bg-black/25 p-3">
+          <div className="text-[10px] uppercase tracking-[0.18em] text-accent">Viewer</div>
+          <div className="mt-2 aspect-video rounded bg-black/60 overflow-hidden flex items-center justify-center text-xs text-fg-subtle">
             {result ? (
               <img src={result.url} alt="Node graph render" className="h-full w-full object-cover" />
             ) : 'Render output'}
@@ -667,7 +667,7 @@ const NatronCompositorPanel: React.FC<NatronCompositorPanelProps> = ({ mediaItem
         </div>
       </div>
 
-      <div className="grid gap-2 text-[11px] text-gray-500 md:grid-cols-3">
+      <div className="grid gap-2 text-[11px] text-fg-subtle md:grid-cols-3">
         <div>{summary.backgroundPath}</div>
         <div>{summary.foregroundPath}</div>
         <div>{summary.writePath}</div>

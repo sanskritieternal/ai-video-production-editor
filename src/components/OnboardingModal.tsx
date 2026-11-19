@@ -293,8 +293,8 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
       <div className="app-modal w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center gap-3 p-6 pb-0">
-          <div className="p-3 rounded-xl bg-indigo-500/10 border border-indigo-400/30 flex-shrink-0">
-            <MagicWandIcon className="w-7 h-7 text-indigo-300" />
+          <div className="p-3 rounded-xl bg-accent/10 border border-accent/30 flex-shrink-0">
+            <MagicWandIcon className="w-7 h-7 text-accent" />
           </div>
           <div className="flex-1 min-w-0">
             <h2 className="text-xl font-bold">Welcome to AI Video Production Editor</h2>
@@ -312,9 +312,9 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
         </div>
 
         {/* Progress bar */}
-        <div className="mx-6 mt-4 h-1 rounded-full bg-gray-700/60">
+        <div className="mx-6 mt-4 h-1 rounded-full bg-raised/60">
           <div
-            className="h-full rounded-full bg-indigo-500 transition-all duration-500"
+            className="h-full rounded-full bg-action transition-all duration-500"
             style={{ width: `${((step + 1) / totalSteps) * 100}%` }}
           />
         </div>
@@ -323,7 +323,7 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
           {/* Step 0: Mode Selection */}
           {step === 0 && (
             <div className="space-y-4">
-              <p className="text-sm text-gray-300">
+              <p className="text-sm text-fg-muted">
                 How do you want to use this app? You can change this anytime in the header.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -334,28 +334,28 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     onClick={() => handleSelectMode(card.id)}
                     className={`text-left p-5 rounded-xl border-2 transition-all duration-200 ${
                       selectedMode === card.id
-                        ? 'border-indigo-400 bg-indigo-500/15 shadow-lg shadow-indigo-500/10'
-                        : 'border-gray-700 bg-gray-800/40 hover:border-gray-500 hover:bg-gray-800/70'
+                        ? 'border-accent bg-accent/15 shadow-lg shadow-indigo-500/10'
+                        : 'border-line bg-card/40 hover:border-line-strong hover:bg-card/70'
                     }`}
                   >
                     <div className="flex items-start gap-3">
                       <span className="text-3xl leading-none mt-0.5">{card.emoji}</span>
                       <div>
-                        <div className="font-semibold text-white text-sm">{card.title}</div>
-                        <div className={`text-[11px] mt-0.5 ${selectedMode === card.id ? 'text-indigo-300' : 'app-muted'}`}>
+                        <div className="font-semibold text-fg text-sm">{card.title}</div>
+                        <div className={`text-[11px] mt-0.5 ${selectedMode === card.id ? 'text-accent' : 'app-muted'}`}>
                           {card.subtitle}
                         </div>
                         <ul className="mt-2 space-y-1">
                           {card.bullets.map((bullet) => (
                             <li key={bullet} className="text-xs app-muted flex items-center gap-1.5">
-                              <span className="text-indigo-400">✓</span> {bullet}
+                              <span className="text-accent">✓</span> {bullet}
                             </li>
                           ))}
                         </ul>
                       </div>
                     </div>
                     {selectedMode === card.id && (
-                      <div className="mt-3 text-[10px] text-indigo-300 font-semibold uppercase tracking-wider">
+                      <div className="mt-3 text-[10px] text-accent font-semibold uppercase tracking-wider">
                         ✓ Selected
                       </div>
                     )}
@@ -368,7 +368,7 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
           {/* Step 1: Theme */}
           {step === 1 && (
             <div className="space-y-4">
-              <p className="text-sm text-gray-300">Pick a visual style for your studio. You can change it anytime.</p>
+              <p className="text-sm text-fg-muted">Pick a visual style for your studio. You can change it anytime.</p>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {THEME_OPTIONS.map((option) => (
                   <button
@@ -377,8 +377,8 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     onClick={() => onSelectTheme(option.id)}
                     className={`p-3 rounded-xl border-2 text-sm font-medium transition-all ${
                       theme === option.id
-                        ? 'border-indigo-400 bg-indigo-500/15 text-white'
-                        : 'border-gray-700 bg-gray-800/40 text-gray-400 hover:border-gray-500 hover:text-gray-200'
+                        ? 'border-accent bg-accent/15 text-fg'
+                        : 'border-line bg-card/40 text-fg-muted hover:border-line-strong hover:text-fg'
                     }`}
                   >
                     {option.label}
@@ -398,7 +398,7 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
               <div className="app-card p-3 onboard-ready" aria-live="polite">
                 <div className="flex items-center justify-between gap-2">
                   <strong className="text-sm">Already on this computer</strong>
-                  <button type="button" className="text-xs app-muted hover:text-white underline underline-offset-2" onClick={() => void checkLocal()} disabled={isCheckingLocal}>
+                  <button type="button" className="text-xs app-muted hover:text-fg underline underline-offset-2" onClick={() => void checkLocal()} disabled={isCheckingLocal}>
                     {isCheckingLocal ? 'Looking…' : 'Look again'}
                   </button>
                 </div>
@@ -420,12 +420,12 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   <p key={hint.id} className="pk-hint mt-2">
                     {hint.text}{' '}
                     {hint.opensSettings && (
-                      <button type="button" className="underline underline-offset-2 hover:text-white" onClick={onOpenApiSettings}>Open Settings</button>
+                      <button type="button" className="underline underline-offset-2 hover:text-fg" onClick={onOpenApiSettings}>Open Settings</button>
                     )}
                   </p>
                 ))}
                 {setupPlan && readyItems.length > 0 && (
-                  <div className="mt-3 pt-2 border-t border-gray-700/60">
+                  <div className="mt-3 pt-2 border-t border-line/60">
                     <p className="text-[11px] font-semibold app-muted uppercase tracking-wider">
                       {appliedLines ? 'Set up for you' : 'The editor will start with'}
                     </p>
@@ -437,7 +437,7 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 )}
               </div>
 
-              {keyNeed && <p className={`text-xs ${keyNeed.required ? 'text-amber-400' : 'app-muted'}`}>{keyNeed.text}</p>}
+              {keyNeed && <p className={`text-xs ${keyNeed.required ? 'text-warn' : 'app-muted'}`}>{keyNeed.text}</p>}
 
               <div className="onboard-keys">
                 {QUICK_KEYS.map((key) => {
@@ -473,12 +473,12 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
               </div>
 
               <div className="flex items-center justify-between gap-3 flex-wrap">
-                <span className={`text-xs font-medium ${connected ? 'text-emerald-400' : 'text-amber-400'}`}>
+                <span className={`text-xs font-medium ${connected ? 'text-success' : 'text-warn'}`}>
                   {connected
                     ? `✓ ${quickKeyCount > 0 ? `${quickKeyCount} of ${QUICK_KEYS.length} keys connected` : readyItems.length > 0 || localImagesReady ? 'Ready without a key' : 'Connected'}. Keys stay on this computer.`
                     : '○ No key yet. Paste one, or run models on this computer (see below). Keys stay on this computer.'}
                 </span>
-                <button type="button" className="text-xs app-muted hover:text-white underline underline-offset-2" onClick={onOpenApiSettings}>
+                <button type="button" className="text-xs app-muted hover:text-fg underline underline-offset-2" onClick={onOpenApiSettings}>
                   All providers →
                 </button>
               </div>
@@ -511,12 +511,12 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     );
                   })}
                   <div className="flex items-center justify-between gap-2 flex-wrap pt-1">
-                    <button type="button" className="text-xs app-muted hover:text-white underline underline-offset-2" onClick={() => void checkLocal()} disabled={isCheckingLocal}>
+                    <button type="button" className="text-xs app-muted hover:text-fg underline underline-offset-2" onClick={() => void checkLocal()} disabled={isCheckingLocal}>
                       {isCheckingLocal ? 'Checking…' : 'Check again'}
                     </button>
                     {drawThingsOnline && (
                       preferredImageModel === 'draw-things'
-                        ? <span className="text-xs text-emerald-400">✓ New projects make images with Draw Things</span>
+                        ? <span className="text-xs text-success">✓ New projects make images with Draw Things</span>
                         : (
                           <button type="button" className="app-button app-secondary text-xs" onClick={useDrawThingsForImages}>
                             Use Draw Things for images
@@ -531,7 +531,7 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
               {selectedMode === 'pro' && (
                 <div className="app-card p-3">
                   <p className="text-xs app-muted">
-                    <strong className="text-gray-300">Pro tip:</strong> Higgsfield, Midjourney (your own account) and local Claude Code / Codex agents connect in Settings → Providers and Agents.
+                    <strong className="text-fg-muted">Pro tip:</strong> Higgsfield, Midjourney (your own account) and local Claude Code / Codex agents connect in Settings → Providers and Agents.
                   </p>
                 </div>
               )}
@@ -543,7 +543,7 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
             <div className="space-y-5">
               <div className="text-center py-2">
                 <div className="text-5xl mb-3">🚀</div>
-                <h3 className="text-lg font-bold text-white">You're all set!</h3>
+                <h3 className="text-lg font-bold text-fg">You're all set!</h3>
                 <p className="text-sm app-muted mt-1">
                   {selectedMode === 'beginner'
                     ? 'Here\'s what you can do in Simple Mode:'
@@ -557,7 +557,7 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     <div key={tool.label} className="app-card p-3 flex items-center gap-3">
                       <span className="text-xl">{tool.emoji}</span>
                       <div>
-                        <div className="text-sm font-semibold text-white">{tool.label}</div>
+                        <div className="text-sm font-semibold text-fg">{tool.label}</div>
                         <div className="text-xs app-muted">{tool.description}</div>
                       </div>
                     </div>
@@ -565,7 +565,7 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 </div>
               ) : (
                 <div className="app-card p-4">
-                  <ul className="text-xs text-gray-300 space-y-1.5">
+                  <ul className="text-xs text-fg-muted space-y-1.5">
                     <li>🖼️ <strong>Image Gen</strong> — Generate concept art and storyboard shots</li>
                     <li>🎥 <strong>Video Gen</strong> — Animate images into full clips</li>
                     <li>🗂️ <strong>Project Hub</strong> — Manage scripts, storyboards, concepts</li>
@@ -578,7 +578,7 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
               <div className="flex items-center gap-3 flex-wrap">
                 <button
                   type="button"
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg transition-colors"
+                  className="px-4 py-2 bg-action hover:brightness-110 text-white text-xs font-semibold rounded-lg transition-colors"
                   onClick={onOpenAssistant}
                 >
                   Open Assistant
@@ -596,11 +596,11 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 <p className="text-xs">
                   <strong>Optional: let Claude Code, Codex or another MCP client drive the editor.</strong>{' '}
                   <span className="app-muted">The setup details and a connection test are in Settings, under Claude &amp; Codex.</span>{' '}
-                  <button type="button" className="underline underline-offset-2 hover:text-white" onClick={onOpenApiSettings}>Open Settings</button>
+                  <button type="button" className="underline underline-offset-2 hover:text-fg" onClick={onOpenApiSettings}>Open Settings</button>
                 </p>
               </div>
 
-              <label className="text-xs text-gray-400 flex items-center gap-2 cursor-pointer">
+              <label className="text-xs text-fg-muted flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={markCompleted}
@@ -625,7 +625,7 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
             {isLast ? (
               <button
                 type="button"
-                className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-lg transition-colors"
+                className="px-5 py-2 bg-action hover:brightness-110 text-white text-xs font-bold rounded-lg transition-colors"
                 onClick={finish}
               >
                 Start Creating →
@@ -633,7 +633,7 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
             ) : (
               <button
                 type="button"
-                className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-lg transition-colors"
+                className="px-5 py-2 bg-action hover:brightness-110 text-white text-xs font-bold rounded-lg transition-colors"
                 onClick={next}
               >
                 Next →

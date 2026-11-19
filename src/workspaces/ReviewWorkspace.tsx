@@ -215,12 +215,12 @@ const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
   };
 
   const renderAssetCard = (asset: ReviewAssetCard) => (
-    <div key={asset.id} className="rounded-lg border border-slate-500/20 p-2">
+    <div key={asset.id} className="rounded-lg border border-line-strong/20 p-2">
       <div className="flex items-center justify-between gap-2">
-        <div className="text-[10px] uppercase tracking-[0.18em] text-slate-400">{asset.label}</div>
+        <div className="text-[10px] uppercase tracking-[0.18em] text-fg-muted">{asset.label}</div>
         {asset.annotation && (
           <button
-            className="text-[10px] uppercase tracking-[0.18em] text-sky-300 hover:text-sky-200"
+            className="text-[10px] uppercase tracking-[0.18em] text-accent hover:text-accent"
             onClick={() =>
               setAnnotationTarget({
                 shotNumber: asset.annotation!.shotNumber,
@@ -235,7 +235,7 @@ const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
         )}
       </div>
       {asset.hasAnnotation && (
-        <div className="mt-1 text-[10px] uppercase tracking-[0.18em] text-amber-300">Markup attached</div>
+        <div className="mt-1 text-[10px] uppercase tracking-[0.18em] text-warn">Markup attached</div>
       )}
       {asset.type === 'video' ? (
         <video
@@ -261,30 +261,30 @@ const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
     <div className="studio-workspace review-workspace h-full overflow-y-auto px-6 py-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-slate-400">Director Page</p>
+          <p className="text-xs uppercase tracking-[0.3em] text-fg-muted">Director Page</p>
           <h1 className="text-2xl font-semibold">{projectName || 'Director Review'}</h1>
         </div>
-        <div className="text-xs text-slate-400">
+        <div className="text-xs text-fg-muted">
           Signed in as {resolveProfileName(profiles, activeProfileId || undefined)}
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-slate-300">
-        <span className="text-slate-400 uppercase tracking-[0.2em]">Assets</span>
+      <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-fg-muted">
+        <span className="text-fg-muted uppercase tracking-[0.2em]">Assets</span>
         <button
-          className={`rounded-full border px-3 py-1 ${showImages ? 'border-sky-400/40 bg-sky-400/10' : 'border-slate-500/30'}`}
+          className={`rounded-full border px-3 py-1 ${showImages ? 'border-accent/40 bg-accent/10' : 'border-line-strong/30'}`}
           onClick={() => setShowImages((prev) => !prev)}
         >
           Images
         </button>
         <button
-          className={`rounded-full border px-3 py-1 ${showVideos ? 'border-emerald-400/40 bg-emerald-400/10' : 'border-slate-500/30'}`}
+          className={`rounded-full border px-3 py-1 ${showVideos ? 'border-success/40 bg-success/10' : 'border-line-strong/30'}`}
           onClick={() => setShowVideos((prev) => !prev)}
         >
           Videos
         </button>
         <button
-          className={`rounded-full border px-3 py-1 ${showSketches ? 'border-amber-400/40 bg-amber-400/10' : 'border-slate-500/30'}`}
+          className={`rounded-full border px-3 py-1 ${showSketches ? 'border-warn/40 bg-warn/10' : 'border-line-strong/30'}`}
           onClick={() => setShowSketches((prev) => !prev)}
         >
           Sketches
@@ -296,10 +296,10 @@ const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold">Concept Review</h2>
-              <p className="text-xs text-slate-400">Score the core concept and give improvement notes.</p>
+              <p className="text-xs text-fg-muted">Score the core concept and give improvement notes.</p>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-400">Score</span>
+              <span className="text-xs text-fg-muted">Score</span>
               <input
                 className="app-input w-20 text-center text-sm"
                 type="number"
@@ -311,12 +311,12 @@ const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
             </div>
           </div>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
-            <div className="rounded-lg border border-slate-500/20 p-3 text-sm text-slate-300">
-              <div className="text-xs uppercase tracking-[0.2em] text-slate-400">Summary</div>
+            <div className="rounded-lg border border-line-strong/20 p-3 text-sm text-fg-muted">
+              <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Summary</div>
               <p className="mt-2">{storyBible.logline || 'No logline yet.'}</p>
-              {storyBible.selectedStyle && <p className="mt-2 text-xs text-slate-400">Style: {storyBible.selectedStyle}</p>}
+              {storyBible.selectedStyle && <p className="mt-2 text-xs text-fg-muted">Style: {storyBible.selectedStyle}</p>}
               {storyBible.targetAudience && (
-                <p className="mt-1 text-xs text-slate-400">Audience: {storyBible.targetAudience}</p>
+                <p className="mt-1 text-xs text-fg-muted">Audience: {storyBible.targetAudience}</p>
               )}
             </div>
             <div>
@@ -340,7 +340,7 @@ const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold">Character Change Requests</h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-fg-muted">
                 Mark characters for redo/replace/remove and auto-flag all shots containing them.
               </p>
             </div>
@@ -385,27 +385,27 @@ const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
               value={requestNote}
               onChange={(e) => setRequestNote(e.target.value)}
             />
-            <button className="app-button border border-slate-500/40" onClick={handleCreateChangeRequest}>
+            <button className="app-button border border-line-strong/40" onClick={handleCreateChangeRequest}>
               Add
             </button>
           </div>
           {requestSummaries.length > 0 && (
             <div className="mt-4 space-y-2">
               {requestSummaries.map((request) => (
-                <div key={request.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-500/20 p-2 text-sm">
+                <div key={request.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line-strong/20 p-2 text-sm">
                   <div>
                     <span className="font-semibold">{request.type}</span> ·{' '}
                     <span className="font-semibold">{request.targetName}</span> ·{' '}
-                    <span className="text-slate-300">{request.action}</span>
-                    {request.note && <span className="text-slate-400"> · {request.note}</span>}
+                    <span className="text-fg-muted">{request.action}</span>
+                    {request.note && <span className="text-fg-muted"> · {request.note}</span>}
                     {request.affectedShots.length > 0 && (
-                      <div className="text-xs text-slate-400">
+                      <div className="text-xs text-fg-muted">
                         Affects shots: {request.affectedShots.join(', ')}
                       </div>
                     )}
                   </div>
                   <button
-                    className="text-xs text-rose-300 hover:text-rose-200"
+                    className="text-xs text-danger hover:text-danger"
                     onClick={() => handleRemoveChangeRequest(request.id)}
                   >
                     Remove
@@ -420,13 +420,13 @@ const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold">Storyboard Review</h2>
-              <p className="text-xs text-slate-400">Rate each shot and leave targeted improvements.</p>
+              <p className="text-xs text-fg-muted">Rate each shot and leave targeted improvements.</p>
             </div>
-            <div className="text-xs text-slate-400">{shotPrompts.length} shots</div>
+            <div className="text-xs text-fg-muted">{shotPrompts.length} shots</div>
           </div>
           <div className="mt-4 grid gap-3">
             {shotPrompts.length === 0 && (
-              <p className="text-sm text-slate-400">No storyboard shots yet.</p>
+              <p className="text-sm text-fg-muted">No storyboard shots yet.</p>
             )}
             {shotPrompts.map((shot) => {
               const entry = getFeedback('shot', String(shot.shot)) || { score: 7, note: '' };
@@ -560,24 +560,24 @@ const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
                 ...annotationAssets,
               ];
               return (
-                <div key={shot.shot} className="rounded-xl border border-slate-500/20 p-3">
+                <div key={shot.shot} className="rounded-xl border border-line-strong/20 p-3">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <div className="text-sm font-semibold">Shot {shot.shot}</div>
                         {shotLock && (
-                          <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[10px] uppercase tracking-[0.16em] text-amber-200">
+                          <span className="rounded-full border border-warn/30 bg-warn/10 px-2 py-0.5 text-[10px] uppercase tracking-[0.16em] text-warn">
                             Locked by {shotLock.claimedBy.name}
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-slate-400">{shot.description || shot.prompt}</p>
+                      <p className="text-xs text-fg-muted">{shot.description || shot.prompt}</p>
                       {shotChangeRequests.length > 0 && (
                         <div className="mt-2 flex flex-wrap gap-2">
                           {shotChangeRequests.map((request) => (
                             <span
                               key={request.id}
-                              className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[10px] text-amber-200"
+                              className="rounded-full border border-warn/40 bg-warn/10 px-2 py-0.5 text-[10px] text-warn"
                             >
                               {request.action} {request.targetName}
                             </span>
@@ -585,13 +585,13 @@ const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
                         </div>
                       )}
                       {missingKinds.length > 0 && (
-                        <div className="mt-2 text-xs text-rose-300">
+                        <div className="mt-2 text-xs text-danger">
                           Missing: {missingKinds.join(', ')}
                         </div>
                       )}
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs text-slate-400">Score</span>
+                      <span className="text-xs text-fg-muted">Score</span>
                       <input
                         className="app-input w-20 text-center text-sm"
                         type="number"
@@ -624,25 +624,25 @@ const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold">Video Review</h2>
-              <p className="text-xs text-slate-400">Rate each video output and list improvements.</p>
+              <p className="text-xs text-fg-muted">Rate each video output and list improvements.</p>
             </div>
-            <div className="text-xs text-slate-400">{videoItems.length} videos</div>
+            <div className="text-xs text-fg-muted">{videoItems.length} videos</div>
           </div>
           <div className="mt-4 grid gap-3">
             {videoItems.length === 0 && (
-              <p className="text-sm text-slate-400">No videos available yet.</p>
+              <p className="text-sm text-fg-muted">No videos available yet.</p>
             )}
             {videoItems.map((video) => {
               const entry = getFeedback('video', video.id) || { score: 7, note: '' };
               return (
-                <div key={video.id} className="rounded-xl border border-slate-500/20 p-3">
+                <div key={video.id} className="rounded-xl border border-line-strong/20 p-3">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <div className="text-sm font-semibold">{video.name}</div>
-                      <p className="text-xs text-slate-400">{video.source} · {video.duration ?? 0}s</p>
+                      <p className="text-xs text-fg-muted">{video.source} · {video.duration ?? 0}s</p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs text-slate-400">Score</span>
+                      <span className="text-xs text-fg-muted">Score</span>
                       <input
                         className="app-input w-20 text-center text-sm"
                         type="number"
@@ -676,7 +676,7 @@ const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
 
         <section className="app-card p-4">
           <h2 className="text-lg font-semibold">Artist Naming Convention</h2>
-          <p className="mt-2 text-xs text-slate-400">
+          <p className="mt-2 text-xs text-fg-muted">
             Tokens: &#123;project&#125; &#123;type&#125; &#123;name&#125; &#123;scene&#125; &#123;shot&#125; &#123;user&#125; &#123;date:YYYYMMDD&#125; &#123;version&#125;
           </p>
           <div className="mt-3 grid gap-2 md:grid-cols-[1fr_220px]">
@@ -686,11 +686,11 @@ const ReviewWorkspace: React.FC<ReviewWorkspaceProps> = ({
               value={templateValue}
               onChange={(e) => setTemplateValue(e.target.value)}
             />
-            <button className="app-button border border-slate-500/40" onClick={handleSaveNamingTemplate}>
+            <button className="app-button border border-line-strong/40" onClick={handleSaveNamingTemplate}>
               Save template
             </button>
           </div>
-          <div className="mt-2 rounded-lg border border-slate-500/20 p-2 text-xs text-slate-400">
+          <div className="mt-2 rounded-lg border border-line-strong/20 p-2 text-xs text-fg-muted">
             Preview:{' '}
             {renderNamingTemplate(templateValue || '{project}_{type}_{date:YYYYMMDD}_v{version}', {
               project: projectName || 'project',

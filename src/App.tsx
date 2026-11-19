@@ -8454,7 +8454,7 @@ It may have been moved or deleted.`);
         }
         if (authStatus === 'checking') {
             return (
-                <div className="flex h-screen w-full items-center justify-center bg-gray-950 text-gray-300">
+                <div className="flex h-screen w-full items-center justify-center bg-surface text-fg-muted">
                     Checking session...
                 </div>
             );
@@ -10016,7 +10016,7 @@ It may have been moved or deleted.`);
             {projectRecovery && (
                 <div
                     role="alert"
-                    className="flex flex-wrap items-center gap-3 border-b border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+                    className="flex flex-wrap items-center gap-3 border-b border-warn bg-amber-50 px-4 py-3 text-sm text-amber-950"
                 >
                     <div className="min-w-0 flex-1">
                         <strong>Recovery mode:</strong> opened the known-good {projectRecovery.source} because project.json is unavailable or damaged.
@@ -10024,7 +10024,7 @@ It may have been moved or deleted.`);
                     </div>
                     <button
                         type="button"
-                        className="rounded-lg border border-amber-400 bg-white px-3 py-1.5 font-semibold hover:bg-amber-100"
+                        className="rounded-lg border border-warn bg-white px-3 py-1.5 font-semibold hover:bg-amber-100"
                         onClick={() => void saveProjectAt(undefined, { asNew: true })}
                     >
                         Save recovered copy
@@ -10100,12 +10100,12 @@ It may have been moved or deleted.`);
             </div>
             {blockForBilling && (
                 <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/70 backdrop-blur-sm">
-                    <div className="mx-6 w-full max-w-md rounded-2xl border border-amber-300/30 bg-slate-950/95 p-6 text-center text-slate-100 shadow-2xl">
-                        <div className="text-xs uppercase tracking-[0.22em] text-amber-300">Billing Required</div>
+                    <div className="mx-6 w-full max-w-md rounded-2xl border border-warn/30 bg-surface/95 p-6 text-center text-fg shadow-2xl">
+                        <div className="text-xs uppercase tracking-[0.22em] text-warn">Billing Required</div>
                         <h2 className="mt-2 text-xl font-semibold">
                             {trialExpired ? 'Trial ended' : 'Credits exhausted'}
                         </h2>
-                        <p className="mt-2 text-sm text-slate-300">
+                        <p className="mt-2 text-sm text-fg-muted">
                             {trialExpired
                                 ? 'Choose a plan or buy credits to continue using the web app.'
                                 : 'Top up your hosted credits to continue AI generation in the web app.'}
@@ -10119,7 +10119,7 @@ It may have been moved or deleted.`);
                             </a>
                             <button
                                 type="button"
-                                className="rounded-full border border-slate-500 px-4 py-2 text-xs text-slate-200 hover:bg-slate-800"
+                                className="rounded-full border border-line-strong px-4 py-2 text-xs text-fg hover:bg-card"
                                 onClick={() => refreshBilling(teamId)}
                             >
                                 Refresh Status
@@ -10145,7 +10145,7 @@ It may have been moved or deleted.`);
                         onClick={() => setIsAssistantVisible(false)}
                         aria-label="Close assistant"
                     />
-                    <div className="assistant-drawer fixed inset-y-0 right-0 z-[70] w-full max-w-md border-l border-gray-700 bg-gray-900 shadow-2xl" role="dialog" aria-modal="true" aria-label="AI Assistant quick popup">
+                    <div className="assistant-drawer fixed inset-y-0 right-0 z-[70] w-full max-w-md border-l border-line bg-panel shadow-2xl" role="dialog" aria-modal="true" aria-label="AI Assistant quick popup">
                         <AIAssistant
                             apiKeyReady={apiKeyReady}
                             tools={assistantTools}

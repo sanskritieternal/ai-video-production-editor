@@ -278,29 +278,29 @@ const AudioMasteringPanel: React.FC<AudioMasteringPanelProps> = ({
     <section className="app-panel p-6 space-y-5">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <div className="text-xs uppercase tracking-[0.2em] text-gray-400">AI Mastering</div>
-          <p className="text-xs text-gray-500">
+          <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">AI Mastering</div>
+          <p className="text-xs text-fg-subtle">
             One-click Spotify-safe mastering on top of the custom DSP chain, with manual controls available in Advanced.
           </p>
         </div>
         <div
           className={`rounded-full px-3 py-1 text-[10px] uppercase tracking-[0.18em] ${
             envStatus?.ready
-              ? 'bg-emerald-500/15 text-emerald-200'
+              ? 'bg-success/15 text-success'
               : envStatus?.available
-                ? 'bg-amber-500/15 text-amber-200'
-                : 'bg-white/5 text-gray-400'
+                ? 'bg-warn/15 text-warn'
+                : 'bg-fg/5 text-fg-muted'
           }`}
         >
           {envStatus?.ready ? `Ready${envStatus.version ? ` · numpy ${envStatus.version}` : ''}` : envStatus?.available ? 'Setup Required' : 'Unavailable'}
         </div>
       </div>
 
-      {envStatus?.error && <div className="text-[10px] text-amber-300">{envStatus.error}</div>}
+      {envStatus?.error && <div className="text-[10px] text-warn">{envStatus.error}</div>}
 
       <div className="grid gap-4 xl:grid-cols-2">
         <div className="app-card p-4 space-y-3">
-          <div className="text-[10px] uppercase tracking-[0.18em] text-gray-400">Song</div>
+          <div className="text-[10px] uppercase tracking-[0.18em] text-fg-muted">Song</div>
           <input
             type="file"
             accept="audio/*,.wav,.mp3,.m4a,.flac,.aiff,.aif"
@@ -308,9 +308,9 @@ const AudioMasteringPanel: React.FC<AudioMasteringPanelProps> = ({
             onChange={(event) => setTargetFile(event.target.files?.[0] || null)}
           />
           {targetFile && (
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 py-2 text-[11px] text-indigo-100">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-accent/30 bg-accent/10 px-3 py-2 text-[11px] text-accent">
               <span className="truncate">Using upload: {targetFile.name}</span>
-              <button type="button" className="text-[10px] uppercase tracking-[0.18em] text-indigo-200" onClick={() => setTargetFile(null)}>
+              <button type="button" className="text-[10px] uppercase tracking-[0.18em] text-accent" onClick={() => setTargetFile(null)}>
                 Clear
               </button>
             </div>
@@ -330,8 +330,8 @@ const AudioMasteringPanel: React.FC<AudioMasteringPanelProps> = ({
         </div>
 
         <div className="app-card p-4 space-y-3">
-          <div className="text-[10px] uppercase tracking-[0.18em] text-gray-400">Reference</div>
-          <div className="text-[11px] text-gray-500">Optional. Leave empty to use the internal Spotify profile.</div>
+          <div className="text-[10px] uppercase tracking-[0.18em] text-fg-muted">Reference</div>
+          <div className="text-[11px] text-fg-subtle">Optional. Leave empty to use the internal Spotify profile.</div>
           <input
             type="file"
             accept="audio/*,.wav,.mp3,.m4a,.flac,.aiff,.aif"
@@ -339,9 +339,9 @@ const AudioMasteringPanel: React.FC<AudioMasteringPanelProps> = ({
             onChange={(event) => setReferenceFile(event.target.files?.[0] || null)}
           />
           {referenceFile && (
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 py-2 text-[11px] text-indigo-100">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-accent/30 bg-accent/10 px-3 py-2 text-[11px] text-accent">
               <span className="truncate">Using upload: {referenceFile.name}</span>
-              <button type="button" className="text-[10px] uppercase tracking-[0.18em] text-indigo-200" onClick={() => setReferenceFile(null)}>
+              <button type="button" className="text-[10px] uppercase tracking-[0.18em] text-accent" onClick={() => setReferenceFile(null)}>
                 Clear
               </button>
             </div>
@@ -365,7 +365,7 @@ const AudioMasteringPanel: React.FC<AudioMasteringPanelProps> = ({
       <div className="app-card p-4 space-y-4">
         <button
           type="button"
-          className="flex w-full items-center justify-between text-left text-[11px] uppercase tracking-[0.18em] text-gray-300"
+          className="flex w-full items-center justify-between text-left text-[11px] uppercase tracking-[0.18em] text-fg-muted"
           onClick={() => setIsAdvancedOpen((current) => !current)}
         >
           <span>Advanced</span>
@@ -376,7 +376,7 @@ const AudioMasteringPanel: React.FC<AudioMasteringPanelProps> = ({
           <div className="space-y-4">
             <div className="grid gap-4 xl:grid-cols-3">
               <label className="space-y-2">
-                <div className="flex items-center justify-between text-[11px] text-gray-300">
+                <div className="flex items-center justify-between text-[11px] text-fg-muted">
                   <span>Compression Strength</span>
                   <span>{compressionStrength}</span>
                 </div>
@@ -392,7 +392,7 @@ const AudioMasteringPanel: React.FC<AudioMasteringPanelProps> = ({
               </label>
 
               <label className="space-y-2">
-                <div className="flex items-center justify-between text-[11px] text-gray-300">
+                <div className="flex items-center justify-between text-[11px] text-fg-muted">
                   <span>Stereo Width</span>
                   <span>{stereoWidthPercent}%</span>
                 </div>
@@ -408,7 +408,7 @@ const AudioMasteringPanel: React.FC<AudioMasteringPanelProps> = ({
               </label>
 
               <label className="space-y-2">
-                <div className="flex items-center justify-between text-[11px] text-gray-300">
+                <div className="flex items-center justify-between text-[11px] text-fg-muted">
                   <span>Output Loudness</span>
                   <span>{targetLufs} LUFS</span>
                 </div>
@@ -426,7 +426,7 @@ const AudioMasteringPanel: React.FC<AudioMasteringPanelProps> = ({
 
             <div className="grid gap-4 xl:grid-cols-2">
             <label className="space-y-2">
-              <div className="flex items-center justify-between text-[11px] text-gray-300">
+              <div className="flex items-center justify-between text-[11px] text-fg-muted">
                 <span>EQ Match Amount</span>
                 <span>{eqMatchAmount}%</span>
               </div>
@@ -442,7 +442,7 @@ const AudioMasteringPanel: React.FC<AudioMasteringPanelProps> = ({
             </label>
 
             <label className="space-y-2">
-              <div className="flex items-center justify-between text-[11px] text-gray-300">
+              <div className="flex items-center justify-between text-[11px] text-fg-muted">
                 <span>Limiter Ceiling</span>
                 <span>{limiterCeilingDbtp.toFixed(1)} dBTP</span>
               </div>
@@ -458,7 +458,7 @@ const AudioMasteringPanel: React.FC<AudioMasteringPanelProps> = ({
             </label>
 
             <label className="space-y-2">
-              <div className="flex items-center justify-between text-[11px] text-gray-300">
+              <div className="flex items-center justify-between text-[11px] text-fg-muted">
                 <span>Low / Mid Crossover</span>
                 <span>{lowMidCrossoverHz} Hz</span>
               </div>
@@ -474,7 +474,7 @@ const AudioMasteringPanel: React.FC<AudioMasteringPanelProps> = ({
             </label>
 
             <label className="space-y-2">
-              <div className="flex items-center justify-between text-[11px] text-gray-300">
+              <div className="flex items-center justify-between text-[11px] text-fg-muted">
                 <span>Mid / High Crossover</span>
                 <span>{midHighCrossoverHz} Hz</span>
               </div>
@@ -493,12 +493,12 @@ const AudioMasteringPanel: React.FC<AudioMasteringPanelProps> = ({
         )}
       </div>
 
-      <div className="app-card p-4 space-y-4 border border-emerald-500/20 bg-emerald-500/5">
+      <div className="app-card p-4 space-y-4 border border-success/20 bg-success/5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
-            <div className="text-[10px] uppercase tracking-[0.18em] text-emerald-200">Spotify Auto Master</div>
-            <div className="text-sm text-gray-100">One click to analyze, profile, master, validate, and export for Spotify.</div>
-            <div className="text-[11px] text-emerald-100/80">Target: about -14 LUFS integrated and max -1 dBTP true peak.</div>
+            <div className="text-[10px] uppercase tracking-[0.18em] text-success">Spotify Auto Master</div>
+            <div className="text-sm text-fg">One click to analyze, profile, master, validate, and export for Spotify.</div>
+            <div className="text-[11px] text-success/80">Target: about -14 LUFS integrated and max -1 dBTP true peak.</div>
           </div>
           <button className="app-button app-primary min-w-[220px]" onClick={() => handleRunMastering('spotify_auto')} disabled={isRunning}>
             {isRunning ? 'Mastering...' : 'Auto Master for Spotify'}
@@ -513,7 +513,7 @@ const AudioMasteringPanel: React.FC<AudioMasteringPanelProps> = ({
         <button className="app-button" onClick={() => handleRunMastering('manual')} disabled={isRunning}>
           {isRunning ? 'Mastering...' : 'Manual Master'}
         </button>
-        <div className="text-[10px] text-gray-500">
+        <div className="text-[10px] text-fg-subtle">
           {currentProjectPath
             ? 'Exports are saved to media/audio/remasters in the current project.'
             : 'Without a saved project, exports are written to a temporary desktop runtime folder.'}
@@ -522,11 +522,11 @@ const AudioMasteringPanel: React.FC<AudioMasteringPanelProps> = ({
 
       {(isRunning || progressPercent > 0) && (
         <div className="space-y-2">
-          <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.18em] text-gray-400">
+          <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.18em] text-fg-muted">
             <span>{isRunning ? 'Processing' : 'Complete'}</span>
             <span>{Math.round(progressPercent)}%</span>
           </div>
-          <div className="h-2 rounded-full bg-white/8">
+          <div className="h-2 rounded-full bg-fg/8">
             <div
               className="h-full rounded-full bg-gradient-to-r from-indigo-400 via-cyan-400 to-emerald-400 transition-all"
               style={{ width: `${Math.min(progressPercent, 100)}%` }}
@@ -535,36 +535,36 @@ const AudioMasteringPanel: React.FC<AudioMasteringPanelProps> = ({
         </div>
       )}
 
-      {status && <div className="text-xs text-gray-400">{status}</div>}
+      {status && <div className="text-xs text-fg-muted">{status}</div>}
 
       {result && (
         <div className="space-y-4">
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
             <div className="app-card p-4 space-y-1">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-gray-500">LUFS Before</div>
+              <div className="text-[10px] uppercase tracking-[0.18em] text-fg-subtle">LUFS Before</div>
               <div className="text-lg font-semibold">{formatMetric(result.beforeLufs, 'LUFS')}</div>
             </div>
             <div className="app-card p-4 space-y-1">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-gray-500">LUFS After</div>
+              <div className="text-[10px] uppercase tracking-[0.18em] text-fg-subtle">LUFS After</div>
               <div className="text-lg font-semibold">{formatMetric(result.afterLufs, 'LUFS')}</div>
             </div>
             <div className="app-card p-4 space-y-1">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-gray-500">True Peak Before</div>
+              <div className="text-[10px] uppercase tracking-[0.18em] text-fg-subtle">True Peak Before</div>
               <div className="text-lg font-semibold">{formatMetric(result.beforeTruePeakDbtp, 'dBTP')}</div>
             </div>
             <div className="app-card p-4 space-y-1">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-gray-500">True Peak After</div>
+              <div className="text-[10px] uppercase tracking-[0.18em] text-fg-subtle">True Peak After</div>
               <div className="text-lg font-semibold">{formatMetric(result.afterTruePeakDbtp, 'dBTP')}</div>
             </div>
             <div className="app-card p-4 space-y-1">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-gray-500">Spotify Ready</div>
-              <div className={`text-lg font-semibold ${result.spotifyReady ? 'text-emerald-300' : 'text-amber-200'}`}>
+              <div className="text-[10px] uppercase tracking-[0.18em] text-fg-subtle">Spotify Ready</div>
+              <div className={`text-lg font-semibold ${result.spotifyReady ? 'text-success' : 'text-warn'}`}>
                 {typeof result.spotifyReady === 'boolean' ? (result.spotifyReady ? 'Yes' : 'Needs review') : 'n/a'}
               </div>
             </div>
             <div className="app-card p-4 space-y-1">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-gray-500">Profile</div>
-              <div className="text-sm font-semibold text-gray-100">
+              <div className="text-[10px] uppercase tracking-[0.18em] text-fg-subtle">Profile</div>
+              <div className="text-sm font-semibold text-fg">
                 {result.autoProfile ? profileLabels[result.autoProfile] || result.autoProfile : 'Manual mastering'}
               </div>
             </div>
@@ -572,9 +572,9 @@ const AudioMasteringPanel: React.FC<AudioMasteringPanelProps> = ({
 
           <div className="app-card p-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="text-[10px] uppercase tracking-[0.18em] text-gray-500">Output</div>
-              <div className="text-sm text-gray-200">{result.outputName}</div>
-              {result.correctionApplied && <div className="text-[11px] text-amber-200">A corrective safety pass was applied.</div>}
+              <div className="text-[10px] uppercase tracking-[0.18em] text-fg-subtle">Output</div>
+              <div className="text-sm text-fg">{result.outputName}</div>
+              {result.correctionApplied && <div className="text-[11px] text-warn">A corrective safety pass was applied.</div>}
             </div>
             <a className="app-button app-primary" href={result.url} download={result.outputName}>
               Download Mastered WAV
@@ -583,9 +583,9 @@ const AudioMasteringPanel: React.FC<AudioMasteringPanelProps> = ({
 
           {result.warnings && result.warnings.length > 0 && (
             <div className="app-card p-4 space-y-2">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-amber-300">Warnings</div>
+              <div className="text-[10px] uppercase tracking-[0.18em] text-warn">Warnings</div>
               {result.warnings.map((warning, index) => (
-                <div key={`${warning}-${index}`} className="text-[11px] text-amber-100">
+                <div key={`${warning}-${index}`} className="text-[11px] text-warn">
                   {warning}
                 </div>
               ))}
@@ -594,10 +594,10 @@ const AudioMasteringPanel: React.FC<AudioMasteringPanelProps> = ({
 
           {result.logLines && result.logLines.length > 0 && (
             <div className="app-card p-4 space-y-2">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-gray-500">Processing Log</div>
+              <div className="text-[10px] uppercase tracking-[0.18em] text-fg-subtle">Processing Log</div>
               <div className="max-h-40 space-y-1 overflow-auto">
                 {result.logLines.map((line, index) => (
-                  <div key={`${line}-${index}`} className="text-[10px] text-gray-500">
+                  <div key={`${line}-${index}`} className="text-[10px] text-fg-subtle">
                     {line}
                   </div>
                 ))}

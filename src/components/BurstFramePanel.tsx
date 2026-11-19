@@ -158,10 +158,10 @@ const BurstFramePanel: React.FC<Props> = ({ startImage, prompt, aspectOptions, m
   };
 
   return (
-    <div className="space-y-3 rounded-xl border border-indigo-500/30 bg-indigo-500/5 p-4" data-automation-id="burst-frame.panel">
+    <div className="space-y-3 rounded-xl border border-accent/30 bg-accent/5 p-4" data-automation-id="burst-frame.panel">
       <div>
-        <div className="text-xs uppercase tracking-[0.12em] text-indigo-300">Burst Frame · Phil Langer</div>
-        <p className="mt-1 text-sm text-gray-400">
+        <div className="text-xs uppercase tracking-[0.12em] text-accent">Burst Frame · Phil Langer</div>
+        <p className="mt-1 text-sm text-fg-muted">
           {fromRefs
             ? 'Compose one frozen moment from reference images, with 20 static setups and hard cuts over five seconds, without audio. Requires a model that accepts reference images.'
             : 'One start frame, 20 static setups, hard cuts every 0.25 seconds, five seconds without audio. Preserve the subject and set; vary only the camera and framing.'}
@@ -174,16 +174,16 @@ const BurstFramePanel: React.FC<Props> = ({ startImage, prompt, aspectOptions, m
           <button type="button" aria-pressed={fromRefs} onClick={() => setSource('references')} title="Compose the moment from reference images">References only</button>
         </div>
       )}
-      {!fromRefs && !hasStart && <p className="text-xs text-amber-300">{missingStartHint || "Upload or select a start frame from the library."}</p>}
-      {fromRefs && !refCount && <p className="text-xs text-amber-300">Choose at least one reference image.</p>}
+      {!fromRefs && !hasStart && <p className="text-xs text-warn">{missingStartHint || "Upload or select a start frame from the library."}</p>}
+      {fromRefs && !refCount && <p className="text-xs text-warn">Choose at least one reference image.</p>}
       {fromRefs && modelSupportsReferences === false && (
-        <p className="text-xs text-amber-300">
+        <p className="text-xs text-warn">
           {modelLabel || 'This model'} does not accept a start frame.{' '}
           {onPickReferenceModel && <button type="button" className="underline" onClick={onPickReferenceModel} data-automation-id="burst-frame.pick-reference-model">Choose Seedance 2.5 Omni</button>}
         </p>
       )}
       {!fromRefs && !modelSupportsImage && (
-        <p className="text-xs text-amber-300">
+        <p className="text-xs text-warn">
           {modelLabel || 'This model'} does not accept a start frame.{' '}
           <button type="button" className="underline" onClick={onPickImageModel} data-automation-id="burst-frame.pick-model">
             Choose Seedance 2.5 I2V
@@ -193,7 +193,7 @@ const BurstFramePanel: React.FC<Props> = ({ startImage, prompt, aspectOptions, m
 
       {references && onReferencesChange && (
         <div className="space-y-2" data-automation-id="burst-frame.references">
-          <div className="flex items-center justify-between text-xs text-gray-400">
+          <div className="flex items-center justify-between text-xs text-fg-muted">
             <span>References ({references.length}/{MAX_REFERENCES}) - preserve identity and design across all 20 setups</span>
             <label className="app-button app-tertiary cursor-pointer text-xs" data-automation-id="burst-frame.references.upload">
               + Image
@@ -211,25 +211,25 @@ const BurstFramePanel: React.FC<Props> = ({ startImage, prompt, aspectOptions, m
           </div>
           <div className="flex flex-wrap gap-2">
             {references.map((ref) => (
-              <button key={ref.id} type="button" className="group relative h-16 w-16 overflow-hidden rounded-md border border-indigo-400/60" title={`${ref.name}${ref.kind ? ` (${ref.kind})` : ''} – click to remove`} onClick={() => onReferencesChange(references.filter((entry) => entry.id !== ref.id))} data-automation-id={`burst-frame.reference.${ref.id}`}>
+              <button key={ref.id} type="button" className="group relative h-16 w-16 overflow-hidden rounded-md border border-accent/60" title={`${ref.name}${ref.kind ? ` (${ref.kind})` : ''} – click to remove`} onClick={() => onReferencesChange(references.filter((entry) => entry.id !== ref.id))} data-automation-id={`burst-frame.reference.${ref.id}`}>
                 <img src={ref.imageUrl} alt="" className="h-full w-full object-cover" />
-                <span className="absolute inset-x-0 bottom-0 truncate bg-black/70 px-1 text-[9px] text-white">{ref.name}</span>
-                <span className="absolute right-0.5 top-0.5 hidden rounded bg-black/70 px-1 text-[9px] text-white group-hover:block">✕</span>
+                <span className="absolute inset-x-0 bottom-0 truncate bg-black/70 px-1 text-[9px] text-fg">{ref.name}</span>
+                <span className="absolute right-0.5 top-0.5 hidden rounded bg-black/70 px-1 text-[9px] text-fg group-hover:block">✕</span>
               </button>
             ))}
-            {references.length === 0 && <span className="text-xs text-gray-500">No references; use the start frame.</span>}
+            {references.length === 0 && <span className="text-xs text-fg-subtle">No references; use the start frame.</span>}
           </div>
           {availableReferences && availableReferences.some((ref) => !references.some((entry) => entry.id === ref.id)) && references.length < MAX_REFERENCES && (
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-gray-400">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-fg-muted">
               <span>Add:</span>
               {availableReferences.filter((ref) => !references.some((entry) => entry.id === ref.id)).map((ref) => (
-                <button key={ref.id} type="button" className="rounded-full border border-white/15 px-2 py-0.5 hover:border-indigo-400" onClick={() => onReferencesChange([...references, ref].slice(0, MAX_REFERENCES))} data-automation-id={`burst-frame.reference-add.${ref.id}`}>
+                <button key={ref.id} type="button" className="rounded-full border border-fg/15 px-2 py-0.5 hover:border-accent" onClick={() => onReferencesChange([...references, ref].slice(0, MAX_REFERENCES))} data-automation-id={`burst-frame.reference-add.${ref.id}`}>
                   + {ref.name}
                 </button>
               ))}
             </div>
           )}
-          {referencesNote && <p className="text-[11px] text-gray-500">{referencesNote}</p>}
+          {referencesNote && <p className="text-[11px] text-fg-subtle">{referencesNote}</p>}
         </div>
       )}
 
@@ -242,16 +242,16 @@ const BurstFramePanel: React.FC<Props> = ({ startImage, prompt, aspectOptions, m
         </button>
       </div>
 
-      <label className="block text-xs text-gray-400">
+      <label className="block text-xs text-fg-muted">
         Continuity (preserve the same subject and setting)
         <textarea className="app-textarea mt-1 h-20 text-xs" value={continuity} onChange={(e) => setContinuity(e.target.value)} placeholder="e.g. woman in a red wool coat seated on a grey sofa, hands folded, brass lamp to her left, beige living room with tall window" data-automation-id="burst-frame.continuity" />
       </label>
-      <label className="block text-xs text-gray-400">
+      <label className="block text-xs text-fg-muted">
         Style (light, palette, texture, lens)
         <textarea className="app-textarea mt-1 h-16 text-xs" value={style} onChange={(e) => setStyle(e.target.value)} placeholder="e.g. Soft window light from camera left, muted palette, shallow depth of field, photorealistic." data-automation-id="burst-frame.style" />
       </label>
 
-      <div className="grid grid-cols-2 gap-2 text-xs text-gray-400">
+      <div className="grid grid-cols-2 gap-2 text-xs text-fg-muted">
         <label>
           Subject
           <select className="app-select mt-1 w-full" value={subjectKind} onChange={(e) => { setSubjectKind(e.target.value as BurstSubjectKind); setShots(null); }} data-automation-id="burst-frame.subject">
@@ -266,12 +266,12 @@ const BurstFramePanel: React.FC<Props> = ({ startImage, prompt, aspectOptions, m
           </select>
         </label>
       </div>
-      <label className="flex items-center gap-2 text-xs text-gray-400">
+      <label className="flex items-center gap-2 text-xs text-fg-muted">
         <input type="checkbox" checked={compact} onChange={(e) => setCompact(e.target.checked)} data-automation-id="burst-frame.compact" />
         Compact version (for models with short prompt limits)
       </label>
 
-      <details className="text-xs text-gray-400">
+      <details className="text-xs text-fg-muted">
         <summary className="cursor-pointer">Shot list ({preview.length}){shots ? ' – from image analysis' : ' – Default'}</summary>
         <ol className="mt-2 list-decimal space-y-0.5 pl-5">
           {preview.map((shot, i) => <li key={i}>{shot}</li>)}
@@ -279,11 +279,11 @@ const BurstFramePanel: React.FC<Props> = ({ startImage, prompt, aspectOptions, m
       </details>
 
       {looksLikeBurst && (
-        <div className={`text-xs ${check.ok ? 'text-emerald-300' : 'text-amber-300'}`} data-automation-id="burst-frame.check">
+        <div className={`text-xs ${check.ok ? 'text-success' : 'text-warn'}`} data-automation-id="burst-frame.check">
           {check.ok ? `Prompt-Check ok · ${prompt.length} characters` : `Prompt-Check: ${check.problems.join(' ')}`}
         </div>
       )}
-      {message && <p className="text-xs text-gray-300">{message}</p>}
+      {message && <p className="text-xs text-fg-muted">{message}</p>}
     </div>
   );
 };

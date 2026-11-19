@@ -133,9 +133,9 @@ const OptionsModal: React.FC<OptionsModalProps> = ({ isOpen, config, onClose, on
     const estimate = config.estimate?.compute(formState) || null;
     const estimateTone = estimate?.severity || 'low';
     const estimateStyles: Record<string, string> = {
-        low: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200',
-        medium: 'border-amber-500/40 bg-amber-500/10 text-amber-200',
-        high: 'border-red-500/50 bg-red-500/10 text-red-200',
+        low: 'border-success/30 bg-success/10 text-success',
+        medium: 'border-warn/40 bg-warn/10 text-warn',
+        high: 'border-danger/50 bg-danger/10 text-danger',
     };
     const formatUsd = (value: number) => {
         const abs = Math.abs(value);
@@ -206,7 +206,7 @@ const OptionsModal: React.FC<OptionsModalProps> = ({ isOpen, config, onClose, on
                                         </video>
                                     )}
                                     {filePreview && filePreview.type === 'file' && (
-                                        <div className="mt-2 text-xs text-gray-400">Selected: {filePreview.name}</div>
+                                        <div className="mt-2 text-xs text-fg-muted">Selected: {filePreview.name}</div>
                                     )}
                                 </>
                             ) : (
@@ -228,7 +228,7 @@ const OptionsModal: React.FC<OptionsModalProps> = ({ isOpen, config, onClose, on
                                 <span>{config.estimate?.label || 'Token Budget'}</span>
                                 <span>{estimateTone}</span>
                             </div>
-                            <div className="mt-2 text-sm text-white">Prompt tokens: {estimate.tokens}</div>
+                            <div className="mt-2 text-sm text-fg">Prompt tokens: {estimate.tokens}</div>
                             <div className="text-[11px] app-muted">Budget threshold: {estimate.budget} tokens</div>
                             {estimate.detail && (
                                 <div className="text-[11px] app-muted mt-1">{estimate.detail}</div>
@@ -236,19 +236,19 @@ const OptionsModal: React.FC<OptionsModalProps> = ({ isOpen, config, onClose, on
                         </div>
                     )}
                     {pricing && (
-                        <div className="rounded-lg border border-sky-500/30 bg-sky-500/10 p-3 text-xs text-sky-100">
+                        <div className="rounded-lg border border-accent/30 bg-accent/10 p-3 text-xs text-accent">
                             <div className="flex items-center justify-between text-[10px] uppercase tracking-wide">
                                 <span>{config.pricing?.label || 'Estimated Cost'}</span>
                                 <span>{pricing.mode === 'byok' ? 'BYOK' : pricing.mode === 'hosted' ? 'Hosted' : 'Mixed'}</span>
                             </div>
                             {(pricing.mode === 'hosted' || pricing.mode === 'both') && typeof pricing.hostedUsd === 'number' && (
-                                <div className="mt-2 text-sm text-white">
+                                <div className="mt-2 text-sm text-fg">
                                     Hosted: {formatUsd(pricing.hostedUsd)}
                                     {typeof pricing.credits === 'number' && pricing.credits > 0 ? ` (${pricing.credits} credits)` : ''}
                                 </div>
                             )}
                             {(pricing.mode === 'byok' || pricing.mode === 'both') && typeof pricing.byokUsd === 'number' && (
-                                <div className="mt-1 text-sm text-white">
+                                <div className="mt-1 text-sm text-fg">
                                     BYOK provider: {formatUsd(pricing.byokUsd)}
                                 </div>
                             )}

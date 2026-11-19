@@ -256,27 +256,27 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
         : [];
 
     return (
-        <div className="h-full overflow-hidden bg-gray-950 text-white">
+        <div className="h-full overflow-hidden bg-surface text-fg">
             <div className="grid h-full gap-4 p-4 xl:grid-cols-[320px_minmax(0,1fr)]">
                 <div className="flex min-h-0 flex-col gap-4">
-                    <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                    <div className="rounded-2xl border border-fg/10 bg-fg/5 p-4">
                         <div className="flex items-center gap-3">
-                            <div className="rounded-xl border border-cyan-400/20 bg-cyan-400/10 p-2 text-cyan-200">
+                            <div className="rounded-xl border border-accent/20 bg-accent/10 p-2 text-accent">
                                 <SearchIcon className="h-5 w-5" />
                             </div>
                             <div>
                                 <h2 className="text-lg font-semibold">Internal Project Research</h2>
-                                <p className="text-xs text-gray-400">Brave Search based. No MCP server required.</p>
+                                <p className="text-xs text-fg-muted">Brave Search based. No MCP server required.</p>
                             </div>
                         </div>
 
                         <div className="mt-4 space-y-3">
                             <div>
-                                <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.22em] text-gray-400">Research Mode</label>
+                                <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.22em] text-fg-muted">Research Mode</label>
                                 <select
                                     value={mode}
                                     onChange={(event) => setMode(event.target.value as ProjectResearchMode)}
-                                    className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white focus:border-cyan-400/40 focus:outline-none"
+                                    className="w-full rounded-xl border border-fg/10 bg-black/30 px-3 py-2 text-sm text-fg focus:border-accent/40 focus:outline-none"
                                 >
                                     {RESEARCH_MODE_OPTIONS.map((option) => (
                                         <option key={option.id} value={option.id}>
@@ -284,25 +284,25 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                                         </option>
                                     ))}
                                 </select>
-                                <p className="mt-1 text-[11px] text-gray-500">
+                                <p className="mt-1 text-[11px] text-fg-subtle">
                                     {RESEARCH_MODE_OPTIONS.find((option) => option.id === mode)?.hint}
                                 </p>
                             </div>
 
                             <div>
-                                <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.22em] text-gray-400">Topic / Brand / Theme</label>
+                                <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.22em] text-fg-muted">Topic / Brand / Theme</label>
                                 <textarea
                                     value={query}
                                     onChange={(event) => setQuery(event.target.value)}
                                     rows={4}
                                     placeholder={suggestedQuery || 'Example: eco-futurist sneaker brand launch campaign'}
-                                    className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white placeholder:text-gray-500 focus:border-cyan-400/40 focus:outline-none"
+                                    className="w-full rounded-xl border border-fg/10 bg-black/30 px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-accent/40 focus:outline-none"
                                 />
                                 {suggestedQuery && !query.trim() && (
                                     <button
                                         type="button"
                                         onClick={() => setQuery(suggestedQuery)}
-                                        className="mt-2 text-xs text-cyan-200 hover:text-white"
+                                        className="mt-2 text-xs text-accent hover:text-fg"
                                     >
                                         Use project context: {suggestedQuery}
                                     </button>
@@ -310,22 +310,22 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                             </div>
 
                             <div className="grid grid-cols-3 gap-2">
-                                <label className="rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-xs text-gray-200">
+                                <label className="rounded-xl border border-fg/10 bg-black/20 px-3 py-2 text-xs text-fg">
                                     <input type="checkbox" checked={includeWeb} onChange={(event) => setIncludeWeb(event.target.checked)} className="mr-2" />
                                     Web
                                 </label>
-                                <label className="rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-xs text-gray-200">
+                                <label className="rounded-xl border border-fg/10 bg-black/20 px-3 py-2 text-xs text-fg">
                                     <input type="checkbox" checked={includeNews} onChange={(event) => setIncludeNews(event.target.checked)} className="mr-2" />
                                     News
                                 </label>
-                                <label className="rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-xs text-gray-200">
+                                <label className="rounded-xl border border-fg/10 bg-black/20 px-3 py-2 text-xs text-fg">
                                     <input type="checkbox" checked={includeImages} onChange={(event) => setIncludeImages(event.target.checked)} className="mr-2" />
                                     Images
                                 </label>
                             </div>
 
                             <div>
-                                <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.22em] text-gray-400">Sources Per Kind</label>
+                                <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.22em] text-fg-muted">Sources Per Kind</label>
                                 <input
                                     type="range"
                                     min={4}
@@ -335,18 +335,18 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                                     onChange={(event) => setResultCount(Number(event.target.value))}
                                     className="w-full"
                                 />
-                                <div className="text-xs text-gray-400">{resultCount} results per source lane</div>
+                                <div className="text-xs text-fg-muted">{resultCount} results per source lane</div>
                             </div>
 
                             {!braveReady && (
-                                <div className="rounded-xl border border-amber-400/20 bg-amber-500/10 p-3 text-xs text-amber-100">
+                                <div className="rounded-xl border border-warn/20 bg-warn/10 p-3 text-xs text-warn">
                                     <div className="font-semibold">Brave Search API key missing.</div>
                                     <div className="mt-1">Open settings and save a Brave Search API key to use the internal research tool.</div>
                                     {onOpenSettings && (
                                         <button
                                             type="button"
                                             onClick={onOpenSettings}
-                                            className="mt-2 rounded-full border border-amber-300/30 px-3 py-1 text-[11px] font-medium text-amber-100 hover:bg-amber-300/10"
+                                            className="mt-2 rounded-full border border-warn/30 px-3 py-1 text-[11px] font-medium text-warn hover:bg-warn/10"
                                         >
                                             Open Settings
                                         </button>
@@ -358,7 +358,7 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                                 type="button"
                                 disabled={isLoading || !braveReady}
                                 onClick={() => void handleRunResearch()}
-                                className="flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-400/20 bg-cyan-500/10 px-4 py-2.5 text-sm font-medium text-cyan-100 transition hover:bg-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+                                className="flex w-full items-center justify-center gap-2 rounded-xl border border-accent/20 bg-accent/10 px-4 py-2.5 text-sm font-medium text-accent transition hover:bg-accent/20 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 <SparklesIcon className="h-4 w-4" />
                                 {isLoading ? 'Running research...' : 'Run Internet Research'}
@@ -366,21 +366,21 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                         </div>
                     </div>
 
-                    <div className="rounded-2xl border border-white/10 bg-white/5 p-4 min-h-0">
+                    <div className="rounded-2xl border border-fg/10 bg-fg/5 p-4 min-h-0">
                         <div className="flex items-center justify-between">
-                            <h3 className="text-sm font-semibold text-white">Saved Dossiers</h3>
-                            <span className="text-[11px] text-gray-500">{savedReports.length} saved</span>
+                            <h3 className="text-sm font-semibold text-fg">Saved Dossiers</h3>
+                            <span className="text-[11px] text-fg-subtle">{savedReports.length} saved</span>
                         </div>
                         <div className="mt-3 max-h-[46vh] space-y-2 overflow-y-auto pr-1">
                             {savedReports.length === 0 && (
-                                <div className="rounded-xl border border-dashed border-white/10 p-3 text-xs text-gray-500">
+                                <div className="rounded-xl border border-dashed border-fg/10 p-3 text-xs text-fg-subtle">
                                     Run your first research dossier to save sources, moodboard queries, and pitch deck notes to the project.
                                 </div>
                             )}
                             {savedReports.map((report) => (
                                 <div
                                     key={report.id}
-                                    className={`rounded-xl border p-3 ${activeReport?.id === report.id ? 'border-cyan-400/30 bg-cyan-500/10' : 'border-white/10 bg-black/20'}`}
+                                    className={`rounded-xl border p-3 ${activeReport?.id === report.id ? 'border-accent/30 bg-accent/10' : 'border-fg/10 bg-black/20'}`}
                                 >
                                     <button
                                         type="button"
@@ -389,21 +389,21 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                                     >
                                         <div className="flex items-start justify-between gap-3">
                                             <div>
-                                                <div className="text-xs font-semibold text-white">{report.query}</div>
-                                                <div className="mt-1 text-[11px] text-gray-400">{getProjectResearchModeLabel(report.mode)}</div>
-                                                <div className="mt-1 text-[11px] text-gray-500">{new Date(report.createdAt).toLocaleString()}</div>
+                                                <div className="text-xs font-semibold text-fg">{report.query}</div>
+                                                <div className="mt-1 text-[11px] text-fg-muted">{getProjectResearchModeLabel(report.mode)}</div>
+                                                <div className="mt-1 text-[11px] text-fg-subtle">{new Date(report.createdAt).toLocaleString()}</div>
                                             </div>
-                                            {activeReport?.id === report.id && <CheckCircleIcon className="h-4 w-4 text-cyan-200" />}
+                                            {activeReport?.id === report.id && <CheckCircleIcon className="h-4 w-4 text-accent" />}
                                         </div>
                                     </button>
-                                    <div className="mt-2 flex items-center gap-3 text-[11px] text-gray-500">
+                                    <div className="mt-2 flex items-center gap-3 text-[11px] text-fg-subtle">
                                         <span>{report.webHits.length} web</span>
                                         <span>{report.newsHits.length} news</span>
                                         <span>{report.imageHits.length} images</span>
                                         <button
                                             type="button"
                                             onClick={() => handleDeleteReport(report.id)}
-                                            className="ml-auto text-rose-200 hover:text-white"
+                                            className="ml-auto text-danger hover:text-fg"
                                         >
                                             Remove
                                         </button>
@@ -414,63 +414,63 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                     </div>
                 </div>
 
-                <div className="min-h-0 overflow-y-auto rounded-2xl border border-white/10 bg-white/5 p-4">
+                <div className="min-h-0 overflow-y-auto rounded-2xl border border-fg/10 bg-fg/5 p-4">
                     {error && (
-                        <div className="mb-4 rounded-xl border border-rose-400/20 bg-rose-500/10 p-3 text-sm text-rose-100">
+                        <div className="mb-4 rounded-xl border border-danger/20 bg-danger/10 p-3 text-sm text-danger">
                             {error}
                         </div>
                     )}
                     {status && (
-                        <div className="mb-4 rounded-xl border border-emerald-400/20 bg-emerald-500/10 p-3 text-sm text-emerald-100">
+                        <div className="mb-4 rounded-xl border border-success/20 bg-success/10 p-3 text-sm text-success">
                             {status}
                         </div>
                     )}
 
                     {!activeReport ? (
-                        <div className="flex h-full min-h-[480px] flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 bg-black/20 p-8 text-center">
-                            <BrainCircuitIcon className="h-10 w-10 text-cyan-200" />
-                            <h3 className="mt-4 text-xl font-semibold text-white">Build a project research dossier</h3>
-                            <p className="mt-2 max-w-2xl text-sm text-gray-400">
+                        <div className="flex h-full min-h-[480px] flex-col items-center justify-center rounded-2xl border border-dashed border-fg/10 bg-black/20 p-8 text-center">
+                            <BrainCircuitIcon className="h-10 w-10 text-accent" />
+                            <h3 className="mt-4 text-xl font-semibold text-fg">Build a project research dossier</h3>
+                            <p className="mt-2 max-w-2xl text-sm text-fg-muted">
                                 Research themes, film references, company history, latest inventions, audience trends, campaign examples, and image references directly through Brave Search.
                             </p>
                         </div>
                     ) : (
                         <div className="space-y-5">
-                            <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
+                            <div className="rounded-2xl border border-fg/10 bg-black/20 p-4">
                                 <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                                     <div>
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <span className="rounded-full border border-cyan-400/20 bg-cyan-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-cyan-100">
+                                            <span className="rounded-full border border-accent/20 bg-accent/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-accent">
                                                 {getProjectResearchModeLabel(activeReport.mode)}
                                             </span>
-                                            <span className="rounded-full border border-white/10 px-2.5 py-1 text-[10px] uppercase tracking-[0.22em] text-gray-300">
+                                            <span className="rounded-full border border-fg/10 px-2.5 py-1 text-[10px] uppercase tracking-[0.22em] text-fg-muted">
                                                 {new Date(activeReport.createdAt).toLocaleString()}
                                             </span>
                                         </div>
-                                        <h2 className="mt-3 text-2xl font-semibold text-white">{activeReport.query}</h2>
+                                        <h2 className="mt-3 text-2xl font-semibold text-fg">{activeReport.query}</h2>
                                         {activeReport.contextSummary && (
-                                            <p className="mt-2 text-sm text-gray-400">{activeReport.contextSummary}</p>
+                                            <p className="mt-2 text-sm text-fg-muted">{activeReport.contextSummary}</p>
                                         )}
                                     </div>
                                     <div className="flex flex-wrap gap-2">
                                         <button
                                             type="button"
                                             onClick={() => void handleCopyBrief()}
-                                            className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-white hover:border-cyan-400/30 hover:bg-cyan-500/10"
+                                            className="rounded-full border border-fg/10 bg-fg/5 px-3 py-1.5 text-xs font-medium text-fg hover:border-accent/30 hover:bg-accent/10"
                                         >
                                             Copy Brief
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => void handleCopyPitchDeck()}
-                                            className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-white hover:border-cyan-400/30 hover:bg-cyan-500/10"
+                                            className="rounded-full border border-fg/10 bg-fg/5 px-3 py-1.5 text-xs font-medium text-fg hover:border-accent/30 hover:bg-accent/10"
                                         >
                                             Copy Pitch Deck
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => handleImportImages(8)}
-                                            className="rounded-full border border-cyan-400/20 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-100 hover:bg-cyan-500/20"
+                                            className="rounded-full border border-accent/20 bg-accent/10 px-3 py-1.5 text-xs font-medium text-accent hover:bg-accent/20"
                                         >
                                             Import Top Images
                                         </button>
@@ -478,7 +478,7 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                                             <button
                                                 type="button"
                                                 onClick={onOpenMoodboard}
-                                                className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-white hover:border-cyan-400/30 hover:bg-cyan-500/10"
+                                                className="rounded-full border border-fg/10 bg-fg/5 px-3 py-1.5 text-xs font-medium text-fg hover:border-accent/30 hover:bg-accent/10"
                                             >
                                                 Open Moodboard
                                             </button>
@@ -486,15 +486,15 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                                     </div>
                                 </div>
 
-                                <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-gray-400">
+                                <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-fg-muted">
                                     <div className="flex items-center gap-2">
-                                        <GridIcon className="h-4 w-4 text-cyan-200" />
+                                        <GridIcon className="h-4 w-4 text-accent" />
                                         Import category
                                     </div>
                                     <select
                                         value={selectedCategoryId}
                                         onChange={(event) => setSelectedCategoryId(event.target.value)}
-                                        className="rounded-full border border-white/10 bg-black/30 px-3 py-1.5 text-xs text-white"
+                                        className="rounded-full border border-fg/10 bg-black/30 px-3 py-1.5 text-xs text-fg"
                                     >
                                         {CATEGORY_OPTIONS.map((category) => (
                                             <option key={category.id} value={category.id}>
@@ -507,11 +507,11 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
 
                             <div className="grid gap-4 xl:grid-cols-2">
                                 {resultSections.map((section) => (
-                                    <div key={section.id} className="rounded-2xl border border-white/10 bg-black/20 p-4">
-                                        <div className="text-sm font-semibold text-white">{section.title}</div>
+                                    <div key={section.id} className="rounded-2xl border border-fg/10 bg-black/20 p-4">
+                                        <div className="text-sm font-semibold text-fg">{section.title}</div>
                                         <div className="mt-3 space-y-2">
                                             {section.items.map((item, index) => (
-                                                <div key={`${section.id}-${index}`} className="rounded-xl border border-white/8 bg-white/[0.03] p-3 text-sm text-gray-200">
+                                                <div key={`${section.id}-${index}`} className="rounded-xl border border-fg/8 bg-fg/[0.03] p-3 text-sm text-fg">
                                                     {item}
                                                 </div>
                                             ))}
@@ -520,26 +520,26 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                                 ))}
                             </div>
 
-                            <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
+                            <div className="rounded-2xl border border-fg/10 bg-black/20 p-4">
                                 <div className="flex items-center gap-2">
-                                    <ClipboardCheckIcon className="h-4 w-4 text-cyan-200" />
-                                    <h3 className="text-sm font-semibold text-white">Pitch Deck Outline</h3>
+                                    <ClipboardCheckIcon className="h-4 w-4 text-accent" />
+                                    <h3 className="text-sm font-semibold text-fg">Pitch Deck Outline</h3>
                                 </div>
                                 <div className="mt-4 grid gap-3">
                                     {activeReport.pitchDeckSlides.map((slide, index) => (
-                                        <div key={slide.id} className="rounded-xl border border-white/8 bg-white/[0.03] p-4">
-                                            <div className="text-xs uppercase tracking-[0.22em] text-gray-500">Slide {index + 1}</div>
-                                            <div className="mt-1 text-base font-semibold text-white">{slide.title}</div>
-                                            <div className="mt-1 text-sm text-gray-400">{slide.objective}</div>
-                                            <ul className="mt-3 space-y-2 text-sm text-gray-200">
+                                        <div key={slide.id} className="rounded-xl border border-fg/8 bg-fg/[0.03] p-4">
+                                            <div className="text-xs uppercase tracking-[0.22em] text-fg-subtle">Slide {index + 1}</div>
+                                            <div className="mt-1 text-base font-semibold text-fg">{slide.title}</div>
+                                            <div className="mt-1 text-sm text-fg-muted">{slide.objective}</div>
+                                            <ul className="mt-3 space-y-2 text-sm text-fg">
                                                 {slide.bullets.map((bullet, bulletIndex) => (
-                                                    <li key={`${slide.id}-${bulletIndex}`} className="rounded-lg border border-white/6 bg-black/20 px-3 py-2">
+                                                    <li key={`${slide.id}-${bulletIndex}`} className="rounded-lg border border-fg/6 bg-black/20 px-3 py-2">
                                                         {bullet}
                                                     </li>
                                                 ))}
                                             </ul>
                                             {slide.sources && slide.sources.length > 0 && (
-                                                <div className="mt-3 text-xs text-gray-500">
+                                                <div className="mt-3 text-xs text-fg-subtle">
                                                     Sources: {slide.sources.join(' | ')}
                                                 </div>
                                             )}
@@ -549,57 +549,57 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                             </div>
 
                             <div className="grid gap-4 xl:grid-cols-3">
-                                <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
-                                    <div className="text-sm font-semibold text-white">Web Sources</div>
+                                <div className="rounded-2xl border border-fg/10 bg-black/20 p-4">
+                                    <div className="text-sm font-semibold text-fg">Web Sources</div>
                                     <div className="mt-3 space-y-3">
-                                        {activeReport.webHits.length === 0 && <div className="text-xs text-gray-500">No web sources.</div>}
+                                        {activeReport.webHits.length === 0 && <div className="text-xs text-fg-subtle">No web sources.</div>}
                                         {activeReport.webHits.map((hit) => (
-                                            <a key={hit.id} href={hit.url} target="_blank" rel="noreferrer" className="block rounded-xl border border-white/8 bg-white/[0.03] p-3 hover:border-cyan-400/20">
-                                                <div className="text-sm font-medium text-white">{hit.title}</div>
-                                                <div className="mt-1 text-[11px] text-gray-500">{hit.source || formatHitHost(hit.url)}</div>
-                                                {hit.snippet && <div className="mt-2 text-xs text-gray-300">{hit.snippet}</div>}
+                                            <a key={hit.id} href={hit.url} target="_blank" rel="noreferrer" className="block rounded-xl border border-fg/8 bg-fg/[0.03] p-3 hover:border-accent/20">
+                                                <div className="text-sm font-medium text-fg">{hit.title}</div>
+                                                <div className="mt-1 text-[11px] text-fg-subtle">{hit.source || formatHitHost(hit.url)}</div>
+                                                {hit.snippet && <div className="mt-2 text-xs text-fg-muted">{hit.snippet}</div>}
                                             </a>
                                         ))}
                                     </div>
                                 </div>
 
-                                <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
-                                    <div className="text-sm font-semibold text-white">News Sources</div>
+                                <div className="rounded-2xl border border-fg/10 bg-black/20 p-4">
+                                    <div className="text-sm font-semibold text-fg">News Sources</div>
                                     <div className="mt-3 space-y-3">
-                                        {activeReport.newsHits.length === 0 && <div className="text-xs text-gray-500">No news sources.</div>}
+                                        {activeReport.newsHits.length === 0 && <div className="text-xs text-fg-subtle">No news sources.</div>}
                                         {activeReport.newsHits.map((hit) => (
-                                            <a key={hit.id} href={hit.url} target="_blank" rel="noreferrer" className="block rounded-xl border border-white/8 bg-white/[0.03] p-3 hover:border-cyan-400/20">
-                                                <div className="text-sm font-medium text-white">{hit.title}</div>
-                                                <div className="mt-1 text-[11px] text-gray-500">
+                                            <a key={hit.id} href={hit.url} target="_blank" rel="noreferrer" className="block rounded-xl border border-fg/8 bg-fg/[0.03] p-3 hover:border-accent/20">
+                                                <div className="text-sm font-medium text-fg">{hit.title}</div>
+                                                <div className="mt-1 text-[11px] text-fg-subtle">
                                                     {(hit.source || formatHitHost(hit.url))}{hit.publishedAt ? ` | ${hit.publishedAt}` : ''}
                                                 </div>
-                                                {hit.snippet && <div className="mt-2 text-xs text-gray-300">{hit.snippet}</div>}
+                                                {hit.snippet && <div className="mt-2 text-xs text-fg-muted">{hit.snippet}</div>}
                                             </a>
                                         ))}
                                     </div>
                                 </div>
 
-                                <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
+                                <div className="rounded-2xl border border-fg/10 bg-black/20 p-4">
                                     <div className="flex items-center gap-2">
-                                        <GridIcon className="h-4 w-4 text-cyan-200" />
-                                        <div className="text-sm font-semibold text-white">Image References</div>
+                                        <GridIcon className="h-4 w-4 text-accent" />
+                                        <div className="text-sm font-semibold text-fg">Image References</div>
                                     </div>
                                     <div className="mt-3 grid grid-cols-2 gap-3">
                                         {activeReport.imageHits.length === 0 && (
-                                            <div className="col-span-2 text-xs text-gray-500">No image references.</div>
+                                            <div className="col-span-2 text-xs text-fg-subtle">No image references.</div>
                                         )}
                                         {activeReport.imageHits.map((hit) => (
-                                            <a key={hit.id} href={hit.url} target="_blank" rel="noreferrer" className="overflow-hidden rounded-xl border border-white/8 bg-white/[0.03] hover:border-cyan-400/20">
+                                            <a key={hit.id} href={hit.url} target="_blank" rel="noreferrer" className="overflow-hidden rounded-xl border border-fg/8 bg-fg/[0.03] hover:border-accent/20">
                                                 <div className="aspect-[4/3] bg-black/30">
                                                     {hit.thumbnailUrl ? (
                                                         <img src={hit.thumbnailUrl} alt={hit.title} className="h-full w-full object-cover" />
                                                     ) : (
-                                                        <div className="flex h-full items-center justify-center text-[11px] text-gray-500">No preview</div>
+                                                        <div className="flex h-full items-center justify-center text-[11px] text-fg-subtle">No preview</div>
                                                     )}
                                                 </div>
                                                 <div className="p-3">
-                                                    <div className="text-xs font-medium text-white line-clamp-2">{hit.title}</div>
-                                                    <div className="mt-1 text-[11px] text-gray-500">{hit.source || formatHitHost(hit.url)}</div>
+                                                    <div className="text-xs font-medium text-fg line-clamp-2">{hit.title}</div>
+                                                    <div className="mt-1 text-[11px] text-fg-subtle">{hit.source || formatHitHost(hit.url)}</div>
                                                 </div>
                                             </a>
                                         ))}
@@ -607,9 +607,9 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                                 </div>
                             </div>
 
-                            <div className="rounded-2xl border border-white/10 bg-black/20 p-4 text-sm text-gray-300">
+                            <div className="rounded-2xl border border-fg/10 bg-black/20 p-4 text-sm text-fg-muted">
                                 <div className="flex items-start gap-3">
-                                    <InfoIcon className="mt-0.5 h-4 w-4 text-cyan-200" />
+                                    <InfoIcon className="mt-0.5 h-4 w-4 text-accent" />
                                     <div>
                                         This research tool stays fully internal to the app. It uses the saved Brave Search API key for web, news, and image lanes, and it can push selected image references straight into the project moodboard without relying on NotebookLM MCP.
                                     </div>
