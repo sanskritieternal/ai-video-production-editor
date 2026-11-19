@@ -72,7 +72,7 @@ export const paletteItems: PaletteItem[] = [
     group: 'models',
     description: 'Prompt expansion, task planning, and text transforms.',
     portLabel: 'prompt -> text',
-    tone: 'from-success/24 to-success/5 border-success/35',
+    tone: 'from-accent/24 to-accent/5 border-accent/35',
   },
   {
     type: 'model',
@@ -112,7 +112,7 @@ export const paletteItems: PaletteItem[] = [
     group: 'generation',
     description: 'Royalty-free sound effects generated from a rendered video (Sonilo).',
     portLabel: 'video -> audio',
-    tone: 'from-success/24 to-success/5 border-success/35',
+    tone: 'from-accent/24 to-accent/5 border-accent/35',
   },
   {
     type: 'upscale',
@@ -144,7 +144,7 @@ export const paletteItems: PaletteItem[] = [
     group: 'processing',
     description: 'Subject cutout for transparent compositing.',
     portLabel: 'image -> cutout',
-    tone: 'from-success/24 to-success/5 border-success/35',
+    tone: 'from-accent/24 to-accent/5 border-accent/35',
   },
   {
     type: 'faceRestore',

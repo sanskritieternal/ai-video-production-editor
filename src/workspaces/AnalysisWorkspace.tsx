@@ -555,7 +555,7 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                                         onClick={handleQuickAnalyze}
                                         disabled={isAnalyzing || !routes.quick.ready}
                                         title={routes.quick.ready ? `Runs on ${routes.quick.label}` : routes.quick.reason}
-                                        className="px-4 py-2 text-sm font-semibold rounded-lg border border-accent/70 text-accent hover:bg-accent/40 disabled:opacity-50"
+                                        className="px-4 py-2 text-sm font-semibold rounded-lg border border-accent/70 text-accent hover:bg-accent-fill/40 disabled:opacity-50"
                                     >
                                         Quick Scan
                                     </button>
@@ -582,7 +582,7 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                                     <button
                                         onClick={clearVideoSource}
                                         disabled={isAnalyzing}
-                                        className="px-3 py-1 text-xs font-semibold rounded border border-danger/60 text-danger hover:bg-danger/40 disabled:opacity-50"
+                                        className="px-3 py-1 text-xs font-semibold rounded border border-danger/60 text-danger hover:bg-danger-fill/40 disabled:opacity-50"
                                     >
                                         Remove
                                     </button>
@@ -797,7 +797,7 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                         {audioFile && (
                             <button
                                 onClick={clearAudioSource}
-                                className="px-2 py-1 text-[10px] font-semibold rounded border border-danger/60 text-danger hover:bg-danger/40"
+                                className="px-2 py-1 text-[10px] font-semibold rounded border border-danger/60 text-danger hover:bg-danger-fill/40"
                             >
                                 Remove
                             </button>

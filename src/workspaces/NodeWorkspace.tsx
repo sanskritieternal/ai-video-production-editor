@@ -851,8 +851,8 @@ const FaceRestoreNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
 
 const BackgroundRemoveNode: React.FC<NodeProps<NodeData>> = () => {
   return (
-    <div className="bg-panel border border-success/40 rounded-lg p-3 min-w-[200px] text-fg space-y-2">
-      <div className="text-xs uppercase tracking-[0.2em] text-success">Background Remove</div>
+    <div className="bg-panel border border-accent/40 rounded-lg p-3 min-w-[200px] text-fg space-y-2">
+      <div className="text-xs uppercase tracking-[0.2em] text-accent">Background Remove</div>
       <div className="text-[10px] text-fg-subtle">Removes background and outputs transparency.</div>
       <Handle type="target" position={Position.Left} id="image" />
       <Handle type="source" position={Position.Right} id="cutout" />
@@ -923,12 +923,12 @@ const SfxNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   const previewUrl = data.params?.previewUrl as string | undefined;
   const keyReady = hasSoniloApiKey();
   return (
-    <div className="bg-panel border border-success/40 rounded-lg p-3 min-w-[220px] text-fg">
-      <div className="text-xs uppercase tracking-[0.2em] text-success">SFX</div>
+    <div className="bg-panel border border-accent/40 rounded-lg p-3 min-w-[220px] text-fg">
+      <div className="text-xs uppercase tracking-[0.2em] text-accent">SFX</div>
       <select
         value={data.selected || ''}
         onChange={(event) => data.onChange?.({ selected: event.target.value })}
-        className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-success"
+        className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
       >
         {(data.options || ['Sonilo Video-to-SFX']).map((option) => (
           <option key={option} value={option}>
@@ -939,7 +939,7 @@ const SfxNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
       <textarea
         value={data.value || ''}
         placeholder="Describe the sound effects (optional)..."
-        className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-success"
+        className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
         rows={2}
         onChange={(event) => data.onChange?.({ value: event.target.value })}
       />
@@ -973,12 +973,12 @@ const LlmNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
     data.onChange?.({ params: { ...params, [key]: value } });
   };
   return (
-    <div className="bg-panel border border-success/40 rounded-lg p-3 min-w-[240px] text-fg space-y-2">
-      <div className="text-xs uppercase tracking-[0.2em] text-success">LLM</div>
+    <div className="bg-panel border border-accent/40 rounded-lg p-3 min-w-[240px] text-fg space-y-2">
+      <div className="text-xs uppercase tracking-[0.2em] text-accent">LLM</div>
       <select
         value={params.model || 'gemini-3-pro-replicate'}
         onChange={(event) => updateParam('model', event.target.value)}
-        className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-success"
+        className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
       >
         <option value="gemini-3-pro-replicate">Gemini 3 Pro (Replicate)</option>
         <option value="codex">Codex CLI (signed in)</option>
@@ -987,7 +987,7 @@ const LlmNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
       <textarea
         value={data.value || ''}
         placeholder="LLM prompt..."
-        className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-success"
+        className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
         rows={4}
         onChange={(event) => data.onChange?.({ value: event.target.value })}
       />
@@ -995,7 +995,7 @@ const LlmNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
         value={params.systemPrompt || ''}
         onChange={(event) => updateParam('systemPrompt', event.target.value)}
         placeholder="System prompt (optional)"
-        className="w-full bg-card text-fg text-[10px] p-2 rounded border border-line focus:border-success"
+        className="w-full bg-card text-fg text-[10px] p-2 rounded border border-line focus:border-accent"
       />
       <Handle type="target" position={Position.Left} id="prompt" />
       <Handle type="source" position={Position.Right} id="text" />

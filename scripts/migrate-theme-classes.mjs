@@ -43,7 +43,7 @@ const BRAND_SOLID = /(^|[\s"'`{(])((?:[a-z0-9-]+:)*)bg-(indigo|purple|violet|fuc
 
 const GRAY = /(^|[\s"'`{(])((?:[a-z0-9-]+:)*)(bg|from|via|to|border|divide|ring|outline|text|placeholder|caret|fill|stroke)-(?:gray|slate|zinc|neutral|stone)-(\d{2,3})(\/\d+|\/\[[^\]]+\])?(?=$|[\s"'`}):,])/g;
 const WHITE = /(^|[\s"'`{(])((?:[a-z0-9-]+:)*)text-white(\/\d+)?(?=$|[\s"'`}):,])/g;
-const COLOURED_BG = /(?:^|[\s"'`{(:])(?:[a-z0-9-]+:)*(?:bg-(?!gray|slate|zinc|neutral|stone|white|transparent|black\/0)[a-z]+-\d{2,3}|bg-gradient|bg-black(?!\/\d)|bg-\[#|bg-(?:action|danger|success|accent)(?![\w\/-]))/;
+const COLOURED_BG = /(?:^|[\s"'`{(:])(?:[a-z0-9-]+:)*(?:bg-(?!gray|slate|zinc|neutral|stone|white|transparent|black\/0)[a-z]+-\d{2,3}|bg-gradient|bg-black(?!\/\d)|bg-\[#|bg-(?:action|(?:danger|success|accent|warn)-fill)(?![\w-])|bg-(?:danger|success|accent|warn)(?![\w\/-]))/;
 const LITERAL = /"[^"\n]*"|'[^'\n]*'|`[^`]*`/g;
 
 const stats = {};

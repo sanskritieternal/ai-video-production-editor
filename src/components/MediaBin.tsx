@@ -720,7 +720,7 @@ const MediaBin: React.FC<MediaBinProps> = ({
                         )}
                         {proxyLabel && (
                           <div
-                            className="bg-accent/85 text-[10px] text-accent px-2 py-1 rounded border border-accent/70 max-w-full truncate"
+                            className="bg-accent-fill/85 text-[10px] text-accent px-2 py-1 rounded border border-accent/70 max-w-full truncate"
                             title="Auto Cut uses the desktop proxy. Export keeps the original source linked."
                           >
                             {proxyLabel}
@@ -777,7 +777,7 @@ const MediaBin: React.FC<MediaBinProps> = ({
                               event.stopPropagation();
                               onLoadMediaToSource(item.id);
                             }}
-                            className="mt-2 inline-flex items-center gap-1 text-xs text-fg bg-accent/80 hover:brightness-110 px-2 py-1 rounded"
+                            className="mt-2 inline-flex items-center gap-1 text-xs text-white bg-accent-fill/80 hover:brightness-110 px-2 py-1 rounded"
                           >
                             Load to Source
                           </button>
@@ -790,7 +790,7 @@ const MediaBin: React.FC<MediaBinProps> = ({
                           </div>
                         )}
                         {projectBin === 'broll' && getBrollScore(item) >= 5 && (
-                          <div className="bg-success/70 text-[10px] text-success px-2 py-1 rounded">
+                          <div className="bg-success-fill/70 text-[10px] text-success px-2 py-1 rounded">
                             B-roll Match {getBrollScore(item)}
                           </div>
                         )}
@@ -932,10 +932,10 @@ const MediaBin: React.FC<MediaBinProps> = ({
                       {status && (
                         <div className={`absolute top-9 right-1 text-[10px] px-2 py-1 rounded ${
                           status === 'collected'
-                            ? 'bg-success/80 text-success'
+                            ? 'bg-success-fill/80 text-success'
                             : status === 'error'
-                              ? 'bg-danger/80 text-danger'
-                              : 'bg-warn/80 text-warn'
+                              ? 'bg-danger-fill/80 text-danger'
+                              : 'bg-warn-fill/80 text-warn'
                         }`}>
                           {status === 'queued' ? 'Queued' : status === 'copying' ? 'Copying…' : status === 'collected' ? 'Collected' : 'Copy Failed'}
                         </div>
@@ -947,12 +947,12 @@ const MediaBin: React.FC<MediaBinProps> = ({
                           </div>
                         )}
                         {trimDuration && trimDuration < (asset.duration || 0) && (
-                          <div className="bg-accent/70 text-[10px] text-accent px-2 py-1 rounded">
+                          <div className="bg-accent-fill/70 text-[10px] text-accent px-2 py-1 rounded">
                             In/Out {formatDuration(trimDuration)}
                           </div>
                         )}
                         {canCollectIntoProject && !isArchive && (
-                          <div className="bg-success/70 text-[10px] text-success px-2 py-1 rounded">
+                          <div className="bg-success-fill/70 text-[10px] text-success px-2 py-1 rounded">
                             Drag to track
                           </div>
                         )}

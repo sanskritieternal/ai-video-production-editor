@@ -8,8 +8,8 @@
   --xp-head: #262628;
   --xp-field: #2a2a2c;
   --xp-field-hover: #333336;
-  --xp-line: rgb(255 255 255 / 0.07);
-  --xp-line-strong: rgb(255 255 255 / 0.14);
+  --xp-line: rgb(var(--wash) / 0.07);
+  --xp-line-strong: rgb(var(--wash) / 0.14);
   --xp-text: #d6d6d9;
   --xp-dim: #aeb0b8;
   --xp-faint: #aeb0b8;
@@ -65,7 +65,7 @@
 
 /* ─── Destinations (Premiere left column) ─── */
 .xp-dest { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 0; border-left: 2px solid transparent; background: none; text-align: left; cursor: pointer; }
-.xp-dest:hover { background: rgb(255 255 255 / 0.04); }
+.xp-dest:hover { background: rgb(var(--wash) / 0.04); }
 .xp-dest[aria-selected="true"] { background: rgb(var(--xp-accent-rgb) / 0.13); border-left-color: var(--xp-accent); }
 .xp-dest__icon { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 4px; background: var(--xp-well); color: var(--xp-dim); }
 .xp-dest__text { flex: 1; min-width: 0; }
@@ -87,7 +87,7 @@
   display: flex; align-items: center; gap: 6px; width: 100%; padding: 8px 10px; border: 0; background: none; cursor: pointer;
   font-weight: 600; text-align: left;
 }
-.xp-section__head:hover { background: rgb(255 255 255 / 0.03); }
+.xp-section__head:hover { background: rgb(var(--wash) / 0.03); }
 .xp-section__chev { color: var(--xp-dim); transition: transform 0.12s; }
 .xp-section[data-open="true"] .xp-section__chev { transform: rotate(90deg); }
 .xp-section__summary { margin-left: auto; font-weight: 400; color: var(--xp-dim); font-size: 10.5px; max-width: 55%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -249,4 +249,5 @@ body[data-theme="light"] .xp-summary__big,
 body[data-theme="light"] .xp-status[data-status="running"],
 body[data-theme="light"] .xp-tile[aria-pressed="true"],
 body[data-theme="light"] .xp-tab[aria-selected="true"] { color: var(--xp-text) !important; }
+body[data-theme="light"] .xp-btn--primary { color: #fff !important; }
 /* END light-theme */

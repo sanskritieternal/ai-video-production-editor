@@ -7,12 +7,12 @@
   --ups-panel-2: #252528;
   --ups-well: #121213;
   --ups-line: #2c2c30;
-  --ups-line-soft: rgb(255 255 255 / 0.06);
+  --ups-line-soft: rgb(var(--wash) / 0.06);
   --ups-text: #dcdce0;
   --ups-dim: #9b9ba3;
   --ups-faint: #aeb0b8;
-  --ups-hover: rgb(255 255 255 / 0.06);
-  --ups-active: rgb(255 255 255 / 0.12);
+  --ups-hover: rgb(var(--wash) / 0.06);
+  --ups-active: rgb(var(--wash) / 0.12);
   --ups-accent: var(--app-accent, #4b8df8);
   --ups-accent-rgb: var(--app-accent-rgb, 75 141 248);
   --ups-ok: #4ade80;
@@ -169,7 +169,7 @@
 .ups-track-preview { position: absolute; bottom: 0; height: 4px; background: var(--ups-warn); opacity: 0.85; }
 .ups-track-head { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: #fff; pointer-events: none; }
 .ups-track-handle { position: absolute; top: 0; bottom: 0; width: 10px; margin-left: -5px; cursor: ew-resize; z-index: 2; }
-.ups-track-ticks { position: absolute; inset: 0; pointer-events: none; background-image: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.06) 0 1px, transparent 1px 40px); }
+.ups-track-ticks { position: absolute; inset: 0; pointer-events: none; background-image: repeating-linear-gradient(90deg, rgb(var(--wash) / 0.06) 0 1px, transparent 1px 40px); }
 
 .ups-select, .ups-input {
   height: 26px; border-radius: 5px; border: 1px solid #3a3a40; background: var(--ups-well); color: var(--ups-text); padding: 0 6px;
@@ -286,4 +286,5 @@ body[data-theme="light"] .ups-root {
 }
 body[data-theme="light"] .ups-icon-btn[aria-pressed='true'],
 body[data-theme="light"] .ups-seg button[aria-pressed='true'] { color: var(--ups-text) !important; }
+body[data-theme="light"] .ups-btn.is-primary { color: #fff !important; }
 /* END light-theme */

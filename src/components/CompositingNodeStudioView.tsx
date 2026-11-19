@@ -1005,13 +1005,13 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
               <div className="pointer-events-none absolute inset-0">
                 <div className="absolute left-[31%] top-[36%] h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-warn shadow-[0_0_14px_rgba(251,146,60,0.65)]" />
                 <div className="absolute left-[58%] top-[52%] h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-warn shadow-[0_0_14px_rgba(251,146,60,0.65)]" />
-                <div className="absolute left-[31%] top-[36%] h-px w-[27%] origin-left rotate-[22deg] bg-warn/70" />
+                <div className="absolute left-[31%] top-[36%] h-px w-[27%] origin-left rotate-[22deg] bg-warn-fill/70" />
               </div>
             )}
             {previewPlan.aiLayerOverlay && (
-              <div className="pointer-events-none absolute right-3 top-12 w-44 rounded border border-accent/30 bg-accent/70 p-2 text-[10px] text-accent shadow-[0_0_22px_rgba(34,211,238,0.18)]">
+              <div className="pointer-events-none absolute right-3 top-12 w-44 rounded border border-accent/30 bg-accent-fill/70 p-2 text-[10px] text-accent shadow-[0_0_22px_rgba(34,211,238,0.18)]">
                 <div className="uppercase tracking-[0.18em] text-accent">AI Layer</div>
-                <div className="mt-1 text-accent/80">{aiNodes.length} node{aiNodes.length === 1 ? '' : 's'} staged</div>
+                <div className="mt-1 text-accent">{aiNodes.length} node{aiNodes.length === 1 ? '' : 's'} staged</div>
               </div>
             )}
             {previewPlan.inpaintOverlay && (
@@ -1023,7 +1023,7 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
             )}
             {previewPlan.flareEnabled && (
               <div className="pointer-events-none absolute inset-0 mix-blend-screen">
-                <div className="absolute left-[10%] top-[28%] h-px w-[82%] rotate-[8deg] bg-accent/60 shadow-[0_0_20px_rgba(125,211,252,0.8)]" />
+                <div className="absolute left-[10%] top-[28%] h-px w-[82%] rotate-[8deg] bg-accent-fill/60 shadow-[0_0_20px_rgba(125,211,252,0.8)]" />
                 <div className="absolute left-[18%] top-[18%] h-32 w-32 rounded-full bg-accent/20 blur-2xl" />
                 <div className="absolute left-[57%] top-[37%] h-9 w-9 rounded-full border border-fg/25 bg-fg/10" />
                 <div className="absolute left-[72%] top-[42%] h-16 w-16 rounded-full border border-accent/25 bg-accent/10" />
@@ -1111,7 +1111,7 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
             )}
             {aiNodes.length > 0 && (
               <div className="space-y-2">
-                <div className="text-[10px] uppercase tracking-[0.18em] text-accent/80">AI Jobs</div>
+                <div className="text-[10px] uppercase tracking-[0.18em] text-accent">AI Jobs</div>
                 <div className="space-y-1">
                   {aiNodes.map((node) => {
                     const settingsForNode = aiNodeSettings[node.instanceId];
@@ -1126,7 +1126,7 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
                         className="w-full rounded border border-accent/15 bg-accent/[0.06] px-2 py-1 text-left text-[11px] text-accent"
                       >
                         <div>{node.label}</div>
-                        <div className="text-accent/55">{settingsForNode?.status === 'queued' ? 'queued' : 'draft'} · {settingsForNode?.maskMode || 'Full frame'}</div>
+                        <div className="text-accent">{settingsForNode?.status === 'queued' ? 'queued' : 'draft'} · {settingsForNode?.maskMode || 'Full frame'}</div>
                       </button>
                     );
                   })}

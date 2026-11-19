@@ -3335,7 +3335,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
               {directorTreatment && (
                 <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
                   {/* Analysis Card */}
-                  <div className="bg-accent/50 border border-accent/50 rounded-lg p-5">
+                  <div className="bg-accent-fill/50 border border-accent/50 rounded-lg p-5">
                     <h3 className="text-sm font-bold text-accent uppercase tracking-wider mb-4 border-b border-accent/50 pb-2">Director's Analysis</h3>
                     <div className="grid md:grid-cols-3 gap-6">
                       <div>
@@ -3359,7 +3359,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                     <div className="grid gap-4">
                       {directorTreatment.shots.map((shot, idx) => (
                         <div key={idx} className="bg-panel/50 border border-line hover:border-accent/50 transition-colors rounded-lg p-4 flex gap-4 items-start group">
-                          <div className="flex-shrink-0 w-8 h-8 rounded-full bg-accent/50 flex items-center justify-center text-xs font-bold text-accent">
+                          <div className="flex-shrink-0 w-8 h-8 rounded-full bg-accent-fill/50 flex items-center justify-center text-xs font-bold text-accent">
                             {shot.shotNumber}
                           </div>
                           <div className="flex-1 space-y-2">

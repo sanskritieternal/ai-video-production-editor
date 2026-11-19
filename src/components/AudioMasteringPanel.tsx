@@ -498,7 +498,7 @@ const AudioMasteringPanel: React.FC<AudioMasteringPanelProps> = ({
           <div className="space-y-1">
             <div className="text-[10px] uppercase tracking-[0.18em] text-success">Spotify Auto Master</div>
             <div className="text-sm text-fg">One click to analyze, profile, master, validate, and export for Spotify.</div>
-            <div className="text-[11px] text-success/80">Target: about -14 LUFS integrated and max -1 dBTP true peak.</div>
+            <div className="text-[11px] text-success">Target: about -14 LUFS integrated and max -1 dBTP true peak.</div>
           </div>
           <button className="app-button app-primary min-w-[220px]" onClick={() => handleRunMastering('spotify_auto')} disabled={isRunning}>
             {isRunning ? 'Mastering...' : 'Auto Master for Spotify'}

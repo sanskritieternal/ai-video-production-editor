@@ -518,7 +518,7 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
       {state.syncReport && (
         <div
           role="status"
-          className={`border-b px-4 py-2 text-xs ${state.syncReport.status === 'attention' ? 'border-amber-800 bg-warn/40 text-warn' : 'border-emerald-900 bg-success/30 text-success'}`}
+          className={`border-b px-4 py-2 text-xs ${state.syncReport.status === 'attention' ? 'border-amber-800 bg-warn-fill/40 text-warn' : 'border-emerald-900 bg-success/30 text-success'}`}
         >
           {state.syncReport.message}
           {state.syncReport.parkedSceneCount > 0 && ` ${state.syncReport.parkedSceneCount} scene${state.syncReport.parkedSceneCount === 1 ? '' : 's'} preserved in Parked / Omitted.`}

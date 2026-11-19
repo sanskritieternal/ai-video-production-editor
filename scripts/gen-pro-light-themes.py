@@ -35,7 +35,10 @@ KEEP_WHITE = re.compile(r'accent(?!-rgb\)\s*/)|action-bg|--snd-arm|linear-gradie
 OVERRIDE_BG = re.compile(r'^-$|-(?:hover|active|field-hover|well|bar|panel|head|field|field-dim)\)|accent-rgb\)\s*/|^rgb\(255 255 255 /')
 VIEWERISH = re.compile(r'stage|viewer|thumb|badge|tooltip|__tag|error|busy|__flag|__n(?![a-z])|__x(?![a-z])|check|clip__name|scope', re.I)
 
-def white_text_overrides(css, prefix, root):
+def white_text_overrides(css, prefix, root, keep=False):
+    """keep=False: selectors whose white text sits on a translucent/neutral fill (needs dark text in light).
+    keep=True: selectors whose white text sits on a solid accent fill (must stay white; `.root button { color: inherit }`
+    would otherwise win and turn it dark in light mode)."""
     plain = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
     out = []
     for sel, body in re.findall(r'([^{}]+)\{([^{}]*)\}', plain):
@@ -44,7 +47,10 @@ def white_text_overrides(css, prefix, root):
         if not re.search(r'(?<![-\w])color\s*:\s*(#fff|#ffffff|white)(?![0-9a-zA-Z-])', body): continue
         bgm = re.search(r'background(?:-color)?\s*:\s*([^;]+);', body)
         bg = bgm.group(1).strip().replace('!important', '').strip() if bgm else '-'
-        if KEEP_WHITE.search(bg) or not OVERRIDE_BG.search(bg): continue
+        solid_accent = bool(KEEP_WHITE.search(bg)) and 'gradient' not in bg and not re.search(r'rgb\(\s*(?:0 0 0|120 20 20|46 160 90)', bg)
+        if keep:
+            if not solid_accent: continue
+        elif KEEP_WHITE.search(bg) or not OVERRIDE_BG.search(bg): continue
         for one in [x.strip() for x in sel.split(',') if x.strip()]:
             out.append(f'body[data-theme="light"] {one}')
     return out
@@ -77,6 +83,9 @@ for f in sorted(glob.glob('src/workspaces/*/*.css')):
         print('nothing for', f); continue
     extra = white_text_overrides(s, prefix, root) if prefix else []
     tail = ('\n' + ',\n'.join(extra) + ' { color: var(--' + prefix + '-text) !important; }') if extra else ''
+    white = white_text_overrides(s, prefix, root, keep=True) if prefix else []
+    if white:
+        tail += '\n' + ',\n'.join(white) + ' { color: #fff !important; }'
     block = f'\n{BEGIN}\nbody[data-theme="light"] {root} {{\n  color-scheme: light;\n' + '\n'.join(lines) + f'\n}}{tail}\n{END}\n'
     open(f, 'w', encoding='utf-8', newline='').write(s.rstrip('\n') + '\n' + block)
     print(f'{f}: {root} -> {len(lines)} vars')

@@ -241,7 +241,7 @@ const AnnotationModal: React.FC<AnnotationModalProps> = ({
                 {COLOR_OPTIONS.map((option) => (
                   <button
                     key={option}
-                    className={`h-6 w-6 rounded-full border ${color === option ? 'border-white' : 'border-line-strong/40'}`}
+                    className={`h-6 w-6 rounded-full border ${color === option ? 'border-fg' : 'border-line-strong/40'}`}
                     style={{ backgroundColor: option }}
                     onClick={() => setColor(option)}
                     aria-label={`Pick ${option}`}

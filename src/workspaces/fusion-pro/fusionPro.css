@@ -7,8 +7,8 @@
   --fx-panel: #1e1e20;
   --fx-panel-2: #232326;
   --fx-head: #29292c;
-  --fx-line: rgb(255 255 255 / 0.08);
-  --fx-line-strong: rgb(255 255 255 / 0.16);
+  --fx-line: rgb(var(--wash) / 0.08);
+  --fx-line-strong: rgb(var(--wash) / 0.16);
   --fx-text: #d6d6d9;
   --fx-dim: #aeb0b8;
   --fx-accent: var(--app-accent, #7c8cff);
@@ -32,8 +32,8 @@
 .fsh-group { display: flex; align-items: center; gap: 5px; min-width: 0; }
 .fsh-group--end { margin-left: auto; }
 .fsh-select { max-width: 13rem; height: 24px; }
-.fsh-btn { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border: 1px solid var(--fx-line-strong); border-radius: 3px; background: rgb(255 255 255 / 0.05); color: var(--fx-text); cursor: pointer; white-space: nowrap; }
-.fsh-btn:hover:not(:disabled) { background: rgb(255 255 255 / 0.11); }
+.fsh-btn { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border: 1px solid var(--fx-line-strong); border-radius: 3px; background: rgb(var(--wash) / 0.05); color: var(--fx-text); cursor: pointer; white-space: nowrap; }
+.fsh-btn:hover:not(:disabled) { background: rgb(var(--wash) / 0.11); }
 .fsh-btn--primary { background: rgb(var(--fx-accent-rgb) / 0.3); border-color: rgb(var(--fx-accent-rgb) / 0.6); }
 .fsh-views { display: inline-flex; border: 1px solid var(--fx-line-strong); border-radius: 4px; overflow: hidden; }
 .fsh-view { height: 24px; padding: 0 12px; border: 0; border-right: 1px solid var(--fx-line); background: transparent; color: var(--fx-dim); cursor: pointer; font-weight: 600; letter-spacing: 0.02em; }
@@ -67,7 +67,7 @@
 .fxp-time { grid-column: 1; grid-row: 2; background: var(--fx-panel); }
 .fxp-toolbar { grid-column: 1; grid-row: 3; display: flex; align-items: center; gap: 2px; padding: 3px 6px; background: var(--fx-head); overflow-x: auto; }
 .fxp-tool { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 38px; height: 34px; padding: 0 5px; border: 1px solid transparent; border-radius: 3px; background: transparent; color: var(--fx-text); cursor: pointer; font-size: 9.5px; }
-.fxp-tool:hover:not(:disabled) { background: rgb(255 255 255 / 0.08); border-color: var(--fx-line); }
+.fxp-tool:hover:not(:disabled) { background: rgb(var(--wash) / 0.08); border-color: var(--fx-line); }
 .fxp-tool--text { flex-direction: row; font-size: 11px; }
 .fxp-nodes { grid-column: 1; grid-row: 4; position: relative; min-height: 0; background: var(--fx-panel-2); }
 .fxp-inspector { grid-column: 2; grid-row: 1 / span 4; display: flex; flex-direction: column; min-height: 0; overflow: hidden; background: var(--fx-panel); }
@@ -85,12 +85,12 @@
 
 /* ─── Viewer ─── */
 .cv-stage { position: relative; flex: 1 1 0%; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; background: #0b0b0c; overflow: hidden; }
-.cv-frame { position: relative; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1); }
+.cv-frame { position: relative; box-shadow: 0 0 0 1px rgb(var(--wash) / 0.1); }
 .cv-canvas { display: block; width: 100%; height: 100%; }
 .cv-empty { color: var(--fx-dim); font-size: 11px; padding: 12px; text-align: center; }
 .cv-error { position: absolute; left: 6px; bottom: 6px; right: 6px; padding: 4px 6px; background: rgb(120 20 20 / 0.8); color: #fff; border-radius: 3px; font-size: 10.5px; }
 .cv-wipe { position: absolute; top: 0; bottom: 0; width: 12px; margin-left: -6px; cursor: ew-resize; }
-.cv-wipe::before { content: ''; position: absolute; left: 5px; top: 0; bottom: 0; width: 2px; background: rgb(255 255 255 / 0.85); box-shadow: 0 0 2px #000; }
+.cv-wipe::before { content: ''; position: absolute; left: 5px; top: 0; bottom: 0; width: 2px; background: rgb(var(--wash) / 0.85); box-shadow: 0 0 2px #000; }
 .cv-wipe__tag { position: absolute; top: 4px; padding: 0 4px; background: rgb(0 0 0 / 0.7); color: #fff; font-size: 10px; font-weight: 700; border-radius: 2px; }
 .cv-wipe__tag--a { right: 12px; }
 .cv-wipe__tag--b { left: 12px; }
@@ -98,7 +98,7 @@
 /* ─── Node graph ─── */
 .ng-root { position: absolute; inset: 0; overflow: hidden; outline: none; touch-action: none; user-select: none; cursor: default; }
 .ng-root:focus-visible { box-shadow: inset 0 0 0 1px rgb(var(--fx-accent-rgb) / 0.6); }
-.ng-grid { position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(circle, rgb(255 255 255 / 0.07) 1px, transparent 1.2px); }
+.ng-grid { position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(circle, rgb(var(--wash) / 0.07) 1px, transparent 1.2px); }
 .ng-root--nuke .ng-grid { background-image: none; background-color: #303033; }
 .ng-root--nuke { background: var(--fx-head); }
 .ng-layer { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
@@ -179,14 +179,14 @@
 .tb-ruler { position: relative; flex: 1; height: 24px; background: var(--fx-panel-2); border: 1px solid var(--fx-line); border-radius: 2px; cursor: pointer; overflow: hidden; }
 .tb-range { position: absolute; top: 0; bottom: 0; background: rgb(var(--fx-accent-rgb) / 0.16); border-left: 1px solid rgb(var(--fx-accent-rgb) / 0.8); border-right: 1px solid rgb(var(--fx-accent-rgb) / 0.8); }
 .tb--nuke .tb-range { background: rgb(240 194 75 / 0.12); border-color: rgb(240 194 75 / 0.75); }
-.tb-tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid rgb(255 255 255 / 0.12); pointer-events: none; }
+.tb-tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid rgb(var(--wash) / 0.12); pointer-events: none; }
 .tb-tick small { position: absolute; left: 2px; bottom: 1px; font-size: 9px; color: var(--fx-dim); }
 .tb-key { position: absolute; top: 3px; width: 7px; height: 7px; margin-left: -3.5px; transform: rotate(45deg); background: var(--fx-sel); pointer-events: none; }
 .tb-handle { position: absolute; top: 0; bottom: 0; width: 8px; margin-left: -4px; cursor: ew-resize; z-index: 2; }
 .tb-handle::after { content: ''; position: absolute; left: 3px; top: 0; bottom: 0; width: 2px; background: rgb(var(--fx-accent-rgb)); }
 .tb-playhead { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #ff5a4a; pointer-events: none; z-index: 3; }
 .tb-transport { display: inline-flex; gap: 1px; }
-.tb-transport button { width: 26px; height: 24px; display: inline-grid; place-items: center; border: 1px solid var(--fx-line); background: rgb(255 255 255 / 0.04); color: var(--fx-text); cursor: pointer; }
+.tb-transport button { width: 26px; height: 24px; display: inline-grid; place-items: center; border: 1px solid var(--fx-line); background: rgb(var(--wash) / 0.04); color: var(--fx-text); cursor: pointer; }
 .tb-transport button.tb-on { background: rgb(var(--fx-accent-rgb) / 0.4); }
 .tb-frame { width: 56px; height: 22px; padding: 0 4px; text-align: right; }
 .tb-fps { color: var(--fx-dim); font-size: 10px; white-space: nowrap; }

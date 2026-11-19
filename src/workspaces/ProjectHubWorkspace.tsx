@@ -2190,7 +2190,7 @@ const AspectRatioPicker: React.FC<{
                     onClick={() => onChange(option.value)}
                     aria-pressed={isActive}
                     title={isCinemascopeRatio(option.value) ? `${formatCinemascopeLabel(option.value)} Cinemascope` : option.label}
-                    className={`px-2 py-1 rounded transition-colors ${isActive ? 'bg-accent/80 text-fg' : 'text-fg-muted hover:text-fg hover:bg-raised'}`}
+                    className={`px-2 py-1 rounded transition-colors ${isActive ? 'bg-accent-fill/80 text-white' : 'text-fg-muted hover:text-fg hover:bg-raised'}`}
                 >
                     <span className="flex items-center gap-1">
                         <span
@@ -2596,7 +2596,7 @@ const CharacterSheetModal: React.FC<{
                         <div className="flex items-center gap-2">
                             <button
                                 onClick={() => onGenerateCharacterAngles(character.id, selectedAngles.length > 0 ? { angles: selectedAngles } : undefined)}
-                                className="px-3 py-1.5 rounded text-xs font-semibold bg-accent/80 text-fg hover:brightness-110"
+                                className="px-3 py-1.5 rounded text-xs font-semibold bg-accent-fill/80 text-white hover:brightness-110"
                             >
                                 {character.isGeneratingAngles ? 'Generating Angles...' : 'Generate Angles'}
                             </button>
@@ -3098,7 +3098,7 @@ const CharacterSheetModal: React.FC<{
                                                 </select>
                                                 <button
                                                     onClick={() => onGenerateOutfits(character.id, { count: outfitCount })}
-                                                    className="text-xs px-3 py-1.5 rounded bg-accent/80 text-fg hover:brightness-110"
+                                                    className="text-xs px-3 py-1.5 rounded bg-accent-fill/80 text-white hover:brightness-110"
                                                 >
                                                     {character.isGeneratingOutfits ? 'Generating...' : 'Generate Outfits'}
                                                 </button>
@@ -3390,7 +3390,7 @@ const CharacterSheetModal: React.FC<{
                                                         type="button"
                                                         onClick={handleGenerateSelectedAngles}
                                                         disabled={selectedAngles.length === 0 || character.isGeneratingAngles}
-                                                        className="px-3 py-1.5 rounded text-xs font-semibold bg-accent/80 text-fg hover:brightness-110 disabled:opacity-50"
+                                                        className="px-3 py-1.5 rounded text-xs font-semibold bg-accent-fill/80 text-white hover:brightness-110 disabled:opacity-50"
                                                     >
                                                         {character.isGeneratingAngles ? 'Generating...' : 'Generate Selected Angles'}
                                                     </button>
@@ -3427,7 +3427,7 @@ const CharacterSheetModal: React.FC<{
                                                             type="button"
                                                             onClick={handleRegenerateSelectedAngles}
                                                             disabled={regenAngleIds.length === 0 || character.isGeneratingAngles}
-                                                            className="px-3 py-1.5 rounded text-[10px] font-semibold bg-accent/80 text-fg hover:brightness-110 disabled:opacity-50"
+                                                            className="px-3 py-1.5 rounded text-[10px] font-semibold bg-accent-fill/80 text-white hover:brightness-110 disabled:opacity-50"
                                                         >
                                                             {character.isGeneratingAngles ? 'Regenerating...' : 'Regenerate Selected'}
                                                         </button>
@@ -15582,7 +15582,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     <span className="text-xs font-bold text-accent block mb-2">AI Suggested Styles:</span>
                                                     <div className="flex flex-wrap gap-2">
                                                         {styleSuggestions.map(style => (
-                                                            <button key={style} onClick={() => addPreset(style)} className="flex items-center gap-1 text-[10px] bg-accent/50 hover:brightness-110 text-accent px-2 py-1 rounded-full border border-indigo-700 transition-colors">
+                                                            <button key={style} onClick={() => addPreset(style)} className="flex items-center gap-1 text-[10px] bg-accent-fill/50 hover:brightness-110 text-accent px-2 py-1 rounded-full border border-indigo-700 transition-colors">
                                                                 <SparklesIcon className="w-3 h-3" /> {style}
                                                             </button>
                                                         ))}
@@ -15828,7 +15828,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     </div>
                                                     <div className="space-y-2">
                                                         {plotSuggestions.map((s, i) => (
-                                                            <button key={i} onClick={() => handleAppendBeat(s)} className="w-full text-left text-xs p-2 bg-raised hover:bg-accent/50 rounded border border-line-strong hover:border-accent transition-colors">
+                                                            <button key={i} onClick={() => handleAppendBeat(s)} className="w-full text-left text-xs p-2 bg-raised hover:bg-accent-fill/50 rounded border border-line-strong hover:border-accent transition-colors">
                                                                 {s}
                                                             </button>
                                                         ))}
@@ -15842,7 +15842,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     <div className="max-w-3xl mx-auto bg-card border border-line rounded-xl shadow-2xl overflow-hidden">
                                                         <div className="p-6 border-b border-line flex justify-between items-center bg-panel/50">
                                                             <h3 className="text-xl font-bold text-fg flex items-center gap-2">
-                                                                <ClipboardCheckIcon className="w-6 h-6 text-success" /> Script Doctor Report
+                                                                <ClipboardCheckIcon className="w-6 h-6 text-accent" /> Script Doctor Report
                                                             </h3>
                                                             <div className="flex items-center gap-2">
                                                                 <button
@@ -15867,7 +15867,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                 </div>
                                                                 <div className="text-left space-y-4">
                                                                     <div>
-                                                                        <h5 className="text-xs font-bold text-success uppercase">Pacing</h5>
+                                                                        <h5 className="text-xs font-bold text-accent uppercase">Pacing</h5>
                                                                         <p className="text-sm text-fg-muted">{scriptReport.pacingAnalysis}</p>
                                                                     </div>
                                                                     <div>
@@ -15878,7 +15878,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             </div>
                                                             <div className="md:col-span-2 space-y-6">
                                                                 {scriptDoctorStatus && (
-                                                                    <div className="text-xs text-success bg-success/30 border border-success/30 rounded-lg px-3 py-2">
+                                                                    <div className="text-xs text-accent bg-accent/30 border border-accent/30 rounded-lg px-3 py-2">
                                                                         {scriptDoctorStatus}
                                                                     </div>
                                                                 )}
@@ -15928,7 +15928,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                 <h5 className="text-xs font-bold text-fg-muted uppercase">Diff</h5>
                                                                                 <button
                                                                                     onClick={() => navigator.clipboard.writeText(scriptDoctorPreview.diff)}
-                                                                                    className="text-[10px] text-success hover:text-success"
+                                                                                    className="text-[10px] text-accent hover:text-accent"
                                                                                 >
                                                                                     Copy Diff
                                                                                 </button>
@@ -16449,7 +16449,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             </div>
                                             <div className="flex gap-2 items-center">
                                                 {isDirecting && PIPELINE_TEXT_PROVIDERS.find((provider) => provider.id === getResolvedPipelineTextSelection().selection.providerId)?.cancellation && (
-                                                    <button type="button" className="bg-danger/60 hover:bg-red-900 border border-red-700 text-danger font-bold py-2 px-4 rounded-lg" onClick={() => { void cancelActivePipelineTextRequests(); }}>
+                                                    <button type="button" className="bg-danger-fill/60 hover:bg-red-900 border border-red-700 text-danger font-bold py-2 px-4 rounded-lg" onClick={() => { void cancelActivePipelineTextRequests(); }}>
                                                         Cancel text request
                                                     </button>
                                                 )}
@@ -16529,21 +16529,21 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     <button
                                                         type="button"
                                                         onClick={() => setDirectorSceneTargetMode('all')}
-                                                        className={`text-xs px-3 py-1 rounded border ${directorSceneTargetMode === 'all' ? 'bg-accent/80 text-fg border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
+                                                        className={`text-xs px-3 py-1 rounded border ${directorSceneTargetMode === 'all' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                     >
                                                         All
                                                     </button>
                                                     <button
                                                         type="button"
                                                         onClick={() => setDirectorSceneTargetMode('range')}
-                                                        className={`text-xs px-3 py-1 rounded border ${directorSceneTargetMode === 'range' ? 'bg-accent/80 text-fg border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
+                                                        className={`text-xs px-3 py-1 rounded border ${directorSceneTargetMode === 'range' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                     >
                                                         Range
                                                     </button>
                                                     <button
                                                         type="button"
                                                         onClick={() => setDirectorSceneTargetMode('list')}
-                                                        className={`text-xs px-3 py-1 rounded border ${directorSceneTargetMode === 'list' ? 'bg-accent/80 text-fg border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
+                                                        className={`text-xs px-3 py-1 rounded border ${directorSceneTargetMode === 'list' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                     >
                                                         List
                                                     </button>
@@ -16636,7 +16636,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             {directorStoryboardSnapshots.map((entry) => (
                                                                 <div
                                                                     key={entry.id}
-                                                                    className={`p-2 rounded border ${activeDirectorSnapshotId === entry.id ? 'bg-accent/40 border-accent/60' : 'bg-panel/70 border-line'}`}
+                                                                    className={`p-2 rounded border ${activeDirectorSnapshotId === entry.id ? 'bg-accent-fill/40 border-accent/60' : 'bg-panel/70 border-line'}`}
                                                                 >
                                                                     <div className="flex items-center justify-between gap-2">
                                                                         <div className="min-w-0">
@@ -16649,14 +16649,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             <button
                                                                                 type="button"
                                                                                 onClick={() => handleLoadDirectorSnapshot(entry.id)}
-                                                                                className="text-[10px] px-2 py-1 rounded border border-accent/60 text-accent hover:bg-accent/50"
+                                                                                className="text-[10px] px-2 py-1 rounded border border-accent/60 text-accent hover:bg-accent-fill/50"
                                                                             >
                                                                                 Load
                                                                             </button>
                                                                             <button
                                                                                 type="button"
                                                                                 onClick={() => handleDeleteDirectorSnapshot(entry.id)}
-                                                                                className="text-[10px] px-2 py-1 rounded border border-danger/60 text-danger hover:bg-danger/40"
+                                                                                className="text-[10px] px-2 py-1 rounded border border-danger/60 text-danger hover:bg-danger-fill/40"
                                                                             >
                                                                                 Delete
                                                                             </button>
@@ -16728,7 +16728,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             <button
                                                                 type="button"
                                                                 onClick={() => applyDirectorTranscriptToScript('replace')}
-                                                                className="text-xs px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold"
+                                                                className="text-xs px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-fg font-semibold"
                                                             >
                                                                 Use as Script
                                                             </button>
@@ -16795,7 +16795,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         </div>
 
                                                         <div>
-                                                            <span className="text-xs font-bold text-success uppercase tracking-widest block mb-1">Pacing</span>
+                                                            <span className="text-xs font-bold text-accent uppercase tracking-widest block mb-1">Pacing</span>
                                                             <p className="text-sm text-fg">{directorTreatment.analysis.pacing}</p>
                                                         </div>
 
@@ -16935,7 +16935,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         {REFERENCE_MODEL_OPTIONS.map((option) => (
                                                             <div
                                                                 key={option.id}
-                                                                className={`p-2 cursor-pointer hover:bg-accent/40 border-b border-line/80 last:border-0 flex items-start gap-2 transition-colors ${referenceImageModel === option.id ? 'bg-accent/40' : ''}`}
+                                                                className={`p-2 cursor-pointer hover:bg-accent/40 border-b border-line/80 last:border-0 flex items-start gap-2 transition-colors ${referenceImageModel === option.id ? 'bg-accent-fill/40' : ''}`}
                                                                 onClick={() => {
                                                                     if (option.id === 'seedream' && imageSize === '1K') setImageSize('2K');
                                                                     setReferenceImageModel(option.id);
@@ -17029,28 +17029,28 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         <button
                                             type="button"
                                             onClick={() => setConceptEntityTab('characters')}
-                                            className={`text-xs px-3 py-1.5 rounded border ${conceptEntityTab === 'characters' ? 'bg-accent/80 text-fg border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
+                                            className={`text-xs px-3 py-1.5 rounded border ${conceptEntityTab === 'characters' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                         >
                                             Characters
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => setConceptEntityTab('environments')}
-                                            className={`text-xs px-3 py-1.5 rounded border ${conceptEntityTab === 'environments' ? 'bg-accent/80 text-fg border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
+                                            className={`text-xs px-3 py-1.5 rounded border ${conceptEntityTab === 'environments' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                         >
                                             Environments
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => setConceptEntityTab('props')}
-                                            className={`text-xs px-3 py-1.5 rounded border ${conceptEntityTab === 'props' ? 'bg-accent/80 text-fg border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
+                                            className={`text-xs px-3 py-1.5 rounded border ${conceptEntityTab === 'props' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                         >
                                             Props
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => setConceptEntityTab('branding')}
-                                            className={`text-xs px-3 py-1.5 rounded border ${conceptEntityTab === 'branding' ? 'bg-accent/80 text-fg border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
+                                            className={`text-xs px-3 py-1.5 rounded border ${conceptEntityTab === 'branding' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                         >
                                             Branding
                                         </button>
@@ -17062,28 +17062,28 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 <button
                                                     type="button"
                                                     onClick={() => setConceptCharacterSubtab('base_ref')}
-                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptCharacterSubtab === 'base_ref' ? 'bg-accent/80 text-fg border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
+                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptCharacterSubtab === 'base_ref' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                 >
                                                     Base Ref
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => setConceptCharacterSubtab('angles')}
-                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptCharacterSubtab === 'angles' ? 'bg-accent/80 text-fg border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
+                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptCharacterSubtab === 'angles' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                 >
                                                     Angles
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => setConceptCharacterSubtab('outfits')}
-                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptCharacterSubtab === 'outfits' ? 'bg-accent/80 text-fg border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
+                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptCharacterSubtab === 'outfits' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                 >
                                                     Outfits
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => setConceptCharacterSubtab('ages')}
-                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptCharacterSubtab === 'ages' ? 'bg-accent/80 text-fg border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
+                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptCharacterSubtab === 'ages' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                 >
                                                     Ages
                                                 </button>
@@ -17094,21 +17094,21 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 <button
                                                     type="button"
                                                     onClick={() => setConceptEnvironmentSubtab('base_ref')}
-                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptEnvironmentSubtab === 'base_ref' ? 'bg-success/80 text-fg border-success' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
+                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptEnvironmentSubtab === 'base_ref' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                 >
                                                     Base Ref
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => setConceptEnvironmentSubtab('angles')}
-                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptEnvironmentSubtab === 'angles' ? 'bg-success/80 text-fg border-success' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
+                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptEnvironmentSubtab === 'angles' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                 >
                                                     Angles
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => setConceptEnvironmentSubtab('time_of_day')}
-                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptEnvironmentSubtab === 'time_of_day' ? 'bg-success/80 text-fg border-success' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
+                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptEnvironmentSubtab === 'time_of_day' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                 >
                                                     Time of Day
                                                 </button>
@@ -17119,21 +17119,21 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 <button
                                                     type="button"
                                                     onClick={() => setConceptPropSubtab('base_ref')}
-                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptPropSubtab === 'base_ref' ? 'bg-warn/80 text-fg border-warn' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
+                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptPropSubtab === 'base_ref' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                 >
                                                     Base Ref
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => setConceptPropSubtab('angles')}
-                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptPropSubtab === 'angles' ? 'bg-warn/80 text-fg border-warn' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
+                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptPropSubtab === 'angles' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                 >
                                                     Angles
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => setConceptPropSubtab('state')}
-                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptPropSubtab === 'state' ? 'bg-warn/80 text-fg border-warn' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
+                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptPropSubtab === 'state' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                 >
                                                     State
                                                 </button>
@@ -17144,14 +17144,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 <button
                                                     type="button"
                                                     onClick={() => setConceptBrandingSubtab('base_ref')}
-                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptBrandingSubtab === 'base_ref' ? 'bg-danger/80 text-fg border-danger' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
+                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptBrandingSubtab === 'base_ref' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                 >
                                                     Base Ref
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => setConceptBrandingSubtab('variations')}
-                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptBrandingSubtab === 'variations' ? 'bg-danger/80 text-fg border-danger' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
+                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptBrandingSubtab === 'variations' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                 >
                                                     Variations
                                                 </button>
@@ -17307,7 +17307,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 <button
                                                     onClick={handleGenerateAllCharacterAngles}
                                                     disabled={references.some(ref => ref.type === 'character' && ref.isGeneratingAngles)}
-                                                    className="text-xs font-semibold px-3 py-1.5 rounded bg-accent/70 text-fg hover:brightness-110"
+                                                    className="text-xs font-semibold px-3 py-1.5 rounded bg-accent-fill/70 text-white hover:brightness-110"
                                                 >
                                                     Generate All Angles
                                                 </button>
@@ -17317,7 +17317,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     onClick={() => { void handleGenerateAllCharacterBases(); }}
                                                     disabled={Boolean(isLoading) || charactersMissingBase.length === 0}
                                                     title={charactersMissingBase.length === 0 ? 'Every character already has a base image.' : `Generate the base image for ${charactersMissingBase.length} character(s) that have none.`}
-                                                    className="text-xs font-semibold px-3 py-1.5 rounded bg-accent/70 text-fg hover:brightness-110 disabled:opacity-50"
+                                                    className="text-xs font-semibold px-3 py-1.5 rounded bg-accent-fill/70 text-white hover:brightness-110 disabled:opacity-50"
                                                 >
                                                     Generate All Characters{charactersMissingBase.length > 0 ? ` (${charactersMissingBase.length})` : ''}
                                                 </button>
@@ -17327,7 +17327,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     onClick={() => { void handleGenerateAllCharacterOutfits(); }}
                                                     disabled={Boolean(isLoading) || charactersMissingOutfits.length === 0}
                                                     title={charactersMissingOutfits.length === 0 ? 'No character with a base image is waiting for outfits.' : `Generate outfits for ${charactersMissingOutfits.length} character(s) that have none yet.`}
-                                                    className="text-xs font-semibold px-3 py-1.5 rounded bg-accent/70 text-fg hover:brightness-110 disabled:opacity-50"
+                                                    className="text-xs font-semibold px-3 py-1.5 rounded bg-accent-fill/70 text-white hover:brightness-110 disabled:opacity-50"
                                                 >
                                                     Generate All Outfits{charactersMissingOutfits.length > 0 ? ` (${charactersMissingOutfits.length})` : ''}
                                                 </button>
@@ -17337,7 +17337,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     onClick={() => { void handleGenerateAllCharacterAges(); }}
                                                     disabled={Boolean(isLoading) || missingAgeCount === 0}
                                                     title={missingAgeCount === 0 ? 'Add an age to a character first; nothing is waiting to be generated.' : `Generate the ${missingAgeCount} age image(s) that are still missing.`}
-                                                    className="text-xs font-semibold px-3 py-1.5 rounded bg-accent/70 text-fg hover:brightness-110 disabled:opacity-50"
+                                                    className="text-xs font-semibold px-3 py-1.5 rounded bg-accent-fill/70 text-white hover:brightness-110 disabled:opacity-50"
                                                 >
                                                     Generate All Ages{missingAgeCount > 0 ? ` (${missingAgeCount})` : ''}
                                                 </button>
@@ -17999,8 +17999,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     <div>
                                         <div className="flex items-center justify-between mb-2">
                                             <div className="flex items-center gap-2">
-                                                <div className="p-2 bg-success/20 rounded-lg">
-                                                    <LandscapeIcon className="w-6 h-6 text-success" />
+                                                <div className="p-2 bg-accent/20 rounded-lg">
+                                                    <LandscapeIcon className="w-6 h-6 text-accent" />
                                                 </div>
                                                 <h3 className="text-xl font-bold text-fg">Environments</h3>
                                             </div>
@@ -18035,7 +18035,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         <AngleModelSelect value={angleImageModel} onChange={setAngleImageModel} sameLabel={angleSameLabel} />
                                                         <button
                                                             onClick={() => handleGenerateAllReferenceAngles('environment')}
-                                                            className="text-xs font-semibold px-3 py-1.5 rounded bg-success/80 text-white hover:bg-teal-600"
+                                                            className="text-xs font-semibold px-3 py-1.5 rounded bg-accent-fill/80 text-white hover:bg-teal-600"
                                                         >
                                                             Generate All Angles
                                                         </button>
@@ -18087,10 +18087,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     <option key={option.value} value={option.value}>{option.label}</option>
                                                                 ))}
                                                             </select>
-                                                            <div className="mt-2 rounded-lg border border-success/20 bg-success/5 p-2 space-y-2">
+                                                            <div className="mt-2 rounded-lg border border-accent/20 bg-accent/5 p-2 space-y-2">
                                                                 <div className="flex items-center justify-between gap-2">
                                                                     <div>
-                                                                        <div className="text-[10px] uppercase tracking-wide text-success">World Model</div>
+                                                                        <div className="text-[10px] uppercase tracking-wide text-accent">World Model</div>
                                                                         <div className="text-[10px] text-fg-subtle">{getWorldModelLabel(ref.worldModelId || environmentWorldModel)}</div>
                                                                     </div>
                                                                     <button
@@ -18187,7 +18187,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                         key={`${ref.id}-zone-suggestion-${zone}`}
                                                                                         type="button"
                                                                                         onClick={() => toggleEnvironmentCoverageZone(ref.id, zone)}
-                                                                                        className={`text-[10px] px-2 py-1 rounded border ${selected ? 'bg-success/80 text-fg border-success' : 'bg-panel text-fg-muted border-line hover:border-success'}`}
+                                                                                        className={`text-[10px] px-2 py-1 rounded border ${selected ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-accent'}`}
                                                                                     >
                                                                                         {zone}
                                                                                     </button>
@@ -18202,7 +18202,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     key={`${ref.id}-zone-selected-${zone}`}
                                                                                     type="button"
                                                                                     onClick={() => toggleEnvironmentCoverageZone(ref.id, zone)}
-                                                                                    className="text-[10px] px-2 py-1 rounded border border-success/70 bg-success/30 text-success"
+                                                                                    className="text-[10px] px-2 py-1 rounded border border-accent/70 bg-accent/30 text-accent"
                                                                                     title="Remove zone"
                                                                                 >
                                                                                     {zone} ×
@@ -18256,8 +18256,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     )}
                                                 />
                                             ))}
-                                            <button onClick={() => setReferences(prev => [...prev, { id: `env-${Date.now()}`, type: 'environment', name: 'New Location', description: '', prompt: '', imageUrl: null, isGenerating: false, tags: [] }])} className="aspect-[4/3] rounded-xl border-2 border-dashed border-line flex flex-col items-center justify-center text-fg-subtle hover:border-success hover:text-success transition-all group bg-panel/30">
-                                                <div className="w-12 h-12 rounded-full border-2 border-line-strong flex items-center justify-center group-hover:border-success mb-2 transition-colors">
+                                            <button onClick={() => setReferences(prev => [...prev, { id: `env-${Date.now()}`, type: 'environment', name: 'New Location', description: '', prompt: '', imageUrl: null, isGenerating: false, tags: [] }])} className="aspect-[4/3] rounded-xl border-2 border-dashed border-line flex flex-col items-center justify-center text-fg-subtle hover:border-accent hover:text-accent transition-all group bg-panel/30">
+                                                <div className="w-12 h-12 rounded-full border-2 border-line-strong flex items-center justify-center group-hover:border-accent mb-2 transition-colors">
                                                     <span className="text-2xl font-light">+</span>
                                                 </div>
                                                 <span className="text-sm font-medium">Add Location</span>
@@ -18281,7 +18281,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                 <select
                                                                     value={ref.environmentTimeOfDay || 'auto'}
                                                                     onChange={(e) => updateReferenceItem(ref.id, { environmentTimeOfDay: e.target.value as any })}
-                                                                    className="w-full md:w-64 bg-panel text-fg text-xs p-2 rounded border border-line focus:border-success"
+                                                                    className="w-full md:w-64 bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                                                 >
                                                                     {ENVIRONMENT_TIME_OPTIONS.map(option => (
                                                                         <option key={option.value} value={option.value}>{option.label}</option>
@@ -18323,7 +18323,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     <AngleModelSelect value={angleImageModel} onChange={setAngleImageModel} sameLabel={angleSameLabel} />
                                                     <button
                                                         onClick={() => handleGenerateAllReferenceAngles('prop')}
-                                                        className="text-xs font-semibold px-3 py-1.5 rounded bg-warn/80 text-white hover:bg-amber-600"
+                                                        className="text-xs font-semibold px-3 py-1.5 rounded bg-warn-fill/80 text-white hover:bg-amber-600"
                                                     >
                                                         Generate All Angles
                                                     </button>
@@ -18662,7 +18662,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         {REFERENCE_MODEL_OPTIONS.map((option) => (
                                                             <div
                                                                 key={option.id}
-                                                                className={`p-2.5 cursor-pointer hover:bg-accent/40 border-b border-line/80 last:border-0 flex items-start gap-2.5 transition-colors ${referenceImageModel === option.id ? 'bg-accent/40' : ''}`}
+                                                                className={`p-2.5 cursor-pointer hover:bg-accent/40 border-b border-line/80 last:border-0 flex items-start gap-2.5 transition-colors ${referenceImageModel === option.id ? 'bg-accent-fill/40' : ''}`}
                                                                 onClick={() => {
                                                                     if (option.id === 'seedream' && imageSize === '1K') setImageSize('2K');
                                                                     setReferenceImageModel(option.id);
@@ -18744,7 +18744,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     <button
                                                         key={preset.id}
                                                         onClick={() => setCameraPresetId(preset.id)}
-                                                        className={`flex items-center gap-1.5 px-2 py-1 rounded-md border text-xs font-bold transition-all whitespace-nowrap flex-shrink-0 ${cameraPresetId === preset.id ? 'bg-accent/40 border-accent/50 text-accent' : 'bg-panel/60 border-line text-fg-muted hover:border-line-strong hover:text-fg'}`}
+                                                        className={`flex items-center gap-1.5 px-2 py-1 rounded-md border text-xs font-bold transition-all whitespace-nowrap flex-shrink-0 ${cameraPresetId === preset.id ? 'bg-accent-fill/40 border-accent/50 text-accent' : 'bg-panel/60 border-line text-fg-muted hover:border-line-strong hover:text-fg'}`}
                                                     >
                                                         {preset.image && (
                                                             <img src={preset.image} className="w-5 h-5 rounded object-cover" alt="" />
@@ -18763,7 +18763,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     <button
                                                         key={preset.id}
                                                         onClick={() => setLensPresetId(preset.id)}
-                                                        className={`flex items-center gap-1.5 px-2 py-1 rounded-md border text-xs font-bold transition-all whitespace-nowrap flex-shrink-0 ${lensPresetId === preset.id ? 'bg-accent/40 border-accent/50 text-accent' : 'bg-panel/60 border-line text-fg-muted hover:border-line-strong hover:text-fg'}`}
+                                                        className={`flex items-center gap-1.5 px-2 py-1 rounded-md border text-xs font-bold transition-all whitespace-nowrap flex-shrink-0 ${lensPresetId === preset.id ? 'bg-accent-fill/40 border-accent/50 text-accent' : 'bg-panel/60 border-line text-fg-muted hover:border-line-strong hover:text-fg'}`}
                                                     >
                                                         {preset.image && (
                                                             <img src={preset.image} className="w-5 h-5 rounded object-cover" alt="" />
@@ -19138,12 +19138,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                         )}
                                                                     </div>
                                                                     {shot.sketchUrl && (
-                                                                        <div className="absolute top-3 right-3 bg-accent/80 backdrop-blur-md text-accent text-[10px] font-bold px-2 py-1 rounded border border-accent/30 flex items-center gap-1">
+                                                                        <div className="absolute top-3 right-3 bg-accent-fill/80 backdrop-blur-md text-accent text-[10px] font-bold px-2 py-1 rounded border border-accent/30 flex items-center gap-1">
                                                                             <BrushIcon className="w-3 h-3" /> SKETCH REF
                                                                         </div>
                                                                     )}
                                                                     {shot.openPoseReferenceUrl && (
-                                                                        <div className="absolute top-12 right-3 bg-success/80 backdrop-blur-md text-success text-[10px] font-bold px-2 py-1 rounded border border-success/30">
+                                                                        <div className="absolute top-12 right-3 bg-success-fill/80 backdrop-blur-md text-success text-[10px] font-bold px-2 py-1 rounded border border-success/30">
                                                                             POSE MAP
                                                                         </div>
                                                                     )}
@@ -19158,7 +19158,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     )}
 
                                                                     {shot.aiFeedback && (
-                                                                        <div className="absolute bottom-0 left-0 right-0 bg-warn/90 text-warn text-xs p-2 border-t border-warn/50">
+                                                                        <div className="absolute bottom-0 left-0 right-0 bg-warn-fill/90 text-warn text-xs p-2 border-t border-warn/50">
                                                                             <span className="font-bold mr-1">💡 Suggestion:</span> {shot.aiFeedback}
                                                                         </div>
                                                                     )}
@@ -19600,7 +19600,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     }
                                                                                     e.currentTarget.value = '';
                                                                                 }}
-                                                                                className="w-full bg-panel text-fg text-[10px] p-1.5 rounded border border-line focus:border-success"
+                                                                                className="w-full bg-panel text-fg text-[10px] p-1.5 rounded border border-line focus:border-accent"
                                                                             >
                                                                                 <option value="">+ Environment / World</option>
                                                                                 {quickEnvironmentRefs.map(ref => (
@@ -19715,7 +19715,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                                         ...s,
                                                                                                         contextReferences: (s.contextReferences || []).filter(ctx => ctx.id !== ref.id)
                                                                                                     } : s))}
-                                                                                                    className="text-[10px] px-2 py-1 rounded bg-danger/60 text-danger hover:bg-red-700"
+                                                                                                    className="text-[10px] px-2 py-1 rounded bg-danger-fill/60 text-danger hover:bg-red-700"
                                                                                                 >
                                                                                                     Remove
                                                                                                 </button>
@@ -19881,7 +19881,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     <p className="text-fg-muted text-sm leading-snug line-clamp-3">{shot.description}</p>
                                                                     <div className="mt-auto pt-3 border-t border-line/50">
                                                                         <p className="text-fg-subtle text--[10px] uppercase tracking-wider font-bold mb-1">Prompt</p>
-                                                                        <p className="text-accent/70 text-xs font-mono line-clamp-2">{shot.prompt}</p>
+                                                                        <p className="text-accent text-xs font-mono line-clamp-2">{shot.prompt}</p>
                                                                     </div>
                                                                     <div className="text-[10px] text-fg-subtle uppercase tracking-wider font-bold">
                                                                         Camera: <span className="text-fg-muted font-semibold">{cameraLabel}</span> · Lens: <span className="text-fg-muted font-semibold">{lensLabel}</span>
@@ -19929,7 +19929,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     <span key={i} className="text-[10px] px-1.5 py-0.5 bg-accent/10 text-accent rounded border border-accent/20">{char}</span>
                                                                 ))}
                                                                 {shot.environment && (
-                                                                    <span className="text-[10px] px-1.5 py-0.5 bg-success/10 text-success rounded border border-success/20">{shot.environment}</span>
+                                                                    <span className="text-[10px] px-1.5 py-0.5 bg-accent/10 text-accent rounded border border-accent/20">{shot.environment}</span>
                                                                 )}
                                                                 {shot.products && shot.products.map((prod, i) => (
                                                                     <span key={i} className="text-[10px] px-1.5 py-0.5 bg-danger/10 text-danger rounded border border-danger/20">{prod}</span>
@@ -19970,7 +19970,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                         </select>
                                                                                     </div>
                                                                                     {!selectedOutfitId && autoReason && (
-                                                                                        <div className="pl-[80px] text-[9px] text-warn/90">
+                                                                                        <div className="pl-[80px] text-[9px] text-warn">
                                                                                             {autoReason}
                                                                                         </div>
                                                                                     )}
@@ -20091,7 +20091,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         {FILMING_VIDEO_MODEL_OPTIONS.map((option) => (
                                                             <div
                                                                 key={option.id}
-                                                                className={`p-2 cursor-pointer hover:bg-accent/40 border-b border-line/80 last:border-0 flex items-start gap-2 transition-colors ${videoModel === option.id ? 'bg-accent/40' : ''}`}
+                                                                className={`p-2 cursor-pointer hover:bg-accent/40 border-b border-line/80 last:border-0 flex items-start gap-2 transition-colors ${videoModel === option.id ? 'bg-accent-fill/40' : ''}`}
                                                                 onClick={() => {
                                                                     setVideoModel(option.id);
                                                                     setIsFilmingModelDropdownOpen(false);
@@ -21286,7 +21286,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 Uses Gemini Embedding 2 after render to compare each filmed shot against start frames, prior shots, motion refs, concept anchors, moodboard and research context.
                                             </p>
                                             {continuityReviewedShots.length > 0 ? (
-                                                <p className="mt-2 text-xs text-accent/80">
+                                                <p className="mt-2 text-xs text-accent">
                                                     Reviewed {continuityReviewedShots.length} shots.
                                                     {continuityReviewStats.latestReviewedAt ? ` Last pass: ${new Date(continuityReviewStats.latestReviewedAt).toLocaleString()}.` : ''}
                                                 </p>
@@ -21302,15 +21302,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 <div className="mt-1 text-xl font-black text-fg">{continuityReviewStats.averageScore ?? '--'}</div>
                                             </div>
                                             <div className="rounded-xl border border-success/20 bg-success/10 px-4 py-3 text-center min-w-[88px]">
-                                                <div className="text-[10px] uppercase tracking-wide text-success/70">Aligned</div>
+                                                <div className="text-[10px] uppercase tracking-wide text-success">Aligned</div>
                                                 <div className="mt-1 text-xl font-black text-success">{continuityReviewStats.aligned}</div>
                                             </div>
                                             <div className="rounded-xl border border-warn/20 bg-warn/10 px-4 py-3 text-center min-w-[88px]">
-                                                <div className="text-[10px] uppercase tracking-wide text-warn/70">Watch</div>
+                                                <div className="text-[10px] uppercase tracking-wide text-warn">Watch</div>
                                                 <div className="mt-1 text-xl font-black text-warn">{continuityReviewStats.watch}</div>
                                             </div>
                                             <div className="rounded-xl border border-danger/20 bg-danger/10 px-4 py-3 text-center min-w-[88px]">
-                                                <div className="text-[10px] uppercase tracking-wide text-danger/70">Drift</div>
+                                                <div className="text-[10px] uppercase tracking-wide text-danger">Drift</div>
                                                 <div className="mt-1 text-xl font-black text-danger">{continuityReviewStats.drift}</div>
                                             </div>
                                         </div>
@@ -21423,7 +21423,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 ) : (
                                     <div className="flex flex-col items-center justify-center py-16 border border-dashed border-line/60 rounded-2xl bg-gradient-to-b from-card/20 to-panel/40">
                                         <div className="pk-card pk-card--accent mb-5">
-                                            <MagicWandIcon className="w-10 h-10 text-accent/60" />
+                                            <MagicWandIcon className="w-10 h-10 text-accent" />
                                         </div>
                                         <h3 className="text-xl font-bold text-fg mb-2">Ready for Review</h3>
                                         <p className="text-fg-muted max-w-md text-center text-sm mb-2">Let the AI Producer analyze your project draft for continuity, pacing, and visual consistency before export.</p>

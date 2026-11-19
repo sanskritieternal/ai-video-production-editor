@@ -58,7 +58,7 @@ const BurstFrameShotModal: React.FC<Props> = ({ shots, shotNumber, references, v
       <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-fg/10 bg-panel p-5 shadow-2xl">
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-lg font-semibold" style={{ color: "#f4f5f7" }}>Burst Frame</h3>
+            <h3 className="text-lg font-semibold text-fg">Burst Frame</h3>
             <p className="text-xs text-fg-muted">Create a five-second video with 20 static setups and hard cuts from this frame or its concept references. Filming uses the prompt exactly, with audio off. Choose a model that supports exactly five seconds.</p>
           </div>
           <button type="button" className="app-button app-tertiary text-xs" onClick={onClose} data-automation-id="storyboard.burst-frame.close">Close</button>
