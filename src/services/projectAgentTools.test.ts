@@ -519,3 +519,42 @@ test('upsertShots stores preset ids for names, keeps and reports unknown ones', 
   assert.equal(result.warnings.length, 1);
   assert.match(result.warnings[0], /cameraMovementPreset "slow-push-in" matches no preset \(shot 2\)/);
 });
+
+test('project_set_scene_wall switches the wall, keeps imported chapters and reports the state', async () => {
+  const state: ProjectAgentState = {
+    storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' },
+    references: [], shotPrompts: [], sceneWall: null, projectPath: null, projectName: 'Test', activePhase: 'storyboard', activeWorkspace: 'PROJECT',
+  };
+  const switched: boolean[] = [];
+  const executor = createProjectAgentExecutor({
+    getState: () => state,
+    setStoryBible: () => undefined, setReferences: () => undefined, setShotPrompts: () => undefined,
+    setSceneWall: (update) => { state.sceneWall = update(state.sceneWall); },
+    // What the editor does: on builds the wall and keeps existing reels; off keeps the data.
+    setSceneWallEnabled: (enabled) => {
+      switched.push(enabled);
+      const reels = state.sceneWall?.reels || [];
+      state.sceneWall = enabled
+        ? { ...(state.sceneWall || {}), enabled: true, scenes: [{ id: 's1' }, { id: 's2' }], reels } as any
+        : (state.sceneWall ? { ...state.sceneWall, enabled: false } : null);
+    },
+    openPhase: async () => undefined,
+    automation: async () => { throw new Error('not used'); },
+    settle: async () => undefined,
+    saveProject: async () => ({ folderPath: '/tmp/x', savedAt: 'now', name: 'Test' }),
+    saveProjectAs: async () => ({ folderPath: '/tmp/y', savedAt: 'now', name: 'Test' }),
+    newProject: async () => undefined,
+    openProject: async () => undefined,
+    loadImage: async () => ({ base64: '', mimeType: 'image/jpeg' }),
+  });
+  assert.deepEqual(((await executor.project_get_overview({})) as any).sceneWall, { enabled: false, scenes: 0, reels: 0 });
+  await executor.project_upsert_reels({ reels: [{ name: 'Chapter 1: The Jar', sceneStart: 1, sceneEnd: 2 }] });
+  const on = await executor.project_set_scene_wall({ enabled: true }) as any;
+  assert.deepEqual(on, { ok: true, enabled: true, scenes: 2, reels: 1 });
+  assert.deepEqual(((await executor.project_get_overview({})) as any).sceneWall, { enabled: true, scenes: 2, reels: 1 });
+  const off = await executor.project_set_scene_wall({ enabled: false }) as any;
+  assert.equal(off.enabled, false);
+  assert.equal(off.reels, 1, 'switching off keeps the chapters');
+  assert.deepEqual(switched, [true, false]);
+  await assert.rejects(() => executor.project_set_scene_wall({}), /enabled: true or false/);
+});

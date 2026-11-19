@@ -21,8 +21,10 @@ const { app, ipcMain, BrowserWindow } = require('electron');
 const DEFAULT_PORT = 47820;
 const CALL_TIMEOUT_MS = 15 * 60 * 1000;
 const TOOL_WAIT_MS = 10 * 1000;
-const DISCOVERY_DIR = path.join(os.homedir(), '.ai-video-production-editor');
-const DISCOVERY_FILE = path.join(DISCOVERY_DIR, 'studio-connect.json');
+// STUDIO_CONNECT_FILE moves the connection file (the bridge reads the same variable), so a second
+// editor started for testing does not replace the file the user's own sessions are reading.
+const DISCOVERY_FILE = process.env.STUDIO_CONNECT_FILE || path.join(os.homedir(), '.ai-video-production-editor', 'studio-connect.json');
+const DISCOVERY_DIR = path.dirname(DISCOVERY_FILE);
 
 let server = null;
 let port = 0;

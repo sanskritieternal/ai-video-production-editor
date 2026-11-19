@@ -499,6 +499,7 @@ const AGENT_TOOL_LABELS: Record<string, string> = {
   project_import_package: 'Importing project files',
   project_list_presets: 'Reading presets',
   project_list_reels: 'Reading chapters',
+  project_set_scene_wall: 'Switching the Scene Wall',
   project_list_references: 'Reading cast and locations',
   project_upsert_reference: 'Editing cast and locations',
   project_delete_reference: 'Removing a reference',
@@ -748,6 +749,11 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
     name: 'project_list_reels',
     description: 'List Scene Wall reels (chapters/batches).',
     parameters: { type: 'object', properties: {} },
+  },
+  {
+    name: 'project_set_scene_wall',
+    description: 'Switch the Scene Wall on or off (the "Activate Scene Wall" switch in the Storyboard step). Turning it on builds the wall from the script\'s scene headings and keeps chapters (reels) that were already imported. Turning it off keeps the wall\'s data. project_get_overview reports the current state under sceneWall.',
+    parameters: { type: 'object', properties: { enabled: { type: 'boolean', description: 'true to switch the wall on, false to switch it off.' } }, required: ['enabled'] },
   },
   {
     name: 'project_list_references',
@@ -1087,6 +1093,8 @@ export type ProjectAgentContext = {
   setReferences: (update: (prev: ReferenceItem[]) => ReferenceItem[]) => void;
   setShotPrompts: (update: (prev: ShotPrompt[]) => ShotPrompt[]) => void;
   setSceneWall: (update: (prev: SceneWallState | null) => SceneWallState | null) => void;
+  /** The Storyboard step's Scene Wall switch. Absent where the host has no Scene Wall. */
+  setSceneWallEnabled?: (enabled: boolean) => void;
   openPhase: (phase: ProjectAgentPhase) => Promise<void>;
   automation: (phase?: ProjectAgentPhase) => Promise<ProjectAgentAutomation>;
   /** Save to disk; a project without a folder is created in folderPath. Later edits autosave. */
@@ -1109,6 +1117,14 @@ export type ProjectAgentContext = {
 
 /** Marker the tool server understands: pass MCP content blocks (e.g. images) through as-is. */
 export type McpContentResult = { __mcpContent: Array<{ type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }> };
+
+/** The same test the editor uses for its Scene Wall switch. */
+export const isSceneWallOn = (wall: SceneWallState | null | undefined) => Boolean(wall && wall.enabled !== false);
+export const describeSceneWall = (wall: SceneWallState | null | undefined) => ({
+  enabled: isSceneWallOn(wall),
+  scenes: wall?.scenes?.length || 0,
+  reels: wall?.reels?.length || 0,
+});
 
 export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<string, (args: any) => Promise<unknown>> => {
   // Read-after-write: React state updates land on the next render, so writes keep a local copy.
@@ -1150,6 +1166,7 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
         references: s.references.map((ref) => summarizeReference(ref)),
         shots: s.shotPrompts.map((shot) => summarizeShot(shot)),
         editor: { workspace: s.activeWorkspace, phase: s.activePhase },
+        sceneWall: describeSceneWall(s.sceneWall),
         hint: [
           s.projectPath ? 'Changes autosave to the project file.' : 'The project is not saved to a folder yet (project_save with a folderPath).',
           (bible.script?.trim() || s.references.length || s.shotPrompts.length) ? 'This is the user\'s open project with content: only change it if they asked you to; otherwise use project_new.' : null,
@@ -1336,8 +1353,11 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       const summary = summarizeProjectPackage(pkg, before);
       const warnings = [...unread, ...pkg.warnings];
       const recognised = Object.keys(pkg.files).length > 0;
+      const wallNote = pkg.reels.length > 0 && !(isSceneWallOn(current.sceneWall) && current.sceneWall?.scenes?.length)
+        ? `The Scene Wall is off. The ${pkg.reels.length} chapter${pkg.reels.length === 1 ? ' is' : 's are'} saved as reels either way, but nothing shows them until the wall is on: call project_set_scene_wall with enabled: true.`
+        : undefined;
       if (args.apply !== true) {
-        return clean({ applied: false, readAs: pkg.files, summary, warnings, next: recognised ? 'Nothing was changed. Call again with apply: true to write this into the project.' : undefined });
+        return clean({ applied: false, readAs: pkg.files, summary, warnings, sceneWall: wallNote, next: recognised ? 'Nothing was changed. Call again with apply: true to write this into the project.' : undefined });
       }
       if (!recognised) throw new Error(`Nothing was imported: ${warnings.join(' ') || 'no project files were recognised.'}`);
       const result = applyProjectPackage(before, pkg, { replaceShots: args.replaceShots === true });
@@ -1350,7 +1370,7 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       ctx.setShotPrompts(() => result.state.shotPrompts);
       ctx.setSceneWall(() => result.state.sceneWall);
       settle();
-      return clean({ applied: true, readAs: pkg.files, summary, report: result.report, warnings });
+      return clean({ applied: true, readAs: pkg.files, summary, report: result.report, warnings, sceneWall: wallNote });
     },
 
     project_upsert_reels: async (args: Record<string, unknown>) => {
@@ -1378,6 +1398,25 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       ctx.setSceneWall(() => next);
       settle();
       return { ok: true, reelCount: reels.length, touched };
+    },
+
+    project_set_scene_wall: async (args: Record<string, unknown>) => {
+      if (typeof args.enabled !== 'boolean') throw new Error('Pass enabled: true or false.');
+      if (!ctx.setSceneWallEnabled) throw new Error('This editor cannot switch the Scene Wall.');
+      ctx.setSceneWallEnabled(args.enabled);
+      // The switch is React state: wait until the editor shows it, and for the wall to be built.
+      for (let attempt = 0; attempt < 30; attempt += 1) {
+        await ctx.settle();
+        if (attempt > 0 && isSceneWallOn(ctx.getState().sceneWall) === args.enabled) break;
+      }
+
+      delete pending.sceneWall;
+      const wall = describeSceneWall(ctx.getState().sceneWall);
+      if (wall.enabled !== args.enabled) throw new Error('The editor did not switch the Scene Wall in time.');
+      return clean({
+        ok: true, ...wall,
+        note: wall.enabled && wall.scenes === 0 ? 'The wall is on but has no scenes: the script has no scene headings to build it from yet.' : undefined,
+      });
     },
 
     project_list_reels: async () => ({

@@ -6,7 +6,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- Nothing recorded yet.
+- **Agents can switch the Scene Wall.** New tool `project_set_scene_wall` turns the wall on or off, the same as the switch in the Storyboard step. Turning it on keeps chapters that were already imported. `project_get_overview` now reports `sceneWall` (on or off, scene count, chapter count), and `project_import_package` says when chapters are being imported while the wall is off.
+- A second editor started for testing can keep its own connection file (`STUDIO_CONNECT_FILE`), so it no longer replaces the file that open Claude or Codex sessions read.
 
 ### Changed
 

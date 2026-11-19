@@ -8027,12 +8027,15 @@ It may have been moved or deleted.`);
     resetMediaItemsRef.current = resetMediaItems;
     const resetTimelineClipsRef = useRef(resetTimelineClips);
     resetTimelineClipsRef.current = resetTimelineClips;
+    const toggleSceneWallFeatureRef = useRef(toggleSceneWallFeature);
+    toggleSceneWallFeatureRef.current = toggleSceneWallFeature;
     const projectAgentExecutor = useMemo(() => createProjectAgentExecutor({
         getState: () => projectAgentStateRef.current as ProjectAgentState,
         setStoryBible: (update) => setStoryBible(update),
         setReferences: (update) => setReferencesWithHistory(update),
         setShotPrompts: (update) => setShotPromptsWithHistory(update),
         setSceneWall: (update) => setSceneWallState(update),
+        setSceneWallEnabled: (enabled) => toggleSceneWallFeatureRef.current(enabled),
         openPhase: async (phase) => {
             setActiveWorkspace('PROJECT');
             await nextPaint();
