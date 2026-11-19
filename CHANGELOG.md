@@ -6,7 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- **Batches say what failed and why.** A "3 failed" button beside the batch controls lists each failed item with the reason the provider gave. The notice shown when a batch pauses itself now names the items that failed and the last reason. Before, only the count was shown.
+- Nothing recorded yet.
 
 ### Changed
 
@@ -19,6 +19,14 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Removed
 
 - Nothing recorded yet.
+
+## [3.2.22] - 2026-11-19
+
+Tag `v3.2.22`.
+
+### Added
+
+- **Batches say what failed and why.** A "3 failed" button beside the batch controls lists each failed item with the reason the provider gave. The notice shown when a batch pauses itself now names the items that failed and the last reason. Before, only the count was shown.
 
 ## [3.2.21] - 2026-11-19
 
@@ -486,4 +494,4 @@ Release commit `f8e60a1`. The git tag `v3.2.0` was created later, on 2026-11-18,
 4. Before a release, verify the entries against the actual release commit and checks, then move them under `## [X.Y.Z] - YYYY-MM-DD`. Keep the package version, release tag, and release notes consistent. Leave **Unreleased** at the top for the next cycle.
 5. Write public release notes from the versioned entry. Do not include secrets, private project names, private media, machine-specific paths, or unverified provider-output claims.
 
-The current `package.json` version is **3.2.21**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
+The current `package.json` version is **3.2.22**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
