@@ -6,7 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- **Concept: what goes where.** Characters, Environments, Props and Branding each have a line under the heading that says what the area is for. "What goes here?" opens what to add, how the editor uses it in the frames, and when to leave the area empty (for example, Branding is only for real products and logos).
+- Nothing recorded yet.
 
 ### Changed
 
@@ -19,6 +19,14 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Removed
 
 - Nothing recorded yet.
+
+## [3.2.21] - 2026-11-19
+
+Tag `v3.2.21`.
+
+### Added
+
+- **Concept: what goes where.** Characters, Environments, Props and Branding each have a line under the heading that says what the area is for. "What goes here?" opens what to add, how the editor uses it in the frames, and when to leave the area empty (for example, Branding is only for real products and logos).
 
 ## [3.2.20] - 2026-11-19
 
@@ -478,4 +486,4 @@ Release commit `f8e60a1`. The git tag `v3.2.0` was created later, on 2026-11-18,
 4. Before a release, verify the entries against the actual release commit and checks, then move them under `## [X.Y.Z] - YYYY-MM-DD`. Keep the package version, release tag, and release notes consistent. Leave **Unreleased** at the top for the next cycle.
 5. Write public release notes from the versioned entry. Do not include secrets, private project names, private media, machine-specific paths, or unverified provider-output claims.
 
-The current `package.json` version is **3.2.20**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
+The current `package.json` version is **3.2.21**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
