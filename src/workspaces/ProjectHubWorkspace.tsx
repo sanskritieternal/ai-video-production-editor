@@ -2012,7 +2012,7 @@ const ReferenceCard: React.FC<{
                                     <img src={url} className="w-full h-full object-cover" alt={`${reference.name} angle ${index + 1}`} />
                                     {isSelected && <div className="absolute inset-0 ring-2 ring-inset" style={{ boxShadow: 'inset 0 0 0 2px var(--app-accent)' }}></div>}
                                     {index === visibleAngles.length - 1 && extraAngles > 0 && (
-                                        <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-fg text-xs font-bold">+{extraAngles}</div>
+                                        <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-white text-xs font-bold">+{extraAngles}</div>
                                     )}
                                 </button>
                             );
@@ -3254,7 +3254,7 @@ const CharacterSheetModal: React.FC<{
                                                                                             event.stopPropagation();
                                                                                             removeOutfitReference(outfit, url);
                                                                                         }}
-                                                                                        className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/70 text-fg text-[10px] leading-none flex items-center justify-center"
+                                                                                        className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/70 text-white text-[10px] leading-none flex items-center justify-center"
                                                                                         title="Remove reference"
                                                                                     >
                                                                                         ×
@@ -15719,7 +15719,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                 <img src={item.url} alt="Moodboard" className="w-full h-full object-cover" />
                                                                 <button
                                                                     onClick={() => handleMoodboardRemove(item.id)}
-                                                                    className="absolute top-2 right-2 bg-black/60 text-fg text-[10px] px-2 py-1 rounded"
+                                                                    className="absolute top-2 right-2 bg-black/60 text-white text-[10px] px-2 py-1 rounded"
                                                                 >
                                                                     Remove
                                                                 </button>
@@ -16917,7 +16917,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 >
                                                     <div className="flex items-center gap-2">
                                                         {REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.icon ? (
-                                                            <img src={REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.icon} className="w-4 h-4 rounded object-contain bg-black/40" alt="" />
+                                                            <img src={REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.icon} className="w-4 h-4 rounded object-contain bg-inset" alt="" />
                                                         ) : (
                                                             <div className="w-4 h-4 rounded bg-card flex items-center justify-center border border-line">
                                                                 <span className="text-[9px] uppercase font-bold text-fg-muted">{REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.provider[0]}</span>
@@ -16943,7 +16943,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                 }}
                                                             >
                                                                 {option.icon ? (
-                                                                    <img src={option.icon} className="w-8 h-8 rounded mt-0.5 object-cover bg-black/40 shadow-sm border border-line" alt="" />
+                                                                    <img src={option.icon} className="w-8 h-8 rounded mt-0.5 object-cover bg-inset shadow-sm border border-line" alt="" />
                                                                 ) : (
                                                                     <div className="w-8 h-8 rounded mt-0.5 bg-card flex items-center justify-center flex-shrink-0 shadow-sm border border-line">
                                                                         <span className="text-xs text-fg-muted font-bold uppercase">{option.provider[0]}</span>
@@ -17775,7 +17775,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                                             event.stopPropagation();
                                                                                                             removeOutfitReference(ref.id, outfit, url);
                                                                                                         }}
-                                                                                                        className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/70 text-fg text-[10px] leading-none flex items-center justify-center"
+                                                                                                        className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/70 text-white text-[10px] leading-none flex items-center justify-center"
                                                                                                         title="Remove reference"
                                                                                                     >
                                                                                                         ×
@@ -17861,7 +17861,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                                                             event.stopPropagation();
                                                                                                                             removeGarmentPieceReference(ref.id, outfit, category.value, url);
                                                                                                                         }}
-                                                                                                                        className="absolute top-0 right-0 w-3.5 h-3.5 rounded-full bg-black/70 text-fg text-[8px] leading-none flex items-center justify-center"
+                                                                                                                        className="absolute top-0 right-0 w-3.5 h-3.5 rounded-full bg-black/70 text-white text-[8px] leading-none flex items-center justify-center"
                                                                                                                         title="Remove"
                                                                                                                     >
                                                                                                                         ×
@@ -18647,7 +18647,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 >
                                                     <div className="flex items-center gap-2">
                                                         {REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.icon ? (
-                                                            <img src={REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.icon} className="w-4 h-4 rounded object-contain bg-black/40" alt="" />
+                                                            <img src={REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.icon} className="w-4 h-4 rounded object-contain bg-inset" alt="" />
                                                         ) : (
                                                             <div className="w-4 h-4 rounded bg-card flex items-center justify-center border border-line">
                                                                 <span className="text-[9px] uppercase font-bold text-fg-muted">{REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.provider[0]}</span>
@@ -18670,7 +18670,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                 }}
                                                             >
                                                                 {option.icon ? (
-                                                                    <img src={option.icon} className="w-8 h-8 rounded mt-0.5 object-cover bg-black/40 shadow-sm border border-line flex-shrink-0" alt="" />
+                                                                    <img src={option.icon} className="w-8 h-8 rounded mt-0.5 object-cover bg-inset shadow-sm border border-line flex-shrink-0" alt="" />
                                                                 ) : (
                                                                     <div className="w-8 h-8 rounded mt-0.5 bg-card flex items-center justify-center flex-shrink-0 shadow-sm border border-line">
                                                                         <span className="text-xs text-fg-muted font-bold uppercase">{option.provider[0]}</span>
@@ -19070,10 +19070,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     )}
 
                                                                     <div className="absolute top-3 left-3 flex flex-col items-start gap-2">
-                                                                        <div className="bg-black/60 backdrop-blur-md text-fg text-xs font-black px-2.5 py-1 rounded-md border border-fg/10">
+                                                                        <div className="bg-black/60 backdrop-blur-md text-white text-xs font-black px-2.5 py-1 rounded-md border border-fg/10">
                                                                             SHOT {formatShotLabel(shot)}
                                                                         </div>
-                                                                        <div className="bg-black/60 backdrop-blur-md text-[10px] text-fg px-2.5 py-1 rounded-md border border-fg/10">
+                                                                        <div className="bg-black/60 backdrop-blur-md text-[10px] text-white px-2.5 py-1 rounded-md border border-fg/10">
                                                                             Director: {(directorPersonas.find((p) => p.id === (shot.directorPersonaOverride || directorPersona)) || directorPersonas[0]).label}
                                                                         </div>
                                                                         {shotLock && (
@@ -19084,7 +19084,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                         <button
                                                                             onClick={() => setActiveAngleShotId(prev => prev === shot.shot ? null : shot.shot)}
                                                                             disabled={shot.isGenerating}
-                                                                            className={`text-[10px] font-bold px-2.5 py-1 rounded-md border border-fg/10 flex items-center gap-1 ${isAnglePanelOpen ? 'bg-action text-white' : 'bg-black/60 text-fg hover:text-white'} disabled:opacity-50 disabled:cursor-not-allowed`}
+                                                                            className={`text-[10px] font-bold px-2.5 py-1 rounded-md border border-fg/10 flex items-center gap-1 ${isAnglePanelOpen ? 'bg-action text-white' : 'bg-black/60 text-white hover:text-white'} disabled:opacity-50 disabled:cursor-not-allowed`}
                                                                             aria-expanded={isAnglePanelOpen}
                                                                         >
                                                                             <CameraIcon className="w-3 h-3" />
@@ -19093,7 +19093,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                         {hasCompare && (
                                                                             <button
                                                                                 onClick={() => openShotCompare(shot)}
-                                                                                className="text-[10px] font-bold px-2.5 py-1 rounded-md border border-fg/10 bg-black/60 text-fg hover:text-fg"
+                                                                                className="text-[10px] font-bold px-2.5 py-1 rounded-md border border-fg/10 bg-black/60 text-white hover:text-white"
                                                                             >
                                                                                 Compare
                                                                             </button>
@@ -19132,7 +19132,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             </div>
                                                                         )}
                                                                         {shot.generatedBy && (
-                                                                            <div className="bg-black/60 backdrop-blur-md text-[9px] text-fg px-2 py-1 rounded-md border border-fg/10">
+                                                                            <div className="bg-black/60 backdrop-blur-md text-[9px] text-white px-2 py-1 rounded-md border border-fg/10">
                                                                                 {shot.generatedBy}
                                                                             </div>
                                                                         )}
@@ -19150,7 +19150,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     {shot.endFrameUrl && (
                                                                         <button
                                                                             onClick={() => setFullResView({ url: shot.endFrameUrl!, title: `Shot ${formatShotLabel(shot)} End Frame` })}
-                                                                            className="absolute bottom-3 right-3 flex items-center gap-2 rounded-md border border-fg/10 bg-black/60 px-2 py-1 text-[9px] text-fg"
+                                                                            className="absolute bottom-3 right-3 flex items-center gap-2 rounded-md border border-fg/10 bg-black/60 px-2 py-1 text-[9px] text-white"
                                                                         >
                                                                             <img src={shot.endFrameUrl} className="h-8 w-12 rounded object-cover" alt={`Shot ${formatShotLabel(shot)} end frame`} />
                                                                             <span className="uppercase tracking-[0.18em]">End Frame</span>
@@ -20073,7 +20073,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 >
                                                     <div className="flex items-center gap-2">
                                                         {FILMING_VIDEO_MODEL_OPTIONS.find(o => o.id === videoModel)?.icon ? (
-                                                            <img src={FILMING_VIDEO_MODEL_OPTIONS.find(o => o.id === videoModel)?.icon} className="w-4 h-4 rounded object-contain bg-black/40" alt="" />
+                                                            <img src={FILMING_VIDEO_MODEL_OPTIONS.find(o => o.id === videoModel)?.icon} className="w-4 h-4 rounded object-contain bg-inset" alt="" />
                                                         ) : (
                                                             <div className="w-4 h-4 rounded bg-card flex items-center justify-center border border-line">
                                                                 <span className="text-[9px] uppercase font-bold text-fg-muted">{FILMING_VIDEO_MODEL_OPTIONS.find(o => o.id === videoModel)?.provider[0]}</span>
@@ -20098,7 +20098,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                 }}
                                                             >
                                                                 {option.icon ? (
-                                                                    <img src={option.icon} className="w-8 h-8 rounded mt-0.5 object-cover bg-black/40 shadow-sm border border-line" alt="" />
+                                                                    <img src={option.icon} className="w-8 h-8 rounded mt-0.5 object-cover bg-inset shadow-sm border border-line" alt="" />
                                                                 ) : (
                                                                     <div className="w-8 h-8 rounded mt-0.5 bg-card flex items-center justify-center flex-shrink-0 shadow-sm border border-line">
                                                                         <span className="text-xs text-fg-muted font-bold uppercase">{option.provider[0]}</span>
@@ -20511,7 +20511,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     <GridIcon className="w-12 h-12 opacity-20" />
                                                                 </div>
                                                             )}
-                                                            <div className="absolute top-2 left-2 bg-black/60 backdrop-blur-md text-fg text-[10px] font-bold px-2 py-1 rounded">
+                                                            <div className="absolute top-2 left-2 bg-black/60 backdrop-blur-md text-white text-[10px] font-bold px-2 py-1 rounded">
                                                                 {storyboardLabel}
                                                             </div>
                                                         </div>

@@ -2923,7 +2923,6 @@ function App() {
                     // console.info alone is invisible in a packaged app — nobody has DevTools
                     // open. Surface it as a finished task instead: visible in the toolbar,
                     // still never blocks a thing.
-                    startTask({ label: 'Crash recovery', kind: 'other' }).complete(`Recovered ${label} after an unclean shutdown.`);
                     // Land on the Dashboard instead of jumping straight into the project editor -
                     // the data is still recovered and ready, but the user gets an overview (and a
                     // Resume button) first rather than being dropped into a specific phase unasked.
@@ -2931,9 +2930,25 @@ function App() {
                     const savedLabel = autosaveMeta.savedAt && !Number.isNaN(Date.parse(autosaveMeta.savedAt))
                         ? ` Last saved ${new Date(autosaveMeta.savedAt).toLocaleString()}.`
                         : '';
-                    void handleLoadProject(recoveredPath, { skipWorkspaceSwitch: true }).then((loaded) => {
+                    void (async () => {
+                        // The folder the last session had open may have been moved or deleted, or sit on a
+                        // drive that is not connected. Say that plainly and forget it, instead of showing a raw
+                        // file-not-found error on every start after an unclean exit.
+                        let stillThere = true;
+                        try {
+                            stillThere = (await probeProjectFolder(recoveredPath)).exists;
+                        } catch {
+                            stillThere = true; // cannot tell: let the normal load report any real problem
+                        }
+                        if (!stillThere) {
+                            localStorage.removeItem(AUTOSAVE_META_KEY);
+                            notify(`The editor did not close normally last time, but ${label} is no longer at ${recoveredPath}, so it was not reopened.`, { tone: 'warning' });
+                            return;
+                        }
+                        const loaded = await handleLoadProject(recoveredPath, { skipWorkspaceSwitch: true });
                         // A failed load has already said so; do not claim the project is open.
                         if (!loaded) return;
+                        startTask({ label: 'Crash recovery', kind: 'other' }).complete(`Recovered ${label} after an unclean shutdown.`);
                         // Say which project came back, where it cannot be missed, and offer the way out.
                         notify(`The editor did not close normally last time. Reopened ${label}.${savedLabel}
 ${recoveredPath}`, {
@@ -2944,7 +2959,7 @@ ${recoveredPath}`, {
                                 { label: 'Open a different project', onSelect: () => openProjectPickerRef.current() },
                             ],
                         });
-                    });
+                    })();
                 }
             } catch {
                 localStorage.removeItem(AUTOSAVE_META_KEY);

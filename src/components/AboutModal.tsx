@@ -30,7 +30,7 @@ const AboutModal: React.FC<AboutModalProps> = ({ user, onClose }) => {
           <div className="app-card p-4">
             <div className="flex justify-between items-center mb-2">
               <span className="text-sm font-bold app-muted uppercase">Version</span>
-              <span className="text-sm font-mono bg-black/20 px-2 py-1 rounded">v1.0.0 (Retail)</span>
+              <span className="text-sm font-mono bg-inset px-2 py-1 rounded">v1.0.0 (Retail)</span>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-sm font-bold app-muted uppercase">License</span>
@@ -68,7 +68,7 @@ const AboutModal: React.FC<AboutModalProps> = ({ user, onClose }) => {
           </div>
         </div>
 
-        <div className="bg-black/20 p-4 text-center text-[10px] app-muted">
+        <div className="bg-inset p-4 text-center text-[10px] app-muted">
           &copy; 2025 AI Video Production Editor. All rights reserved.
         </div>
       </div>

@@ -2313,11 +2313,11 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
               </div>
               <p className="text-[10px] text-fg-subtle">{BLOCKOUT_ENGINES.find((engine) => engine.id === blockoutEngine)?.hint}</p>
               {rodinImageUrl ? (
-                <div className="relative overflow-hidden rounded-md border border-line bg-black/40">
+                <div className="relative overflow-hidden rounded-md border border-line bg-inset">
                   <img src={rodinImageUrl} alt="Blockout reference" className="h-32 w-full object-contain" />
                   <button
                     type="button"
-                    className="absolute right-1.5 top-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-fg hover:bg-black/80"
+                    className="absolute right-1.5 top-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-white hover:bg-black/80"
                     onClick={() => setRodinImageUrl('')}
                   >
                     Clear

@@ -327,7 +327,7 @@ const OutfitWorkspace: React.FC<OutfitWorkspaceProps> = ({
                             </button>
                             <button
                               type="button"
-                              className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/70 text-fg text-[10px] flex items-center justify-center"
+                              className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/70 text-white text-[10px] flex items-center justify-center"
                               onClick={(event) => {
                                 event.stopPropagation();
                                 removeOutfitRef(selectedCharacter.id, outfit, url);

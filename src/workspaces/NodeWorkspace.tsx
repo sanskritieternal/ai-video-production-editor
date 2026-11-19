@@ -3848,11 +3848,11 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-2 rounded-lg border border-fg/10 bg-black/20 px-3 py-2 text-xs text-fg-muted">
+            <div className="flex items-center gap-2 rounded-lg border border-fg/10 bg-inset px-3 py-2 text-xs text-fg-muted">
               <HealthIcon className={`h-4 w-4 ${graphHealth.tone}`} />
               <span>{graphHealth.label}</span>
             </div>
-            <div className="flex items-center gap-2 rounded-lg border border-fg/10 bg-black/20 px-3 py-2 text-xs text-fg-muted">
+            <div className="flex items-center gap-2 rounded-lg border border-fg/10 bg-inset px-3 py-2 text-xs text-fg-muted">
               <ExecutionIcon className="h-4 w-4 text-accent" />
               <span title={executionModeMeta.description}>{executionModeMeta.label}</span>
             </div>
@@ -3943,7 +3943,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                           <div className="text-sm font-semibold text-fg">{item.label}</div>
                           <div className="mt-1 text-[11px] leading-relaxed text-fg-subtle">{item.description}</div>
                         </div>
-                        <span className="rounded border border-fg/10 bg-black/20 px-2 py-1 text-[10px] text-fg-muted">
+                        <span className="rounded border border-fg/10 bg-inset px-2 py-1 text-[10px] text-fg-muted">
                           {item.backend}
                         </span>
                       </div>
@@ -3971,7 +3971,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-semibold text-fg">{item.label}</span>
-                          <span className="rounded bg-black/20 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.12em] text-fg-muted">
+                          <span className="rounded bg-inset px-1.5 py-0.5 text-[9px] uppercase tracking-[0.12em] text-fg-muted">
                             {paletteGroupLabels[item.group]}
                           </span>
                         </div>
@@ -3980,7 +3980,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                       </div>
                       <button
                         type="button"
-                        className="rounded-md border border-fg/10 bg-black/20 p-1.5 text-accent hover:border-accent/50 hover:text-fg"
+                        className="rounded-md border border-fg/10 bg-inset p-1.5 text-accent hover:border-accent/50 hover:text-fg"
                         aria-label={`Add ${item.label}`}
                         onClick={(event) => {
                           event.stopPropagation();
@@ -4053,13 +4053,13 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
           <main className="app-panel flex min-h-0 min-w-0 flex-col overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-fg/10 px-4 py-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-md border border-fg/10 bg-black/20 px-2.5 py-1.5 text-xs text-fg-muted">
+                <span className="rounded-md border border-fg/10 bg-inset px-2.5 py-1.5 text-xs text-fg-muted">
                   {nodes.length} nodes
                 </span>
-                <span className="rounded-md border border-fg/10 bg-black/20 px-2.5 py-1.5 text-xs text-fg-muted">
+                <span className="rounded-md border border-fg/10 bg-inset px-2.5 py-1.5 text-xs text-fg-muted">
                   {edges.length} links
                 </span>
-                <span className="rounded-md border border-fg/10 bg-black/20 px-2.5 py-1.5 text-xs text-fg-muted">
+                <span className="rounded-md border border-fg/10 bg-inset px-2.5 py-1.5 text-xs text-fg-muted">
                   {validation.pipelines.length} runnable
                 </span>
               </div>
@@ -4192,7 +4192,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                       <div className="text-base font-semibold text-fg">{selectedNode.data.label}</div>
                       <div className="mt-1 font-mono text-[10px] text-fg-subtle">{selectedNode.id}</div>
                     </div>
-                    <span className="rounded-md border border-fg/10 bg-black/20 px-2 py-1 text-[10px] text-fg-muted">
+                    <span className="rounded-md border border-fg/10 bg-inset px-2 py-1 text-[10px] text-fg-muted">
                       {selectedNodeMeta?.label || selectedNode.type}
                     </span>
                   </div>
@@ -4233,15 +4233,15 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                     <HealthIcon className={`h-4 w-4 ${graphHealth.tone}`} />
                   </div>
                   <div className="grid grid-cols-3 gap-2 text-center">
-                    <div className="rounded-md bg-black/20 p-2">
+                    <div className="rounded-md bg-inset p-2">
                       <div className="text-lg font-semibold text-fg">{nodes.length}</div>
                       <div className="text-[10px] text-fg-subtle">Nodes</div>
                     </div>
-                    <div className="rounded-md bg-black/20 p-2">
+                    <div className="rounded-md bg-inset p-2">
                       <div className="text-lg font-semibold text-fg">{edges.length}</div>
                       <div className="text-[10px] text-fg-subtle">Links</div>
                     </div>
-                    <div className="rounded-md bg-black/20 p-2">
+                    <div className="rounded-md bg-inset p-2">
                       <div className="text-lg font-semibold text-fg">{validation.errors.length}</div>
                       <div className="text-[10px] text-fg-subtle">Issues</div>
                     </div>
@@ -4255,7 +4255,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                       <div className="mb-1 text-[10px] uppercase tracking-[0.14em] text-fg-subtle">Incoming</div>
                       <div className="flex flex-wrap gap-1.5">
                         {(selectedIncoming.length ? selectedIncoming : ['none']).map((item) => (
-                          <span key={item} className="rounded border border-fg/10 bg-black/20 px-2 py-1 text-fg-muted">
+                          <span key={item} className="rounded border border-fg/10 bg-inset px-2 py-1 text-fg-muted">
                             {item}
                           </span>
                         ))}
@@ -4265,7 +4265,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                       <div className="mb-1 text-[10px] uppercase tracking-[0.14em] text-fg-subtle">Outgoing</div>
                       <div className="flex flex-wrap gap-1.5">
                         {(selectedOutgoing.length ? selectedOutgoing : ['none']).map((item) => (
-                          <span key={item} className="rounded border border-fg/10 bg-black/20 px-2 py-1 text-fg-muted">
+                          <span key={item} className="rounded border border-fg/10 bg-inset px-2 py-1 text-fg-muted">
                             {item}
                           </span>
                         ))}
@@ -4279,7 +4279,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                     <div className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-fg-muted">Parameters</div>
                     <div className="grid gap-2">
                       {selectedParams.map((param) => (
-                        <div key={param.key} className="flex items-center justify-between gap-3 rounded-md bg-black/20 px-2 py-1.5 text-xs">
+                        <div key={param.key} className="flex items-center justify-between gap-3 rounded-md bg-inset px-2 py-1.5 text-xs">
                           <span className="text-fg-subtle">{param.key}</span>
                           <span className="truncate text-fg">{param.value}</span>
                         </div>
@@ -4305,8 +4305,8 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                   <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-fg-muted"><Clapperboard className="h-4 w-4 text-accent" />Native finishing</div>
                   <p className="mb-3 text-[10px] leading-4 text-fg-subtle">Uses 2–100 saved videos from the latest Nodes run, in run order. Sources are normalized to the selected frame, 24 fps, H.264/AAC; source audio is kept and silent tracks are added only when absent. Remote-only URLs are rejected.</p>
                   <div className="mb-3 grid grid-cols-2 gap-2">
-                    <label className="text-[10px] text-fg-subtle">Frame<select aria-label="Native finish frame" value={finishFormat} onChange={(event) => setFinishFormat(event.target.value as 'portrait' | 'landscape')} className="mt-1 w-full rounded border border-fg/10 bg-black/20 p-1.5 text-xs text-fg"><option value="portrait">1080 × 1920</option><option value="landscape">1920 × 1080</option></select></label>
-                    <label className="text-[10px] text-fg-subtle">Timing<select aria-label="Native finish timing" value={finishSlotMode} onChange={(event) => setFinishSlotMode(event.target.value as 'source' | '8s')} className="mt-1 w-full rounded border border-fg/10 bg-black/20 p-1.5 text-xs text-fg"><option value="source">Source length</option><option value="8s">8-second slots</option></select></label>
+                    <label className="text-[10px] text-fg-subtle">Frame<select aria-label="Native finish frame" value={finishFormat} onChange={(event) => setFinishFormat(event.target.value as 'portrait' | 'landscape')} className="mt-1 w-full rounded border border-fg/10 bg-inset p-1.5 text-xs text-fg"><option value="portrait">1080 × 1920</option><option value="landscape">1920 × 1080</option></select></label>
+                    <label className="text-[10px] text-fg-subtle">Timing<select aria-label="Native finish timing" value={finishSlotMode} onChange={(event) => setFinishSlotMode(event.target.value as 'source' | '8s')} className="mt-1 w-full rounded border border-fg/10 bg-inset p-1.5 text-xs text-fg"><option value="source">Source length</option><option value="8s">8-second slots</option></select></label>
                   </div>
                   <button className="app-button app-secondary w-full justify-center text-xs disabled:cursor-not-allowed disabled:opacity-50" disabled={finishableVideos.length < 2 || jobs.some((job) => job.kind === 'finish' && job.status === 'running')} onClick={() => { void handleNativeFinish(); }}>
                     <Clapperboard className="h-4 w-4" /> Finish {finishableVideos.length} videos
@@ -4320,7 +4320,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                   </div>
                   <div className="grid gap-2">
                     {jobs.length ? jobs.slice(0, 8).map((job) => (
-                      <div key={job.id} className="rounded-md border border-fg/10 bg-black/20 p-2">
+                      <div key={job.id} className="rounded-md border border-fg/10 bg-inset p-2">
                         <div className="flex items-center justify-between gap-2">
                           <button className="truncate text-left text-xs font-semibold text-fg hover:text-accent" onClick={() => { const nodeId = job.steps.find((step) => nodes.some((node) => node.id === step.nodeId))?.nodeId; if (nodeId) setSelectedNodeId(nodeId); }}>{job.kind === 'finish' ? 'Native finish' : `Graph · ${job.steps.length} steps`}</button>
                           <span className={`rounded px-1.5 py-0.5 text-[10px] ${job.status === 'completed' ? 'bg-success/15 text-success' : job.status === 'running' ? 'bg-accent/15 text-accent' : job.status === 'failed' || job.status === 'interrupted' ? 'bg-danger/15 text-danger' : 'bg-fg/10 text-fg-muted'}`}>{job.status}</span>
@@ -4351,7 +4351,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                   <div className="grid gap-2">
                     {runTracePreview.length > 0 ? (
                       runTracePreview.map((entry) => (
-                        <div key={entry.id} className="rounded-md border border-fg/10 bg-black/20 p-2">
+                        <div key={entry.id} className="rounded-md border border-fg/10 bg-inset p-2">
                           <div className="flex items-center justify-between gap-2">
                             <span className="truncate text-xs font-semibold text-fg">{entry.label}</span>
                             <span
@@ -4382,7 +4382,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                     <div className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-fg-muted">Latest outputs</div>
                     <div className="grid gap-2">
                       {runResults.slice(0, 3).map((item) => (
-                        <div key={item.id} className="rounded-md border border-fg/10 bg-black/20 p-2">
+                        <div key={item.id} className="rounded-md border border-fg/10 bg-inset p-2">
                           <div className="aspect-video overflow-hidden rounded bg-black/50">
                             {item.type === 'video' ? (
                               <video controls playsInline preload="metadata" src={item.url} className="h-full w-full object-cover" />
@@ -4402,7 +4402,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                         </div>
                       ))}
                       {runTextResults.slice(0, 2).map((item) => (
-                        <div key={item.id} className="rounded-md border border-fg/10 bg-black/20 p-2">
+                        <div key={item.id} className="rounded-md border border-fg/10 bg-inset p-2">
                           <div className="text-[10px] text-accent">{item.model}</div>
                           <div className="mt-1 line-clamp-4 whitespace-pre-wrap text-[11px] text-fg-muted">
                             {item.text}

@@ -714,7 +714,7 @@ const MediaBin: React.FC<MediaBinProps> = ({
                     >
                       <div className="absolute top-1 left-1 z-10 flex max-w-[75%] flex-col items-start gap-1">
                         {item.generatedBy && (
-                          <div className="bg-black/70 text-[10px] text-fg px-2 py-1 rounded max-w-full truncate">
+                          <div className="bg-black/70 text-[10px] text-white px-2 py-1 rounded max-w-full truncate">
                             {item.generatedBy}
                           </div>
                         )}
@@ -922,7 +922,7 @@ const MediaBin: React.FC<MediaBinProps> = ({
                         </div>
                       )}
                       <div className="absolute top-1 left-1 right-1 flex items-start justify-between gap-1">
-                        <div className="bg-black/70 text-[10px] text-fg px-2 py-1 rounded max-w-[65%] truncate">
+                        <div className="bg-black/70 text-[10px] text-white px-2 py-1 rounded max-w-[65%] truncate">
                           {asset.projectName}
                         </div>
                         <div className="bg-black/70 text-[10px] text-accent px-2 py-1 rounded uppercase">

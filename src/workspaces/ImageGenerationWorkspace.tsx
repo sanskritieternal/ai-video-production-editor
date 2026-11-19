@@ -3464,7 +3464,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="text-xs uppercase tracking-[0.12em] text-accent">Smart Model Router</div>
                             {smartRoutePreview && (
-                              <span className="rounded-full border border-fg/10 bg-black/20 px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-fg-muted">
+                              <span className="rounded-full border border-fg/10 bg-inset px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-fg-muted">
                                 {smartRoutePreview.intent}
                               </span>
                             )}
@@ -3498,7 +3498,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                               <button
                                 key={goal}
                                 type="button"
-                                className="rounded-full border border-fg/10 bg-black/20 px-2.5 py-1 text-[11px] text-fg-muted transition-colors hover:border-accent/50 hover:text-fg"
+                                className="rounded-full border border-fg/10 bg-inset px-2.5 py-1 text-[11px] text-fg-muted transition-colors hover:border-accent/50 hover:text-fg"
                                 onClick={() => handleApplySmartRoute(goal)}
                               >
                                 {goal}
@@ -3506,7 +3506,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                             ))}
                           </div>
                           {smartRoutePreview && (
-                            <div className="rounded-lg border border-fg/8 bg-black/15 p-3 text-xs text-fg-muted">
+                            <div className="rounded-lg border border-fg/8 bg-inset p-3 text-xs text-fg-muted">
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <span className="font-semibold text-fg">{smartRoutePreview.selected.label}</span>
                                 <span className="text-fg-muted">{smartRoutePreview.selected.provider}</span>
@@ -3538,7 +3538,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                         >
                           <div className="flex items-center gap-3">
                             {MODEL_OPTIONS.find(o => o.id === modelId)?.icon ? (
-                              <img src={MODEL_OPTIONS.find(o => o.id === modelId)?.icon} className="w-5 h-5 rounded object-contain bg-black/40" alt="" />
+                              <img src={MODEL_OPTIONS.find(o => o.id === modelId)?.icon} className="w-5 h-5 rounded object-contain bg-inset" alt="" />
                             ) : (
                               <div className="w-5 h-5 rounded bg-card flex items-center justify-center border border-line">
                                 <span className="text-[10px] uppercase font-bold text-fg-muted">{MODEL_OPTIONS.find(o => o.id === modelId)?.provider[0]}</span>
@@ -3560,7 +3560,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                 onClick={() => { setModelId(option.id); setAppliedSmartRoute(null); setIsModelDropdownOpen(false); }}
                               >
                                 {option.icon ? (
-                                  <img src={option.icon} className="w-10 h-10 rounded-lg mt-0.5 object-cover bg-black/40 shadow-sm border border-line" alt="" />
+                                  <img src={option.icon} className="w-10 h-10 rounded-lg mt-0.5 object-cover bg-inset shadow-sm border border-line" alt="" />
                                 ) : (
                                   <div className="w-10 h-10 rounded-lg mt-0.5 bg-card flex items-center justify-center flex-shrink-0 shadow-sm border border-line">
                                     <span className="text-xs text-fg-muted font-bold uppercase">{option.provider[0]}</span>
@@ -3570,7 +3570,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                   <div className="flex items-center justify-between gap-2">
                                     <span className={`text-sm font-medium ${modelId === option.id ? 'text-accent' : 'text-fg'}`}>{option.label}</span>
                                     {isProMode && (
-                                      <span className="text-[9px] uppercase tracking-wider text-fg-muted px-1.5 py-0.5 bg-black/20 rounded-full border border-fg/10">{option.provider}</span>
+                                      <span className="text-[9px] uppercase tracking-wider text-fg-muted px-1.5 py-0.5 bg-inset rounded-full border border-fg/10">{option.provider}</span>
                                     )}
                                   </div>
                                   {option.goodFor && (
@@ -3637,7 +3637,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                         />
                         </div>
                         {generationCostEstimate && (
-                          <div className="rounded-xl border border-fg/8 bg-black/10 px-3 py-2 text-sm text-fg-muted">
+                          <div className="rounded-xl border border-fg/8 bg-inset px-3 py-2 text-sm text-fg-muted">
                             {billingMode === 'byok'
                               ? `Estimated provider cost: ${formatUsd(generationCostEstimate.providerUsd)}`
                               : `Estimated cost: ${generationCostEstimate.credits} credits`}
@@ -3678,7 +3678,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                     </div>
 
                     {status && (
-                      <div className="rounded-xl border border-fg/8 bg-black/10 px-4 py-3 text-sm text-fg-muted">
+                      <div className="rounded-xl border border-fg/8 bg-inset px-4 py-3 text-sm text-fg-muted">
                         {status}
                       </div>
                     )}
@@ -4721,7 +4721,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                 <div key={item.id} className="relative aspect-video bg-black/60 rounded-lg overflow-hidden border border-line">
                                   <img src={item.url} alt="Context reference" className="w-full h-full object-cover" />
                                   <button
-                                    className="absolute top-2 right-2 bg-black/60 text-fg text-xs px-2 py-1 rounded"
+                                    className="absolute top-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded"
                                     onClick={() => handleContextRemove(item.id)}
                                   >
                                     Remove
@@ -4762,7 +4762,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                       }
                                     }}
                                   >
-                                    <div className="w-10 h-10 rounded-lg overflow-hidden bg-black/40">
+                                    <div className="w-10 h-10 rounded-lg overflow-hidden bg-inset">
                                       {char.imageUrl ? (
                                         <img src={char.imageUrl} alt={char.name} className="w-full h-full object-cover" />
                                       ) : null}
@@ -4844,7 +4844,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                               onDoubleClick={() => setAssetPreview({ url: item.url, kind: 'image', title: 'Moodboard reference' })}
                             />
                             <button
-                              className="absolute top-2 right-2 bg-black/60 text-fg text-xs px-2 py-1 rounded"
+                              className="absolute top-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded"
                               onClick={() => handleMoodboardRemove(item.id)}
                             >
                               Remove

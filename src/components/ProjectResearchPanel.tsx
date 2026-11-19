@@ -276,7 +276,7 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                                 <select
                                     value={mode}
                                     onChange={(event) => setMode(event.target.value as ProjectResearchMode)}
-                                    className="w-full rounded-xl border border-fg/10 bg-black/30 px-3 py-2 text-sm text-fg focus:border-accent/40 focus:outline-none"
+                                    className="w-full rounded-xl border border-fg/10 bg-inset px-3 py-2 text-sm text-fg focus:border-accent/40 focus:outline-none"
                                 >
                                     {RESEARCH_MODE_OPTIONS.map((option) => (
                                         <option key={option.id} value={option.id}>
@@ -296,7 +296,7 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                                     onChange={(event) => setQuery(event.target.value)}
                                     rows={4}
                                     placeholder={suggestedQuery || 'Example: eco-futurist sneaker brand launch campaign'}
-                                    className="w-full rounded-xl border border-fg/10 bg-black/30 px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-accent/40 focus:outline-none"
+                                    className="w-full rounded-xl border border-fg/10 bg-inset px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-accent/40 focus:outline-none"
                                 />
                                 {suggestedQuery && !query.trim() && (
                                     <button
@@ -310,15 +310,15 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                             </div>
 
                             <div className="grid grid-cols-3 gap-2">
-                                <label className="rounded-xl border border-fg/10 bg-black/20 px-3 py-2 text-xs text-fg">
+                                <label className="rounded-xl border border-fg/10 bg-inset px-3 py-2 text-xs text-fg">
                                     <input type="checkbox" checked={includeWeb} onChange={(event) => setIncludeWeb(event.target.checked)} className="mr-2" />
                                     Web
                                 </label>
-                                <label className="rounded-xl border border-fg/10 bg-black/20 px-3 py-2 text-xs text-fg">
+                                <label className="rounded-xl border border-fg/10 bg-inset px-3 py-2 text-xs text-fg">
                                     <input type="checkbox" checked={includeNews} onChange={(event) => setIncludeNews(event.target.checked)} className="mr-2" />
                                     News
                                 </label>
-                                <label className="rounded-xl border border-fg/10 bg-black/20 px-3 py-2 text-xs text-fg">
+                                <label className="rounded-xl border border-fg/10 bg-inset px-3 py-2 text-xs text-fg">
                                     <input type="checkbox" checked={includeImages} onChange={(event) => setIncludeImages(event.target.checked)} className="mr-2" />
                                     Images
                                 </label>
@@ -380,7 +380,7 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                             {savedReports.map((report) => (
                                 <div
                                     key={report.id}
-                                    className={`rounded-xl border p-3 ${activeReport?.id === report.id ? 'border-accent/30 bg-accent/10' : 'border-fg/10 bg-black/20'}`}
+                                    className={`rounded-xl border p-3 ${activeReport?.id === report.id ? 'border-accent/30 bg-accent/10' : 'border-fg/10 bg-inset'}`}
                                 >
                                     <button
                                         type="button"
@@ -427,7 +427,7 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                     )}
 
                     {!activeReport ? (
-                        <div className="flex h-full min-h-[480px] flex-col items-center justify-center rounded-2xl border border-dashed border-fg/10 bg-black/20 p-8 text-center">
+                        <div className="flex h-full min-h-[480px] flex-col items-center justify-center rounded-2xl border border-dashed border-fg/10 bg-inset p-8 text-center">
                             <BrainCircuitIcon className="h-10 w-10 text-accent" />
                             <h3 className="mt-4 text-xl font-semibold text-fg">Build a project research dossier</h3>
                             <p className="mt-2 max-w-2xl text-sm text-fg-muted">
@@ -436,7 +436,7 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                         </div>
                     ) : (
                         <div className="space-y-5">
-                            <div className="rounded-2xl border border-fg/10 bg-black/20 p-4">
+                            <div className="rounded-2xl border border-fg/10 bg-inset p-4">
                                 <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                                     <div>
                                         <div className="flex flex-wrap items-center gap-2">
@@ -494,7 +494,7 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                                     <select
                                         value={selectedCategoryId}
                                         onChange={(event) => setSelectedCategoryId(event.target.value)}
-                                        className="rounded-full border border-fg/10 bg-black/30 px-3 py-1.5 text-xs text-fg"
+                                        className="rounded-full border border-fg/10 bg-inset px-3 py-1.5 text-xs text-fg"
                                     >
                                         {CATEGORY_OPTIONS.map((category) => (
                                             <option key={category.id} value={category.id}>
@@ -507,7 +507,7 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
 
                             <div className="grid gap-4 xl:grid-cols-2">
                                 {resultSections.map((section) => (
-                                    <div key={section.id} className="rounded-2xl border border-fg/10 bg-black/20 p-4">
+                                    <div key={section.id} className="rounded-2xl border border-fg/10 bg-inset p-4">
                                         <div className="text-sm font-semibold text-fg">{section.title}</div>
                                         <div className="mt-3 space-y-2">
                                             {section.items.map((item, index) => (
@@ -520,7 +520,7 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                                 ))}
                             </div>
 
-                            <div className="rounded-2xl border border-fg/10 bg-black/20 p-4">
+                            <div className="rounded-2xl border border-fg/10 bg-inset p-4">
                                 <div className="flex items-center gap-2">
                                     <ClipboardCheckIcon className="h-4 w-4 text-accent" />
                                     <h3 className="text-sm font-semibold text-fg">Pitch Deck Outline</h3>
@@ -533,7 +533,7 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                                             <div className="mt-1 text-sm text-fg-muted">{slide.objective}</div>
                                             <ul className="mt-3 space-y-2 text-sm text-fg">
                                                 {slide.bullets.map((bullet, bulletIndex) => (
-                                                    <li key={`${slide.id}-${bulletIndex}`} className="rounded-lg border border-fg/6 bg-black/20 px-3 py-2">
+                                                    <li key={`${slide.id}-${bulletIndex}`} className="rounded-lg border border-fg/6 bg-inset px-3 py-2">
                                                         {bullet}
                                                     </li>
                                                 ))}
@@ -549,7 +549,7 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                             </div>
 
                             <div className="grid gap-4 xl:grid-cols-3">
-                                <div className="rounded-2xl border border-fg/10 bg-black/20 p-4">
+                                <div className="rounded-2xl border border-fg/10 bg-inset p-4">
                                     <div className="text-sm font-semibold text-fg">Web Sources</div>
                                     <div className="mt-3 space-y-3">
                                         {activeReport.webHits.length === 0 && <div className="text-xs text-fg-subtle">No web sources.</div>}
@@ -563,7 +563,7 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                                     </div>
                                 </div>
 
-                                <div className="rounded-2xl border border-fg/10 bg-black/20 p-4">
+                                <div className="rounded-2xl border border-fg/10 bg-inset p-4">
                                     <div className="text-sm font-semibold text-fg">News Sources</div>
                                     <div className="mt-3 space-y-3">
                                         {activeReport.newsHits.length === 0 && <div className="text-xs text-fg-subtle">No news sources.</div>}
@@ -579,7 +579,7 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                                     </div>
                                 </div>
 
-                                <div className="rounded-2xl border border-fg/10 bg-black/20 p-4">
+                                <div className="rounded-2xl border border-fg/10 bg-inset p-4">
                                     <div className="flex items-center gap-2">
                                         <GridIcon className="h-4 w-4 text-accent" />
                                         <div className="text-sm font-semibold text-fg">Image References</div>
@@ -590,7 +590,7 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                                         )}
                                         {activeReport.imageHits.map((hit) => (
                                             <a key={hit.id} href={hit.url} target="_blank" rel="noreferrer" className="overflow-hidden rounded-xl border border-fg/8 bg-fg/[0.03] hover:border-accent/20">
-                                                <div className="aspect-[4/3] bg-black/30">
+                                                <div className="aspect-[4/3] bg-inset">
                                                     {hit.thumbnailUrl ? (
                                                         <img src={hit.thumbnailUrl} alt={hit.title} className="h-full w-full object-cover" />
                                                     ) : (
@@ -607,7 +607,7 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                                 </div>
                             </div>
 
-                            <div className="rounded-2xl border border-fg/10 bg-black/20 p-4 text-sm text-fg-muted">
+                            <div className="rounded-2xl border border-fg/10 bg-inset p-4 text-sm text-fg-muted">
                                 <div className="flex items-start gap-3">
                                     <InfoIcon className="mt-0.5 h-4 w-4 text-accent" />
                                     <div>

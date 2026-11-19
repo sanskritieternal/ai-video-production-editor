@@ -740,7 +740,7 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
             type="color"
             value={String(selectedNode.params.keyColor || '#00ff00')}
             onChange={(event) => updateSelectedParam('keyColor', event.target.value)}
-            className="h-10 w-full rounded border border-fg/10 bg-black/40"
+            className="h-10 w-full rounded border border-fg/10 bg-inset"
           />
           <label className="block text-xs text-fg-muted">Tolerance {Math.round(settings.keyer.tolerance * 100)}%
             <input
@@ -1063,7 +1063,7 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
             </div>
           </div>
 
-          <div className="space-y-3 rounded-lg border border-fg/10 bg-black/25 p-4">
+          <div className="space-y-3 rounded-lg border border-fg/10 bg-inset p-4">
             <div className="text-xs uppercase tracking-[0.18em] text-fg-muted">Comp Stack</div>
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="rounded border border-accent/25 bg-accent/10 p-2 text-accent">Read B</div>
@@ -1149,7 +1149,7 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
             className="w-48"
           />
         </div>
-        <div className="relative space-y-2 overflow-hidden rounded-lg border border-fg/10 bg-black/25 p-3">
+        <div className="relative space-y-2 overflow-hidden rounded-lg border border-fg/10 bg-inset p-3">
           <div className="absolute bottom-2 top-2 w-px bg-fg/80" style={{ left: `${(playhead / 120) * 100}%` }} />
           {NODE_STUDIO_TIMELINE_TRACKS.map((track) => (
             <div key={track.id} className="grid grid-cols-[140px_1fr] items-center gap-3 text-xs">
@@ -1189,7 +1189,7 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
                 Reset
               </button>
             </div>
-            <div className="flex rounded-lg border border-fg/10 bg-black/30 p-1">
+            <div className="flex rounded-lg border border-fg/10 bg-inset p-1">
               {NODE_STUDIO_PALETTE_VIEW_MODES.map((mode) => (
                 <button
                   key={mode.id}

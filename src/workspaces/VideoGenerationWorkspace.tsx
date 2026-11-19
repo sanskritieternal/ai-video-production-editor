@@ -1943,7 +1943,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     )}
                   </>
                 ) : (
-                  <div className="mt-2 rounded-lg border border-fg/8 bg-black/10 px-3 py-2 text-sm text-fg-muted" data-testid="video-aspect-ratio-controlled">
+                  <div className="mt-2 rounded-lg border border-fg/8 bg-inset px-3 py-2 text-sm text-fg-muted" data-testid="video-aspect-ratio-controlled">
                     Source or provider controlled
                   </div>
                 )}
@@ -1969,7 +1969,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                 </p>
               </div>
               </div>
-              <div className="rounded-xl border border-fg/8 bg-black/10 p-3" data-testid="video-request-summary">
+              <div className="rounded-xl border border-fg/8 bg-inset p-3" data-testid="video-request-summary">
                 <div className="text-[10px] uppercase tracking-[0.14em] text-fg-subtle">Request that will be sent</div>
                 <div className="mt-2 grid gap-2 text-xs text-fg-muted sm:grid-cols-2 xl:grid-cols-3">
                   <span><strong className="text-fg">Duration:</strong> {normalizedDurationSeconds}s</span>
@@ -1981,7 +1981,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                 </div>
               </div>
               {generationCostEstimate && (
-                <div className="rounded-xl border border-fg/8 bg-black/10 px-3 py-2 text-sm text-fg-muted">
+                <div className="rounded-xl border border-fg/8 bg-inset px-3 py-2 text-sm text-fg-muted">
                   {billingMode === 'byok'
                     ? `Estimated provider cost: ${formatUsd(generationCostEstimate.providerUsd)}`
                     : `Estimated cost: ${generationCostEstimate.credits} credits`}
@@ -2648,7 +2648,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                   <span>Enter the job ID shown in the status to retry polling or downloading without generating again.</span>
                 </label>}
                 {status && (
-                  <div className="rounded-xl border border-fg/8 bg-black/10 px-4 py-3 text-sm text-fg-muted">
+                  <div className="rounded-xl border border-fg/8 bg-inset px-4 py-3 text-sm text-fg-muted">
                     {status}
                   </div>
                 )}

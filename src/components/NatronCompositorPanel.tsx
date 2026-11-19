@@ -431,7 +431,7 @@ const NatronCompositorPanel: React.FC<NatronCompositorPanelProps> = ({ mediaItem
               type="color"
               value={String(selectedNode.params.keyColor || '#00ff00')}
               onChange={(event) => updateSelectedParam('keyColor', event.target.value)}
-              className="mt-2 h-10 w-full rounded border border-fg/10 bg-black/40"
+              className="mt-2 h-10 w-full rounded border border-fg/10 bg-inset"
             />
           </label>
           <label className="block text-xs text-fg-muted">
@@ -595,7 +595,7 @@ const NatronCompositorPanel: React.FC<NatronCompositorPanelProps> = ({ mediaItem
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_360px]">
-        <div className="rounded-lg border border-fg/10 bg-black/35 overflow-hidden" style={{ width: '100%', height: 360 }}>
+        <div className="rounded-lg border border-fg/10 bg-inset overflow-hidden" style={{ width: '100%', height: 360 }}>
           <ReactFlow
             className="h-full w-full"
             nodes={flowNodes}
@@ -606,7 +606,7 @@ const NatronCompositorPanel: React.FC<NatronCompositorPanelProps> = ({ mediaItem
             onNodeClick={(_event, node) => setSelectedNodeId(node.id)}
             proOptions={{ hideAttribution: true }}
           >
-            <Background color="#334155" gap={22} />
+            <Background color="rgb(var(--c-line-strong))" gap={22} />
             <Controls showInteractive={false} />
             <MiniMap pannable zoomable nodeStrokeWidth={3} />
           </ReactFlow>
@@ -641,25 +641,25 @@ const NatronCompositorPanel: React.FC<NatronCompositorPanelProps> = ({ mediaItem
       </div>
 
       <div className="grid gap-3 lg:grid-cols-3">
-        <div className="rounded-lg border border-fg/10 bg-black/25 p-3">
+        <div className="rounded-lg border border-fg/10 bg-inset p-3">
           <div className="text-[10px] uppercase tracking-[0.18em] text-accent">Read B</div>
-          <div className="mt-2 aspect-video rounded bg-black/60 overflow-hidden flex items-center justify-center text-xs text-fg-subtle">
+          <div className="mt-2 aspect-video rounded bg-inset overflow-hidden flex items-center justify-center text-xs text-fg-subtle">
             {selectedBackground ? (
               <img src={selectedBackground.url} alt="Read B preview" className="h-full w-full object-cover" />
             ) : 'No background'}
           </div>
         </div>
-        <div className="rounded-lg border border-fg/10 bg-black/25 p-3">
+        <div className="rounded-lg border border-fg/10 bg-inset p-3">
           <div className="text-[10px] uppercase tracking-[0.18em] text-success">Read A</div>
-          <div className="mt-2 aspect-video rounded bg-black/60 overflow-hidden flex items-center justify-center text-xs text-fg-subtle">
+          <div className="mt-2 aspect-video rounded bg-inset overflow-hidden flex items-center justify-center text-xs text-fg-subtle">
             {selectedForeground ? (
               <img src={selectedForeground.url} alt="Read A preview" className="h-full w-full object-cover" />
             ) : 'No foreground'}
           </div>
         </div>
-        <div className="rounded-lg border border-fg/10 bg-black/25 p-3">
+        <div className="rounded-lg border border-fg/10 bg-inset p-3">
           <div className="text-[10px] uppercase tracking-[0.18em] text-accent">Viewer</div>
-          <div className="mt-2 aspect-video rounded bg-black/60 overflow-hidden flex items-center justify-center text-xs text-fg-subtle">
+          <div className="mt-2 aspect-video rounded bg-inset overflow-hidden flex items-center justify-center text-xs text-fg-subtle">
             {result ? (
               <img src={result.url} alt="Node graph render" className="h-full w-full object-cover" />
             ) : 'Render output'}
