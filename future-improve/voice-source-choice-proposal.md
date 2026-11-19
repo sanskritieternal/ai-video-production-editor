@@ -1,7 +1,9 @@
 # Voice source choice: proposal
 
 Recorded: 2026-11-19, against 3.2.16 (branch `feat/veo-studio-integration`).
-Status: **proposal only, asked for by the user for later**. Nothing in this document is built. Track 25 in the [main index](README.md).
+Status: **stages 1 and 3 built on 2026-11-20** (voice source for the project and per shot; more video models speak the line). Stages 2, 4 and 5 are still proposals. Track 25 in the [main index](README.md).
+
+What was built differs from the text below in two ways. The setting has a fourth value, "Automatic", which keeps the earlier behaviour and is the default, so open question 1 is settled for existing and new projects alike. "Recorded voiceover" without a recording does not block filming; the clip is filmed without speech and the shot gets a note. The newly covered models were checked only by the prompt that is sent, not by listening to a real clip.
 
 Related: [Multi-language voice proposal](multi-language-voice-proposal.md) (track 24) covers languages and new voice providers. This track is about **choosing who speaks the line** for a shot or a whole project.
 

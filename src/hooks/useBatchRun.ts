@@ -5,6 +5,7 @@ import {
 } from '../services/batchRun';
 import { startTask, type TaskHandle, type TaskKind } from '../services/taskCenter';
 import { confirmAction, notify } from '../services/appDialogs';
+import { setBatchFailures } from '../services/batchFailures';
 
 // A batch keeps going when the user leaves the page, so the run itself lives outside React,
 // one per project and page. The page subscribes to it while it is on screen.
@@ -42,6 +43,8 @@ export type UseBatchRunOptions = {
   provider?: string;
   workspaceId?: string;
   open?: () => void;
+  /** Something to warn about before these items run. A warning always asks for confirmation. */
+  beforeStart?: (queue: string[]) => string | null;
 };
 
 const ACTIVE: BatchSnapshot['status'][] = ['running', 'pausing', 'paused', 'stopping'];
@@ -85,6 +88,8 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
     const announce = () => target.listeners.forEach((listener) => listener());
     const projectId = current.projectKey || 'unsaved';
     target.lastFailed = [];
+    // A new batch starts with a clean page, keeping the failures a resumed batch already had.
+    setBatchFailures(current.page, carried?.failed || []);
     target.task = startTask({
       key: `project:${projectId}:batch:${current.page}`,
       label: `${current.title} · ${total} ${total === 1 ? current.nouns.one : current.nouns.many}`,
@@ -106,6 +111,7 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
       runItem: (id) => target.runItem(id),
       onChange: (next) => {
         target.snapshot = next;
+        setBatchFailures(current.page, next.failed);
         saveBatchCheckpoint(checkpointFromSnapshot(next, current.page, current.projectKey), current.page, current.projectKey);
         const handled = next.completed.length + next.failed.length;
         const words = describeBatchProgress(next, target.labelOf);
@@ -151,9 +157,11 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
         { tone: 'info' });
       return false;
     }
-    if (plan.redoCount > 0 || plan.queue.length >= CONFIRM_FROM) {
+    const warning = current.beforeStart?.(plan.queue) || '';
+    if (warning || plan.redoCount > 0 || plan.queue.length >= CONFIRM_FROM) {
       const count = plan.queue.length;
       const lines = [
+        warning,
         `${count} ${count === 1 ? current.nouns.one : current.nouns.many} will be generated${current.provider ? ` with ${current.provider}` : ''}. Each one spends provider credits.`,
         plan.redoCount > 0 ? `${plan.redoCount} already ${plan.redoCount === 1 ? 'has' : 'have'} a result: a new version is made and the current one stays in the version list.` : '',
         plan.blocked.length ? `${plan.blocked.length} cannot run and will be skipped (first: ${plan.blocked[0].label}: ${plan.blocked[0].reason}).` : '',

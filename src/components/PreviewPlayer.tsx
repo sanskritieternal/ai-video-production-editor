@@ -3,6 +3,7 @@ import { PlaybackResolutionContext } from '../workspaces/edit-pro/PlaybackResolu
 import { ClipEffectLayer, MediaItem, TimelineClip, TimelineTrack, EffectType, Keyframe, TransitionType } from '../types';
 import { PlayIcon } from './icons';
 import { BrandLogoOverlay } from './BrandLogoOverlay';
+import { BrandClipPreview } from './BrandClipPreview';
 import { useActiveBrandKit } from '../services/brandKitStore';
 import { buildFilterString, getBloomStrength, getGrainStrength, getHalationStrength, getVignetteStrength, normalizeFilters } from '../utils/colorGrading';
 import { applyCubeLutToImageData } from '../utils/lut';
@@ -1195,6 +1196,7 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
                     className="w-full h-full object-contain"
                 />
                 {showBrandKit && brandKit && <BrandLogoOverlay logos={brandKit.logos} frameWidth={canvasWidth} frameHeight={canvasHeight} />}
+                {showBrandKit && brandKit && <BrandClipPreview kit={brandKit} />}
             </div>
             {showControls && (
                 <div className="flex items-center justify-between bg-card/50 p-2 rounded-lg border border-line">

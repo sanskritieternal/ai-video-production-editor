@@ -1262,6 +1262,8 @@ export type StoryBible = {
   selectedStyle?: string;
   /** The brand kit (logos stamped on the finished video) this project uses. Kits live in the app, not in the project. */
   brandKitId?: string;
+  /** Who speaks the shots' lines when filming: 'auto' (default), 'model', 'provider' or 'none'. A shot can override it. */
+  voiceSource?: 'auto' | 'model' | 'provider' | 'none';
   directorPersona?: string;
   directorPersonaPrompt?: string;
   directorStoryboardSnapshots?: DirectorStoryboardSnapshot[];
@@ -1650,6 +1652,8 @@ export type ShotPrompt = {
   voiceoverText?: string;
   voiceCharacterId?: string;
   voiceChangerEnabled?: boolean;
+  /** This shot's own voice source; unset follows the project's. */
+  voiceSource?: 'auto' | 'model' | 'provider' | 'none';
   voiceoverUrl?: string;
   voiceoverIsGenerating?: boolean;
   /** Who is speaking the voiceover: a narrator with no on-screen presence, or an on-screen character. */

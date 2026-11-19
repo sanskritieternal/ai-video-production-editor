@@ -6,11 +6,14 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- Nothing recorded yet.
+- **Voice source.** The Filming page has a "Voice" choice for the project, and each shot can set its own under its voiceover text: Automatic (as before), Video model speaks, Recorded voiceover, or No voice. With "Recorded voiceover" and "No voice", a model that makes its own sound is told not to add speech.
+- **More video models speak the shot's line.** Besides VEO Studio and Veo, the line is now sent to Kling v3 and O3 and LTX 2.3 Pro when their audio switch is on, to Seedance 2.0 and 2.5 (image and text), Grok Imagine, Gemini Omni, and catalogue models that have an audio switch. Models that take a recorded voiceover as input are unchanged.
+- **Failed items are marked on their cards.** After a batch, each shot tile that failed shows a "Failed" chip with the reason, and each Concept reference that failed shows the reason on its card.
+- **Brand kit clips in the player.** When the project's kit has an opening or closing clip, the player shows a button for each. Pressing one plays the clip over the frame, fitted the way the export fits it.
 
 ### Changed
 
-- Nothing recorded yet.
+- The setup checklist says how many listed references still have no image, and starting a Storyboard batch while references have no image asks first and names them.
 
 ### Fixed
 

@@ -30,9 +30,22 @@ export type ProjectProgressSummary = {
 const clampPercent = (value: number) => Math.max(0, Math.min(100, Math.round(value)));
 const hasValue = (value?: string | null) => Boolean(value && value.trim());
 
+/** "3 references available. 2 have no image yet, so frames cannot use them." */
+export const describeReferences = (withImage: number, withoutImage: number): string => {
+  const missing = withoutImage > 0
+    ? ` ${withoutImage} ${withoutImage === 1 ? 'has' : 'have'} no image yet, so frames cannot use ${withoutImage === 1 ? 'it' : 'them'}.`
+    : '';
+  if (withImage > 0) return `${withImage} reference${withImage === 1 ? '' : 's'} available.${missing}`;
+  return withoutImage > 0
+    ? `${withoutImage} reference${withoutImage === 1 ? ' is' : 's are'} listed but none has an image. Generate or upload the images in Concept.`
+    : 'Add at least one visual reference.';
+};
+
 export const calculateProjectProgress = (input: {
   hasProvider: boolean;
   referenceCount: number;
+  /** Characters, places and props that are listed but have no image yet. */
+  referencesWithoutImage?: number;
   shots: Pick<ShotPrompt, 'imageUrl' | 'videoUrl' | 'isGenerating' | 'isFilming'>[];
   timelineClipCount: number;
   deliveryJobs?: ProjectDeliveryJob[];
@@ -45,7 +58,7 @@ export const calculateProjectProgress = (input: {
   const active = shots.filter((shot) => Boolean(shot.isGenerating || shot.isFilming)).length;
   const setupChecks: ProjectProgressSummary['setup']['checks'] = [
     { id: 'provider', label: 'Generation route', complete: input.hasProvider, detail: input.hasProvider ? 'At least one generation route is configured.' : 'Configure a generation provider or local route.' },
-    { id: 'references', label: 'Visual references', complete: input.referenceCount > 0, detail: input.referenceCount > 0 ? `${input.referenceCount} reference${input.referenceCount === 1 ? '' : 's'} available.` : 'Add at least one visual reference.' },
+    { id: 'references', label: 'Visual references', complete: input.referenceCount > 0, detail: describeReferences(input.referenceCount, input.referencesWithoutImage || 0) },
     { id: 'shot-plan', label: 'Shot plan', complete: planned > 0, detail: planned > 0 ? `${planned} planned shot${planned === 1 ? '' : 's'}.` : 'Create the planned shot list.' },
     { id: 'storyboard', label: 'Storyboard coverage', complete: planned > 0 && framed === planned, detail: planned === 0 ? 'No planned shots to frame yet.' : `${framed} of ${planned} planned shots have frames.` },
   ];

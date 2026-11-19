@@ -68,11 +68,12 @@ import { getDefaultHubImageModel, getDefaultHubVideoModel, subscribeAiProviderDe
 import { defineModelCatalog, describeModelStatus, findModelCapability, isModelTaskSupported } from '../services/modelCapabilityRegistry';
 import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, getCustomVideoDurationConfig } from '../services/customVideoAdapter';
 import { adaptPromptForModel, promptStyleGuide } from '../services/promptStyle';
-import { modelSpeaksFromPrompt, withNarration } from '../services/videoNarrationPrompt';
+import { applyVoicePlan, modelSpeaksFromPrompt, planVoice, resolveVoiceSource, VOICE_SOURCES, VOICE_SOURCE_HINTS, VOICE_SOURCE_LABELS, type VoiceSource } from '../services/videoNarrationPrompt';
 import type { BatchItem } from '../services/batchRun';
 import { useBatchRun } from '../hooks/useBatchRun';
 import { BatchControls } from '../components/BatchControls';
 import { ConceptAreaHelp } from '../components/ConceptAreaHelp';
+import { useBatchFailure } from '../services/batchFailures';
 import { ConceptBrandKitPanel } from '../components/ConceptBrandKitPanel';
 import { buildWorldLook, joinStyleParts, resolveStyleLock, styleLockWriterNote } from '../services/styleLock';
 import PromptPreview from '../components/PromptPreview';
@@ -1950,6 +1951,8 @@ const ReferenceCard: React.FC<{
 }> = ({ reference, onUpdate, onGenerateDetails, previewModelId, onRegenerateImage, onUpload, onImportFromLibrary, onRemove, onViewFull, onRelight, extraContent, showCameraControls, detailsContent, detailsLabel, defaultExpanded, showAngleStrip, onOpenSheet ,
     aspect,
 }) => {
+    // Set when this reference failed in the last Concept batch.
+    const referenceFailure = useBatchFailure('concept', reference.id);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const angleMeta = getReferenceAngleMeta(reference);
     const multiAngleUrls = angleMeta.map((meta) => meta.url).filter(Boolean);
@@ -2036,6 +2039,12 @@ const ReferenceCard: React.FC<{
                     <div className="ref-card__empty">
                         {getIcon()}
                         <span className="pk-label">{reference.type}</span>
+                    </div>
+                )}
+
+                {referenceFailure && !reference.isGenerating && (
+                    <div className="pk-alert pk-alert--warn" role="alert" style={{ position: 'absolute', left: '0.4rem', right: '0.4rem', bottom: '0.4rem', zIndex: 2, fontSize: '0.72rem', lineHeight: 1.35, maxHeight: '45%', overflow: 'auto' }}>
+                        <strong>Failed in the last batch.</strong> {referenceFailure}
                     </div>
                 )}
 
@@ -4034,6 +4043,8 @@ const ShotTile: React.FC<{
         ? Boolean(shot.isFilming)
         : Boolean(shot.isGenerating || shot.isEditing || shot.isSketching || shot.isAngleGenerating);
     const hasVideo = Boolean(shot.videoUrl);
+    // Set when this shot failed in the last batch on this page.
+    const failure = useBatchFailure(mode, shot.shot);
     const critique = shot.cinematographyCritique;
     const score = critique ? Math.round(((critique.lightingScore + critique.compositionScore) / 2) * 10) : null;
     return (
@@ -4050,6 +4061,7 @@ const ShotTile: React.FC<{
                 <span className="shot-tile__label">{label}</span>
                 <span className="shot-tile__status">
                     {busy && <span className="pk-chip pk-chip--accent">{mode === 'filming' ? 'Filming…' : 'Generating…'}</span>}
+                    {!busy && failure && <span className="pk-chip pk-chip--warn" title={`Failed in the last batch: ${failure}`}>Failed</span>}
                     {!busy && hasVideo && <span className="pk-chip pk-chip--ok">Video</span>}
                     {!busy && !hasVideo && image && mode === 'filming' && <span className="pk-chip">Frame ready</span>}
                     {!busy && !hasVideo && !image && mode === 'filming' && <span className="pk-chip pk-chip--warn">No frame</span>}
@@ -5275,6 +5287,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const projectProgress = useMemo(() => calculateProjectProgress({
         hasProvider: apiKeyReady,
         referenceCount: Math.max(moodboardCount, references.filter((reference) => Boolean(reference.imageUrl)).length),
+        referencesWithoutImage: references.filter((reference) => !reference.voiceOnly && !reference.imageUrl).length,
         shots: shotPrompts,
         timelineClipCount,
         deliveryJobs: exportState.queue,
@@ -12930,10 +12943,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 )
                 : [];
 
-            const renderVideoAttempt = async (candidateMotionPrompt: string) => {
+            const renderVideoAttempt = async (baseMotionPrompt: string) => {
                 const activeVideoModel = videoModel === 'auto'
                     ? pickVideoModel({
-                        prompt: candidateMotionPrompt,
+                        prompt: baseMotionPrompt,
                         description: shot.description,
                         characters: shot.characters,
                         environment: shot.environment,
@@ -12944,23 +12957,38 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     }, FILMING_VIDEO_MODELS.filter((id) => id !== 'auto' && id !== 'custom-video'), 'seedance-2.5-i2v-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')).model
                     : videoModel;
                 if (videoModel === 'auto') console.info(`Auto video model for shot ${shot.shot}: ${activeVideoModel}`);
-                // These models voice only what the prompt says. The shot's line lives in voiceoverText,
-                // so it is added to the prompt that is sent (not to the saved motion prompt). A shot
-                // that already has a recorded voiceover keeps that instead.
-                const speaksFromPrompt = !burstPrompt && !voiceoverPayload
-                    && modelSpeaksFromPrompt(activeVideoModel, activeVideoModel === 'custom-video' ? getCustomVideoAdapterConfig().protocol : undefined);
-                const narrationSpeaker = speaksFromPrompt && shot.voiceoverText?.trim() ? resolveShotVoiceCharacter(shot) : undefined;
-                const spokenMotionPrompt = speaksFromPrompt
-                    ? withNarration(candidateMotionPrompt, shot.voiceoverText, {
-                        type: shot.speakerType || (narrationSpeaker?.voiceOnly ? 'narrator' : shot.characters?.length ? 'character' : 'narrator'),
-                        name: narrationSpeaker?.name,
-                        voiceNotes: narrationSpeaker?.voiceNotes || narrationSpeaker?.speechStyle,
-                        voiceOnly: narrationSpeaker?.voiceOnly,
-                    })
-                    : candidateMotionPrompt;
+                // Models that make their own sound voice only what the prompt says. The shot's line
+                // lives in voiceoverText, so the voice source decides what is added to the prompt
+                // that is sent (the saved motion prompt is never changed): the line, an instruction
+                // not to speak, or nothing. A Burst Frame prompt is always sent as written.
+                const modelSpeaks = modelSpeaksFromPrompt(activeVideoModel, {
+                    customProtocol: activeVideoModel === 'custom-video' ? getCustomVideoAdapterConfig().protocol : undefined,
+                    klingAudio: klingGenerateAudio,
+                    ltxAudio: ltxGenerateAudio,
+                    catalogAudio: Boolean(getFalVideoCatalogEntry(activeVideoModel)?.audioField),
+                });
+                const voicePlan = burstPrompt
+                    ? { mode: 'unchanged' as const }
+                    : planVoice({
+                        source: resolveVoiceSource(shot.voiceSource, storyBible.voiceSource),
+                        modelSpeaks,
+                        hasLine: Boolean(shot.voiceoverText?.trim()),
+                        hasRecording: Boolean(voiceoverPayload),
+                    });
+                const narrationSpeaker = voicePlan.mode === 'line' ? resolveShotVoiceCharacter(shot) : undefined;
+                const candidateMotionPrompt = applyVoicePlan(baseMotionPrompt, voicePlan, shot.voiceoverText, {
+                    type: shot.speakerType || (narrationSpeaker?.voiceOnly ? 'narrator' : shot.characters?.length ? 'character' : 'narrator'),
+                    name: narrationSpeaker?.name,
+                    voiceNotes: narrationSpeaker?.voiceNotes || narrationSpeaker?.speechStyle,
+                    voiceOnly: narrationSpeaker?.voiceOnly,
+                });
+                if (voicePlan.note) {
+                    const voiceNote = `Voice: ${voicePlan.note}`;
+                    setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Voice: ')), voiceNote] } : s));
+                }
                 if (activeVideoModel === 'custom-video') {
                     return generateWithCustomVideoAdapter(getCustomVideoAdapterConfig(), {
-                        prompt: spokenMotionPrompt,
+                        prompt: candidateMotionPrompt,
                         durationSeconds: normalizedDurationSeconds,
                         aspectRatio: referenceAspectRatio,
                         imageBase64: referencePayload?.base64,
@@ -13023,7 +13051,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 }
                 if (activeVideoModel.startsWith('veo-') || activeVideoModel === 'gemini-omni-1.1-flash') {
                     return generateVideoWithVeo(
-                        [spokenMotionPrompt, veoElementsHint].filter(Boolean).join(' '),
+                        [candidateMotionPrompt, veoElementsHint].filter(Boolean).join(' '),
                         (msg) => console.log(`Filming Shot ${shot.shot}: ${msg}`),
                         '16:9',
                         referencePayload,
@@ -13980,6 +14008,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         nouns: { one: 'frame', many: 'frames' }, title: 'Storyboard', kind: 'image', provider: referenceModelLabel,
         workspaceId: 'project.storyboard', open: () => setActivePhase('storyboard'),
         runItem: async (id) => { lastErrorRef.current = null; return batchOutcome(await batchLiveRef.current.handleGenerateShotImage(Number(id))); },
+        // Frames take their look from the reference images. Without them every frame invents its
+        // own version of a character or place, so say so before credits are spent.
+        beforeStart: () => {
+            const missing = batchLiveRef.current.references.filter((reference) => !reference.voiceOnly && !reference.imageUrl);
+            if (missing.length === 0) return null;
+            const names = missing.slice(0, 5).map((reference) => reference.name || reference.type).join(', ');
+            return `${missing.length} ${missing.length === 1 ? 'reference has' : 'references have'} no image yet (${names}${missing.length > 5 ? ', …' : ''}). Frames made now cannot use ${missing.length === 1 ? 'it' : 'them'}, so ${missing.length === 1 ? 'it' : 'they'} may look different from shot to shot. Generate the images in Concept first, or continue without ${missing.length === 1 ? 'it' : 'them'}.`;
+        },
     });
     const filmingBatch = useBatchRun({
         page: 'filming', projectKey: batchProjectKey, items: filmingBatchItems, parallel: 1,
@@ -15121,7 +15157,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 <span className="project-hub__check-state">{item.complete ? '✓' : '○'}</span>
                                                 <span className="project-hub__check-text">
                                                     <span>{item.label}</span>
-                                                    <small>{item.complete ? 'Ready' : item.detail}</small>
+                                                    <small>{item.complete && !/no image yet/.test(item.detail) ? 'Ready' : item.detail}</small>
                                                 </span>
                                             </button>
                                         </li>
@@ -19507,6 +19543,21 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     <option value="character">Character</option>
                                                                                 </select>
                                                                             </div>
+                                                                            <div className="col-span-2">
+                                                                                <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Voice Source</label>
+                                                                                <select
+                                                                                    aria-label={`Voice source for shot ${shot.shot}`}
+                                                                                    value={shot.voiceSource || ''}
+                                                                                    onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? {
+                                                                                        ...s,
+                                                                                        voiceSource: e.target.value === '' ? undefined : e.target.value as VoiceSource,
+                                                                                    } : s))}
+                                                                                    className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
+                                                                                >
+                                                                                    <option value="">Project setting ({VOICE_SOURCE_LABELS[resolveVoiceSource(undefined, storyBible.voiceSource)]})</option>
+                                                                                    {VOICE_SOURCES.map((source) => <option key={source} value={source}>{VOICE_SOURCE_LABELS[source]}</option>)}
+                                                                                </select>
+                                                                            </div>
                                                                             <div>
                                                                                 <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Voiceover Duration (s)</label>
                                                                                 <input
@@ -20174,7 +20225,19 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 <span className="text-[10px] text-fg-subtle px-1">fixed</span>
                                             )}
                                         </div>
+                                        <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line mr-2" title={VOICE_SOURCE_HINTS[resolveVoiceSource(undefined, storyBible.voiceSource)]}>
+                                            <span className="text-xs font-bold text-fg-muted px-2">Voice:</span>
+                                            <select
+                                                aria-label="Voice source for this project"
+                                                value={resolveVoiceSource(undefined, storyBible.voiceSource)}
+                                                onChange={(e) => updateBible({ voiceSource: e.target.value as VoiceSource })}
+                                                className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
+                                            >
+                                                {VOICE_SOURCES.map((source) => <option key={source} value={source}>{VOICE_SOURCE_LABELS[source]}</option>)}
+                                            </select>
+                                        </div>
                                     </div>
+                                    <p className="text-[11px] text-fg-subtle -mt-1">Voice: {VOICE_SOURCE_HINTS[resolveVoiceSource(undefined, storyBible.voiceSource)]} A shot can choose its own under its voiceover text.</p>
                                     {renderSceneStrip('filming')}
                                     <details className="phase-settings">
                                         <summary>Model options<small>{FILMING_VIDEO_MODEL_OPTIONS.find(o => o.id === videoModel)?.label}{shotPersonaFilter !== "all" ? " · persona filter" : ""}</small></summary>

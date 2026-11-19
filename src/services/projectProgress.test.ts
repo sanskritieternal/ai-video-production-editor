@@ -74,3 +74,16 @@ test('interchange and audio-only outputs do not claim final-film delivery', () =
   assert.equal(result.delivery.state, 'not-started');
   assert.equal(result.delivery.completedOutputs, 0);
 });
+
+test('the reference check says how many listed references still have no image', async () => {
+  const { describeReferences } = await import('./projectProgress.ts');
+  assert.equal(describeReferences(0, 0), 'Add at least one visual reference.');
+  assert.equal(describeReferences(3, 0), '3 references available.');
+  assert.equal(describeReferences(1, 2), '1 reference available. 2 have no image yet, so frames cannot use them.');
+  assert.equal(describeReferences(4, 1), '4 references available. 1 has no image yet, so frames cannot use it.');
+  assert.equal(describeReferences(0, 5), '5 references are listed but none has an image. Generate or upload the images in Concept.');
+  const result = calculateProjectProgress({ hasProvider: true, referenceCount: 0, referencesWithoutImage: 5, shots: [], timelineClipCount: 0 });
+  const check = result.setup.checks.find((entry) => entry.id === 'references');
+  assert.equal(check?.complete, false);
+  assert.match(check?.detail || '', /none has an image/);
+});
