@@ -72,6 +72,7 @@ import { modelSpeaksFromPrompt, withNarration } from '../services/videoNarration
 import type { BatchItem } from '../services/batchRun';
 import { useBatchRun } from '../hooks/useBatchRun';
 import { BatchControls } from '../components/BatchControls';
+import { ConceptAreaHelp } from '../components/ConceptAreaHelp';
 import { buildWorldLook, joinStyleParts, resolveStyleLock, styleLockWriterNote } from '../services/styleLock';
 import PromptPreview from '../components/PromptPreview';
 import { FAL_VIDEO_CATALOG, getFalVideoCatalogEntry, isFalCatalogVideoModel, pickCatalogAspect } from '../services/falVideoCatalog';
@@ -17155,12 +17156,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 {/* Commercial/Ad Specific: Product & Brand Assets */}
                                 {conceptEntityTab === 'branding' && (
                                     <div>
-                                        <div className="flex items-center gap-2 mb-4">
+                                        <div className="flex items-center gap-2 mb-2">
                                             <div className="p-2 bg-pink-500/20 rounded-lg">
                                                 <BoxIcon className="w-6 h-6 text-pink-400" />
                                             </div>
                                             <h3 className="text-xl font-bold text-white">Product & Brand Assets</h3>
                                         </div>
+                                        <ConceptAreaHelp area="branding" />
                                         {conceptBrandingSubtab === 'base_ref' && (
                                             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                                                 {references.filter(r => r.type === 'product').map(ref => (
@@ -17287,7 +17289,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 {/* Characters Section */}
                                 {conceptEntityTab === 'characters' && (
                                     <div>
-                                        <div className="flex items-center justify-between mb-4">
+                                        <div className="flex items-center justify-between mb-2">
                                             <div className="flex items-center gap-2">
                                                 <div className="p-2 bg-indigo-500/20 rounded-lg">
                                                     <UserCircleIcon className="w-6 h-6 text-indigo-400" />
@@ -17334,6 +17336,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 </button>
                                             )}
                                         </div>
+                                        <ConceptAreaHelp area="characters" />
                                         {conceptCharacterSubtab === 'angles' && (
                                             <div className="text-xs text-gray-400 bg-gray-900/60 border border-gray-800 rounded-lg p-3 mb-4">
                                                 Standard angle set from base reference: left side, right side, back view, and face close-up. Character views use portrait 3:4 framing without the storyboard's cinematic crop.
@@ -17987,7 +17990,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 {/* Environments Section */}
                                 {conceptEntityTab === 'environments' && (
                                     <div>
-                                        <div className="flex items-center justify-between mb-4">
+                                        <div className="flex items-center justify-between mb-2">
                                             <div className="flex items-center gap-2">
                                                 <div className="p-2 bg-teal-500/20 rounded-lg">
                                                     <LandscapeIcon className="w-6 h-6 text-teal-400" />
@@ -18033,6 +18036,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 )}
                                             </div>
                                         </div>
+                                        <ConceptAreaHelp area="environments" />
                                         {conceptEnvironmentSubtab === 'angles' && (
                                             <div className="text-xs text-gray-400 bg-gray-900/60 border border-gray-800 rounded-lg p-3 mb-4">
                                                 Generates environment-type-aware coverage from the base reference (AI-planned per location, e.g. bar/apartment/street) with the chosen angle model. Manual zones are used as required detail shots. Left, right and reverse angles feed Build 3D.
@@ -18300,7 +18304,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 {/* Props & Insignia Section */}
                                 {conceptEntityTab === 'props' && (
                                     <div>
-                                        <div className="flex items-center justify-between mb-4">
+                                        <div className="flex items-center justify-between mb-2">
                                             <div className="flex items-center gap-2">
                                                 <div className="p-2 bg-amber-500/20 rounded-lg">
                                                     <BoxIcon className="w-6 h-6 text-amber-400" />
@@ -18319,6 +18323,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 </div>
                                             )}
                                         </div>
+                                        <ConceptAreaHelp area="props" />
                                         <div className={`grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-4 ${conceptPropSubtab === 'state' ? 'hidden' : ''}`}>
                                             {references.filter(r => r.type === 'prop').map(ref => (
                                                 <ReferenceCard previewModelId={referenceImageModel}

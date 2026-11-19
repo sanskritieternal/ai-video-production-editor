@@ -8657,3 +8657,16 @@ body[data-theme="light"] .analysis-route--blocked { color: #8a5a00; }
 .batch-picker__state.is-done { color: var(--app-success); }
 .batch-picker__state.is-failed, .batch-picker__state.is-blocked { color: var(--app-danger); }
 .batch-picker__option { display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; }
+
+/* ─── Concept areas: one line of help under each heading, detail behind "What goes here?" ─── */
+.concept-help { margin: 0 0 1rem; max-width: 52rem; }
+.concept-help__summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.6rem; cursor: pointer; list-style: none; color: var(--app-muted); font-size: var(--fs-sm); line-height: 1.45; }
+.concept-help__summary::-webkit-details-marker { display: none; }
+.concept-help__toggle { color: var(--app-accent); font-weight: 600; white-space: nowrap; }
+.concept-help__toggle::after { content: ' ▸'; }
+.concept-help[open] .concept-help__toggle::after { content: ' ▾'; }
+.concept-help__summary:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; border-radius: 0.3rem; }
+.concept-help__body { display: grid; gap: 0.7rem; margin-top: 0.6rem; padding: 0.8rem 1rem; border: 1px solid var(--app-border-strong); border-radius: var(--radius-md); background: var(--app-panel); color: var(--app-text); font-size: var(--fs-sm); line-height: 1.5; }
+.concept-help__body h4 { margin: 0 0 0.25rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--app-muted); }
+.concept-help__body ul { margin: 0; padding-left: 1.1rem; list-style: disc; display: grid; gap: 0.2rem; }
+.concept-help__skip { margin: 0; color: var(--app-text); }

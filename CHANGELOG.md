@@ -6,7 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- Nothing recorded yet.
+- **Concept: what goes where.** Characters, Environments, Props and Branding each have a line under the heading that says what the area is for. "What goes here?" opens what to add, how the editor uses it in the frames, and when to leave the area empty (for example, Branding is only for real products and logos).
 
 ### Changed
 
