@@ -234,6 +234,10 @@ export const withPipelineText = (ai: GoogleGenAI): GoogleGenAI => {
         const schema = request.response_format?.json_schema?.schema;
         const cleaned = cleanJsonText(text, expectJson, schema);
         return toGeminiResponse(cleaned, selection.modelId || 'codex-cli');
+      } catch (error) {
+        // Electron prefixes errors from the main process with its own wording; show only the reason.
+        const message = error instanceof Error ? error.message : String(error);
+        throw new Error(message.replace(/^Error invoking remote method '[^']+':\s*(?:Error:\s*)?/, ''));
       } finally {
         activeCodexRequests.delete(requestId);
         signal?.removeEventListener('abort', cancel);

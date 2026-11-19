@@ -10,6 +10,26 @@ const active = new Map();
 const buildArgs = () => ['exec', '--ignore-user-config', '--ephemeral', '--skip-git-repo-check', '--sandbox', 'read-only',
   '-c', 'features.shell_tool=false', '-c', 'web_search="disabled"', '-c', 'project_doc_max_bytes=0', '--color', 'never', '-'];
 
+/**
+ * Turn the CLI's stderr into one sentence for the user. Codex echoes the whole
+ * prompt and its retry log there, so the raw text hides the actual reason.
+ */
+function describeFailure(stderr, code) {
+  const text = String(stderr || '');
+  if (/401 Unauthorized|Missing bearer|Not logged in|not logged in|login required/i.test(text)) {
+    return 'Sign in to Codex first: it is installed but not signed in on this computer. Open Settings → Local agents and sign in, or choose another text provider.';
+  }
+  const lines = text.split(/\r?\n/).map(line => line.trim()).filter(line => line && !/Reconnecting\.\.\./i.test(line));
+  const reason = [...lines].reverse().find(line => /^ERROR:/i.test(line))
+    || [...lines].reverse().find(line => /\bERROR\b/.test(line))
+    || lines[lines.length - 1];
+  const short = (reason || `exit ${code}`).replace(/^ERROR:\s*/i, '').replace(/^\S+Z\s+ERROR\s+\S+:\s*/, '').slice(0, 300);
+  if (/failed to connect|dns error|connection (refused|reset)|timed out|network/i.test(short)) {
+    return `Codex could not reach its service (network). Check the internet connection and try again. Details: ${short}`;
+  }
+  return `Codex text request failed: ${short}`;
+}
+
 async function generate({ prompt, requestId, timeoutMs } = {}) {
   if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 1500000) throw new Error('Invalid pipeline text request.');
   const binary = findBinary('codex');
@@ -33,7 +53,7 @@ async function generate({ prompt, requestId, timeoutMs } = {}) {
         active.delete(id);
         if (overflow) return reject(new Error('Codex response exceeded the text limit.'));
         if (child.__pipelineCancelled) return reject(new Error('Pipeline text request cancelled.'));
-        if (code !== 0) return reject(new Error(`Codex text request failed: ${errors || `exit ${code}`}`));
+        if (code !== 0) return reject(new Error(describeFailure(errors, code)));
         if (!output.trim()) return reject(new Error('Codex returned an empty response.'));
         resolve({ text: output.trim() });
       });
@@ -50,4 +70,4 @@ function cancel({ requestId } = {}) {
   child.kill();
   return { ok: true };
 }
-module.exports = { generate, cancel, buildArgs };
+module.exports = { generate, cancel, buildArgs, describeFailure };
