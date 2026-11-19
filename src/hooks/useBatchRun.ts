@@ -1,0 +1,197 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  createBatchRun, planBatchQueue, describeBatchProgress, checkpointFromSnapshot, saveBatchCheckpoint, loadBatchCheckpoint, pendingFromCheckpoint, resumeFromCheckpoint,
+  type BatchCheckpoint, type BatchFailure, type BatchItem, type BatchItemResult, type BatchPlanMode, type BatchPlanOptions, type BatchRun, type BatchSnapshot,
+} from '../services/batchRun';
+import { startTask, type TaskHandle, type TaskKind } from '../services/taskCenter';
+import { confirmAction, notify } from '../services/appDialogs';
+
+// A batch keeps going when the user leaves the page, so the run itself lives outside React,
+// one per project and page. The page subscribes to it while it is on screen.
+type Live = {
+  run: BatchRun | null;
+  snapshot: BatchSnapshot | null;
+  lastFailed: BatchFailure[];
+  runItem: (id: string) => Promise<BatchItemResult>;
+  labelOf: (id: string) => string;
+  task: TaskHandle | null;
+  listeners: Set<() => void>;
+};
+const live = new Map<string, Live>();
+const liveFor = (key: string): Live => {
+  let entry = live.get(key);
+  if (!entry) {
+    entry = { run: null, snapshot: null, lastFailed: [], runItem: async () => false, labelOf: (id) => id, task: null, listeners: new Set() };
+    live.set(key, entry);
+  }
+  return entry;
+};
+
+export type BatchNouns = { one: string; many: string };
+
+export type UseBatchRunOptions = {
+  page: string;
+  projectKey: string;
+  items: BatchItem[];
+  runItem: (id: string) => Promise<BatchItemResult>;
+  parallel?: number;
+  nouns: BatchNouns;
+  /** Verb for the task centre and notices, e.g. "Storyboard" or "Filming". */
+  title: string;
+  kind: TaskKind;
+  provider?: string;
+  workspaceId?: string;
+  open?: () => void;
+};
+
+const ACTIVE: BatchSnapshot['status'][] = ['running', 'pausing', 'paused', 'stopping'];
+/** Ask before a run this large, or before any run that redoes finished items. */
+const CONFIRM_FROM = 20;
+
+export const useBatchRun = (options: UseBatchRunOptions) => {
+  const { page, projectKey, items, nouns, title } = options;
+  const key = `${projectKey}|${page}`;
+  const entry = liveFor(key);
+  const [, setVersion] = useState(0);
+  const [checkpoint, setCheckpoint] = useState<BatchCheckpoint | null>(null);
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+
+  // The run calls whatever the page's handlers are right now, not the ones from when it started.
+  entry.runItem = options.runItem;
+  const labels = useMemo(() => new Map(items.map((item) => [item.id, item.label])), [items]);
+  entry.labelOf = (id) => labels.get(id) || id;
+
+  useEffect(() => {
+    const listener = () => setVersion((value) => value + 1);
+    entry.listeners.add(listener);
+    return () => { entry.listeners.delete(listener); };
+  }, [entry]);
+
+  // A batch cut short by closing the editor left a checkpoint behind.
+  useEffect(() => {
+    const snapshot = liveFor(key).snapshot;
+    setCheckpoint(snapshot && ACTIVE.includes(snapshot.status) ? null : loadBatchCheckpoint(page, projectKey));
+  }, [key, page, projectKey]);
+
+  const snapshot = entry.snapshot;
+  const active = Boolean(snapshot && ACTIVE.includes(snapshot.status));
+  const noun = (count: number) => (count === 1 ? nouns.one : nouns.many);
+
+  const launch = useCallback((queue: string[], mode: BatchPlanMode, carried?: { completed: string[]; failed: BatchFailure[] }) => {
+    const target = liveFor(key);
+    const current = optionsRef.current;
+    const total = queue.length + (carried?.completed.length || 0) + (carried?.failed.length || 0);
+    const announce = () => target.listeners.forEach((listener) => listener());
+    const projectId = current.projectKey || 'unsaved';
+    target.lastFailed = [];
+    target.task = startTask({
+      key: `project:${projectId}:batch:${current.page}`,
+      label: `${current.title} · ${total} ${total === 1 ? current.nouns.one : current.nouns.many}`,
+      kind: current.kind,
+      provider: current.provider,
+      projectId,
+      workspaceId: current.workspaceId,
+      originLabel: `Project · ${current.title}`,
+      progress: 0,
+      message: `0 of ${total}`,
+      cancel: () => target.run?.stop(),
+      cancelLabel: 'Stop batch',
+      cancelMessage: `${current.title} batch stopped. A job already sent to the provider may still finish.`,
+      open: current.open,
+    });
+    const run = createBatchRun({
+      queue, mode, total, parallel: current.parallel,
+      completed: carried?.completed, failed: carried?.failed,
+      runItem: (id) => target.runItem(id),
+      onChange: (next) => {
+        target.snapshot = next;
+        saveBatchCheckpoint(checkpointFromSnapshot(next, current.page, current.projectKey), current.page, current.projectKey);
+        const handled = next.completed.length + next.failed.length;
+        const words = describeBatchProgress(next, target.labelOf);
+        target.task?.update({
+          progress: next.total ? handled / next.total : 0,
+          message: next.status === 'paused' ? `Paused · ${words}` : next.status === 'pausing' ? `Pausing after the current item · ${words}` : words,
+        });
+        if (next.status === 'paused' && next.pauseReason) notify(`${current.title} paused: ${next.pauseReason} Fix the cause and press Resume, or Stop.`, { tone: 'warning' });
+        announce();
+      },
+    });
+    target.run = run;
+    setCheckpoint(null);
+    void run.start().then((end) => {
+      target.lastFailed = end.failed;
+      const made = end.completed.length;
+      const summary = `${made} ${made === 1 ? current.nouns.one : current.nouns.many} done`
+        + (end.failed.length ? `, ${end.failed.length} failed` : '')
+        + (end.status === 'stopped' && end.pending.length ? `, ${end.pending.length} not started` : '');
+      if (end.status === 'stopped') target.task?.cancel();
+      else if (end.failed.length) target.task?.fail(`${current.title}: ${summary}.`);
+      else target.task?.complete(summary);
+      target.task = null;
+      notify(`${current.title} ${end.status === 'stopped' ? 'stopped' : 'finished'}: ${summary}.`, { tone: end.failed.length ? 'warning' : 'success' });
+      announce();
+    });
+  }, [key]);
+
+  const start = useCallback(async (mode: BatchPlanMode, planOptions: BatchPlanOptions = {}) => {
+    const target = liveFor(key);
+    if (target.snapshot && ACTIVE.includes(target.snapshot.status)) return false;
+    const current = optionsRef.current;
+    const plan = planBatchQueue(current.items, mode, { ...planOptions, failedIds: planOptions.failedIds || target.lastFailed.map((failure) => failure.id) });
+    if (plan.queue.length === 0) {
+      notify(plan.blocked.length
+        ? `Nothing can run: ${plan.blocked.length} ${plan.blocked.length === 1 ? current.nouns.one : current.nouns.many} blocked. ${plan.blocked[0].label}: ${plan.blocked[0].reason}`
+        : mode === 'remaining' ? `Every ${current.nouns.one} already has a result. Use Regenerate to make new versions.` : `No ${current.nouns.many} to run.`,
+        { tone: 'info' });
+      return false;
+    }
+    if (plan.redoCount > 0 || plan.queue.length >= CONFIRM_FROM) {
+      const count = plan.queue.length;
+      const lines = [
+        `${count} ${count === 1 ? current.nouns.one : current.nouns.many} will be generated${current.provider ? ` with ${current.provider}` : ''}. Each one spends provider credits.`,
+        plan.redoCount > 0 ? `${plan.redoCount} already ${plan.redoCount === 1 ? 'has' : 'have'} a result: a new version is made and the current one stays in the version list.` : '',
+        plan.blocked.length ? `${plan.blocked.length} cannot run and will be skipped (first: ${plan.blocked[0].label}: ${plan.blocked[0].reason}).` : '',
+        'You can pause or stop at any time.',
+      ].filter(Boolean);
+      const agreed = await confirmAction(lines.join('\n\n'), { title: `${current.title}: start this batch?`, confirmLabel: `Start ${count}` });
+      if (!agreed) return false;
+    } else if (plan.blocked.length) {
+      notify(`${plan.blocked.length} skipped: ${plan.blocked[0].label}: ${plan.blocked[0].reason}`, { tone: 'info' });
+    }
+    launch(plan.queue, mode);
+    return true;
+  }, [key, launch]);
+
+  const checkpointLeft = useMemo(() => (checkpoint ? pendingFromCheckpoint(checkpoint, items) : []), [checkpoint, items]);
+
+  const resumeCheckpoint = useCallback(() => {
+    if (!checkpoint) return;
+    const plan = resumeFromCheckpoint(checkpoint, optionsRef.current.items);
+    if (plan.queue.length === 0) { saveBatchCheckpoint(null, page, projectKey); setCheckpoint(null); return; }
+    launch(plan.queue, checkpoint.mode, { completed: plan.completed, failed: plan.failed });
+  }, [checkpoint, launch, page, projectKey]);
+
+  const discardCheckpoint = useCallback(() => {
+    saveBatchCheckpoint(null, page, projectKey);
+    setCheckpoint(null);
+  }, [page, projectKey]);
+
+  return {
+    snapshot,
+    active,
+    lastFailed: active ? [] : entry.lastFailed,
+    checkpoint: active || checkpointLeft.length === 0 ? null : checkpoint,
+    checkpointLeft: checkpointLeft.length,
+    progressText: snapshot ? describeBatchProgress(snapshot, entry.labelOf) : '',
+    noun,
+    start,
+    pause: () => entry.run?.pause(),
+    resume: () => entry.run?.resume(),
+    stop: () => entry.run?.stop(),
+    resumeCheckpoint,
+    discardCheckpoint,
+  };
+};
+
+export type BatchRunController = ReturnType<typeof useBatchRun>;

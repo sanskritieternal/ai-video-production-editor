@@ -69,6 +69,9 @@ import { defineModelCatalog, describeModelStatus, findModelCapability, isModelTa
 import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, getCustomVideoDurationConfig } from '../services/customVideoAdapter';
 import { adaptPromptForModel, promptStyleGuide } from '../services/promptStyle';
 import { modelSpeaksFromPrompt, withNarration } from '../services/videoNarrationPrompt';
+import type { BatchItem } from '../services/batchRun';
+import { useBatchRun } from '../hooks/useBatchRun';
+import { BatchControls } from '../components/BatchControls';
 import { buildWorldLook, joinStyleParts, resolveStyleLock, styleLockWriterNote } from '../services/styleLock';
 import PromptPreview from '../components/PromptPreview';
 import { FAL_VIDEO_CATALOG, getFalVideoCatalogEntry, isFalCatalogVideoModel, pickCatalogAspect } from '../services/falVideoCatalog';
@@ -13923,6 +13926,77 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         return targets;
     };
 
+    // --- Batch controls (Concept, Storyboard, Filming): start, pause, stop, regenerate ---
+    // A batch can outlive this render by hours, so each item is run through the handlers and
+    // state of the render that is current when its turn comes.
+    const batchLiveRef = useRef({ references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage });
+    batchLiveRef.current = { references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage };
+    const batchProjectKey = projectPath || '';
+    const batchSceneScope = effectiveSceneNumber !== null ? `in scene ${effectiveSceneNumber}` : undefined;
+    const batchVideoModelLabel = FILMING_VIDEO_MODEL_OPTIONS.find((option) => option.id === videoModel)?.label || videoModel;
+    const storyboardBatchItems = useMemo<BatchItem[]>(() => storyboardVisibleShots.map((shot) => ({
+        id: String(shot.shot),
+        label: formatShotLabel(shot),
+        group: shot.sceneNumber ? `Scene ${shot.sceneNumber}` : undefined,
+        done: Boolean(shot.imageUrl),
+    })), [storyboardVisibleShots, formatShotLabel]);
+    const filmingBatchItems = useMemo<BatchItem[]>(() => filmingVisibleShots.map((shot) => {
+        const needsFrame = !(isTextOnlyVideoModel || videoModel === 'ltx-audio-to-video');
+        const needsMotionRef = videoModel === 'kling-v2.6-motion-control' || (videoModel === 'kling-o3-pro-fal' && klingUseReferenceVideoForO3);
+        const blocked = needsFrame && !(shot.imageUrl || shot.startFrameUrl) ? 'No storyboard frame yet'
+            : requiresShotAudio && !shot.voiceoverUrl ? 'Needs a recorded voiceover for this model'
+            : needsMotionRef && !shot.motionReferenceUrl && !canAutoResolveFilmingMotionReference(shot) ? 'Needs a reference video for this model'
+            : undefined;
+        return {
+            id: String(shot.shot),
+            label: formatShotLabel(shot),
+            group: shot.sceneNumber ? `Scene ${shot.sceneNumber}` : undefined,
+            done: Boolean(shot.videoUrl),
+            blocked,
+        };
+    }), [filmingVisibleShots, formatShotLabel, isTextOnlyVideoModel, videoModel, klingUseReferenceVideoForO3, requiresShotAudio, canAutoResolveFilmingMotionReference]);
+    const conceptBatchItems = useMemo<BatchItem[]>(() => {
+        const groupOf: Record<string, string> = { character: 'Characters', environment: 'Environments', product: 'Products', prop: 'Props' };
+        return references.filter((reference) => !reference.voiceOnly).map((reference) => ({
+            id: reference.id,
+            label: reference.name || reference.type,
+            group: groupOf[reference.type] || 'Other',
+            done: Boolean(reference.imageUrl),
+            blocked: !reference.imageUrl && isReferenceModelBaseImageOnly(referenceImageModel) ? `${referenceModelLabel} needs an uploaded base image` : undefined,
+        }));
+    }, [references, referenceImageModel, referenceModelLabel, isReferenceModelBaseImageOnly]);
+    const storyboardBatch = useBatchRun({
+        page: 'storyboard', projectKey: batchProjectKey, items: storyboardBatchItems,
+        // Same lanes as before: Midjourney renders several jobs at once, API models get two.
+        parallel: referenceImageModel === 'midjourney' ? getMidjourneyConcurrency() : 2,
+        nouns: { one: 'frame', many: 'frames' }, title: 'Storyboard', kind: 'image', provider: referenceModelLabel,
+        workspaceId: 'project.storyboard', open: () => setActivePhase('storyboard'),
+        runItem: async (id) => Boolean(await batchLiveRef.current.handleGenerateShotImage(Number(id))),
+    });
+    const filmingBatch = useBatchRun({
+        page: 'filming', projectKey: batchProjectKey, items: filmingBatchItems, parallel: 1,
+        nouns: { one: 'clip', many: 'clips' }, title: 'Filming', kind: 'video', provider: batchVideoModelLabel,
+        workspaceId: 'project.filming', open: () => setActivePhase('filming'),
+        runItem: async (id) => Boolean(await batchLiveRef.current.handleGenerateShotVideo(Number(id))),
+    });
+    const conceptBatch = useBatchRun({
+        page: 'concept', projectKey: batchProjectKey, items: conceptBatchItems, parallel: 1,
+        nouns: { one: 'reference', many: 'references' }, title: 'Concept', kind: 'image', provider: referenceModelLabel,
+        workspaceId: 'project.concept', open: () => setActivePhase('concept'),
+        runItem: async (id) => {
+            const imageBefore = batchLiveRef.current.references.find((reference) => reference.id === id)?.imageUrl;
+            await batchLiveRef.current.regenerateReferenceImage(id);
+            // The handler reports a failure on the page instead of throwing, so success is read
+            // from the reference itself once the new state has rendered.
+            for (let attempt = 0; attempt < 20; attempt += 1) {
+                await new Promise((resolve) => setTimeout(resolve, 50));
+                const imageNow = batchLiveRef.current.references.find((reference) => reference.id === id)?.imageUrl;
+                if (imageNow && imageNow !== imageBefore) return true;
+            }
+            return false;
+        },
+    });
+
     // Shots whose review asked for a reverse angle re-render once their current render is done.
     useEffect(() => {
         for (const shotNumber of [...pendingReverseRendersRef.current]) {
@@ -16807,12 +16881,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 >
                                                     <EditIcon className="w-5 h-5" /> Write All Prompts
                                                 </button>
-                                                <button
-                                                    onClick={handleGenerateAllConcepts}
-                                                    className="app-button app-primary"
-                                                >
-                                                    <MagicWandIcon className="w-5 h-5" /> Generate All
-                                                </button>
+                                                <BatchControls batch={conceptBatch} items={conceptBatchItems} verb="Generate" />
                                             </>
                                         )}
                                         <button
@@ -18477,12 +18546,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             </button>
                                         )}
                                         {shotPrompts.length > 0 && canGenerateStoryboard && storyboardVisibleShots.length > 0 && (
-                                            <button
-                                                onClick={() => handleGenerateAllShotImages(storyboardVisibleShots)}
-                                                className="app-button app-primary"
-                                            >
-                                                <MagicWandIcon className="w-5 h-5" /> {effectiveSceneNumber !== null ? `Generate scene ${effectiveSceneNumber}` : 'Generate All Shots'}
-                                            </button>
+                                            <BatchControls batch={storyboardBatch} items={storyboardBatchItems} verb="Generate" scope={batchSceneScope} />
                                         )}
                                         {canRunDirector && allowedPhaseIds.includes('director') && (() => {
                                             const sceneScoped = effectiveSceneNumber !== null && directorSceneScope.isScoped && directorSceneScope.selectedSceneNumbers.includes(effectiveSceneNumber);
@@ -19977,22 +20041,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     </div>
                                         <div className="phase-bar__actions">
                                         {canGenerateFilming && (
-                                            <button
-                                                onClick={() => handleGenerateAllVideos(filmingVisibleShots)}
-                                                disabled={filmingVisibleShots.filter(s => {
-                                                    const hasAudio = !requiresShotAudio || Boolean(s.voiceoverUrl);
-                                                    const hasMotionRef = videoModel !== 'kling-v2.6-motion-control'
-                                                        && !(videoModel === 'kling-o3-pro-fal' && klingUseReferenceVideoForO3)
-                                                        ? true
-                                                        : Boolean(s.motionReferenceUrl) || canAutoResolveFilmingMotionReference(s);
-                                                    return isTextOnlyVideoModel
-                                                        ? !s.videoUrl && hasAudio && hasMotionRef
-                                                        : (s.imageUrl || s.startFrameUrl) && !s.videoUrl && hasAudio && hasMotionRef;
-                                                }).length === 0}
-                                                className="app-button app-primary"
-                                            >
-                                                <CameraIcon className="w-5 h-5" /> {effectiveSceneNumber !== null ? `Film scene ${effectiveSceneNumber}` : 'Film All Remaining'}
-                                            </button>
+                                            <BatchControls batch={filmingBatch} items={filmingBatchItems} verb="Film" scope={batchSceneScope} />
                                         )}
                                         <button
                                             onClick={() => setActivePhase('review')}

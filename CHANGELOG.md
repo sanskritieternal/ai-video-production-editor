@@ -6,11 +6,14 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- Nothing recorded yet.
+- **Batch controls on Concept, Storyboard and Filming.** The single "Generate All" / "Film All Remaining" button is now a row of controls. Start runs the remaining items, every item from the first, or from an item you pick. Pause finishes the item being made and then waits; Resume carries on. Stop ends the batch and keeps what is done. Regenerate redoes all items or the ones you tick, and the current result stays in the version list.
+- **Batch progress.** While a batch runs the page shows how many are done, which item is being made, how many failed and the time left. "Retry failed" runs only the items that failed.
+- **A batch pauses by itself after three failures in a row**, with the reason, so a provider that is down does not burn through the whole list.
+- **Resume after restart.** If the editor is closed or crashes during a batch, the page offers to continue it when the project is reopened. Results that were not saved before the close are made again.
 
 ### Changed
 
-- Nothing recorded yet.
+- Filming a batch no longer covers the page with a "Production in progress" overlay, so the rest of the page stays usable while it runs. A batch of 20 or more items, or one that redoes finished items, asks for confirmation first and says how many items spend credits.
 
 ### Fixed
 
