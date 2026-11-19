@@ -6,14 +6,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- **Brand Kit.** A new Brand Kit page (left sidebar) holds one kit per channel: up to four logos, one per corner, each with its own size, margin and opacity. Kits are saved for the whole app and their files are copied into the app's data folder, so they keep working after the originals are moved.
-- **Concept → Brand Kit.** A project chooses which kit it uses, or none. New projects start with no kit. The tab shows the logos on a frame from the project.
-- **Logos in the player and in the export.** The editor's player shows the project's kit over the video. On export the logos are burned in at the same place; the Export page has a "Brand kit logos" switch to leave them off for one export. The margin is set for a 1080-pixel-high frame and scales with the export size.
-- **Opening and closing clips.** A brand kit can hold an opening and a closing video. On export the opening clip is joined before the film and the closing clip after it, each with its own sound. A clip with a different shape is fitted inside the frame with black bars, and the corner logos do not show over these clips. The Export page switch now reads "Brand kit: logos, opening and closing clips".
+- Nothing recorded yet.
 
 ### Changed
 
-- Concept: the "Branding" tab is now "Products". It holds real products that appear inside the shots; the channel logos stamped over the finished video are in the new Brand Kit tab.
+- Nothing recorded yet.
 
 ### Fixed
 
@@ -22,6 +19,21 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Removed
 
 - Nothing recorded yet.
+
+## [3.2.27] - 2026-11-19
+
+Tag `v3.2.27`.
+
+### Added
+
+- **Brand Kit.** A new Brand Kit page (left sidebar) holds one kit per channel: up to four logos, one per corner, each with its own size, margin and opacity. Kits are saved for the whole app and their files are copied into the app's data folder, so they keep working after the originals are moved.
+- **Concept → Brand Kit.** A project chooses which kit it uses, or none. New projects start with no kit. The tab shows the logos on a frame from the project.
+- **Logos in the player and in the export.** The editor's player shows the project's kit over the video. On export the logos are burned in at the same place; the Export page has a "Brand kit logos" switch to leave them off for one export. The margin is set for a 1080-pixel-high frame and scales with the export size.
+- **Opening and closing clips.** A brand kit can hold an opening and a closing video. On export the opening clip is joined before the film and the closing clip after it, each with its own sound. A clip with a different shape is fitted inside the frame with black bars, and the corner logos do not show over these clips. The Export page switch now reads "Brand kit: logos, opening and closing clips".
+
+### Changed
+
+- Concept: the "Branding" tab is now "Products". It holds real products that appear inside the shots; the channel logos stamped over the finished video are in the new Brand Kit tab.
 
 ## [3.2.26] - 2026-11-19
 
