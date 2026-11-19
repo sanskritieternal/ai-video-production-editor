@@ -6,7 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- Nothing recorded yet.
+- **Batches say what failed and why.** A "3 failed" button beside the batch controls lists each failed item with the reason the provider gave. The notice shown when a batch pauses itself now names the items that failed and the last reason. Before, only the count was shown.
 
 ### Changed
 

@@ -13933,6 +13933,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const batchLiveRef = useRef({ references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage });
     batchLiveRef.current = { references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage };
     const batchProjectKey = projectPath || '';
+    // The per-item handlers report a failure on the page (setError) and return false. The batch
+    // keeps that message with the item, so the list of failures says why each one failed.
+    const batchOutcome = (ok: unknown) => {
+        if (ok) { return true; }
+        return { ok: false, error: lastErrorRef.current || 'The provider gave no reason.' };
+    };
     const batchSceneScope = effectiveSceneNumber !== null ? `in scene ${effectiveSceneNumber}` : undefined;
     const batchVideoModelLabel = FILMING_VIDEO_MODEL_OPTIONS.find((option) => option.id === videoModel)?.label || videoModel;
     const storyboardBatchItems = useMemo<BatchItem[]>(() => storyboardVisibleShots.map((shot) => ({
@@ -13972,13 +13978,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         parallel: referenceImageModel === 'midjourney' ? getMidjourneyConcurrency() : 2,
         nouns: { one: 'frame', many: 'frames' }, title: 'Storyboard', kind: 'image', provider: referenceModelLabel,
         workspaceId: 'project.storyboard', open: () => setActivePhase('storyboard'),
-        runItem: async (id) => Boolean(await batchLiveRef.current.handleGenerateShotImage(Number(id))),
+        runItem: async (id) => { lastErrorRef.current = null; return batchOutcome(await batchLiveRef.current.handleGenerateShotImage(Number(id))); },
     });
     const filmingBatch = useBatchRun({
         page: 'filming', projectKey: batchProjectKey, items: filmingBatchItems, parallel: 1,
         nouns: { one: 'clip', many: 'clips' }, title: 'Filming', kind: 'video', provider: batchVideoModelLabel,
         workspaceId: 'project.filming', open: () => setActivePhase('filming'),
-        runItem: async (id) => Boolean(await batchLiveRef.current.handleGenerateShotVideo(Number(id))),
+        runItem: async (id) => { lastErrorRef.current = null; return batchOutcome(await batchLiveRef.current.handleGenerateShotVideo(Number(id))); },
     });
     const conceptBatch = useBatchRun({
         page: 'concept', projectKey: batchProjectKey, items: conceptBatchItems, parallel: 1,
@@ -13986,6 +13992,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         workspaceId: 'project.concept', open: () => setActivePhase('concept'),
         runItem: async (id) => {
             const imageBefore = batchLiveRef.current.references.find((reference) => reference.id === id)?.imageUrl;
+            lastErrorRef.current = null;
             await batchLiveRef.current.regenerateReferenceImage(id);
             // The handler reports a failure on the page instead of throwing, so success is read
             // from the reference itself once the new state has rendered.
@@ -13994,7 +14001,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 const imageNow = batchLiveRef.current.references.find((reference) => reference.id === id)?.imageUrl;
                 if (imageNow && imageNow !== imageBefore) return true;
             }
-            return false;
+            return { ok: false, error: lastErrorRef.current || 'No image came back and the provider gave no reason.' };
         },
     });
 

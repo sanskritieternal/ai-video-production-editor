@@ -113,7 +113,12 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
           progress: next.total ? handled / next.total : 0,
           message: next.status === 'paused' ? `Paused · ${words}` : next.status === 'pausing' ? `Pausing after the current item · ${words}` : words,
         });
-        if (next.status === 'paused' && next.pauseReason) notify(`${current.title} paused: ${next.pauseReason} Fix the cause and press Resume, or Stop.`, { tone: 'warning' });
+        if (next.status === 'paused' && next.pauseReason) {
+          const recent = next.failed.slice(-3);
+          const names = recent.map((failure) => target.labelOf(failure.id)).join(', ');
+          const reason = recent[recent.length - 1]?.error;
+          notify(`${current.title} paused: ${next.pauseReason}${names ? ` Failed: ${names}.` : ''}${reason ? ` Reason: ${reason}` : ''}\nOpen "${next.failed.length} failed" on the page for the full list. Fix the cause and press Resume, or Stop.`, { tone: 'warning' });
+        }
         announce();
       },
     });
@@ -181,6 +186,8 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
     snapshot,
     active,
     lastFailed: active ? [] : entry.lastFailed,
+    /** Every item that failed in the running batch, or in the last one, with the reason. */
+    failures: (active ? snapshot?.failed || [] : entry.lastFailed).map((failure) => ({ id: failure.id, label: entry.labelOf(failure.id), error: failure.error })),
     checkpoint: active || checkpointLeft.length === 0 ? null : checkpoint,
     checkpointLeft: checkpointLeft.length,
     progressText: snapshot ? describeBatchProgress(snapshot, entry.labelOf) : '',

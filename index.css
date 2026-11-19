@@ -8670,3 +8670,9 @@ body[data-theme="light"] .analysis-route--blocked { color: #8a5a00; }
 .concept-help__body h4 { margin: 0 0 0.25rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--app-muted); }
 .concept-help__body ul { margin: 0; padding-left: 1.1rem; list-style: disc; display: grid; gap: 0.2rem; }
 .concept-help__skip { margin: 0; color: var(--app-text); }
+.batch-controls__failed { border-color: var(--app-danger) !important; color: var(--app-danger) !important; }
+.batch-failed { display: grid; gap: 1px; width: min(30rem, 80vw); max-height: 22rem; overflow-y: auto; }
+.batch-failed__row { display: grid; gap: 0.15rem; padding: 0.45rem 0.6rem; border-radius: 0.4rem; font-size: var(--fs-sm); }
+.batch-failed__row + .batch-failed__row { border-top: 1px solid var(--app-border-strong); border-radius: 0; }
+.batch-failed__row strong { color: var(--app-text); font-weight: 650; }
+.batch-failed__row span { color: var(--app-muted); font-size: 0.78rem; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-line; }

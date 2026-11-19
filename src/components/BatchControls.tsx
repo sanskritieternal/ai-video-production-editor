@@ -158,6 +158,24 @@ const BatchPicker: React.FC<{
   );
 };
 
+const FailedList: React.FC<{ failures: BatchRunController['failures'] }> = ({ failures }) => {
+  if (failures.length === 0) return null;
+  return (
+    <Menu className="app-button app-secondary batch-controls__failed" title="Show which items failed and why" label={<>{failures.length} failed ▾</>}>
+      {() => (
+        <div className="batch-failed" role="list" aria-label="Failed items">
+          {failures.map((failure, index) => (
+            <div key={`${failure.id}-${index}`} className="batch-failed__row" role="listitem">
+              <strong>{failure.label}</strong>
+              <span>{failure.error || 'No reason was reported.'}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </Menu>
+  );
+};
+
 export const BatchControls: React.FC<Props> = ({ batch, items, verb, scope, disabled, disabledReason }) => {
   const [picker, setPicker] = useState<PickerMode | null>(null);
   const runnable = items.filter((item) => !item.blocked);
@@ -178,6 +196,7 @@ export const BatchControls: React.FC<Props> = ({ batch, items, verb, scope, disa
             {batch.progressText}
           </span>
         </span>
+        <FailedList failures={batch.failures} />
         {status === 'running' && (
           <button type="button" className="app-button app-secondary" onClick={batch.pause} title="Finish the item being made, then wait">
             <PauseIcon className="w-4 h-4" /> Pause
@@ -206,6 +225,7 @@ export const BatchControls: React.FC<Props> = ({ batch, items, verb, scope, disa
           <button type="button" className="app-button app-secondary text-xs" onClick={batch.discardCheckpoint}>Discard</button>
         </span>
       )}
+      <FailedList failures={batch.failures} />
       {failedIds.length > 0 && (
         <button type="button" className="app-button app-secondary" disabled={disabled} onClick={() => { void batch.start('failed'); }} title="Run only the items that failed in the last batch">
           <RedoIcon className="w-4 h-4" /> Retry {failedIds.length} failed
