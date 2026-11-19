@@ -10,8 +10,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
-- Connecting Claude Code, Claude Desktop or Codex now registers the tool bridge with the Node installed on the computer when there is one. Updating or reinstalling the editor then no longer cuts off sessions that are open. Without Node the editor still runs the bridge itself. Press Disconnect and Connect once to rewrite an existing entry.
-- The repository has a `.mcp.json`, so a Claude Code session opened in the source folder gets the editor's tools. `docs/agent-connect.md` has step-by-step setup and a table for what to do when a session loses the tools.
+- Nothing recorded yet.
 
 ### Fixed
 
@@ -20,6 +19,15 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Removed
 
 - Nothing recorded yet.
+
+## [3.2.19] - 2026-11-19
+
+Tag `v3.2.19`.
+
+### Changed
+
+- Connecting Claude Code, Claude Desktop or Codex now registers the tool bridge with the Node installed on the computer when there is one. Updating or reinstalling the editor then no longer cuts off sessions that are open. Without Node the editor still runs the bridge itself. Press Disconnect and Connect once to rewrite an existing entry.
+- The repository has a `.mcp.json`, so a Claude Code session opened in the source folder gets the editor's tools. `docs/agent-connect.md` has step-by-step setup and a table for what to do when a session loses the tools.
 
 ## [3.2.18] - 2026-11-19
 
@@ -461,4 +469,4 @@ Release commit `f8e60a1`. The git tag `v3.2.0` was created later, on 2026-11-18,
 4. Before a release, verify the entries against the actual release commit and checks, then move them under `## [X.Y.Z] - YYYY-MM-DD`. Keep the package version, release tag, and release notes consistent. Leave **Unreleased** at the top for the next cycle.
 5. Write public release notes from the versioned entry. Do not include secrets, private project names, private media, machine-specific paths, or unverified provider-output claims.
 
-The current `package.json` version is **3.2.18**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
+The current `package.json` version is **3.2.19**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
