@@ -20,6 +20,23 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.24] - 2026-11-19
+
+Tag `v3.2.24`.
+
+### Added
+
+- **Start in, when you create a project.** The New project dialog on the Projects page has a Start in choice: Project Space, Microdrama or Nodes. Microdrama also sets the project's production format to Microdrama.
+
+### Changed
+
+- **One colour scheme for dark and light.** Both themes now share one palette with a single indigo accent and a cool neutral light background. Components use theme colours instead of fixed greys, so switching theme no longer leaves dark panels in a light page or white text on a pale background. The Edit, Composite, Color, Sound, Import, Export, Photo, Upscale, Trim and Scene Map workspaces follow the theme too; their video viewers, scopes and thumbnails stay dark so footage is judged on black. Selected tabs and filled buttons use the same indigo fill with white text everywhere. About 100 old light-theme override rules were removed. Checked by measuring text contrast in every sidebar view in both themes and by looking at the main views; screens that need real project data (Storyboard, Filming and Review with generated shots, the Character Sheet) have not been checked.
+- **Microdrama labels in plain English.** The screenplay tab and checklist no longer use the Chinese term 爆点; they say "Hook Formula" and "Peak-Moment Pacing Checklist".
+
+### Fixed
+
+- **Node Space minimap** follows the theme instead of showing a white box.
+
 ## [3.2.23] - 2026-11-19
 
 Tag `v3.2.23`.
