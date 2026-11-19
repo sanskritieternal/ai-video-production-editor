@@ -20,6 +20,14 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.23] - 2026-11-19
+
+Tag `v3.2.23`.
+
+### Added
+
+- **Run autonomous on the Projects page.** Every project row has a checkbox (and a select-all box). Select projects and click Run autonomous: each project, one after another, imports its script folder (the folder is asked for once and remembered), makes the reference images, storyboard frames and videos, and saves the results and a `run_report.md` in an `Output` folder next to the script folder. A project that still fails after two retries is marked Needs you with the reason (Retry and Change script folder links) and the next project starts. A credit or API-key error pauses the whole queue. Pause, Resume and Stop sit above the table. Checked in a dev build with no provider keys: the checkboxes, import, the Needs you path, the pause on a missing key, Resume and Stop. Generation and the Output folder have not been checked with real provider keys.
+
 ## [3.2.22] - 2026-11-19
 
 Tag `v3.2.22`.
