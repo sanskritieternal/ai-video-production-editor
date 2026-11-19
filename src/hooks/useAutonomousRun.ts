@@ -1,0 +1,139 @@
+// Autonomous run for the Projects page: pick projects, link each to its script folder once, then
+// run them one after another (import → references → frames → videos → save to Output) until the
+// user pauses. A project that fails is parked as "needs you" and the next one starts.
+
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { createAutonomousQueue, type AutonomousQueue, type AutonomousQueueSnapshot } from '../services/autonomousQueue';
+import { runAutonomousProject, type AutonomousDeps } from '../services/autonomousProject';
+import { collectMediaIntoProject, selectProjectFolder, writeProjectMetaFile } from '../services/projectService';
+import { notify } from '../services/appDialogs';
+
+const LINKS_KEY = 'autonomousScriptFolders';
+
+const readLinks = (): Record<string, string> => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(LINKS_KEY) || '{}');
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch { return {}; }
+};
+const writeLinks = (links: Record<string, string>) => {
+  try { localStorage.setItem(LINKS_KEY, JSON.stringify(links)); } catch { /* the link is asked for again next time */ }
+};
+
+const trimSlash = (path: string) => path.replace(/[/\\]+$/, '');
+/** "Output" folder next to the script folder: …/03_Ayurveda_Beyond_Herbs/Output. */
+export const outputFolderFor = (scriptFolder: string) => `${trimSlash(trimSlash(scriptFolder).replace(/[/\\][^/\\]+$/, ''))}/Output`;
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export const buildOutputReport = (info: { projectPath: string; scriptFolder: string; shots: Array<{ shot: number; imageUrl?: string; startFrameUrl?: string; videoUrl?: string }>; referenceCount: number; log: string[]; finishedAt: string }) => {
+  const frames = info.shots.filter((shot) => shot.imageUrl || shot.startFrameUrl).length;
+  const videos = info.shots.filter((shot) => shot.videoUrl).length;
+  return [
+    '# Autonomous run report',
+    '',
+    `Finished: ${info.finishedAt}`,
+    `Project: ${info.projectPath}`,
+    `Script folder: ${info.scriptFolder}`,
+    '',
+    `- References: ${info.referenceCount}`,
+    `- Shots: ${info.shots.length} (${frames} with a frame, ${videos} with a video)`,
+    '',
+    '## Steps',
+    ...info.log.map((line) => `- ${line}`),
+    '',
+  ].join('\n');
+};
+
+type RunnerRefs = {
+  tools: AutonomousDeps['tools'];
+  getState: AutonomousDeps['getState'];
+};
+
+export const useAutonomousRun = (getRefs: () => RunnerRefs) => {
+  const [snapshot, setSnapshot] = useState<AutonomousQueueSnapshot | null>(null);
+  const queueRef = useRef<AutonomousQueue | null>(null);
+  const holdRef = useRef(false);
+  const stopRef = useRef(false);
+  const [busy, setBusy] = useState(false);
+
+  const checkpoint = useCallback(async () => {
+    while (holdRef.current && !stopRef.current) await sleep(400);
+    if (stopRef.current) throw new Error('Stopped');
+  }, []);
+
+  const run = useCallback(async (paths: string[]) => {
+    if (queueRef.current && ['running', 'pausing', 'paused'].includes(queueRef.current.snapshot().status)) {
+      notify('An autonomous run is already going. Pause or stop it first.');
+      return;
+    }
+    setBusy(true);
+    try {
+      // Ask for the script folder once per project, then remember it.
+      const links = readLinks();
+      const ready: string[] = [];
+      const skipped: string[] = [];
+      for (const path of paths) {
+        if (!links[path]) {
+          notify(`Choose the script folder for:\n${path}`);
+          const picked = await selectProjectFolder();
+          if (!picked) { skipped.push(path); continue; }
+          links[path] = picked;
+          writeLinks(links);
+        }
+        ready.push(path);
+      }
+      if (skipped.length) notify(`${skipped.length} project${skipped.length === 1 ? ' was' : 's were'} skipped because no script folder was chosen.`);
+      if (!ready.length) return;
+
+      holdRef.current = false;
+      stopRef.current = false;
+      const queue = createAutonomousQueue({
+        paths: ready,
+        onChange: setSnapshot,
+        runProject: (path) => {
+          const { tools, getState } = getRefs();
+          return runAutonomousProject(path, {
+            tools,
+            getState,
+            scriptFolderFor: (projectPath) => readLinks()[projectPath] || null,
+            checkpoint,
+            exportOutput: async ({ projectPath, scriptFolder, shots, references, log }) => {
+              const outputDir = outputFolderFor(scriptFolder);
+              for (const shot of shots) {
+                const label = `shot-${String(shot.shot).padStart(3, '0')}`;
+                const frame = shot.imageUrl || shot.startFrameUrl;
+                if (frame) await collectMediaIntoProject({ folderPath: outputDir, item: { id: `${label}-frame`, name: `${label}-frame`, type: 'image', url: frame, source: 'generated' } });
+                if (shot.videoUrl) await collectMediaIntoProject({ folderPath: outputDir, item: { id: `${label}-video`, name: `${label}-video`, type: 'video', url: shot.videoUrl, source: 'generated' } });
+              }
+              await writeProjectMetaFile(outputDir, 'run_report.md', buildOutputReport({ projectPath, scriptFolder, shots, referenceCount: references.length, log, finishedAt: new Date().toISOString() }));
+            },
+          });
+        },
+      });
+      queueRef.current = queue;
+      setSnapshot(queue.snapshot());
+      void queue.start();
+    } finally {
+      setBusy(false);
+    }
+  }, [checkpoint, getRefs]);
+
+  const pause = useCallback(() => { holdRef.current = true; queueRef.current?.pause(); }, []);
+  const resume = useCallback(() => { holdRef.current = false; queueRef.current?.resume(); }, []);
+  const stop = useCallback(() => { stopRef.current = true; holdRef.current = false; queueRef.current?.stop(); }, []);
+  const retryProject = useCallback((path: string) => queueRef.current?.retryProject(path), []);
+  const relinkScriptFolder = useCallback(async (path: string) => {
+    const picked = await selectProjectFolder();
+    if (!picked) return;
+    writeLinks({ ...readLinks(), [path]: picked });
+  }, []);
+
+  const projectStates = useMemo(() => {
+    const entries: Record<string, { status: 'queued' | 'running' | 'needs-you' | 'done'; error?: string }> = {};
+    snapshot?.projects.forEach((item) => { entries[item.path] = { status: item.status, error: item.error }; });
+    return entries;
+  }, [snapshot]);
+
+  return { snapshot, projectStates, busy, run, pause, resume, stop, retryProject, relinkScriptFolder };
+};

@@ -130,6 +130,7 @@ import CompositingWorkspace from './workspaces/CompositingWorkspace';
 const EDITOR_PAGE_WORKSPACES: Workspace[] = ['EDIT', 'TRIM', 'POST', 'COMPOSITING'];
 import DashboardWorkspace from './workspaces/DashboardWorkspace';
 import ProjectsTableView from './workspaces/ProjectsTableView';
+import { useAutonomousRun } from './hooks/useAutonomousRun';
 import MoodboardWorkspace from './workspaces/MoodboardWorkspace';
 import NotebookLMWorkspace from './workspaces/NotebookLMWorkspace';
 import MicrodramaWorkspace from './workspaces/MicrodramaWorkspace';
@@ -8091,6 +8092,12 @@ It may have been moved or deleted.`);
             : undefined,
     }), [setReferencesWithHistory, setShotPromptsWithHistory]);
 
+    // Projects page: run the selected projects one after another without asking (see useAutonomousRun).
+    const autonomousRun = useAutonomousRun(() => ({
+        tools: projectAgentExecutor,
+        getState: () => projectAgentStateRef.current as ProjectAgentState,
+    }));
+
     // Show what an external agent is doing in the Activity center while it works ("Claude Code · Writing shots").
     useEffect(() => {
         const running = new Map<string, ReturnType<typeof startTask>>();
@@ -9463,6 +9470,17 @@ It may have been moved or deleted.`);
                     onRenameProject={handleRenameRecentProject}
                     onOpenProjectPicker={() => handleLoadProject()}
                     onCreateNewProject={handleCreateNewProject}
+                    onRunAutonomous={(paths) => { void autonomousRun.run(paths); }}
+                    autonomousState={autonomousRun.projectStates}
+                    autonomousControl={autonomousRun.snapshot ? {
+                        status: autonomousRun.snapshot.status,
+                        pauseReason: autonomousRun.snapshot.pauseReason,
+                        onPause: autonomousRun.pause,
+                        onResume: autonomousRun.resume,
+                        onStop: autonomousRun.stop,
+                        onRetry: autonomousRun.retryProject,
+                        onRelink: autonomousRun.relinkScriptFolder,
+                    } : undefined}
                 />
             );
             case 'PROJECT':

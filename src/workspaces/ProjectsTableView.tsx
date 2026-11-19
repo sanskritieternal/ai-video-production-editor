@@ -11,6 +11,19 @@ interface ProjectsTableViewProps {
     onRenameProject?: (path: string, name: string) => Promise<void>;
     onOpenProjectPicker: () => void;
     onCreateNewProject: (folderPath: string, name: string, startIn?: 'PROJECT' | 'MICRODRAMA' | 'NODES') => Promise<boolean>;
+    /** Runs the selected projects one after another without asking. Hidden when the editor cannot do it. */
+    onRunAutonomous?: (paths: string[]) => void;
+    /** Live state of an autonomous run, by project path. */
+    autonomousState?: Record<string, { status: 'queued' | 'running' | 'needs-you' | 'done'; error?: string }>;
+    autonomousControl?: {
+        status: 'idle' | 'running' | 'pausing' | 'paused' | 'stopped' | 'finished';
+        pauseReason?: string;
+        onPause: () => void;
+        onResume: () => void;
+        onStop: () => void;
+        onRetry: (path: string) => void;
+        onRelink: (path: string) => void | Promise<void>;
+    };
 }
 
 type ProjectSummary = {
@@ -72,7 +85,11 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
     onRenameProject,
     onOpenProjectPicker,
     onCreateNewProject,
+    onRunAutonomous,
+    autonomousState,
+    autonomousControl,
 }) => {
+    const [selected, setSelected] = useState<Set<string>>(new Set());
     const [summaries, setSummaries] = useState<Record<string, ProjectSummary | null>>({});
     const [statusFilter, setStatusFilter] = useState<ProjectStatus | 'all'>('all');
     const [search, setSearch] = useState('');
@@ -132,6 +149,30 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
             return name.includes(query) || row.project.path.toLowerCase().includes(query);
         });
     }, [rows, statusFilter, search]);
+
+    // Forget selections for projects that left the list (deleted or removed).
+    useEffect(() => {
+        setSelected((current) => {
+            const known = new Set(recentProjects.map((project) => project.path));
+            const kept = [...current].filter((path) => known.has(path));
+            return kept.length === current.size ? current : new Set(kept);
+        });
+    }, [recentProjects]);
+
+    const visiblePaths = filteredRows.map((row) => row.project.path);
+    const allVisibleSelected = visiblePaths.length > 0 && visiblePaths.every((path) => selected.has(path));
+    const toggleOne = (path: string) => setSelected((current) => {
+        const next = new Set(current);
+        if (next.has(path)) next.delete(path); else next.add(path);
+        return next;
+    });
+    const toggleAllVisible = () => setSelected((current) => {
+        const next = new Set(current);
+        if (allVisibleSelected) visiblePaths.forEach((path) => next.delete(path));
+        else visiblePaths.forEach((path) => next.add(path));
+        return next;
+    });
+    const selectedPaths = recentProjects.map((project) => project.path).filter((path) => selected.has(path));
 
     // First click asks; the second names what to do: only forget the project here, or remove its folder too.
     const handleDeleteClick = async (path: string, mode?: 'files' | 'list') => {
@@ -246,6 +287,39 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                 </div>
             </div>
 
+            {autonomousControl && autonomousControl.status !== 'idle' && (
+                <div className="flex flex-wrap items-center justify-between gap-2 border rounded-xl px-4 py-2.5" style={{ borderColor: 'var(--app-border)', background: 'var(--app-inset)' }}>
+                    <span className="text-sm" style={cellStyle}>
+                        Autonomous run: {{ running: 'running', pausing: 'pausing after the current step…', paused: 'paused', stopped: 'stopped', finished: 'finished', idle: '' }[autonomousControl.status]}
+                        {autonomousControl.pauseReason ? ` — ${autonomousControl.pauseReason}` : ''}
+                    </span>
+                    <div className="flex items-center gap-2">
+                        {(autonomousControl.status === 'running') && <button type="button" onClick={autonomousControl.onPause} className="app-button app-secondary text-xs">Pause</button>}
+                        {(autonomousControl.status === 'paused' || autonomousControl.status === 'pausing') && <button type="button" onClick={autonomousControl.onResume} className="app-button app-primary text-xs">Resume</button>}
+                        {['running', 'pausing', 'paused'].includes(autonomousControl.status) && <button type="button" onClick={autonomousControl.onStop} className="app-button app-tertiary text-xs">Stop</button>}
+                    </div>
+                </div>
+            )}
+
+            {selectedPaths.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 border rounded-xl px-4 py-2.5" style={{ borderColor: 'var(--app-accent)', background: 'var(--app-inset)' }}>
+                    <span className="text-sm" style={cellStyle}>{selectedPaths.length} selected</span>
+                    <div className="flex items-center gap-2">
+                        <button type="button" onClick={() => setSelected(new Set())} className="app-button app-tertiary text-xs">Clear</button>
+                        {onRunAutonomous && (
+                            <button
+                                type="button"
+                                onClick={() => onRunAutonomous(selectedPaths)}
+                                className="app-button app-primary text-xs"
+                                title="Import each project's script folder and generate everything, one project after another, until you pause. A project that fails waits for you and the next one starts."
+                            >
+                                Run autonomous
+                            </button>
+                        )}
+                    </div>
+                </div>
+            )}
+
             {rows.length === 0 ? (
                 <div className="app-panel flex flex-col items-center justify-center py-20 border-2 border-dashed" style={{ borderColor: 'var(--app-border)' }}>
                     <span className="mb-4" style={mutedStyle}><FolderIcon className="w-12 h-12" /></span>
@@ -258,6 +332,14 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                     <table className="w-full text-sm" style={{ borderCollapse: 'collapse' }}>
                         <thead>
                             <tr className="text-left text-xs" style={mutedStyle}>
+                                <th className="pl-4 pr-1 py-2.5 w-8">
+                                    <input
+                                        type="checkbox"
+                                        checked={allVisibleSelected}
+                                        onChange={toggleAllVisible}
+                                        aria-label="Select all shown projects"
+                                    />
+                                </th>
                                 <th className="px-4 py-2.5 font-normal">Project</th>
                                 <th className="px-4 py-2.5 font-normal">Status</th>
                                 <th className="px-4 py-2.5 font-normal">Shots</th>
@@ -271,6 +353,14 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                                 const isCurrent = project.path === currentProjectPath;
                                 return (
                                     <tr key={project.path} className="border-t" style={{ borderColor: 'var(--app-border)' }}>
+                                        <td className="pl-4 pr-1 py-3 w-8">
+                                            <input
+                                                type="checkbox"
+                                                checked={selected.has(project.path)}
+                                                onChange={() => toggleOne(project.path)}
+                                                aria-label={`Select ${project.name || basename(project.path)}`}
+                                            />
+                                        </td>
                                         <td className="px-4 py-3">
                                             {renamingPath === project.path ? (
                                                 <div>
@@ -329,6 +419,18 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                                                 <span className="w-1.5 h-1.5 rounded-full" style={{ background: STATUS_META[status].color }} />
                                                 {STATUS_META[status].label}
                                             </span>
+                                            {autonomousState?.[project.path] && (
+                                                <div className="text-[11px] mt-0.5" style={{ color: autonomousState[project.path].status === 'needs-you' ? 'var(--app-danger)' : 'var(--app-muted)' }} title={autonomousState[project.path].error}>
+                                                    {{ queued: 'Autonomous: queued', running: 'Autonomous: running', done: 'Autonomous: done', 'needs-you': 'Needs you' }[autonomousState[project.path].status]}
+                                                    {autonomousState[project.path].error ? ` — ${autonomousState[project.path].error}` : ''}
+                                                    {autonomousState[project.path].status === 'needs-you' && autonomousControl && (
+                                                        <span className="ml-2 inline-flex gap-1.5">
+                                                            <button type="button" className="underline" onClick={() => autonomousControl.onRetry(project.path)}>Retry</button>
+                                                            <button type="button" className="underline" onClick={() => { void autonomousControl.onRelink(project.path); }}>Change script folder</button>
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            )}
                                         </td>
                                         <td className="px-4 py-3" style={mutedStyle}>
                                             {summary ? `${summary.shotsFilmed} / ${summary.shotsTotal} filmed` : '—'}
