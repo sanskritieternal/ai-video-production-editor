@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { confirmAction } from '../services/appDialogs';
 import {
   ReferenceItem,
   SceneWallSceneCard,
@@ -404,8 +405,8 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
     setScriptStatus('VFX shot codes regenerated.');
   };
 
-  const resetBoard = () => {
-    if (!window.confirm('Reset Scene Wall to 6 reels / 120 scenes?')) return;
+  const resetBoard = async () => {
+    if (!(await confirmAction('Reset Scene Wall to 6 reels / 120 scenes?', { confirmLabel: 'Reset Scene Wall', danger: true }))) return;
     onChange(createDefaultSceneWallState());
     setScriptStatus('Scene Wall reset.');
   };
@@ -443,7 +444,7 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
             + Reel
           </button>
           <button
-            onClick={resetBoard}
+            onClick={() => { void resetBoard(); }}
             className="rounded border border-red-600/40 bg-red-900/20 px-3 py-1.5 text-xs text-red-200 hover:bg-red-900/35"
           >
             Reset 6x20

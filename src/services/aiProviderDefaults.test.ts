@@ -66,6 +66,11 @@ test('a fresh install with only VEO Studio connected defaults to it instead of a
   withStorage({ custom_video_adapter_v1: veoStudioReady, gemini_api_key: 'real-key' }, () => {
     assert.equal(getDefaultImageModel(), 'gemini-pro');
   });
+  // A local text model or a voice key cannot make images or video, so VEO Studio still wins.
+  withStorage({ custom_video_adapter_v1: veoStudioReady, local_llm_config_v1: '{"model":"qwen3"}', elevenlabs_api_key: 'voice-key' }, () => {
+    assert.equal(getDefaultImageModel(), 'veo-studio-image');
+    assert.equal(getDefaultVideoModel(), 'custom-video');
+  });
 });
 
 test('invalid stored providers fall back to safe defaults', () => {

@@ -22,6 +22,7 @@ import { renderCompToMedia } from './renderToMedia';
 import FusionView from './FusionView';
 import NukeView from '../fusion-nuke/NukeView';
 import { isTypingTarget } from './keys';
+import { confirmAction } from '../../services/appDialogs';
 import './fusionPro.css';
 
 const AfterEffectsView = React.lazy(() => import('../fusion-ae/AfterEffectsView'));
@@ -189,12 +190,14 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
     const copy: CompositionExt = { ...JSON.parse(JSON.stringify(comp)), id: `comp-${Date.now().toString(36)}`, name: `${comp.name} copy` };
     addComp(copy);
   }, [comp, addComp]);
-  const deleteComp = useCallback(() => {
+  const deleteComp = useCallback(async () => {
     if (!comp) return;
-    if (typeof window !== 'undefined' && !window.confirm(`Delete composition “${comp.name}”?`)) return;
+    if (!(await confirmAction(`Delete composition “${comp.name}”?`, { confirmLabel: 'Delete composition', danger: true }))) return;
     setStore((prev) => {
       const comps = prev.comps.filter((entry) => entry.id !== comp.id);
-      return stamp({ ...prev, comps, activeId: comps[0]?.id ?? null });
+      // Another composition may have been opened while the question was showing; keep it open.
+      const activeId = prev.activeId && prev.activeId !== comp.id && comps.some((entry) => entry.id === prev.activeId) ? prev.activeId : comps[0]?.id ?? null;
+      return stamp({ ...prev, comps, activeId });
     });
   }, [comp]);
   const setView = useCallback((view: FusionViewId) => setStore((prev) => stamp({ ...prev, view })), []);
@@ -402,7 +405,7 @@ const CompShell: React.FC<CompShellProps> = ({ mediaItems, currentProjectPath, o
           <button type="button" className="fsh-btn" onClick={duplicateComp} disabled={!comp} title="Duplicate composition" data-automation-id="fusion-comp-duplicate">
             <Copy size={13} />
           </button>
-          <button type="button" className="fsh-btn" onClick={deleteComp} disabled={!comp} title="Delete composition" data-automation-id="fusion-comp-delete">
+          <button type="button" className="fsh-btn" onClick={() => { void deleteComp(); }} disabled={!comp} title="Delete composition" data-automation-id="fusion-comp-delete">
             <Trash2 size={13} />
           </button>
         </div>

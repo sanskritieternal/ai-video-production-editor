@@ -34,6 +34,7 @@ import { DRAW_THINGS_DEFAULT_URL, getDrawThingsUrl, probeDrawThings, setDrawThin
 import { getComfyUiHealth } from '../services/comfyUiService';
 import { BrainCircuitIcon, DownloadIcon, FolderIcon, ImageIcon, SparklesIcon, TrashIcon, VideoIcon, XIcon } from '../components/icons';
 import { startTask } from '../services/taskCenter';
+import { confirmAction } from '../services/appDialogs';
 import { describePipelineTextSelection, getPipelineTextSelection, setPipelineTextSelection, type PipelineTextSelection } from '../services/pipelineTextService';
 
 type Section = 'text' | 'images' | 'draw-things';
@@ -140,7 +141,7 @@ const TextModelsPanel: React.FC = () => {
   };
 
   const removeModel = async (id: string) => {
-    if (!window.confirm(`Delete ${id} from Ollama?`)) return;
+    if (!(await confirmAction(`Delete ${id} from Ollama?`, { confirmLabel: 'Delete model', danger: true }))) return;
     try {
       await deleteOllamaModel(config.baseUrl, id);
       if (config.model === id) update({ model: '' });
@@ -369,7 +370,7 @@ const ImageModelsPanel: React.FC = () => {
   };
 
   const remove = async (model: LocalModelEntry) => {
-    if (!window.confirm(`Delete the ${model.label} files from ${settings.modelsRoot}?`)) return;
+    if (!(await confirmAction(`Delete the ${model.label} files from ${settings.modelsRoot}?`, { confirmLabel: 'Delete files', danger: true }))) return;
     await removeLocalModel(model);
     await refreshStates();
   };

@@ -6,15 +6,23 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- Nothing recorded yet.
+- **Analysis without a Gemini key.** Quick Scan and Audience Fit can run on a local model (Ollama, LM Studio) as well as Gemini. The page shows which provider and model each pass will use. Deep Analysis and the Audio Pass still need Gemini, because they send video or audio, and the page says so.
+- **Analysis: partial results.** When a model leaves parts of the result out, the page shows what did come back and lists what is missing, instead of failing the whole scan.
+- **Welcome screen: "Already on this computer".** The Connect step now looks for ComfyUI, Draw Things, Ollama, LM Studio, VEO Studio and signed-in Claude Code or Codex, and lists what is ready. If you add no key, the editor starts with what it found (for example a local text model and the Local AI image and video models). The last step links to the Claude & Codex setup in Settings.
+- **Text questions inside the app.** Renaming a conversation, naming a saved Edit layout and choosing a solid colour now ask in the editor's own box instead of a system prompt.
 
 ### Changed
 
-- Nothing recorded yet.
+- All remaining system dialogs are replaced by in-app notices and questions (Avatar, AI Assistant, World, Microdrama, Inspector, Looks, Project Hub, Local AI, Fusion, Scene Wall, Moodboard, Grading, Pricing, Analysis). No page opens a system dialog any more, so agent tool calls no longer freeze on one.
+- Analysis: a pass that cannot run is disabled with the reason shown, and nothing is uploaded or sent. Before, Deep Analysis uploaded the video first and failed afterwards. Errors appear on the page instead of in a dialog.
+- Analysis: "Auto Upgrade to Deep" is skipped when Deep Analysis is not available, and a failed upgrade no longer replaces the Quick Scan result with an error.
+- `analysis_get` returns `routes`: for each pass, whether it can run, the provider and model it will use, and the reason when it cannot. A local Quick Scan result lists anything the model left out in `missingFields`.
+- Welcome screen: after setup with a working local setup and no key, Settings no longer opens by itself. The text says "this computer" instead of "this Mac", and Draw Things is only listed on a Mac.
+- `getStudioAgentStatus`: a pending text question is marked `expectsText` in `pendingConfirmations`.
 
 ### Fixed
 
-- Nothing recorded yet.
+- With VEO Studio connected, choosing a local text model or adding a voice key made new projects default to Gemini for images and video again. VEO Studio now stays the default until an image or video provider key is added.
 
 ### Removed
 

@@ -1,7 +1,8 @@
 /**
  * MCP tools: Analysis (Review › Analysis / QC). Neurocinematics quick scan
  * (scene-change frames) and deep analysis (whole video), audio
- * psychoacoustics and target-audience fit, all with Gemini. Source video,
+ * psychoacoustics and target-audience fit. Quick scan and audience fit run on
+ * Gemini or the local model; deep and audio need Gemini. Source video,
  * script context and the last result are the app's analysis state; the
  * audience fields live in the story bible.
  */
@@ -11,6 +12,7 @@ import { getExtra, requireExtra, setExtra, type AnalysisExtra } from '../project
 import { mediaInputSchema, pickMediaUrl, urlToPayload } from '../mediaInput.ts';
 import { createServiceLoader } from '../serviceLoader.ts';
 import { numArg, registerStudioToolModule, str, type StudioToolContext, type StudioToolModule } from '../toolModules.ts';
+import { planAnalysisRoutes, readAnalysisRouteState } from '../../services/analysisRouting.ts';
 
 const MODEL_PRO = 'gemini-3.1-pro-preview';
 const MODEL_FLASH = 'gemini-3.1-flash-preview';
@@ -45,6 +47,15 @@ const storage = (): Storage | null => {
 const modelFor = (kind: keyof typeof MODEL_KEYS, override?: unknown) => {
   if (typeof override === 'string' && override.trim()) return override.trim();
   try { return storage()?.getItem(MODEL_KEYS[kind])?.trim() || MODEL_DEFAULTS[kind]; } catch { return MODEL_DEFAULTS[kind]; }
+};
+
+/** Per pass: whether it can run now, on which provider and model, and what is missing if not. */
+const currentRoutes = () => {
+  const routes = planAnalysisRoutes(readAnalysisRouteState(), { quick: modelFor('quick'), deep: modelFor('deep'), audio: modelFor('audio'), audience: MODEL_FLASH });
+  return Object.fromEntries(Object.entries(routes).map(([pass, route]) => [pass, {
+    ready: route.ready, provider: route.provider, model: route.model || null,
+    ...(route.reason ? { reason: route.reason } : {}), ...(route.warning ? { warning: route.warning } : {}),
+  }]));
 };
 
 const analysisOf = (ctx: StudioToolContext): AnalysisExtra => getExtra(ctx, 'analysis') ?? { videoUrl: null, scriptText: '', result: null };
@@ -94,7 +105,7 @@ export const ANALYSIS_TOOL_MODULE: StudioToolModule = {
   tools: [
     {
       name: 'analysis_get',
-      description: 'Read the Analysis page: source video, script context, the last neurocinematics result (overall feedback and per-scene notes with timestamps), the target audience with its fit analysis, and the Gemini model ids used for quick/deep/audio.',
+      description: 'Read the Analysis page: source video, script context, the last neurocinematics result (overall feedback and per-scene notes with timestamps), the target audience with its fit analysis, the Gemini model ids used for quick/deep/audio, and `routes`: for each pass (quick, deep, audio, audience) whether it can run now, the provider and model it will use, and the reason when it cannot. Check `routes` before a run; a pass that is not ready fails without sending anything.',
       parameters: { type: 'object', properties: {} },
       handler: (_args, ctx) => {
         const analysis = analysisOf(ctx);
@@ -106,6 +117,7 @@ export const ANALYSIS_TOOL_MODULE: StudioToolModule = {
           targetAudience: story?.targetAudience ?? '',
           audienceAnalysis: story?.audienceAnalysis ?? null,
           models: { quick: modelFor('quick'), deep: modelFor('deep'), audio: modelFor('audio') },
+          routes: currentRoutes(),
         };
       },
     },
@@ -153,7 +165,7 @@ export const ANALYSIS_TOOL_MODULE: StudioToolModule = {
     },
     {
       name: 'analysis_run_quick',
-      description: 'Quick Scan: sample 4-12 frames at scene changes (optionally within a focus range) and analyse them with Gemini. With autoUpgradeDeep the deep analysis runs afterwards (second paid call; default off here).',
+      description: 'Quick Scan: sample 4-12 frames at scene changes (optionally within a focus range) and analyse them with Gemini, or with the local vision model when that is the text provider or no Gemini key is set (the result then lists anything the model left out in missingFields). With autoUpgradeDeep the deep analysis runs afterwards (second paid call; default off here).',
       writes: true,
       cost: 'paid',
       parameters: {
@@ -177,7 +189,7 @@ export const ANALYSIS_TOOL_MODULE: StudioToolModule = {
     },
     {
       name: 'analysis_run_deep',
-      description: 'Deep Analysis: upload the whole video to Gemini (Pro model by default) and get per-scene neurocinematics feedback, optionally for a focus range.',
+      description: 'Deep Analysis: upload the whole video to Gemini (Pro model by default) and get per-scene neurocinematics feedback, optionally for a focus range. Needs a Gemini key; no other provider accepts video here.',
       writes: true,
       cost: 'paid',
       parameters: { type: 'object', properties: { ...mediaInputSchema('video', 'Video (default: the page source)'), scriptText: { type: 'string' }, ...RANGE_PROPS, model: { type: 'string' } } },
@@ -185,7 +197,7 @@ export const ANALYSIS_TOOL_MODULE: StudioToolModule = {
     },
     {
       name: 'analysis_run_audio',
-      description: 'Analyze Audio: psychoacoustic review of a soundtrack (overall, mix notes, emotional arc, issues, suggestions, segments) with Gemini.',
+      description: 'Analyze Audio: psychoacoustic review of a soundtrack (overall, mix notes, emotional arc, issues, suggestions, segments) with Gemini. Needs a Gemini key; no other provider accepts audio here.',
       cost: 'paid',
       parameters: { type: 'object', properties: { ...mediaInputSchema('audio', 'Audio file'), scriptText: { type: 'string' }, model: { type: 'string' } } },
       handler: async (args, ctx) => {
@@ -211,7 +223,7 @@ export const ANALYSIS_TOOL_MODULE: StudioToolModule = {
     },
     {
       name: 'analysis_run_audience_fit',
-      description: 'Analyze Audience Fit: Gemini rates the script context against the target audience; the text is saved in the story bible (replaces the previous one).',
+      description: 'Analyze Audience Fit: the selected text provider (Gemini, the local model or Codex) rates the script context against the target audience; the text is saved in the story bible (replaces the previous one).',
       writes: true,
       cost: 'paid',
       parameters: { type: 'object', properties: { scriptText: { type: 'string' }, targetAudience: { type: 'string' } } },

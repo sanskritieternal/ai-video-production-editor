@@ -38,6 +38,7 @@ import {
   type WorldTemplate,
 } from '../data/worldbuildingPresets';
 import { STYLE_PRESETS } from '../data/styleData';
+import { confirmAction } from '../services/appDialogs';
 import {
   CUSTOM_LOOK_PREFIX,
   LORE_CATEGORIES,
@@ -323,6 +324,9 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
   onSuggestLore,
 }) => {
   const world = useMemo(() => value ?? createDefaultWorldbuildingState(), [value]);
+  // The world as of the latest render, for handlers that wait on a question before they write.
+  const worldRef = useRef(world);
+  worldRef.current = world;
   const [section, setSectionState] = useState<SectionId>(() => {
     if (typeof window === 'undefined') return 'overview';
     const saved = window.localStorage?.getItem(SECTION_KEY) as SectionId | null;
@@ -408,12 +412,14 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
     updateWorld({ mapRegions: [...world.mapRegions, next] });
     setSelectedRegionId(next.id);
   };
-  const removeRegion = (region: WorldbuildingMapRegion) => {
-    if (!window.confirm(`Delete "${region.name}"?`)) return;
-    updateWorld({
-      mapRegions: world.mapRegions.filter((item) => item.id !== region.id),
-      factions: world.factions.map((item) => ({ ...item, baseRegionId: item.baseRegionId === region.id ? '' : item.baseRegionId })),
-      environments: world.environments.map((item) => ({ ...item, linkedRegionId: item.linkedRegionId === region.id ? '' : item.linkedRegionId })),
+  const removeRegion = async (region: WorldbuildingMapRegion) => {
+    if (!(await confirmAction(`Delete "${region.name}"?`, { confirmLabel: 'Delete region', danger: true }))) return;
+    const latest = worldRef.current;
+    onChange({
+      ...latest,
+      mapRegions: latest.mapRegions.filter((item) => item.id !== region.id),
+      factions: latest.factions.map((item) => ({ ...item, baseRegionId: item.baseRegionId === region.id ? '' : item.baseRegionId })),
+      environments: latest.environments.map((item) => ({ ...item, linkedRegionId: item.linkedRegionId === region.id ? '' : item.linkedRegionId })),
     });
   };
   const addFaction = () => {
@@ -421,11 +427,13 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
     updateWorld({ factions: [...world.factions, next] });
     setSelectedFactionId(next.id);
   };
-  const removeFaction = (faction: WorldbuildingFaction) => {
-    if (!window.confirm(`Delete "${faction.name}"?`)) return;
-    updateWorld({
-      factions: world.factions.filter((item) => item.id !== faction.id),
-      mapRegions: world.mapRegions.map((item) => ({ ...item, factionIds: item.factionIds.filter((id) => id !== faction.id) })),
+  const removeFaction = async (faction: WorldbuildingFaction) => {
+    if (!(await confirmAction(`Delete "${faction.name}"?`, { confirmLabel: 'Delete faction', danger: true }))) return;
+    const latest = worldRef.current;
+    onChange({
+      ...latest,
+      factions: latest.factions.filter((item) => item.id !== faction.id),
+      mapRegions: latest.mapRegions.map((item) => ({ ...item, factionIds: item.factionIds.filter((id) => id !== faction.id) })),
     });
   };
   const addEnvironment = () => {
@@ -433,9 +441,10 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
     updateWorld({ environments: [...world.environments, next] });
     setSelectedEnvironmentId(next.id);
   };
-  const removeEnvironment = (environment: WorldbuildingEnvironment) => {
-    if (!window.confirm(`Delete "${environment.name}"?`)) return;
-    updateWorld({ environments: world.environments.filter((item) => item.id !== environment.id) });
+  const removeEnvironment = async (environment: WorldbuildingEnvironment) => {
+    if (!(await confirmAction(`Delete "${environment.name}"?`, { confirmLabel: 'Delete place', danger: true }))) return;
+    const latest = worldRef.current;
+    onChange({ ...latest, environments: latest.environments.filter((item) => item.id !== environment.id) });
   };
   const addGlossary = (seed?: LoreSuggestion) => {
     const next: WorldbuildingGlossaryEntry = { ...createWorldbuildingGlossaryEntry(), term: '', ...(seed || {}) };
@@ -529,14 +538,14 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
     }
   };
 
-  const applyTemplate = (template: WorldTemplate) => {
-    if (!worldEmpty && !window.confirm(`Replace the current world with "${template.name}"? Existing regions, factions and places will be removed.`)) return;
+  const applyTemplate = async (template: WorldTemplate) => {
+    if (!worldEmpty && !(await confirmAction(`Replace the current world with "${template.name}"? Existing regions, factions and places will be removed.`, { confirmLabel: 'Replace world', danger: true }))) return;
     onChange(buildWorldFromTemplate(template));
     setSheet(null);
     setSection('overview');
   };
-  const clearWorld = () => {
-    if (!window.confirm('Clear the whole world? This removes every region, faction, place and term.')) return;
+  const clearWorld = async () => {
+    if (!(await confirmAction('Clear the whole world? This removes every region, faction, place and term.', { confirmLabel: 'Clear world', danger: true }))) return;
     onChange(createDefaultWorldbuildingState());
   };
 
@@ -559,7 +568,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
       }
     } else if (sheet === 'templates') {
       const template = WORLD_TEMPLATES.find((item) => item.id === id);
-      if (template) applyTemplate(template);
+      if (template) void applyTemplate(template);
       return;
     }
     setSheet(null);
@@ -640,7 +649,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
           </div>
           <div className="wb-template-grid">
             {WORLD_TEMPLATES.map((template) => (
-              <TemplateCard key={template.id} template={template} onPick={() => applyTemplate(template)} />
+              <TemplateCard key={template.id} template={template} onPick={() => { void applyTemplate(template); }} />
             ))}
           </div>
         </section>
@@ -727,7 +736,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
             <p className="wb-note">{activeTemplate ? 'Seeded from a template. Everything above has been yours to change since.' : 'Not using a template. You can still pull one in and keep editing.'}</p>
             <div className="wb-actions">
               <button type="button" className="wb-btn" onClick={() => setSheet('templates')}><SparklesIcon className="w-4 h-4" />Browse templates</button>
-              {!worldEmpty && <button type="button" className="wb-btn wb-btn--quiet" onClick={clearWorld}>Clear world</button>}
+              {!worldEmpty && <button type="button" className="wb-btn wb-btn--quiet" onClick={() => { void clearWorld(); }}>Clear world</button>}
             </div>
           </section>
 
@@ -811,7 +820,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
       </div>
       {selectedRegion ? (
         <div className="wb-detail">
-          <DetailHeader name={selectedRegion.name} placeholder="Region name" onName={(name) => updateRegion(selectedRegion.id, { name })} onDelete={() => removeRegion(selectedRegion)} color={selectedRegion.color} onColor={(color) => updateRegion(selectedRegion.id, { color })} />
+          <DetailHeader name={selectedRegion.name} placeholder="Region name" onName={(name) => updateRegion(selectedRegion.id, { name })} onDelete={() => { void removeRegion(selectedRegion); }} color={selectedRegion.color} onColor={(color) => updateRegion(selectedRegion.id, { color })} />
           <div className="wb-two">
             <Field label="Kind">
               <select className="wb-select" value={selectedRegion.kind} onChange={(event) => updateRegion(selectedRegion.id, { kind: event.target.value as WorldbuildingMapRegionKind })}>
@@ -873,7 +882,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
       />
       {selectedFaction ? (
         <div className="wb-detail">
-          <DetailHeader name={selectedFaction.name} placeholder="Faction name" onName={(name) => updateFaction(selectedFaction.id, { name })} onDelete={() => removeFaction(selectedFaction)} color={selectedFaction.color} onColor={(color) => updateFaction(selectedFaction.id, { color })} />
+          <DetailHeader name={selectedFaction.name} placeholder="Faction name" onName={(name) => updateFaction(selectedFaction.id, { name })} onDelete={() => { void removeFaction(selectedFaction); }} color={selectedFaction.color} onColor={(color) => updateFaction(selectedFaction.id, { color })} />
           <div className="wb-two">
             <Field label="Archetype"><input className="wb-input" value={selectedFaction.archetype} onChange={(event) => updateFaction(selectedFaction.id, { archetype: event.target.value })} placeholder="Empire, cult, guild…" /></Field>
             <Field label="Influence"><input className="wb-input" value={selectedFaction.influence} onChange={(event) => updateFaction(selectedFaction.id, { influence: event.target.value })} placeholder="Military, trade, occult…" /></Field>
@@ -918,7 +927,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
       />
       {selectedEnvironment ? (
         <div className="wb-detail">
-          <DetailHeader name={selectedEnvironment.name} placeholder="Place name" onName={(name) => updateEnvironment(selectedEnvironment.id, { name })} onDelete={() => removeEnvironment(selectedEnvironment)} badge={containerLabel(selectedEnvironment.containerType)} />
+          <DetailHeader name={selectedEnvironment.name} placeholder="Place name" onName={(name) => updateEnvironment(selectedEnvironment.id, { name })} onDelete={() => { void removeEnvironment(selectedEnvironment); }} badge={containerLabel(selectedEnvironment.containerType)} />
           <div className="wb-two">
             <Field label="Type">
               <select className="wb-select" value={selectedEnvironment.containerType} onChange={(event) => updateEnvironment(selectedEnvironment.id, { containerType: event.target.value as WorldbuildingEnvironment['containerType'] })}>

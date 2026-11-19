@@ -4,6 +4,7 @@
  * All icons are lucide-react or app icons; labels are generic German terms.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { promptText } from '../../services/appDialogs';
 import {
     ArrowRightToLine,
     BetweenVerticalStart,
@@ -589,8 +590,8 @@ export const EffectsBrowserPanel: React.FC<{
                 needsClip: effect.id === EffectType.CHROMA_KEY,
                 onActivate: () => {
                     if (effect.id === EffectType.NATIVE_SOLID_COLOR) {
-                        const color = window.prompt('Color (for example, #RRGGBB):', '#2563eb');
-                        if (color) props.onApplyNativeEffect(effect, color);
+                        void promptText('Color (for example, #RRGGBB):', { title: 'Solid color', defaultValue: '#2563eb', confirmLabel: 'Add' })
+                            .then((color) => { if (color?.trim()) props.onApplyNativeEffect(effect, color.trim()); });
                     } else {
                         props.onApplyNativeEffect(effect, '');
                     }

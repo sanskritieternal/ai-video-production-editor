@@ -5,6 +5,7 @@ import { LockIcon } from './icons';
 import { STRIPE_PLANS } from '../config/stripe';
 import { subscriptionService } from '../services/subscriptionService';
 import { printHtml } from '../utils/helpers';
+import { notify } from '../services/appDialogs';
 
 interface PricingScreenProps {
     onSelectPlan: (plan: SubscriptionPlan) => void;
@@ -266,7 +267,7 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
             await subscriptionService.checkout(priceId);
         } catch (e: any) {
             console.error("Subscription failed", e);
-            alert(`Failed to start checkout: ${e.message}`);
+            notify(`Failed to start checkout: ${e.message}`, { tone: 'error' });
         }
     };
 

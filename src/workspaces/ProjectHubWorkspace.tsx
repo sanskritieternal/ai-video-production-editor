@@ -58,6 +58,7 @@ import { generateImageWithGrok, generateVideoWithGrok } from '../services/xaiSer
 import { editImageWithFalGptImage2, editImageWithFalNanoBanana2, editImageWithFalQwenMultiAngle, editImageWithFalGrokImagine, editImageWithFalWanV27Pro, generateImageWithFalGptImage2, generateImageWithFalGrokImagine, generateImageWithFalNanoBanana2, generateImageWithFalQwenImageMax, generateImageWithFalQwenImage21, editImageWithFalQwenImage21, generateImageWithFalSeedreamV5Lite, generateImageWithFalSeedreamV5Pro, editImageWithFalSeedreamV5Pro, generateImageWithFalKrea2, generateImageWithFalIdeogramV4, generateImageWithFalWanV27Pro, generateVideoWithFalKlingO3, generateVideoWithFalKlingV3Image, generateVideoWithFalKlingV3Text, generateVideoWithFalCreatifyAurora, generateVideoWithFalGrokImagineI2V, generateVideoWithFalPixverseC1Reference, generateVideoWithFalSeedanceImage, generateVideoWithFalSeedanceReference, generateVideoWithFalSeedance25Image, generateVideoWithFalSeedance25Reference, generateVideoWithFalSeedance25Text, generateVideoWithFalMinimaxH3Reference, type FalMinimaxH3AspectRatio, generateVideoWithFalWanV27Image, generateVideoWithFalWanV27Text, generateImageWithFalKrea3, editImageWithFalKrea3, generateImageWithFalFlux3, editImageWithFalFlux3, toFlux3Options, editImageWithFalGptImage25, generate3dWithFalHunyuan3dV3, generate3dWithFalRodinV25, generate3dWithFalTrellis2 } from '../services/falAiService';
 import { getMidjourneyConcurrency, generateImagesWithMidjourney, type MidjourneyReference } from '../services/midjourneyAgentService';
 import { dropContextOfReference } from '../services/projectAgentTools';
+import { confirmAction, getPendingConfirmations } from '../services/appDialogs';
 import type { StyleReference, CharacterAgeVariant } from '../types';
 import { getLocalModel, runLocalModel, sizeForAspect } from '../services/localModelService';
 import { generateImageWithDrawThings, isDrawThingsEditModel, probeDrawThings } from '../services/drawThingsService';
@@ -2111,7 +2112,7 @@ const ReferenceCard: React.FC<{
                                 {onOpenSheet && <button type="button" className="app-menu-item" onClick={(e) => { closeMenu(e); onOpenSheet(reference.id); }}>Open sheet</button>}
                             </div>
                             <div className="app-menu__section app-menu__section--list">
-                                <button type="button" className="app-menu-item app-menu-item--danger" onClick={(e) => { closeMenu(e); if (window.confirm(`Remove "${reference.name || 'this reference'}"? This cannot be undone.`)) onRemove(reference.id); }}>Remove reference</button>
+                                <button type="button" className="app-menu-item app-menu-item--danger" onClick={(e) => { closeMenu(e); void confirmAction(`Remove "${reference.name || 'this reference'}"? This cannot be undone.`, { confirmLabel: 'Remove reference', danger: true }).then((ok) => { if (ok) onRemove(reference.id); }); }}>Remove reference</button>
                             </div>
                         </div>
                     </details>
@@ -10879,7 +10880,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         }
 
         if (!scopedForFeature && shotPrompts.some((shot) => shot.imageUrl || shot.videoUrl)) {
-            if (!window.confirm('Regenerate the whole shot list? Existing frames and videos will be dropped. Select a scene in the strip first to redo only that scene.')) return;
+            const question = 'Regenerate the whole shot list? Existing frames and videos will be dropped. Select a scene in the strip first to redo only that scene.';
+            // A second click while the question is open must not queue a second regeneration.
+            if (getPendingConfirmations().some((pending) => pending.message === question)) return;
+            if (!(await confirmAction(question, { confirmLabel: 'Regenerate shot list', danger: true }))) return;
         }
         setIsLoading(scopedForFeature
             ? `Generating Context-Aware Shot List for ${directorSceneScope.summary}...`
@@ -16799,7 +16803,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         <button
                                             onClick={() => {
                                                 if (canGenerateStoryboard) {
-                                                    handleGenerateStoryboard();
+                                                    void handleGenerateStoryboard();
                                                 }
                                                 setActivePhase('storyboard');
                                             }}

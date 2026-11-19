@@ -12,6 +12,7 @@ import { parseCubeLut } from '../../utils/lut';
 import { getInstalledPluginLuts, subscribePlugins } from '../../services/pluginService';
 import { gradeImageFromPrompt, matchReferenceGrade, suggestColorGrade } from '../../services/geminiService';
 import { fileToBase64 } from '../../utils/helpers';
+import { notify } from '../../services/appDialogs';
 import { SliderRow } from './controls';
 
 /** Starting points for a colour node (own values, not copied from any product). */
@@ -41,7 +42,7 @@ export const LooksPalette: React.FC<LookProps> = ({ filters, onCommit, onNodePre
       const lut = parseCubeLut(await file.text());
       onCommit({ ...filters, lut: 'custom', customLut: lut, customLutName: file.name, colorWheels: null });
     } catch (error) {
-      alert((error as Error).message || 'LUT could not be imported.');
+      notify((error as Error).message || 'LUT could not be imported.', { tone: 'error' });
     }
   };
   const selected = FILM_LUTS.find((lut) => lut.id === filters.lut);
@@ -130,9 +131,9 @@ export const AiColoristPalette: React.FC<AiProps> = ({ filters, onCommit, getFra
   const split = (frame: string) => ({ base64: frame.split(',')[1], mimeType: frame.substring(5, frame.indexOf(';')) });
   const run = async (label: string, task: (frame: { base64: string; mimeType: string }) => Promise<void>) => {
     const frame = await getFrame();
-    if (!frame) { alert('No frame is available.'); return; }
+    if (!frame) { notify('No frame is available.', { tone: 'warning' }); return; }
     setBusy(label);
-    try { await task(split(frame)); } catch (error) { alert((error as Error).message || 'AI request failed.'); } finally { setBusy(false); }
+    try { await task(split(frame)); } catch (error) { notify((error as Error).message || 'AI request failed.', { tone: 'error' }); } finally { setBusy(false); }
   };
   return (
     <div style={{ overflow: 'auto', height: '100%' }}>

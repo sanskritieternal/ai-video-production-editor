@@ -7,6 +7,7 @@
  *
  *   notify('Saved.')                         a notice that needs no answer
  *   if (!(await confirmAction('Delete?')))   a yes/no question
+ *   const name = await promptText('Name:')   a one-line text answer, or null
  */
 
 export type NoticeTone = 'info' | 'success' | 'warning' | 'error';
@@ -30,6 +31,8 @@ export type AppConfirmation = {
   confirmLabel: string;
   cancelLabel: string;
   danger: boolean;
+  /** Present for a text question (promptText): the box shows one text field. */
+  input?: { defaultValue: string; placeholder: string };
   createdAt: number;
 };
 
@@ -42,7 +45,7 @@ type Listener = (state: AppDialogState) => void;
 
 let notices: AppNotice[] = [];
 let confirmations: AppConfirmation[] = [];
-const resolvers = new Map<string, (value: boolean) => void>();
+const resolvers = new Map<string, (value: boolean, text?: string) => void>();
 const listeners = new Set<Listener>();
 let counter = 0;
 
@@ -122,13 +125,44 @@ export const confirmAction = (
   });
 };
 
-export const answerConfirmation = (id: string, value: boolean): boolean => {
+/**
+ * Ask for one line of text without blocking the app. Resolves the text as
+ * typed (it may be empty) on confirm and null on cancel, like window.prompt.
+ */
+export const promptText = (
+  message: unknown,
+  options: { title?: string; defaultValue?: string; placeholder?: string; confirmLabel?: string; cancelLabel?: string } = {},
+): Promise<string | null> => {
+  const text = String(message ?? '').trim();
+  if (listeners.size === 0) {
+    const native = typeof window !== 'undefined' ? window.prompt : undefined;
+    return Promise.resolve(typeof native === 'function' ? native.call(window, text, options.defaultValue ?? '') : null);
+  }
+  const confirmation: AppConfirmation = {
+    id: nextId('prompt'),
+    title: options.title,
+    message: text,
+    confirmLabel: options.confirmLabel || 'OK',
+    cancelLabel: options.cancelLabel || 'Cancel',
+    danger: false,
+    input: { defaultValue: options.defaultValue ?? '', placeholder: options.placeholder ?? '' },
+    createdAt: Date.now(),
+  };
+  confirmations = [...confirmations, confirmation];
+  return new Promise<string | null>((resolve) => {
+    resolvers.set(confirmation.id, (value, answer) => resolve(value ? answer ?? '' : null));
+    emit();
+  });
+};
+
+/** Answer an open question. `text` is the typed answer for a text question. */
+export const answerConfirmation = (id: string, value: boolean, text?: string): boolean => {
   const resolve = resolvers.get(id);
   if (!resolve) return false;
   resolvers.delete(id);
   confirmations = confirmations.filter((confirmation) => confirmation.id !== id);
   emit();
-  resolve(value);
+  resolve(value, text);
   return true;
 };
 
@@ -136,7 +170,7 @@ export const getDialogState = (): AppDialogState => snapshot();
 
 /** What an agent sees while a question waits for the user. */
 export const getPendingConfirmations = () =>
-  confirmations.map(({ id, title, message, confirmLabel, cancelLabel }) => ({ id, title, message, confirmLabel, cancelLabel }));
+  confirmations.map(({ id, title, message, confirmLabel, cancelLabel, input }) => ({ id, title, message, confirmLabel, cancelLabel, ...(input ? { expectsText: true } : {}) }));
 
 export const subscribeDialogs = (listener: Listener) => {
   listeners.add(listener);

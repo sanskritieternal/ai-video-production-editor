@@ -60,6 +60,8 @@ export interface NeurocinematicsAnalysisResult {
     improvementSuggestion: string;
     thumbnailUrl?: string; // Captured from video or generated
   }>;
+  /** Parts the model left out. Set only for a partial result. */
+  missingFields?: string[];
 }
 
 export type AudioPsychoacousticsResult = {

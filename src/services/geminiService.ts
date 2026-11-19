@@ -13,6 +13,7 @@ import { extractVerdictObject, parseVisualContinuityVerdict, VISUAL_CONTINUITY_S
 import { getGoogleModelProvider } from './googleModelProvider';
 import { composeMessageWithDocuments } from './assistantAttachments';
 import { isCodexTextReady, withPipelineText } from './pipelineTextService';
+import { assertAnalysisRoute, parseNeurocinematicsResult, resolveLocalVision } from './analysisRouting';
 import { generateImageWithGemini3ProReplicate, generateTextWithGemini3ProReplicate, generateVideoWithVeoReplicate } from './replicateService';
 
 declare global {
@@ -888,6 +889,9 @@ export const analyzeFramesWithNeurocinematics = async (
     if (frames.length === 0) {
         throw new Error("No frames provided for analysis.");
     }
+    // Stop before any request when no connected model can read images.
+    await resolveLocalVision();
+    assertAnalysisRoute('quick', modelId);
     const ai = getAiClient();
 
     const prompt = `
@@ -1007,11 +1011,8 @@ export const analyzeFramesWithNeurocinematics = async (
         }
     })), VIDEO_ANALYSIS_TIMEOUT_MS, 'Frame analysis');
 
-    try {
-        return JSON.parse(result.text.trim());
-    } catch (e) {
-        throw new Error("Failed to parse neurocinematics analysis.");
-    }
+    // Local models often leave fields out; keep what did come back.
+    return parseNeurocinematicsResult(result.text || '');
 };
 
 export const analyzeAudioPsychoacoustics = async (
@@ -1019,6 +1020,7 @@ export const analyzeAudioPsychoacoustics = async (
     scriptText?: string,
     modelId: string = GEMINI_TEXT_MODEL_FLASH
 ): Promise<AudioPsychoacousticsResult> => {
+    assertAnalysisRoute('audio', modelId);
     const ai = getAiClient();
     const prompt = `
     You are a sound designer and psychoacoustics analyst.
@@ -1096,6 +1098,8 @@ export const analyzeVideoWithNeurocinematics = async (
     focusRange?: string,
     modelId: string = GEMINI_TEXT_MODEL_FLASH
 ): Promise<NeurocinematicsAnalysisResult> => {
+    // Checked before the upload, so a missing key does not cost a long wait.
+    assertAnalysisRoute('deep', modelId);
     const ai = getAiClient();
     const { fileUri, mimeType } = await prepareVideoFileDataForGemini(video);
 
@@ -1212,11 +1216,7 @@ export const analyzeVideoWithNeurocinematics = async (
         }
     })), VIDEO_ANALYSIS_TIMEOUT_MS, 'Video analysis');
 
-    try {
-        return JSON.parse(result.text.trim());
-    } catch (e) {
-        throw new Error("Failed to parse neurocinematics analysis.");
-    }
+    return parseNeurocinematicsResult(result.text || '');
 };
 
 export const editImage = async (prompt: string, image: { base64: string; mimeType: string }, referenceImage?: { base64: string; mimeType: string }): Promise<MediaItem> => {
@@ -4157,6 +4157,7 @@ export const analyzeTargetAudience = async (
     Keep the output structured and concise.
     `;
 
+    assertAnalysisRoute('audience', modelId);
     if (shouldUseReplicateForGoogleModels()) {
         return generateTextWithGemini3ProReplicate(prompt);
     }

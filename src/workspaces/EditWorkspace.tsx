@@ -39,6 +39,7 @@ import MusicAssistantPanel from '../components/MusicAssistantPanel';
 import { VideoSegment } from '../services/autoCutService';
 import { useLibraryAssets, type LibraryAsset } from '../hooks/useLibraryAssets';
 import { ArrowDownToLine, ArrowRightToLine, ArrowUpFromLine, FoldHorizontal, Frame, Maximize } from 'lucide-react';
+import { promptText } from '../services/appDialogs';
 import { createFxInstance } from '../fx/registry';
 import ProDock from './edit-pro/ProDock';
 import {
@@ -764,8 +765,8 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
         window.localStorage?.setItem(ACTIVE_LAYOUT_KEY, layout.name);
     }, []);
 
-    const saveCurrentLayout = useCallback(() => {
-        const name = window.prompt('Layout name:');
+    const saveCurrentLayout = useCallback(async () => {
+        const name = await promptText('Name for this layout:', { title: 'Save layout', confirmLabel: 'Save' });
         if (!name?.trim()) return;
         const layout: LayoutPreset = { name: name.trim(), panelWidths, collapsed, tlHeight };
         const existing = savedLayouts.filter(l => l.name !== layout.name);

@@ -1,7 +1,7 @@
 # Feature proposals — November 2026
 
 Recorded: 2026-11-18, against version 3.2.12 (branch `feat/veo-studio-integration`).
-Status: items 1 to 3 were **built in the dev tree on 2026-11-18** (uncommitted, not yet in a packaged build); see "Build notes" below. Items 5 and 6 and the first stage of item 4 were **built in the dev tree on 2026-11-19** (not yet in a packaged build); see "Build notes for items 4 to 6". Items 7 to 14 are proposals only. These are not yet numbered tracks in the [main index](README.md); add them there once a proposal is accepted.
+Status: items 1 to 3 were **built in the dev tree on 2026-11-18** (uncommitted, not yet in a packaged build); see "Build notes" below. Items 5 and 6 and the first stage of item 4 were built on 2026-11-19 and are in 3.2.15; see "Build notes for items 4 to 6". The rest of item 4, item 7 and item 9 were **built in the dev tree on 2026-11-19** (after 3.2.15, not yet in a packaged build); see "Build notes for items 4, 7 and 9". Item 8 is blocked on test keys, item 10 needs a terms check first, and items 11 to 14 are proposals only. These are not yet numbered tracks in the [main index](README.md); add them there once a proposal is accepted.
 
 ## Build notes for items 1 to 3
 
@@ -35,6 +35,22 @@ Still open:
 - Item 6: "Show in folder" after saving a DCTL was not built. The save goes through the system download dialog and the app does not learn where the file went.
 
 Not verified live: the reopened-project notice after a real force-quit (needs the desktop app), a LUT download from GitHub (the web preview blocks outside requests, so a local test file was used), and the added LUT appearing in the Color page list.
+
+## Build notes for items 4, 7 and 9
+
+Built 2026-11-19 against 3.2.15. Type check clean; full suite 1,250 passed and 1 skipped; the welcome screen, the Analysis page and the text question exercised in the web preview.
+
+- **Item 4, finished for dialogs.** The 52 remaining `alert`/`confirm` calls and 4 `prompt` calls are replaced. `promptText()` was added to `appDialogs.ts` and the host shows a text field for it. The guard test now scans every file under `src` (not a list), so a new native dialog anywhere fails the suite. Converted confirms re-read state after the answer where it matters (World panel deletes, Fusion composition delete, Moodboard board delete).
+- **Item 7.** `src/services/analysisRouting.ts` plans each pass from the same rules the request layer already follows (it adds no fallback): Quick Scan goes to the local model when local is the text provider or there is no Gemini key; Audience Fit follows the text provider; Deep and Audio need Gemini. The check runs in the service functions before any upload, so the page and the MCP tools get the same message. For Ollama the model's capabilities are read from `/api/show`; a model known not to read images blocks Quick Scan, an unknown one runs with a warning. `normalizeNeurocinematicsResult` keeps partial results.
+- **Item 9.** `src/services/onboardingDetection.ts` (what is ready, what to start with, whether a key is needed) and the Connect step in `OnboardingModal.tsx`. Defaults are saved only when the user leaves the step, only for choices not yet made, and only for areas no connected key covers.
+
+Still open:
+
+- Item 4: agents can see a pending question but cannot answer it with the approve/reject tools. Success messages were not moved to the Activity list.
+- Item 7: no model picker for the local Quick Scan on the Analysis page (it uses the model chosen in Local AI). The Audio result has no partial-result handling, because it only runs on Gemini.
+- Item 9: VEO Studio is only found on its default port (51008). The "ready" list has no per-item on/off choice. Settings cannot be opened directly on the Claude & Codex tab, so the last step opens Settings and names the tab.
+
+Not verified live: a real Quick Scan on a local vision model (the routing was tested, and the preview used simulated Ollama answers), the `/api/show` capability field on the user's Ollama version, agent sign-in detection on the welcome screen (needs the desktop app), and the converted dialogs page by page in the packaged app.
 
 Sources: the user notes in [docs/improvement needed.md](../docs/improvement%20needed.md), the open and mitigated findings in the [full feature QA pass](../docs/qa-full-feature-test-2026-11-14.md), [ROADMAP.md](../ROADMAP.md), the deferred track 19 in the main index, and a read of the code named in each section.
 

@@ -51,6 +51,7 @@ import {
   type AssistantBackendChoice, type AssistantProviderId, type ReportedAgentModels,
 } from '../services/assistantBackends';
 import { getLocalLlmConfig, isLocalLlmReady, onLocalLlmConfigChange } from '../services/localLlmService';
+import { confirmAction, notify, promptText } from '../services/appDialogs';
 
 type AgentChoice = AssistantProviderId;
 
@@ -694,11 +695,11 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
     }
 
     if (agentChoice === 'local' && !isLocalLlmReady(localLlm)) {
-      alert('No local model is set up. Choose one in Local AI, or pick another provider.');
+      notify('No local model is set up. Choose one in Local AI, or pick another provider.');
       return;
     }
     if (agentChoice === 'gemini' && !apiKeyReady) {
-      alert('Please select an API key first.');
+      notify('Please select an API key first.');
       return;
     }
 
@@ -831,8 +832,8 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
     if (opened) commitStore((current) => setActiveAssistantThread(current, group.id, thread.id));
   };
 
-  const handleDeleteThread = (group: { id: string; label: string }, thread: AssistantThread) => {
-    if (!window.confirm(`Delete the chat “${thread.title}” from “${group.label}”?\n\nThis cannot be undone.`)) return;
+  const handleDeleteThread = async (group: { id: string; label: string }, thread: AssistantThread) => {
+    if (!(await confirmAction(`Delete the chat “${thread.title}” from “${group.label}”?\n\nThis cannot be undone.`, { confirmLabel: 'Delete chat', danger: true }))) return;
     commitStore((current) => deleteAssistantThread(current, group.id, thread.id, projectId));
   };
   // One click for what would otherwise be many: remove the chats of projects that can no longer
@@ -852,30 +853,32 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
           if (!exists) gone.push({ ...candidate, why: 'folder not found' });
         }
       }
-      if (gone.length === 0) { window.alert('Nothing to clean up: every other project in the chat list can still be opened.'); return; }
+      if (gone.length === 0) { notify('Nothing to clean up: every other project in the chat list can still be opened.', { tone: 'info' }); return; }
       const lines = gone.map((entry) => `• ${entry.label} (${entry.why}) — ${entry.chats} chat${entry.chats === 1 ? '' : 's'}`).join('\n');
-      if (!window.confirm(`Delete the chats of ${gone.length} project${gone.length === 1 ? '' : 's'} that can no longer be opened?\n\n${lines}\n\nOnly chats are deleted. This cannot be undone.`)) return;
+      if (!(await confirmAction(`Delete the chats of ${gone.length} project${gone.length === 1 ? '' : 's'} that can no longer be opened?\n\n${lines}\n\nOnly chats are deleted. This cannot be undone.`, { confirmLabel: 'Delete chats', danger: true }))) return;
       commitStore((current) => deleteAssistantProjects(current, gone.map((entry) => entry.id), projectId));
     } finally {
       setCleaningChats(false);
     }
   };
-  const handleDeleteProjectChats = (group: { id: string; label: string; current: boolean; threads: AssistantThread[] }) => {
+  const handleDeleteProjectChats = async (group: { id: string; label: string; current: boolean; threads: AssistantThread[] }) => {
     const what = group.current ? 'every chat of the open project' : 'this project and all its chats from the chat list';
-    if (!window.confirm(`Delete ${what} (“${group.label}”)?\n\nOnly the chats are deleted, not the project or its files. This cannot be undone.`)) return;
+    if (!(await confirmAction(`Delete ${what} (“${group.label}”)?\n\nOnly the chats are deleted, not the project or its files. This cannot be undone.`, { confirmLabel: 'Delete chats', danger: true }))) return;
     commitStore((current) => deleteAssistantProject(current, group.id, projectId));
   };
   const handleDeleteActiveThread = () => {
-    if (activeThread) handleDeleteThread({ id: projectId, label: projectLabel || 'this project' }, activeThread);
+    if (activeThread) void handleDeleteThread({ id: projectId, label: projectLabel || 'this project' }, activeThread);
   };
 
-  const handleRenameThread = () => {
+  const handleRenameThread = async () => {
     if (!activeThread) return;
-    const title = window.prompt('Rename conversation', activeThread.title)?.trim();
-    if (title) patchActiveThread({ title });
+    const threadId = activeThread.id;
+    const title = (await promptText('New name for this conversation:', { title: 'Rename conversation', defaultValue: activeThread.title, confirmLabel: 'Rename' }))?.trim();
+    // The answer may arrive after the user switched conversations; rename the one that was asked about.
+    if (title) commitStore((current) => updateAssistantThread(current, projectId, threadId, { title }));
   };
-  const handleArchiveThread = () => {
-    if (!activeThread || !window.confirm(`Archive “${activeThread.title}”?`)) return;
+  const handleArchiveThread = async () => {
+    if (!activeThread || !(await confirmAction(`Archive “${activeThread.title}”?`, { confirmLabel: 'Archive' }))) return;
     commitStore((current) => archiveAssistantThread(current, projectId, activeThread.id));
   };
   const handleExportThread = () => {
@@ -886,9 +889,9 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
     link.href = url; link.download = `${activeThread.title.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'assistant-chat'}.json`; link.click();
     URL.revokeObjectURL(url);
   };
-  const handleImportLegacy = () => {
+  const handleImportLegacy = async () => {
     if (!conversationStore.legacyMessages.length && !conversationStore.legacyDraft) return;
-    if (!window.confirm('Import the legacy shared chat into this project as a new conversation? The original legacy history will remain unchanged.')) return;
+    if (!(await confirmAction('Import the legacy shared chat into this project as a new conversation? The original legacy history will remain unchanged.', { confirmLabel: 'Import' }))) return;
     commitStore((current) => importLegacyAssistantThread(current, projectId));
   };
 
@@ -932,7 +935,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
                   <button
                     type="button"
                     className="assistant-sidebar__delete"
-                    onClick={() => handleDeleteProjectChats(group)}
+                    onClick={() => { void handleDeleteProjectChats(group); }}
                     aria-label={`Delete all chats of ${group.label}`}
                     title={group.current ? 'Delete all chats of this project' : 'Delete this project’s chats from the list'}
                   >
@@ -959,7 +962,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
                             <button
                               type="button"
                               className="assistant-sidebar__delete"
-                              onClick={() => handleDeleteThread(group, thread)}
+                              onClick={() => { void handleDeleteThread(group, thread); }}
                               aria-label={`Delete chat ${thread.title}`}
                               title="Delete this chat"
                             >
@@ -1030,8 +1033,8 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
             </select>
           )}
           <button type="button" onClick={handleNewThread}>New chat</button>
-          <button type="button" onClick={handleRenameThread}>Rename</button>
-          <button type="button" onClick={handleArchiveThread}>Archive</button>
+          <button type="button" onClick={() => { void handleRenameThread(); }}>Rename</button>
+          <button type="button" onClick={() => { void handleArchiveThread(); }}>Archive</button>
           <button type="button" onClick={handleDeleteActiveThread}>Delete</button>
           <button type="button" onClick={handleExportThread}>Export</button>
         </div>
@@ -1042,7 +1045,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
               <p>This history predates project-specific conversations. It has not been copied into this project.</p>
               {conversationStore.legacyDraft && <p>Saved draft: {conversationStore.legacyDraft.slice(0, 180)}</p>}
               <div className="assistant-legacy__preview">{conversationStore.legacyMessages.slice(-3).map((message) => <p key={message.id}>{message.role === 'user' ? 'You' : 'Assistant'}: {message.text.slice(0, 180)}</p>)}</div>
-              <button type="button" onClick={handleImportLegacy}>Import into this project</button>
+              <button type="button" onClick={() => { void handleImportLegacy(); }}>Import into this project</button>
             </div>
           </details>
         )}

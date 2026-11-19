@@ -1,5 +1,6 @@
 import React, { useState, useRef, useMemo, useCallback, useEffect } from 'react';
 import { StoryBible } from '../types';
+import { confirmAction } from '../services/appDialogs';
 import {
     CategorizedMoodboard,
     MoodboardCategory,
@@ -431,17 +432,17 @@ const MoodboardWorkspace: React.FC<MoodboardWorkspaceProps> = ({ storyBible, set
         setSelectedCategoryId(category.id);
     };
 
-    const handleDeleteCategory = (categoryId: string) => {
+    const handleDeleteCategory = async (categoryId: string) => {
         const category = board.categories.find((c) => c.id === categoryId);
         if (!category?.isCustom) return;
         const count = getCategoryItemCount(board.items, categoryId);
-        if (count > 0 && !window.confirm(`This board holds ${count} item(s). They will move to "Uncategorized". Continue?`)) return;
+        if (count > 0 && !(await confirmAction(`This board holds ${count} item(s). They will move to "Uncategorized". Continue?`, { confirmLabel: 'Delete board', danger: true }))) return;
         updateBoard((prev) => ({
             ...prev,
             categories: prev.categories.filter((c) => c.id !== categoryId),
             items: prev.items.map((item) => (item.categoryId === categoryId ? { ...item, categoryId: 'uncategorized' } : item)),
         }));
-        if (selectedCategoryId === categoryId) setSelectedCategoryId('color_palette');
+        setSelectedCategoryId((current) => (current === categoryId ? 'color_palette' : current));
     };
 
     // --- Research import ---------------------------------------------------------------
@@ -941,7 +942,7 @@ const MoodboardWorkspace: React.FC<MoodboardWorkspaceProps> = ({ storyBible, set
                                             <span
                                                 role="button"
                                                 className="mood-sidebar__delete"
-                                                onClick={(e) => { e.stopPropagation(); handleDeleteCategory(category.id); }}
+                                                onClick={(e) => { e.stopPropagation(); void handleDeleteCategory(category.id); }}
                                                 title="Delete board"
                                             >
                                                 <TrashIcon className="w-3.5 h-3.5" />

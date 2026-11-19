@@ -3,6 +3,9 @@ import { NeurocinematicsAnalysisResult, AudioPsychoacousticsResult } from '../ty
 import { analyzeVideoWithNeurocinematics, analyzeFramesWithNeurocinematics, analyzeAudioPsychoacoustics, analyzeTargetAudience } from '../services/geminiService';
 import { extractFrameFromVideo, fileToBase64 } from '../utils/helpers';
 import { getSceneChangeTimes as sampleSceneChangeTimes } from '../utils/videoFrameSampling';
+import { ANALYSIS_PASS_LABELS, planAnalysisRoutes, readAnalysisRouteState, resolveLocalVision, type AnalysisPass, type AnalysisRoute } from '../services/analysisRouting';
+import { onLocalLlmConfigChange } from '../services/localLlmService';
+import { notify } from '../services/appDialogs';
 
 const ANALYSIS_MODEL_PRO = 'gemini-3.1-pro-preview';
 const ANALYSIS_MODEL_FLASH = 'gemini-3.1-flash-preview';
@@ -67,6 +70,7 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
     const [audioResult, setAudioResult] = useState<AudioPsychoacousticsResult | null>(null);
     const [isAudioAnalyzing, setIsAudioAnalyzing] = useState(false);
     const [audioError, setAudioError] = useState<string | null>(null);
+    const [audienceError, setAudienceError] = useState<string | null>(null);
     const audioInputRef = useRef<HTMLInputElement>(null);
     const [quickModelId, setQuickModelId] = useState(ANALYSIS_MODEL_FLASH);
     const [deepModelId, setDeepModelId] = useState(ANALYSIS_MODEL_PRO);
@@ -74,6 +78,25 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
 
     // Target Audience State
     const [isAudienceAnalyzing, setIsAudienceAnalyzing] = useState(false);
+
+    // Which provider each pass will use. Settings live outside this page, so re-read them
+    // when the window regains focus and when the local model changes.
+    const [, setRouteRevision] = useState(0);
+    useEffect(() => {
+        const refresh = () => {
+            setRouteRevision((value) => value + 1);
+            void resolveLocalVision().then(() => { if (isMountedRef.current) setRouteRevision((value) => value + 1); });
+        };
+        refresh();
+        const stopLocal = onLocalLlmConfigChange(refresh);
+        window.addEventListener('focus', refresh);
+        window.addEventListener('storage', refresh);
+        return () => {
+            stopLocal();
+            window.removeEventListener('focus', refresh);
+            window.removeEventListener('storage', refresh);
+        };
+    }, []);
 
     useEffect(() => {
         return () => {
@@ -172,6 +195,21 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
         return LEGACY_ANALYSIS_MODEL_MAP[trimmed] || trimmed;
     };
 
+    const getRoutes = () => planAnalysisRoutes(readAnalysisRouteState(), {
+        quick: normalizeModelId(quickModelId, ANALYSIS_MODEL_FLASH),
+        deep: normalizeModelId(deepModelId, ANALYSIS_MODEL_PRO),
+        audio: normalizeModelId(audioModelId, ANALYSIS_MODEL_FLASH),
+        audience: ANALYSIS_MODEL_FLASH,
+    });
+    const routes = getRoutes();
+    const blockedRoutes = (Object.keys(routes) as AnalysisPass[]).map((pass) => routes[pass]).filter((route) => !route.ready);
+    const nothingConnected = blockedRoutes.length === 4;
+    const routeLine = (route: AnalysisRoute) => (
+        <p className={`mt-1 text-[10px] ${route.ready ? 'text-neutral-400' : 'analysis-route--blocked'}`} title={route.ready ? route.warning : route.reason}>
+            {route.ready ? `Runs on ${route.label}` : 'Not available yet'}
+        </p>
+    );
+
     const resetVideoInput = () => {
         if (videoInputRef.current) {
             videoInputRef.current.value = '';
@@ -236,6 +274,12 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
 
     const runDeepAnalysis = async (background = false) => {
         if (!videoUrl) return;
+        const deepRoute = getRoutes().deep;
+        if (!deepRoute.ready) {
+            // Nothing is sent. A background upgrade just does not happen.
+            if (!background) setAnalysisError(deepRoute.reason);
+            return;
+        }
         const runId = deepRunIdRef.current + 1;
         deepRunIdRef.current = runId;
         if (!background) {
@@ -283,8 +327,9 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
         } catch (e) {
             if (!isMountedRef.current || deepRunIdRef.current !== runId) return;
             const message = (e as Error).message || "Deep analysis failed.";
-            setAnalysisError(message);
-            alert("Analysis failed: " + message);
+            // A failed background upgrade must not hide the quick result behind an error.
+            if (background) notify(`The Deep Analysis upgrade did not finish. The Quick Scan result is still shown.\n${message}`, { tone: 'warning' });
+            else setAnalysisError(message);
         } finally {
             if (!isMountedRef.current || deepRunIdRef.current !== runId) return;
             if (background) {
@@ -298,6 +343,11 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
 
     const handleQuickAnalyze = async () => {
         if (!videoUrl) return;
+        const quickRoute = getRoutes().quick;
+        if (!quickRoute.ready) {
+            setAnalysisError(quickRoute.reason);
+            return;
+        }
         cancelDeepUpgrade();
         setAnalysisError(null);
         setIsAnalyzing(true);
@@ -316,7 +366,8 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                 ? `${formatTime(effectiveStart)} - ${formatTime(effectiveEnd)}`
                 : undefined;
             const resolvedQuickModelId = normalizeModelId(quickModelId, ANALYSIS_MODEL_FLASH);
-            const cacheKey = buildCacheKey('quick', focusRange, resolvedQuickModelId);
+            // Cache by the model that really runs, which is the local one when Quick Scan is local.
+            const cacheKey = buildCacheKey('quick', focusRange, `${quickRoute.provider}:${quickRoute.model}`);
             const cached = analysisCacheRef.current.get(cacheKey);
             if (cached) {
                 setAnalysisResult(cached);
@@ -362,7 +413,6 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
             if (!isMountedRef.current) return;
             const message = (e as Error).message || "Quick analysis failed.";
             setAnalysisError(message);
-            alert("Quick analysis failed: " + message);
         } finally {
             stopLoadingCycle();
             if (!isMountedRef.current) return;
@@ -374,6 +424,11 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
 
     const handleAudioAnalyze = async () => {
         if (!audioFile) return;
+        const audioRoute = getRoutes().audio;
+        if (!audioRoute.ready) {
+            setAudioError(audioRoute.reason);
+            return;
+        }
         setAudioError(null);
         setIsAudioAnalyzing(true);
         try {
@@ -388,7 +443,6 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
         } catch (e) {
             const message = (e as Error).message || "Audio analysis failed.";
             setAudioError(message);
-            alert("Audio analysis failed: " + message);
         } finally {
             setIsAudioAnalyzing(false);
         }
@@ -396,15 +450,21 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
 
     const handleAudienceAnalyze = async () => {
         if (!scriptText || !targetAudience) {
-            alert("Please provide both script text and a target audience description.");
+            setAudienceError("Add both script text and a target audience description.");
             return;
         }
+        const audienceRoute = getRoutes().audience;
+        if (!audienceRoute.ready) {
+            setAudienceError(audienceRoute.reason);
+            return;
+        }
+        setAudienceError(null);
         setIsAudienceAnalyzing(true);
         try {
             const result = await analyzeTargetAudience(scriptText, targetAudience);
             setAudienceAnalysis(result);
         } catch (e) {
-            alert("Audience analysis failed: " + (e as Error).message);
+            setAudienceError((e as Error).message || "Audience analysis failed.");
         } finally {
             setIsAudienceAnalyzing(false);
         }
@@ -493,14 +553,16 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                                 <div className="flex items-center gap-2">
                                     <button
                                         onClick={handleQuickAnalyze}
-                                        disabled={isAnalyzing}
+                                        disabled={isAnalyzing || !routes.quick.ready}
+                                        title={routes.quick.ready ? `Runs on ${routes.quick.label}` : routes.quick.reason}
                                         className="px-4 py-2 text-sm font-semibold rounded-lg border border-sky-400/70 text-sky-200 hover:bg-sky-900/40 disabled:opacity-50"
                                     >
                                         Quick Scan
                                     </button>
                                     <button
                                         onClick={handleAnalyze}
-                                        disabled={isAnalyzing}
+                                        disabled={isAnalyzing || !routes.deep.ready}
+                                        title={routes.deep.ready ? `Runs on ${routes.deep.label}` : routes.deep.reason}
                                         className="px-5 py-2 bg-gradient-to-r from-sky-500 to-cyan-500 rounded-lg font-bold hover:scale-105 transition-transform shadow-lg shadow-sky-900/50 disabled:opacity-50"
                                     >
                                         Deep Analysis
@@ -547,11 +609,13 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                             </p>
 
                             <div className="mt-3 flex items-center justify-between">
-                                <span className="text-xs text-neutral-400 uppercase tracking-widest">Auto Upgrade to Deep</span>
+                                <span className="text-xs text-neutral-400 uppercase tracking-widest" title={routes.deep.ready ? undefined : routes.deep.reason}>
+                                    Auto Upgrade to Deep{routes.deep.ready ? '' : ' (needs Gemini)'}
+                                </span>
                                 <input
                                     type="checkbox"
-                                    checked={autoUpgradeDeep}
-                                    disabled={isAnalyzing}
+                                    checked={autoUpgradeDeep && routes.deep.ready}
+                                    disabled={isAnalyzing || !routes.deep.ready}
                                     onChange={(e) => setAutoUpgradeDeep(e.target.checked)}
                                     className="h-4 w-4 accent-sky-500 disabled:opacity-50"
                                 />
@@ -621,11 +685,14 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                                 <div>
                                     <label className="text-[10px] text-neutral-500 uppercase tracking-widest">Quick Scan</label>
                                     <input
-                                        value={quickModelId}
+                                        value={routes.quick.provider === 'local' ? routes.quick.model : quickModelId}
                                         onChange={(e) => setQuickModelId(e.target.value)}
-                                        className="mt-1 w-full bg-neutral-900/60 border border-neutral-700 rounded px-2 py-1 text-xs text-neutral-200"
+                                        disabled={routes.quick.provider === 'local'}
+                                        title={routes.quick.provider === 'local' ? 'Quick Scan uses the model chosen in Local AI.' : undefined}
+                                        className="mt-1 w-full bg-neutral-900/60 border border-neutral-700 rounded px-2 py-1 text-xs text-neutral-200 disabled:opacity-60"
                                         placeholder="gemini-3.1-flash-preview"
                                     />
+                                    {routeLine(routes.quick)}
                                 </div>
                                 <div>
                                     <label className="text-[10px] text-neutral-500 uppercase tracking-widest">Deep Analysis</label>
@@ -635,6 +702,7 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                                         className="mt-1 w-full bg-neutral-900/60 border border-neutral-700 rounded px-2 py-1 text-xs text-neutral-200"
                                         placeholder="gemini-3.1-pro-preview"
                                     />
+                                    {routeLine(routes.deep)}
                                 </div>
                                 <div>
                                     <label className="text-[10px] text-neutral-500 uppercase tracking-widest">Audio Pass</label>
@@ -644,11 +712,13 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                                         className="mt-1 w-full bg-neutral-900/60 border border-neutral-700 rounded px-2 py-1 text-xs text-neutral-200"
                                         placeholder="gemini-3.1-flash-preview"
                                     />
+                                    {routeLine(routes.audio)}
                                 </div>
                             </div>
                             <p className="mt-2 text-[10px] text-neutral-500">
-                                Use the exact model IDs available to your API key.
+                                The model ids are used when a pass runs on Gemini. Quick Scan and Audience Fit can also run on a local model; Deep Analysis and the Audio Pass need Gemini, because they send video or audio.
                             </p>
+                            {routes.quick.warning && <p className="mt-1 text-[10px] analysis-route--blocked">{routes.quick.warning}</p>}
                         </div>
 
                         {/* Script Text Area (Editable) */}
@@ -667,6 +737,22 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
 
             {/* Right Panel: Results */}
             <div className="w-1/2 flex flex-col p-6 bg-neutral-900/50">
+                {blockedRoutes.length > 0 && (
+                    <div className="analysis-note mb-4" role="status">
+                        <p className="font-semibold">
+                            {nothingConnected ? 'No AI model is connected for Analysis yet.' : 'Some passes are not available with what is connected.'}
+                        </p>
+                        {nothingConnected ? (
+                            <p className="mt-1">Add a Gemini API key in Settings to use every pass, or choose a local vision model in Local AI to run Quick Scan and Audience Fit on this computer. Nothing is sent until one is connected.</p>
+                        ) : (
+                            <ul className="mt-1 space-y-1">
+                                {blockedRoutes.map((route) => (
+                                    <li key={route.pass}><span className="font-semibold">{ANALYSIS_PASS_LABELS[route.pass]}:</span> {route.reason}</li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+                )}
                 <div className="bg-neutral-800 rounded-lg p-4 border border-neutral-700">
                     <div className="flex items-center justify-between">
                         <div>
@@ -675,7 +761,8 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                         </div>
                         <button
                             onClick={handleAudioAnalyze}
-                            disabled={!audioFile || isAudioAnalyzing}
+                            disabled={!audioFile || isAudioAnalyzing || !routes.audio.ready}
+                            title={routes.audio.ready ? `Runs on ${routes.audio.label}` : routes.audio.reason}
                             className="px-3 py-1 text-xs font-semibold rounded border border-emerald-600/60 text-emerald-200 hover:bg-emerald-900/30 disabled:opacity-50"
                         >
                             {isAudioAnalyzing ? 'Analyzing...' : 'Analyze Audio'}
@@ -731,11 +818,18 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                     />
                     <button
                         onClick={handleAudienceAnalyze}
-                        disabled={isAudienceAnalyzing || !scriptText || !targetAudience}
+                        disabled={isAudienceAnalyzing || !scriptText || !targetAudience || !routes.audience.ready}
+                        title={routes.audience.ready ? `Runs on ${routes.audience.label}` : routes.audience.reason}
                         className="w-full px-3 py-2 text-xs font-semibold rounded bg-indigo-600 text-white hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                     >
                         {isAudienceAnalyzing ? 'Analyzing Fit...' : 'Analyze Audience Fit'}
                     </button>
+                    {routeLine(routes.audience)}
+                    {audienceError && (
+                        <div className="mt-2 bg-red-900/30 border border-red-700/60 rounded-lg px-3 py-2 text-xs text-red-200">
+                            Audience analysis error: {audienceError}
+                        </div>
+                    )}
 
                     {audienceAnalysis && (
                         <div className="mt-3 p-3 bg-neutral-900/80 rounded border border-neutral-600 text-neutral-300 text-xs whitespace-pre-wrap max-h-60 overflow-y-auto">
@@ -785,6 +879,12 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                             {analysisMode && (
                                 <div className="text-[10px] uppercase tracking-widest text-neutral-500">
                                     {analysisMode === 'quick' ? 'Quick Scan (sampled frames)' : 'Deep Analysis (full video)'}
+                                </div>
+                            )}
+
+                            {analysisResult?.missingFields && analysisResult.missingFields.length > 0 && (
+                                <div className="analysis-note" role="status">
+                                    Partial result. The model left out: {analysisResult.missingFields.join(', ')}. A stronger model usually fills these in.
                                 </div>
                             )}
 

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Workspace, StoryBible, ShotPrompt, ReferenceItem, MediaItem } from '../types';
+import { confirmAction, notify } from '../services/appDialogs';
 
 interface MicrodramaWorkspaceProps {
     storyBible: StoryBible;
@@ -225,14 +226,14 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
             script: fullScript,
             projectType: 'micro-drama' // Set custom project type to indicate vertical mobile drama
         }));
-        alert('Detonation screenplay successfully saved to the active Story Bible!');
+        notify('Detonation screenplay successfully saved to the active Story Bible!', { tone: 'success' });
     };
 
     // AI Helper to draft high-tension screenplay drafts
-    const handleAIScriptDraft = (genreId: string) => {
+    const handleAIScriptDraft = async (genreId: string) => {
         if (
             (hookText.trim() || escalationText.trim() || freezeText.trim())
-            && !window.confirm('Replace your current Hook / Escalation / Freeze Frame text with this preset? This cannot be undone.')
+            && !(await confirmAction('Replace your current Hook / Escalation / Freeze Frame text with this preset? This cannot be undone.', { confirmLabel: 'Replace text', danger: true }))
         ) return;
         const genre = SUBGENRE_PRESETS.find(p => p.id === genreId) || SUBGENRE_PRESETS[0];
         let h = '', esc = '', fr = '';
@@ -310,7 +311,7 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
             videoUrl: undefined
         };
         setShotPrompts(prev => [...prev, newShot]);
-        alert(`Successfully added Shot #${nextNum} to the main project storyboard!`);
+        notify(`Successfully added Shot #${nextNum} to the main project storyboard!`, { tone: 'success' });
     };
 
     // 3. Audio Tab State (Mobile Optimization Desk)
@@ -335,7 +336,7 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
             ...prev,
             productionGuidelines: `${prev.productionGuidelines || ''}\n\n${audioSpec}`.trim()
         }));
-        alert('Specialized Mobile-First Audio specs appended to Project Production Guidelines!');
+        notify('Specialized Mobile-First Audio specs appended to Project Production Guidelines!', { tone: 'success' });
     };
 
     // Checklist validators
@@ -392,13 +393,13 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                                 </h2>
                                 <div className="flex gap-1.5">
                                     <button
-                                        onClick={() => handleAIScriptDraft('billionaire')}
+                                        onClick={() => { void handleAIScriptDraft('billionaire'); }}
                                         className="px-2.5 py-1 text-[11px] bg-amber-600/25 text-amber-300 border border-amber-500/30 rounded hover:bg-amber-600/40 transition"
                                     >
                                         💡 Billionaire Drama Presets
                                     </button>
                                     <button
-                                        onClick={() => handleAIScriptDraft('enemies_to_lovers')}
+                                        onClick={() => { void handleAIScriptDraft('enemies_to_lovers'); }}
                                         className="px-2.5 py-1 text-[11px] bg-red-600/25 text-red-300 border border-red-500/30 rounded hover:bg-red-600/40 transition"
                                     >
                                         ⚡ Intense Enemies Presets

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -12,6 +13,7 @@ import {
   getPendingConfirmations,
   inferNoticeTone,
   notify,
+  promptText,
   resetDialogsForTest,
   subscribeDialogs,
 } from './appDialogs.ts';
@@ -81,17 +83,44 @@ test('with no host on the page a confirmation resolves instead of hanging', asyn
   assert.equal(await confirmAction('Anyone there?'), false);
 });
 
-// Areas already moved off native dialogs. A native alert() or confirm() freezes every agent call while it is open.
-const MIGRATED_FILES = ['../App.tsx', '../workspaces/PluginsWorkspace.tsx', '../components/AppDialogHost.tsx'];
+// A native alert(), confirm() or prompt() freezes every agent call while it is open, so none may come back.
+/** Every source file under src, apart from tests and the helper that holds the native fallback. */
+const sourceFiles = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+  const full = join(dir, entry.name);
+  if (entry.isDirectory()) return sourceFiles(full);
+  if (!/\.(ts|tsx)$/.test(entry.name) || /\.test\.tsx?$/.test(entry.name) || entry.name === 'appDialogs.ts') return [];
+  return [full];
+});
 
-test('migrated files do not call the native alert, confirm or prompt', () => {
-  for (const relative of MIGRATED_FILES) {
-    const source = readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8');
-    const hits = source
-      .split('\n')
-      .map((line, index) => ({ line, number: index + 1 }))
-      .filter(({ line }) => !/^\s*(\/\/|\*|\/\*)/.test(line))
-      .filter(({ line }) => /(^|[^.\w])(window\.)?(alert|confirm|prompt)\(/.test(line));
-    assert.deepEqual(hits.map(({ number, line }) => `${relative}:${number} ${line.trim()}`), []);
-  }
+test('no source file calls the native alert, confirm or prompt', () => {
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const files = sourceFiles(root);
+  assert.ok(files.length > 100, 'the scan should cover the whole src folder');
+  const hits = files.flatMap((file) => readFileSync(file, 'utf8')
+    .split('\n')
+    .map((line, index) => ({ line, number: index + 1 }))
+    .filter(({ line }) => !/^\s*(\/\/|\*|\/\*)/.test(line))
+    .filter(({ line }) => /(^|[^.\w])(window\.)?(alert|confirm|prompt)\(/.test(line))
+    .map(({ number, line }) => `${relative(root, file)}:${number} ${line.trim()}`));
+  assert.deepEqual(hits, []);
+});
+
+test('a text question resolves the typed text, and null on cancel', async () => {
+  resetDialogsForTest();
+  const stop = subscribeDialogs(() => {});
+  const asked = promptText('Name for this layout:', { defaultValue: 'Wide', confirmLabel: 'Save' });
+  const [open] = getDialogState().confirmations;
+  assert.deepEqual(open.input, { defaultValue: 'Wide', placeholder: '' });
+  assert.equal(getPendingConfirmations()[0].expectsText, true);
+  answerConfirmation(open.id, true, 'Review layout');
+  assert.equal(await asked, 'Review layout');
+
+  const cancelled = promptText('Name:');
+  answerConfirmation(getDialogState().confirmations[0].id, false, 'ignored');
+  assert.equal(await cancelled, null);
+
+  const empty = promptText('Name:');
+  answerConfirmation(getDialogState().confirmations[0].id, true);
+  assert.equal(await empty, '', 'confirming an empty field is an empty answer, not a cancel');
+  stop();
 });

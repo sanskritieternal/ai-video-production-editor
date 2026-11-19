@@ -5,6 +5,7 @@ import { ElevenLabsVoice, fetchElevenLabsVoices, generateSpeechWithElevenLabs } 
 import { fileToBase64, getBase64FromUrl } from '../utils/helpers';
 import { AddIcon, UploadIcon, UserCircleIcon, WandSparklesIcon } from '../components/icons';
 import { defineModelCatalog, describeModelStatus, findModelCapability } from '../services/modelCapabilityRegistry';
+import { confirmAction, notify } from '../services/appDialogs';
 
 interface AvatarWorkspaceProps {
   avatars: AvatarProfile[];
@@ -172,11 +173,11 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
 
   const handleCreateAvatar = async () => {
     if (!newAvatarName.trim()) {
-      alert('Please name your avatar.');
+      notify('Please name your avatar.');
       return;
     }
     if (!newAvatarFile) {
-      alert('Please upload an avatar image.');
+      notify('Please upload an avatar image.');
       return;
     }
     const base64 = await fileToBase64(newAvatarFile);
@@ -197,17 +198,16 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
     setNewAvatarPreviewUrl(null);
   };
 
-  const handleDeleteAvatar = (avatarId: string) => {
-    const next = avatars.filter(a => a.id !== avatarId);
-    onUpdateAvatars(next);
-    if (selectedAvatarId === avatarId) {
-      setSelectedAvatarId(next[0]?.id ?? null);
-    }
+  const handleDeleteAvatar = async (avatar: AvatarProfile) => {
+    if (!(await confirmAction(`Delete avatar "${avatar.name}"?`, { confirmLabel: 'Delete avatar', danger: true }))) return;
+    // The list may have changed while the question was open, so filter the current one.
+    // If the deleted avatar was selected, the effect above moves the selection to the first one left.
+    onUpdateAvatars((current) => current.filter(a => a.id !== avatar.id));
   };
 
   const handleGenerateVoiceover = async () => {
     if (!voiceText.trim()) {
-      alert('Please enter voiceover text.');
+      notify('Please enter voiceover text.');
       return;
     }
     setIsGeneratingAudio(true);
@@ -231,25 +231,25 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
 
   const handleGenerate = async () => {
     if (!selectedAvatar?.imageUrl) {
-      alert('Select an avatar with an image.');
+      notify('Select an avatar with an image.');
       return;
     }
     if (!onAddGeneratedMedia) return;
 
     if (modelMode === 'omni-human' || modelMode === 'aurora-fal') {
       if (!audioFile && !audioUrl && !voiceText.trim()) {
-        alert('Please upload an audio file or enter voiceover text.');
+        notify('Please upload an audio file or enter voiceover text.');
         return;
       }
     }
     if (modelMode === 'wan-replace' || modelMode === 'kling-motion') {
       if (!videoFile) {
-        alert(modelMode === 'wan-replace' ? 'Please upload a video to replace.' : 'Please upload a motion video.');
+        notify(modelMode === 'wan-replace' ? 'Please upload a video to replace.' : 'Please upload a motion video.');
         return;
       }
     }
     if ((modelMode === 'wan-i2v' || modelMode === 'kling-26' || modelMode === 'kling-motion') && !prompt.trim()) {
-      alert('Please add a prompt.');
+      notify('Please add a prompt.');
       return;
     }
 
@@ -276,7 +276,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
       const needsAudio = modelMode === 'omni-human' || modelMode === 'aurora-fal';
       const audioPayload = needsAudio ? await resolveAudioPayload() : null;
       if (needsAudio && !audioPayload) {
-        alert('Please provide audio or voiceover text.');
+        notify('Please provide audio or voiceover text.');
         return;
       }
       const needsVideo = modelMode === 'wan-replace' || modelMode === 'kling-motion';
@@ -302,7 +302,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      alert(`Avatar generation failed: ${message}`);
+      notify(`Avatar generation failed: ${message}`, { tone: 'error' });
     } finally {
       setIsGenerating(false);
     }
@@ -371,9 +371,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      if (confirm(`Delete avatar "${avatar.name}"?`)) {
-                        handleDeleteAvatar(avatar.id);
-                      }
+                      void handleDeleteAvatar(avatar);
                     }}
                     className="text-xs text-red-400 hover:text-red-300 px-2"
                   >

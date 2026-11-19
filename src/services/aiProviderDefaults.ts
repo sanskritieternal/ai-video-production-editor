@@ -13,8 +13,11 @@ import { isCustomVideoAdapterReady } from './customVideoAdapter.ts';
 // one thing that was actually configured. Only kicks in when VEO Studio is the *sole*
 // configured provider, so it never second-guesses someone who has set up anything else
 // (including Gemini through a path getConfiguredProviderIds can't see, like AI Studio).
+// Only providers that can make images or video count against it. A local text model or a
+// voice key says nothing about where images and video should come from.
+const MEDIA_PROVIDER_IDS = new Set(['gemini', 'fal', 'replicate', 'xai']);
 const onlyVeoStudioConfigured = (): boolean =>
-  isCustomVideoAdapterReady() && [...getConfiguredProviderIds()].every((id) => id === 'custom');
+  isCustomVideoAdapterReady() && [...getConfiguredProviderIds()].every((id) => !MEDIA_PROVIDER_IDS.has(id));
 
 export { IMAGE_DEFAULT_MODELS, VIDEO_DEFAULT_MODELS } from './modelCapabilityRegistry.ts';
 export type AiDefaultMode = 'gemini' | 'auto';

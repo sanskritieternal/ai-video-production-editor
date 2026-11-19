@@ -4,6 +4,13 @@ import { CheckCircleIcon, LockIcon, MagicWandIcon } from './icons';
 import { UIMode } from '../config/uiModes';
 import { detectLocalServices, getPreferredImageModel, LOCAL_SERVICE_GUIDE, setPreferredImageModel } from '../services/localSetupService';
 import type { LocalServiceStatus } from '../services/localSetupService';
+import { describeKeyNeed, listReadyItems, listSetupHints, planSetupFromDetection, type DetectedSetup, type DetectedTextServer, type SetupPlan } from '../services/onboardingDetection';
+import { getLocalLlmConfig, listLocalModels, localHttp, LOCAL_LLM_DEFAULT_URLS, setLocalLlmConfig } from '../services/localLlmService';
+import { setPipelineTextSelection } from '../services/pipelineTextService';
+import { getAiProviderDefaults, setAiProviderDefaults } from '../services/aiProviderDefaults';
+import { isCustomVideoAdapterReady } from '../services/customVideoAdapter';
+import { createVeoStudioConfig } from '../services/veoStudioVideo';
+import { isLocalAgentConnected, listLocalAgents } from '../services/localAgentsService';
 
 type StartupPreferences = {
   startupWorkspace: Workspace;
@@ -23,7 +30,8 @@ interface OnboardingModalProps {
   onOpenApiSettings: () => void;
   onOpenAssistant: () => void;
   onNavigateWorkspace: (workspace: Workspace) => void;
-  onComplete: (markCompleted: boolean) => void;
+  /** `connected` is true when a key or something on this computer can already generate. */
+  onComplete: (markCompleted: boolean, options?: { connected?: boolean }) => void;
   uiMode?: UIMode;
   onSelectUIMode?: (mode: UIMode) => void;
 }
@@ -37,6 +45,63 @@ const QUICK_KEYS: QuickKey[] = [
   { id: 'replicate', storageKey: 'replicate_api_key', label: 'Replicate', placeholder: 'r8_…', usedFor: 'Flux, upscaling, Lyria music, stems.', href: 'https://replicate.com/account/api-tokens' },
   { id: 'elevenlabs', storageKey: 'elevenlabs_api_key', label: 'ElevenLabs', placeholder: 'sk-…', usedFor: 'Voiceovers and Scribe subtitle transcription.', href: 'https://elevenlabs.io/app/settings/api-keys' },
 ];
+
+const hasStoredValue = (key: string) => {
+  try { return Boolean(localStorage.getItem(key)?.trim()); } catch { return false; }
+};
+
+const isMac = () => typeof navigator !== 'undefined' && /mac/i.test(navigator.platform || navigator.userAgent || '');
+
+/** Any HTTP answer from VEO Studio's default port means its API engine is running. */
+const probeVeoStudioRunning = async (): Promise<boolean> => {
+  try {
+    await localHttp(createVeoStudioConfig().baseUrl, { method: 'GET', timeoutMs: 2500 });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** Everything first-run setup looks at, gathered in one pass. Probes are short and never throw. */
+const detectSetup = async (local: LocalServiceStatus[]): Promise<DetectedSetup> => {
+  const online = (id: string) => local.some((item) => item.id === id && item.online);
+  const textServers = (await Promise.all((['ollama', 'lmstudio'] as const).filter(online).map(async (provider): Promise<DetectedTextServer> => {
+    const baseUrl = LOCAL_LLM_DEFAULT_URLS[provider];
+    const models = await listLocalModels(provider, baseUrl).catch(() => []);
+    return { provider, baseUrl, models: models.map((model) => ({ id: model.id, vision: model.vision })) };
+  })));
+  const configured = isCustomVideoAdapterReady();
+  const [veoRunning, agents] = await Promise.all([configured ? Promise.resolve(true) : probeVeoStudioRunning(), listLocalAgents()]);
+  return {
+    cloudKeys: { gemini: hasStoredValue('gemini_api_key'), fal: hasStoredValue('fal_api_key'), replicate: hasStoredValue('replicate_api_key'), xai: hasStoredValue('xai_api_key') },
+    online: { comfyui: online('comfyui'), drawThings: online('draw-things') },
+    textServers,
+    veoStudio: { configured, running: veoRunning },
+    agents: agents.map((agent) => ({ id: agent.id, label: agent.label, connected: isLocalAgentConnected(agent) })),
+    current: {
+      localTextModel: getLocalLlmConfig().model,
+      providerDefaultsSaved: hasStoredValue('ai_provider_defaults_v1'),
+      preferredImageModel: getPreferredImageModel(),
+    },
+  };
+};
+
+/** Save the plan. Only called when the user finishes setup without a key for those areas. */
+const applySetupPlan = (plan: SetupPlan) => {
+  if (plan.text) {
+    setLocalLlmConfig({ provider: plan.text.provider, baseUrl: plan.text.baseUrl, model: plan.text.model });
+    setPipelineTextSelection({ providerId: 'local-server', modelId: plan.text.model });
+  }
+  if (plan.imageVideoDefault || plan.text) {
+    const defaults = getAiProviderDefaults();
+    setAiProviderDefaults({
+      ...defaults,
+      ...(plan.text ? { text: 'local' as const } : {}),
+      ...(plan.imageVideoDefault ? { image: plan.imageVideoDefault, video: plan.imageVideoDefault } : {}),
+    });
+  }
+  if (plan.useDrawThings) setPreferredImageModel('draw-things');
+};
 
 const readQuickKeys = (): Record<string, string> => {
   const out: Record<string, string> = {};
@@ -131,10 +196,14 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
   const [localStatus, setLocalStatus] = useState<LocalServiceStatus[] | null>(null);
   const [isCheckingLocal, setIsCheckingLocal] = useState(false);
   const [preferredImageModel, setPreferredImageModelState] = useState<string | null>(() => getPreferredImageModel());
+  const [detected, setDetected] = useState<DetectedSetup | null>(null);
+  const [appliedLines, setAppliedLines] = useState<string[] | null>(null);
   const checkLocal = async () => {
     setIsCheckingLocal(true);
     try {
-      setLocalStatus(await detectLocalServices());
+      const local = await detectLocalServices();
+      setLocalStatus(local);
+      setDetected(await detectSetup(local));
     } finally {
       setIsCheckingLocal(false);
     }
@@ -146,8 +215,33 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
     setPreferredImageModel('draw-things');
     setPreferredImageModelState('draw-things');
   };
-  const connected = hasAnyApiKey || quickKeyCount > 0 || localImagesReady;
+  // Keys typed on this screen count at once, before the next detection pass.
+  const detectedNow: DetectedSetup | null = detected && {
+    ...detected,
+    cloudKeys: {
+      gemini: detected.cloudKeys.gemini || Boolean(quickKeys.google?.trim()),
+      fal: detected.cloudKeys.fal || Boolean(quickKeys.fal?.trim()),
+      replicate: detected.cloudKeys.replicate || Boolean(quickKeys.replicate?.trim()),
+      xai: detected.cloudKeys.xai,
+    },
+  };
+  const setupPlan = detectedNow ? planSetupFromDetection(detectedNow) : null;
+  const readyItems = detectedNow ? listReadyItems(detectedNow) : [];
+  const setupHints = detectedNow ? listSetupHints(detectedNow) : [];
+  const keyNeed = detectedNow && setupPlan ? describeKeyNeed(setupPlan, detectedNow) : null;
+  const connected = hasAnyApiKey || quickKeyCount > 0 || localImagesReady || readyItems.length > 0;
   const [markCompleted, setMarkCompleted] = useState(true);
+  /** Save the local defaults once, when the user moves on without covering those areas by key. */
+  const settleSetup = () => {
+    if (!setupPlan || !setupPlan.hasChanges || appliedLines) return;
+    applySetupPlan(setupPlan);
+    setAppliedLines(setupPlan.lines);
+    setPreferredImageModelState(getPreferredImageModel());
+  };
+  const finish = () => {
+    settleSetup();
+    onComplete(markCompleted, { connected });
+  };
   const [selectedMode, setSelectedMode] = useState<UIMode>(uiMode);
   const totalSteps = 4;
 
@@ -164,7 +258,10 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
     }
   }, [step]);
 
-  const next = () => setStep((prev) => Math.min(totalSteps - 1, prev + 1));
+  const next = () => {
+    if (step === 2) settleSetup();
+    setStep((prev) => Math.min(totalSteps - 1, prev + 1));
+  };
   const back = () => setStep((prev) => Math.max(0, prev - 1));
 
   const handleSelectMode = (mode: UIMode) => {
@@ -172,13 +269,16 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
     onSelectUIMode?.(mode);
   };
 
+  // Look as soon as the welcome screen opens, so the result is there by the Connect step
+  // and "Skip" can use it too.
   useEffect(() => {
-    if (isOpen && step === 2 && localStatus === null && !isCheckingLocal) void checkLocal();
+    if (isOpen && localStatus === null && !isCheckingLocal) void checkLocal();
   }, [isOpen, step]);
 
   useEffect(() => {
     if (isOpen) {
       setStep(0);
+      setAppliedLines(null);
       setSelectedMode(uiMode);
       const stored = readQuickKeys();
       setQuickKeys(stored);
@@ -205,7 +305,7 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
           <button
             type="button"
             className="app-button app-secondary text-xs flex-shrink-0"
-            onClick={() => onComplete(markCompleted)}
+            onClick={finish}
           >
             Skip
           </button>
@@ -291,9 +391,53 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
           {/* Step 2: API Key */}
           {step === 2 && (
             <div className="space-y-4">
-              <p className="text-sm text-gray-300">
-                This app uses AI providers to generate images and videos. To get started, you only need one key.
+              <p className="text-sm">
+                This app uses AI models to write, and to make images and video. They can run on this computer, or in the cloud with an API key.
               </p>
+
+              <div className="app-card p-3 onboard-ready" aria-live="polite">
+                <div className="flex items-center justify-between gap-2">
+                  <strong className="text-sm">Already on this computer</strong>
+                  <button type="button" className="text-xs app-muted hover:text-white underline underline-offset-2" onClick={() => void checkLocal()} disabled={isCheckingLocal}>
+                    {isCheckingLocal ? 'Looking…' : 'Look again'}
+                  </button>
+                </div>
+                {!detectedNow && <p className="pk-hint mt-2">Looking for local models, VEO Studio and signed-in agents…</p>}
+                {detectedNow && readyItems.length === 0 && setupHints.length === 0 && (
+                  <p className="pk-hint mt-2">Nothing found yet. That is fine: add a key below, or start one of the local apps listed further down and look again.</p>
+                )}
+                {readyItems.length > 0 && (
+                  <ul className="mt-2 space-y-1.5">
+                    {readyItems.map((item) => (
+                      <li key={item.id} className="flex items-start gap-2 text-xs">
+                        <span className="pk-chip pk-chip--ok flex-shrink-0"><CheckCircleIcon className="w-3 h-3" />ready</span>
+                        <span><strong>{item.label}</strong> <span className="app-muted">{item.detail}</span></span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {setupHints.map((hint) => (
+                  <p key={hint.id} className="pk-hint mt-2">
+                    {hint.text}{' '}
+                    {hint.opensSettings && (
+                      <button type="button" className="underline underline-offset-2 hover:text-white" onClick={onOpenApiSettings}>Open Settings</button>
+                    )}
+                  </p>
+                ))}
+                {setupPlan && readyItems.length > 0 && (
+                  <div className="mt-3 pt-2 border-t border-gray-700/60">
+                    <p className="text-[11px] font-semibold app-muted uppercase tracking-wider">
+                      {appliedLines ? 'Set up for you' : 'The editor will start with'}
+                    </p>
+                    <ul className="mt-1 space-y-0.5">
+                      {(appliedLines || setupPlan.lines).map((line) => <li key={line} className="text-xs">{line}</li>)}
+                    </ul>
+                    <p className="pk-hint mt-1">You can change any of this later in Settings and Local AI.</p>
+                  </div>
+                )}
+              </div>
+
+              {keyNeed && <p className={`text-xs ${keyNeed.required ? 'text-amber-400' : 'app-muted'}`}>{keyNeed.text}</p>}
 
               <div className="onboard-keys">
                 {QUICK_KEYS.map((key) => {
@@ -305,7 +449,7 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
                         <div className="settings-provider__name">
                           <span className={`settings-provider__dot ${has ? 'settings-provider__dot--on' : ''}`} aria-hidden="true" />
                           <strong>{key.label}</strong>
-                          {key.primary && !has && <span className="pk-chip pk-chip--accent">start here · free</span>}
+                          {key.primary && !has && <span className="pk-chip pk-chip--accent">{keyNeed && !keyNeed.required ? 'optional · free tier' : 'start here · free'}</span>}
                           {has && quickKeysSaved[key.id] && <span className="pk-chip pk-chip--ok"><CheckCircleIcon className="w-3 h-3" />saved</span>}
                         </div>
                         <a className="settings-provider__link" href={key.href} target="_blank" rel="noreferrer">Get a key ↗</a>
@@ -331,8 +475,8 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <span className={`text-xs font-medium ${connected ? 'text-emerald-400' : 'text-amber-400'}`}>
                   {connected
-                    ? `✓ ${quickKeyCount > 0 ? `${quickKeyCount} of ${QUICK_KEYS.length} connected` : localImagesReady ? 'Local models connected' : 'Connected'} — keys stay on this Mac.`
-                    : '○ No key yet — paste one, or run models on this Mac below. Keys stay on this Mac.'}
+                    ? `✓ ${quickKeyCount > 0 ? `${quickKeyCount} of ${QUICK_KEYS.length} keys connected` : readyItems.length > 0 || localImagesReady ? 'Ready without a key' : 'Connected'}. Keys stay on this computer.`
+                    : '○ No key yet. Paste one, or run models on this computer (see below). Keys stay on this computer.'}
                 </span>
                 <button type="button" className="text-xs app-muted hover:text-white underline underline-offset-2" onClick={onOpenApiSettings}>
                   All providers →
@@ -340,8 +484,8 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
               </div>
 
               <details className="app-card p-3" open={localOnline.length > 0 || undefined}>
-                <summary className="cursor-pointer text-sm font-semibold text-gray-200 flex items-center justify-between gap-2">
-                  <span>Free on this Mac — no key needed</span>
+                <summary className="cursor-pointer text-sm font-semibold flex items-center justify-between gap-2">
+                  <span>Free on this computer, no key needed</span>
                   <span className="text-[11px] font-normal app-muted">
                     {isCheckingLocal ? 'Looking…' : localStatus ? `${localOnline.length} running` : ''}
                   </span>
@@ -349,6 +493,8 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 <div className="mt-3 space-y-2">
                   {LOCAL_SERVICE_GUIDE.map((guide) => {
                     const status = localStatus?.find((item) => item.id === guide.id);
+                    // Draw Things only exists for Apple silicon.
+                    if (guide.id === 'draw-things' && !status?.online && !isMac()) return null;
                     return (
                       <div key={guide.id} className={`settings-provider ${status?.online ? 'settings-provider--on' : ''}`}>
                         <div className="settings-provider__head">
@@ -446,6 +592,14 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 </button>
               </div>
 
+              <div className="app-card p-3">
+                <p className="text-xs">
+                  <strong>Optional: let Claude Code, Codex or another MCP client drive the editor.</strong>{' '}
+                  <span className="app-muted">The setup details and a connection test are in Settings, under Claude &amp; Codex.</span>{' '}
+                  <button type="button" className="underline underline-offset-2 hover:text-white" onClick={onOpenApiSettings}>Open Settings</button>
+                </p>
+              </div>
+
               <label className="text-xs text-gray-400 flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
@@ -472,7 +626,7 @@ const OnboardingModal: React.FC<OnboardingModalProps> = ({
               <button
                 type="button"
                 className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-lg transition-colors"
-                onClick={() => onComplete(markCompleted)}
+                onClick={finish}
               >
                 Start Creating →
               </button>

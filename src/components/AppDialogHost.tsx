@@ -61,7 +61,9 @@ const NoticeCard: React.FC<{ notice: AppNotice }> = ({ notice }) => {
 const AppDialogHost: React.FC = () => {
   const [state, setState] = useState<AppDialogState>({ notices: [], confirmations: [] });
   const confirmButtonRef = useRef<HTMLButtonElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
+  const [answer, setAnswer] = useState('');
 
   useEffect(() => subscribeDialogs(setState), []);
 
@@ -71,7 +73,13 @@ const AppDialogHost: React.FC = () => {
   useEffect(() => {
     if (!currentId) return undefined;
     returnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    confirmButtonRef.current?.focus();
+    setAnswer(current?.input?.defaultValue ?? '');
+    if (current?.input) {
+      // Wait for the field to hold the default text, then select it so typing replaces it.
+      window.requestAnimationFrame(() => { inputRef.current?.focus(); inputRef.current?.select(); });
+    } else {
+      confirmButtonRef.current?.focus();
+    }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -96,9 +104,26 @@ const AppDialogHost: React.FC = () => {
       )}
       {current && (
         <div className="app-confirm__backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) answerConfirmation(current.id, false); }}>
-          <div className="app-confirm" role="alertdialog" aria-modal="true" aria-labelledby="app-confirm-title" aria-describedby="app-confirm-message">
-            <h2 id="app-confirm-title" className="app-confirm__title">{current.title || 'Please confirm'}</h2>
+          <div className="app-confirm" role={current.input ? 'dialog' : 'alertdialog'} aria-modal="true" aria-labelledby="app-confirm-title" aria-describedby="app-confirm-message">
+            <h2 id="app-confirm-title" className="app-confirm__title">{current.title || (current.input ? 'Enter a value' : 'Please confirm')}</h2>
             <p id="app-confirm-message" className="app-confirm__message">{current.message}</p>
+            {current.input && (
+              <input
+                ref={inputRef}
+                className="app-confirm__input"
+                type="text"
+                value={answer}
+                placeholder={current.input.placeholder}
+                aria-labelledby="app-confirm-message"
+                onChange={(event) => setAnswer(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    answerConfirmation(current.id, true, answer);
+                  }
+                }}
+              />
+            )}
             {state.confirmations.length > 1 && (
               <p className="app-confirm__queue">{state.confirmations.length - 1} more question{state.confirmations.length === 2 ? '' : 's'} after this one.</p>
             )}
@@ -110,7 +135,7 @@ const AppDialogHost: React.FC = () => {
                 ref={confirmButtonRef}
                 type="button"
                 className={`app-button ${current.danger ? 'app-confirm__danger' : 'app-primary'}`}
-                onClick={() => answerConfirmation(current.id, true)}
+                onClick={() => answerConfirmation(current.id, true, current.input ? answer : undefined)}
               >
                 {current.confirmLabel}
               </button>

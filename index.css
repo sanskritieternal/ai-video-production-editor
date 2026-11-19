@@ -8605,6 +8605,8 @@ body { margin: 0; }
 .app-confirm { width: min(30rem, 100%); max-height: calc(100vh - 2rem); overflow-y: auto; display: grid; gap: 0.6rem; padding: 1.1rem 1.2rem 1rem; border: 1px solid var(--app-border-strong); border-radius: 0.8rem; background: var(--app-panel); color: var(--app-text); box-shadow: 0 30px 80px rgb(0 0 0 / 0.5); }
 .app-confirm__title { margin: 0; font-size: 1rem; font-weight: 700; }
 .app-confirm__message { margin: 0; font-size: 0.86rem; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; color: var(--app-text); }
+.app-confirm__input { width: 100%; padding: 0.5rem 0.65rem; border: 1px solid var(--app-border-strong); border-radius: 0.5rem; background: var(--app-bg); color: var(--app-text); font-size: 0.86rem; }
+.app-confirm__input:focus { outline: 2px solid var(--app-accent); outline-offset: 1px; }
 .app-confirm__queue { margin: 0; font-size: 0.74rem; color: var(--app-muted); }
 .app-confirm__actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.4rem; }
 .app-confirm__danger { background: var(--app-danger); border: 1px solid var(--app-danger); color: #14161a; }
@@ -8616,3 +8618,8 @@ body { margin: 0; }
 .plugin-assets__note { margin: 0.15rem 0 0.4rem; color: var(--app-muted); font-size: 0.74rem; line-height: 1.45; }
 
 body[data-theme="light"] .app-confirm__danger { color: #fff; }
+
+/* Analysis: what is not connected, and partial results. */
+.analysis-note { padding: 0.5rem 0.75rem; border: 1px solid color-mix(in srgb, #d9a441 60%, transparent); border-radius: 0.5rem; background: color-mix(in srgb, #d9a441 12%, var(--app-panel)); color: var(--app-text); font-size: 0.75rem; line-height: 1.45; }
+.analysis-route--blocked { color: #e0b155; }
+body[data-theme="light"] .analysis-route--blocked { color: #8a5a00; }

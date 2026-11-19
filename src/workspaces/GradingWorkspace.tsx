@@ -8,6 +8,7 @@ import { TimelineClip, MediaItem, StoryBible, AudioCue } from '../types';
 import { ColorIcon, AudioIcon, MagicWandIcon, UploadIcon, ClipboardCheckIcon, BrainIcon } from '../components/icons';
 import { analyzeAudioRequirements } from '../services/geminiService';
 import { extractFrameFromVideo } from '../utils/helpers';
+import { notify } from '../services/appDialogs';
 import { type SharedSequenceProps } from '../components/EditorPageShell';
 import ColorPage from './color-pro/ColorPage';
 import '../mcp/modules/colorTools';
@@ -67,7 +68,7 @@ const AudioAnalyzerPanel: React.FC<Pick<PostWorkspaceProps, 'timelineClips' | 'm
             const results = await analyzeAudioRequirements(storyBible?.script || 'No script provided.', timelineDescription, videoFrames);
             setCues(results);
         } catch (e) {
-            alert((e as Error).message);
+            notify((e as Error).message || 'Audio analysis failed.', { tone: 'error' });
         } finally {
             setIsLoading(false);
         }

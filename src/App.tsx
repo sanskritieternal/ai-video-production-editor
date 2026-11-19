@@ -8232,13 +8232,14 @@ It may have been moved or deleted.`);
         apiKeysRevision,
     ]);
 
-    const completeOnboarding = (markCompleted: boolean) => {
+    const completeOnboarding = (markCompleted: boolean, options?: { connected?: boolean }) => {
         if (markCompleted) {
             localStorage.setItem(ONBOARDING_COMPLETED_KEY, 'true');
         }
         setShowOnboarding(false);
 
-        if (!hasAnyLocalApiKey()) {
+        // Do not push Settings at someone whose local setup can already generate.
+        if (!hasAnyLocalApiKey() && !options?.connected) {
             setShowSettings(true);
         }
 

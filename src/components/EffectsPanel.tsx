@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { promptText } from '../services/appDialogs';
 import { Effect, EffectStackPreset, EffectType } from '../types';
 import { EFFECTS, EFFECT_STACK_PRESETS } from '../constants';
 import { MagicWandIcon, PaintBucketIcon, TextIcon, KeyingIcon, SearchIcon, LayersIcon, SparklesIcon } from './icons';
@@ -116,8 +117,8 @@ const EffectsPanel: React.FC<EffectsPanelProps> = ({
       onApplyAIEffect(effect);
     } else if (effect.type === 'native') {
       if (effect.id === EffectType.NATIVE_SOLID_COLOR) {
-        const color = window.prompt('Enter a color (e.g., #RRGGBB, color name):', '#2563eb');
-        if (color) onApplyNativeEffect(effect, color);
+        void promptText('Enter a color (for example #RRGGBB, or a color name):', { title: 'Solid color', defaultValue: '#2563eb', confirmLabel: 'Add' })
+          .then((color) => { if (color?.trim()) onApplyNativeEffect(effect, color.trim()); });
       } else if (effect.id === EffectType.TEXT || effect.id === EffectType.CHROMA_KEY) {
         onApplyNativeEffect(effect, '');
       }
