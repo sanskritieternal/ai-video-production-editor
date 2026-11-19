@@ -6,14 +6,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- **Batch controls on Concept, Storyboard and Filming.** The single "Generate All" / "Film All Remaining" button is now a row of controls. Start runs the remaining items, every item from the first, or from an item you pick. Pause finishes the item being made and then waits; Resume carries on. Stop ends the batch and keeps what is done. Regenerate redoes all items or the ones you tick, and the current result stays in the version list.
-- **Batch progress.** While a batch runs the page shows how many are done, which item is being made, how many failed and the time left. "Retry failed" runs only the items that failed.
-- **A batch pauses by itself after three failures in a row**, with the reason, so a provider that is down does not burn through the whole list.
-- **Resume after restart.** If the editor is closed or crashes during a batch, the page offers to continue it when the project is reopened. Results that were not saved before the close are made again.
+- Nothing recorded yet.
 
 ### Changed
 
-- Filming a batch no longer covers the page with a "Production in progress" overlay, so the rest of the page stays usable while it runs. A batch of 20 or more items, or one that redoes finished items, asks for confirmation first and says how many items spend credits.
+- Nothing recorded yet.
 
 ### Fixed
 
@@ -22,6 +19,21 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Removed
 
 - Nothing recorded yet.
+
+## [3.2.17] - 2026-11-19
+
+Tag `v3.2.17`.
+
+### Added
+
+- **Batch controls on Concept, Storyboard and Filming.** The single "Generate All" / "Film All Remaining" button is now a row of controls. Start runs the remaining items, every item from the first, or from an item you pick. Pause finishes the item being made and then waits; Resume carries on. Stop ends the batch and keeps what is done. Regenerate redoes all items or the ones you tick, and the current result stays in the version list.
+- **Batch progress.** While a batch runs the page shows how many are done, which item is being made, how many failed and the time left. "Retry failed" runs only the items that failed.
+- **A batch pauses by itself after three failures in a row**, with the reason, so a provider that is down does not burn through the whole list.
+- **Resume after restart.** If the editor is closed or crashes during a batch, the page offers to continue it when the project is reopened. Results that were not saved before the close are made again.
+
+### Changed
+
+- Filming a batch no longer covers the page with a "Production in progress" overlay, so the rest of the page stays usable while it runs. A batch of 20 or more items, or one that redoes finished items, asks for confirmation first and says how many items spend credits.
 
 ## [3.2.16] - 2026-11-19
 
@@ -439,4 +451,4 @@ Release commit `f8e60a1`. The git tag `v3.2.0` was created later, on 2026-11-18,
 4. Before a release, verify the entries against the actual release commit and checks, then move them under `## [X.Y.Z] - YYYY-MM-DD`. Keep the package version, release tag, and release notes consistent. Leave **Unreleased** at the top for the next cycle.
 5. Write public release notes from the versioned entry. Do not include secrets, private project names, private media, machine-specific paths, or unverified provider-output claims.
 
-The current `package.json` version is **3.2.16**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
+The current `package.json` version is **3.2.17**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.
