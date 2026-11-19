@@ -10,7 +10,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
-- Nothing recorded yet.
+- Connecting Claude Code, Claude Desktop or Codex now registers the tool bridge with the Node installed on the computer when there is one. Updating or reinstalling the editor then no longer cuts off sessions that are open. Without Node the editor still runs the bridge itself. Press Disconnect and Connect once to rewrite an existing entry.
+- The repository has a `.mcp.json`, so a Claude Code session opened in the source folder gets the editor's tools. `docs/agent-connect.md` has step-by-step setup and a table for what to do when a session loses the tools.
 
 ### Fixed
 

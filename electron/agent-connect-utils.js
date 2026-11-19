@@ -29,6 +29,19 @@ const claudeDesktopConfigPath = ({ platform = process.platform, home = HOME, env
 };
 
 /**
+ * How a client starts the bridge. A Node installed on the computer is preferred: the bridge then
+ * runs outside the editor's own program files, so replacing the editor (an update, a reinstall)
+ * does not stop the bridges of the sessions that are open. Without Node the editor's own binary
+ * runs it as Node, which needs nothing else installed.
+ */
+const chooseBridgeSpec = ({ nodeBinary, execPath, bridgeFile }) => (nodeBinary
+  ? { command: nodeBinary, args: [bridgeFile], env: {}, runner: 'node' }
+  : { command: execPath, args: [bridgeFile], env: { ELECTRON_RUN_AS_NODE: '1' }, runner: 'editor' });
+
+/** The entry written into a client's config: no empty env block, no display-only fields. */
+const clientEntry = (spec) => ({ command: spec.command, args: spec.args, ...(Object.keys(spec.env || {}).length ? { env: spec.env } : {}) });
+
+/**
  * Checks the connection the way an outside client sees it: the discovery file the bridge reads,
  * then the server at that address, then the token. Says which of the three is wrong.
  */
@@ -67,4 +80,4 @@ const testConnection = async ({ readDiscovery, fetchImpl = fetch, timeoutMs = 40
   return { ok: true, stage: 'done', toolCount, apiUrl: discovery.apiUrl, message: `Working: ${toolCount} tools available at ${discovery.apiUrl}.` };
 };
 
-module.exports = { claudeDesktopConfigPath, testConnection };
+module.exports = { claudeDesktopConfigPath, chooseBridgeSpec, clientEntry, testConnection };

@@ -14,7 +14,7 @@ const execFileAsync = promisify(execFile);
 const HOME = os.homedir();
 const SERVER_NAME = 'ai-video-studio';
 const { findBinary, pathWithExtras } = require('./agent-binary');
-const { claudeDesktopConfigPath, testConnection } = require('./agent-connect-utils');
+const { claudeDesktopConfigPath, chooseBridgeSpec, clientEntry, testConnection } = require('./agent-connect-utils');
 const BRIDGE_FILE = path.join(path.dirname(studioMcp.DISCOVERY_FILE), 'studio-mcp-stdio.js');
 
 const CLAUDE_DESKTOP_CONFIG = claudeDesktopConfigPath();
@@ -36,8 +36,8 @@ const installBridge = () => {
   return BRIDGE_FILE;
 };
 
-/** The editor's own binary runs the bridge as plain Node, so no system Node is needed. */
-const bridgeSpec = () => ({ command: process.execPath, args: [installBridge()], env: { ELECTRON_RUN_AS_NODE: '1' } });
+/** System Node when there is one (survives replacing the editor), else the editor's own binary run as Node. */
+const bridgeSpec = () => chooseBridgeSpec({ nodeBinary: findBinary('node'), execPath: process.execPath, bridgeFile: installBridge() });
 
 const readJson = (file) => {
   try {
@@ -81,7 +81,7 @@ const status = () => ({
 
 /** Same as bridgeSpec without writing the file (for display). */
 function bridgeSpecPreview() {
-  return { command: process.execPath, args: [BRIDGE_FILE], env: { ELECTRON_RUN_AS_NODE: '1' } };
+  return chooseBridgeSpec({ nodeBinary: findBinary('node'), execPath: process.execPath, bridgeFile: BRIDGE_FILE });
 }
 
 const connect = async ({ client }) => {
@@ -90,7 +90,7 @@ const connect = async ({ client }) => {
     const claude = findBinary('claude');
     if (!claude) throw new Error('Claude Code is not installed (no `claude` on PATH).');
     await execFileAsync(claude, ['mcp', 'remove', SERVER_NAME, '--scope', 'user'], { env: execEnv() }).catch(() => undefined);
-    await execFileAsync(claude, ['mcp', 'add-json', SERVER_NAME, JSON.stringify({ type: 'stdio', ...spec }), '--scope', 'user'], { env: execEnv() });
+    await execFileAsync(claude, ['mcp', 'add-json', SERVER_NAME, JSON.stringify({ type: 'stdio', ...clientEntry(spec) }), '--scope', 'user'], { env: execEnv() });
     return { ok: true, hint: 'Start a new Claude Code session; the tools appear as mcp__ai-video-studio__*.' };
   }
   if (client === 'codex') {
@@ -103,7 +103,7 @@ const connect = async ({ client }) => {
   }
   if (client === 'claude-desktop') {
     const config = readJson(CLAUDE_DESKTOP_CONFIG) || {};
-    config.mcpServers = { ...(config.mcpServers || {}), [SERVER_NAME]: spec };
+    config.mcpServers = { ...(config.mcpServers || {}), [SERVER_NAME]: clientEntry(spec) };
     fs.mkdirSync(path.dirname(CLAUDE_DESKTOP_CONFIG), { recursive: true });
     if (fs.existsSync(CLAUDE_DESKTOP_CONFIG)) fs.copyFileSync(CLAUDE_DESKTOP_CONFIG, `${CLAUDE_DESKTOP_CONFIG}.bak`);
     fs.writeFileSync(CLAUDE_DESKTOP_CONFIG, JSON.stringify(config, null, 2));

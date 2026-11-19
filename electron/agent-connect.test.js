@@ -1,6 +1,19 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { claudeDesktopConfigPath, testConnection } = require('./agent-connect-utils');
+const { claudeDesktopConfigPath, chooseBridgeSpec, clientEntry, testConnection } = require('./agent-connect-utils');
+
+test('the bridge runs on system Node when there is one, so replacing the editor does not stop it', () => {
+  const spec = chooseBridgeSpec({ nodeBinary: 'C:\\Program Files\\nodejs\\node.exe', execPath: 'F:\\app\\Editor.exe', bridgeFile: 'C:\\Users\\u\\.ai-video-production-editor\\studio-mcp-stdio.js' });
+  assert.equal(spec.command, 'C:\\Program Files\\nodejs\\node.exe');
+  assert.equal(spec.runner, 'node');
+  assert.deepEqual(clientEntry(spec), { command: 'C:\\Program Files\\nodejs\\node.exe', args: ['C:\\Users\\u\\.ai-video-production-editor\\studio-mcp-stdio.js'] });
+});
+
+test('without Node the editor runs the bridge itself', () => {
+  const spec = chooseBridgeSpec({ nodeBinary: null, execPath: '/Applications/Editor.app/Contents/MacOS/Editor', bridgeFile: '/Users/u/.ai-video-production-editor/studio-mcp-stdio.js' });
+  assert.equal(spec.runner, 'editor');
+  assert.deepEqual(clientEntry(spec), { command: '/Applications/Editor.app/Contents/MacOS/Editor', args: ['/Users/u/.ai-video-production-editor/studio-mcp-stdio.js'], env: { ELECTRON_RUN_AS_NODE: '1' } });
+});
 
 test('Claude Desktop config path follows the platform', () => {
   assert.equal(

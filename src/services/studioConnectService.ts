@@ -63,4 +63,4 @@ export const revealStudioFile = async (target: 'bridge' | 'discovery') => { awai
 
 /** The stdio entry any MCP client accepts under "mcpServers". Holds no token: the bridge reads it from the connection file. */
 export const buildMcpClientConfig = (serverName: string, bridge: Pick<StudioConnectStatus['bridge'], 'command' | 'args' | 'env'>) =>
-  JSON.stringify({ mcpServers: { [serverName]: { command: bridge.command, args: bridge.args, env: bridge.env } } }, null, 2);
+  JSON.stringify({ mcpServers: { [serverName]: { command: bridge.command, args: bridge.args, ...(Object.keys(bridge.env || {}).length ? { env: bridge.env } : {}) } } }, null, 2);

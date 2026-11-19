@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ai-video-studio": {
+      "command": "node",
+      "args": ["electron/studio-mcp-stdio.js"]
+    }
+  }
+}
