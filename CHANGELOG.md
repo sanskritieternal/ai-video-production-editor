@@ -14,7 +14,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
-- Nothing recorded yet.
+- Settings → Local agents: when the text provider is Codex and Codex is not signed in, the page now says so and that text steps will fail. Codex shows "not signed in" instead of "sign-in unknown".
+- Settings → Local agents: the button read "Sign in in Terminal" even when a login was found. It now says "Sign in", or "Sign in again" when a login exists.
 
 ### Removed
 

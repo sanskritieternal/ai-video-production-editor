@@ -784,6 +784,9 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                     <span className="model-capability-status">{describePipelineTextSelection(pipelineTextSelection)}</span>
                                     <span className="pk-hint">{PIPELINE_TEXT_PROVIDERS.find(provider => provider.id === pipelineTextSelection.providerId)?.billingNote}</span>
                                     {!getPipelineTextAvailability(pipelineTextSelection).available && <span className="pk-alert pk-alert--info">{getPipelineTextAvailability(pipelineTextSelection).reason}</span>}
+                                    {pipelineTextSelection.providerId === 'codex-agent' && localAgents.some(agent => agent.id === 'codex' && agent.installed && agent.login !== 'signed-in') && (
+                                        <span className="pk-alert pk-alert--warn" role="alert">Codex is not signed in on this computer, so text steps that use it (shot lists, prompts, continuity checks) will fail. Press Sign in on the Codex row below, or choose another text provider.</span>
+                                    )}
                                     <span className="pk-hint">Applies immediately to eligible text-only pipeline actions. Images, audio, video, embeddings and tool-running Assistant sessions retain their own providers. The Studio never silently changes connection or billing mode.</span>
                                 </label>
                                 <div className="settings__providers">
@@ -794,12 +797,12 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                                     <span className={`settings-provider__dot ${agent.installed ? 'settings-provider__dot--on' : ''}`} aria-hidden="true" />
                                                     <strong>{agent.label}</strong>
                                                     <span className={`pk-chip ${agent.installed ? 'pk-chip--ok' : 'pk-chip--warn'}`}>{agent.installed ? (agent.version || 'installed') : 'not installed'}</span>
-                                                    {agent.installed && <span className="pk-chip">{agent.login === 'signed-in' ? 'signed in' : agent.login === 'likely' ? 'login found' : 'sign-in unknown'}</span>}
+                                                    {agent.installed && <span className="pk-chip">{agent.login === 'signed-in' ? 'signed in' : agent.login === 'likely' ? 'login found' : agent.id === 'codex' ? 'not signed in' : 'sign-in unknown'}</span>}
                                                     {agent.running && <span className="pk-chip pk-chip--accent">running</span>}
                                                     {!agent.adapterAvailable && <span className="pk-chip pk-chip--warn">adapter missing</span>}
                                                 </div>
                                                 <span className="pk-actions">
-                                                    {agent.installed && <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => { void openLocalAgentLogin(agent.id); }}>Sign in in Terminal</button>}
+                                                    {agent.installed && <button type="button" className="edit-text-btn edit-text-btn--outline" title="Opens a terminal window where you sign in with your own account" onClick={() => { void openLocalAgentLogin(agent.id); }}>{agent.login === 'unknown' ? 'Sign in' : 'Sign in again'}</button>}
                                                     {agent.running && <button type="button" className="edit-text-btn" onClick={() => { void stopLocalAgent(agent.id)?.then(refreshLocalAgents); }}>Stop</button>}
                                                 </span>
                                             </div>
