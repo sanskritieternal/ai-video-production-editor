@@ -20,6 +20,14 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.33] - 2026-11-21
+
+Tag `v3.2.33`.
+
+### Fixed
+
+- Gemini CLI no longer leaves the Assistant on "Starting…" for ever when it has no saved sign-in: after 20 seconds it says how to sign in. Stopping it now also stops the second process the CLI starts on Windows.
+
 ## [3.2.32] - 2026-11-20
 
 Tag `v3.2.32`.

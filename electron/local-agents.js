@@ -195,10 +195,17 @@ class AcpConnection {
     this.proc.stdin.write(`${JSON.stringify(message)}\n`);
   }
 
-  request(method, params) {
+  request(method, params, { timeoutMs } = {}) {
     const id = ++this.seq;
     return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
+      const timer = timeoutMs ? setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error(`${this.agent.label} did not answer ${method} within ${Math.round(timeoutMs / 1000)} seconds.`));
+      }, timeoutMs) : null;
+      this.pending.set(id, {
+        resolve: (value) => { if (timer) clearTimeout(timer); resolve(value); },
+        reject: (error) => { if (timer) clearTimeout(timer); reject(error); },
+      });
       this.send({ jsonrpc: '2.0', id, method, params });
     });
   }
@@ -289,10 +296,12 @@ class AcpConnection {
       const methodId = gemini.pickAuthMethod(init && init.authMethods);
       if (!methodId) throw new Error(`${this.agent.label} is not signed in. ${this.agent.loginHint}`);
       try {
-        await this.request('authenticate', { methodId });
+        // Saved logins answer in a second or two. A method that opens a browser sign-in would otherwise wait
+        // for ever with the editor showing "Starting…", so give up and say how to sign in.
+        await this.request('authenticate', { methodId }, { timeoutMs: gemini.AUTH_TIMEOUT_MS });
         session = await newSession();
       } catch (authError) {
-        throw new Error(`${this.agent.label} could not sign in (${methodId}): ${authError.message}. ${this.agent.loginHint}`);
+        throw new Error(`${this.agent.label} could not sign in (${methodId}): ${String(authError.message).replace(/[.\s]+$/, '')}. ${this.agent.loginHint}`);
       }
     }
     this.sessionId = session.sessionId;
@@ -330,6 +339,10 @@ class AcpConnection {
   }
 
   stop() {
+    // Gemini CLI starts a second process of its own; on Windows only the whole tree stops it.
+    if (this.proc && !this.proc.killed && process.platform === 'win32' && this.agent.direct && this.proc.pid) {
+      try { spawn('taskkill', ['/PID', String(this.proc.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }); } catch { /* fall through to kill */ }
+    }
     if (this.proc && !this.proc.killed) this.proc.kill('SIGTERM');
     this.proc = null;
     sessions.delete(this.sessionKey);

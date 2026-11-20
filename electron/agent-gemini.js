@@ -73,6 +73,9 @@ const readGeminiModels = (session) => {
   };
 };
 
+/** How long to wait for a sign-in that needs the user (a browser page) before giving up. */
+const AUTH_TIMEOUT_MS = 20000;
+
 const LOGIN_HINT = 'Run `gemini` in a terminal once and pick a sign-in method: a Gemini API key, Vertex AI, or Google login for an organisation account. Google One and free personal accounts moved to Antigravity CLI on 2026-06-18, so use an API key if you have no organisation login.';
 
 /** Best cheap signal without reading any login file: an API key or Vertex setting in the environment. */
@@ -90,4 +93,4 @@ const describeGeminiFailure = (stderr, code) => {
   return `Gemini CLI text request failed: ${last.slice(0, 300)}`;
 };
 
-module.exports = { resolveGeminiLaunch, pickAuthMethod, isAuthError, readGeminiModels, geminiLoginStatus, describeGeminiFailure, LOGIN_HINT };
+module.exports = { resolveGeminiLaunch, pickAuthMethod, isAuthError, readGeminiModels, geminiLoginStatus, describeGeminiFailure, LOGIN_HINT, AUTH_TIMEOUT_MS };
