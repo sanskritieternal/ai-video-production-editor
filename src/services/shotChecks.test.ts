@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { ageFlags, audioFlags, mergeQa, parseVisionAnswer, textFlags, unexpectedTextFlags } from './shotChecks.ts';
+import { ageFlags, audioFlags, clearAudioFlags, mergeQa, parseVisionAnswer, textFlags, unexpectedTextFlags } from './shotChecks.ts';
 
 test('a peak at 0 dB is flagged on any clip', () => {
   const flags = audioFlags({ hasAudio: true, meanDb: -17.7, maxDb: -0.0 }, { hasNarration: true });
@@ -50,4 +50,10 @@ test('a new check replaces its old flags and keeps the others', () => {
   assert.deepEqual(second.flags.map((flag) => flag.code), ['audio-peak']);
   assert.deepEqual(second.checked.sort(), ['audio', 'text']);
   assert.equal(second.at, 't2');
+});
+
+test('removing a clip\'s sound drops its sound flags and keeps the others', () => {
+  const qa = { at: 't', checked: ['audio' as const], flags: [{ code: 'audio-peak', message: 'a' }, { code: 'text-extra', message: 'b' }] };
+  assert.deepEqual(clearAudioFlags(qa)?.flags.map((flag) => flag.code), ['text-extra']);
+  assert.equal(clearAudioFlags(undefined), undefined);
 });

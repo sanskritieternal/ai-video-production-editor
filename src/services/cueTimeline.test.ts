@@ -37,6 +37,15 @@ test('a shot is found on the timeline by its video file', () => {
   assert.deepEqual([...spans.entries()], [[1, { start: 0, end: 8 }], [2, { start: 8, end: 16 }]]);
 });
 
+test('after a save and reopen the clip is found by the name of its media item', () => {
+  const { state } = makeCtx();
+  state.mediaItems = state.mediaItems.map((item: any, index: number) => ({ ...item, url: `file:///p/media/imported/${index}-copy.mp4`, name: `Shot ${index + 1}: 00${index + 1} / S01-0${index + 1} | planned 8s` }));
+  const shots = [{ shot: 1, videoUrl: 'file:///p/media/videos/storyboards/shot_01_video.mp4' }, { shot: 2, videoUrl: 'file:///p/media/videos/storyboards/shot_02_video.mp4' }, { shot: 10, videoUrl: 'file:///p/media/videos/storyboards/shot_10_video.mp4' }];
+  assert.equal(clipForShot(state, shots[0])?.id, 'c1');
+  assert.equal(clipForShot(state, shots[1])?.id, 'c2');
+  assert.equal(clipForShot(state, shots[2]), undefined, 'Shot 10 must not match Shot 1');
+});
+
 test('sounds go on a free audio track, and a new track is added when none is free', () => {
   const { state, ctx } = makeCtx();
   const music = { id: 'mu', type: 'audio', name: 'music', url: 'x', duration: 16 };

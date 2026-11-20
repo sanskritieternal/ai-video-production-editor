@@ -56,6 +56,9 @@ export const ageFlags = (statedAge: number | undefined, seenAge: number | null |
 
 export type ShotQa = { at: string; flags: ShotFlag[]; checked: Array<'audio' | 'text' | 'age'> };
 
+/** After a clip's sound is removed the sound flags no longer apply. */
+export const clearAudioFlags = (qa: ShotQa | undefined): ShotQa | undefined => (qa ? { ...qa, flags: qa.flags.filter((flag) => !flag.code.startsWith('audio')) } : qa);
+
 export const mergeQa = (previous: ShotQa | undefined, flags: ShotFlag[], checked: ShotQa['checked'], at: string): ShotQa => {
   const kept = (previous?.flags || []).filter((flag) => !checked.some((kind) => flag.code.startsWith(kind === 'audio' ? 'audio' : kind === 'text' ? 'text' : 'age')));
   return { at, flags: [...kept, ...flags], checked: Array.from(new Set([...(previous?.checked || []), ...checked])) };

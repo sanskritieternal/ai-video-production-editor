@@ -14,10 +14,15 @@ const sameFile = (a?: string | null, b?: string | null) => {
   return Boolean(left) && left === tail(b);
 };
 
-/** The timeline clip that plays a shot's video, by matching the shot's video file to a media item. */
-export const clipForShot = (state: ReturnType<StudioToolContext['getState']>, shot: Pick<ShotPrompt, 'videoUrl'>): TimelineClip | undefined => {
+/**
+ * The timeline clip that plays a shot's video. Matched first by the video file; a project that was saved and
+ * reopened keeps its clips under copied file names, so the media item's name ("Shot 7: 007 / S03-02 …") is the fallback.
+ */
+export const clipForShot = (state: ReturnType<StudioToolContext['getState']>, shot: Pick<ShotPrompt, 'videoUrl'> & { shot?: number }): TimelineClip | undefined => {
   if (!shot.videoUrl) return undefined;
-  const media = state.mediaItems.find((item) => item.type === 'video' && sameFile(item.url, shot.videoUrl));
+  const named = typeof shot.shot === 'number' ? new RegExp(`^Shot\\s+${shot.shot}(?![0-9])\\s*[:\\s]`, 'i') : null;
+  const media = state.mediaItems.find((item) => item.type === 'video' && sameFile(item.url, shot.videoUrl))
+    || (named ? state.mediaItems.find((item) => item.type === 'video' && named.test(item.name || '')) : undefined);
   if (!media) return undefined;
   const videoTrackIds = new Set(state.timelineTracks.filter((track) => track.type === 'video').map((track) => track.id));
   return state.timelineClips.find((clip) => clip.mediaId === media.id && videoTrackIds.has(clip.trackId));

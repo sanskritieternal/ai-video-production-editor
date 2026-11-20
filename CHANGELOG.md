@@ -20,6 +20,15 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.35] - 2026-11-21
+
+Tag `v3.2.35`.
+
+### Fixed
+
+- After a project was saved and reopened, Apply planned transitions, Place text cards and Place voiceovers found no clips on the Timeline, because the Timeline keeps its clips under copied file names. Clips are now also matched by the name of their media item.
+- Removing a clip's sound now clears its "sound" flags in the checks list.
+
 ## [3.2.34] - 2026-11-21
 
 Tag `v3.2.34`.

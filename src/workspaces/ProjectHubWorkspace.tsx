@@ -78,6 +78,7 @@ import { PackageImportButton } from '../components/PackageImportButton';
 import { ShotReviewButton } from '../components/ShotReviewGrid';
 import { stripClipAudio } from '../services/stripClipAudio';
 import { detectTextCard, framePromptForShot } from '../services/textCard';
+import { clearAudioFlags } from '../services/shotChecks';
 import type { StudioToolContext } from '../mcp/toolModules';
 import { useBatchRun } from '../hooks/useBatchRun';
 import { BatchControls } from '../components/BatchControls';
@@ -14030,7 +14031,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         if (!shot?.videoUrl) return;
         const result = await stripClipAudio(projectPath, shot.videoUrl);
         if (result.ok) {
-            setShotPrompts(prev => prev.map(entry => entry.shot === shotNumber ? { ...entry, audioRemoved: true } : entry));
+            setShotPrompts(prev => prev.map(entry => entry.shot === shotNumber ? { ...entry, audioRemoved: true, qa: clearAudioFlags(entry.qa) } : entry));
             notify(`Shot ${shotNumber}: sound removed. The original is kept next to the clip as .with-audio.`, { tone: 'success' });
         } else notify(`Shot ${shotNumber}: ${result.error}`, { tone: 'warning' });
     };
@@ -19699,7 +19700,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                         onClick={async () => {
                                                                                             const result = await stripClipAudio(projectPath, shot.videoUrl);
                                                                                             if (result.ok) {
-                                                                                                setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, audioRemoved: true } : s));
+                                                                                                setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, audioRemoved: true, qa: clearAudioFlags(s.qa) } : s));
                                                                                                 notify(`Shot ${shot.shot}: sound removed. Reload the clip if it still plays with sound.`, { tone: 'success' });
                                                                                             } else notify(`Shot ${shot.shot}: ${result.error}`, { tone: 'warning' });
                                                                                         }}

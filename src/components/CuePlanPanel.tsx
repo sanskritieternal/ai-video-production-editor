@@ -7,6 +7,7 @@ import { DEFAULT_CARD_STYLE, planTextCards, usesAppTextCard } from '../services/
 import { getSoundAudioServices } from '../workspaces/sound-pro/audioServices';
 import { confirmAction, notify } from '../services/appDialogs';
 import { stripClipAudio } from '../services/stripClipAudio';
+import { clearAudioFlags } from '../services/shotChecks';
 
 type Props = {
   shots: ShotPrompt[];
@@ -48,7 +49,7 @@ export const CuePlanPanel: React.FC<Props> = ({ shots, context, projectPath, set
       const result = await stripClipAudio(projectPath, shot.videoUrl);
       if (result.ok) {
         done += 1;
-        setShotPrompts((previous) => previous.map((entry) => (entry.shot === shot.shot ? { ...entry, audioRemoved: true } : entry)));
+        setShotPrompts((previous) => previous.map((entry) => (entry.shot === shot.shot ? { ...entry, audioRemoved: true, qa: clearAudioFlags(entry.qa) } : entry)));
       } else { failed += 1; lastError = result.error || ''; }
     }
     setBusy(null);
