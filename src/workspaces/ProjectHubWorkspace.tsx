@@ -21346,7 +21346,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     storyBible={storyBible}
                                     setStoryBible={setStoryBible}
                                     shots={shotPrompts}
-                                    chapters={(sceneWallState?.reels || []).map((reel) => ({ name: reel.name, sceneStart: reel.sceneRange.start }))}
+                                    chapters={(sceneWallState?.reels || []).map((reel) => ({ name: reel.name.replace(/^chapter\s*\d+\s*[:.\-\u2013\u2014]\s*/i, ''), sceneStart: reel.sceneRange.start }))}
                                 />
                                 <div className="pk-card mb-4">
                                     <div className="flex flex-wrap items-center justify-between gap-4">

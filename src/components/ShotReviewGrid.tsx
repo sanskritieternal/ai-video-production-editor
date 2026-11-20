@@ -79,8 +79,8 @@ export const ShotReviewGrid: React.FC<Props> = ({ shots, mode: initialMode, snap
   }, [onClose]);
 
   return createPortal(
-    <div className="app-confirm" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="app-confirm__panel" style={{ width: 'min(1200px, 96vw)', maxHeight: '92vh', overflow: 'auto' }}>
+    <div className="app-confirm__backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className="app-confirm" role="dialog" aria-modal="true" aria-label={title} style={{ width: 'min(1200px, 96vw)', maxWidth: '96vw', maxHeight: '92vh', overflow: 'auto' }}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <h3 className="app-confirm__title" style={{ margin: 0 }}>{title}</h3>
           <span className="text-xs text-fg-subtle" role="status">{gridSummary(cells)}</span>

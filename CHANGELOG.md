@@ -20,6 +20,17 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.32] - 2026-11-20
+
+Tag `v3.2.32`.
+
+### Fixed
+
+- The Review grid and the Price per item box now open (they used the wrong overlay layout and never showed).
+- Settings no longer shows "adapter missing" on an agent that is not installed (seen on the Gemini CLI row).
+- Chapter lines built for the description no longer repeat "Chapter 1:" in front of each title.
+- The list of flagged shots scrolls instead of pushing the page down.
+
 ## [3.2.31] - 2026-11-20
 
 Tag `v3.2.31`.

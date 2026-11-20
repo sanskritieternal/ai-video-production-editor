@@ -803,7 +803,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                                     <span className={`pk-chip ${agent.installed ? 'pk-chip--ok' : 'pk-chip--warn'}`}>{agent.installed ? (agent.version || 'installed') : 'not installed'}</span>
                                                     {agent.installed && <span className="pk-chip">{agent.login === 'signed-in' ? 'signed in' : agent.login === 'likely' ? (agent.id === 'gemini-cli' ? 'key found' : 'login found') : agent.id === 'codex' ? 'not signed in' : 'sign-in unknown'}</span>}
                                                     {agent.running && <span className="pk-chip pk-chip--accent">running</span>}
-                                                    {!agent.adapterAvailable && <span className="pk-chip pk-chip--warn">adapter missing</span>}
+                                                    {agent.installed && !agent.adapterAvailable && <span className="pk-chip pk-chip--warn">adapter missing</span>}
                                                 </div>
                                                 <span className="pk-actions">
                                                     {agent.installed && <button type="button" className="edit-text-btn edit-text-btn--outline" title="Opens a terminal window where you sign in with your own account" onClick={() => { void openLocalAgentLogin(agent.id); }}>{agent.login === 'unknown' ? 'Sign in' : 'Sign in again'}</button>}

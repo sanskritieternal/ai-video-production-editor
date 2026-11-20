@@ -164,10 +164,10 @@ const PriceDialog: React.FC<{ provider: string; current: number | null; onSave: 
   const parsed = text.trim() === '' ? null : Number(text);
   const valid = parsed === null || (Number.isFinite(parsed) && parsed >= 0);
   return createPortal(
-    <div className="app-confirm" role="dialog" aria-modal="true" aria-label="Price per item">
-      <div className="app-confirm__panel">
+    <div className="app-confirm__backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className="app-confirm" role="dialog" aria-modal="true" aria-label="Price per item">
         <h3 className="app-confirm__title">Price per item: {provider}</h3>
-        <p>The app cannot know what {provider} charges. Type what one item costs you (credits or money, any unit you track) and the start dialog will show the total. Leave empty to hide the cost.</p>
+        <p className="app-confirm__message">The app cannot know what {provider} charges. Type what one item costs you (credits or money, any unit you track) and the start dialog will show the total. Leave empty to hide the cost.</p>
         <input className="app-input" type="number" min={0} step="any" inputMode="decimal" autoFocus value={text} aria-label="Price per item" onChange={(event) => setText(event.target.value)} />
         <div className="app-confirm__actions">
           <button type="button" className="app-button app-secondary" onClick={onClose}>Cancel</button>

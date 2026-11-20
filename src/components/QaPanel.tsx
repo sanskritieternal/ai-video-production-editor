@@ -95,7 +95,7 @@ export const QaPanel: React.FC<Props> = ({ shots, references, projectPath, setSh
           </>
         )}
       {flagged.length > 0 && (
-        <div className="batch-failed" role="list" aria-label="Flagged shots" style={{ flexBasis: '100%' }}>
+        <div className="batch-failed" role="list" aria-label="Flagged shots" style={{ flexBasis: '100%', maxHeight: 220, overflowY: 'auto' }}>
           {flagged.map((shot) => (
             <div key={shot.shot} className="batch-failed__row" role="listitem">
               <strong>Shot {shot.shot}</strong>
