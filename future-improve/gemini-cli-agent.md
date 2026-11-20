@@ -39,3 +39,11 @@ Recheck the terms before wide release.
 ## Code
 
 `electron/agent-gemini.js` (launch, sign-in method, models, errors), `electron/gemini-text.js` (headless text), `electron/local-agents.js` (the runner), `src/services/pipelineTextService.ts`, `src/services/analysisRouting.ts`, `src/components/ApiKeyModal.tsx`. Tests: `electron/agent-gemini.test.js`, `electron/gemini-text.test.js`.
+
+## Checked in the installed app (3.2.33, 2026-11-21)
+
+- Gemini CLI 0.70.0 installed globally with npm (into `%APPDATA%
+pm`, on the user PATH). Settings, Local agents shows it as installed, version 0.70.0, sign-in unknown.
+- It appears in the Assistant provider list. With no key or saved sign-in the first message found a problem the lab test had missed: the CLI's Google login opens a browser page and never answers, so the Assistant sat on "Starting…". Fixed in 3.2.32 to 3.2.33: the sign-in times out after 20 seconds and the reply says how to sign in; the app now also stops the CLI's second process on Windows.
+- After the fix the Assistant answers with the sign-in guidance and leaves no Gemini process running.
+- Still not checked: a real answer (needs the user's key).
