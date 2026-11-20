@@ -40,8 +40,12 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
   const recordAll = async (redo: boolean) => {
     const lines = shotsToRecord(shots, redo);
     if (lines.length === 0) { notify('Every spoken line already has a recording.', { tone: 'info' }); return; }
+    const alreadySpoken = shots.filter((shot) => shot.videoUrl && !shot.audioRemoved && shot.voiceoverText?.trim()).length;
+    const doubling = alreadySpoken > 0
+      ? `\n\n${alreadySpoken} narrated clip${alreadySpoken === 1 ? ' was' : 's were'} already filmed with the video model speaking. Use "Remove clip sound" first, or the model's voice will play together with the recording.`
+      : '';
     const agreed = await confirmAction(
-      `${lines.length} line${lines.length === 1 ? '' : 's'} will be recorded with ${NARRATION_PROVIDER_LABELS[narrator.provider]}${narrator.voice ? ` (${narrator.voice})` : ''}, the same voice for every one. Each recording spends provider credits.\n\nAfterwards the project is set to "Recorded voiceover", so clips are filmed silent and the voice stays the same in every shot.`,
+      `${lines.length} line${lines.length === 1 ? '' : 's'} will be recorded with ${NARRATION_PROVIDER_LABELS[narrator.provider]}${narrator.voice ? ` (${narrator.voice})` : ''}, the same voice for every one. Each recording spends provider credits.${doubling}\n\nAfterwards the project is set to "Recorded voiceover", so clips are filmed silent and the voice stays the same in every shot.`,
       { title: 'Record the narrator?', confirmLabel: `Record ${lines.length}` },
     );
     if (!agreed) return;

@@ -74,6 +74,7 @@ import { CuePlanPanel } from '../components/CuePlanPanel';
 import { NarratorPanel } from '../components/NarratorPanel';
 import { QaPanel } from '../components/QaPanel';
 import { PublishPanel } from '../components/PublishPanel';
+import { PackageImportButton } from '../components/PackageImportButton';
 import { ShotReviewButton } from '../components/ShotReviewGrid';
 import { stripClipAudio } from '../services/stripClipAudio';
 import { detectTextCard, framePromptForShot } from '../services/textCard';
@@ -14023,6 +14024,16 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     // --- Batch controls (Concept, Storyboard, Filming): start, pause, stop, regenerate ---
     // A batch can outlive this render by hours, so each item is run through the handlers and
     // state of the render that is current when its turn comes.
+    // Takes the video model's own sound off one clip (used by the Review grid's compare view).
+    const removeShotClipSound = async (shotNumber: number) => {
+        const shot = shotPrompts.find((entry) => entry.shot === shotNumber);
+        if (!shot?.videoUrl) return;
+        const result = await stripClipAudio(projectPath, shot.videoUrl);
+        if (result.ok) {
+            setShotPrompts(prev => prev.map(entry => entry.shot === shotNumber ? { ...entry, audioRemoved: true } : entry));
+            notify(`Shot ${shotNumber}: sound removed. The original is kept next to the clip as .with-audio.`, { tone: 'success' });
+        } else notify(`Shot ${shotNumber}: ${result.error}`, { tone: 'warning' });
+    };
     const batchLiveRef = useRef({ references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible });
     batchLiveRef.current = { references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible };
     const batchProjectKey = projectPath || '';
@@ -15346,6 +15357,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             <div className="app-menu script-page__menu-panel" role="menu">
                                                 <div className="app-menu__section app-menu__section--list">
                                                     <button type="button" className="app-menu-item" onClick={(event) => { scriptFileInputRef.current?.click(); (event.currentTarget.closest('details') as HTMLDetailsElement | null)?.removeAttribute('open'); }}>Script file (PDF, DOCX, TXT…)</button>
+                                                    <PackageImportButton storyBible={storyBible} setStoryBible={setStoryBible} references={references} setReferences={setReferences} shotPrompts={shotPrompts} setShotPrompts={setShotPrompts} sceneWallState={sceneWallState} onChangeSceneWallState={onChangeSceneWallState} onDone={() => { document.querySelector('.script-page__menu')?.removeAttribute('open'); }} />
                                                     {canUseSceneWall && (
                                                         <button type="button" className="app-menu-item" onClick={(event) => { scriptSceneWallPdfInputRef.current?.click(); (event.currentTarget.closest('details') as HTMLDetailsElement | null)?.removeAttribute('open'); }}>PDF → Scene Wall (1 click)</button>
                                                     )}
@@ -18692,7 +18704,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         {shotPrompts.length > 0 && canGenerateStoryboard && storyboardVisibleShots.length > 0 && (
                                             <>
                                                 <BatchControls batch={storyboardBatch} items={storyboardBatchItems} verb="Generate" scope={batchSceneScope} />
-                                                <ShotReviewButton shots={shotPrompts} mode="frames" snapshot={storyboardBatch.snapshot} title="Storyboard review" onRetry={(shot) => { void storyboardBatch.start('selected', { selectedIds: [String(shot)] }); }} />
+                                                <ShotReviewButton shots={shotPrompts} mode="frames" snapshot={storyboardBatch.snapshot} title="Storyboard review" onRemoveSound={(shot) => { void removeShotClipSound(shot); }} onRetry={(shot) => { void storyboardBatch.start('selected', { selectedIds: [String(shot)] }); }} />
                                             </>
                                         )}
                                         {canRunDirector && allowedPhaseIds.includes('director') && (() => {
@@ -20263,8 +20275,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         {canGenerateFilming && (
                                             <>
                                                 <BatchControls batch={filmingBatch} items={filmingBatchItems} verb="Film" scope={batchSceneScope} />
-                                                <ShotReviewButton shots={shotPrompts} mode="clips" snapshot={filmingBatch.snapshot} title="Filming review" onRetry={(shot) => { void filmingBatch.start('selected', { selectedIds: [String(shot)] }); }} />
-                                                <CuePlanPanel shots={shotPrompts} context={studioContext} />
+                                                <ShotReviewButton shots={shotPrompts} mode="clips" snapshot={filmingBatch.snapshot} title="Filming review" onRemoveSound={(shot) => { void removeShotClipSound(shot); }} onRetry={(shot) => { void filmingBatch.start('selected', { selectedIds: [String(shot)] }); }} />
+                                                <CuePlanPanel shots={shotPrompts} context={studioContext} projectPath={projectPath} setShotPrompts={setShotPrompts} />
                                                 <QaPanel shots={shotPrompts} references={references} projectPath={projectPath} setShotPrompts={setShotPrompts} />
                                                 <NarratorPanel shots={shotPrompts} storyBible={storyBible} setStoryBible={setStoryBible} setShotPrompts={setShotPrompts} setMediaItems={setMediaItems} context={studioContext} />
                                             </>

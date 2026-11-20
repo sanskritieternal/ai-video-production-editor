@@ -6,15 +6,18 @@ import { applyPlannedTransitions, placeSounds, placeTextCards, shotSpans, type P
 import { DEFAULT_CARD_STYLE, planTextCards, usesAppTextCard } from '../services/textCard';
 import { getSoundAudioServices } from '../workspaces/sound-pro/audioServices';
 import { confirmAction, notify } from '../services/appDialogs';
+import { stripClipAudio } from '../services/stripClipAudio';
 
 type Props = {
   shots: ShotPrompt[];
   /** The app's timeline and media context. Without it the buttons say what is missing. */
   context?: StudioToolContext;
+  projectPath?: string | null;
+  setShotPrompts?: React.Dispatch<React.SetStateAction<ShotPrompt[]>>;
 };
 
 /** Builds the planned soundtrack and transitions (from each shot's cues) on the Timeline. */
-export const CuePlanPanel: React.FC<Props> = ({ shots, context }) => {
+export const CuePlanPanel: React.FC<Props> = ({ shots, context, projectPath, setShotPrompts }) => {
   const [busy, setBusy] = useState<string | null>(null);
   const cancelRef = useRef(false);
 
@@ -23,7 +26,34 @@ export const CuePlanPanel: React.FC<Props> = ({ shots, context }) => {
   const sfxShots = shots.filter((shot) => shot.sfxCue?.trim()).length;
   const transitionShots = shots.filter((shot) => shot.plannedTransition?.trim()).length;
   const cardShots = shots.filter((shot) => usesAppTextCard(shot)).length;
-  if (withCues.length === 0 && cardShots === 0) return null;
+  // Clips from the video model carry its own speech, ambience and sometimes music. Music and voice added on top would double up.
+  const clipsWithSound = shots.filter((shot) => shot.videoUrl && !shot.audioRemoved);
+  if (withCues.length === 0 && cardShots === 0 && clipsWithSound.length === 0) return null;
+
+  const removeClipSound = async () => {
+    if (!projectPath || !setShotPrompts) { notify('Removing sound needs a saved project in the desktop app.', { tone: 'warning' }); return; }
+    const agreed = await confirmAction(
+      `${clipsWithSound.length} clip${clipsWithSound.length === 1 ? '' : 's'} will have the video model's own sound (speech, ambience, any music) removed. The picture is not re-encoded and each original is kept next to it as .with-audio.\n\nDo this before adding a recorded voiceover or a soundtrack, so they do not play on top of the model's sound. Clips already on the Timeline may need to be reloaded.`,
+      { title: 'Remove the model sound from every clip?', confirmLabel: `Remove from ${clipsWithSound.length}` },
+    );
+    if (!agreed) return;
+    cancelRef.current = false;
+    let done = 0;
+    let failed = 0;
+    let lastError = '';
+    for (let index = 0; index < clipsWithSound.length; index += 1) {
+      if (cancelRef.current) break;
+      const shot = clipsWithSound[index];
+      setBusy(`Removing sound ${index + 1} of ${clipsWithSound.length}`);
+      const result = await stripClipAudio(projectPath, shot.videoUrl);
+      if (result.ok) {
+        done += 1;
+        setShotPrompts((previous) => previous.map((entry) => (entry.shot === shot.shot ? { ...entry, audioRemoved: true } : entry)));
+      } else { failed += 1; lastError = result.error || ''; }
+    }
+    setBusy(null);
+    notify(`Sound removed from ${done} clip${done === 1 ? '' : 's'}${failed ? `; ${failed} failed (${lastError})` : ''}.`, { tone: failed ? 'warning' : 'success' });
+  };
 
   const needClips = () => {
     if (!context) { notify('The timeline is not available here.', { tone: 'warning' }); return null; }
@@ -39,8 +69,11 @@ export const CuePlanPanel: React.FC<Props> = ({ shots, context }) => {
     if (items.length === 0) { notify(skipped[0] || 'There is no sound to build from the cues.', { tone: 'info' }); return; }
     const music = items.filter((item) => item.kind === 'music').length;
     const effects = items.length - music;
+    const doubling = clipsWithSound.length > 0
+      ? `\n\n${clipsWithSound.length} clip${clipsWithSound.length === 1 ? ' still carries' : 's still carry'} the video model's own sound (speech, ambience, sometimes music). The new music plays on top of it. Cancel and use "Remove clip sound" first if you do not want both.`
+      : '';
     const agreed = await confirmAction(
-      `${music} music track${music === 1 ? '' : 's'} and ${effects} sound effect${effects === 1 ? '' : 's'} will be generated and placed on the Timeline. Each one spends provider credits.${skipped.length ? `\n\nSkipped: ${skipped.length} (${skipped[0]})` : ''}\n\nYou can stop part-way; what is made stays.`,
+      `${music} music track${music === 1 ? '' : 's'} and ${effects} sound effect${effects === 1 ? '' : 's'} will be generated and placed on the Timeline. Each one spends provider credits.${skipped.length ? `\n\nSkipped: ${skipped.length} (${skipped[0]})` : ''}${doubling}\n\nYou can stop part-way; what is made stays.`,
       { title: 'Build soundtrack from cues?', confirmLabel: `Generate ${items.length}` },
     );
     if (!agreed) return;
@@ -108,6 +141,7 @@ export const CuePlanPanel: React.FC<Props> = ({ shots, context }) => {
         : (
           <>
             <button type="button" className="app-button app-secondary" disabled={musicShots + sfxShots === 0} onClick={() => { void buildSoundtrack(); }} title="Generate music and sound effects from the cues and place them on the Timeline">Build soundtrack from cues</button>
+            <button type="button" className="app-button app-secondary" disabled={clipsWithSound.length === 0} onClick={() => { void removeClipSound(); }} title="Take the video model's own sound (speech, ambience, music) off every clip, so a recorded voiceover or soundtrack does not double up">Remove clip sound ({clipsWithSound.length})</button>
             <button type="button" className="app-button app-secondary" disabled={cardShots === 0} onClick={placeCards} title="Draw each title and chapter card's exact words as a text clip held for the whole shot">Place text cards ({cardShots})</button>
             <button type="button" className="app-button app-secondary" disabled={transitionShots === 0} onClick={applyTransitions} title="Set each shot's planned transition on its Timeline clip">Apply planned transitions</button>
           </>

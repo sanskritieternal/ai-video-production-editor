@@ -20,6 +20,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.34] - 2026-11-21
+
+Tag `v3.2.34`.
+
+### Added
+
+- Script, Import, "Script package folder…": reads a folder of brief, research, bible, script and shots files (and the Extras YouTube sheet), shows what it will import, replace and skip, then imports it into the open project.
+- Remove clip sound (all clips) on the Filming page, and a per-clip button in the Review grid. Build soundtrack and Record narrator now warn when clips still carry the video model's own speech, ambience or music, so a soundtrack or recorded voice does not double up with it.
+
+### Fixed
+
+- The Review grid header lists no longer stretch the full width.
+
 ## [3.2.33] - 2026-11-21
 
 Tag `v3.2.33`.

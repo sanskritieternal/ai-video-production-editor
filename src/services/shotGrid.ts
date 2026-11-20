@@ -6,6 +6,7 @@ export type GridShot = {
   shotLabel?: string;
   imageUrl?: string;
   videoUrl?: string;
+  audioRemoved?: boolean;
   qa?: { flags: Array<{ code: string; message: string }> };
 };
 

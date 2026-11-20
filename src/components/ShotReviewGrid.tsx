@@ -12,6 +12,8 @@ type Props = {
   onClose: () => void;
   /** Run one shot again (failed or unhappy with). */
   onRetry?: (shot: number) => void;
+  /** Take the video model's sound off one shot's clip. */
+  onRemoveSound?: (shot: number) => void;
 };
 
 const STATE_LABEL: Record<GridCell['state'], string> = { done: 'Done', active: 'Running', pending: 'Waiting', failed: 'Failed', empty: 'Not made' };
@@ -64,7 +66,7 @@ const ClipFrames: React.FC<{ url: string }> = ({ url }) => {
   );
 };
 
-export const ShotReviewGrid: React.FC<Props> = ({ shots, mode: initialMode, snapshot, title, onClose, onRetry }) => {
+export const ShotReviewGrid: React.FC<Props> = ({ shots, mode: initialMode, snapshot, title, onClose, onRetry, onRemoveSound }) => {
   const [mode, setMode] = useState<GridMode>(initialMode);
   const [scene, setScene] = useState<number | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
@@ -85,11 +87,11 @@ export const ShotReviewGrid: React.FC<Props> = ({ shots, mode: initialMode, snap
           <h3 className="app-confirm__title" style={{ margin: 0 }}>{title}</h3>
           <span className="text-xs text-fg-subtle" role="status">{gridSummary(cells)}</span>
           <span style={{ flex: 1 }} />
-          <select className="app-select" aria-label="Show frames or clips" value={mode} onChange={(event) => setMode(event.target.value as GridMode)}>
+          <select className="app-select" style={{ width: 'auto' }} aria-label="Show frames or clips" value={mode} onChange={(event) => setMode(event.target.value as GridMode)}>
             <option value="frames">Frames</option>
             <option value="clips">Clips</option>
           </select>
-          <select className="app-select" aria-label="Scene" value={scene === null ? '' : String(scene)} onChange={(event) => setScene(event.target.value === '' ? null : Number(event.target.value))}>
+          <select className="app-select" style={{ width: 'auto' }} aria-label="Scene" value={scene === null ? '' : String(scene)} onChange={(event) => setScene(event.target.value === '' ? null : Number(event.target.value))}>
             <option value="">All scenes</option>
             {scenes.map((number) => <option key={number} value={number}>Scene {number}</option>)}
           </select>
@@ -102,6 +104,11 @@ export const ShotReviewGrid: React.FC<Props> = ({ shots, mode: initialMode, snap
               <strong>{picked.shotLabel || `Shot ${picked.shot}`}</strong>
               <span className="text-xs text-fg-subtle">Frame on the left, the clip's start, middle and end on the right.</span>
               <span style={{ flex: 1 }} />
+              {onRemoveSound && picked.videoUrl && (
+                <button type="button" className="app-button app-secondary text-xs" disabled={Boolean(picked.audioRemoved)} onClick={() => onRemoveSound(picked.shot)} title="Remove the video model's own sound from this clip file. The original is kept as .with-audio.">
+                  {picked.audioRemoved ? 'Sound removed' : 'Remove sound from this clip'}
+                </button>
+              )}
               {onRetry && <button type="button" className="app-button app-secondary text-xs" onClick={() => onRetry(picked.shot)}>Make this one again</button>}
               <button type="button" className="app-button app-secondary text-xs" onClick={() => setSelected(null)}>Hide</button>
             </div>
