@@ -10,7 +10,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
-- Nothing recorded yet.
+- Place text cards now asks before drawing a card on a shot whose picture or clip was made from the prompt as written, because the title may already be in the picture and would show twice. You can skip those shots or draw all cards.
 
 ### Fixed
 
