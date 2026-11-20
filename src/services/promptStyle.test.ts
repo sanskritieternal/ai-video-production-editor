@@ -84,6 +84,21 @@ test('a sentence that starts with a negative is still all negative', () => {
   assert.match(out, /Avoid: crowds, neon signs\.$/);
 });
 
+test('a banner with exact words says those words are the only text and avoids extra labels', () => {
+  const banner = 'chapter banner, the words "Living in Rhythm" in large clear lettering, centred, over open-air courtyard at sunrise, golden earth palette';
+  const out = adaptPromptForModel('nano', banner, { kind: 'image', aspectRatio: '16:9' });
+  assert.match(out, /The only text shown is exactly "Living in Rhythm"/);
+  assert.match(out, /Avoid:[^.]*any other text[^.]*chapter numbers/);
+  // Running it again must not stack a second sentence.
+  const again = adaptPromptForModel('nano', out, { kind: 'image', aspectRatio: '16:9' });
+  assert.equal((again.match(/The only text shown is/g) || []).length, 1);
+  // Models that ignore negatives still get the positive sentence.
+  assert.match(adaptPromptForModel('flux', banner, { kind: 'image', aspectRatio: '16:9' }), /The only text shown is exactly "Living in Rhythm"/);
+  // A prompt with no quoted words is untouched, and video prompts are left alone.
+  assert.doesNotMatch(adaptPromptForModel('nano', 'empty garden at dawn, no text', { kind: 'image', aspectRatio: '16:9' }), /only text shown/);
+  assert.doesNotMatch(adaptPromptForModel('veo-3.1-generate-preview', 'Ava says: "We go now." Slow push-in.', { kind: 'video', aspectRatio: '16:9' }), /only text shown/);
+});
+
 test('flux drops negatives entirely', () => {
   const out = adaptPromptForModel('flux', STORYBOARD, { kind: 'image', aspectRatio: '16:9' });
   assert.ok(!/watermark|Avoid/.test(out));

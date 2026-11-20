@@ -346,6 +346,17 @@ const settingsServiceRecords: ModelCapabilityRecord[] = [
     aliases: { settings: ['local', 'local-server'], 'project-hub': ['local-server'], assistant: ['local'] },
   },
   {
+    key: 'gemini-cli:text-agent', label: 'Gemini CLI text and planning', provider: 'gemini-cli', media: 'text',
+    tasks: ['text-generation'], inputs: { prompt: true }, status: 'integrated', verification: 'fixture-verified',
+    availability: { kind: 'local-setup', providerSetting: 'gemini-cli' }, entryPoints: ['settings', 'project-hub', 'assistant'],
+    aliases: { settings: ['gemini-cli', 'gemini-cli-agent'], 'project-hub': ['gemini-cli-agent'], assistant: ['gemini-cli'] },
+    notes: 'Runs the official Gemini CLI headless in an empty folder, read-only; the CLI uses its own sign-in or API key. Checked against Gemini CLI 0.70.0 with a placeholder key: the handshake, sign-in, model list and model switch work; a real answer needs your own key.',
+    evidence: {
+      checkedAt: '2026-11-20', entryPoint: 'settings', source: 'future-improve/gemini-cli-agent.md',
+      artifactChecks: ['ACP handshake and session', 'model list and switch', 'sign-in failure message'],
+    },
+  },
+  {
     key: 'codex:text-agent', label: 'Codex CLI text and planning', provider: 'codex', media: 'text',
     tasks: ['text-generation'], inputs: { prompt: true }, status: 'integrated', verification: 'live-output-verified',
     availability: { kind: 'local-setup', providerSetting: 'codex' }, entryPoints: ['settings', 'project-hub', 'assistant'],

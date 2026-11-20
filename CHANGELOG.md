@@ -20,6 +20,36 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.31] - 2026-11-20
+
+Tag `v3.2.31`.
+
+### Added
+
+- Gemini CLI as a local agent in the Assistant and Settings, and as a text-only pipeline provider. It runs the official CLI (`gemini --acp`, or headless and read-only for text) and never reads its login.
+- A "Narrator voice" choice in the New project dialog (ask when the first clip is made, record once and film silent, or the video model speaks), and a Record narrator panel on the Filming page: one provider and voice for every line, then voiceovers placed on the Timeline.
+- Music cue, sound-effect and planned-transition fields on each shot, read from the shots file, with Build soundtrack and Apply planned transitions on the Filming page.
+- Title and chapter cards drawn by the app: the image shows only the background and the exact words are placed as a text clip for the whole shot.
+- Before a batch: the time, disk and (with a price set) cost it needs, a free-disk warning, and the computer kept awake while it runs.
+- A review grid with a thumbnail per shot, batch progress and a frame-versus-clip compare; Check sound and Check frames flags on shots; Remove sound from a clip; a Limit peaks export option.
+- Publish details on the Marketing page, imported from the YouTube metadata sheet, with chapter times rebuilt from the scenes.
+- The Moodboard notes in a bible are imported as sticky notes, and its palette, lighting and composition notes feed the look.
+- A "Concept or idea" lore type and documentary options for genre, tone, era and technology, plus a Real-World Documentary template.
+
+### Changed
+
+- A project is saved right after each reference, frame or video render instead of waiting for autosave.
+- The universe rules, technology level and short genre, tone and era labels reach image prompts; a Seeker-style character with a base age now says its age in the image prompt.
+- Every narrated clip carries one fixed voice profile for the narrator.
+- The import reports fields it has no place for and shows what it will overwrite, before and after.
+
+### Fixed
+
+- Bible values written over several lines were cut to their first line on import.
+- A false "The shots file says 1 shots" warning on import.
+- Banner cards no longer get extra text of the model's own, and a prop named in a title card's text is no longer pulled into it.
+- The Scene Wall note, the stale "rendering" list on a cancelled job and the `project_open` connection-reset message are corrected.
+
 ## [3.2.30] - 2026-11-20
 
 Tag `v3.2.30`.

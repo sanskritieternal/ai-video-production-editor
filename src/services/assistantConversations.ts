@@ -20,7 +20,7 @@ export type AssistantThread = {
   id: string;
   projectId: string;
   title: string;
-  provider: 'gemini' | 'local' | 'claude-code' | 'codex';
+  provider: 'gemini' | 'local' | 'claude-code' | 'codex' | 'gemini-cli';
   /** True once the user picked the provider or model for this conversation. */
   providerChosen?: boolean;
   /** Model id for the provider; empty or missing means the provider's default. */
@@ -33,7 +33,7 @@ export type AssistantThread = {
   attachments: AssistantAttachment[];
   scrollTop: number;
   archived: boolean;
-  agentSessionIds: Partial<Record<'claude-code' | 'codex', string>>;
+  agentSessionIds: Partial<Record<'claude-code' | 'codex' | 'gemini-cli', string>>;
 };
 
 export type AssistantProjectChats = {
@@ -87,7 +87,7 @@ const normalizeThread = (value: any, projectId: string): AssistantThread => ({
   ...newThread(projectId, typeof value?.title === 'string' && value.title.trim() ? value.title.trim() : 'Conversation'),
   id: typeof value?.id === 'string' ? value.id : makeId('thread'),
   projectId,
-  provider: value?.provider === 'claude-code' || value?.provider === 'codex' || value?.provider === 'local' ? value.provider : 'gemini',
+  provider: value?.provider === 'claude-code' || value?.provider === 'codex' || value?.provider === 'gemini-cli' || value?.provider === 'local' ? value.provider : 'gemini',
   ...(value?.providerChosen === true ? { providerChosen: true } : {}),
   ...(typeof value?.model === 'string' && value.model ? { model: value.model.slice(0, 200) } : {}),
   mode: value?.mode === 'search' || value?.mode === 'thinking' ? value.mode : 'chat',

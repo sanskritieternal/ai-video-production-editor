@@ -6,6 +6,7 @@
  *
  * The merge logic is pure (and unit-tested); `createProjectAgentTools` wires it to App state.
  */
+import { beginBatchGuard } from './batchGuard.ts';
 import type { CharacterOutfit, CreativeDNAProfile, ExtraAsset, ReferenceItem, ResearchSourceLink, SceneWallReel, SceneWallState, ScriptRevision, ShotPrompt, StoryBible, WorldbuildingCustomLook, WorldbuildingEnvironment, WorldbuildingFaction, WorldbuildingGlossaryEntry, WorldbuildingMapRegion, WorldbuildingState } from '../types';
 import { createDefaultWorldbuildingState } from '../data/worldbuildingTypes.ts';
 import { CUSTOM_LOOK_PREFIX, normalizeLoreCategory } from '../data/loreGuide.ts';
@@ -238,6 +239,10 @@ export const upsertShots = (shots: ShotPrompt[], inputs: Array<Record<string, un
     if (cameraPitch !== undefined) next.cameraPitch = Math.max(-60, Math.min(60, cameraPitch));
     const voiceoverDurationSeconds = asNumber(input.voiceoverDurationSeconds);
     if (voiceoverDurationSeconds !== undefined) next.voiceoverDurationSeconds = Math.max(0, voiceoverDurationSeconds);
+    for (const noteField of ['musicCue', 'sfxCue', 'plannedTransition'] as const) {
+      const note = asString(input[noteField]);
+      if (note !== undefined) next[noteField] = note;
+    }
     const speakerType = asString(input.speakerType);
     if (speakerType !== undefined) {
       if (!SPEAKER_TYPES.includes(speakerType as typeof SPEAKER_TYPES[number])) throw new Error(`speakerType must be one of ${SPEAKER_TYPES.join(', ')}.`);
@@ -463,6 +468,9 @@ export const summarizeShot = (shot: ShotPrompt, full = false) => clean({
   cameraPitch: full ? shot.cameraPitch : shot.cameraPitch || undefined,
   speakerType: shot.speakerType,
   voiceoverDurationSeconds: shot.voiceoverDurationSeconds,
+  musicCue: full ? shot.musicCue : undefined,
+  sfxCue: full ? shot.sfxCue : undefined,
+  plannedTransition: full ? shot.plannedTransition : undefined,
   keyMessage: full ? shot.keyMessage : undefined,
   ...(full ? clean({
     shotTypePresetId: shot.shotTypePresetId,
@@ -563,6 +571,9 @@ const SHOT_SCHEMA = {
     cameraPitch: num('Camera pitch in degrees (-60..60).'),
     speakerType: str('Who speaks the voiceover: "narrator" (no on-screen presence) or "character" (an on-screen character).'),
     voiceoverDurationSeconds: num('Planned voiceover length in seconds, before the shot is placed on the Timeline (where clip duration becomes authoritative).'),
+    musicCue: str('Planned music for the shot. A note for the edit; not sent to any generator.'),
+    sfxCue: str('Planned sound effects and ambience for the shot. A note for the edit; not sent to any generator.'),
+    plannedTransition: str('Planned transition into the next shot, e.g. "cross fade, 1 s". A note for the edit.'),
     keyMessage: str("The scene's pedagogical/thematic point. Planning note only — never rendered into a generation prompt."),
     resetContinuity: { type: 'boolean', description: 'Drop the continuity-refined prompt and review so the next render uses the prompt as written (prompt edits do this automatically).' },
     visualTriggers: strList('Visual cues that must appear.'),
@@ -1338,6 +1349,12 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
         if (!ctx.listFolder) throw new Error('This editor cannot read folders from disk. Pass the file contents in files instead.');
         const entries = await ctx.listFolder(folderPath);
         const wanted = entries.filter((entry) => !entry.isDir && /\.(md|markdown|txt|fountain)$/i.test(entry.name)).sort((a, b) => a.name.localeCompare(b.name));
+        // The Extras folder holds the YouTube metadata sheet.
+        const extras = entries.find((entry) => entry.isDir && /^extras$/i.test(entry.name));
+        if (extras) {
+          const inner = await ctx.listFolder(extras.path).catch(() => []);
+          wanted.push(...inner.filter((entry) => !entry.isDir && /youtube|metadata/i.test(entry.name) && /\.(md|markdown|txt)$/i.test(entry.name)));
+        }
         if (wanted.length === 0) throw new Error(`No .md, .markdown, .txt or .fountain files were found directly in ${folderPath}.`);
         for (const entry of wanted) {
           if (entry.size > MAX_FILE_BYTES) unread.push(`"${entry.name}" is larger than 5 MB and was skipped.`);
@@ -1357,8 +1374,9 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       const summary = summarizeProjectPackage(pkg, before);
       const warnings = [...unread, ...pkg.warnings];
       const recognised = Object.keys(pkg.files).length > 0;
-      const wallNote = pkg.reels.length > 0 && !(isSceneWallOn(current.sceneWall) && current.sceneWall?.scenes?.length)
-        ? `The Scene Wall is off. The ${pkg.reels.length} chapter${pkg.reels.length === 1 ? ' is' : 's are'} saved as reels either way, but nothing shows them until the wall is on: call project_set_scene_wall with enabled: true.`
+      const wallOn = isSceneWallOn(current.sceneWall);
+      const wallNote = pkg.reels.length > 0 && !(wallOn && current.sceneWall?.scenes?.length)
+        ? `${wallOn ? 'The Scene Wall is on but has no scenes yet; it fills once the script is applied.' : 'The Scene Wall is off.'} The ${pkg.reels.length} chapter${pkg.reels.length === 1 ? ' is' : 's are'} saved as reels either way${wallOn ? '.' : ', but nothing shows them until the wall is on: call project_set_scene_wall with enabled: true.'}`
         : undefined;
       if (args.apply !== true) {
         return clean({ applied: false, readAs: pkg.files, summary, warnings, sceneWall: wallNote, next: recognised ? 'Nothing was changed. Call again with apply: true to write this into the project.' : undefined });
@@ -1905,6 +1923,17 @@ export const withBackgroundJobs = (
 ): Record<string, (args: any) => Promise<unknown>> => {
   const jobs = new Map<string, AgentJob>();
   const wrapped: Record<string, (args: any) => Promise<unknown>> = { ...tools };
+  // Autosave waits 20 s or more, so a render finished just before the editor closes could be lost.
+  // Save right after each generation instead; an unsaved project or a busy save is left to autosave.
+  const saveSoon = async () => { try { await tools.project_save?.({}); } catch { /* autosave covers it */ } };
+  if (tools.project_generate_reference_image) {
+    const renderReference = tools.project_generate_reference_image;
+    wrapped.project_generate_reference_image = async (args: Record<string, unknown> = {}) => {
+      const result = await renderReference(args);
+      await saveSoon();
+      return result;
+    };
+  }
   for (const name of LONG_TOOLS) {
     const run = tools[name];
     if (!run) continue;
@@ -1921,7 +1950,7 @@ export const withBackgroundJobs = (
           throw new Error(`Shot(s) ${shots.filter((shot) => busyJob.shots?.includes(shot)).join(', ')} are already rendering in job ${busyJob.id}; wait for it (project_job_status) before re-rendering them.`);
         }
       }
-      if (!background) return run(args);
+      if (!background) { const result = await run(args); await saveSoon(); return result; }
       const current = getShots();
       const job: AgentJob = {
         id: `job-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
@@ -1932,13 +1961,15 @@ export const withBackgroundJobs = (
         framesBefore: shots ? Object.fromEntries(shots.map((shot) => [shot, name === 'project_generate_shot_videos' ? current.find((entry) => entry.shot === shot)?.videoUrl : current.find((entry) => entry.shot === shot)?.imageUrl])) : undefined,
       };
       jobs.set(job.id, job);
+      const endGuard = beginBatchGuard();
       run({ ...args, __isCancelled: () => job.cancelRequested === true }).then((result) => {
         job.status = job.cancelRequested ? 'cancelled' : 'done';
         job.result = result;
+        return saveSoon();
       }).catch((error) => {
         job.status = 'failed';
         job.error = shortError(error);
-      }).finally(() => { job.finishedAt = new Date().toISOString(); });
+      }).finally(() => { job.finishedAt = new Date().toISOString(); endGuard(); });
       return { jobId: job.id, status: 'running', tool: name, note: 'Running in the background — the editor shows each result as it lands. Check with project_job_status.' };
     };
   }
@@ -1963,7 +1994,7 @@ export const withBackgroundJobs = (
             const url = job.tool === 'project_generate_shot_videos' ? entry?.videoUrl : entry?.imageUrl;
             return Boolean(url && url !== job.framesBefore?.[shot]);
           });
-          const busy = job.shots.filter((shot) => shotsNow.find((item) => item.shot === shot && (item.isGenerating || item.isFilming)));
+          const busy = job.status !== 'running' ? [] : job.shots.filter((shot) => shotsNow.find((item) => item.shot === shot && (item.isGenerating || item.isFilming)));
           return { total: job.shots.length, done: done.length, rendering: busy };
         })() : undefined;
         return clean({ jobId: job.id, tool: job.tool, status: job.status, startedAt: job.startedAt, finishedAt: job.finishedAt, progress, error: job.error, result: job.status === 'running' ? undefined : job.result });

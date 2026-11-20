@@ -211,3 +211,13 @@ test('metadata args and output paths', () => {
     assert.equal(ds.parseTimemark('00:01:02.50'), 62.5);
     assert.equal(ds.cancelSentinelName('job-1'), '.cancel-job-1');
 });
+
+test('buildAudioGraph can put a peak limiter on the mix, and export settings turn it on by default', () => {
+    const range = { start: 0, end: 2, duration: 2 };
+    const entries = [{ inputIndex: 0, start: 0, end: 2, sourceIn: 0, sourceOut: 2, speed: 1, volume: 1 }, { inputIndex: 1, start: 0, end: 2, sourceIn: 0, sourceOut: 2, speed: 1, volume: 1 }];
+    const on = ds.buildAudioGraph({ range, entries, limiter: true });
+    assert.match(on.filters[on.filters.length - 1], /amix=inputs=2:normalize=0:dropout_transition=0,alimiter=limit=0\.95:attack=5:release=50:level=false,atrim=/);
+    assert.doesNotMatch(ds.buildAudioGraph({ range, entries }).filters.join(' '), /alimiter/);
+    assert.equal(ds.normalizeDeliveryOptions({ audio: { enabled: true } }).audio.limiter, true);
+    assert.equal(ds.normalizeDeliveryOptions({ audio: { enabled: true, limiter: false } }).audio.limiter, false);
+});

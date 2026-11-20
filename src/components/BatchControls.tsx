@@ -159,6 +159,26 @@ const BatchPicker: React.FC<{
   );
 };
 
+const PriceDialog: React.FC<{ provider: string; current: number | null; onSave: (value: number | null) => void; onClose: () => void }> = ({ provider, current, onSave, onClose }) => {
+  const [text, setText] = useState(current === null ? '' : String(current));
+  const parsed = text.trim() === '' ? null : Number(text);
+  const valid = parsed === null || (Number.isFinite(parsed) && parsed >= 0);
+  return createPortal(
+    <div className="app-confirm" role="dialog" aria-modal="true" aria-label="Price per item">
+      <div className="app-confirm__panel">
+        <h3 className="app-confirm__title">Price per item: {provider}</h3>
+        <p>The app cannot know what {provider} charges. Type what one item costs you (credits or money, any unit you track) and the start dialog will show the total. Leave empty to hide the cost.</p>
+        <input className="app-input" type="number" min={0} step="any" inputMode="decimal" autoFocus value={text} aria-label="Price per item" onChange={(event) => setText(event.target.value)} />
+        <div className="app-confirm__actions">
+          <button type="button" className="app-button app-secondary" onClick={onClose}>Cancel</button>
+          <button type="button" className="app-button app-primary" disabled={!valid} onClick={() => { onSave(parsed); onClose(); }}>Save</button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+};
+
 const FailedList: React.FC<{ failures: BatchRunController['failures'] }> = ({ failures }) => {
   if (failures.length === 0) return null;
   return (
@@ -179,6 +199,7 @@ const FailedList: React.FC<{ failures: BatchRunController['failures'] }> = ({ fa
 
 export const BatchControls: React.FC<Props> = ({ batch, items, verb, scope, disabled: disabledProp, disabledReason: reasonProp }) => {
   const [picker, setPicker] = useState<PickerMode | null>(null);
+  const [pricing, setPricing] = useState(false);
   const autonomousLocked = useSyncExternalStore(subscribeAutonomousLock, isAutonomousLocked);
   const disabled = disabledProp || autonomousLocked;
   const disabledReason = autonomousLocked ? AUTONOMOUS_LOCK_REASON : reasonProp;
@@ -230,6 +251,9 @@ export const BatchControls: React.FC<Props> = ({ batch, items, verb, scope, disa
         </span>
       )}
       <FailedList failures={batch.failures} />
+      {remaining > 0 && !disabledProp && (
+        <span className="batch-controls__status" role="status" title="Expected time, disk space and cost for the remaining items">{batch.estimateFor(remaining)}</span>
+      )}
       {runnable.length > 0 && remaining === 0 && !disabledProp && (
         <span className="batch-controls__status" role="status">{withResult} of {runnable.length} done</span>
       )}
@@ -256,10 +280,12 @@ export const BatchControls: React.FC<Props> = ({ batch, items, verb, scope, disa
               <MenuItem disabled={remaining === 0} onSelect={() => { close(); void batch.start('remaining'); }} hint="Skips the ones already made">Remaining ({remaining})</MenuItem>
               <MenuItem onSelect={() => { close(); void batch.start('all'); }} hint={withResult ? `Redoes the ${withResult} already made` : 'Every item, in order'}>From the first, one by one ({runnable.length})</MenuItem>
               <MenuItem onSelect={() => { close(); setPicker('from'); }} hint="Pick the starting item">From a chosen item…</MenuItem>
+              {batch.provider && <MenuItem onSelect={() => { close(); setPricing(true); }} hint={batch.price === null ? 'Shows cost before a batch' : `Now ${batch.price}`}>Set price per item…</MenuItem>}
             </>
           )}
         </Menu>
       </div>
+      {pricing && batch.provider && <PriceDialog provider={batch.provider} current={batch.price} onSave={batch.setPrice} onClose={() => setPricing(false)} />}
       {picker && (
         <BatchPicker
           mode={picker}

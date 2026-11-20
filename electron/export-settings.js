@@ -103,6 +103,7 @@ const normalizeDeliveryOptions = (raw = {}) => {
         audio: {
             enabled: outputKind === 'audio' ? true : Boolean(audioIn.enabled) && (outputKind === 'video'),
             fromMixer: Boolean(audioIn.fromMixer),
+            limiter: audioIn.limiter !== false,
             codec: audioCodec,
             sampleRate: [44100, 48000, 96000].includes(Number(audioIn.sampleRate)) ? Number(audioIn.sampleRate) : 48000,
             channels: Number(audioIn.channels) === 1 ? 1 : 2,
@@ -343,7 +344,7 @@ const filterEntriesForRange = (entries, range) => (Array.isArray(entries) ? entr
  * volume, volumeExpr? }. Times are timeline seconds; the result is trimmed to `range` and
  * padded to exactly range.duration so it lines up with the picture.
  */
-const buildAudioGraph = ({ entries, range, sampleRate = 48000, channels = 2, outLabel = 'aout' }) => {
+const buildAudioGraph = ({ entries, range, sampleRate = 48000, channels = 2, outLabel = 'aout', limiter = false }) => {
     const layout = channels === 1 ? 'mono' : 'stereo';
     const filters = [];
     const labels = [];
@@ -377,6 +378,8 @@ const buildAudioGraph = ({ entries, range, sampleRate = 48000, channels = 2, out
         : `${labels[0]}`;
     filters.push(
         `${mix}${labels.length > 1 ? '' : 'anull,'}`
+        // Summed clips and loud model audio can pass 0 dB; a peak limiter keeps the export from clipping.
+        + `${limiter ? 'alimiter=limit=0.95:attack=5:release=50:level=false,' : ''}`
         + `atrim=start=${fmt(range.start)}:end=${fmt(range.end)},asetpts=PTS-STARTPTS,`
         + `apad=whole_dur=${duration},atrim=duration=${duration}[${outLabel}]`,
     );

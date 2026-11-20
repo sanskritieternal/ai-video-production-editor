@@ -19,6 +19,7 @@ const execFileAsync = promisify(execFile);
 const HOME = os.homedir();
 const { findBinary, pathWithExtras } = require('./agent-binary');
 const { sessionKey, matchingSessionValues } = require('./agent-session-scope');
+const gemini = require('./agent-gemini');
 const ACP_PROTOCOL_VERSION = 1;
 
 const AGENTS = {
@@ -38,6 +39,20 @@ const AGENTS = {
     loginCommand: 'codex login',
     loginHint: 'Run `codex login` in a terminal once and sign in with your ChatGPT account.',
   },
+  // Gemini CLI speaks ACP itself (`gemini --acp`), so there is no adapter package.
+  'gemini-cli': {
+    label: 'Gemini CLI',
+    binary: 'gemini',
+    direct: true,
+    loginCommand: 'gemini',
+    loginHint: gemini.LOGIN_HINT,
+  },
+};
+
+/** The command that starts a direct-ACP agent (Gemini CLI), or null when it is not installed. */
+const resolveDirectLaunch = (agent) => {
+  if (!agent.direct) return null;
+  return gemini.resolveGeminiLaunch({ dirs: pathWithExtras().split(path.delimiter), findExecutable: findBinary });
 };
 
 const listeners = new Set();
@@ -95,6 +110,7 @@ const pickCodexPath = async (userBinary, adapterPath) => {
 };
 
 const loginStatus = (id) => {
+  if (id === 'gemini-cli') return gemini.geminiLoginStatus();
   if (id === 'codex') return fs.existsSync(path.join(HOME, '.codex', 'auth.json')) ? 'signed-in' : 'unknown';
   if (id === 'claude-code') {
     // Claude keeps credentials in the keychain on macOS; a config dir is the best cheap signal.
@@ -106,15 +122,16 @@ const loginStatus = (id) => {
 const list = async () => {
   const result = [];
   for (const [id, agent] of Object.entries(AGENTS)) {
-    const binary = findBinary(agent.binary);
-    const adapter = resolveAdapter(agent);
+    const direct = resolveDirectLaunch(agent);
+    const binary = agent.direct ? (direct && direct.entry) : findBinary(agent.binary);
+    const adapter = agent.direct ? null : resolveAdapter(agent);
     result.push({
       id,
       label: agent.label,
       installed: Boolean(binary),
       binary,
-      version: binary ? await readVersion(binary) : null,
-      adapterAvailable: Boolean(adapter),
+      version: binary ? (agent.direct ? (direct.version || (direct.electronAsNode ? null : await readVersion(binary))) : await readVersion(binary)) : null,
+      adapterAvailable: agent.direct ? Boolean(binary) : Boolean(adapter),
       login: binary ? loginStatus(id) : 'unknown',
       loginHint: agent.loginHint,
       running: [...sessions.keys()].some((key) => key.startsWith(`${id}:`)),
@@ -153,7 +170,14 @@ class AcpConnection {
     if (this.id === 'codex' && this.codexPath) env.CODEX_PATH = this.codexPath;
     // The adapter needs a node binary; Electron can act as one.
     env.ELECTRON_RUN_AS_NODE = '1';
-    this.proc = spawn(process.execPath, [this.adapterPath], { cwd, env, stdio: ['pipe', 'pipe', 'pipe'] });
+    if (this.agent.direct) {
+      // The CLI is the ACP server. On Windows its package entry runs under Electron's node.
+      const launch = this.launch;
+      if (!launch.electronAsNode) delete env.ELECTRON_RUN_AS_NODE;
+      this.proc = spawn(launch.command, launch.args, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+    } else {
+      this.proc = spawn(process.execPath, [this.adapterPath], { cwd, env, stdio: ['pipe', 'pipe', 'pipe'] });
+    }
     this.proc.stdout.setEncoding('utf8');
     this.proc.stdout.on('data', (chunk) => this.onData(chunk));
     this.proc.stderr.setEncoding('utf8');
@@ -246,17 +270,33 @@ class AcpConnection {
   }
 
   async initialize(cwd, mcpUrl) {
-    await this.request('initialize', {
+    const init = await this.request('initialize', {
       protocolVersion: ACP_PROTOCOL_VERSION,
       clientCapabilities: { fs: { readTextFile: true, writeTextFile: true }, terminal: false },
       clientInfo: { name: 'ai-video-production-editor', version: '1.0.0' },
     });
-    const session = await this.request('session/new', {
+    const newSession = () => this.request('session/new', {
       cwd,
       mcpServers: mcpUrl ? [{ name: 'studio', type: 'http', url: mcpUrl, headers: [{ name: 'Authorization', value: `Bearer ${studioMcp.getToken()}` }] }] : [],
     });
+    let session;
+    try {
+      session = await newSession();
+    } catch (error) {
+      // Gemini CLI refuses a session until it is authenticated: do that with the method the environment
+      // points at (the CLI's own saved login for Google sign-in), then ask again.
+      if (!this.agent.direct || !gemini.isAuthError(error)) throw error;
+      const methodId = gemini.pickAuthMethod(init && init.authMethods);
+      if (!methodId) throw new Error(`${this.agent.label} is not signed in. ${this.agent.loginHint}`);
+      try {
+        await this.request('authenticate', { methodId });
+        session = await newSession();
+      } catch (authError) {
+        throw new Error(`${this.agent.label} could not sign in (${methodId}): ${authError.message}. ${this.agent.loginHint}`);
+      }
+    }
     this.sessionId = session.sessionId;
-    this.modelOption = readModelOption(session.configOptions);
+    this.modelOption = this.agent.direct ? gemini.readGeminiModels(session) : readModelOption(session.configOptions);
     return session;
   }
 
@@ -270,6 +310,11 @@ class AcpConnection {
     const value = matchModel(option.models, wanted);
     if (!value) throw new Error(`${this.agent.label} has no model matching "${wanted}". Available: ${option.models.map((model) => model.name).join(', ')}.`);
     if (option.current === value) return value;
+    if (option.kind === 'set_model') {
+      await this.request('session/set_model', { sessionId: this.sessionId, modelId: value });
+      this.modelOption = { ...option, current: value };
+      return value;
+    }
     const result = await this.request('session/set_config_option', { sessionId: this.sessionId, configId: option.configId, value });
     this.modelOption = readModelOption(result && result.configOptions) || { ...option, current: value };
     return value;
@@ -300,13 +345,15 @@ const ensureSession = async (id, { cwd, permissionPolicy, contextId = 'default' 
     if (permissionPolicy) connection.permissionPolicy = permissionPolicy;
     return connection;
   }
-  const binary = findBinary(agent.binary);
+  const launch = resolveDirectLaunch(agent);
+  const binary = agent.direct ? (launch && launch.entry) : findBinary(agent.binary);
   if (!binary) throw new Error(`${agent.label} is not installed (looked for \`${agent.binary}\` on PATH).`);
-  const adapter = resolveAdapter(agent);
-  if (!adapter) throw new Error(`The ACP adapter for ${agent.label} is missing (${agent.adapterPackage}).`);
+  const adapter = agent.direct ? null : resolveAdapter(agent);
+  if (!agent.direct && !adapter) throw new Error(`The ACP adapter for ${agent.label} is missing (${agent.adapterPackage}).`);
   const { mcpUrl } = await studioMcp.start();
   const scopedMcpUrl = mcpUrl ? `${mcpUrl}?contextId=${encodeURIComponent(contextId)}` : null;
   connection = new AcpConnection(id, agent, adapter, binary, contextId);
+  connection.launch = launch;
   if (id === 'codex') connection.codexPath = await pickCodexPath(binary, adapter);
   if (permissionPolicy) connection.permissionPolicy = permissionPolicy;
   connection.start(cwd || HOME);

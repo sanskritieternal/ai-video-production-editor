@@ -3799,7 +3799,7 @@ export const generateSoundEffect = async (description: string, duration: number)
     }
 };
 
-export const generateSpeechWithTTS = async (prompt: string, multiSpeaker?: { speaker: string, voice: string }[]): Promise<MediaItem> => {
+export const generateSpeechWithTTS = async (prompt: string, multiSpeaker?: { speaker: string, voice: string }[], voiceName = 'Kore'): Promise<MediaItem> => {
     const ai = getAiClient();
     const speechConfig: any = { responseModalities: [Modality.AUDIO] };
     if (multiSpeaker && multiSpeaker.length > 0) {
@@ -3814,7 +3814,7 @@ export const generateSpeechWithTTS = async (prompt: string, multiSpeaker?: { spe
     } else {
         speechConfig.speechConfig = {
             voiceConfig: {
-                prebuiltVoiceConfig: { voiceName: 'Kore' },
+                prebuiltVoiceConfig: { voiceName },
             },
         };
     }

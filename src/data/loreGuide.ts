@@ -75,6 +75,15 @@ export const LORE_CATEGORIES: LoreCategoryGuide[] = [
     example: { term: 'The Quiet Hour', meaning: 'An hour of silence kept at dusk.', details: 'Observed across the river towns since the flood. Speaking aloud is thought to wake the drowned. Outsiders who break it are refused lodging.', visualCue: 'Shutters closing along a street, people touching two fingers to their lips.', usage: '"Finish your story after the Quiet Hour. Not before."' },
   },
   {
+    id: 'concept',
+    label: 'Concept or idea',
+    summary: 'An idea, principle or technical term that the film explains rather than shows.',
+    questions: ['What does it mean in one plain sentence?', 'What is it often confused with?', 'How does the film show it without naming it?', 'Who uses the word?'],
+    detailsHint: 'What it means, what it is not, how it connects to the other ideas.',
+    visualHint: 'The image that stands for it: an object, a gesture, a quality of light.',
+    example: { term: 'Agni', meaning: 'The digestive fire, a central idea in classical Ayurveda.', details: 'Treated as a process of transformation rather than a single organ. Strong or weak agni is described through the day and the seasons.', visualCue: 'A small steady flame in a clay vessel beside a bowl of still water.', usage: '"Agni is closely tied to heat."' },
+  },
+  {
     id: 'creature',
     label: 'Creature',
     summary: 'An animal, monster or species.',
@@ -118,7 +127,7 @@ export const normalizeLoreCategory = (value: unknown): WorldbuildingGlossaryCate
   if (byLabel) return byLabel.id;
   const aliases: Record<string, WorldbuildingGlossaryCategory> = {
     rank: 'title', person: 'title', role: 'title', location: 'place', relic: 'object', item: 'object', artifact: 'object', artefact: 'object',
-    magic: 'power', spell: 'power', ability: 'power', tech: 'technology', device: 'technology', religion: 'faith', custom: 'faith', ritual: 'faith', law: 'faith',
+    magic: 'power', spell: 'power', ability: 'power', tech: 'technology', device: 'technology', religion: 'faith', concept: 'concept', idea: 'concept', principle: 'concept', term: 'concept', doctrine: 'concept', custom: 'faith', ritual: 'faith', law: 'faith',
     monster: 'creature', animal: 'creature', species: 'creature', saying: 'slang', phrase: 'slang', history: 'event', era: 'event',
   };
   return aliases[key];

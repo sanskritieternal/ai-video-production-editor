@@ -11,7 +11,7 @@ import {
 const LEGACY_KEY = 'pipeline_text_provider';
 const SETTINGS_KEY = 'pipeline_text_provider_v2';
 
-export type PipelineTextProviderId = 'gemini-api' | 'local-server' | 'codex-agent';
+export type PipelineTextProviderId = 'gemini-api' | 'local-server' | 'codex-agent' | 'gemini-cli-agent';
 export type PipelineTextConnectionType = 'api-key' | 'local-server' | 'subscription-agent';
 export type PipelineTextTask = 'plain-text' | 'structured-output' | 'script-writing' | 'script-analysis' | 'shot-planning' | 'concept-writing' | 'review-analysis';
 export type PipelineTextSelection = { providerId: PipelineTextProviderId; modelId?: string };
@@ -50,11 +50,19 @@ export const PIPELINE_TEXT_PROVIDERS: readonly PipelineTextProviderCapability[] 
     billingNote: 'Uses the official Codex CLI login and its applicable account limits.',
     tasks: PIPELINE_TASKS,
   },
+  {
+    id: 'gemini-cli-agent', label: 'Gemini CLI', connectionType: 'subscription-agent', structuredOutput: true,
+    streaming: false, cancellation: true, modelSource: 'agent-login',
+    billingNote: 'Uses the official Gemini CLI with the sign-in or API key you set up in it, and that account\'s limits.',
+    tasks: PIPELINE_TASKS,
+  },
 ] as const;
 
 const providerIds = new Set<PipelineTextProviderId>(PIPELINE_TEXT_PROVIDERS.map((provider) => provider.id));
 let currentProjectOverride: PipelineTextProjectOverride | null = null;
 const activeCodexRequests = new Set<string>();
+/** The CLI that answers a text request for a subscription-agent provider. */
+const agentOf = (providerId: PipelineTextProviderId): 'codex' | 'gemini-cli' => (providerId === 'gemini-cli-agent' ? 'gemini-cli' : 'codex');
 
 const safeStorage = () => typeof localStorage === 'undefined' ? null : localStorage;
 
@@ -114,7 +122,7 @@ export const getResolvedPipelineTextSelection = (): { selection: PipelineTextSel
 export const describePipelineTextSelection = (selection = getResolvedPipelineTextSelection().selection) => {
   const provider = PIPELINE_TEXT_PROVIDERS.find((entry) => entry.id === selection.providerId)!;
   const local = getLocalLlmConfig();
-  const model = selection.modelId || (selection.providerId === 'local-server' ? local.model : selection.providerId === 'codex-agent' ? 'CLI selected model' : 'Studio Gemini model');
+  const model = selection.modelId || (selection.providerId === 'local-server' ? local.model : selection.providerId === 'codex-agent' || selection.providerId === 'gemini-cli-agent' ? 'CLI selected model' : 'Studio Gemini model');
   return `${provider.label} · ${model || 'model not selected'} · ${provider.connectionType}`;
 };
 
@@ -128,7 +136,8 @@ export const getPipelineTextAvailability = (selection = getResolvedPipelineTextS
     return { available: isLocalLlmReady(config), reason: isLocalLlmReady(config) ? '' : 'Choose and test a model in Local AI.' };
   }
   const bridge = typeof window !== 'undefined' && Boolean((window as any).electron?.localAgents?.generateText);
-  return { available: bridge, reason: bridge ? '' : 'Install and sign in to Codex from Settings → Local agents.' };
+  const name = selection.providerId === 'gemini-cli-agent' ? 'Gemini CLI' : 'Codex';
+  return { available: bridge, reason: bridge ? '' : `Install and sign in to ${name} from Settings → Local agents.` };
 };
 
 export const supportsPipelineTextTask = (selection: PipelineTextSelection, task: PipelineTextTask) => PIPELINE_TEXT_PROVIDERS
@@ -217,8 +226,8 @@ export const withPipelineText = (ai: GoogleGenAI): GoogleGenAI => {
       const cleaned = cleanJsonText(response.text || '', true, request.response_format?.json_schema?.schema);
       return { ...response, text: cleaned };
     }
-    if (selection.providerId === 'codex-agent') {
-      const request = buildChatCompletionRequest(params, selection.modelId || 'codex', 'openai-compatible');
+    if (selection.providerId === 'codex-agent' || selection.providerId === 'gemini-cli-agent') {
+      const request = buildChatCompletionRequest(params, selection.modelId || agentOf(selection.providerId), 'openai-compatible');
       const requestId = `pipeline-text-${Date.now()}-${Math.random().toString(16).slice(2)}`;
       activeCodexRequests.add(requestId);
       const signal: AbortSignal | undefined = params.config?.abortSignal;
@@ -229,11 +238,12 @@ export const withPipelineText = (ai: GoogleGenAI): GoogleGenAI => {
         const { text } = await (window as any).electron.localAgents.generateText({
           prompt: JSON.stringify({ messages: request.messages, response_format: request.response_format }),
           requestId,
+          agent: agentOf(selection.providerId),
           timeoutMs: Math.min(600000, Math.max(1000, Number(params.config?.timeoutMs) || 600000)),
         });
         const schema = request.response_format?.json_schema?.schema;
         const cleaned = cleanJsonText(text, expectJson, schema);
-        return toGeminiResponse(cleaned, selection.modelId || 'codex-cli');
+        return toGeminiResponse(cleaned, selection.modelId || (selection.providerId === 'gemini-cli-agent' ? 'gemini-cli' : 'codex-cli'));
       } catch (error) {
         // Electron prefixes errors from the main process with its own wording; show only the reason.
         const message = error instanceof Error ? error.message : String(error);

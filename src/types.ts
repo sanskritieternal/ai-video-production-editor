@@ -1197,6 +1197,7 @@ export type WorldbuildingGlossaryCategory =
   | 'technology'
   | 'faith'
   | 'creature'
+  | 'concept'
   | 'slang'
   | 'event';
 
@@ -1264,6 +1265,12 @@ export type StoryBible = {
   brandKitId?: string;
   /** Who speaks the shots' lines when filming: 'auto' (default), 'model', 'provider' or 'none'. A shot can override it. */
   voiceSource?: 'auto' | 'model' | 'provider' | 'none';
+  /** Title, description, tags, thumbnail, pinned comment and upload settings for the finished film. */
+  publishDetails?: import('./services/publishDetails').PublishDetails;
+  /** A new project asked to be asked who speaks the narration when the first clip is made. Cleared once answered. */
+  voiceChoicePending?: boolean;
+  /** The one voice used to record every narrated line, so the film has a single narrator. */
+  narratorVoice?: { provider: 'elevenlabs' | 'gemini' | 'minimax'; voice?: string };
   directorPersona?: string;
   directorPersonaPrompt?: string;
   directorStoryboardSnapshots?: DirectorStoryboardSnapshot[];
@@ -1664,6 +1671,18 @@ export type ShotPrompt = {
   voiceoverDurationSeconds?: number;
   /** The scene's pedagogical/thematic point — for planning only, not rendered into any generation prompt. */
   keyMessage?: string;
+  /** Result of the last frame and clip checks: what needs a look, and why. */
+  qa?: import('./services/shotChecks').ShotQa;
+  /** Title and chapter cards: 'app' (default) paints only the background and draws the words as a text clip; 'model' lets the image model write them. */
+  textCardMode?: 'app' | 'model';
+  /** The sound was removed from this shot's clip file (the original is kept next to it as .with-audio). */
+  audioRemoved?: boolean;
+  /** Planned music for this shot (a note for the edit, not sent to any generator). */
+  musicCue?: string;
+  /** Planned sound effects and ambience for this shot (a note for the edit). */
+  sfxCue?: string;
+  /** Planned transition into the next shot, e.g. "cross fade, 1 s" (a note for the edit). */
+  plannedTransition?: string;
   creativeDNAOverride?: CreativeDNAShotOverride;
   continuityRefinedPrompt?: string;
   continuityRefinementSummary?: string;

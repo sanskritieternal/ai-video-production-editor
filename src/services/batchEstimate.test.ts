@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { checkDisk, describeEstimate, estimateBatch, formatBytes, formatSeconds, pricePerItem, recordItemSeconds, recordedItemSeconds, setPricePerItem, DISK_MARGIN_BYTES } from './batchEstimate.ts';
+import type { EstimateStore } from './batchEstimate.ts';
+
+const memory = (): EstimateStore => {
+  const data = new Map<string, string>();
+  return { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => { data.set(key, value); } };
+};
+
+test('without any past run the time is a guess from the kind of work', () => {
+  const estimate = estimateBatch({ page: 'filming', kind: 'video', items: 10, store: memory() });
+  assert.equal(estimate.seconds, 2160);
+  assert.equal(estimate.secondsIsGuess, true);
+  assert.equal(estimate.cost, null);
+  assert.equal(estimate.bytes, 120_000_000);
+});
+
+test('measured time replaces the guess and moves toward new runs', () => {
+  const store = memory();
+  recordItemSeconds('filming', 300, store);
+  assert.equal(recordedItemSeconds('filming', store), 300);
+  recordItemSeconds('filming', 150, store);
+  assert.equal(recordedItemSeconds('filming', store), 250);
+  const estimate = estimateBatch({ page: 'filming', kind: 'video', items: 4, parallel: 2, store });
+  assert.equal(estimate.seconds, 500);
+  assert.equal(estimate.secondsIsGuess, false);
+});
+
+test('a price makes a cost; no price means no cost', () => {
+  const store = memory();
+  assert.equal(pricePerItem('VEO Studio', store), null);
+  setPricePerItem('VEO Studio', 1.5, store);
+  assert.equal(pricePerItem('veo studio', store), 1.5);
+  assert.equal(estimateBatch({ page: 'filming', kind: 'video', items: 38, provider: 'VEO Studio', store }).cost, 57);
+  setPricePerItem('VEO Studio', null, store);
+  assert.equal(pricePerItem('VEO Studio', store), null);
+});
+
+test('bad numbers are not stored', () => {
+  const store = memory();
+  recordItemSeconds('x', -5, store);
+  recordItemSeconds('x', Number.NaN, store);
+  assert.equal(recordedItemSeconds('x', store), null);
+});
+
+test('the disk check says ok, tight, short or unknown', () => {
+  const need = 400_000_000;
+  assert.equal(checkDisk(need, 10_000_000_000).level, 'ok');
+  assert.equal(checkDisk(need, need + DISK_MARGIN_BYTES + 1_000).level, 'tight');
+  const short = checkDisk(need, 100_000_000);
+  assert.equal(short.level, 'short');
+  assert.match(short.message, /Only 100 MB is free/);
+  assert.equal(checkDisk(need, null).level, 'unknown');
+});
+
+test('sizes and times read as plain words', () => {
+  assert.equal(formatBytes(322_000_000), '322 MB');
+  assert.equal(formatBytes(2_500_000_000), '2.5 GB');
+  assert.equal(formatSeconds(30), 'under a minute');
+  assert.equal(formatSeconds(7200), 'about 2 h');
+  assert.equal(formatSeconds(6180), 'about 1 h 43 min');
+  assert.match(describeEstimate(estimateBatch({ page: 'p', kind: 'video', items: 2, store: memory() })), /^Time: about 7 min \(a guess/);
+});

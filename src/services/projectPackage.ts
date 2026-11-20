@@ -6,13 +6,15 @@
  * docs/PRODUCTION_BIBLE_FORMAT.md, guesses nothing, and reports what it could not place.
  * Both halves are pure so they can be previewed before anything changes and unit-tested.
  */
+import { looksLikePublishFile, parsePublishDetails, type PublishDetails } from './publishDetails.ts';
+import { createDefaultCategorizedMoodboard, type CategorizedMoodboard } from '../data/moodboardTypes.ts';
 import type { CreativeDNAProfile, ExtraAsset, ReferenceItem, SceneWallReel, SceneWallState, ScriptRevision, ShotPrompt, StoryBible } from '../types';
 import {
   cleanCreativeDNAFields, dropContextOfReference, findReference, mergeWorld, PRODUCTION_FORMAT_IDS, upsertReference, upsertShots,
 } from './projectAgentTools.ts';
 import { describeUnknownPresets, normalizeShotPresetFields, type ShotPresetField } from '../data/shotPresetIds.ts';
 
-export type PackageFileKind = 'brief' | 'research' | 'bible' | 'script' | 'shots';
+export type PackageFileKind = 'brief' | 'research' | 'bible' | 'script' | 'shots' | 'youtube';
 export type PackageFile = { name: string; text: string };
 
 export type PackageReference = Record<string, unknown> & { code?: string; type: ReferenceItem['type']; name: string };
@@ -64,7 +66,7 @@ const drop = <T extends Record<string, unknown>>(value: T) =>
   Object.fromEntries(Object.entries(value).filter(([, entry]) => entry !== undefined)) as T;
 
 /** A top-level `key: value` line. URLs (`https://…`) are not keys: a key is followed by a space or the line end. */
-const KEY_LINE = /^([A-Za-z][A-Za-z0-9 ./—–-]*?):(?:[ \t]+(.*))?$/;
+const KEY_LINE = /^([A-Za-z][A-Za-z0-9 ./&—–-]*?):(?:[ \t]+(.*))?$/;
 
 /**
  * `key: value` lines into a map. `key: |` takes the indented lines that follow. A combined key
@@ -86,6 +88,13 @@ export const readKeyValues = (lines: string[]): Record<string, string> => {
       const indent = Math.min(...block.filter((line) => line.trim()).map((line) => /^\s*/.exec(line)![0].length), Infinity);
       value = block.map((line) => line.slice(Number.isFinite(indent) ? indent : 0)).join('\n').trim();
     }
+    // A plain value may carry on over indented lines (a long logline or style). Lists and nested keys are not folded in.
+    if (value && value !== '|' && value !== '>') {
+      while (index + 1 < lines.length && /^[ 	]+\S/.test(lines[index + 1]) && !/^\s*(?:[-*+]\s|\d+[.)]\s|\|)/.test(lines[index + 1]) && !KEY_LINE.test(lines[index + 1].trim())) {
+        index += 1;
+        value = `${value} ${lines[index].trim()}`;
+      }
+    }
     if (key.includes(' / ') && !/\s/.test(key.replace(/ \/ /g, ''))) {
       const keys = key.split(' / ');
       const values = value.split(' / ');
@@ -95,6 +104,39 @@ export const readKeyValues = (lines: string[]): Record<string, string> => {
     if (!(key in out)) out[key] = value;
   }
   return out;
+};
+
+/**
+ * Like readKeyValues, but remembers which keys the importer actually read. Keys with a value that
+ * nothing read are reported, so a field the app has no place for is never dropped silently.
+ */
+type Tracked = { label: string; target: Record<string, string>; read: Set<string> };
+let activeTracker: Tracked[] | null = null;
+const readTracked = (label: string, lines: string[]): Record<string, string> => {
+  const target = readKeyValues(lines);
+  if (!activeTracker) return target;
+  const read = new Set<string>();
+  activeTracker.push({ label, target, read });
+  return new Proxy(target, {
+    get: (object, property) => { if (typeof property === 'string') read.add(property); return (object as Record<string | symbol, unknown>)[property]; },
+    has: (object, property) => { if (typeof property === 'string') read.add(property); return property in object; },
+  });
+};
+
+const reportUnread = (tracker: Tracked[], pkg: ParsedProjectPackage) => {
+  const byLabel = new Map<string, Map<string, number>>();
+  for (const { label, target, read } of tracker) {
+    for (const [key, value] of Object.entries(target)) {
+      if (read.has(key) || !String(value).trim()) continue;
+      const counts = byLabel.get(label) || new Map<string, number>();
+      counts.set(key, (counts.get(key) || 0) + 1);
+      byLabel.set(label, counts);
+    }
+  }
+  for (const [label, counts] of byLabel) {
+    const list = [...counts.entries()].map(([key, count]) => (count > 1 ? `${key} (${count}x)` : key)).join(', ');
+    pkg.warnings.push(`${label}: the app has no place for ${list}, so ${counts.size === 1 ? 'it was' : 'they were'} not imported.`);
+  }
 };
 
 /** Fenced ``` blocks, each as its lines. */
@@ -148,6 +190,7 @@ export const classifyPackageFile = (file: PackageFile): PackageFileKind | null =
   const name = file.name.toLowerCase();
   const body = stripBom(file.text);
   const heading = (/^#\s+(.+)$/m.exec(body)?.[1] || '').toLowerCase();
+  if (looksLikePublishFile(file.name, body)) return 'youtube';
   if (/shots?\b|shot[_-]?list/.test(name) || heading.startsWith('shots')) return 'shots';
   if (/bible/.test(name) || heading.startsWith('production bible')) return 'bible';
   if (/research/.test(name) || heading.startsWith('research')) return 'research';
@@ -164,6 +207,29 @@ type Registry = Map<string, { name: string; type?: string }>;
 
 const CHARACTER_TEXT = ['backstory', 'characterGoals', 'characterArc', 'personalityNotes', 'voiceNotes', 'speechStyle', 'gestureNotes', 'doDontRules', 'designNotes', 'consistencyNotes', 'elevenLabsVoiceId', 'elevenLabsModelId', 'elevenLabsOutputFormat'] as const;
 const VOICE_ONLY = /\b(voice only|no visual|never (appears|seen|shown) on screen|unseen)\b/i;
+
+/** The ids the Moodboard page uses, keyed by the label a bible gives them. */
+const MOODBOARD_LABELS: Record<string, string> = {
+  'color palette': 'color_palette', colour: 'color_palette', colours: 'color_palette', lighting: 'lighting', composition: 'composition', environment: 'environment',
+  'set design': 'set_design', architecture: 'architecture', 'character design': 'character_design', costume: 'costume',
+  'hair & makeup': 'hair_makeup', 'hair and makeup': 'hair_makeup', 'hair makeup': 'hair_makeup', 'sound design': 'sound_design', music: 'music',
+  vfx: 'vfx', editing: 'editing', 'world building': 'world_building', worldbuilding: 'world_building', uncategorized: 'uncategorized',
+};
+
+/** The notes under a "Moodboard" line (in a fenced block) as { category id: text }. Empty entries are left out. */
+export const readMoodboardNotes = (sectionLines: string[]): Record<string, string> => {
+  const start = sectionLines.findIndex((line) => /^\s*moodboard\b/i.test(line.trim()));
+  if (start < 0) return {};
+  const block = fencedBlocks(sectionLines.slice(start + 1))[0];
+  if (!block) return {};
+  const out: Record<string, string> = {};
+  for (const [label, value] of Object.entries(readKeyValues(block))) {
+    const id = MOODBOARD_LABELS[label.trim().toLowerCase()];
+    const textValue = String(value).trim();
+    if (id && textValue) out[id] = textValue;
+  }
+  return out;
+};
 
 const parseBible = (body: string, pkg: ParsedProjectPackage, registry: Registry) => {
   const lines = body.split('\n');
@@ -182,7 +248,9 @@ const parseBible = (body: string, pkg: ParsedProjectPackage, registry: Registry)
   const remember = (code: string | undefined, name: string, type: string) => { if (code && name) registry.set(code.toUpperCase(), { name, type }); };
 
   // §3 Project basics
-  const basics = readKeyValues(fencedBlocks(section('3'))[0] || []);
+  const basics = readTracked('Project basics', fencedBlocks(section('3'))[0] || []);
+  const moodboard = readMoodboardNotes(section('3'));
+  if (Object.keys(moodboard).length) pkg.story.moodboardNotes = moodboard;
   const format = text(basics.productionFormat);
   if (format && !(PRODUCTION_FORMAT_IDS as string[]).includes(format)) pkg.warnings.push(`Production format "${format}" is not one the app knows; it was left unchanged.`);
   Object.assign(pkg.story, drop({
@@ -195,8 +263,8 @@ const parseBible = (body: string, pkg: ParsedProjectPackage, registry: Registry)
   }));
 
   // §4 Universe, §5 factions summary
-  const universe = readKeyValues(fencedBlocks(section('4'))[0] || []);
-  const factions = readKeyValues(fencedBlocks(section('5'))[0] || []);
+  const universe = readTracked('Universe', fencedBlocks(section('4'))[0] || []);
+  const factions = readTracked('Factions', fencedBlocks(section('5'))[0] || []);
   const glossary = (readTables(section('4')).find((rows) => rows[0] && 'term' in rows[0]) || [])
     .map((row) => ({ term: row.term, meaning: row.meaning })).filter((row) => text(row.term) && text(row.meaning));
   Object.assign(pkg.world, drop({
@@ -222,7 +290,7 @@ const parseBible = (body: string, pkg: ParsedProjectPackage, registry: Registry)
 
   // §7 Characters: one fenced block each
   for (const block of fencedBlocks(section('7'))) {
-    const fields = readKeyValues(block);
+    const fields = readTracked('Characters, places and props', block);
     const name = text(fields.name);
     if (!name) continue;
     remember(text(fields.id), name, 'character');
@@ -253,11 +321,11 @@ const parseBible = (body: string, pkg: ParsedProjectPackage, registry: Registry)
   }
 
   // §9 Project-wide look
-  const look = readKeyValues(fencedBlocks(section('9'))[0] || []);
+  const look = readTracked('Look', fencedBlocks(section('9'))[0] || []);
   Object.assign(pkg.story, drop({ styleWeight: number(look.styleWeight), midjourneyParams: text(look.midjourneyParams), styleReferences: list(look.styleReferences) }));
 
   // §10 Creative DNA
-  const dna = readKeyValues(fencedBlocks(section('10'))[0] || []);
+  const dna = readTracked('Creative DNA', fencedBlocks(section('10'))[0] || []);
   for (const [key, value] of Object.entries(dna)) { const cleaned = text(value); if (cleaned) pkg.creativeDNA[key] = cleaned; }
 
   // §13 Chapters
@@ -299,6 +367,14 @@ const addSource = (pkg: ParsedProjectPackage, url?: string, title?: string, tags
   pkg.researchSources.push(drop({ url: cleanUrl, title: text(title), tags: list(tags) }));
 };
 
+/** `transitionOut.type: CROSS_FADE` + `transitionOut.duration: 1` (or a "Planned transition out" line) as one note. */
+const plannedTransition = (fields: Record<string, string>): string | undefined => {
+  const type = text(fields['transitionOut.type']);
+  if (!type) return undefined;
+  const seconds = text(fields['transitionOut.duration']);
+  return `${type.toLowerCase().replace(/_/g, ' ')}${seconds ? `, ${seconds} s` : ''}`;
+};
+
 const SHOT_TEXT = ['shotLabel', 'sceneSlugline', 'prompt', 'description', 'keyMessage', 'cameraAngle', 'shotTypePresetId', 'lightingPresetId', 'cameraPresetId', 'lensPresetId', 'directorPersonaOverride', 'motionPrompt', 'cameraMovementPreset', 'voiceoverText'] as const;
 
 const parseShots = (body: string, pkg: ParsedProjectPackage, registry: Registry) => {
@@ -316,7 +392,7 @@ const parseShots = (body: string, pkg: ParsedProjectPackage, registry: Registry)
   const seen = new Set<number>();
   starts.forEach((start, position) => {
     const block = lines.slice(start + 1, starts[position + 1] ?? lines.length).filter((line) => !/^```/.test(line.trim()));
-    const fields = readKeyValues(block);
+    const fields = readTracked('Shot', block);
     const shotNumber = number(fields.shot);
     if (shotNumber === undefined) { pkg.warnings.push(`A shot block (${lines[start].trim()}) has no shot number and was skipped.`); return; }
     if (seen.has(shotNumber)) pkg.warnings.push(`Shot ${shotNumber} appears twice; the later one wins.`);
@@ -330,6 +406,8 @@ const parseShots = (body: string, pkg: ParsedProjectPackage, registry: Registry)
       sceneNumber: number(fields.sceneNumber), sceneShotNumber: number(fields.sceneShotNumber),
       cameraYaw: number(fields.cameraYaw), cameraPitch: number(fields.cameraPitch),
       voiceoverDurationSeconds: number(fields.voiceoverDurationSeconds),
+      musicCue: text(fields['Sound — Music cue']), sfxCue: text(fields['Sound — SFX / ambience']),
+      plannedTransition: plannedTransition(fields),
       speakerType: text(fields.speakerType)?.toLowerCase(),
       voiceChangerEnabled: /^(true|false)$/i.test(fields.voiceChangerEnabled || '') ? /^true$/i.test(fields.voiceChangerEnabled) : undefined,
       visualTriggers: list(fields.visualTriggers),
@@ -357,12 +435,12 @@ const parseShots = (body: string, pkg: ParsedProjectPackage, registry: Registry)
   });
   pkg.shots.sort((a, b) => a.shot - b.shot);
   if (unknown.size) pkg.warnings.push(`Codes used by shots but not defined in the bible: ${[...unknown].sort().join(', ')}.`);
-  const declared = /(\d+)\s+shots?\b/i.exec(lines.slice(0, 12).join('\n'));
+  const declared = /(\d+)[ \t]+shots?\b(?!\s*:)/i.exec(lines.slice(0, 12).join('\n'));
   if (declared && Number(declared[1]) !== pkg.shots.length) pkg.warnings.push(`The shots file says ${declared[1]} shots but ${pkg.shots.length} were found.`);
 };
 
 const parseBrief = (body: string, pkg: ParsedProjectPackage) => {
-  const fields = readKeyValues(body.split('\n'));
+  const fields = readTracked('Brief', body.split('\n'));
   for (const [key, value] of Object.entries(fields)) { const cleaned = text(value); if (cleaned) pkg.brief[key] = cleaned; }
 };
 
@@ -373,6 +451,8 @@ const parseResearch = (body: string, pkg: ParsedProjectPackage) => {
 /** Read the files of a package. Files that are not recognised are reported, never guessed at. */
 export const parseProjectPackage = (files: PackageFile[]): ParsedProjectPackage => {
   const pkg: ParsedProjectPackage = { files: {}, brief: {}, story: {}, world: {}, references: [], creativeDNA: {}, researchSources: [], reels: [], shots: [], extraAssets: [], warnings: [] };
+  const tracker: Tracked[] = [];
+  activeTracker = tracker;
   const byKind = new Map<PackageFileKind, PackageFile>();
   for (const file of files) {
     const kind = classifyPackageFile(file);
@@ -394,6 +474,12 @@ export const parseProjectPackage = (files: PackageFile[]): ParsedProjectPackage 
   if (script?.trim()) pkg.story.script = script.trim();
   const shots = body('shots');
   if (shots) parseShots(shots, pkg, registry);
+  const youtube = body('youtube');
+  if (youtube) {
+    const details = parsePublishDetails(youtube);
+    if (details) pkg.story.publishDetails = details;
+    else pkg.warnings.push(`"${byKind.get('youtube')!.name}" has no title, description, tags or settings sections that could be read.`);
+  }
   const unknownPresets: Array<{ shot: number; field: ShotPresetField; value: string }> = [];
   for (const shot of pkg.shots) {
     const presets = normalizeShotPresetFields(shot);
@@ -401,6 +487,8 @@ export const parseProjectPackage = (files: PackageFile[]): ParsedProjectPackage 
     for (const entry of presets.unknown) unknownPresets.push({ shot: shot.shot, ...entry });
   }
   pkg.warnings.push(...describeUnknownPresets(unknownPresets));
+  activeTracker = null;
+  reportUnread(tracker, pkg);
 
   // The brief fills what the bible left open.
   if (!pkg.story.title && pkg.brief.topic) pkg.story.title = pkg.brief.topic;
@@ -435,9 +523,27 @@ export type ProjectPackageSummary = {
   newReferences: number; updatedReferences: number;
   shots: number; scenes: number; narratedShots: number; newShots: number; updatedShots: number;
   chapters: number; sources: number; glossaryTerms: number; extraAssets: number;
+  /** Story fields the import will replace with a different value (before and after). */
+  overwrites: Array<{ field: string; before: string; after: string }>;
   replacesScript: boolean;
   /** Reference images and shot frames that do not exist yet once the package is applied. */
   missingReferenceImages: number; missingShotImages: number;
+};
+
+const OVERWRITE_FIELDS = ['title', 'logline', 'selectedStyle', 'targetAudience', 'productionFormat', 'directorPersona'] as const;
+const clip = (value: string) => (value.length > 160 ? `${value.slice(0, 157)}...` : value);
+
+/** Story fields the import will replace with a different value, shown before and after. */
+export const describeOverwrites = (pkg: ParsedProjectPackage, state?: ProjectPackageState): Array<{ field: string; before: string; after: string }> => {
+  const out: Array<{ field: string; before: string; after: string }> = [];
+  if (!state) return out;
+  for (const field of OVERWRITE_FIELDS) {
+    const after = pkg.story[field];
+    const before = (state.storyBible as Record<string, unknown>)[field];
+    if (typeof after !== 'string' || !after.trim() || typeof before !== 'string' || !before.trim()) continue;
+    if (before.trim() !== after.trim()) out.push({ field, before: clip(before.trim()), after: clip(after.trim()) });
+  }
+  return out;
 };
 
 export const summarizeProjectPackage = (pkg: ParsedProjectPackage, state?: ProjectPackageState): ProjectPackageSummary => {
@@ -465,6 +571,7 @@ export const summarizeProjectPackage = (pkg: ParsedProjectPackage, state?: Proje
     replacesScript: Boolean(script && state?.storyBible.script?.trim() && state.storyBible.script.trim() !== script),
     missingReferenceImages: pkg.references.filter((reference, index) => !reference.voiceOnly && !matched[index]?.imageUrl).length,
     missingShotImages: pkg.shots.filter((shot) => !existingShots.get(shot.shot)?.imageUrl).length,
+    overwrites: describeOverwrites(pkg, state),
   };
 };
 
@@ -475,6 +582,22 @@ const DEFAULT_DNA: CreativeDNAProfile = { directorMode: 'documentary', emotional
 const EXTRA_ASSET_CATEGORIES: ExtraAsset['category'][] = ['poster', 'thumbnail', 'social_media', 'promo', 'custom'];
 const REEL_COLORS = ['#a78bfa', '#f59e0b', '#34d399', '#f472b6', '#60a5fa'];
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** Puts each note on the Moodboard as a sticky note in its category; an earlier import of the same note is updated, not repeated. */
+export const applyMoodboardNotes = (current: CategorizedMoodboard | undefined, notes: Record<string, string>, stamp: number): CategorizedMoodboard => {
+  const board: CategorizedMoodboard = current ? { ...current, items: [...current.items] } : createDefaultCategorizedMoodboard();
+  Object.entries(notes).forEach(([categoryId, text], index) => {
+    const label = board.categories.find((category) => category.id === categoryId)?.label || categoryId;
+    const existing = board.items.findIndex((item) => item.id === `mood-note-import-${categoryId}`);
+    if (existing >= 0) { board.items[existing] = { ...board.items[existing], text }; return; }
+    board.items.push({
+      id: `mood-note-import-${categoryId}`, kind: 'note', text, label: `${label} (from the script files)`, categoryId,
+      createdAt: new Date(stamp).toISOString(),
+      layout: { x: (index % 4) * 300, y: Math.floor(index / 4) * 190, width: 280, height: 170, zIndex: board.items.length + 1 },
+    });
+  });
+  return board;
+};
 
 export type ApplyPackageOptions = {
   /** Drop shots the package does not list (default: keep them, merge by shot number). */
@@ -498,6 +621,15 @@ export const applyProjectPackage = (state: ProjectPackageState, pkg: ParsedProje
   for (const field of storyFields) {
     const value = pkg.story[field];
     if (typeof value === 'string' && value) (storyBible as Record<string, unknown>)[field] = value;
+  }
+  if (pkg.story.publishDetails && typeof pkg.story.publishDetails === 'object') {
+    const incoming = pkg.story.publishDetails as PublishDetails;
+    const earlier = state.storyBible.publishDetails;
+    // A title the user already picked stays chosen.
+    storyBible.publishDetails = { ...incoming, chosenTitle: earlier?.chosenTitle || incoming.chosenTitle };
+  }
+  if (pkg.story.moodboardNotes && typeof pkg.story.moodboardNotes === 'object') {
+    storyBible.categorizedMoodboard = applyMoodboardNotes(storyBible.categorizedMoodboard, pkg.story.moodboardNotes as Record<string, string>, now());
   }
   if (typeof pkg.story.styleWeight === 'number') storyBible.styleWeight = Math.max(0, Math.min(1000, pkg.story.styleWeight));
   const previousScript = state.storyBible.script;

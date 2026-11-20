@@ -179,11 +179,31 @@ export const splitLookNotes = (notes: string | null | undefined): { direction: s
   return { direction, never: Array.from(new Set(never)) };
 };
 
+/**
+ * "No specific remedy, dose, or named condition is ever shown" / "no modern packaging, branding" in the
+ * universe's rules and technology level become things the images must not show.
+ */
+export const worldExclusions = (...texts: Array<string | null | undefined>): string[] => {
+  const out: string[] = [];
+  for (const text of texts) {
+    for (const clause of String(text || '').split(/(?<=[.!?])\s+|\n+|;/)) {
+      const match = /\b(?:no|never|without)\s+(?!as\b|longer\b|more\b)(.+?)[.!?]*$/i.exec(clause.trim());
+      if (!match) continue;
+      const body = match[1].replace(/\s+(?:is|are)\s+(?:ever\s+)?(?:shown|seen|used|allowed|spoken|included)\b.*$/i, '');
+      for (const term of body.split(/\s*,\s*(?:or\s+|and\s+)?|\s+or\s+/i)) {
+        const cleaned = term.trim().replace(/^(?:and|or|no|never|without)\s+/i, '');
+        if (cleaned && cleaned.length <= 40) out.push(cleaned);
+      }
+    }
+  }
+  return Array.from(new Set(out));
+};
+
 export const buildWorldLook = (
   world: unknown,
   presets: ReadonlyArray<{ id: string; prompt: string; avoid?: string }>,
 ): WorldLook => {
-  const source = (world && typeof world === 'object' ? world : {}) as { lookStyleIds?: unknown; lookNotes?: unknown; customLooks?: unknown };
+  const source = (world && typeof world === 'object' ? world : {}) as { lookStyleIds?: unknown; lookNotes?: unknown; customLooks?: unknown; rules?: unknown; technologyLevel?: unknown; genre?: unknown; tone?: unknown; era?: unknown };
   const ids = Array.isArray(source.lookStyleIds) ? source.lookStyleIds.filter((id): id is string => typeof id === 'string') : [];
   // Looks the user defined in this project sit beside the built-in presets, in selection order.
   const custom = (Array.isArray(source.customLooks) ? source.customLooks : [])
@@ -202,7 +222,11 @@ export const buildWorldLook = (
     })
     .filter((prompt): prompt is string => Boolean(prompt));
   const { direction, never } = splitLookNotes(typeof source.lookNotes === 'string' ? source.lookNotes : '');
-  return { style: [...presetPrompts, ...direction].join(', '), never: Array.from(new Set([...customNever, ...never])) };
+  // Genre, tone and era are short labels in most projects; a long era or genre note is a description, not a look, so it stays out.
+  const setting = (['genre', 'tone', 'era'] as const)
+    .map((key) => (typeof source[key] === 'string' ? (source[key] as string).trim().replace(/[.\s]+$/, '') : ''))
+    .filter((value) => value && value.length <= 60);
+  return { style: [...presetPrompts, ...direction, ...setting].join(', '), never: Array.from(new Set([...customNever, ...never, ...worldExclusions(typeof source.rules === 'string' ? source.rules : '', typeof source.technologyLevel === 'string' ? source.technologyLevel : '')])) };
 };
 
 /** Joins style texts, leaving out a later part that an earlier one already says. */
@@ -215,4 +239,26 @@ export const joinStyleParts = (...parts: Array<string | null | undefined>): stri
     kept.push(text);
   }
   return kept.join(', ');
+};
+
+const MOODBOARD_STYLE_CATEGORIES = ['color_palette', 'lighting', 'composition'];
+
+/**
+ * The look written in the Moodboard's notes (palette, lighting, composition) as style direction, with
+ * "no ..." parts (no hard flash, no neon) set apart as things the images must not show.
+ */
+export const moodboardLook = (board: { items?: Array<{ kind?: string; text?: string; categoryId?: string }> } | null | undefined): { direction: string[]; never: string[] } => {
+  const direction: string[] = [];
+  const never: string[] = [];
+  for (const categoryId of MOODBOARD_STYLE_CATEGORIES) {
+    for (const item of (board?.items || []).filter((entry) => entry.categoryId === categoryId && (entry.kind === 'note' || entry.kind === 'text') && entry.text?.trim())) {
+      for (const raw of String(item.text).split(/[;\n]+|(?<=[.!?])\s+/)) {
+        const clause = raw.trim().replace(/[.!?]+$/, '').trim();
+        if (!clause) continue;
+        if (/^(?:no|never|avoid|without)\b/i.test(clause)) never.push(...worldExclusions(clause));
+        else direction.push(clause);
+      }
+    }
+  }
+  return { direction: Array.from(new Set(direction)), never: Array.from(new Set(never)) };
 };

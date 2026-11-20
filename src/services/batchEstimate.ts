@@ -1,0 +1,130 @@
+// What a batch is expected to take, to weigh and to cost, shown before it starts.
+//
+// Time comes from what earlier batches on the same page really took (kept on this machine),
+// falling back to a rough default. Disk size comes from per-kind defaults that the user's own
+// finished files correct over time. Money is shown only when the user has typed a price for the
+// provider: the app cannot know what a provider charges.
+
+export type EstimateKind = 'image' | 'video' | 'audio' | '3d' | 'analysis' | 'upload' | 'export' | 'agent' | 'other';
+
+export type EstimateStore = {
+  getItem: (key: string) => string | null;
+  setItem: (key: string, value: string) => void;
+};
+
+const defaultStore = (): EstimateStore | null => {
+  try { return typeof localStorage === 'undefined' ? null : localStorage; } catch { return null; }
+};
+
+/** Seconds one item takes when nothing has been measured yet. */
+export const DEFAULT_SECONDS_PER_ITEM: Record<EstimateKind, number> = {
+  image: 210, video: 216, audio: 20, '3d': 240, analysis: 30, upload: 20, export: 60, agent: 60, other: 60,
+};
+/** Bytes one finished item takes on disk when nothing has been measured yet. */
+export const DEFAULT_BYTES_PER_ITEM: Record<EstimateKind, number> = {
+  image: 2_000_000, video: 12_000_000, audio: 1_500_000, '3d': 20_000_000, analysis: 0, upload: 0, export: 200_000_000, agent: 0, other: 1_000_000,
+};
+/** Free space kept back for the project file, caches and the system. */
+export const DISK_MARGIN_BYTES = 500_000_000;
+
+const timeKey = (page: string) => `studio_batch_seconds_v1:${page}`;
+const priceKey = (provider: string) => `studio_batch_price_v1:${provider.trim().toLowerCase()}`;
+
+const readNumber = (store: EstimateStore | null, key: string): number | null => {
+  try {
+    const raw = store?.getItem(key);
+    const value = raw === null || raw === undefined ? NaN : Number(raw);
+    return Number.isFinite(value) && value >= 0 ? value : null;
+  } catch { return null; }
+};
+
+/** Keeps a running average of how long one item took on a page (weights new runs 1 in 3). */
+export const recordItemSeconds = (page: string, seconds: number, store: EstimateStore | null = defaultStore()) => {
+  if (!store || !Number.isFinite(seconds) || seconds <= 0) return;
+  const previous = readNumber(store, timeKey(page));
+  const next = previous === null ? seconds : previous * (2 / 3) + seconds * (1 / 3);
+  try { store.setItem(timeKey(page), String(Math.round(next * 10) / 10)); } catch { /* storage full or blocked */ }
+};
+
+export const recordedItemSeconds = (page: string, store: EstimateStore | null = defaultStore()) => readNumber(store, timeKey(page));
+
+/** The user's price for one item from a provider, in whatever unit they track (credits, dollars). */
+export const setPricePerItem = (provider: string, price: number | null, store: EstimateStore | null = defaultStore()) => {
+  if (!store || !provider.trim()) return;
+  try {
+    if (price === null || !Number.isFinite(price) || price < 0) store.setItem(priceKey(provider), '');
+    else store.setItem(priceKey(provider), String(price));
+  } catch { /* storage full or blocked */ }
+};
+export const pricePerItem = (provider: string | undefined, store: EstimateStore | null = defaultStore()): number | null => {
+  if (!provider || !provider.trim()) return null;
+  const raw = store?.getItem(priceKey(provider));
+  if (raw === null || raw === undefined || raw === '') return null;
+  const value = Number(raw);
+  return Number.isFinite(value) && value >= 0 ? value : null;
+};
+
+export type BatchEstimate = {
+  items: number;
+  seconds: number;
+  /** True when the time is a default rather than something measured on this machine. */
+  secondsIsGuess: boolean;
+  bytes: number;
+  /** Total price in the user's unit, or null when no price is set. */
+  cost: number | null;
+};
+
+export const estimateBatch = (input: { page: string; kind: EstimateKind; items: number; parallel?: number; provider?: string; store?: EstimateStore | null }): BatchEstimate => {
+  const store = input.store === undefined ? defaultStore() : input.store;
+  const measured = recordedItemSeconds(input.page, store);
+  const perItem = measured ?? DEFAULT_SECONDS_PER_ITEM[input.kind] ?? DEFAULT_SECONDS_PER_ITEM.other;
+  const lanes = Math.max(1, Math.floor(input.parallel || 1));
+  const price = pricePerItem(input.provider, store);
+  return {
+    items: input.items,
+    seconds: Math.round((perItem * input.items) / lanes),
+    secondsIsGuess: measured === null,
+    bytes: (DEFAULT_BYTES_PER_ITEM[input.kind] ?? 0) * input.items,
+    cost: price === null ? null : Math.round(price * input.items * 100) / 100,
+  };
+};
+
+export const formatBytes = (bytes: number): string => {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 MB';
+  if (bytes < 1_000_000_000) return `${Math.max(1, Math.round(bytes / 1_000_000))} MB`;
+  return `${(bytes / 1_000_000_000).toFixed(1)} GB`;
+};
+
+export const formatSeconds = (seconds: number): string => {
+  if (!Number.isFinite(seconds) || seconds < 60) return 'under a minute';
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `about ${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest ? `about ${hours} h ${rest} min` : `about ${hours} h`;
+};
+
+export type DiskVerdict = { level: 'ok' | 'tight' | 'short' | 'unknown'; message: string };
+
+/** Compares what the batch needs (plus a margin) with the free space. */
+export const checkDisk = (needBytes: number, freeBytes: number | null | undefined): DiskVerdict => {
+  if (freeBytes === null || freeBytes === undefined || !Number.isFinite(freeBytes)) return { level: 'unknown', message: '' };
+  const needed = needBytes + DISK_MARGIN_BYTES;
+  if (freeBytes < needed) {
+    return { level: 'short', message: `Only ${formatBytes(freeBytes)} is free on this drive, and this batch needs about ${formatBytes(needBytes)} plus room for the project. It may run out of space partway.` };
+  }
+  if (freeBytes < needed * 2) {
+    return { level: 'tight', message: `${formatBytes(freeBytes)} is free on this drive and this batch needs about ${formatBytes(needBytes)}. It will fit, but not by much.` };
+  }
+  return { level: 'ok', message: '' };
+};
+
+/** The lines shown in the start dialog. */
+export const describeEstimate = (estimate: BatchEstimate, currencyHint = ''): string => {
+  const parts = [
+    `Time: ${formatSeconds(estimate.seconds)}${estimate.secondsIsGuess ? ' (a guess; it improves after the first batch)' : ''}.`,
+  ];
+  if (estimate.bytes > 0) parts.push(`Disk: about ${formatBytes(estimate.bytes)}.`);
+  if (estimate.cost !== null) parts.push(`Cost: about ${estimate.cost}${currencyHint ? ` ${currencyHint}` : ''} at your saved price per item.`);
+  return parts.join(' ');
+};

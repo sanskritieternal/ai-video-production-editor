@@ -58,7 +58,7 @@ import { generateImageWithGrok, generateVideoWithGrok } from '../services/xaiSer
 import { editImageWithFalGptImage2, editImageWithFalNanoBanana2, editImageWithFalQwenMultiAngle, editImageWithFalGrokImagine, editImageWithFalWanV27Pro, generateImageWithFalGptImage2, generateImageWithFalGrokImagine, generateImageWithFalNanoBanana2, generateImageWithFalQwenImageMax, generateImageWithFalQwenImage21, editImageWithFalQwenImage21, generateImageWithFalSeedreamV5Lite, generateImageWithFalSeedreamV5Pro, editImageWithFalSeedreamV5Pro, generateImageWithFalKrea2, generateImageWithFalIdeogramV4, generateImageWithFalWanV27Pro, generateVideoWithFalKlingO3, generateVideoWithFalKlingV3Image, generateVideoWithFalKlingV3Text, generateVideoWithFalCreatifyAurora, generateVideoWithFalGrokImagineI2V, generateVideoWithFalPixverseC1Reference, generateVideoWithFalSeedanceImage, generateVideoWithFalSeedanceReference, generateVideoWithFalSeedance25Image, generateVideoWithFalSeedance25Reference, generateVideoWithFalSeedance25Text, generateVideoWithFalMinimaxH3Reference, type FalMinimaxH3AspectRatio, generateVideoWithFalWanV27Image, generateVideoWithFalWanV27Text, generateImageWithFalKrea3, editImageWithFalKrea3, generateImageWithFalFlux3, editImageWithFalFlux3, toFlux3Options, editImageWithFalGptImage25, generate3dWithFalHunyuan3dV3, generate3dWithFalRodinV25, generate3dWithFalTrellis2 } from '../services/falAiService';
 import { getMidjourneyConcurrency, generateImagesWithMidjourney, type MidjourneyReference } from '../services/midjourneyAgentService';
 import { dropContextOfReference } from '../services/projectAgentTools';
-import { confirmAction, getPendingConfirmations } from '../services/appDialogs';
+import { confirmAction, getPendingConfirmations, notify } from '../services/appDialogs';
 import type { StyleReference, CharacterAgeVariant } from '../types';
 import { getLocalModel, runLocalModel, sizeForAspect } from '../services/localModelService';
 import { generateImageWithDrawThings, isDrawThingsEditModel, probeDrawThings } from '../services/drawThingsService';
@@ -70,12 +70,20 @@ import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, getCustomV
 import { adaptPromptForModel, promptStyleGuide } from '../services/promptStyle';
 import { applyVoicePlan, modelSpeaksFromPrompt, planVoice, resolveVoiceSource, resolveVoiceType, VOICE_SOURCES, VOICE_SOURCE_HINTS, VOICE_SOURCE_LABELS, VOICE_TYPES, VOICE_TYPE_LABELS, type VoiceSource, type VoiceType } from '../services/videoNarrationPrompt';
 import type { BatchItem } from '../services/batchRun';
+import { CuePlanPanel } from '../components/CuePlanPanel';
+import { NarratorPanel } from '../components/NarratorPanel';
+import { QaPanel } from '../components/QaPanel';
+import { PublishPanel } from '../components/PublishPanel';
+import { ShotReviewButton } from '../components/ShotReviewGrid';
+import { stripClipAudio } from '../services/stripClipAudio';
+import { detectTextCard, framePromptForShot } from '../services/textCard';
+import type { StudioToolContext } from '../mcp/toolModules';
 import { useBatchRun } from '../hooks/useBatchRun';
 import { BatchControls } from '../components/BatchControls';
 import { ConceptAreaHelp } from '../components/ConceptAreaHelp';
 import { useBatchFailure } from '../services/batchFailures';
 import { ConceptBrandKitPanel } from '../components/ConceptBrandKitPanel';
-import { buildWorldLook, joinStyleParts, resolveStyleLock, styleLockWriterNote } from '../services/styleLock';
+import { buildWorldLook, joinStyleParts, moodboardLook, resolveStyleLock, styleLockWriterNote } from '../services/styleLock';
 import PromptPreview from '../components/PromptPreview';
 import { FAL_VIDEO_CATALOG, getFalVideoCatalogEntry, isFalCatalogVideoModel, pickCatalogAspect } from '../services/falVideoCatalog';
 import { generateCatalogVideo } from '../services/videoCatalogRouter';
@@ -235,6 +243,8 @@ interface ProjectHubWorkspaceProps {
     shotPrompts: ShotPrompt[];
     /** Current project timeline size, used only as the truthful delivery prerequisite denominator. */
     timelineClipCount?: number;
+    /** The app's timeline and media context, used to place the planned soundtrack and transitions. */
+    studioContext?: StudioToolContext;
     setShotPrompts: React.Dispatch<React.SetStateAction<ShotPrompt[]>>;
     onRoughCutReady: (newMedia: MediaItem[]) => void;
     apiKeyReady: boolean;
@@ -1614,6 +1624,10 @@ const composeReferencePrompt = (reference: ReferenceItem, opts?: { includeCamera
     const basePrompt = reference.prompt || reference.description || reference.name;
     const extras: string[] = [];
     if (reference.type === 'character') {
+        // The base age was only used for age variants, so a prompt like "ambiguous middle age" drew someone far older.
+        if (reference.baseAge && !/\b\d{1,3}[- ]?(?:year|yr)s?[- ]?old\b|\bage[d]?\s*\d{1,3}\b/i.test(basePrompt)) {
+            extras.push(`The person looks about ${reference.baseAge} years old, not older`);
+        }
         extras.push(getOptionPrompt(CHARACTER_BACKGROUND_OPTIONS, reference.characterBackground));
         extras.push(getOptionPrompt(CHARACTER_PERSPECTIVE_OPTIONS, reference.characterPerspective));
         const locks = reference.consistencyLocks || [];
@@ -4258,6 +4272,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     timelineClipCount = 0,
     setShotPrompts,
     onRoughCutReady,
+    studioContext,
     setMediaItems,
     references,
     setReferences,
@@ -4384,6 +4399,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [conceptEnvironmentSubtab, setConceptEnvironmentSubtab] = useState<ConceptEnvironmentSubtab>(() => storedUiPrefs.conceptEnvironmentSubtab || 'base_ref');
     const [conceptPropSubtab, setConceptPropSubtab] = useState<ConceptPropSubtab>(() => storedUiPrefs.conceptPropSubtab || 'base_ref');
     const [conceptBrandingSubtab, setConceptBrandingSubtab] = useState<ConceptBrandingSubtab>(() => storedUiPrefs.conceptBrandingSubtab || 'base_ref');
+    // While references render one after another the page used to stay on its tab, so it looked stuck.
+    // Follow the work: if nothing on the open tab is rendering but something on another tab is, open that tab.
+    useEffect(() => {
+        const tabFor = (type: string): ConceptEntityTab | null => (type === 'character' ? 'characters' : type === 'environment' ? 'environments' : type === 'prop' ? 'props' : type === 'product' ? 'branding' : null);
+        const busy = references.filter((ref) => ref.isGenerating).map((ref) => tabFor(ref.type)).filter((tab): tab is ConceptEntityTab => Boolean(tab));
+        if (busy.length === 0 || busy.includes(conceptEntityTab)) return;
+        setConceptEntityTab(busy[0]);
+    }, [references, conceptEntityTab]);
     const [isLoading, setIsLoading] = useState<string | boolean>(false);
     const [error, setErrorState] = useState<string | null>(null);
     // The latest error, readable right away: agent bindings report it instead of a silent "done".
@@ -4862,7 +4885,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const directorPersonaMeta = directorPersonas.find((item) => item.id === directorPersona) || directorPersonas[0];
     const directorPersonaPrompt = buildDirectorPersonaPrompt(directorPersonas, directorPersona, directorPersonaPromptOverride);
     // World → Look (style presets + art direction notes) is part of the project's style, not a separate note.
-    const worldLook = useMemo(() => buildWorldLook(storyBible.worldbuilding, RICH_STYLE_PRESETS), [storyBible.worldbuilding]);
+    const worldLook = useMemo(() => {
+        const base = buildWorldLook(storyBible.worldbuilding, RICH_STYLE_PRESETS);
+        // The Moodboard's palette, lighting and composition notes are part of the look too.
+        const mood = moodboardLook(storyBible.categorizedMoodboard);
+        if (mood.direction.length === 0 && mood.never.length === 0) return base;
+        return { style: joinStyleParts(base.style, mood.direction.join(', ')), never: Array.from(new Set([...base.never, ...mood.never])) };
+    }, [storyBible.worldbuilding, storyBible.categorizedMoodboard]);
     const projectStyle = joinStyleParts(buildStylePrompt(visualStyle), worldLook.style);
     const styleLock = useMemo(() => resolveStyleLock(visualStyle, worldLook.style), [visualStyle, worldLook.style]);
     const stylePrompt = [projectStyle, directorPersonaPrompt].filter(Boolean).join(', ');
@@ -5477,7 +5506,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const productNames = shot.products || [];
         const listedProductMatches = refs.filter(ref => (ref.type === 'product' || ref.type === 'prop') && productNames.some(name => matchesRefName(ref.name, name)));
         // Only use text matching fallback if NO explicit products are defined
-        const textProductMatches = productNames.length === 0 ? refs.filter(ref => (ref.type === 'product' || ref.type === 'prop') && matchesReferenceInText(shotText, ref)) : [];
+        // A title or chapter card (exact words in quotes) is text over a place: a prop that is only named
+        // in its free text must not be pulled into it.
+        const isTextCard = /\b(?:words?|reads?|says?|title|banner|caption)\b[^"“\n]{0,40}["“][^"”\n]{1,60}["”]/i.test(shot.prompt || '');
+        const textProductMatches = productNames.length === 0 && !isTextCard ? refs.filter(ref => (ref.type === 'product' || ref.type === 'prop') && matchesReferenceInText(shotText, ref)) : [];
         listedProductMatches.forEach(ref => addReference(ref, 'props', ref.type === 'prop' ? 'Match this prop exactly.' : 'Match product/branding details.', 'listed'));
         textProductMatches.forEach(ref => addReference(ref, 'props', ref.type === 'prop' ? 'Match this prop exactly.' : 'Match product/branding details.', 'text'));
 
@@ -11770,7 +11802,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const visualTriggerHint = shot.visualTriggers && shot.visualTriggers.length > 0
                 ? `visual triggers: ${shot.visualTriggers.join(', ')}`
                 : '';
-            const basePrompt = shot.continuityRefinedPrompt?.trim() || shot.prompt || shot.description || '';
+            // A title or chapter card is painted as an empty background; the app draws its words afterwards.
+            const basePrompt = framePromptForShot(shot, shot.continuityRefinedPrompt?.trim() || shot.prompt || shot.description || '');
             const modelToUse = referenceImageModel === 'gemini-pro' ? 'gemini-3-pro-image-preview' : 'gemini-3.1-flash-image-preview';
             // The style frame takes the second slot: the first identity image stays first (several models
             // rework or weight it most), and models with only a few slots still receive the frame.
@@ -12860,6 +12893,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             ])).slice(0, 4);
             if (filmingContinuityAnchors.length > 0) {
                 motionPrompt = `${motionPrompt}. Continuity anchors: preserve ${filmingContinuityAnchors.join(', ')} across the shot.`;
+            }
+            // Without a word about sound the video model invents speech or music (seen on clips with no narration).
+            if (!burstPrompt && !/\b(?:audio|sound|music|ambience|ambient)\b/i.test(motionPrompt)) {
+                motionPrompt = shot.voiceoverText?.trim()
+                    ? `${motionPrompt}. No background music`
+                    : `${motionPrompt}. Audio: quiet natural ambience only. No speech, no music`;
             }
             // Kling wants short action + separate camera sentences, Veo cinematography-first with audio, Seedance numbered shots…
             motionPrompt = adaptPromptForModel(videoModel, motionPrompt, {
@@ -13984,8 +14023,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     // --- Batch controls (Concept, Storyboard, Filming): start, pause, stop, regenerate ---
     // A batch can outlive this render by hours, so each item is run through the handlers and
     // state of the render that is current when its turn comes.
-    const batchLiveRef = useRef({ references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage });
-    batchLiveRef.current = { references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage };
+    const batchLiveRef = useRef({ references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible });
+    batchLiveRef.current = { references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible };
     const batchProjectKey = projectPath || '';
     // The per-item handlers report a failure on the page (setError) and return false. The batch
     // keeps that message with the item, so the list of failures says why each one failed.
@@ -14027,7 +14066,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         }));
     }, [references, referenceImageModel, referenceModelLabel, isReferenceModelBaseImageOnly]);
     const storyboardBatch = useBatchRun({
-        page: 'storyboard', projectKey: batchProjectKey, items: storyboardBatchItems,
+        page: 'storyboard', projectKey: batchProjectKey, folderPath: projectPath, items: storyboardBatchItems,
         // Same lanes as before: Midjourney renders several jobs at once, API models get two.
         parallel: referenceImageModel === 'midjourney' ? getMidjourneyConcurrency() : 2,
         nouns: { one: 'frame', many: 'frames' }, title: 'Storyboard', kind: 'image', provider: referenceModelLabel,
@@ -14043,13 +14082,26 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         },
     });
     const filmingBatch = useBatchRun({
-        page: 'filming', projectKey: batchProjectKey, items: filmingBatchItems, parallel: 1,
+        page: 'filming', projectKey: batchProjectKey, folderPath: projectPath, items: filmingBatchItems, parallel: 1,
         nouns: { one: 'clip', many: 'clips' }, title: 'Filming', kind: 'video', provider: batchVideoModelLabel,
+        // A new project may have asked to be asked who speaks the narration; the first filming batch asks.
+        beforeStartAsk: async () => {
+            const live = batchLiveRef.current;
+            if (!live.storyBible?.voiceChoicePending) return true;
+            if (!live.shotPrompts.some((shot: ShotPrompt) => shot.voiceoverText?.trim())) return true;
+            const record = await confirmAction(
+                'Some shots have narration. Who should speak it?\n\nRecord it once: one voice in every shot, the clips are filmed silent. It needs a voice provider key and uses voice credits.\n\nVideo model speaks: free with each clip, but each clip is made on its own, so the voice can change from clip to clip.\n\nClosing this window picks "Video model speaks". You can change it later on this page.',
+                { title: 'Who speaks the narration?', confirmLabel: 'Record it once', cancelLabel: 'Video model speaks' },
+            );
+            live.setStoryBible((previous: StoryBible) => ({ ...previous, voiceSource: record ? 'provider' : 'model', voiceChoicePending: false }));
+            if (record) notify('Clips will be filmed silent. When they are done, use "Record narrator" on this page to add the one voice.', { tone: 'info' });
+            return true;
+        },
         workspaceId: 'project.filming', open: () => setActivePhase('filming'),
         runItem: async (id) => { lastErrorRef.current = null; return batchOutcome(await batchLiveRef.current.handleGenerateShotVideo(Number(id))); },
     });
     const conceptBatch = useBatchRun({
-        page: 'concept', projectKey: batchProjectKey, items: conceptBatchItems, parallel: 1,
+        page: 'concept', projectKey: batchProjectKey, folderPath: projectPath, items: conceptBatchItems, parallel: 1,
         nouns: { one: 'reference', many: 'references' }, title: 'Concept', kind: 'image', provider: referenceModelLabel,
         workspaceId: 'project.concept', open: () => setActivePhase('concept'),
         runItem: async (id) => {
@@ -18638,7 +18690,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             </button>
                                         )}
                                         {shotPrompts.length > 0 && canGenerateStoryboard && storyboardVisibleShots.length > 0 && (
-                                            <BatchControls batch={storyboardBatch} items={storyboardBatchItems} verb="Generate" scope={batchSceneScope} />
+                                            <>
+                                                <BatchControls batch={storyboardBatch} items={storyboardBatchItems} verb="Generate" scope={batchSceneScope} />
+                                                <ShotReviewButton shots={shotPrompts} mode="frames" snapshot={storyboardBatch.snapshot} title="Storyboard review" onRetry={(shot) => { void storyboardBatch.start('selected', { selectedIds: [String(shot)] }); }} />
+                                            </>
                                         )}
                                         {canRunDirector && allowedPhaseIds.includes('director') && (() => {
                                             const sceneScoped = effectiveSceneNumber !== null && directorSceneScope.isScoped && directorSceneScope.selectedSceneNumbers.includes(effectiveSceneNumber);
@@ -19365,6 +19420,47 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
                                                                         />
                                                                     </div>
+                                                                    {detectTextCard(shot.prompt) && (
+                                                                        <label className="flex items-center gap-2 text-xs text-fg-muted" title="The image shows only the background. The words are drawn by the app as a text clip held for the whole shot, so nothing extra is ever added.">
+                                                                            <input
+                                                                                type="checkbox"
+                                                                                checked={shot.textCardMode !== 'model'}
+                                                                                onChange={e => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, textCardMode: e.target.checked ? 'app' : 'model', imageUrl: s.imageUrl } : s))}
+                                                                            />
+                                                                            Draw the card's words in the app ("{detectTextCard(shot.prompt)?.text}")
+                                                                        </label>
+                                                                    )}
+                                                                    <div className="grid grid-cols-1 gap-2">
+                                                                        <div>
+                                                                            <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Music cue (planned, used by Build soundtrack on the Filming page)</label>
+                                                                            <textarea
+                                                                                value={shot.musicCue || ''}
+                                                                                onChange={e => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, musicCue: e.target.value } : s))}
+                                                                                placeholder="e.g. Calm acoustic strings, slow tempo; 16 s"
+                                                                                rows={1}
+                                                                                className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
+                                                                            />
+                                                                        </div>
+                                                                        <div>
+                                                                            <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Sound effects and ambience (planned)</label>
+                                                                            <textarea
+                                                                                value={shot.sfxCue || ''}
+                                                                                onChange={e => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, sfxCue: e.target.value } : s))}
+                                                                                placeholder="e.g. Light wind throughout, distant birdsong"
+                                                                                rows={1}
+                                                                                className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
+                                                                            />
+                                                                        </div>
+                                                                        <div>
+                                                                            <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Transition into the next shot (planned)</label>
+                                                                            <input
+                                                                                value={shot.plannedTransition || ''}
+                                                                                onChange={e => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, plannedTransition: e.target.value } : s))}
+                                                                                placeholder="e.g. cross fade, 1 s"
+                                                                                className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
+                                                                            />
+                                                                        </div>
+                                                                    </div>
                                                                     <PromptPreview modelId={referenceImageModel} modelLabel={REFERENCE_MODEL_LABELS[referenceImageModel as keyof typeof REFERENCE_MODEL_LABELS] || referenceImageModel} prompt={previewStoryboardPrompt(shot)} kind="image" aspectRatio={referenceAspectRatio} hasReferences={Boolean(shot.imageUrl || (shot.contextReferences || []).length)} />
                                                                     <div className="grid grid-cols-2 gap-2">
                                                                         <div>
@@ -19582,6 +19678,23 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     <option value="">Project setting ({VOICE_SOURCE_LABELS[resolveVoiceSource(undefined, storyBible.voiceSource)]})</option>
                                                                                     {VOICE_SOURCES.map((source) => <option key={source} value={source}>{VOICE_SOURCE_LABELS[source]}</option>)}
                                                                                 </select>
+                                                                                {shot.videoUrl && projectPath && (
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        className="app-button app-secondary text-xs mt-1"
+                                                                                        title={shot.audioRemoved ? 'The sound is already removed. The original is kept next to the clip as .with-audio.' : 'Remove the sound from this clip file (the picture is not re-encoded; the original is kept as .with-audio)'}
+                                                                                        disabled={Boolean(shot.audioRemoved)}
+                                                                                        onClick={async () => {
+                                                                                            const result = await stripClipAudio(projectPath, shot.videoUrl);
+                                                                                            if (result.ok) {
+                                                                                                setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, audioRemoved: true } : s));
+                                                                                                notify(`Shot ${shot.shot}: sound removed. Reload the clip if it still plays with sound.`, { tone: 'success' });
+                                                                                            } else notify(`Shot ${shot.shot}: ${result.error}`, { tone: 'warning' });
+                                                                                        }}
+                                                                                    >
+                                                                                        {shot.audioRemoved ? 'Sound removed' : 'Remove sound from this clip'}
+                                                                                    </button>
+                                                                                )}
                                                                             </div>
                                                                             <div>
                                                                                 <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Voiceover Duration (s)</label>
@@ -20148,7 +20261,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     </div>
                                         <div className="phase-bar__actions">
                                         {canGenerateFilming && (
-                                            <BatchControls batch={filmingBatch} items={filmingBatchItems} verb="Film" scope={batchSceneScope} />
+                                            <>
+                                                <BatchControls batch={filmingBatch} items={filmingBatchItems} verb="Film" scope={batchSceneScope} />
+                                                <ShotReviewButton shots={shotPrompts} mode="clips" snapshot={filmingBatch.snapshot} title="Filming review" onRetry={(shot) => { void filmingBatch.start('selected', { selectedIds: [String(shot)] }); }} />
+                                                <CuePlanPanel shots={shotPrompts} context={studioContext} />
+                                                <QaPanel shots={shotPrompts} references={references} projectPath={projectPath} setShotPrompts={setShotPrompts} />
+                                                <NarratorPanel shots={shotPrompts} storyBible={storyBible} setStoryBible={setStoryBible} setShotPrompts={setShotPrompts} setMediaItems={setMediaItems} context={studioContext} />
+                                            </>
                                         )}
                                         <button
                                             onClick={() => setActivePhase('review')}
@@ -21223,6 +21342,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
                         {activePhase === 'marketing' && (
                             <div className="h-full overflow-y-auto">
+                                <PublishPanel
+                                    storyBible={storyBible}
+                                    setStoryBible={setStoryBible}
+                                    shots={shotPrompts}
+                                    chapters={(sceneWallState?.reels || []).map((reel) => ({ name: reel.name, sceneStart: reel.sceneRange.start }))}
+                                />
                                 <div className="pk-card mb-4">
                                     <div className="flex flex-wrap items-center justify-between gap-4">
                                         <div>

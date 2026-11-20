@@ -1366,6 +1366,7 @@ const finishDeliveryCommand = ({ cmd, complexFilter, canvasLabel, inputIndex, wi
             range,
             sampleRate: options.audio.sampleRate,
             channels: options.audio.channels,
+            limiter: options.audio.limiter,
         });
         complexFilter.push(...graph.filters);
         audioLabel = graph.outLabel;
@@ -1440,7 +1441,7 @@ const buildAudioOnlyCommand = ({ deliveryJob, outputPath }) => {
     if (graphEntries.length === 0) {
         throw new Error('The selected range contains no audible clips, so audio-only export is unavailable.');
     }
-    const graph = delivery.buildAudioGraph({ entries: graphEntries, range, sampleRate: options.audio.sampleRate, channels: options.audio.channels });
+    const graph = delivery.buildAudioGraph({ entries: graphEntries, range, sampleRate: options.audio.sampleRate, channels: options.audio.channels, limiter: options.audio.limiter });
     cmd.complexFilter(graph.filters);
     cmd.outputOptions(['-map', `[${graph.outLabel}]`, '-vn']);
     cmd.outputOptions(...delivery.buildAudioEncodingOptions(options.audio, 'audio'));

@@ -1,4 +1,4 @@
-# Local agents (Claude Code, Codex)
+# Local agents (Claude Code, Codex, Gemini CLI)
 
 Claude Code and Codex can drive the editor as agents, signed in with their **own CLI
 login**. The app never reads or copies an OAuth token — that is what the CLIs' terms
@@ -40,3 +40,7 @@ Codex runs as `codex app-server` behind the adapter. The app passes `CODEX_PATH`
 the user's Codex CLI when it is at least as new as the Codex bundled with the adapter
 (0.160.1); otherwise the bundled one runs. Either way it reads `~/.codex/auth.json` and
 `~/.codex/config.toml`.
+
+## Gemini CLI
+
+Gemini CLI speaks ACP itself, so it is started directly with `gemini --acp` (no adapter package; on Windows the package entry runs under Electron's node). A session refused for missing sign-in is authenticated with the method the environment points at, then asked again. It is also a text-only pipeline provider (headless, read-only, empty folder). See [future-improve/gemini-cli-agent.md](../future-improve/gemini-cli-agent.md) for what was checked and the terms notes.

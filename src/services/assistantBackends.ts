@@ -33,9 +33,10 @@ export const GEMINI_ASSISTANT_MODELS: AssistantModelOption[] = [
 export const AGENT_FALLBACK_MODELS: Record<LocalAgentId, AssistantModelOption[]> = {
   'claude-code': [DEFAULT_MODEL, { id: 'opus', label: 'Opus' }, { id: 'sonnet', label: 'Sonnet' }, { id: 'haiku', label: 'Haiku' }],
   codex: [DEFAULT_MODEL],
+  'gemini-cli': [DEFAULT_MODEL],
 };
 
-const isAgent = (id: string): id is LocalAgentId => id === 'claude-code' || id === 'codex';
+const isAgent = (id: string): id is LocalAgentId => id === 'claude-code' || id === 'codex' || id === 'gemini-cli';
 export const isAssistantAgentProvider = isAgent;
 
 export const listAssistantProviders = (input: {

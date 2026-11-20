@@ -10,7 +10,7 @@ interface ProjectsTableViewProps {
     onDeleteProject?: (path: string, mode: 'files' | 'list') => Promise<void>;
     onRenameProject?: (path: string, name: string) => Promise<void>;
     onOpenProjectPicker: () => void;
-    onCreateNewProject: (folderPath: string, name: string, startIn?: 'PROJECT' | 'MICRODRAMA' | 'NODES') => Promise<boolean>;
+    onCreateNewProject: (folderPath: string, name: string, startIn?: 'PROJECT' | 'MICRODRAMA' | 'NODES', options?: { voice?: 'ask' | 'provider' | 'model' }) => Promise<boolean>;
     /** Runs the selected projects one after another without asking. Hidden when the editor cannot do it. */
     onRunAutonomous?: (paths: string[]) => void;
     /** Live state of an autonomous run, by project path. */
@@ -104,6 +104,7 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
     const [newProjectName, setNewProjectName] = useState('');
     const [newProjectStartIn, setNewProjectStartIn] = useState<'PROJECT' | 'MICRODRAMA' | 'NODES'>('PROJECT');
     const [newProjectAutonomous, setNewProjectAutonomous] = useState(false);
+    const [newProjectVoice, setNewProjectVoice] = useState<'ask' | 'provider' | 'model'>('ask');
     const [creatingProject, setCreatingProject] = useState(false);
     const [createError, setCreateError] = useState<string | null>(null);
 
@@ -232,7 +233,7 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                 setCreatingProject(false);
                 return;
             }
-            const success = await onCreateNewProject(folderPath, newProjectName.trim() || 'Untitled Project', newProjectStartIn);
+            const success = await onCreateNewProject(folderPath, newProjectName.trim() || 'Untitled Project', newProjectStartIn, { voice: newProjectVoice });
             if (success) {
                 const addToAutonomous = newProjectAutonomous && !!onRunAutonomous;
                 setNewProjectOpen(false);
@@ -590,6 +591,22 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
                                     </span>
                                 </label>
                             )}
+                            <div className="flex flex-col gap-1 text-sm" style={cellStyle}>
+                                <label htmlFor="new-project-voice">Narrator voice</label>
+                                <select
+                                    id="new-project-voice"
+                                    value={newProjectVoice}
+                                    onChange={(event) => setNewProjectVoice(event.target.value as 'ask' | 'provider' | 'model')}
+                                    disabled={creatingProject}
+                                    className="app-select"
+                                    style={{ ...cellStyle, background: 'var(--app-inset)', borderColor: 'var(--app-border)' }}
+                                >
+                                    <option value="ask">Ask me when the first clip is made</option>
+                                    <option value="provider">Record once, film clips silent (same voice in every shot)</option>
+                                    <option value="model">Video model speaks (free, the voice can change between clips)</option>
+                                </select>
+                                <span className="text-xs" style={mutedStyle}>Applies to shots that have narration. You can change it later in the project's Filming page.</span>
+                            </div>
                             {createError && <div className="text-xs" style={{ color: 'var(--app-danger)' }}>{createError}</div>}
                             <div className="flex justify-end gap-2 pt-1">
                                 <button type="button" onClick={() => setNewProjectOpen(false)} disabled={creatingProject} className="app-button app-tertiary text-sm">Cancel</button>

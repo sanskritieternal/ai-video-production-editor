@@ -245,6 +245,8 @@ Track 19 in the main index. The adapter, settings entry points, subtitle mapping
 
 ## 10. Gemini CLI as a subscription agent
 
+**Built 2026-11-20** in the dev tree: see [gemini-cli-agent.md](gemini-cli-agent.md). The paragraph below is the original proposal.
+
 The text-provider specification ([future-improvement.md](future-improvement.md)) lists Gemini CLI as intended coverage, and notes it is not in the agent selector. No Gemini CLI code was found in `electron/` or `src/`. The work mirrors the existing Codex and Claude Code connections in `electron/local-agents.js`: detect the CLI, show sign-in guidance, and add it as a text-only choice. Recheck the provider's current terms for third-party use of a subscription login before building.
 
 ## 11 to 14. New scope (needs a decision)

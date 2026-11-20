@@ -31,6 +31,15 @@ declare global {
                 bakeVideoEnd: (payload: { sessionId: string; cancel?: boolean }) => Promise<{ ok: boolean; path?: string; url?: string; canceled?: boolean; error?: string }>;
             };
             ofx?: import('./fx/ofx').OfxBridge;
+            media?: {
+                stripAudio: (payload: { folderPath: string; relativePath: string }) => Promise<{ ok: boolean; path?: string; backup?: string; error?: string }>;
+                audioStats: (payload: { folderPath: string; relativePath: string }) => Promise<{ ok: boolean; hasAudio?: boolean; meanDb?: number | null; maxDb?: number | null; error?: string }>;
+            };
+            batch?: {
+                begin: () => Promise<{ holders: number; awake: boolean }>;
+                end: () => Promise<{ holders: number; awake: boolean }>;
+                freeSpace: (payload: { folderPath: string }) => Promise<{ ok: boolean; freeBytes?: number; totalBytes?: number; checked?: string; error?: string }>;
+            };
             project: {
                 selectFolder: () => Promise<string | null>;
                 defaultProjectsRoot?: () => Promise<string>;

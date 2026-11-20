@@ -3547,7 +3547,7 @@ It may have been moved or deleted.`);
     };
 
     /** Create a brand-new, empty project at folderPath and switch into it. Refuses to clobber an existing project.json there. Returns true on success. */
-    const handleCreateNewProject = async (folderPath: string, name: string, startIn: 'PROJECT' | 'MICRODRAMA' | 'NODES' = 'PROJECT'): Promise<boolean> => {
+    const handleCreateNewProject = async (folderPath: string, name: string, startIn: 'PROJECT' | 'MICRODRAMA' | 'NODES' = 'PROJECT', options: { voice?: 'ask' | 'provider' | 'model' } = {}): Promise<boolean> => {
         try {
             const probe = await probeProjectFolder(folderPath);
             if (probe.exists) {
@@ -3564,7 +3564,13 @@ It may have been moved or deleted.`);
             }
             handleCloseProject();
             const trimmedName = name.trim() || 'Untitled Project';
-            setStoryBible({ ...INITIAL_BIBLE, title: trimmedName, ...(startIn === 'MICRODRAMA' ? { productionFormat: 'microdrama' as const } : {}) });
+            setStoryBible({
+                ...INITIAL_BIBLE,
+                title: trimmedName,
+                ...(startIn === 'MICRODRAMA' ? { productionFormat: 'microdrama' as const } : {}),
+                // Who speaks the narration: chosen now, or asked when the first clip is made.
+                ...(options.voice === 'provider' || options.voice === 'model' ? { voiceSource: options.voice } : options.voice === 'ask' ? { voiceChoicePending: true } : {}),
+            });
             resetReferences([]);
             revokeMediaItemObjectUrls(mediaItems);
             resetMediaItems([]);
@@ -9400,6 +9406,7 @@ It may have been moved or deleted.`);
                         }}
                         shotPrompts={shotPrompts}
                         timelineClipCount={timelineClips.length}
+                        studioContext={mcpContextRef.current}
                         setShotPrompts={setShotPrompts}
                         onRoughCutReady={(newMedia) => {
                             if (!newMedia.length) return;

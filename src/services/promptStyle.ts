@@ -146,7 +146,15 @@ export const splitPrompt = (prompt: string): string[] => {
 
 type Bucketed = Record<PromptSlot, string[]>;
 
-const NEGATIVE_LEAD = /^\s*(no|without|avoid|never|do not|don't|exclude|free of)\b/i;
+const BANNER_NEGATIVES = ['any other text', 'extra words', 'chapter numbers', 'subtitles', 'location or studio names'];
+
+/** The exact words of a banner / title card: `the words "Living in Rhythm"`, `title reads "OPEN"`. */
+const findBannerWords = (prompt: string): string | null => {
+  const m = prompt.match(/\b(?:words?|reads?|says?|title|caption|banner|headline|lettering|text)\b[^"“\n]{0,40}["“]([^"”\n]{1,60})["”]/i);
+  return m ? m[1].trim() : null;
+};
+
+const NEGATIVE_LEAD =/^\s*(no|without|avoid|never|do not|don't|exclude|free of)\b/i;
 
 /**
  * A comma list with no full stop ("herb garden at dawn, soft mist, calm realism, no people, no text") is
@@ -328,13 +336,17 @@ export const adaptPromptForModel = (modelId: string | null | undefined, prompt: 
   }
   const b = bucket(raw);
   if (ctx.kind === 'image' && ctx.styleAnchor) b.reference.push(STYLE_ANCHOR_INSTRUCTION);
+  // A banner or title card names its exact words. Without this the model adds its own
+  // ("CHAPTER ONE", the location name from a reference) because a banner looks unfinished without them.
+  const bannerWords = ctx.kind === 'image' ? findBannerWords(raw) : null;
+  if (bannerWords && !/\bthe only text shown is\b/i.test(raw)) b.text.push(`The only text shown is exactly "${bannerWords}"`);
 
   // Aspect text: only when the app crops afterwards (cinemascope) or the recipe always wants it.
   const wantsAspect = recipe.keepAspectText === 'always' || (recipe.keepAspectText === 'cinemascope' && CINEMASCOPE.test(String(ctx.aspectRatio || '')));
   if (!wantsAspect) b.aspect = [];
 
   const seenNegatives = new Set<string>();
-  const negatives = [...negativeTerms(b.negative), ...(ctx.negatives || []).map((n) => n.trim()).filter(Boolean)]
+  const negatives = [...negativeTerms(b.negative), ...(bannerWords ? BANNER_NEGATIVES : []), ...(ctx.negatives || []).map((n) => n.trim()).filter(Boolean)]
     .filter((term) => (seenNegatives.has(term.toLowerCase()) ? false : (seenNegatives.add(term.toLowerCase()), true)));
   b.negative = [];
 

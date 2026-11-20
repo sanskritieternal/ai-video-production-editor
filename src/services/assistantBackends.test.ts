@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  describeAgentError, listAssistantModels, listAssistantProviders, loadLastAssistantBackend, loadReportedAgentModels, resolveAssistantBackend,
+  describeAgentError, isAssistantAgentProvider, listAssistantModels, listAssistantProviders, loadLastAssistantBackend, loadReportedAgentModels, resolveAssistantBackend,
   saveLastAssistantBackend, saveReportedAgentModels,
 } from './assistantBackends.ts';
 
@@ -77,4 +77,12 @@ test('a model the installed agent is too old for says how to carry on', () => {
   const message = describeAgentError(new Error("Error invoking remote method 'localAgents:prompt': Error: Internal error: API Error: 400 Claude Code 2.1.241 does not support this model; version 2.1.290 or newer is required. Run 'claude update', then try again."), claude);
   assert.ok(message.startsWith('API Error: 400 Claude Code 2.1.241 does not support this model'));
   assert.ok(message.endsWith('pick another model in the Model dropdown.'));
+});
+
+test('Gemini CLI is a local agent provider with the same model rules as the other agents', () => {
+  const providers = listAssistantProviders({ geminiReady: false, localReady: false, agents: [agent('gemini-cli', { label: 'Gemini CLI' })] });
+  assert.deepEqual(providers.slice(0, 1).map((provider) => [provider.id, provider.group, provider.available]), [['gemini-cli', 'local', true]]);
+  assert.equal(isAssistantAgentProvider('gemini-cli'), true);
+  assert.deepEqual(listAssistantModels('gemini-cli').map((model) => model.id), ['']);
+  assert.deepEqual(listAssistantModels('gemini-cli', { reported: { 'gemini-cli': [{ value: 'auto', name: 'Auto' }] } }).map((model) => model.id), ['', 'auto']);
 });

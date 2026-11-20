@@ -13,6 +13,15 @@ contextBridge.exposeInMainWorld('electron', {
     },
     confirmReadyToClose: () => ipcRenderer.send('app:readyToClose'),
   },
+  media: {
+    stripAudio: (payload) => ipcRenderer.invoke('media:stripAudio', payload),
+    audioStats: (payload) => ipcRenderer.invoke('media:audioStats', payload),
+  },
+  batch: {
+    begin: () => ipcRenderer.invoke('batch:begin'),
+    end: () => ipcRenderer.invoke('batch:end'),
+    freeSpace: (payload) => ipcRenderer.invoke('batch:freeSpace', payload),
+  },
   networkProxy: {
     config: () => ipcRenderer.invoke('networkProxy:config'),
   },

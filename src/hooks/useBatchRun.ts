@@ -7,6 +7,8 @@ import { startTask, type TaskHandle, type TaskKind } from '../services/taskCente
 import { confirmAction, notify } from '../services/appDialogs';
 import { AUTONOMOUS_LOCK_REASON, isAutonomousLocked } from '../services/autonomousLock';
 import { setBatchFailures } from '../services/batchFailures';
+import { beginBatchGuard, freeBytesFor } from '../services/batchGuard';
+import { checkDisk, describeEstimate, estimateBatch, pricePerItem, recordItemSeconds, setPricePerItem, formatBytes, formatSeconds } from '../services/batchEstimate';
 
 // A batch keeps going when the user leaves the page, so the run itself lives outside React,
 // one per project and page. The page subscribes to it while it is on screen.
@@ -20,13 +22,15 @@ type Live = {
   runItem: (id: string) => Promise<BatchItemResult>;
   labelOf: (id: string) => string;
   task: TaskHandle | null;
+  /** Releases the keep-awake hold taken when the batch started. */
+  endGuard: (() => void) | null;
   listeners: Set<() => void>;
 };
 const live = new Map<string, Live>();
 const liveFor = (key: string): Live => {
   let entry = live.get(key);
   if (!entry) {
-    entry = { run: null, snapshot: null, lastFailed: [], mode: null, settled: false, runItem: async () => false, labelOf: (id) => id, task: null, listeners: new Set() };
+    entry = { run: null, snapshot: null, lastFailed: [], mode: null, settled: false, runItem: async () => false, labelOf: (id) => id, task: null, endGuard: null, listeners: new Set() };
     live.set(key, entry);
   }
   return entry;
@@ -47,6 +51,10 @@ export type UseBatchRunOptions = {
   provider?: string;
   workspaceId?: string;
   open?: () => void;
+  /** The project folder, to read free disk space before a batch. */
+  folderPath?: string | null;
+  /** A question to put to the user before these items run. Return false to stop the batch. */
+  beforeStartAsk?: (queue: string[]) => Promise<boolean>;
   /** Something to warn about before these items run. A warning always asks for confirmation. */
   beforeStart?: (queue: string[]) => string | null;
 };
@@ -126,7 +134,13 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
     const run = createBatchRun({
       queue, mode, total, parallel: current.parallel,
       completed: carried?.completed, failed: carried?.failed,
-      runItem: (id) => target.runItem(id),
+      runItem: async (id) => {
+        const began = Date.now();
+        const result = await target.runItem(id);
+        const ok = typeof result === 'boolean' ? result : result.ok;
+        if (ok) recordItemSeconds(current.page, (Date.now() - began) / 1000);
+        return result;
+      },
       onChange: (next) => {
         target.snapshot = next;
         setBatchFailures(current.page, next.failed);
@@ -147,8 +161,12 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
       },
     });
     target.run = run;
+    target.endGuard?.();
+    target.endGuard = beginBatchGuard();
     setCheckpoint(null);
     void run.start().then((end) => {
+      target.endGuard?.();
+      target.endGuard = null;
       target.lastFailed = end.failed;
       const made = end.completed.length;
       const summary = `${made} ${made === 1 ? current.nouns.one : current.nouns.many} done`
@@ -178,11 +196,16 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
         { tone: 'info' });
       return false;
     }
+    if (current.beforeStartAsk && !(await current.beforeStartAsk(plan.queue))) return false;
     const warning = current.beforeStart?.(plan.queue) || '';
-    if (warning || plan.redoCount > 0 || plan.queue.length >= CONFIRM_FROM) {
+    const estimate = estimateBatch({ page: current.page, kind: current.kind, items: plan.queue.length, parallel: current.parallel, provider: current.provider });
+    const verdict = checkDisk(estimate.bytes, await freeBytesFor(current.folderPath));
+    if (warning || verdict.level === 'short' || verdict.level === 'tight' || plan.redoCount > 0 || plan.queue.length >= CONFIRM_FROM) {
       const count = plan.queue.length;
       const lines = [
         warning,
+        verdict.message,
+        describeEstimate(estimate),
         `${count} ${count === 1 ? current.nouns.one : current.nouns.many} will be generated${current.provider ? ` with ${current.provider}` : ''}. Each one spends provider credits.`,
         plan.redoCount > 0 ? `${plan.redoCount} already ${plan.redoCount === 1 ? 'has' : 'have'} a result: a new version is made and the current one stays in the version list.` : '',
         plan.blocked.length ? `${plan.blocked.length} cannot run and will be skipped (first: ${plan.blocked[0].label}: ${plan.blocked[0].reason}).` : '',
@@ -220,6 +243,17 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
     checkpoint: active || checkpointLeft.length === 0 ? null : checkpoint,
     checkpointLeft: checkpointLeft.length,
     progressText: snapshot ? describeBatchProgress(snapshot, entry.labelOf) : '',
+    provider: options.provider,
+    /** Time, disk and cost for a number of items, for a line next to the start button. */
+    estimateFor: (count: number) => {
+      const estimate = estimateBatch({ page, kind: options.kind, items: count, parallel: options.parallel, provider: options.provider });
+      const bits = [`${count} ${count === 1 ? nouns.one : nouns.many}`, formatSeconds(estimate.seconds)];
+      if (estimate.bytes > 0) bits.push(formatBytes(estimate.bytes));
+      if (estimate.cost !== null) bits.push(`cost ${estimate.cost}`);
+      return bits.join(' · ');
+    },
+    price: pricePerItem(options.provider),
+    setPrice: (value: number | null) => { if (options.provider) setPricePerItem(options.provider, value); setVersion((v) => v + 1); },
     noun,
     start,
     pause: () => entry.run?.pause(),

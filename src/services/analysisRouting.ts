@@ -14,7 +14,7 @@ import { getPipelineTextAvailability, getResolvedPipelineTextSelection } from '.
 import type { NeurocinematicsAnalysisResult } from '../types';
 
 export type AnalysisPass = 'quick' | 'deep' | 'audio' | 'audience';
-export type AnalysisRouteProvider = 'gemini' | 'local' | 'codex' | 'replicate';
+export type AnalysisRouteProvider = 'gemini' | 'local' | 'codex' | 'gemini-cli' | 'replicate';
 /** Whether the chosen local model reads images. 'unknown' is allowed to run with a warning. */
 export type LocalVision = 'yes' | 'no' | 'unknown';
 
@@ -23,7 +23,7 @@ export type AnalysisRouteState = {
   hasReplicateKey: boolean;
   googleViaReplicate: boolean;
   local: { ready: boolean; model: string; textProvider: 'gemini' | 'local'; vision: LocalVision };
-  text: { providerId: 'gemini-api' | 'local-server' | 'codex-agent'; modelId?: string; available: boolean; reason: string };
+  text: { providerId: 'gemini-api' | 'local-server' | 'codex-agent' | 'gemini-cli-agent'; modelId?: string; available: boolean; reason: string };
 };
 
 export type AnalysisRoute = {
@@ -163,6 +163,9 @@ export const planAnalysisRoute = (pass: AnalysisPass, state: AnalysisRouteState,
   }
   if (state.text.providerId === 'codex-agent') {
     return { pass, ready: true, provider: 'codex', label: 'Codex CLI', model: state.text.modelId || 'codex', reason: '' };
+  }
+  if (state.text.providerId === 'gemini-cli-agent') {
+    return { pass, ready: true, provider: 'gemini-cli', label: 'Gemini CLI', model: state.text.modelId || 'gemini-cli', reason: '' };
   }
   return onGemini(pass, geminiModelId);
 };

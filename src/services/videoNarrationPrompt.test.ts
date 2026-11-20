@@ -148,3 +148,11 @@ test('without a voice type the model is still told to keep one speaker', () => {
   assert.ok(sentence.includes('an off-screen narrator says'));
   assert.ok(sentence.includes('The voice is one speaker, the same in every clip of this film'));
 });
+
+test('every clip carries the same fixed voice profile for the narrator', () => {
+  const speaker = { type: 'narrator' as const, voiceOnly: true, voiceType: 'man' as const };
+  const profile = 'Voice profile, identical in every clip: a middle-aged man, mid-register baritone, warm even timbre, neutral accent, unhurried documentary pace, steady medium volume, plain delivery with no acting and no change of mood between clips.';
+  assert.ok(buildNarrationSentence('One line.', speaker).includes(profile));
+  assert.ok(buildNarrationSentence('A different line.', speaker).includes(profile));
+  assert.ok(buildNarrationSentence('Hello.', { ...speaker, voiceType: 'woman' }).includes('a middle-aged woman, mid-register alto'));
+});

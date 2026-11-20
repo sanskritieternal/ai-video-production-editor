@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { buildWorldLook, joinStyleParts, resolveStyleLock, splitLookNotes, stripPhotoWording, styleLockFromBrief, styleLockWriterNote } from './styleLock.ts';
+import { moodboardLook, worldExclusions, buildWorldLook, joinStyleParts, resolveStyleLock, splitLookNotes, stripPhotoWording, styleLockFromBrief, styleLockWriterNote } from './styleLock.ts';
 import { adaptPromptForModel, promptStyleGuide } from './promptStyle.ts';
 
 const MINIATURE = 'Classical Indian miniature painting, 16:9, saffron, deep blue and gold palette, soft golden light, fine gold linework';
@@ -175,4 +175,31 @@ test('a built-in look with an avoid list keeps those things out too', () => {
   const look = buildWorldLook({ lookStyleIds: ['user-dust', 'noir'] }, presets);
   assert.equal(look.style, 'sun-bleached dust, high contrast noir');
   assert.deepEqual(look.never, ['chrome', 'neon signs']);
+});
+
+test('the universe rules and technology level feed the never-show list', () => {
+  const rules = 'No specific remedy, dose, diagnostic method, or named health condition is ever shown or spoken. Herbs, when shown, are generic and unlabeled. The texts are shown as generic bound pages, never as a claimed reproduction of one manuscript.';
+  assert.deepEqual(worldExclusions(rules, 'Pre-modern domestic life; no modern packaging, branding, or clinical settings.'),
+    ['specific remedy', 'dose', 'diagnostic method', 'named health condition', 'modern packaging', 'branding', 'clinical settings']);
+  assert.deepEqual(buildWorldLook({ rules: 'No gore.' }, []).never, ['gore']);
+  assert.deepEqual(worldExclusions('A calm world.'), []);
+});
+
+test('short genre, tone and era labels join the world look; long descriptions stay out', () => {
+  const look = buildWorldLook({ genre: 'Documentary explainer', tone: 'Calm, grounded, clear', era: 'Contemporary frame, drawing on texts composed well over a thousand years ago' }, []);
+  assert.equal(look.style, 'Documentary explainer, Calm, grounded, clear');
+  assert.equal(buildWorldLook({ era: 'Late Victorian' }, []).style, 'Late Victorian');
+});
+
+test('palette, lighting and composition notes on the Moodboard feed the look', () => {
+  const look = moodboardLook({ items: [
+    { kind: 'note', categoryId: 'color_palette', text: 'Muted sage, ochre, terracotta' },
+    { kind: 'note', categoryId: 'lighting', text: 'Soft natural daylight; no hard flash, no neon' },
+    { kind: 'note', categoryId: 'composition', text: 'Calm, centred, uncluttered frames' },
+    { kind: 'note', categoryId: 'music', text: 'Strings' },
+    { kind: 'image', categoryId: 'lighting', text: 'ignored' },
+  ] });
+  assert.deepEqual(look.direction, ['Muted sage, ochre, terracotta', 'Soft natural daylight', 'Calm, centred, uncluttered frames']);
+  assert.deepEqual(look.never, ['hard flash', 'neon']);
+  assert.deepEqual(moodboardLook(undefined), { direction: [], never: [] });
 });

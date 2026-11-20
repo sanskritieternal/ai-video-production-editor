@@ -27,6 +27,17 @@ const VOICE_PEOPLE: Record<VoiceType, { person: string; article: string }> = {
   boy: { person: 'young boy', article: 'a' },
   girl: { person: 'young girl', article: 'a' },
 };
+/**
+ * The same words in every clip, so the model is given one fixed target for the voice instead of
+ * choosing again each time. Words cannot make separate clips share one voice exactly, but they
+ * narrow what the model may pick: register, timbre, accent, pace, loudness and delivery.
+ */
+const VOICE_PROFILE: Record<VoiceType, string> = {
+  man: 'a middle-aged man, mid-register baritone, warm even timbre, neutral accent, unhurried documentary pace, steady medium volume, plain delivery with no acting and no change of mood between clips',
+  woman: 'a middle-aged woman, mid-register alto, warm even timbre, neutral accent, unhurried documentary pace, steady medium volume, plain delivery with no acting and no change of mood between clips',
+  boy: 'a young boy, light clear voice, neutral accent, natural pace, steady medium volume, plain delivery',
+  girl: 'a young girl, light clear voice, neutral accent, natural pace, steady medium volume, plain delivery',
+};
 export const isVoiceType = (value: unknown): value is VoiceType => VOICE_TYPES.includes(value as VoiceType);
 
 const VOICE_WORDS: Record<VoiceType, RegExp> = {
@@ -161,7 +172,7 @@ export const buildNarrationSentence = (line: string, speaker: NarrationSpeaker =
   const voice = resolveVoiceType(speaker);
   const who = voice ? VOICE_PEOPLE[voice] : null;
   const fixed = who
-    ? ` The voice is one ${who.person}, the same ${who.person} in every clip of this film: do not change the voice's gender, age, pitch or accent.`
+    ? ` The voice is one ${who.person}, the same ${who.person} in every clip of this film: do not change the voice's gender, age, pitch or accent. Voice profile, identical in every clip: ${VOICE_PROFILE[voice!]}.`
     : ' The voice is one speaker, the same in every clip of this film: do not change its age, pitch or accent.';
   if (unseen) {
     return `Audio: an off-screen narrator${who ? `, ${who.article} ${who.person},` : ''} says in voice-over: ${quoteLine(spoken)}${voiceClause(speaker.voiceNotes)}${fixed} `

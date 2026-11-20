@@ -474,6 +474,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         worldLabsSaved && 'world labs', higgsfieldSaved && 'higgsfield', machgenSaved && 'machgen',
         customVideo.authValue?.trim() && customVideo.protocol === 'veo-studio' && 'veo studio',
         localAgents.some((agent) => agent.id === 'codex' && agent.installed) && 'codex',
+        localAgents.some((agent) => agent.id === 'gemini-cli' && agent.installed) && 'gemini-cli',
     ].filter(Boolean) as string[]);
     const capabilityInventorySummary = summarizeModelVerificationInventory(buildModelVerificationInventory(configuredCapabilityProviders));
     const workflowFallback = (workflow: PreferredWorkflow): { provider: string; modelId: string } => {
@@ -776,7 +777,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                         }}
                                     >
                                         {PIPELINE_TEXT_PROVIDERS.map(provider => (
-                                            <option key={provider.id} value={provider.id} disabled={provider.id === 'codex-agent' && !localAgents.some(agent => agent.id === 'codex' && agent.installed)}>
+                                            <option key={provider.id} value={provider.id} disabled={(provider.id === 'codex-agent' && !localAgents.some(agent => agent.id === 'codex' && agent.installed)) || (provider.id === 'gemini-cli-agent' && !localAgents.some(agent => agent.id === 'gemini-cli' && agent.installed))}>
                                                 {provider.label} · {provider.connectionType}
                                             </option>
                                         ))}
@@ -786,6 +787,9 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                     {!getPipelineTextAvailability(pipelineTextSelection).available && <span className="pk-alert pk-alert--info">{getPipelineTextAvailability(pipelineTextSelection).reason}</span>}
                                     {pipelineTextSelection.providerId === 'codex-agent' && localAgents.some(agent => agent.id === 'codex' && agent.installed && agent.login !== 'signed-in') && (
                                         <span className="pk-alert pk-alert--warn" role="alert">Codex is not signed in on this computer, so text steps that use it (shot lists, prompts, continuity checks) will fail. Press Sign in on the Codex row below, or choose another text provider.</span>
+                                    )}
+                                    {pipelineTextSelection.providerId === 'gemini-cli-agent' && localAgents.some(agent => agent.id === 'gemini-cli' && agent.installed && agent.login !== 'signed-in' && agent.login !== 'likely') && (
+                                        <span className="pk-alert pk-alert--warn" role="alert">No Gemini API key or Vertex setting was found for Gemini CLI. Text steps that use it fail until you sign in in a terminal (run gemini once) or set GEMINI_API_KEY. Google One and free personal accounts moved to Antigravity CLI on 2026-06-18, so use an API key if you have no organisation login.</span>
                                     )}
                                     <span className="pk-hint">Applies immediately to eligible text-only pipeline actions. Images, audio, video, embeddings and tool-running Assistant sessions retain their own providers. The Studio never silently changes connection or billing mode.</span>
                                 </label>
@@ -797,7 +801,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                                     <span className={`settings-provider__dot ${agent.installed ? 'settings-provider__dot--on' : ''}`} aria-hidden="true" />
                                                     <strong>{agent.label}</strong>
                                                     <span className={`pk-chip ${agent.installed ? 'pk-chip--ok' : 'pk-chip--warn'}`}>{agent.installed ? (agent.version || 'installed') : 'not installed'}</span>
-                                                    {agent.installed && <span className="pk-chip">{agent.login === 'signed-in' ? 'signed in' : agent.login === 'likely' ? 'login found' : agent.id === 'codex' ? 'not signed in' : 'sign-in unknown'}</span>}
+                                                    {agent.installed && <span className="pk-chip">{agent.login === 'signed-in' ? 'signed in' : agent.login === 'likely' ? (agent.id === 'gemini-cli' ? 'key found' : 'login found') : agent.id === 'codex' ? 'not signed in' : 'sign-in unknown'}</span>}
                                                     {agent.running && <span className="pk-chip pk-chip--accent">running</span>}
                                                     {!agent.adapterAvailable && <span className="pk-chip pk-chip--warn">adapter missing</span>}
                                                 </div>

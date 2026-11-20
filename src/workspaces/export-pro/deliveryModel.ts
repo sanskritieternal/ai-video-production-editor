@@ -55,6 +55,8 @@ export type AudioSettings = {
     bitrateKbps: number;
     /** Use the Sound workspace mixdown (electron/sound/mixdown.js) when it is installed. */
     fromMixer: boolean;
+    /** Peak limiter on the mix so loud clips do not clip. On unless turned off. */
+    limiter?: boolean;
 };
 
 export type TextBurnIn = { enabled: boolean; position: OverlayPosition; sizePercent: number; opacity: number };
@@ -110,7 +112,7 @@ export const DEFAULT_DELIVERY_SETTINGS: DeliverySettings = {
         colorProfile: 'rec709',
         gpuAcceleration: 'auto',
     },
-    audio: { enabled: true, codec: 'aac', sampleRate: 48000, channels: 2, bitrateKbps: 320, fromMixer: false },
+    audio: { enabled: true, codec: 'aac', sampleRate: 48000, channels: 2, bitrateKbps: 320, fromMixer: false, limiter: true },
     effects: {
         brandKit: { enabled: true },
         imageOverlay: { enabled: false, path: '', position: 'top-right', scalePercent: 12, opacity: 1 },

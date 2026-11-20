@@ -176,6 +176,27 @@ test('readKeyValues reads block values, empty values and combined keys', () => {
   assert.equal('https' in fields, false);
 });
 
+test('a plain value carries on over indented lines, but lists and nested keys are not folded in', () => {
+  const fields = readKeyValues([
+    'logline: Most people think Ayurveda is a shelf of herbal remedies. It is',
+    '  really a complete system of doshas, agni, and daily and seasonal',
+    '  routine, built from three classical texts.',
+    'director: None',
+    'characters: A',
+    '  - B',
+    'next: x',
+  ]);
+  assert.equal(fields.logline, 'Most people think Ayurveda is a shelf of herbal remedies. It is really a complete system of doshas, agni, and daily and seasonal routine, built from three classical texts.');
+  assert.equal(fields.director, 'None');
+  assert.equal(fields.characters, 'A');
+  assert.equal(fields.next, 'x');
+});
+
+test('a shots file with "shot: 1" lines and no total does not warn about the count', () => {
+  const pkg = parseProjectPackage([{ name: '5_Shots.md', text: '### Shot S01-01 — Scene 1\n\nshot: 1\nsceneNumber: 1\nsceneShotNumber: 1\nshotLabel: S01-01\n\n# Storyboard\nprompt: x\n' }]);
+  assert.ok(!pkg.warnings.some((warning) => /shots file says/.test(warning)), pkg.warnings.join(' | '));
+});
+
 test('readTables keys rows by the backticked header word', () => {
   const [rows] = readTables(['| `id` (ENV-…) | type (prop/product) | `name` |', '|---|---|---|', '| E1 | prop | Bowl |']);
   assert.deepEqual(rows, [{ id: 'E1', type: 'prop', name: 'Bowl' }]);
@@ -302,4 +323,52 @@ test('"none" as a camera movement is the No Movement preset, not an empty field'
   // For other fields "none" keeps meaning "empty".
   assert.equal(pkg.shots[0].lensPresetId, undefined);
   assert.equal(pkg.warnings.filter((warning) => warning.includes('matches no preset')).length, 0);
+});
+
+test('a shot keeps its music cue, sound cue and planned transition as notes', () => {
+  const pkg = parseProjectPackage([{ name: '5_Shots.md', text: '### Shot S01-01 — Scene 1\n\nshot: 1\nprompt: x\n\nSound — Music cue: Calm acoustic strings, slow tempo; 16 s\nSound — SFX / ambience: Light wind throughout, distant birdsong from 2 s\ntransitionOut.type: CROSS_FADE\ntransitionOut.duration: 1\n' }]);
+  const shot = pkg.shots[0] as Record<string, unknown>;
+  assert.equal(shot.musicCue, 'Calm acoustic strings, slow tempo; 16 s');
+  assert.equal(shot.sfxCue, 'Light wind throughout, distant birdsong from 2 s');
+  assert.equal(shot.plannedTransition, 'cross fade, 1 s');
+});
+
+test('fields the app has no place for are reported, not dropped silently', () => {
+  const pkg = parseProjectPackage([{ name: '5_Shots.md', text: '### Shot S01-01 — Scene 1\n\nshot: 1\nprompt: x\nstart: 00:00\nend: 00:08\nContinuity context: carries on from before\n' }]);
+  const warning = pkg.warnings.find((entry) => /no place for/.test(entry)) || '';
+  assert.match(warning, /^Shot: the app has no place for start, end, Continuity context/);
+  assert.ok(!/prompt/.test(warning), 'a field that was read is not listed');
+});
+
+test('the preview shows what an import will overwrite, before and after', () => {
+  const pkg = parseProjectPackage([{ name: '3_Production_Bible.md', text: '# Production Bible — X\n\n## 3. Project basics\n\n```\ntitle: New Title\nlogline: A new logline.\n```\n' }]);
+  const state = { storyBible: { title: 'Old Title', logline: 'A new logline.' }, references: [], shotPrompts: [] } as unknown as ProjectPackageState;
+  const summary = summarizeProjectPackage(pkg, state);
+  assert.deepEqual(summary.overwrites, [{ field: 'title', before: 'Old Title', after: 'New Title' }]);
+});
+
+test('the moodboard notes in a bible become sticky notes on the Moodboard, once', () => {
+  const bible = '# Production Bible — X\n\n## 3. Project basics\n\n```\ntitle: X\n```\n\nMoodboard (UI only):\n\n```\nColor Palette: Muted sage, ochre\nLighting: Soft daylight; no hard flash, no neon\nHair & Makeup: Natural, undone\nVFX: \nUncategorized:\n```\n';
+  const pkg = parseProjectPackage([{ name: '3_Production_Bible.md', text: bible }]);
+  assert.deepEqual(pkg.story.moodboardNotes, { color_palette: 'Muted sage, ochre', lighting: 'Soft daylight; no hard flash, no neon', hair_makeup: 'Natural, undone' });
+  const state = { storyBible: {}, references: [], shotPrompts: [], sceneWall: null } as unknown as ProjectPackageState;
+  const first = applyProjectPackage(state, pkg).state;
+  const board = first.storyBible.categorizedMoodboard!;
+  const notes = board.items.filter((item) => item.kind === 'note');
+  assert.equal(notes.length, 3);
+  assert.equal(notes.find((item) => item.categoryId === 'lighting')?.text, 'Soft daylight; no hard flash, no neon');
+  const again = applyProjectPackage({ ...state, storyBible: first.storyBible }, pkg).state;
+  assert.equal(again.storyBible.categorizedMoodboard!.items.filter((item) => item.kind === 'note').length, 3, 'importing again does not repeat the notes');
+});
+
+test('a YouTube metadata file is read into the project and a chosen title is kept on re-import', () => {
+  const sheet = '# YouTube metadata — X\n\n## Titles\n\n```\n1. First\n2. Second\n```\n\nrecommended: 1\n\n## Description\n\n```\nHello.\n```\n\n## Tags\n\n```\na, b\n```\n';
+  assert.equal(classifyPackageFile({ name: 'Extras/YouTube_Metadata.md', text: sheet }), 'youtube');
+  const pkg = parseProjectPackage([{ name: 'YouTube_Metadata.md', text: sheet }]);
+  assert.deepEqual((pkg.story.publishDetails as any).tags, ['a', 'b']);
+  const state = { storyBible: {}, references: [], shotPrompts: [], sceneWall: null } as unknown as ProjectPackageState;
+  const first = applyProjectPackage(state, pkg).state;
+  assert.equal(first.storyBible.publishDetails?.chosenTitle, 'First');
+  const picked = { ...first, storyBible: { ...first.storyBible, publishDetails: { ...first.storyBible.publishDetails!, chosenTitle: 'My own title' } } };
+  assert.equal(applyProjectPackage(picked, pkg).state.storyBible.publishDetails?.chosenTitle, 'My own title');
 });

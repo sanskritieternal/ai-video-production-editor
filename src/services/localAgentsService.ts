@@ -7,7 +7,7 @@ import type { FunctionDeclaration } from '@google/genai';
  * local MCP server, registered from the renderer via `registerStudioTools`.
  */
 
-export type LocalAgentId = 'claude-code' | 'codex';
+export type LocalAgentId = 'claude-code' | 'codex' | 'gemini-cli';
 
 export type LocalAgentInfo = {
   id: LocalAgentId;
