@@ -20,6 +20,14 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.30] - 2026-11-20
+
+Tag `v3.2.30`.
+
+### Fixed
+
+- A reference or shot prompt written as one comma list that ends in "no people, no text" (or "no label") was sent to the image model entirely as an "Avoid:" list, so the model drew the opposite of the description (a study came out as a jungle). Only the "no …" parts are now avoided; the rest is the description. Checked by unit tests (the herb-garden prompt from the Ayurveda script and a mid-sentence "no label"); the generated images were not re-run yet.
+
 ## [3.2.29] - 2026-11-20
 
 Tag `v3.2.29`.

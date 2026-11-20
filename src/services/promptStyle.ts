@@ -146,9 +146,28 @@ export const splitPrompt = (prompt: string): string[] => {
 
 type Bucketed = Record<PromptSlot, string[]>;
 
+const NEGATIVE_LEAD = /^\s*(no|without|avoid|never|do not|don't|exclude|free of)\b/i;
+
+/**
+ * A comma list with no full stop ("herb garden at dawn, soft mist, calm realism, no people, no text") is
+ * one sentence to the splitter. Its "no …" clauses are the negatives; the rest is the description and must
+ * not be sent to the model as something to avoid.
+ */
+const splitMixedNegative = (chunk: string): { negative: string; rest: string } | null => {
+  if (NEGATIVE_LEAD.test(chunk) || /["“]/.test(chunk)) return null;
+  const clauses = stripTerminal(chunk).split(/\s*[,;]\s*/).filter(Boolean);
+  const negative = clauses.filter((clause) => RX.negative.test(clause));
+  const rest = clauses.filter((clause) => !RX.negative.test(clause));
+  if (!negative.length || !rest.length) return null;
+  return { negative: negative.join(', '), rest: rest.join(', ') };
+};
+
 const bucket = (prompt: string): Bucketed => {
   const buckets: Bucketed = { text: [], subject: [], camera: [], lighting: [], style: [], aspect: [], audio: [], reference: [], continuity: [], negative: [] };
-  for (const chunk of splitPrompt(prompt)) {
+  for (const original of splitPrompt(prompt)) {
+    const mixed = splitMixedNegative(original);
+    if (mixed) buckets.negative.push(mixed.negative);
+    const chunk = mixed ? mixed.rest : original;
     const slot = classifyChunk(chunk);
     if (slot !== 'aspect') {
       buckets[slot].push(chunk);

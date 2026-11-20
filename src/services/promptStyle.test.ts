@@ -66,6 +66,24 @@ test('gemini image: prose, no aspect wording, negatives as an Avoid sentence', (
   assert.ok(out.indexOf('Ava Stone') < out.indexOf('Medium shot'));
 });
 
+test('a comma list ending in "no people, no text" keeps its description and avoids only the "no" clauses', () => {
+  const prompt = 'empty herb garden at dawn, rows of green plants, soft mist low to the ground, muted sage and earth palette, gentle golden backlight breaking through fog, calm botanical documentary realism, no people, no text';
+  const out = adaptPromptForModel('nano', prompt, { kind: 'image', aspectRatio: '16:9' });
+  assert.match(out, /^empty herb garden at dawn/);
+  assert.match(out, /Avoid: people, text\.$/);
+  assert.ok(!/Avoid:[^.]*herb garden/.test(out), 'the description is not an avoid list');
+  const jar = adaptPromptForModel('nano', 'plain glass jar of dried mixed herbs, no label, no text, sitting on a wooden sill, soft natural light', { kind: 'image', aspectRatio: '16:9' });
+  assert.ok(/plain glass jar/.test(jar.split('Avoid:')[0]), 'the jar stays in the description');
+  assert.match(jar, /Avoid: label, text\.$/);
+});
+
+test('a sentence that starts with a negative is still all negative', () => {
+  assert.equal(classifyChunk('no text, no watermark'), 'negative');
+  const out = adaptPromptForModel('nano', 'A calm garden at dawn. Avoid crowds, neon signs.', { kind: 'image', aspectRatio: '16:9' });
+  assert.match(out, /^A calm garden at dawn\./);
+  assert.match(out, /Avoid: crowds, neon signs\.$/);
+});
+
 test('flux drops negatives entirely', () => {
   const out = adaptPromptForModel('flux', STORYBOARD, { kind: 'image', aspectRatio: '16:9' });
   assert.ok(!/watermark|Avoid/.test(out));
