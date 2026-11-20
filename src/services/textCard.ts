@@ -6,6 +6,8 @@
 export type TextCardShot = {
   prompt?: string;
   textCardMode?: 'app' | 'model';
+  imagePath?: string;
+  videoPath?: string;
 };
 
 const CARD_LEAD = /^\s*(?:an?\s+)?(?:chapter\s+|title\s+|end\s+|section\s+)?(?:banner|title card|card|title|lower third)\b/i;
@@ -43,6 +45,13 @@ export const framePromptForShot = (shot: TextCardShot, prompt: string): string =
 
 export type CardStyle = { font: string; size: number; color: string };
 export const DEFAULT_CARD_STYLE: CardStyle = { font: 'Georgia', size: 96, color: '#F6EEDD' };
+
+/**
+ * True when the shot already has a picture or clip and nothing says it was made as an empty background.
+ * Such a shot may have the title written in the picture (the model was asked for "the words ..."), and
+ * drawing the card on top then shows the title twice.
+ */
+export const titleMayBeInPicture = (shot: TextCardShot): boolean => Boolean(shot.imagePath || shot.videoPath) && shot.textCardMode !== 'app';
 
 export type TextCardPlan = { shot: number; text: string; start: number; duration: number };
 

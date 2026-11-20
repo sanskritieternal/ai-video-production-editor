@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { detectTextCard, framePromptForShot, planTextCards, textCardPlatePrompt, usesAppTextCard } from './textCard.ts';
+import { detectTextCard, framePromptForShot, planTextCards, textCardPlatePrompt, titleMayBeInPicture, usesAppTextCard } from './textCard.ts';
 
 const CHAPTER = 'chapter banner, the words "Living in Rhythm" in large clear lettering, centred, over open-air courtyard at sunrise, golden earth palette';
 const TITLE = 'title card, the words "Ayurveda: Beyond the Herbs" in large clear lettering, centred, over wooden study with bookshelves, warm light';
@@ -37,4 +37,11 @@ test('cards are planned for shots with a clip, and the rest are listed', () => {
   ], spans);
   assert.deepEqual(cards, [{ shot: 3, text: 'Ayurveda: Beyond the Herbs', start: 24, duration: 7.85 }]);
   assert.deepEqual(noClip, [6]);
+});
+
+test('a shot that already has a picture made from the prompt as written may show the title twice', () => {
+  assert.equal(titleMayBeInPicture({ prompt: 'title card, the words "X"' }), false);
+  assert.equal(titleMayBeInPicture({ prompt: 'title card, the words "X"', imagePath: 'a.jpg' }), true);
+  assert.equal(titleMayBeInPicture({ prompt: 'title card, the words "X"', videoPath: 'a.mp4' }), true);
+  assert.equal(titleMayBeInPicture({ prompt: 'title card, the words "X"', imagePath: 'a.jpg', textCardMode: 'app' }), false);
 });

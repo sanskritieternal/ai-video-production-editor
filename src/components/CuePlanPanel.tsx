@@ -3,7 +3,7 @@ import type { ShotPrompt } from '../types';
 import type { StudioToolContext } from '../mcp/toolModules';
 import { planSoundItems, planTransitions } from '../services/cuePlan';
 import { applyPlannedTransitions, placeSounds, placeTextCards, shotSpans, type PlacedSound } from '../services/cueTimeline';
-import { DEFAULT_CARD_STYLE, planTextCards, usesAppTextCard } from '../services/textCard';
+import { DEFAULT_CARD_STYLE, planTextCards, titleMayBeInPicture, usesAppTextCard } from '../services/textCard';
 import { getSoundAudioServices } from '../workspaces/sound-pro/audioServices';
 import { confirmAction, notify } from '../services/appDialogs';
 import { stripClipAudio } from '../services/stripClipAudio';
@@ -103,10 +103,24 @@ export const CuePlanPanel: React.FC<Props> = ({ shots, context, projectPath, set
     );
   };
 
-  const placeCards = () => {
+  const placeCards = async () => {
     const spans = needClips();
     if (!spans || !context) return;
-    const { cards, noClip } = planTextCards(shots, spans);
+    const planned = planTextCards(shots, spans);
+    const noClip = planned.noClip;
+    // A shot whose picture was made from the prompt as written may already show the title.
+    const maybeShown = new Set(shots.filter((shot) => usesAppTextCard(shot) && titleMayBeInPicture(shot)).map((shot) => shot.shot));
+    let cards = planned.cards;
+    const doubtful = cards.filter((card) => maybeShown.has(card.shot));
+    if (doubtful.length > 0) {
+      const skip = await confirmAction(
+        `Shot${doubtful.length === 1 ? '' : 's'} ${doubtful.map((card) => card.shot).join(', ')} already ${doubtful.length === 1 ? 'has' : 'have'} a picture or clip that may show the title words (it was made from the prompt as written). Drawing the card on top would show the title twice.
+
+Skip ${doubtful.length === 1 ? 'that shot' : 'those shots'} and draw only the other cards?`,
+        { title: 'Title may already be in the picture', confirmLabel: 'Skip them', cancelLabel: 'Draw all cards' },
+      );
+      if (skip) cards = cards.filter((card) => !maybeShown.has(card.shot));
+    }
     if (cards.length === 0) { notify(noClip.length ? `${noClip.length} card${noClip.length === 1 ? ' has' : 's have'} no clip on the Timeline yet.` : 'No shot has a text card.', { tone: 'info' }); return; }
     const existing = context.getState().timelineClips.filter((clip) => clip.id.startsWith('card-') && clip.textConfig && cards.some((card) => card.text === clip.textConfig?.content && Math.abs(card.start - clip.start) < 0.05));
     const fresh = cards.filter((card) => !existing.some((clip) => clip.textConfig?.content === card.text && Math.abs(card.start - clip.start) < 0.05));
