@@ -5,6 +5,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 const { promisify } = require('util');
+const extras = require('./export-extras');
 const delivery = require('./export-settings');
 const { resolveProjectPath } = require('./projectPaths');
 
@@ -906,6 +907,7 @@ const buildRenderPlan = ({ folderPath, project, includeAudio = false, audioOnly 
     const { trackMap, trackIndexMap, isTrackActiveForMedia } = createTrackVisibilityResolver(project?.timelineTracks);
     const issues = [];
     const visualEntries = [];
+    const textEntries = [];
     const audioEntries = [];
     let hasActiveAudio = false;
 
@@ -956,12 +958,21 @@ const buildRenderPlan = ({ folderPath, project, includeAudio = false, audioOnly 
 
         if (!audioOnly) {
             if (clip.textConfig) {
-                issues.push(`${clipLabel}: text overlays are not supported in HQ FFmpeg export yet.`);
+                // Drawn over the finished picture by drawtext; no source file is needed.
+                const config = clip.textConfig;
+                const content = String(config.content ?? '').trim();
+                if (content) {
+                    textEntries.push({
+                        clip, start, end, content,
+                        font: config.font, size: config.size, color: config.color, position: config.position, background: config.background,
+                        trackIndex: trackIndexMap.get(clip.trackId) ?? 0,
+                    });
+                }
                 continue;
             }
 
-            if (clip.transitionOut?.type && Number(clip.transitionOut.duration) > 0) {
-                issues.push(`${clipLabel}: transitions are not supported in HQ FFmpeg export yet.`);
+            if (clip.transitionOut?.type && Number(clip.transitionOut.duration) > 0 && !extras.transitionKind(clip.transitionOut.type)) {
+                issues.push(`${clipLabel}: the "${clip.transitionOut.type}" transition is not supported in HQ FFmpeg export yet (Cross Fade and Fade to Black are).`);
                 continue;
             }
 
@@ -1020,9 +1031,10 @@ const buildRenderPlan = ({ folderPath, project, includeAudio = false, audioOnly 
         return String(a.clip.id).localeCompare(String(b.clip.id));
     });
 
-    const totalDuration = [...visualEntries, ...audioEntries].reduce((max, entry) => Math.max(max, entry.end), 0);
+    const totalDuration = [...visualEntries, ...audioEntries, ...textEntries].reduce((max, entry) => Math.max(max, entry.end), 0);
     return {
-        visualEntries,
+        visualEntries: extras.planTransitions(visualEntries),
+        textEntries,
         audioEntries,
         totalDuration: Math.max(0.05, totalDuration),
         hasActiveAudio,
@@ -1065,7 +1077,14 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
     };
 
     (deliveryJob ? deliveryJob.visualEntries : renderPlan.visualEntries).forEach((entry, clipIndex) => {
-        const { clip, mediaItem, sourcePath, start, end, visibleDuration, sourceIn, sourceOut, sourceRange, speed, playbackDuration } = entry;
+        const { clip, mediaItem, sourcePath, sourceIn, sourceOut, sourceRange, speed, playbackDuration } = entry;
+        // A transition holds the first or last frame for half the fade; the picture then starts earlier or ends later
+        // than the clip does, while the sound (which uses entry.start and entry.end) stays where it is.
+        const holdBefore = entry.holdBefore || 0;
+        const holdAfter = entry.holdAfter || 0;
+        const start = entry.start - holdBefore;
+        const end = entry.end + holdAfter;
+        const visibleDuration = entry.visibleDuration + holdBefore + holdAfter;
         const clipTag = `c${clipIndex}`;
         let currentLabel = `${clipTag}_fit`;
         let stepCounter = 0;
@@ -1076,10 +1095,12 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
         } else {
             cmd.input(sourcePath);
             const durationFilters = [];
-            if (visibleDuration < playbackDuration - 0.001) {
+            if (holdBefore > 0) durationFilters.push(`tpad=start_mode=clone:start_duration=${formatNumber(holdBefore, 5)}`);
+            const playbackWithHold = playbackDuration + holdBefore;
+            if (visibleDuration < playbackWithHold - 0.001) {
                 durationFilters.push(`trim=duration=${formatNumber(visibleDuration, 5)}`);
-            } else if (visibleDuration > playbackDuration + 0.001) {
-                durationFilters.push(`tpad=stop_mode=clone:stop_duration=${formatNumber(visibleDuration - playbackDuration, 5)}`);
+            } else if (visibleDuration > playbackWithHold + 0.001) {
+                durationFilters.push(`tpad=stop_mode=clone:stop_duration=${formatNumber(visibleDuration - playbackWithHold, 5)}`);
             }
             complexFilter.push(
                 `[${inputIndex}:v]trim=start=${formatNumber(sourceIn, 5)}:end=${formatNumber(sourceOut, 5)},`
@@ -1195,6 +1216,16 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
             currentLabel = addBlendEffectStep(currentLabel, effectFilter, intensityExpr, clipTag, effectIndex);
         });
 
+        // Transitions: the incoming picture fades in over the outgoing one, or the outgoing picture fades out.
+        if (entry.fadeIn > 0) {
+            currentLabel = addSimpleStep(currentLabel, `format=rgba,fade=t=in:st=0:d=${formatNumber(entry.fadeIn, 5)}:alpha=1`, clipTag, stepCounter);
+            stepCounter += 1;
+        }
+        if (entry.fadeOut > 0) {
+            currentLabel = addSimpleStep(currentLabel, `format=rgba,fade=t=out:st=${formatNumber(Math.max(0, visibleDuration - entry.fadeOut), 5)}:d=${formatNumber(entry.fadeOut, 5)}:alpha=1`, clipTag, stepCounter);
+            stepCounter += 1;
+        }
+
         currentLabel = addSimpleStep(currentLabel, `setpts=PTS-STARTPTS+${formatNumber(start, 5)}/TB`, clipTag, stepCounter);
         stepCounter += 1;
 
@@ -1209,6 +1240,19 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
         canvasLabel = nextCanvas;
         inputIndex += 1;
     });
+
+    // Titles and chapter cards: drawn over the finished picture for the time each text clip is on the timeline.
+    const textEntries = deliveryJob ? deliveryJob.textEntries : renderPlan.textEntries;
+    if (textEntries && textEntries.length > 0) {
+        const files = extras.writeTextFiles(textEntries);
+        cmd.on('end', files.cleanup);
+        cmd.on('error', files.cleanup);
+        textEntries.forEach((entry, index) => {
+            const next = `canvas_t${index}`;
+            complexFilter.push(`[${canvasLabel}]${extras.buildTextFilter(entry, { height, textFile: files.files[index], fontFile: extras.resolveTextFontFile(entry.font) })}[${next}]`);
+            canvasLabel = next;
+        });
+    }
 
     if (deliveryJob) {
         return finishDeliveryCommand({ cmd, complexFilter, canvasLabel, inputIndex, width, height, fps, outputPath, encoderConfig, outputSettings, bitrateKbps, deliveryJob });
@@ -1536,6 +1580,7 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
         canvasDuration: Math.min(renderPlan.totalDuration, range.end) + 1 / fps,
         visualEntries: await withAudioInfo(delivery.filterEntriesForRange(renderPlan.visualEntries, range)),
         audioEntries: delivery.filterEntriesForRange(renderPlan.audioEntries, range),
+        textEntries: delivery.filterEntriesForRange(renderPlan.textEntries || [], range),
         styleFilter: buildStyleFilter(String(settings?.styleTransferPreset || 'none'), Number(settings?.styleTransferStrength) || 0),
         fontFile: options.overlays.timecode.enabled || options.overlays.name.enabled ? resolveOverlayFontFile() : null,
     };

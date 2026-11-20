@@ -218,3 +218,35 @@ test('keyframe "hold" is a step and clip rotation renders about the centre', { s
     const classic = await renderTimeline(dir, rotated, { ...baseSettings, filename: 'rot-classic.mp4' });
     assert.match(probe(classic), /Video: h264/);
 });
+
+const frameAt = (file, seconds) => {
+    const raw = path.join(path.dirname(file), `frame-${path.basename(file)}-${seconds}.gray`);
+    run(['-ss', String(seconds), '-i', file, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'gray', raw]);
+    return fs.readFileSync(raw);
+};
+
+test('text clips are drawn and a cross fade blends, without changing the length', { skip: !hasFfmpeg, timeout: 180000 }, async () => {
+    const make = (withText, withFade) => {
+        const { dir, project } = makeFixture();
+        project.timelineClips = [
+            { id: 'c1', mediaId: 'v1', trackId: 'tv', start: 0, end: 2, duration: 2, speed: 1, sourceIn: 0, sourceOut: 2, effect: null, ...(withFade ? { transitionOut: { type: 'Cross Fade', duration: 1 } } : {}) },
+            { id: 'c3', mediaId: 'v1', trackId: 'tv', start: 2, end: 4, duration: 2, speed: 1, sourceIn: 0, sourceOut: 2, effect: null },
+        ];
+        if (withText) {
+            project.mediaItems.push({ id: 'tx', name: 'Title', type: 'image', url: '', path: 'media/logo.png' });
+            project.timelineTracks.push({ id: 'tt', type: 'video', name: 'V2' });
+            project.timelineClips.push({ id: 'ct', mediaId: 'tx', trackId: 'tt', start: 0.5, end: 3.5, duration: 3, speed: 1, effect: null, textConfig: { content: "Don't: Test", font: 'Arial', size: 60, color: '#FFFFFF', position: 'center' } });
+        }
+        return { dir, project };
+    };
+    const render = async ({ dir, project }, name) => renderTimeline(dir, project, { ...baseSettings, filename: name, delivery: { outputKind: 'video', audio: { enabled: false }, scaleMode: 'fit' } });
+
+    const plain = await render(make(false, false), 'plain.mp4');
+    const withText = await render(make(true, false), 'text.mp4');
+    const withFade = await render(make(false, true), 'fade.mp4');
+    for (const file of [plain, withText, withFade]) assert.ok(Math.abs(durationOf(probe(file)) - 4) < 0.15, `duration of ${file}`);
+    assert.notDeepEqual(frameAt(withText, 1), frameAt(plain, 1), 'the title changes the picture while it is on');
+    assert.deepEqual(frameAt(withText, 0.1), frameAt(plain, 0.1), 'and not before it starts');
+    assert.notDeepEqual(frameAt(withFade, 2.0), frameAt(plain, 2.0), 'the middle of the fade differs from a hard cut');
+    assert.deepEqual(frameAt(withFade, 0.5), frameAt(plain, 0.5), 'clips away from the fade are untouched');
+});

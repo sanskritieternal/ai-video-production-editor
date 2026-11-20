@@ -20,6 +20,18 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.36] - 2026-11-21
+
+Tag `v3.2.36`.
+
+### Added
+
+- The finished (FFmpeg) export now draws text clips (titles and chapter cards) for the time they sit on the Timeline, and renders Cross Fade and Fade to Black transitions without changing the length of the film or moving the sound. Before, the export stopped with "text overlays / transitions are not supported".
+
+### Changed
+
+- The Export check no longer warns about text clips, Cross Fade or Fade to Black; other transition kinds are still named in the warning.
+
 ## [3.2.35] - 2026-11-21
 
 Tag `v3.2.35`.
