@@ -20,6 +20,33 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.50] - 2026-11-21
+
+Tag `v3.2.50`.
+
+### Added
+
+- **Script tools on the Voice page** (a new **Script tools** box under the text, with buttons that insert the directives at the cursor). Write `[pause 1s]`, `[pause 500ms]`, `[pause 2]`, `[pause]` (0.6 s), `[short pause]` (0.3 s), `[beat]` (0.4 s) or `[long pause]` (1.2 s) anywhere in a line and the clip gets real silence of that length: at most 10 seconds, a bare number is seconds, and a number over 10 is read as milliseconds. A line that is only a pause becomes a silent clip, so the gap is kept when the clips are placed one after another. Nothing is sent to a voice for a silence.
+- **`[[shown|spoken]]`**: captions show the first part and the voice says the second (`[[NPX|N P X]]`, a number and the Hindi words for it, a respelled name). `[[(laughs)|]]` is shown but not spoken, and `[[|N P X]]` is spoken but not shown. The word times follow the shown words: "NPX" takes the time of "N P X", also after "Word times" has transcribed the clip.
+- **Tags that are not known are not spoken.** Text in square brackets that looks like a tag (`[Applause]`, `[voice: Swara]`) is left out of the voice and the captions, and a warning with the line number appears under the text box. Text that does not look like a tag (`[1]`) is read as written.
+- **Long lines are cut at sentence ends** (Script tools → **Longest piece**: Automatic, or 200 to 1,500 characters). Sentence ends are . ! ? … the Hindi danda । ॥ the Arabic ؟ ۔ and 。！？; nothing is cut after Mr., Dr., an initial (J. K.), U.S., a decimal point or a list number, or inside square brackets. A sentence that is still too long is cut after a comma, then at a space, and only last between letters, never between a letter and its vowel sign or a joiner. The pieces are spoken one after another and joined into one clip: a short gap after each (0.25 s after a sentence), the quiet ends of every piece trimmed, and a few milliseconds of fade at each join. Automatic means 800 characters for a custom server (or the server's own limit if lower), 15,000 for Edge, Azure and Windows, and no cutting for Gemini, ElevenLabs and MiniMax.
+- **Spoken lines are remembered** until the editor is closed. Press Speak again after changing one line and only that line is asked of the voice (and only that one uses credits); the message after it says how many pieces were reused, and the confirmation for paid engines counts only what is new. **Forget spoken lines** clears the memory.
+- **New take** on a clip made with Gemini, ElevenLabs, MiniMax or the custom server (their answers differ each time; Edge, Azure and Windows repeat exactly, so the button is not shown for them): speaks the line again with the same voice and keeps every take, with ‹ Take 2 of 3 › to step through them.
+- Agent tools: `voice_speak` understands the directives (and its answer says the caption text, the pauses and any warnings); new read-only `voice_script_check` reports the directives, the warnings and how a line would be cut, without speaking anything.
+
+### Changed
+
+- ScriptFlow narration (Assemble) uses the same directives, and now also the Voice page's pronunciation list. Rough-cut subtitles show the text without directives.
+
+### Fixed
+
+- The middle column of the Voice page (text, speakers, pronunciation, speed, backup) now scrolls when its boxes are taller than the window; before, the lower ones were cut off and could not be reached.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in Edge voice (tones with word times) and a stand-in custom server: pauses in the middle, at the start and the end, and alone; a silent clip; an unknown tag; `[[NPX|N P X]]` (the captions show NPX over the time of N, P and X, and the cue breaks at the pause); a long English line cut at sentence ends and joined (the Hindi danda cutting is checked by tests, not in the page); pressing Speak again (no new request, "3 pieces reused"); New take and the take arrows; the column scrolling.
+- **Not run against a real voice.** The joins and the word times follow the stand-in voice's audio; real Edge, Gemini, ElevenLabs or custom-server audio may have different quiet ends. The pauses have no room tone, so on a very quiet recording a pause is a true silence. The memory is not saved to disk. Mapping a transcription ("Word times") onto `[[shown|spoken]]` words was checked only in code with made-up word times, not with a real Gemini or Scribe answer. The per-shot voiceover button in the Project page and video models that speak a line read the text as written: put directives in the Voice page, ScriptFlow narration or the storyboard lines recorded from the Voice page.
+
 ## [3.2.49] - 2026-11-21
 
 ### Added
