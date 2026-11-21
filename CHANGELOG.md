@@ -20,6 +20,21 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.63] - 2026-11-21
+
+Tag `v3.2.63`.
+
+### Added
+
+- **Design a voice from a description** (the research's B6, with ElevenLabs "Text to Voice"), in **Character voices**: for a character with no recording to copy. Describe the voice in words (20 to 1000 characters: who speaks, how old, how the voice sounds), and ElevenLabs makes a few voices to listen to. The box starts from the character's voice notes in the character bible when there are any. The previews can say a text you write (100 to 1000 characters, in the language you want to hear, so a Hindi or Gujarati paragraph shows how the voice handles it) or one ElevenLabs writes. **Use this voice** makes the chosen preview a voice in your ElevenLabs account, named after the character, and locks it as theirs like any other character voice: the Voice page, the storyboard and ScriptFlow use it for their lines. It is marked "designed voice", keeps the description it came from, and its consent is "AI-made voice": nobody's real voice is copied, so there is no one to ask.
+- Nothing is made in the ElevenLabs account until a preview is chosen. Making previews and making the voice each ask first and say they use ElevenLabs credits, and the second says the voice stays in the account until it is deleted there and may use the plan's voice allowance. A description that is too short or too long is refused before anything is sent. Failures say what to do (a key refused, no credits or plan, no room for another voice, a preview that has expired).
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in for ElevenLabs that records what it receives: Character voices opened with a character who has voice notes, and the description started from them; a 10-character description was refused with no request; with the real one, the confirmation was shown and `POST /v1/text-to-voice/design` went out with the key in the header and `auto_generate_text`; three previews were listed, each with a player; choosing the second one asked first, then `POST /v1/text-to-voice` went out with that preview's id and the character's name; the character then showed "ElevenLabs · designed voice", "designed from …" and "AI-made voice", and **Play test line** spoke with the new voice's id.
+- **Not checked.** A real ElevenLabs account: how many previews come back, what they cost, how many voices a plan allows, and whether the previews sound like the description (the requests follow the published API reference). How a designed voice speaks Hindi or Gujarati, which is what the optional preview text is for. The voice model is ElevenLabs' default for designing; the choice of its other model is not offered.
+- **Not built.** Remixing a designed voice, reference audio, the model choice, a seed for getting the same voice again, an agent tool (designing spends credits and keeps a voice in the account, so it stays a button), and a designed voice for engines other than ElevenLabs.
+
 ## [3.2.62] - 2026-11-21
 
 Tag `v3.2.62`.
