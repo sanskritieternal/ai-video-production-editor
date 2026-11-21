@@ -102,3 +102,18 @@ test('Scribe timeout fails clearly and Activity cancellation aborts the request'
   await assert.rejects(job, /Abort/);
   assert.equal(getTasks()[0].status, 'cancelled');
 });
+
+test('Scribe sends each key term as its own field, only the ones it accepts, and notes the surcharge in the usage', async () => {
+  values.set('elevenlabs_api_key', 'test-key');
+  const forms: FormData[] = [];
+  const fetchStub = (async (_url: string | URL | Request, init?: RequestInit) => {
+    forms.push(init?.body as FormData);
+    return new Response(JSON.stringify({ text: 'Meera spoke', words: [{ type: 'word', text: 'Meera', start: 0, end: 0.3 }, { type: 'word', text: 'spoke', start: 0.4, end: 0.8 }] }), { status: 200, headers: { 'content-type': 'application/json' } });
+  }) as typeof fetch;
+  await transcribeWithScribe({ base64: 'UklGRg==', mimeType: 'audio/wav', keyTerms: ['Meera', 'Ekadashi', 'meera', 'bad<term>', 'Ravi Kumar'] }, fetchStub);
+  assert.deepEqual(forms[0].getAll('keyterms'), ['Meera', 'Ekadashi', 'Ravi Kumar']);
+  await transcribeWithScribe({ base64: 'UklGRg==', mimeType: 'audio/wav' }, fetchStub);
+  assert.equal(forms[1].has('keyterms'), false, 'no key terms asked, none sent');
+  await transcribeWithScribe({ base64: 'UklGRg==', mimeType: 'audio/wav', keyTerms: [] }, fetchStub);
+  assert.equal(forms[2].has('keyterms'), false);
+});

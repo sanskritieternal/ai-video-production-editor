@@ -2,9 +2,11 @@ import type { SubtitleWordTiming } from '../types.ts';
 import { recordUsage } from '../utils/usageTracker.ts';
 import { assertProviderOutputReady } from './providerOutputPreflight.ts';
 import { startTask } from './taskCenter.ts';
+import { limitKeyTerms } from './voiceKeyTerms.ts';
 
 export type TranscriptionProvider = 'gemini' | 'elevenlabs-scribe-v3';
-export type TranscriptionAudioInput = { base64: string; mimeType: string; durationSeconds?: number };
+/** `keyTerms`: names and words to spell as given (Scribe's keyterms, costing 20% more; for Gemini a sentence in the instruction). */
+export type TranscriptionAudioInput = { base64: string; mimeType: string; durationSeconds?: number; keyTerms?: string[] };
 export type TimedTranscript = { transcript: string; words: SubtitleWordTiming[]; languageCode?: string; provider: string; modelId: string };
 export const TRANSCRIPTION_PROVIDER_KEY = 'transcription_provider_v1';
 export const ELEVENLABS_SCRIBE_MODEL_ID = 'scribe_v3';
@@ -66,6 +68,9 @@ export const transcribeWithScribe = async (audio: TranscriptionAudioInput, fetch
   if (audio.durationSeconds && audio.durationSeconds > 10 * 60 * 60) throw new Error('ElevenLabs Scribe standard transcription supports media up to 10 hours.');
   const binary = atob(audio.base64); const bytes = new Uint8Array(binary.length); for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
   const form = new FormData(); form.append('file', new Blob([bytes], { type: normalizedMime }), `studio-transcript.${extension}`); form.append('model_id', ELEVENLABS_SCRIBE_MODEL_ID); form.append('timestamps_granularity', 'word'); form.append('diarize', 'true'); form.append('tag_audio_events', 'false');
+  // Key terms are sent one field each, and only the ones ElevenLabs accepts (a refused term would fail the whole request).
+  const keyTerms = limitKeyTerms(audio.keyTerms);
+  for (const term of keyTerms) form.append('keyterms', term);
   const controller = new AbortController();
   let timedOut = false;
   const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, Math.max(1, timeoutMs));
@@ -74,7 +79,7 @@ export const transcribeWithScribe = async (audio: TranscriptionAudioInput, fetch
     const response = await fetchImpl('https://api.elevenlabs.io/v1/speech-to-text', { method: 'POST', headers: { 'xi-api-key': key! }, body: form, signal: controller.signal });
     if (!response.ok) { const body = await response.text().catch(() => ''); throw new Error(describeScribeFailure(response.status, body, response.statusText)); }
     const result = normalizeScribeTranscript(await response.json() as ScribeResponse); if (!result.transcript) throw new Error('ElevenLabs transcription returned no spoken words.');
-    const duration = result.words.reduce((max, word) => Math.max(max, word.end), 0); recordUsage({ provider: 'elevenlabs', model: ELEVENLABS_SCRIBE_MODEL_ID, kind: 'audio', units: Math.max(0.01, duration / 60), unitLabel: 'minute', note: 'Scribe transcription' }); task.complete('Transcript ready'); return result;
+    const duration = result.words.reduce((max, word) => Math.max(max, word.end), 0); recordUsage({ provider: 'elevenlabs', model: ELEVENLABS_SCRIBE_MODEL_ID, kind: 'audio', units: Math.max(0.01, duration / 60), unitLabel: 'minute', note: keyTerms.length ? `Scribe transcription with ${keyTerms.length} key terms (+20%)` : 'Scribe transcription' }); task.complete('Transcript ready'); return result;
   } catch (error) {
     if (timedOut) { const timeoutError = new Error('ElevenLabs transcription timed out after 10 minutes. No provider fallback was attempted.'); task.fail(timeoutError); throw timeoutError; }
     if (controller.signal.aborted) task.cancel(); else task.fail(error);

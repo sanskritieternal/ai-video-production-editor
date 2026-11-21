@@ -5,7 +5,7 @@
 // wiring is in voiceScripted.ts.
 import type { MediaItem } from '../types.ts';
 import type { VoiceSettings } from './voiceStudio.ts';
-import { applyPronunciations, type PronunciationEntry } from './voicePronunciation.ts';
+import { applyPronunciations, hasScopedEntries, pronunciationContext, type PronunciationEntry } from './voicePronunciation.ts';
 import { joinParts, silenceWav, type JoinPart } from './voiceJoin.ts';
 import { partKey, type ClipCache } from './voiceLineCache.ts';
 import { planScript, remapToShown, type PlanPart, type ScriptPlan, type SpeechPiece } from './voiceScript.ts';
@@ -43,7 +43,11 @@ const round = (value: number) => Math.round(value * 1000) / 1000;
 export const createSpeaker = (deps: SpeakDeps) => {
   const inflight = new Map<string, Promise<MediaItem>>();
   const newId = () => `voice-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-  const spokenFor = (text: string, options: SpeakOptions) => applyPronunciations(text, options.pronunciations || []);
+  const spokenFor = (text: string, settings: VoiceSettings, options: SpeakOptions) => {
+    const list = options.pronunciations || [];
+    // Only a list with entries for one language or voice needs to know which voice reads this piece, and in which language.
+    return applyPronunciations(text, list, hasScopedEntries(list) ? pronunciationContext(settings.voice, text) : undefined);
+  };
   const keyFor = (text: string, settings: VoiceSettings, options: SpeakOptions) => partKey({
     engine: settings.engine, voice: settings.voice, rate: settings.rate, pitch: settings.pitch, volume: settings.volume,
     text, take: options.take, server: deps.serverKey?.(settings),
@@ -60,14 +64,14 @@ export const createSpeaker = (deps: SpeakDeps) => {
     const settings = withDelivery(voice, plan.delivery);
     for (const part of plan.parts) {
       if (part.kind !== 'speech') continue;
-      const key = keyFor(spokenFor(part.text, options), settings, options);
+      const key = keyFor(spokenFor(part.text, settings, options), settings, options);
       if (options.useCache === false || !deps.cache.has(key)) missing.add(key);
     }
     return missing.size;
   };
 
   const speakPart = async (text: string, settings: VoiceSettings, options: SpeakOptions, stats: SpeakStats): Promise<{ item: MediaItem; fromMemory: boolean }> => {
-    const spoken = spokenFor(text, options);
+    const spoken = spokenFor(text, settings, options);
     const key = keyFor(spoken, settings, options);
     const useCache = options.useCache !== false;
     if (useCache) {

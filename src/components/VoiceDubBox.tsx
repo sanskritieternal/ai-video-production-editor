@@ -5,7 +5,8 @@
 import React, { useMemo, useState } from 'react';
 import type { MediaItem, TimelineClip } from '../types';
 import { confirmAction, notify } from '../services/appDialogs';
-import { transcribeForDubbing, transcriptionProviderLabel } from '../services/voiceCaptions';
+import { transcribeForDubbing, transcriptionKeyTermsNote, transcriptionProviderLabel } from '../services/voiceCaptions';
+import { keyTermsForTranscription } from '../services/voiceKeyTerms';
 import { buildDubScript, describeSamplePlan, languageFromCode, planSpeakerSamples, scopeToClip, segmentTranscript, speakerLabels, type DubLine, type DubSlot, type SpeakerSamplePlan } from '../services/voiceDub';
 import { findLanguage } from '../services/voiceTranslate';
 import { ORIGINAL_SOUND_LABELS, type OriginalSoundMode } from '../services/voiceDuck';
@@ -68,11 +69,13 @@ const VoiceDubBox: React.FC<Props> = ({ mediaItems, timelineClips, names, dub, o
     const item = sources.find((entry) => entry.id === mediaId);
     if (!item || working) return;
     const provider = transcriptionProviderLabel();
-    if (!(await confirmAction(`The sound of "${item.name}" is sent to ${provider} once, to get every word, its time and who speaks. This can use ${provider} credits.`, { title: 'Transcribe the clip?', confirmLabel: 'Transcribe' }))) return;
+    // The characters' names and the pronunciation list's words help the transcription spell them, when the user turned key terms on.
+    const keyTerms = keyTermsForTranscription(names);
+    if (!(await confirmAction(`The sound of "${item.name}" is sent to ${provider} once, to get every word, its time and who speaks. This can use ${provider} credits.${transcriptionKeyTermsNote(keyTerms.length)}`, { title: 'Transcribe the clip?', confirmLabel: 'Transcribe' }))) return;
     setError(null);
     setWorking('Transcribing…');
     try {
-      const result = await transcribeForDubbing(item);
+      const result = await transcribeForDubbing(item, { keyTerms });
       const clip = timelineClips.find((entry) => entry.mediaId === item.id);
       const scoped = scopeToClip(result.words, clip ? { start: clip.start, sourceIn: clip.sourceIn, sourceOut: clip.sourceOut, speed: clip.speed } : null);
       const segmented = segmentTranscript(scoped.words);

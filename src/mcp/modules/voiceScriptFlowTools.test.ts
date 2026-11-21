@@ -658,3 +658,29 @@ test('voice_subtitles_at refuses a start that is Infinity', async () => {
     mcp.dispose();
   }
 });
+
+test('pronunciation entries for a language or a voice are kept by the tools and used by the voice they name', async () => {
+  const restore = withMemoryStorage();
+  const { ctx } = createTestContext();
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const set = await mcp.call('voice_pronunciations_set', { mode: 'replace', entries: [
+      { write: 'Meera', say: 'મીરા', language: 'Gujarati' },
+      { write: 'Meera', say: 'Mee-ra', voice: 'en-US-AriaNeural' },
+      { write: 'Om', say: 'Aum' },
+      { write: 'Lost', say: 'x', language: 'not a language!' },
+    ] });
+    assert.equal(set.count, 3, 'an unreadable language leaves the entry out');
+    const read = await mcp.call('voice_pronunciations_get', {});
+    assert.deepEqual(read.entries, [{ write: 'Meera', say: 'મીરા', language: 'gu' }, { write: 'Meera', say: 'Mee-ra', voice: 'en-US-AriaNeural' }, { write: 'Om', say: 'Aum' }]);
+    assert.equal(voiceSpeakText('Meera, Om'), 'Meera, Aum');
+    assert.equal(voiceSpeakText('Meera, Om', true, 'en-US-AriaNeural'), 'Mee-ra, Aum');
+    assert.equal(voiceSpeakText('Meera, Om', true, 'gu-IN-DhwaniNeural'), 'મીરા, Aum');
+    assert.equal(voiceSpeakText('નમસ્તે Meera', true, 'some-elevenlabs-id'), 'નમસ્તે મીરા', 'the letters of the text give the language of a voice that has none in its name');
+    assert.equal(voiceSpeakText('Meera', false, 'gu-IN-DhwaniNeural'), 'Meera');
+    assert.equal((await mcp.call('voice_pronunciations_set', { remove: ['MEERA'] })).count, 1, 'a word is removed in every scope');
+  } finally {
+    mcp.dispose();
+    restore();
+  }
+});

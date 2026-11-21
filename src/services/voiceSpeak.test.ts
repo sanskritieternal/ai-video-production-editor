@@ -262,3 +262,25 @@ test('an ElevenLabs model is part of what is spoken and remembered, and other en
   assert.equal(speaker.pendingCalls('Hello there.', { ...eleven, model: 'eleven_v3' }), 0);
   assert.equal(speaker.pendingCalls('Hello there.', { ...eleven, model: 'eleven_flash_v2_5' }), 1);
 });
+
+test('a pronunciation for one voice or one language is used by that voice only, and is another recording in the memory', async () => {
+  const list = [{ write: 'Meera', say: 'Mee-ra', voice: 'en-US-AriaNeural' }, { write: 'Meera', say: 'मीरा', language: 'hi' }];
+  const { speaker, calls } = makeSpeaker();
+  const hindi = { ...SETTINGS, voice: 'hi-IN-SwaraNeural' };
+  const german = { ...SETTINGS, voice: 'de-DE-KatjaNeural' };
+  await speaker.speak('Meera is here', SETTINGS, { pronunciations: list });
+  await speaker.speak('Meera is here', hindi, { pronunciations: list });
+  await speaker.speak('Meera is here', german, { pronunciations: list });
+  assert.deepEqual(calls, ['Mee-ra is here', 'मीरा is here', 'Meera is here']);
+  for (const voice of [SETTINGS, hindi, german]) assert.equal(speaker.pendingCalls('Meera is here', voice, { pronunciations: list }), 0, voice.voice);
+  assert.equal(speaker.pendingCalls('Meera is here', SETTINGS, { pronunciations: [] }), 1, 'without the entry it is another recording');
+});
+
+test('a voice with no language in its name takes the language of the text for the entries of a language', async () => {
+  const list = [{ write: 'Ravi', say: 'રવિ', language: 'gu' }];
+  const { speaker, calls } = makeSpeaker();
+  const eleven: VoiceSettings = { engine: 'elevenlabs', voice: 'abc123', rate: 0, pitch: 0, volume: 0 };
+  await speaker.speak('નમસ્તે Ravi', eleven, { pronunciations: list });
+  await speaker.speak('Hello Ravi', eleven, { pronunciations: list });
+  assert.deepEqual(calls, ['નમસ્તે રવિ', 'Hello Ravi']);
+});

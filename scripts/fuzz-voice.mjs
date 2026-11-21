@@ -8,8 +8,8 @@
 // Timeline with NaN in it is not tried: that would be a bug of whoever made it.
 const base = new URL('../src/services/', import.meta.url).href;
 const load = (name) => import(base + name + '.ts');
-const [speakers, script, mood, flow, translate, timing, qc, hear, exp, design, settings, models, convert, cast, charVoice, dialogue, dub, sample] = await Promise.all([
-  'voiceSpeakers', 'voiceScript', 'voiceMood', 'scriptFlow', 'voiceTranslate', 'voiceTiming', 'voiceQc', 'voiceHear', 'voiceExport', 'elevenLabsDesign', 'elevenLabsSettings', 'elevenLabsModels', 'elevenLabsConvert', 'voiceCast', 'characterVoice', 'voiceDialogue', 'voiceDub', 'voiceSample',
+const [speakers, script, mood, flow, translate, timing, qc, hear, exp, design, settings, models, convert, cast, charVoice, dialogue, dub, sample, pron, keyTerms] = await Promise.all([
+  'voiceSpeakers', 'voiceScript', 'voiceMood', 'scriptFlow', 'voiceTranslate', 'voiceTiming', 'voiceQc', 'voiceHear', 'voiceExport', 'elevenLabsDesign', 'elevenLabsSettings', 'elevenLabsModels', 'elevenLabsConvert', 'voiceCast', 'characterVoice', 'voiceDialogue', 'voiceDub', 'voiceSample', 'voicePronunciation', 'voiceKeyTerms',
 ].map(load));
 
 let seed = Number(process.argv[2] || 12345);
@@ -84,6 +84,27 @@ for (let i = 0; i < rounds; i += 1) {
   run('compareSpoken/same', t, () => qc.compareSpoken(t, t), (r) => (letters(t) === '' || r.score === 1) ? '' : `same text scored ${r.score}`);
   run('firstSpokenLine', t, () => hear.firstSpokenLine(t), (r) => r.length <= 140 ? '' : 'too long');
   run('sampleTextFor', t, () => hear.sampleTextFor({ voice: pick(['hi-IN-SwaraNeural', 'Kore', '', 'x-y-z', 'en-US-AvaMultilingualNeural']), text: t, mode: pick(['mine', 'standard']) }), (r) => r ? '' : 'empty sample');
+
+  // ---- pronunciation rows with hostile scopes, and the key terms made from them
+  const rows = Array.from({ length: Math.floor(rand() * 7) }, () => ({
+    write: pick(['Meera', 'AI', 'राम', 'a b', '', ' ', one.slice(0, 12), 'x'.repeat(60)]), say: pick(['x', 'मीरा', '', one.slice(0, 10)]),
+    ...(rand() < 0.3 ? { matchCase: true } : {}),
+    ...(rand() < 0.4 ? { language: pick(['gu', 'hi', 'en', 'Gujarati', 'gu-IN', '???', 5, null, '', '  ']) } : {}),
+    ...(rand() < 0.4 ? { voice: pick(['v1', 'V1', '', null, 7, 'hi-IN-SwaraNeural']) } : {}),
+  }));
+  const where = pick([undefined, { voice: 'v1', language: 'hi' }, { voice: 'hi-IN-SwaraNeural' }, { language: 'gu' }, {}]);
+  run('applyPronunciations', { rows, where }, () => pron.applyPronunciations(t, rows, where), (out) => (typeof out === 'string' ? '' : 'not a string'));
+  run('entriesFor', { rows, where }, () => pron.entriesFor(rows, where), (list) => (list.every((entry) => pron.entryApplies(entry, where)) ? '' : 'an entry that does not apply was kept'));
+  run('sanitizePronunciations/scope', rows, () => pron.sanitizePronunciations(rows), (list) => (list.every((entry) => entry.write && typeof entry.say === 'string' && (entry.language === undefined || /^[a-z]{2,3}$/.test(entry.language)) && (entry.voice === undefined || entry.voice.length > 0)) ? '' : 'a bad entry kept'));
+  run('withScope', rows, () => rows.map((row) => pron.sanitizePronunciations([row])[0]).filter(Boolean).map((row) => pron.withScope(row, pick(['all', 'language', 'voice', 'voice+language']), where || {})), (list) => (list.every((row) => row.write) ? '' : 'a row lost its word'));
+  const termNames = Array.from({ length: Math.floor(rand() * 8) }, () => pick(['Meera', 'Ravi Kumar', 'ravi kumar', '', ' ', 'a<b', 'x'.repeat(60), 'a b c d e f', one.slice(0, 20)]));
+  run('buildKeyTerms', { termNames, rows }, () => keyTerms.buildKeyTerms({ names: termNames, pronunciations: rows }), (r) => {
+    if (r.terms.length > 100) return 'more than 100 terms';
+    if (r.terms.some((term) => keyTerms.cleanKeyTerm(term) !== term)) return 'a term ElevenLabs would refuse';
+    if (new Set(r.terms.map((term) => term.toLowerCase())).size !== r.terms.length) return 'a term twice';
+    return '';
+  });
+  run('keyTermsInstruction', termNames, () => keyTerms.keyTermsInstruction(termNames), (r) => (typeof r === 'string' && !/[<>{}[\]]/.test(r.replace(/^[^:]*:/, '')) ? '' : 'a bad character in the sentence'));
 
   // ---- files and answers from outside
   let json = t; if (rand() < 0.5) json = JSON.stringify({ format: 'ai-video-editor-character-voices', version: pick([1, 2, '1', null]), voices: [{ name: one, profile: pick([null, {}, { engine: 'edge', voice: one, rate: rand() * 900 - 400 }, 'x', { engine: 'elevenlabs', voice: 'v', model: one, design: { provider: 'elevenlabs', voiceId: one, description: t }, consent: { basis: 'agreed', person: one } }]) }, null, 5] });

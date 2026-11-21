@@ -7,7 +7,7 @@ import { registerStudioToolModule, str, type StudioTool } from '../toolModules.t
 import { CONFIRM_PROP, requireConfirm } from '../paidGuard.ts';
 import { BUILT_IN_TEMPLATES, SPLIT_MODE_LABELS, buildScenePromptRequest, estimateNarrationSeconds, splitScript, type ScriptFlowSplitMode } from '../../services/scriptFlow.ts';
 import {
-  applyPronunciations, loadPronunciations, mergePronunciations, sanitizePronunciations, savePronunciations,
+  applyPronunciations, loadPronunciations, mergePronunciations, pronunciationContext, sanitizePronunciations, savePronunciations,
 } from '../../services/voicePronunciation.ts';
 import { CAPTION_FORMATS, CAPTION_SHAPES, captionsAtTimes, captionsForClip, describeTimingSource, type AssLook, type CaptionFormat, type CaptionShape } from '../../services/voiceTiming.ts';
 import { describeScriptTools, parseDirectives, parseScriptText, planScript } from '../../services/voiceScript.ts';
@@ -56,8 +56,12 @@ let voiceConverter: VoiceConverter | null = null;
 /** Replaces the call to the ElevenLabs voice changer (for tests, which have no account). */
 export const setVoiceConverter = (converter: VoiceConverter | null) => { voiceConverter = converter; };
 
-/** What voice_speak reads: the text with the Voice page's pronunciation list applied, unless turned off. */
-export const voiceSpeakText = (text: string, usePronunciations = true) => (usePronunciations ? applyPronunciations(text, loadPronunciations()) : text);
+/**
+ * What voice_speak reads: the text with the Voice page's pronunciation list applied, unless turned off. The voice (its id) decides which
+ * entries for one voice or language count; the language comes from the voice's name or the letters of the text.
+ */
+export const voiceSpeakText = (text: string, usePronunciations = true, voice?: string) =>
+  (usePronunciations ? applyPronunciations(text, loadPronunciations(), pronunciationContext(voice, text)) : text);
 
 const tools: StudioTool[] = [
   {
@@ -168,7 +172,7 @@ const tools: StudioTool[] = [
       };
       // Pauses and [[shown|spoken]] are handled here, so the voice never reads a directive aloud.
       const plan = planVoiceLine(text, settings);
-      const spoken = voiceSpeakText(plan.spoken, usePronunciations);
+      const spoken = voiceSpeakText(plan.spoken, usePronunciations, settings.voice);
       const item = await speakScripted(text, settings, { pronunciations: usePronunciations ? loadPronunciations() : [] });
       const warnings = plan.notes.filter((note) => note.level === 'warn').map((note) => note.message);
       const read = {
@@ -353,7 +357,7 @@ const tools: StudioTool[] = [
   },
   {
     name: 'voice_dub_lines',
-    description: 'Transcribes a voice or video clip from the Media Bin with the transcription provider chosen in Settings (ElevenLabs Scribe tells who speaks, Gemini usually does not; spends credits, needs confirm: true) and cuts the transcript into dub lines: each has the speaker, the start and end in seconds, the length and the words. If the clip is on the Timeline, only the part that plays is used and the times are Timeline times. Returns the lines, a script of "Name: words" lines ready for voice_translate_script (pass its lineSeconds from the lines\' seconds and from the language), and where the clip starts. Then voice_speak each translated line with placeOnTimeline: false and place them with voice_dialogue_place, giving every line its start from here, so each is said where the original was.',
+    description: 'Transcribes a voice or video clip from the Media Bin with the transcription provider chosen in Settings (ElevenLabs Scribe tells who speaks, Gemini usually does not; spends credits, needs confirm: true) and cuts the transcript into dub lines: each has the speaker, the start and end in seconds, the length and the words. If the clip is on the Timeline, only the part that plays is used and the times are Timeline times. Returns the lines, a script of "Name: words" lines ready for voice_translate_script (pass its lineSeconds from the lines\' seconds and from the language), and where the clip starts. Then voice_speak each translated line with placeOnTimeline: false and place them with voice_dialogue_place, giving every line its start from here, so each is said where the original was. If the user turned on key terms (Voice page, Pronunciation), the written words of the pronunciation list go with the request (the Voice page also adds the names of the project characters; this tool does not), and ElevenLabs Scribe charges 20% more for a request with key terms.',
     parameters: {
       type: 'object',
       properties: {
@@ -490,13 +494,14 @@ const tools: StudioTool[] = [
   },
   {
     name: 'voice_check_speech',
-    description: 'Hears a voice clip from the Media Bin once (transcribes it with the transcription provider chosen in Settings; spends credits, needs confirm: true) and compares what was heard with what the clip was meant to say, word by word in order, ignoring case and punctuation and forgiving small spelling differences. Returns the share of the words heard, a verdict (ok at 90% or more, check at 75% or more, otherwise bad), what was heard, and the words that were not heard or were extra. Use it after speaking a script with a paid or self-hosted voice, or a translation in Hindi, Gujarati or another language, to find lines the voice skipped or misread; then fix them with the pronunciation list or a new take. The text defaults to the text the clip was made from; if a line holds directives ([pause], [[shown|spoken]]) pass it as written and the spoken form is compared. A transcription can get a word wrong that the voice said right: say so to the user and let them listen.',
+    description: 'Hears a voice clip from the Media Bin once (transcribes it with the transcription provider chosen in Settings; spends credits, needs confirm: true) and compares what was heard with what the clip was meant to say, word by word in order, ignoring case and punctuation and forgiving small spelling differences. Returns the share of the words heard, a verdict (ok at 90% or more, check at 75% or more, otherwise bad), what was heard, and the words that were not heard or were extra. Use it after speaking a script with a paid or self-hosted voice, or a translation in Hindi, Gujarati or another language, to find lines the voice skipped or misread; then fix them with the pronunciation list or a new take. The text defaults to the text the clip was made from; if a line holds directives ([pause], [[shown|spoken]]) pass it as written and the spoken form is compared. A transcription can get a word wrong that the voice said right: say so to the user and let them listen. If the user turned on key terms (Voice page, Pronunciation), the written words of the pronunciation list go with the request (the Voice page also adds the names of the project characters; this tool does not), and ElevenLabs Scribe charges 20% more for a request with key terms.',
     parameters: {
       type: 'object',
       properties: {
         mediaId: { type: 'string', description: 'Media Bin id of the voice clip (returned by voice_speak)' },
         text: { type: 'string', description: 'What the clip was meant to say, when it has no saved text or the text differs' },
         applyPronunciations: { type: 'boolean', description: 'Compare against the text with the Voice page pronunciation list applied (default true, as it was spoken)' },
+        voice: { type: 'string', description: 'The id of the voice the clip was spoken with, so pronunciation entries for that voice are applied as they were when it spoke (entries for a language use the language of the voice or of the text)' },
         ...CONFIRM_PROP,
       },
       required: ['mediaId'],
@@ -512,7 +517,7 @@ const tools: StudioTool[] = [
       const transcribe = dubTranscriber || (await import('../../services/voiceCaptions')).transcribeForDubbing;
       const result = await transcribe(item);
       const spoken = parseDirectives(meant).spoken || meant;
-      const intended = voiceSpeakText(spoken, args.applyPronunciations !== false);
+      const intended = voiceSpeakText(spoken, args.applyPronunciations !== false, typeof args.voice === 'string' ? args.voice.trim() : undefined);
       const check = compareSpoken(intended, result.words.map((word) => word.text).join(' '));
       return {
         mediaId, provider: result.provider, score: check.score, verdict: check.verdict, summary: checkLabel(check),
@@ -561,7 +566,7 @@ const tools: StudioTool[] = [
   },
   {
     name: 'voice_captions',
-    description: 'Returns captions for a voice clip in the Media Bin as SRT, WebVTT, ASS karaoke subtitles, @remotion/captions JSON or word timings (JSON). Edge voice clips carry the time of every word from the voice itself (source "edge"); other clips are estimated from the text and the clip length (source "estimated", say so to the user) unless transcribe is true: that transcribes the clip once with the Settings transcription provider (Gemini or ElevenLabs Scribe, spends credits, needs confirm: true) and uses its word times for this reply only. The written text, with its punctuation, is what the captions show; it defaults to the text the clip was made from.',
+    description: 'Returns captions for a voice clip in the Media Bin as SRT, WebVTT, ASS karaoke subtitles, @remotion/captions JSON or word timings (JSON). Edge voice clips carry the time of every word from the voice itself (source "edge"); other clips are estimated from the text and the clip length (source "estimated", say so to the user) unless transcribe is true: that transcribes the clip once with the Settings transcription provider (Gemini or ElevenLabs Scribe, spends credits, needs confirm: true) and uses its word times for this reply only. The written text, with its punctuation, is what the captions show; it defaults to the text the clip was made from. If the user turned on key terms (Voice page, Pronunciation), the written words of the pronunciation list go with the request (the Voice page also adds the names of the project characters; this tool does not), and ElevenLabs Scribe charges 20% more for a request with key terms.',
     parameters: {
       type: 'object',
       properties: {
@@ -655,7 +660,7 @@ const tools: StudioTool[] = [
   },
   {
     name: 'voice_pronunciations_get',
-    description: 'Lists the Voice page pronunciation list: "write" is the word as written in a script, "say" what the voice reads instead, matchCase whether the letter case must match. Applied as whole words, longest first, to every engine just before speaking.',
+    description: 'Lists the Voice page pronunciation list: "write" is the word as written in a script, "say" what the voice reads instead, matchCase whether the letter case must match. Applied as whole words, longest first, to every engine just before speaking. An entry may carry "language" (a code such as "gu": only for voices that speak it) and/or "voice" (a voice id: only that voice); for the same word the narrowest entry wins (voice and language, voice, language, every voice).',
     parameters: { type: 'object', properties: {} },
     handler: async () => {
       const entries = loadPronunciations();
@@ -664,7 +669,7 @@ const tools: StudioTool[] = [
   },
   {
     name: 'voice_pronunciations_set',
-    description: 'Changes the Voice page pronunciation list. mode "add" (default) adds entries or updates the ones with the same word; "replace" replaces the whole list. remove deletes words. Example entry: { "write": "Ekadashi", "say": "Eka-dashi" }.',
+    description: 'Changes the Voice page pronunciation list. mode "add" (default) adds entries or updates the ones with the same word and scope; "replace" replaces the whole list. remove deletes a word in every scope. Example entries: { "write": "Ekadashi", "say": "Eka-dashi" } (every voice), { "write": "Meera", "say": "મીરા", "language": "gu" } (voices that speak Gujarati), { "write": "Meera", "say": "Mee-ra", "voice": "en-US-AriaNeural" } (one voice). An entry whose language cannot be read is left out, never made an entry for every voice.',
     writes: true,
     parameters: {
       type: 'object',
@@ -677,6 +682,8 @@ const tools: StudioTool[] = [
               write: { type: 'string', description: 'Word or phrase as written' },
               say: { type: 'string', description: 'What the voice reads instead' },
               matchCase: { type: 'boolean', description: 'Only when the case matches exactly. Default false.' },
+              language: { type: 'string', description: 'Only for voices that speak this language: a code such as "gu" or "hi", or its name. Edge and Azure voices carry their language in the name; for other voices it is read from the letters of the text.' },
+              voice: { type: 'string', description: 'Only for this voice (its id, as voice_speak takes it)' },
             },
             required: ['write', 'say'],
           },

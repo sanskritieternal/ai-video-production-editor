@@ -8,6 +8,7 @@ import { batchDirectorChunks, orderDirectorShots, splitScenesForDirector, splitS
 import type { DirectorSceneChunk } from '../utils/directorScenes';
 import { DIRECTOR_COUNT_RULE, DIRECTOR_COVERAGE_RULE, DIRECTOR_FORMAT_RULES, DIRECTOR_LIGHTING, DIRECTOR_MOVE_RULE, DIRECTOR_NAMES_RULE, DIRECTOR_PROMPT_RULE, DIRECTOR_SHOT_TYPES, DIRECTOR_TEXT_RULE } from '../utils/directorAgent';
 import { trackTask } from './taskCenter';
+import { keyTermsInstruction } from './voiceKeyTerms';
 import { styleLockFromBrief } from './styleLock';
 import { extractVerdictObject, parseVisualContinuityVerdict, VISUAL_CONTINUITY_SCHEMA, type VisualContinuityVerdict } from '../utils/visualContinuity';
 import { getGoogleModelProvider } from './googleModelProvider';
@@ -1454,7 +1455,7 @@ export const transcribeVideo = async (video: File | string): Promise<string> => 
 };
 
 export const transcribeAudioWithWordTimings = async (
-    audio: { base64: string, mimeType: string },
+    audio: { base64: string, mimeType: string, keyTerms?: string[] },
 ): Promise<{ transcript: string; words: SubtitleWordTiming[] }> => {
     const ai = getAiClient();
     const response: GenerateContentResponse = await withRetry(() => ai.models.generateContent({
@@ -1467,7 +1468,8 @@ export const transcribeAudioWithWordTimings = async (
                         'Return JSON with a full transcript and word-level timings.',
                         'Each word entry must contain the spoken word text and its start/end time in seconds.',
                         'Use monotonically increasing timestamps. Keep punctuation attached to the nearest spoken word.',
-                    ].join(' '),
+                        keyTermsInstruction(audio.keyTerms),
+                    ].filter(Boolean).join(' '),
                 },
                 { inlineData: { data: audio.base64, mimeType: audio.mimeType } },
             ],

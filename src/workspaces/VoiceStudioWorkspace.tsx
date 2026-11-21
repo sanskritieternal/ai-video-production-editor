@@ -21,9 +21,10 @@ import {
 } from '../services/voiceSpeakers';
 import { describeDelivery, moodProblem } from '../services/voiceMood';
 import {
-  PRONUNCIATIONS_CHANGED_EVENT, applyPronunciations, loadPronunciations, mergePronunciations, parsePronunciationJson, pronunciationsToJson,
-  savePronunciations, type PronunciationEntry,
+  PRONUNCIATIONS_CHANGED_EVENT, applyPronunciations, entryApplies, loadPronunciations, mergePronunciations, parsePronunciationJson, pronunciationContext,
+  pronunciationScope, pronunciationsToJson, savePronunciations, scopeChoices, withScope, type PronunciationEntry, type PronunciationScope,
 } from '../services/voicePronunciation';
+import { KEY_TERM_LIMIT, buildKeyTerms, keyTermsEnabled, setKeyTermsEnabled } from '../services/voiceKeyTerms';
 import { CAPTION_FORMATS, CAPTION_SHAPES, captionsAtTimes, captionsForClip, captionsForClips, describeTimingSource, type CaptionFormat, type CaptionShape } from '../services/voiceTiming';
 import { describeScriptTools, parseDirectives, parseScriptText, shownTimings, type ScriptNote } from '../services/voiceScript';
 import { MAX_PIECE_CHOICES, forgetSpokenLines, loadMaxPiece, measureSpeakerLevels, pendingVoiceCalls, planVoiceLine, saveMaxPiece, speakScripted, type SpeakStats } from '../services/voiceScripted';
@@ -46,7 +47,7 @@ import {
   describeLevelling, isDialogue, layoutDialogue, loadDialogueOptions, matchSpeakerLevels, saveDialogueOptions, trackLabel,
   type DialogueLine, type DialogueOptions,
 } from '../services/voiceDialogue';
-import { transcribeClipWordTimings, transcriptionProviderLabel } from '../services/voiceCaptions';
+import { transcribeClipWordTimings, transcriptionKeyTermsNote, transcriptionProviderLabel } from '../services/voiceCaptions';
 import { downloadTextFile } from '../utils/fcpxmlExport';
 import { voiceServerProblem } from '../services/voiceServer';
 import VoiceServerBox from '../components/VoiceServerBox';
@@ -159,6 +160,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const [speakerChoices, setSpeakerChoices] = useState<Record<string, Record<string, string>>>(() => loadSpeakerVoices());
   const [pronunciations, setPronunciations] = useState<PronunciationEntry[]>(() => loadPronunciations());
   const [showPronunciations, setShowPronunciations] = useState(false);
+  const [keyTermsOn, setKeyTermsOn] = useState(() => keyTermsEnabled());
   const importInput = useRef<HTMLInputElement | null>(null);
   const [showScriptTools, setShowScriptTools] = useState(false);
   const [maxPiece, setMaxPiece] = useState<number>(() => loadMaxPiece());
@@ -256,6 +258,10 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const [useCharacterVoices, setUseCharacterVoices] = useState(true);
   const characters = useMemo(() => references.filter((reference) => reference.type === 'character'), [references]);
   const lockedCount = characters.filter((entry) => entry.voiceProfile).length;
+  // The voice (and the language it speaks) that the pronunciation rows are written for, and the key terms transcription would get.
+  const voiceContext = useMemo(() => pronunciationContext(settings.voice, text), [settings.voice, text]);
+  const keyTerms = useMemo(() => buildKeyTerms({ names: characters.map((entry) => entry.name), pronunciations }), [characters, pronunciations]);
+  const termsForTranscription = keyTermsOn ? keyTerms.terms : [];
   const speakerCharacters = useMemo(() => {
     const found: Record<string, CharacterVoiceMatch<ReferenceItem> | null> = {};
     for (const name of speakers) found[name] = voiceForSpeaker(name, characters);
@@ -696,10 +702,10 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const getWordTimings = async (clip: Clip) => {
     if (!clip.item || timingBusy) return;
     const provider = transcriptionProviderLabel();
-    if (!(await confirmAction(`The audio of this clip is sent to ${provider} once, to get the time of every word. This can use ${provider} credits.`, { title: 'Get word timings?', confirmLabel: 'Get word timings' }))) return;
+    if (!(await confirmAction(`The audio of this clip is sent to ${provider} once, to get the time of every word. This can use ${provider} credits.${transcriptionKeyTermsNote(termsForTranscription.length)}`, { title: 'Get word timings?', confirmLabel: 'Get word timings' }))) return;
     setTimingBusy(clip.id);
     try {
-      const { provider: used, ...timed } = await transcribeClipWordTimings(clip.item);
+      const { provider: used, ...timed } = await transcribeClipWordTimings(clip.item, { keyTerms: termsForTranscription });
       // A line with [[shown|spoken]] was transcribed as spoken: the words captions show take the time of the ones they replace.
       const wordTimings = clip.raw && timed.wordTimings ? shownTimings(clip.raw, timed.wordTimings) : timed.wordTimings;
       setClips((previous) => previous.map((entry) => {
@@ -724,7 +730,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     if (!targets.length || timingBusy || busy) return;
     const provider = transcriptionProviderLabel();
     const subject = targets.length === 1 ? 'The sound of this clip is' : `The sound of ${targets.length} clips is`;
-    if (!(await confirmAction(`${subject} sent to ${provider}, one request for each, to hear what was said and compare it with the text. This can use ${provider} credits.`, { title: 'Check what was said?', confirmLabel: targets.length === 1 ? 'Check' : `Check ${targets.length}` }))) return;
+    if (!(await confirmAction(`${subject} sent to ${provider}, one request for each, to hear what was said and compare it with the text. This can use ${provider} credits.${transcriptionKeyTermsNote(termsForTranscription.length)}`, { title: 'Check what was said?', confirmLabel: targets.length === 1 ? 'Check' : `Check ${targets.length}` }))) return;
     cancelRef.current = false;
     const results: SpeechCheck[] = [];
     let failure = '';
@@ -733,9 +739,11 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
       const clip = targets[index];
       setBusy(`Checking ${index + 1} of ${targets.length}…`);
       try {
-        const { provider: _used, ...timed } = await transcribeClipWordTimings(clip.item!);
+        const { provider: _used, ...timed } = await transcribeClipWordTimings(clip.item!, { keyTerms: termsForTranscription });
         const heard = (timed.wordTimings || []).map((word) => word.text).join(' ');
-        const intended = applyPronunciations(planVoiceLine(clip.raw!, clip.voice ?? settings).spoken, pronunciations);
+        // What the clip's own voice was asked to read: entries for that voice or its language count, as they did when it spoke.
+        const spokenText = planVoiceLine(clip.raw!, clip.voice ?? settings).spoken;
+        const intended = applyPronunciations(spokenText, pronunciations, pronunciationContext((clip.voice ?? settings).voice, spokenText));
         const check = compareSpoken(intended, heard);
         results.push(check);
         setClips((previous) => previous.map((entry) => {
@@ -1328,7 +1336,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
           )}
           <div className="rounded-lg border border-fg/10 p-2" data-testid="voice-pronunciations">
             <button type="button" className="flex w-full items-center justify-between text-left text-xs" onClick={() => setShowPronunciations((value) => !value)} aria-expanded={showPronunciations}>
-              <span><strong>Pronunciation:</strong> {pronunciations.filter((entry) => entry.write.trim()).length ? `${pronunciations.filter((entry) => entry.write.trim()).length} words` : 'none'}</span>
+              <span><strong>Pronunciation:</strong> {pronunciations.filter((entry) => entry.write.trim()).length ? `${pronunciations.filter((entry) => entry.write.trim()).length} words` : 'none'}{pronunciations.some((entry) => entry.language || entry.voice) ? ' (some for one voice or language)' : ''}{keyTermsOn ? ', key terms on' : ''}</span>
               <span className="text-fg-subtle">{showPronunciations ? 'Hide' : 'Change'}</span>
             </button>
             {showPronunciations && (
@@ -1337,14 +1345,20 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                   <table className="w-full text-xs" aria-label="Pronunciation list">
                     <thead>
                       <tr className="text-left text-[10px] text-fg-subtle">
-                        <th className="pb-1 font-normal">Write</th><th className="pb-1 font-normal">Say as</th><th className="pb-1 font-normal">Match case</th><th className="pb-1" />
+                        <th className="pb-1 font-normal">Write</th><th className="pb-1 font-normal">Say as</th><th className="pb-1 font-normal">Used for</th><th className="pb-1 font-normal">Match case</th><th className="pb-1" />
                       </tr>
                     </thead>
                     <tbody>
                       {pronunciations.map((entry, index) => (
-                        <tr key={index}>
+                        <tr key={index} className={entryApplies(entry, voiceContext) ? '' : 'opacity-60'} title={entryApplies(entry, voiceContext) ? undefined : 'Not used with the voice chosen now'} data-applies={entryApplies(entry, voiceContext) ? 'yes' : 'no'}>
                           <td className="pr-1 pb-1"><input className="app-input app-input--compact w-full text-xs" placeholder="Ekadashi" value={entry.write} onChange={(event) => updatePronunciation(index, { write: event.target.value })} aria-label={`Write ${index + 1}`} /></td>
                           <td className="pr-1 pb-1"><input className="app-input app-input--compact w-full text-xs" placeholder="Eka-dashi" value={entry.say} onChange={(event) => updatePronunciation(index, { say: event.target.value })} aria-label={`Say as ${index + 1}`} /></td>
+                          <td className="pr-1 pb-1">
+                            <select className="app-select app-select--compact w-full max-w-[10rem] text-[11px]" value={pronunciationScope(entry)} aria-label={`Used for ${index + 1}`} data-testid="pronunciation-scope"
+                              onChange={(event) => setPronunciations((previous) => previous.map((row, position) => (position === index ? withScope(row, event.target.value as PronunciationScope, voiceContext) : row)))}>
+                              {scopeChoices(entry, voiceContext, voiceLabel).map((choice) => <option key={choice.scope} value={choice.scope} disabled={choice.disabled && choice.scope !== pronunciationScope(entry)}>{choice.label}</option>)}
+                            </select>
+                          </td>
                           <td className="pb-1 text-center"><input type="checkbox" checked={Boolean(entry.matchCase)} onChange={(event) => updatePronunciation(index, { matchCase: event.target.checked })} aria-label={`Match case ${index + 1}`} /></td>
                           <td className="pb-1 text-right"><button type="button" className="app-button text-[11px]" title="Remove" onClick={() => setPronunciations((previous) => previous.filter((_, position) => position !== index))}><TrashIcon className="h-3 w-3" /></button></td>
                         </tr>
@@ -1358,7 +1372,17 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                   <button type="button" className="app-button app-secondary text-[11px]" disabled={!pronunciations.some((entry) => entry.write.trim())} onClick={exportPronunciations}>Export</button>
                   <input ref={importInput} type="file" accept="application/json,.json" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void importPronunciations(file); }} />
                 </div>
-                <p className="text-[11px] text-fg-subtle">Changes only what the voice reads, with every engine; the text here and in the clip list stays as written. Whole words only, the longest match first.</p>
+                <p className="text-[11px] text-fg-subtle">Changes only what the voice reads, with every engine; the text here and in the clip list stays as written. Whole words only, the longest match first. A row can be for every voice, for the voices of one language, for one voice, or for one voice in one language; for the same word the narrowest row wins. A language comes from the voice's name, or from the letters of the text for a voice that has none.</p>
+                <label className="flex items-start gap-2 text-[11px]" data-testid="voice-key-terms">
+                  <input type="checkbox" className="mt-0.5" checked={keyTermsOn} onChange={(event) => { setKeyTermsOn(event.target.checked); setKeyTermsEnabled(event.target.checked); }} aria-label="Give these words to transcription" />
+                  <span>
+                    <strong>Give these words to transcription</strong> so Word times, Check speech and Dub spell them as written here.{' '}
+                    {keyTerms.terms.length ? `${keyTerms.terms.length} key term${keyTerms.terms.length === 1 ? '' : 's'}: the names of the characters and the written words above.` : 'Nothing to send yet: add a word above, or a character.'}
+                    {keyTerms.cut ? ` ${keyTerms.cut} more left out (${KEY_TERM_LIMIT} at most).` : ''}
+                    {keyTerms.skipped.length ? ` ${keyTerms.skipped.length} cannot be used (more than 5 words, over 50 characters, or a character ElevenLabs does not take): ${keyTerms.skipped.slice(0, 3).join(', ')}${keyTerms.skipped.length > 3 ? '…' : ''}.` : ''}
+                    {' '}<span className="text-fg-subtle">Off by default: ElevenLabs Scribe charges 20% more for a transcription that has key terms. Gemini gets them in its instruction.</span>
+                  </span>
+                </label>
               </div>
             )}
           </div>
