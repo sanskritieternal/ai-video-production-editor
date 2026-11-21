@@ -20,6 +20,23 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.53] - 2026-11-21
+
+Tag `v3.2.53`.
+
+### Added
+
+- **Dub a clip** (Voice page, a new box above Translate). Choose an audio or video clip from the Media Bin and press **Transcribe**: after you confirm, the clip is sent once to the transcription provider chosen in Settings and comes back as every word with its time and, with ElevenLabs Scribe, who speaks and which language it is. When the clip is on the Timeline only the part that plays is used (its start, end and speed are taken into account) and the times are Timeline times. The words are cut into lines: a change of speaker, a silence of 0.8 s or more, or the end of a sentence once the line is 3 s long ends one, so short sentences of one speaker are grouped, and no line is longer than 16 s. Every line can be edited; the speakers are called Speaker 1, Speaker 2… (no name at all when there is one speaker) and can be given names, for example a character's.
+- **Use these lines** puts the dub script (one "Ravi: …" line per transcribed line) in the text box, where everything that is already there works: speaker voices and locked character voices, **Translate** (it says "From English" and gives each line the length of the original line, so "Match the time" has the real room), the pronunciation list, the length check after speaking, and **Shorter**.
+- **Place the dub on the Timeline.** Each voiced line starts where the original was said, on a track named after its speaker (lines of one speaker that overlap go on "Name 2"), and the message says how many lines run over their slot. The original clip is not changed or muted. A line is matched to its slot by its place in the text box and to its clip by its text, so lines that have not been spoken are counted, not skipped silently.
+- Agent tools: new `voice_dub_lines` (transcribes a clip and returns the lines with speakers, times, Timeline times and a ready script; spends transcription credits, needs `confirm: true`); `voice_dialogue_place` takes an optional `start` for each line; `voice_translate_script` takes `lineSeconds` (the length of each original line) and `from` (the language it is in).
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in Edge voice, a stand-in ElevenLabs Scribe (a fixed two-speaker answer) and a stand-in text model: an 8.3 s English clip put on the Timeline was transcribed (one request, after the confirmation), cut into 2 lines with 2 speakers, named Ravi and Meera, put in the text box, translated to Hindi ("From English"; the request carried the originals' 2.4 s and 4.0 s), voiced with two Hindi voices, checked ("Fits: 2.4 s for 2.4 s" and "Won't fit: +3.3 s"), and placed on tracks Ravi and Meera starting where the originals started (0.3 s and 3.4 s, read from the Timeline).
+- **Not checked.** A real Scribe or Gemini transcript: how well speakers are told apart, how the line cutting suits real speech, and that Gemini gives no speakers (so a clip is dubbed as one narrator). A video clip (only an audio clip was used; the app already sends video to Scribe for subtitles). Long clips. Trimmed or sped-up clips are covered by tests only.
+- **Not built.** Taking the speech out of the original so the music and effects stay (the original sound keeps playing under the dub until you mute it), cloning each speaker's own voice, fitting a line by speeding it up or slowing the picture (a line that runs over is shortened instead), a second transcription to compare what was asked with what was heard, and exports of the dub as subtitles, stems or a multi-audio MP4.
+
 ## [3.2.52] - 2026-11-21
 
 Tag `v3.2.52`.
