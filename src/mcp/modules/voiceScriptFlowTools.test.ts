@@ -323,3 +323,76 @@ test('voice_script_check counts interruptions', async () => {
     mcp.dispose();
   }
 });
+
+test('voice_translate_script refuses an unknown language and needs confirm with a paid text provider', async () => {
+  const { ctx } = createTestContext();
+  const mcp = await createMcpHarness(ctx);
+  const { setVoiceTranslationAsker } = await import('./voiceScriptFlowTools.ts');
+  setVoiceTranslationAsker(async () => '{"lines":[]}');
+  try {
+    const unknown = await mcp.call('voice_translate_script', { text: 'Hello', to: 'xx' });
+    assert.equal(unknown.ok, false);
+    assert.match(String(unknown.message), /Unknown language "xx"[^]*hi, gu/);
+    const unconfirmed = await mcp.call('voice_translate_script', { text: 'Hello', to: 'hi' });
+    assert.equal(unconfirmed.ok, false);
+    assert.match(String(unconfirmed.message), /confirm: true/);
+  } finally {
+    setVoiceTranslationAsker(null);
+    mcp.dispose();
+  }
+});
+
+test('voice_translate_script returns the script translated, with names and directives carried over, and tells the model the lengths', async () => {
+  const { ctx } = createTestContext();
+  const mcp = await createMcpHarness(ctx);
+  const { setVoiceTranslationAsker } = await import('./voiceScriptFlowTools.ts');
+  const prompts: string[] = [];
+  setVoiceTranslationAsker(async (prompt) => {
+    prompts.push(prompt);
+    const input = JSON.parse(prompt.slice(prompt.indexOf('Input:\n') + 7)) as { lines: Array<{ id: number; text: string }> };
+    return JSON.stringify({ lines: input.lines.map((line) => ({ id: line.id, text: `${line.text} (hi)` })) });
+  });
+  try {
+    const result = await mcp.call('voice_translate_script', {
+      text: 'Ravi: [interrupt] Hello [pause 1s] there.\n\nMeera: Good morning, Ravi.',
+      to: 'hi', confirm: true, keep: ['Ravi'], glossary: [{ source: 'Ekadashi', target: 'एकादशी' }],
+    });
+    assert.equal(result.language, 'Hindi');
+    assert.equal(result.mode, 'fit');
+    assert.equal(result.translatedLines, 2);
+    assert.equal(result.untranslatedLines, 0);
+    assert.equal(result.text, 'Ravi: [interrupt] Hello [pause 1s] there. (hi)\n\nMeera: Good morning, Ravi. (hi)');
+    assert.match(prompts[0], /"seconds":/);
+    assert.match(prompts[0], /Ekadashi = एकादशी/);
+    assert.match(prompts[0], /do not translate them[^\n]*Ravi/);
+    const same = await mcp.call('voice_translate_script', { text: 'Hello.', to: 'de', mode: 'same', confirm: true });
+    assert.equal(same.mode, 'same');
+    assert.ok(!/"seconds":/.test(prompts[prompts.length - 1]));
+  } finally {
+    setVoiceTranslationAsker(null);
+    mcp.dispose();
+  }
+});
+
+test('voice_fit_check compares the length of each translation with its original', async () => {
+  const media = (id: string, duration?: number) => ({ id, type: 'audio', name: `${id}.wav`, url: id, source: 'generated', duration }) as any;
+  const { ctx } = createTestContext({ mediaItems: [media('o1', 4), media('t1', 4.1), media('o2', 4), media('t2', 5.5), media('o3', 4), media('t3', 4.6), media('o4', 4), media('t4', 2), media('nolen')] });
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const result = await mcp.call('voice_fit_check', { pairs: [1, 2, 3, 4].map((n) => ({ original: `o${n}`, translation: `t${n}` })) });
+    assert.deepEqual([result.fits, result.tight, result.long, result.short], [1, 1, 1, 1]);
+    const rows = result.results as Array<{ verdict: string; summary: string }>;
+    assert.deepEqual(rows.map((row) => row.verdict), ['fits', 'long', 'tight', 'short']);
+    assert.match(rows[1].summary, /\+1\.5 s/);
+    const failed = async (args: Record<string, unknown>, pattern: RegExp) => {
+      const answer = await mcp.call('voice_fit_check', args);
+      assert.equal(answer.ok, false);
+      assert.match(String(answer.message), pattern);
+    };
+    await failed({ pairs: [] }, /Pass pairs/);
+    await failed({ pairs: [{ original: 'o1', translation: 'missing' }] }, /no media item "missing"/);
+    await failed({ pairs: [{ original: 'o1', translation: 'nolen' }] }, /has no length/);
+  } finally {
+    mcp.dispose();
+  }
+});

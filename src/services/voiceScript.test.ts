@@ -288,3 +288,12 @@ test('a line that starts or ends with a pause says so, for the gaps on the Timel
   const only = parseDirectives('[pause 2s]');
   assert.deepEqual([only.leadingPause, only.trailingPause], [true, true]);
 });
+
+test('directive spans find every tag with its place, and leave text like [1] alone', async () => {
+  const { directiveSpans } = await import('./voiceScript.ts');
+  const text = 'Hi [pause 1s] see [1] and [[NPX|N P X]] [Applause] [interrupt]';
+  const spans = directiveSpans(text);
+  assert.deepEqual(spans.map((span) => [span.text, span.kind]), [['[pause 1s]', 'pause'], ['[[NPX|N P X]]', 'pair'], ['[Applause]', 'unknown'], ['[interrupt]', 'interrupt']]);
+  for (const span of spans) assert.equal(text.slice(span.start, span.end), span.text);
+  assert.deepEqual(directiveSpans('No tags here, only [1] and [a+b] and an open [bracket'), []);
+});

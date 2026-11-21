@@ -2259,6 +2259,39 @@ export const editScriptSelection = async (fullScript: string, selection: string,
     return response.text;
 };
 
+/**
+ * One answer from the text provider chosen in Settings (Gemini, a local model or a signed-in agent) for translating a voice-over
+ * script (see voiceTranslate.ts). `lines` asks for JSON { lines: [{ id, text }] }; `line` asks for one line of plain text.
+ */
+export const askVoiceTranslation = async (prompt: string, shape: 'lines' | 'line' = 'lines'): Promise<string> => {
+    if (shouldUseReplicateForGoogleModels()) {
+        return generateTextWithGemini3ProReplicate(prompt, {
+            systemPrompt: shape === 'lines' ? 'Return only valid JSON. No markdown, no commentary.' : 'Return only the line. No markdown, no commentary.',
+        });
+    }
+    const ai = getAiClient();
+    const response: GenerateContentResponse = await withRetry(() => ai.models.generateContent({
+        model: GEMINI_TEXT_MODEL_PRO,
+        contents: prompt,
+        config: shape === 'lines'
+            ? {
+                responseMimeType: 'application/json',
+                responseSchema: {
+                    type: Type.OBJECT,
+                    properties: {
+                        lines: {
+                            type: Type.ARRAY,
+                            items: { type: Type.OBJECT, properties: { id: { type: Type.INTEGER }, text: { type: Type.STRING } }, required: ['id', 'text'] },
+                        },
+                    },
+                    required: ['lines'],
+                },
+            }
+            : {},
+    }));
+    return response.text || '';
+};
+
 export const suggestNextPlotPoints = async (script: string): Promise<string[]> => {
     const content = `Based on the following script, suggest 3 divergent plot progressions or "next beats" for the story.
 

@@ -17,7 +17,7 @@ import {
   type AzureCredentials, type ClipSplit, type EdgeVoice, type VoiceEngine, type VoiceSettings, type WindowsVoice,
 } from '../services/voiceStudio';
 import {
-  assignBackupSpeakerVoices, assignSpeakerVoices, groupBySpeaker, listSpeakers, parseSpeakerLines, scriptFileToText, voiceForLine, type VoiceOption,
+  assignBackupSpeakerVoices, assignSpeakerVoices, groupBySpeaker, listSpeakers, parseSpeakerLines, scriptFileToText, speakerPrefix, voiceForLine, type VoiceOption,
 } from '../services/voiceSpeakers';
 import {
   PRONUNCIATIONS_CHANGED_EVENT, loadPronunciations, mergePronunciations, parsePronunciationJson, pronunciationsToJson,
@@ -28,6 +28,8 @@ import { describeScriptTools, parseScriptText, shownTimings } from '../services/
 import { MAX_PIECE_CHOICES, forgetSpokenLines, loadMaxPiece, measureSpeakerLevels, pendingVoiceCalls, planVoiceLine, saveMaxPiece, speakScripted, type SpeakStats } from '../services/voiceScripted';
 import { takesVary } from '../services/voiceLineCache';
 import { voiceSetupProblems as collectVoiceProblems } from '../services/voiceCheck';
+import { voiceLanguageNote } from '../services/voiceTranslate';
+import VoiceTranslateBox from '../components/VoiceTranslateBox';
 import {
   describeLevelling, isDialogue, layoutDialogue, loadDialogueOptions, matchSpeakerLevels, saveDialogueOptions, trackLabel,
   type DialogueLine, type DialogueOptions,
@@ -630,6 +632,14 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     </div>
   );
   const words = wordCount(script.shown);
+  // A voice for another language than the text (Devanagari text with an English voice) reads it badly: say so.
+  const languageNote = usesNeuralVoiceList(settings.engine) ? voiceLanguageNote(script.shown, settings.voice) : null;
+  /** How long a script line took to say, when a clip of that line has been made (the newest one). Lines with a speaker name are matched without it. */
+  const spokenSeconds = (rawLine: string): number | undefined => {
+    const wanted = new Set([rawLine.trim(), speakerPrefix(rawLine)?.rest.trim() ?? ''].filter(Boolean));
+    return clips.find((clip) => clip.item && !clip.silent && clip.raw && wanted.has(clip.raw.trim()))?.item?.duration;
+  };
+  const translateNames = [...new Set([...speakers, ...characters.map((entry) => entry.name)].filter(Boolean))];
 
   /** Puts a snippet in the text box at the cursor (after the selection), and puts the cursor after it. */
   const insertAtCursor = (snippet: string, select?: [number, number]) => {
@@ -980,6 +990,11 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
               </div>
             )}
           </div>
+          {languageNote && <p className="rounded-lg bg-warn/10 p-2 text-[11px] text-warn" role="status" data-testid="voice-language-note">{languageNote}</p>}
+          <VoiceTranslateBox
+            text={text} setText={setText} names={translateNames} secondsFor={spokenSeconds} engine={settings.engine} voice={settings.voice}
+            voices={edgeVoices.map((entry) => ({ name: entry.name, locale: entry.locale, gender: entry.gender }))} onUseVoice={(name) => update({ voice: name })}
+          />
           {usesNeuralVoiceList(settings.engine) && (
             <div className="grid grid-cols-3 gap-3 rounded-lg border border-fg/10 p-2">
               <Slider label="Speed" value={settings.rate} min={-50} max={100} unit="%" onChange={(rate) => update({ rate })} />

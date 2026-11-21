@@ -499,3 +499,43 @@ export const describeScriptTools = (script: Pick<ParsedScript, 'pauses' | 'pause
   if (unknown) parts.push(`${unknown} unknown tag${unknown === 1 ? '' : 's'}`);
   return parts.join(' · ');
 };
+
+// --- Finding the directives in a line (for translation, which must carry them over untouched) -------------
+
+export type DirectiveSpan = {
+  /** Offsets in the line: text.slice(start, end) is the directive including its brackets. */
+  start: number;
+  end: number;
+  text: string;
+  kind: 'pause' | 'interrupt' | 'unknown' | 'pair';
+};
+
+/** Every directive in a line, in order: [pause …], [interrupt], any other tag-shaped [tag], and [[…]]. Text like "[1]" is not one. */
+export const directiveSpans = (input: string): DirectiveSpan[] => {
+  const text = String(input || '');
+  const spans: DirectiveSpan[] = [];
+  let i = 0;
+  while (i < text.length) {
+    if (text[i] !== '[') { i += 1; continue; }
+    if (text[i + 1] === '[') {
+      const close = text.indexOf(']]', i + 2);
+      const content = close > 0 ? text.slice(i + 2, close) : '';
+      if (close > 0 && content.trim() && !content.includes('\n')) {
+        spans.push({ start: i, end: close + 2, text: text.slice(i, close + 2), kind: 'pair' });
+        i = close + 2;
+        continue;
+      }
+      i += 1;
+      continue;
+    }
+    const close = text.indexOf(']', i + 1);
+    if (close < 0) { i += 1; continue; }
+    const content = text.slice(i + 1, close);
+    if (content.includes('[') || content.includes('\n')) { i += 1; continue; }
+    const read = readTag(content.trim());
+    if (read.kind === 'literal') { i = close + 1; continue; }
+    spans.push({ start: i, end: close + 1, text: text.slice(i, close + 1), kind: read.kind });
+    i = close + 1;
+  }
+  return spans;
+};

@@ -12,6 +12,8 @@ import {
 import { CAPTION_FORMATS, captionsForClip, describeTimingSource, type CaptionFormat } from '../../services/voiceTiming.ts';
 import { describeScriptTools, parseScriptText, planScript } from '../../services/voiceScript.ts';
 import { describeLevelling, layoutDialogue, matchSpeakerLevels, trackLabel } from '../../services/voiceDialogue.ts';
+import { LANGUAGES, findLanguage, fitVerdict, parseKeepList, translateScript } from '../../services/voiceTranslate.ts';
+import { getPipelineTextAvailability, getResolvedPipelineTextSelection } from '../../services/pipelineTextService.ts';
 import {
   COMMERCIAL_LABELS, CORE_LANGUAGE_LABELS, VOICE_MODELS, VOICE_MODELS_CHECKED, VOICE_MODEL_TASK_LABELS, filterVoiceModels,
   type CoreLanguage, type VoiceModelTask,
@@ -20,6 +22,11 @@ import {
 const SPLIT_MODES = Object.keys(SPLIT_MODE_LABELS) as ScriptFlowSplitMode[];
 const ENGINES = ['edge', 'azure', 'windows', 'gemini', 'elevenlabs', 'minimax', 'custom'] as const;
 const FREE_ENGINES: readonly string[] = ['edge', 'windows'];
+
+type TranslationAsker = (prompt: string, shape: 'lines' | 'line') => Promise<string>;
+let translationAsker: TranslationAsker | null = null;
+/** Replaces the call to the text provider (for tests, which have no model to ask). */
+export const setVoiceTranslationAsker = (asker: TranslationAsker | null) => { translationAsker = asker; };
 
 /** What voice_speak reads: the text with the Voice page's pronunciation list applied, unless turned off. */
 export const voiceSpeakText = (text: string, usePronunciations = true) => (usePronunciations ? applyPronunciations(text, loadPronunciations()) : text);
@@ -229,6 +236,75 @@ const tools: StudioTool[] = [
         ...(levelling ? { levelling } : {}), ...(levelNote ? { levelNote } : {}),
         lines: layout.placements.map((placement, index) => ({ mediaId: lines[index].media.id, speaker: lines[index].speaker, track: placement.track, start: placement.start, end: placement.end, gapBefore: placement.gapBefore, why: placement.reason, placed: !placement.silent })),
       };
+    },
+  },
+  {
+    name: 'voice_translate_script',
+    description: 'Translates a voice-over script into another language with the text provider chosen in Settings (Gemini, a local model or a signed-in agent), and returns it as a script again: speaker names ("Ravi: …"), [pause …], [interrupt] and [[shown|spoken]] are carried over untouched and only the words are translated, line by line, so the result can go straight to voice_speak or the Voice page. mode "fit" (default) tells the model how long each line takes to say so the translation does not run long; "same" keeps the meaning only. Names listed in keep are written in the target script but not translated; glossary entries are always translated the given way. With Gemini as the text provider it spends credits and needs confirm: true. Does not change the project. After speaking, compare lengths with voice_fit_check. Language codes: ' + LANGUAGES.map((language) => language.code).join(', ') + '.',
+    parameters: {
+      type: 'object',
+      properties: {
+        text: { type: 'string', description: 'The script, one clip per line' },
+        to: { type: 'string', description: 'Language code of the translation, for example "hi", "gu" or "de"' },
+        mode: { type: 'string', enum: ['fit', 'same'], description: 'fit (default) or same' },
+        keep: { type: 'array', items: { type: 'string' }, description: 'Names or terms to keep as names (transliterated, not translated)' },
+        glossary: { type: 'array', items: { type: 'object', properties: { source: { type: 'string' }, target: { type: 'string' } }, required: ['source', 'target'] }, description: 'Terms that must always be translated this way' },
+        ...CONFIRM_PROP,
+      },
+      required: ['text', 'to'],
+    },
+    handler: async (args) => {
+      const text = str(args, 'text');
+      const target = findLanguage(typeof args.to === 'string' ? args.to : '');
+      if (!target) throw new Error(`Unknown language "${String(args.to)}". Use one of: ${LANGUAGES.map((language) => language.code).join(', ')}.`);
+      const selection = getResolvedPipelineTextSelection().selection;
+      if (!translationAsker) {
+        const availability = getPipelineTextAvailability(selection);
+        if (!availability.available) throw new Error(availability.reason || 'No text provider is ready. Choose one in Settings.');
+      }
+      if (selection.providerId === 'gemini-api') requireConfirm(args, 'Translating with Gemini');
+      const extra = parseKeepList([...(Array.isArray(args.keep) ? args.keep : []).map(String), ...(Array.isArray(args.glossary) ? args.glossary : []).map((entry) => { const row = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>; return `${String(row.source ?? '')} = ${String(row.target ?? '')}`; })].join('\n'));
+      const ask = translationAsker || (async (prompt: string, shape: 'lines' | 'line') => (await import('../../services/geminiService')).askVoiceTranslation(prompt, shape));
+      const result = await translateScript(text, { target, mode: args.mode === 'same' ? 'same' : 'fit', keep: extra.keep, glossary: extra.glossary, ask: (prompt) => ask(prompt, 'lines') });
+      return {
+        language: target.name, code: target.code, mode: args.mode === 'same' ? 'same' : 'fit',
+        translatedLines: result.translatedCount, untranslatedLines: result.unanswered,
+        text: result.text,
+        notes: result.lines.flatMap((line, index) => line.notes.map((note) => ({ line: index + 1, note }))),
+      };
+    },
+  },
+  {
+    name: 'voice_fit_check',
+    description: 'Compares the measured length of spoken translations with the original lines they replace (read-only and free): pass pairs of Media Bin voice clips, the original and its translation. Each pair gets a verdict: fits (up to 5% longer), tight (up to 20% longer), long (will not fit) or short (under 60% of the original), with the difference in seconds. Use it after voicing a translation made with voice_translate_script, then shorten long lines and speak them again.',
+    parameters: {
+      type: 'object',
+      properties: {
+        pairs: {
+          type: 'array',
+          items: { type: 'object', properties: { original: { type: 'string', description: 'Media Bin id of the original clip' }, translation: { type: 'string', description: 'Media Bin id of the translated clip' } }, required: ['original', 'translation'] },
+        },
+      },
+      required: ['pairs'],
+    },
+    handler: async (args, ctx) => {
+      const pairs = Array.isArray(args.pairs) ? args.pairs : [];
+      if (!pairs.length) throw new Error('Pass pairs: [{ original, translation }, …] of Media Bin clip ids.');
+      const items = ctx.getState().mediaItems;
+      const find = (id: unknown, label: string, index: number) => {
+        const item = items.find((entry) => entry.id === id);
+        if (!item) throw new Error(`Pair ${index + 1}: there is no media item "${String(id)}" for the ${label}.`);
+        if (!(item.duration && item.duration > 0)) throw new Error(`Pair ${index + 1}: "${item.name}" has no length, so it cannot be compared.`);
+        return item;
+      };
+      const results = pairs.map((pair, index) => {
+        const entry = (pair && typeof pair === 'object' ? pair : {}) as Record<string, unknown>;
+        const original = find(entry.original, 'original', index);
+        const translation = find(entry.translation, 'translation', index);
+        const verdict = fitVerdict(original.duration!, translation.duration!);
+        return { original: original.id, translation: translation.id, originalSeconds: Math.round(original.duration! * 10) / 10, translationSeconds: Math.round(translation.duration! * 10) / 10, verdict: verdict.level, ratio: Math.round(verdict.ratio * 100) / 100, summary: verdict.label };
+      });
+      return { pairs: results.length, fits: results.filter((entry) => entry.verdict === 'fits').length, tight: results.filter((entry) => entry.verdict === 'tight').length, long: results.filter((entry) => entry.verdict === 'long').length, short: results.filter((entry) => entry.verdict === 'short').length, results };
     },
   },
   {
