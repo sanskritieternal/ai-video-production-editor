@@ -218,3 +218,89 @@ test('clips placed at given times make one caption file, each moved to where it 
   assert.ok(estimated.content.startsWith('WEBVTT'));
   assert.equal(captionsAtTimes([], 'srt').words, 0);
 });
+
+const assWords = [
+  { text: 'Hello', start: 0.1, end: 0.4 }, { text: 'there.', start: 0.5, end: 0.875 },
+  { text: 'Second', start: 3, end: 3.4 }, { text: 'line.', start: 3.5, end: 3.9 },
+];
+const dialogueLines = (ass: string) => ass.split('\n').filter((line) => line.startsWith('Dialogue:'));
+
+test('ASS karaoke: a header, a style, and a Dialogue line per cue with a \\kf for every word', () => {
+  const ass = formatCaptions(assWords, 'ass');
+  assert.match(ass, /^\[Script Info\]\nTitle: Voice captions\nScriptType: v4\.00\+\nWrapStyle: 0\nScaledBorderAndShadow: yes\nPlayResX: 1920\nPlayResY: 1080\n\n\[V4\+ Styles\]\nFormat: Name, /);
+  assert.match(ass, /\nStyle: Default,Arial,58,&H0000E5FF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,1,2,77,77,70,1\n/);
+  assert.match(ass, /\n\[Events\]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: /);
+  assert.deepEqual(dialogueLines(ass), [
+    'Dialogue: 0,0:00:00.10,0:00:00.88,Default,,0,0,0,,{\\kf40}Hello {\\kf38}there.',
+    'Dialogue: 0,0:00:03.00,0:00:03.90,Default,,0,0,0,,{\\kf50}Second {\\kf40}line.',
+  ]);
+  assert.ok(ass.endsWith('\n') && !ass.includes('\r'));
+});
+
+test('ASS karaoke: the highlight of a cue lasts exactly as long as the cue, even with pauses and rounding', () => {
+  const clockCs = (clock: string) => { const [h, m, rest] = clock.split(':'); const [s, cs] = rest.split('.'); return ((Number(h) * 60 + Number(m)) * 60 + Number(s)) * 100 + Number(cs); };
+  const words = [
+    { text: 'One', start: 1.003, end: 1.21 }, { text: 'two', start: 1.234, end: 1.5 }, { text: 'three,', start: 2.05, end: 2.4 },
+    { text: 'four', start: 2.41, end: 2.62 }, { text: 'five.', start: 2.7, end: 3.119 },
+  ];
+  const lines = dialogueLines(formatCaptions(words, 'ass'));
+  assert.ok(lines.length >= 1);
+  for (const line of lines) {
+    const [, start, end, , , , , , , ...text] = line.split(',');
+    const sum = [...text.join(',').matchAll(/\{\\kf(\d+)\}/g)].reduce((total, match) => total + Number(match[1]), 0);
+    assert.ok(Math.abs(sum - (clockCs(end) - clockCs(start))) <= 1, `${line}: ${sum} cs`);
+  }
+  assert.equal(lines.join('').match(/\\kf/g)!.length, 5, 'one tag for every word');
+});
+
+test('ASS speakers: a style and colour for each, the name in the Name field, nothing added to the text', () => {
+  const words = [
+    { text: 'Hello.', start: 0, end: 0.5, speakerId: 'Ravi' }, { text: 'Hi.', start: 1, end: 1.4, speakerId: 'Meera' }, { text: 'Bye.', start: 2, end: 2.4, speakerId: 'Ravi' },
+  ];
+  const ass = formatCaptions(words, 'ass');
+  assert.match(ass, /\nStyle: Speaker 1,Arial,58,&H0000E5FF,/);
+  assert.match(ass, /\nStyle: Speaker 2,Arial,58,&H00FFDC00,/);
+  assert.deepEqual(dialogueLines(ass).map((line) => line.split(',').slice(3, 5)), [['Speaker 1', 'Ravi'], ['Speaker 2', 'Meera'], ['Speaker 1', 'Ravi']]);
+  assert.doesNotMatch(ass, /Ravi:|Meera:/);
+  const plain = formatCaptions(words, 'ass', { speakerLabels: false });
+  assert.doesNotMatch(plain, /Speaker 1/);
+  assert.deepEqual(dialogueLines(plain).map((line) => line.split(',').slice(3, 5)), [['Default', ''], ['Default', ''], ['Default', '']]);
+  const commas = formatCaptions([{ text: 'Hi.', start: 0, end: 0.4, speakerId: 'Smith, Dr.' }], 'ass');
+  assert.equal(dialogueLines(commas)[0].split(',')[4], 'Smith Dr.', 'a comma would end the field');
+});
+
+test('ASS picture shape: the size is written, a vertical picture gets shorter cues placed higher', () => {
+  const sentence = [
+    ['This', 0], ['is', 0.3], ['a', 0.6], ['fairly', 0.8], ['long', 1.2], ['line', 1.5], ['for', 1.9], ['today', 2.2],
+  ].map(([text, start]) => ({ text: text as string, start: start as number, end: (start as number) + 0.25 }));
+  const wide = formatCaptions(sentence, 'ass');
+  const tall = formatCaptions(sentence, 'ass', { width: 1080, height: 1920 });
+  assert.equal(dialogueLines(wide).length, 1);
+  assert.ok(dialogueLines(tall).length >= 2, 'about 26 characters at most in a vertical picture');
+  assert.match(tall, /PlayResX: 1080\nPlayResY: 1920/);
+  assert.match(tall, /,58,&H0000E5FF,.*,2,43,43,384,1\n/);
+  assert.match(formatCaptions(sentence, 'ass', { width: 1080, height: 1080 }), /PlayResX: 1080\nPlayResY: 1080/);
+  assert.match(formatCaptions(sentence, 'ass', { font: 'Nirmala UI', title: 'Day 1, scene 2' }), /Title: Day 1 scene 2\n[\s\S]*Style: Default,Nirmala UI,/);
+});
+
+test('ASS plain mode, escapes, and no words', () => {
+  const plain = formatCaptions([{ text: 'Say {this}', start: 0, end: 0.5 }, { text: 'a\\b.', start: 0.6, end: 1 }], 'ass', { karaoke: false });
+  assert.deepEqual(dialogueLines(plain), ['Dialogue: 0,0:00:00.00,0:00:01.00,Default,,0,0,0,,Say (this) a/b.']);
+  assert.deepEqual(dialogueLines(formatCaptions([], 'ass')), []);
+  assert.match(formatCaptions([], 'ass'), /\[Events\]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n$/);
+});
+
+test('ASS is a caption format of its own: file name, type, shapes, and the look reaches the file builders', async () => {
+  const { CAPTION_FORMATS, CAPTION_SHAPES, captionsForClip, captionsForClips, captionsAtTimes } = await import('./voiceTiming.ts');
+  assert.deepEqual(CAPTION_FORMATS.map((format) => format.id), ['srt', 'vtt', 'ass', 'remotion', 'words']);
+  assert.deepEqual(Object.keys(CAPTION_SHAPES), ['16:9', '9:16', '1:1']);
+  const clip = { text: 'Hello there.', item: { name: 'a.wav', duration: 1, wordTimings: [{ text: 'Hello', start: 0, end: 0.4 }, { text: 'there.', start: 0.5, end: 0.9 }], wordTimingSource: 'edge' as const } };
+  const file = captionsForClip(clip, 'ass', { width: 1080, height: 1920 });
+  assert.equal(file.filename, 'a.ass');
+  assert.equal(file.mimeType, 'text/x-ssa');
+  assert.match(file.content, /PlayResY: 1920/);
+  assert.match(captionsForClips([clip, clip], 'ass', 'both', 0.5, { width: 1080, height: 1080 }).content, /PlayResX: 1080\nPlayResY: 1080/);
+  const dub = captionsAtTimes([{ ...clip, start: 4, speaker: 'Ravi' }], 'ass', 'dub-subtitles', { speakerLabels: true, width: 1080, height: 1920 });
+  assert.equal(dub.filename, 'dub-subtitles.ass');
+  assert.match(dub.content, /Dialogue: 0,0:00:04\.00,0:00:04\.90,Speaker 1,Ravi,/);
+});

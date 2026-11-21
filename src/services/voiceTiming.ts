@@ -196,7 +196,7 @@ const splitBalanced = (run: TimedWord[], maxChars: number, maxSeconds: number): 
  * Groups timed words into caption cues: a new cue at the end of a sentence, at a long silence and when the
  * speaker changes; long sentences are cut into similar-sized cues, preferably after a comma.
  */
-export const buildCues = (words: TimedWord[], options: CueOptions & { speaker?: string } = {}): Cue[] => {
+export const buildCueGroups = (words: TimedWord[], options: CueOptions & { speaker?: string } = {}): Array<{ cue: Cue; words: TimedWord[] }> => {
   const maxChars = options.maxChars ?? 42;
   const maxSeconds = options.maxSeconds ?? 6;
   const breakGap = options.breakGap ?? 0.8;
@@ -211,19 +211,21 @@ export const buildCues = (words: TimedWord[], options: CueOptions & { speaker?: 
       run = [];
     }
   });
-  const cues: Cue[] = [];
+  const groups: Array<{ cue: Cue; words: TimedWord[] }> = [];
   for (const piece of runs) {
     for (const part of splitBalanced(piece, maxChars, maxSeconds)) {
       const speaker = options.speaker || part[0].speakerId;
-      cues.push({ start: round(part[0].start), end: round(Math.max(part[part.length - 1].end, part[0].start + 0.2)), text: part.map((word) => word.text).join(' '), ...(speaker ? { speaker } : {}) });
+      groups.push({ cue: { start: round(part[0].start), end: round(Math.max(part[part.length - 1].end, part[0].start + 0.2)), text: part.map((word) => word.text).join(' '), ...(speaker ? { speaker } : {}) }, words: part });
     }
   }
   // A cue ends where the next one starts when they would overlap.
-  for (let i = 0; i < cues.length - 1; i += 1) {
-    if (cues[i].end > cues[i + 1].start && cues[i + 1].start > cues[i].start) cues[i] = { ...cues[i], end: cues[i + 1].start };
+  for (let i = 0; i < groups.length - 1; i += 1) {
+    if (groups[i].cue.end > groups[i + 1].cue.start && groups[i + 1].cue.start > groups[i].cue.start) groups[i] = { ...groups[i], cue: { ...groups[i].cue, end: groups[i + 1].cue.start } };
   }
-  return cues;
+  return groups;
 };
+
+export const buildCues = (words: TimedWord[], options: CueOptions & { speaker?: string } = {}): Cue[] => buildCueGroups(words, options).map((group) => group.cue);
 
 /** Words of several clips one after another (a pause between them), for one set of captions. */
 export const joinClipWords = (clips: Array<{ words: TimedWord[]; duration?: number; speaker?: string | null }>, gap = 0.4): TimedWord[] => {
@@ -265,6 +267,86 @@ export const toVtt = (cues: Cue[], options: { speakerLabels?: boolean } = {}): s
   }).join('\n')}`;
 };
 
+// --- ASS karaoke subtitles ---
+
+/** The picture an ASS file is made for: its size is part of the file, and a wrong shape stretches or moves the text. */
+export type CaptionShape = '16:9' | '9:16' | '1:1';
+export const CAPTION_SHAPES: Record<CaptionShape, { label: string; width: number; height: number }> = {
+  '16:9': { label: 'Landscape 16:9', width: 1920, height: 1080 },
+  '9:16': { label: 'Vertical 9:16', width: 1080, height: 1920 },
+  '1:1': { label: 'Square 1:1', width: 1080, height: 1080 },
+};
+
+export type AssLook = {
+  /** Picture size the file is made for (default 1920 × 1080). */
+  width?: number;
+  height?: number;
+  /** Highlight each word as it is said (default true); false writes plain subtitles. */
+  karaoke?: boolean;
+  font?: string;
+  title?: string;
+};
+
+// ASS colours are &HAABBGGRR. In karaoke the secondary colour is the word not yet said and the primary colour the word said.
+const ASS_HIGHLIGHTS = ['&H0000E5FF', '&H00FFDC00', '&H0064E678', '&H00C878FF', '&H003CA0FF', '&H00FF8CAA'];
+
+const assClock = (seconds: number) => {
+  const cs = Math.round(Math.max(0, seconds) * 100);
+  return `${Math.floor(cs / 360000)}:${pad(Math.floor((cs % 360000) / 6000), 2)}:${pad(Math.floor((cs % 6000) / 100), 2)}.${pad(cs % 100, 2)}`;
+};
+// Braces start override tags and a backslash starts an escape; a comma would end a field.
+const assText = (text: string) => String(text).replace(/\{/g, '(').replace(/\}/g, ')').replace(/\\/g, '/').replace(/\s+/g, ' ').trim();
+const assField = (text: string) => String(text).replace(/[,\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+/**
+ * ASS subtitles with every word highlighted as it is said (karaoke, \\kf tags from the word times). With speaker names, each speaker
+ * has a style with a colour of their own and the name in the line's Name field; nothing is added to the text. The picture size
+ * decides the size of the text and, for a vertical picture, shorter cues placed higher up.
+ */
+export const toAss = (groups: Array<{ cue: Cue; words: TimedWord[] }>, options: AssLook & { speakerLabels?: boolean } = {}): string => {
+  const width = Math.max(240, Math.round(options.width || 1920));
+  const height = Math.max(240, Math.round(options.height || 1080));
+  const portrait = height > width;
+  const fontSize = Math.round(Math.min(width, height) * 0.054);
+  const outline = Math.max(2, Math.round(fontSize * 0.055));
+  const marginSide = Math.round(width * 0.04);
+  const marginBottom = Math.round(height * (portrait ? 0.2 : 0.065));
+  const font = assField(options.font || 'Arial') || 'Arial';
+  const karaoke = options.karaoke !== false;
+  const speakers = options.speakerLabels === false ? [] : [...new Set(groups.map((group) => group.cue.speaker).filter((name): name is string => Boolean(name)))];
+  const style = (name: string, highlight: string) => `Style: ${name},${font},${fontSize},${highlight},&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,${outline},1,2,${marginSide},${marginSide},${marginBottom},1`;
+  const dialogue = groups.map(({ cue, words }) => {
+    let text = assText(cue.text);
+    if (karaoke && words.length) {
+      // Each word lasts until the next one starts, so the highlight runs through pauses and the last word to the end of the cue.
+      const total = Math.max(1, Math.round((cue.end - cue.start) * 100));
+      const starts = words.map((word) => Math.max(0, Math.min(total, Math.round((word.start - cue.start) * 100))));
+      for (let i = 1; i < starts.length; i += 1) starts[i] = Math.max(starts[i], starts[i - 1]);
+      text = words.map((word, i) => `{\\kf${(i + 1 < starts.length ? starts[i + 1] : total) - starts[i]}}${assText(word.text)}${i + 1 < words.length ? ' ' : ''}`).join('');
+    }
+    const index = cue.speaker ? speakers.indexOf(cue.speaker) : -1;
+    return `Dialogue: 0,${assClock(cue.start)},${assClock(cue.end)},${index >= 0 ? `Speaker ${index + 1}` : 'Default'},${index >= 0 ? assField(cue.speaker!) : ''},0,0,0,,${text}`;
+  });
+  return [
+    '[Script Info]',
+    `Title: ${assField(options.title || 'Voice captions') || 'Voice captions'}`,
+    'ScriptType: v4.00+',
+    'WrapStyle: 0',
+    'ScaledBorderAndShadow: yes',
+    `PlayResX: ${width}`,
+    `PlayResY: ${height}`,
+    '',
+    '[V4+ Styles]',
+    'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
+    style('Default', ASS_HIGHLIGHTS[0]),
+    ...speakers.map((_, i) => style(`Speaker ${i + 1}`, ASS_HIGHLIGHTS[i % ASS_HIGHLIGHTS.length])),
+    '',
+    '[Events]',
+    'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',
+    ...dialogue,
+  ].join('\n') + '\n';
+};
+
 export type RemotionCaption = { text: string; startMs: number; endMs: number; timestampMs: number | null; confidence: number | null };
 
 /** Word captions in the shape @remotion/captions reads (the first word has no leading space, the others do). */
@@ -274,18 +356,24 @@ export const toRemotionCaptions = (words: TimedWord[]): RemotionCaption[] => wor
   return { text: index === 0 ? word.text : ` ${word.text}`, startMs, endMs, timestampMs: Math.round((startMs + endMs) / 2), confidence: null };
 });
 
-export type CaptionFormat = 'srt' | 'vtt' | 'remotion' | 'words';
+export type CaptionFormat = 'srt' | 'vtt' | 'ass' | 'remotion' | 'words';
 export const CAPTION_FORMATS: Array<{ id: CaptionFormat; label: string; extension: string; mimeType: string }> = [
   { id: 'srt', label: 'SRT subtitles', extension: 'srt', mimeType: 'application/x-subrip' },
   { id: 'vtt', label: 'WebVTT subtitles', extension: 'vtt', mimeType: 'text/vtt' },
+  { id: 'ass', label: 'ASS karaoke subtitles', extension: 'ass', mimeType: 'text/x-ssa' },
   { id: 'remotion', label: 'Remotion captions (JSON)', extension: 'json', mimeType: 'application/json' },
   { id: 'words', label: 'Word timings (JSON)', extension: 'json', mimeType: 'application/json' },
 ];
 
 /** One file's text for the chosen format. Remotion and word timings come out as JSON. */
-export const formatCaptions = (words: TimedWord[], format: CaptionFormat, options: CueOptions & { speakerLabels?: boolean; speaker?: string } = {}): string => {
+export const formatCaptions = (words: TimedWord[], format: CaptionFormat, options: CueOptions & AssLook & { speakerLabels?: boolean; speaker?: string } = {}): string => {
   if (format === 'remotion') return JSON.stringify(toRemotionCaptions(words), null, 2);
   if (format === 'words') return JSON.stringify(words.map((word) => ({ text: word.text, start: word.start, end: word.end, ...(word.speakerId ? { speaker: word.speakerId } : {}) })), null, 2);
+  if (format === 'ass') {
+    // A vertical picture is narrow: shorter cues unless the caller says otherwise.
+    const portrait = (options.height || 0) > (options.width || 0);
+    return toAss(buildCueGroups(words, { ...options, maxChars: options.maxChars ?? (portrait ? 26 : undefined) }), options);
+  }
   const cues = buildCues(words, options);
   return format === 'vtt' ? toVtt(cues, options) : toSrt(cues, options);
 };
@@ -337,7 +425,7 @@ export const describeTimingSource = (source: TimingSource): string => (
  */
 export type TimedCaptionClip = CaptionClip & { start: number };
 
-export const captionsAtTimes = (clips: TimedCaptionClip[], format: CaptionFormat, name = 'dub-subtitles', options: { speakerLabels?: boolean } = {}): CaptionFile => {
+export const captionsAtTimes = (clips: TimedCaptionClip[], format: CaptionFormat, name = 'dub-subtitles', options: AssLook & { speakerLabels?: boolean } = {}): CaptionFile => {
   const found = clips.map((clip) => ({ clip, timing: clipWords(clip.text, clip.item) }));
   const words = found
     .flatMap(({ clip, timing }) => timing.words.map((word) => ({ ...word, start: round(word.start + clip.start), end: round(word.end + clip.start), ...(clip.speaker ? { speakerId: clip.speaker } : {}) })))
@@ -347,7 +435,7 @@ export const captionsAtTimes = (clips: TimedCaptionClip[], format: CaptionFormat
   const source: TimingSource = sources.has('estimated') ? 'estimated' : (sources.has('transcript') ? 'transcript' : 'edge');
   return {
     filename: `${name}${suffix(format)}.${info.extension}`,
-    content: formatCaptions(words, format, { speakerLabels: options.speakerLabels ?? false }),
+    content: formatCaptions(words, format, { ...options, speakerLabels: options.speakerLabels ?? false }),
     mimeType: info.mimeType,
     source,
     words: words.length,
@@ -357,12 +445,12 @@ export const captionsAtTimes = (clips: TimedCaptionClip[], format: CaptionFormat
 };
 
 /** One clip as a caption file. */
-export const captionsForClip = (clip: CaptionClip, format: CaptionFormat): CaptionFile => {
+export const captionsForClip = (clip: CaptionClip, format: CaptionFormat, look: AssLook = {}): CaptionFile => {
   const found = clipWords(clip.text, clip.item);
   const info = formatInfo(format);
   return {
     filename: `${baseName(clip.item.name)}${suffix(format)}.${info.extension}`,
-    content: formatCaptions(found.words, format, { speaker: clip.speaker || undefined }),
+    content: formatCaptions(found.words, format, { ...look, speaker: clip.speaker || undefined }),
     mimeType: info.mimeType,
     source: found.source,
     words: found.words.length,
@@ -372,7 +460,7 @@ export const captionsForClip = (clip: CaptionClip, format: CaptionFormat): Capti
 };
 
 /** Several clips as one caption file, one after another with `gap` seconds between them. */
-export const captionsForClips = (clips: CaptionClip[], format: CaptionFormat, name = 'voice-clips', gap = 0): CaptionFile => {
+export const captionsForClips = (clips: CaptionClip[], format: CaptionFormat, name = 'voice-clips', gap = 0, look: AssLook = {}): CaptionFile => {
   const found = clips.map((clip) => ({ clip, timing: clipWords(clip.text, clip.item) }));
   const words = joinClipWords(found.map(({ clip, timing }) => ({ words: timing.words, duration: clip.item.duration, speaker: clip.speaker })), gap);
   const info = formatInfo(format);
@@ -381,7 +469,7 @@ export const captionsForClips = (clips: CaptionClip[], format: CaptionFormat, na
   const source: TimingSource = sources.has('estimated') ? 'estimated' : (sources.has('transcript') ? 'transcript' : 'edge');
   return {
     filename: `${name}${suffix(format)}.${info.extension}`,
-    content: formatCaptions(words, format),
+    content: formatCaptions(words, format, look),
     mimeType: info.mimeType,
     source,
     words: words.length,

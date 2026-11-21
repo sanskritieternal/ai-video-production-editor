@@ -166,6 +166,7 @@ const VoiceDubBox: React.FC<Props> = ({ mediaItems, timelineClips, names, dub, o
                   <option value="">Subtitles…</option>
                   <option value="srt">SRT</option>
                   <option value="vtt">WebVTT</option>
+                  <option value="ass">ASS (words highlighted)</option>
                 </select>
                 {placeSummary && <span className="text-fg" role="status" data-testid="voice-dub-summary">{placeSummary}</span>}
               </div>

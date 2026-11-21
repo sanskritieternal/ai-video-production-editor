@@ -9,7 +9,7 @@ import { BUILT_IN_TEMPLATES, SPLIT_MODE_LABELS, buildScenePromptRequest, estimat
 import {
   applyPronunciations, loadPronunciations, mergePronunciations, sanitizePronunciations, savePronunciations,
 } from '../../services/voicePronunciation.ts';
-import { CAPTION_FORMATS, captionsAtTimes, captionsForClip, describeTimingSource, type CaptionFormat } from '../../services/voiceTiming.ts';
+import { CAPTION_FORMATS, CAPTION_SHAPES, captionsAtTimes, captionsForClip, describeTimingSource, type AssLook, type CaptionFormat, type CaptionShape } from '../../services/voiceTiming.ts';
 import { describeScriptTools, parseDirectives, parseScriptText, planScript } from '../../services/voiceScript.ts';
 import { checkLabel, compareSpoken } from '../../services/voiceQc.ts';
 import { describeLevelling, layoutDialogue, matchSpeakerLevels, trackLabel } from '../../services/voiceDialogue.ts';
@@ -23,6 +23,17 @@ import {
 } from '../../services/voiceModels.ts';
 
 const SPLIT_MODES = Object.keys(SPLIT_MODE_LABELS) as ScriptFlowSplitMode[];
+const CAPTION_SHAPE_IDS = Object.keys(CAPTION_SHAPES) as CaptionShape[];
+const CAPTION_FORMAT_HELP = 'srt (default), vtt, ass (subtitles with every word highlighted as it is said, with a colour for each speaker), remotion or words';
+const ASS_PROPS = {
+  shape: { type: 'string' as const, enum: CAPTION_SHAPE_IDS, description: 'For ass: the picture the file is made for, which sets the size and place of the text (default 16:9)' },
+  karaoke: { type: 'boolean' as const, description: 'For ass: highlight each word as it is said (default true); false writes plain subtitles' },
+};
+/** The picture shape and karaoke choice of an ass file. */
+const assLook = (args: Record<string, unknown>): AssLook => {
+  const shape = CAPTION_SHAPES[args.shape as CaptionShape];
+  return { ...(shape ? { width: shape.width, height: shape.height } : {}), ...(args.karaoke === false ? { karaoke: false } : {}) };
+};
 const ENGINES = ['edge', 'azure', 'windows', 'gemini', 'elevenlabs', 'minimax', 'custom'] as const;
 const FREE_ENGINES: readonly string[] = ['edge', 'windows'];
 
@@ -403,8 +414,9 @@ const tools: StudioTool[] = [
           type: 'array',
           items: { type: 'object', properties: { mediaId: { type: 'string' }, start: { type: 'number', minimum: 0 }, text: { type: 'string', description: 'Written text (default: the text the clip was made from)' }, speaker: { type: 'string' } }, required: ['mediaId', 'start'] },
         },
-        format: { type: 'string', enum: CAPTION_FORMATS.map((entry) => entry.id), description: 'srt (default), vtt, remotion or words' },
-        speakerLabels: { type: 'boolean', description: 'Put the speaker names in the file (default false)' },
+        format: { type: 'string', enum: CAPTION_FORMATS.map((entry) => entry.id), description: CAPTION_FORMAT_HELP },
+        speakerLabels: { type: 'boolean', description: 'Put the speaker names in the file (default false); in ass: a colour for each speaker' },
+        ...ASS_PROPS,
       },
       required: ['lines'],
     },
@@ -423,7 +435,7 @@ const tools: StudioTool[] = [
         return { text, start: entry.start, speaker: typeof entry.speaker === 'string' && entry.speaker.trim() ? entry.speaker.trim() : null, item };
       });
       const format = (CAPTION_FORMATS.some((entry) => entry.id === args.format) ? args.format : 'srt') as CaptionFormat;
-      const file = captionsAtTimes(clips, format, 'dub-subtitles', { speakerLabels: args.speakerLabels === true });
+      const file = captionsAtTimes(clips, format, 'dub-subtitles', { speakerLabels: args.speakerLabels === true, ...assLook(args) });
       return { format, filename: file.filename, source: file.source, timing: describeTimingSource(file.source), lines: clips.length, words: file.words, content: file.content };
     },
   },
@@ -498,12 +510,13 @@ const tools: StudioTool[] = [
   },
   {
     name: 'voice_captions',
-    description: 'Returns captions for a voice clip in the Media Bin as SRT, WebVTT, @remotion/captions JSON or word timings (JSON). Edge voice clips carry the time of every word from the voice itself (source "edge"); other clips are estimated from the text and the clip length (source "estimated", say so to the user) unless transcribe is true: that transcribes the clip once with the Settings transcription provider (Gemini or ElevenLabs Scribe, spends credits, needs confirm: true) and uses its word times for this reply only. The written text, with its punctuation, is what the captions show; it defaults to the text the clip was made from.',
+    description: 'Returns captions for a voice clip in the Media Bin as SRT, WebVTT, ASS karaoke subtitles, @remotion/captions JSON or word timings (JSON). Edge voice clips carry the time of every word from the voice itself (source "edge"); other clips are estimated from the text and the clip length (source "estimated", say so to the user) unless transcribe is true: that transcribes the clip once with the Settings transcription provider (Gemini or ElevenLabs Scribe, spends credits, needs confirm: true) and uses its word times for this reply only. The written text, with its punctuation, is what the captions show; it defaults to the text the clip was made from.',
     parameters: {
       type: 'object',
       properties: {
         mediaId: { type: 'string', description: 'Media Bin id of the voice clip (returned by voice_speak)' },
-        format: { type: 'string', enum: CAPTION_FORMATS.map((entry) => entry.id), description: 'srt (default), vtt, remotion or words' },
+        format: { type: 'string', enum: CAPTION_FORMATS.map((entry) => entry.id), description: CAPTION_FORMAT_HELP },
+        ...ASS_PROPS,
         text: { type: 'string', description: 'The written text of the clip, when the clip has no saved text' },
         speaker: { type: 'string', description: 'Speaker name to put in the captions' },
         transcribe: { type: 'boolean', description: 'Get real word times by transcribing the clip (needs confirm: true). Default false.' },
@@ -525,7 +538,7 @@ const tools: StudioTool[] = [
         const { provider: _provider, ...timed } = await (await import('../../services/voiceCaptions')).transcribeClipWordTimings(item);
         clip = { ...item, ...timed };
       }
-      const file = captionsForClip({ text, item: clip, speaker: typeof args.speaker === 'string' ? args.speaker : null }, format);
+      const file = captionsForClip({ text, item: clip, speaker: typeof args.speaker === 'string' ? args.speaker : null }, format, assLook(args));
       if (!file.words) throw new Error('Nothing to caption: the clip has no length, so its words cannot be placed.');
       return {
         mediaId, format, filename: file.filename, source: file.source, timing: describeTimingSource(file.source),

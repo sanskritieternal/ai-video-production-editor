@@ -569,3 +569,30 @@ test('scriptflow_split picks dialogue for a conversation and returns the speaker
     mcp.dispose();
   }
 });
+
+test('voice_captions and voice_subtitles_at write ASS karaoke subtitles for a picture shape', async () => {
+  const dubClip = { id: 'a', type: 'audio', name: 'a.wav', url: 'a', source: 'generated', duration: 2, prompt: 'Hello there.', wordTimingSource: 'edge', wordTimings: [{ text: 'Hello', start: 0, end: 0.4 }, { text: 'there.', start: 0.5, end: 0.9 }] } as any;
+  const { ctx } = createTestContext({ mediaItems: [edgeClip(), dubClip] });
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const plain = await mcp.call('voice_captions', { mediaId: 'clip-1', format: 'ass' });
+    assert.equal(plain.filename, 'Aria_Hello_there.ass');
+    assert.match(String(plain.content), /PlayResX: 1920\nPlayResY: 1080/);
+    assert.deepEqual(String(plain.content).split('\n').filter((line) => line.startsWith('Dialogue:')), [
+      'Dialogue: 0,0:00:00.10,0:00:00.90,Default,,0,0,0,,{\\kf40}Hello {\\kf40}there.',
+      'Dialogue: 0,0:00:02.00,0:00:03.20,Default,,0,0,0,,{\\kf30}This {\\kf20}is {\\kf70}timed.',
+    ]);
+    const tall = await mcp.call('voice_captions', { mediaId: 'clip-1', format: 'ass', speaker: 'Ravi', shape: '9:16' });
+    assert.match(String(tall.content), /PlayResX: 1080\nPlayResY: 1920/);
+    assert.match(String(tall.content), /Speaker 1,Ravi,0,0,0,,\{\\kf40\}Hello/);
+    const noKaraoke = await mcp.call('voice_captions', { mediaId: 'clip-1', format: 'ass', karaoke: false });
+    assert.doesNotMatch(String(noKaraoke.content), /\\kf/);
+    assert.match(String(noKaraoke.content), /,,Hello there\.\n/);
+    const dub = await mcp.call('voice_subtitles_at', { lines: [{ mediaId: 'a', start: 4, speaker: 'Ravi' }], format: 'ass', speakerLabels: true, shape: '1:1' });
+    assert.equal(dub.filename, 'dub-subtitles.ass');
+    assert.match(String(dub.content), /PlayResY: 1080/);
+    assert.match(String(dub.content), /Dialogue: 0,0:00:04\.00,0:00:04\.90,Speaker 1,Ravi,0,0,0,,\{\\kf50\}Hello \{\\kf40\}there\./);
+  } finally {
+    mcp.dispose();
+  }
+});

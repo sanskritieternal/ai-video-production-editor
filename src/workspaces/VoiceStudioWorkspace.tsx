@@ -23,7 +23,7 @@ import {
   PRONUNCIATIONS_CHANGED_EVENT, applyPronunciations, loadPronunciations, mergePronunciations, parsePronunciationJson, pronunciationsToJson,
   savePronunciations, type PronunciationEntry,
 } from '../services/voicePronunciation';
-import { CAPTION_FORMATS, captionsAtTimes, captionsForClip, captionsForClips, describeTimingSource, type CaptionFormat } from '../services/voiceTiming';
+import { CAPTION_FORMATS, CAPTION_SHAPES, captionsAtTimes, captionsForClip, captionsForClips, describeTimingSource, type CaptionFormat, type CaptionShape } from '../services/voiceTiming';
 import { describeScriptTools, parseScriptText, shownTimings } from '../services/voiceScript';
 import { MAX_PIECE_CHOICES, forgetSpokenLines, loadMaxPiece, measureSpeakerLevels, pendingVoiceCalls, planVoiceLine, saveMaxPiece, speakScripted, type SpeakStats } from '../services/voiceScripted';
 import { takesVary } from '../services/voiceLineCache';
@@ -553,9 +553,15 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
 
   // Captions: the times come from the voice itself (Edge), a transcription, or an estimate; the file says which.
   const [timingBusy, setTimingBusy] = useState<string | null>(null);
+  // An ASS file carries the size of the picture it is made for (a wrong shape moves and stretches the text), so the shape is chosen once and remembered.
+  const [captionShape, setCaptionShape] = useState<CaptionShape>(() => {
+    try { const saved = window.localStorage.getItem('voice_caption_shape_v1'); return saved && saved in CAPTION_SHAPES ? saved as CaptionShape : '16:9'; } catch { return '16:9'; }
+  });
+  useEffect(() => { try { window.localStorage.setItem('voice_caption_shape_v1', captionShape); } catch { /* storage blocked */ } }, [captionShape]);
+  const assLook = { width: CAPTION_SHAPES[captionShape].width, height: CAPTION_SHAPES[captionShape].height };
   const saveCaptions = (clip: Clip, format: CaptionFormat) => {
     if (!clip.item) return;
-    const file = captionsForClip({ text: clip.text, item: clip.item, speaker: clip.speaker }, format);
+    const file = captionsForClip({ text: clip.text, item: clip.item, speaker: clip.speaker }, format, assLook);
     if (!file.words) { notify('This clip has no text to caption.', { tone: 'info' }); return; }
     downloadTextFile(file.filename, file.content, file.mimeType);
     notify(`${file.filename} saved, ${describeTimingSource(file.source)}.`, { tone: file.source === 'estimated' ? 'warning' : 'success' });
@@ -564,7 +570,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     // Oldest first, one after another like "All to Timeline".
     const ordered = inReadingOrder(finished).map((clip) => ({ text: clip.text, item: clip.item!, speaker: clip.speaker }));
     if (!ordered.length) return;
-    const file = captionsForClips(ordered, format);
+    const file = captionsForClips(ordered, format, 'voice-clips', 0, assLook);
     if (!file.words) { notify('The clips have no text to caption.', { tone: 'info' }); return; }
     downloadTextFile(file.filename, file.content, file.mimeType);
     notify(`${file.filename} saved for ${ordered.length} clip${ordered.length === 1 ? '' : 's'}${file.source === 'estimated' ? ', with at least one clip estimated from its text' : ''}.`, { tone: file.source === 'estimated' ? 'warning' : 'success' });
@@ -782,7 +788,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     if (!dub) return;
     const { entries, found, missing } = matchDubLines();
     if (!entries.length) { notify('No line of the text box has a voice clip yet. Press Speak first.', { tone: 'info' }); return; }
-    const file = captionsAtTimes(found.map((clip, index) => ({ text: clip.text, item: clip.item!, speaker: entries[index].speaker, start: entries[index].slot.start })), format, 'dub-subtitles');
+    const file = captionsAtTimes(found.map((clip, index) => ({ text: clip.text, item: clip.item!, speaker: entries[index].speaker, start: entries[index].slot.start })), format, 'dub-subtitles', assLook);
     downloadTextFile(file.filename, file.content, file.mimeType);
     notify(`${file.filename} saved: ${entries.length} line${entries.length === 1 ? '' : 's'}, at the times of the original clip, ${describeTimingSource(file.source)}${missing ? `; ${missing} without a voice clip yet are left out` : ''}.`, { tone: file.source === 'estimated' || missing ? 'warning' : 'success' });
   };
@@ -1248,7 +1254,10 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
         <section className="flex min-h-[320px] flex-col gap-2 overflow-hidden rounded-xl border border-fg/10 bg-panel p-3 lg:min-h-0" aria-label="Clips">
           <div className="flex flex-wrap items-center gap-2">
             <span className={labelClass}>Clips ({finished.length})</span>
-            <select className="app-select app-select--compact ml-auto text-[11px]" value="" disabled={!finished.length} onChange={(event) => { if (event.target.value) saveAllCaptions(event.target.value as CaptionFormat); }} aria-label="Save captions for all clips" title="Subtitles or word timings for every clip, one after another">
+            <select className="app-select app-select--compact ml-auto text-[11px]" value={captionShape} onChange={(event) => setCaptionShape(event.target.value as CaptionShape)} aria-label="Picture shape for ASS captions" title="The picture an ASS caption file is made for: its size sets the size and place of the text" data-testid="caption-shape">
+              {(Object.keys(CAPTION_SHAPES) as CaptionShape[]).map((shape) => <option key={shape} value={shape}>{CAPTION_SHAPES[shape].label}</option>)}
+            </select>
+            <select className="app-select app-select--compact text-[11px]" value="" disabled={!finished.length} onChange={(event) => { if (event.target.value) saveAllCaptions(event.target.value as CaptionFormat); }} aria-label="Save captions for all clips" title="Subtitles or word timings for every clip, one after another">
               <option value="">All captions…</option>
               {CAPTION_FORMATS.map((format) => <option key={format.id} value={format.id}>{format.label}</option>)}
             </select>
