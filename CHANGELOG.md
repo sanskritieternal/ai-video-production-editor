@@ -20,6 +20,23 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.68] - 2026-11-22
+
+Tag `v3.2.68`.
+
+### Added
+
+- **Captions placed on the speech of a clip** (the research's E4, the fallback timing that needs no transcription). A voice that gives no word times (ElevenLabs, Gemini, MiniMax, Azure, Windows, a custom server, and any line joined around a `[pause]`) had its captions spread evenly over the whole file, the silence before and after the words included, so every caption was early or late by about as much as that silence. Now the sound of such a clip is read once when the clip is made (free, nothing is sent anywhere): the stretches where someone speaks are found from the loudness of 10 ms windows, relative to the loud part of the clip so a quiet voice and a loud one are found alike (a quiet stretch of 120 ms or more is a pause; shorter dips and clicks are not), and saved with the clip as `speechRuns`. Captions then put the first word where the speech starts and the last where it stops, and each pause between two stretches falls between two words, after a comma or a sentence end where that fits the speaking rate (the words are dealt to the stretches by weighing the rate of each group against the punctuation). It works in every caption export (SRT, WebVTT, ASS karaoke, Remotion, word timings), in dub subtitles, in the agent tools, and for a line with a written pause. The file notice says "placed by the text on the stretches where the clip's sound is speech (not timed by the voice)" and the tools report the source as `sound`. Edge clips keep their own word times, a transcription still wins, a clip that cannot be read or has no speech is captioned as before, and a clip changed with the voice changer keeps its stretches when its length stays the same.
+- `npm run measure:speech` (Windows): the Windows desktop voices read six texts and report where each word starts; the plain spread and the placement on the speech are compared with those starts. It is the measurement below, repeatable.
+- The fuzz script (`npm run fuzz:voice`) also throws hostile sounds, rates and runs at the speech analysis and the placement.
+
+### Checked and not checked
+
+- **Measured on real speech.** The two Windows desktop voices (David and Zira) read six English texts each; the voices' own progress events, rescaled for the rate (the voices count positions as if the audio were 16 kHz, which is how the last word of a 22 kHz clip came to start after the clip had ended), are the rough truth. Mean error of a word's start: **0.257 s** for the plain spread, **0.060 s** placed on the speech; worst word 0.79 s against 0.25 s; better in all twelve clips. A first version that gave each pause to the nearest word boundary was worse than the plain spread on one clip (Zira lingers on "First," and "Second," and pauses after each); weighing the speaking rate against the punctuation fixed it, and that clip's stretches are a regression test.
+- Checked in the real Voice page with a stand-in voice that returns audio with no word times (0.5 s of silence, a sentence, a 0.6 s pause, a sentence, 0.8 s of silence): the SRT came out with "Hello there." from 0.5 to 1.3 s and "How are you today?" from 1.9 to 3.5 s, exactly where the sound speaks, and the notice named the source. The full suite and the typecheck pass.
+- **Not checked.** The audio of ElevenLabs, Gemini, MiniMax, Azure or a custom server: the limits were tried on synthetic tones and two English Windows voices only, and nothing was listened to. Hindi and Gujarati were not measured (words are still weighed by their letters, vowel signs counting nothing, as before). A voice with music or noise behind it: the loud part is then the music, so this is for clean voices. The rescaling of the Windows voices' positions is inferred from how they behave, not documented. No caption file was opened in a player.
+- **Not built.** VoiceStudio's voiced-band gate (70 to 400 Hz) and speech separated from music (E5), snapping a transcription's word starts to the voice onset, moving subtitles after a dub line is sped up or moved (E7), speech maps for clips that did not come from the voice tools (imported audio), and showing the stretches on the clip.
+
 ## [3.2.67] - 2026-11-21
 
 Tag `v3.2.67`.
