@@ -170,6 +170,13 @@ export const classifyPipelineTextError = (error: unknown): { kind: PipelineTextE
   return { kind, message, recoverable: true };
 };
 
+/**
+ * Errors that repeating the request cannot fix (the CLI is not signed in or not installed, the request was
+ * cancelled). Retrying these only made the user wait for the same answer.
+ */
+export const isPermanentPipelineTextError = (error: unknown): boolean =>
+  /not signed in|sign-in was refused|is not installed|cancelled|Invalid pipeline text request/i.test(error instanceof Error ? error.message : String(error));
+
 export const cancelActivePipelineTextRequests = async () => {
   const api = typeof window !== 'undefined' ? (window as any).electron?.localAgents : null;
   const ids = [...activeCodexRequests];

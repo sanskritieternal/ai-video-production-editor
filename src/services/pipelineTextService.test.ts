@@ -155,3 +155,12 @@ test('Claude Code can be chosen as the text provider, and a signed-out CLI fails
     (globalThis as any).window = previousWindow;
   }
 });
+
+test('errors that repeating cannot fix are not retried', async () => {
+  const { isPermanentPipelineTextError } = await import('./pipelineTextService.ts');
+  assert.equal(isPermanentPipelineTextError(new Error('Codex is installed but not signed in on this computer.')), true);
+  assert.equal(isPermanentPipelineTextError(new Error('Claude Code is not installed. Open Settings.')), true);
+  assert.equal(isPermanentPipelineTextError(new Error('Pipeline text request cancelled.')), true);
+  assert.equal(isPermanentPipelineTextError(new Error('429 quota exceeded')), false);
+  assert.equal(isPermanentPipelineTextError('503 overloaded'), false);
+});

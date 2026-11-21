@@ -9,6 +9,7 @@ import { isLocalLlmReady, withLocalLlm } from './localLlmService';
 import { recordUsage } from '../utils/usageTracker';
 import { prepareVideoFileDataForGemini } from './geminiService';
 import { trackTask } from './taskCenter';
+import { isPermanentPipelineTextError } from './pipelineTextService';
 
 const AUTO_CUT_MODEL_PRO = 'gemini-3.1-pro-preview';
 const AUTO_CUT_EMBEDDING_MODEL = 'gemini-embedding-001';
@@ -156,6 +157,7 @@ const withRetry = async <T>(
         try {
             return await apiCall();
         } catch (error: any) {
+            if (isPermanentPipelineTextError(error)) throw error;
             attempt++;
             if (attempt >= maxRetries) throw error;
             const delay = initialDelay * Math.pow(2, attempt - 1);

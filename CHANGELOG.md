@@ -20,6 +20,14 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.41] - 2026-11-21
+
+Tag `v3.2.41`.
+
+### Fixed
+
+- A text provider that is not signed in (or not installed) was still retried five times with growing waits, so the error took about 45 seconds to appear. Errors that repeating cannot fix now stop at once.
+
 ## [3.2.40] - 2026-11-21
 
 Tag `v3.2.40`.

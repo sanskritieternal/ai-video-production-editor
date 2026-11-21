@@ -51,6 +51,21 @@ Scripts, bibles and shot lists were written by me (the app had no usable text pr
 - The Export page again kept the file name from the cartoon project.
 - Publish details came through from the package.
 
+## Fixed afterwards (3.2.40 and 3.2.41)
+
+| App finding | What changed |
+|---|---|
+| 1 No text provider works | Claude Code can be chosen as the text provider (Settings and per project). Checked in the installed app: it answered a JSON request through the app's own path. |
+| 2 Failure slow and easy to miss | A signed-out Codex, Gemini CLI or Claude Code fails at once with how to sign in (the retry loop no longer repeats "not signed in", which took about 45 s); the page scrolls up to show the error banner. |
+| 4 Export keeps another project's range and name | Opening a different project resets the range, folder and file name (checked: the horror project showed its own name, not the cartoon's). |
+| 5 "No voice" still asks who speaks | A voice chosen on the Filming page answers the question (unit tests only; the live check needs a new project's first filming run). |
+| 6 Marketing chips and thumbnail brief | All 16 concepts and all 23 shots are listed (checked live). The thumbnail now gets the YouTube file's thumbnail prompt on import (unit tests; the existing projects were imported before the fix). |
+| 7 Bystanders in character images | The prompt now asks for one character only (not checked live; needs a new reference run). |
+| 10 Autosave left changes unsaved | A save that came too soon after the last one gave up for good; it now retries. Checked live: 22 transitions reached the project file 20 seconds after being applied. |
+| 11 Continuity context noted as lost | "Auto" is no longer reported. |
+
+Not changed: 3 and 9 were fixed earlier (3.2.38, 3.2.39); 8 (continuity drift) needs the Gemini review and a key; 12 and 13 are prompt wording for the scripts.
+
 ## Not tested (needs your keys)
 
 Real music and sound effects (Replicate / Lyria), Record narrator (ElevenLabs or Gemini voice), Check frames and the Gemini continuity review (Gemini), Marketing image generation and Analyze Script (a text provider).

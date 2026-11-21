@@ -12,7 +12,7 @@ import { styleLockFromBrief } from './styleLock';
 import { extractVerdictObject, parseVisualContinuityVerdict, VISUAL_CONTINUITY_SCHEMA, type VisualContinuityVerdict } from '../utils/visualContinuity';
 import { getGoogleModelProvider } from './googleModelProvider';
 import { composeMessageWithDocuments } from './assistantAttachments';
-import { isCodexTextReady, withPipelineText } from './pipelineTextService';
+import { isCodexTextReady, isPermanentPipelineTextError, withPipelineText } from './pipelineTextService';
 import { assertAnalysisRoute, parseNeurocinematicsResult, resolveLocalVision } from './analysisRouting';
 import { generateImageWithGemini3ProReplicate, generateTextWithGemini3ProReplicate, generateVideoWithVeoReplicate } from './replicateService';
 
@@ -40,7 +40,7 @@ const withRetry = async <T>(
             const isPermissionError = errorMessage.includes('403') || errorMessage.includes('PERMISSION_DENIED') || errorMessage.includes('The caller does not have permission');
             const isQuotaError = errorMessage.includes('429') || errorMessage.includes('RESOURCE_EXHAUSTED') || errorMessage.includes('quota');
 
-            if (isPermissionError) {
+            if (isPermissionError || isPermanentPipelineTextError(error)) {
                 throw error;
             }
 
