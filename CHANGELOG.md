@@ -20,6 +20,20 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.70] - 2026-11-22
+
+Tag `v3.2.70`.
+
+### Added
+
+- **Moods for Gemini voices** (the research's C3, the Gemini part). The moods of 3.2.61 (`[mood: sad]`, `[emotion: tired, worried]`, a bare `[whispering]`, `Meera (worried):`) and `[speed: 1.2]` changed Edge, Azure, Windows, MiniMax, custom-server and ElevenLabs voices but left Gemini voices as they were, because Gemini has no speed, pitch or volume to change. A Gemini voice is now told how to say a line in plain words in front of it, the way Gemini's speech guide does ("Say cheerfully: …"): "Say very sadly: Please stay.", "Say angrily and quickly: Get out." Each of the 15 moods has an adverbial phrase ("softly, in a whisper", "loudly, almost shouting", "fearfully, with a trembling voice"), "very" and "a bit" in the mood become "very" and "slightly" in front of it, several moods join with "and", and a speed of x1.15 or more (x0.87 or less) is written out as "quickly" ("slowly"), "very quickly" from x1.4 (x0.7): Gemini cannot be asked for a number, so a speed only a little off normal says nothing. A word that is not a mood tells it nothing, as before. The instruction is never in the clip's text or its captions, which show the line as written; it is part of what the memory of recordings goes by (another mood is another recording); and the clip's note says what Gemini was told. In the agent tools, `voice_script_check` reports `geminiStyle` for each line.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in for the Gemini speech endpoint that records what it is sent, three lines with one clip per line: the requests were exactly "Say very sadly: Please stay.", "Plain line." and "Say angrily and quickly: Get out."; the clips show the plain text and a note each ("Gemini is told to say it very sadly…"); pressing Speak again sent nothing, the three recordings coming from the memory. With the default "One clip" the moods of all three lines are one instruction for the one clip, as for every other engine. The full suite and the typecheck pass.
+- **Not checked.** The real Gemini: whether it follows these phrases, how strongly, and in Hindi or Gujarati (the instruction is in English in front of the text). The main risk is that a speech model reads an instruction aloud instead of following it; Check speech (3.2.56) would show that as extra words, and nothing was listened to. The phrases are written for this editor. The speech model is the one the editor already used (`gemini-2.5-flash-preview-tts`); Google's pages now list newer speech models and a form with a separate style field, which were not tried.
+- **Not built.** A choice of Gemini speech model, that separate style field, one request with named speakers for a dialogue, a scene prompt, inline tags such as `[laughs]`, and the four sliders.
+
 ## [3.2.69] - 2026-11-22
 
 Tag `v3.2.69`.
