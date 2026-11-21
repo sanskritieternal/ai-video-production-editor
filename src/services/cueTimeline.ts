@@ -194,11 +194,17 @@ const trackFamily = (label: string, name?: string) => {
  * used when it is free for the line, otherwise a new one is added ("Ravi 2" when "Ravi" is taken). A speaker's lines
  * never overlap each other, so moving one clip leaves the others alone. Locked tracks are never used.
  */
-export const placeDialogue = (ctx: StudioToolContext, lines: PlacedLine[]): { placed: number; tracksAdded: number; tracks: string[] } => {
-  if (!lines.length) return { placed: 0, tracksAdded: 0, tracks: [] };
+export const placeDialogue = (
+  ctx: StudioToolContext,
+  lines: PlacedLine[],
+  /** Changes the clips already on the Timeline in the same write as the new ones (for example the original sound of a dubbed clip). */
+  options: { adjust?: (clips: TimelineClip[]) => TimelineClip[] } = {},
+): { placed: number; tracksAdded: number; tracks: string[]; clipIds: string[] } => {
+  if (!lines.length) return { placed: 0, tracksAdded: 0, tracks: [], clipIds: [] };
   const state = ctx.getState();
   let tracks: TimelineTrack[] = [...state.timelineTracks];
-  const clips: TimelineClip[] = [...state.timelineClips];
+  // The adjustment comes first, so tracks are chosen as they will be (a clip that is being replaced no longer takes up room).
+  const clips: TimelineClip[] = options.adjust ? options.adjust([...state.timelineClips]) : [...state.timelineClips];
   const created: TimelineClip[] = [];
   const used: string[] = [];
   let tracksAdded = 0;
@@ -231,5 +237,5 @@ export const placeDialogue = (ctx: StudioToolContext, lines: PlacedLine[]): { pl
   }
   if (tracksAdded) ctx.actions.setTimelineTracks(tracks);
   ctx.actions.setTimelineClips([...clips, ...created]);
-  return { placed: created.length, tracksAdded, tracks: used };
+  return { placed: created.length, tracksAdded, tracks: used, clipIds: created.map((clip) => clip.id) };
 };

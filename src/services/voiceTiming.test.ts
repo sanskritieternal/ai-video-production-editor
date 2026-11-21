@@ -200,3 +200,21 @@ test('clipWords uses real times when a clip has them and estimates (and says so)
   assert.equal(guessed.words.length, 2);
   assert.deepEqual(clipWords('Hello there.', {}).words, []);
 });
+
+test('clips placed at given times make one caption file, each moved to where it starts', async () => {
+  const { captionsAtTimes } = await import('./voiceTiming.ts');
+  const clip = (text: string, start: number, speaker: string, shift = 0) => ({
+    text, start, speaker, item: { name: 'line.wav', duration: 2, wordTimingSource: 'edge' as const, wordTimings: text.split(' ').map((word, index) => ({ text: word, start: shift + index * 0.5, end: shift + index * 0.5 + 0.4 })) },
+  });
+  const file = captionsAtTimes([clip('Second line here.', 6, 'Meera'), clip('First line now.', 2, 'Ravi', 0.25)], 'srt');
+  assert.equal(file.filename, 'dub-subtitles.srt');
+  assert.equal(file.source, 'edge');
+  assert.equal(file.words, 6);
+  assert.equal(file.content, '1\n00:00:02,250 --> 00:00:03,650\nFirst line now.\n\n2\n00:00:06,000 --> 00:00:07,400\nSecond line here.\n');
+  const named = captionsAtTimes([clip('Hello there.', 1, 'Ravi')], 'srt', 'x', { speakerLabels: true });
+  assert.match(named.content, /Ravi: Hello there\./);
+  const estimated = captionsAtTimes([clip('Hello there.', 1, 'Ravi'), { text: 'No times here.', start: 4, speaker: 'Meera', item: { name: 'b.wav', duration: 2 } }], 'vtt');
+  assert.equal(estimated.source, 'estimated');
+  assert.ok(estimated.content.startsWith('WEBVTT'));
+  assert.equal(captionsAtTimes([], 'srt').words, 0);
+});

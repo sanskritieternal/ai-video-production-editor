@@ -473,3 +473,52 @@ test('voice_translate_script takes the length of each original line and the lang
     mcp.dispose();
   }
 });
+
+test('voice_duck_original lowers, mutes and restores the sound of the original clip under the dub lines', async () => {
+  const { ctx, state } = createTestContext({
+    mediaItems: [{ id: 'orig', type: 'video', name: 'scene.mp4', url: 'x', source: 'upload', duration: 30 } as any],
+    timelineClips: [
+      { id: 'c1', mediaId: 'orig', trackId: 'v1', start: 8, end: 28, duration: 20, speed: 1, effect: null },
+      { id: 'other', mediaId: 'zzz', trackId: 'v1', start: 40, end: 45, duration: 5, speed: 1, effect: null },
+    ],
+  });
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const lowered = await mcp.call('voice_duck_original', { mediaId: 'orig', lines: [{ start: 10, end: 12 }, { start: 12.2, end: 14 }] });
+    assert.equal(lowered.mode, 'lower');
+    assert.deepEqual(lowered.clips, ['c1']);
+    const frames = state.timelineClips.find((clip) => clip.id === 'c1')!.keyframes!;
+    assert.deepEqual(frames.map((frame) => [frame.time, frame.value]), [[1.85, 1], [2, 0.15], [6, 0.15], [6.35, 1]]);
+    assert.equal(state.timelineClips.find((clip) => clip.id === 'other')!.keyframes, undefined);
+    const muted = await mcp.call('voice_duck_original', { clipId: 'c1', mode: 'mute' });
+    assert.equal(muted.mode, 'mute');
+    assert.equal(state.timelineClips.find((clip) => clip.id === 'c1')!.volume, 0);
+    assert.equal(state.timelineClips.find((clip) => clip.id === 'c1')!.keyframes, undefined);
+    const refused = async (args: Record<string, unknown>, pattern: RegExp) => { const answer = await mcp.call('voice_duck_original', args); assert.equal(answer.ok, false); assert.match(String(answer.message), pattern); };
+    await refused({ mediaId: 'orig' }, /Pass lines/);
+    await refused({ mediaId: 'nothing-here' }, /on the Timeline/);
+  } finally {
+    mcp.dispose();
+  }
+});
+
+test('voice_subtitles_at makes one subtitle file from clips placed at given times', async () => {
+  const clip = (id: string, text: string, shift: number) => ({ id, type: 'audio', name: id + '.wav', url: id, source: 'generated', duration: 2, prompt: text, wordTimingSource: 'edge', wordTimings: text.split(' ').map((word, index) => ({ text: word, start: shift + index * 0.5, end: shift + index * 0.5 + 0.4 })) }) as any;
+  const { ctx } = createTestContext({ mediaItems: [clip('a', 'Hello there.', 0.2), clip('b', 'Good morning.', 0), { id: 'pic', type: 'image', name: 'pic', url: 'x', source: 'upload' } as any, { id: 'quiet', type: 'audio', name: 'quiet.wav', url: 'q', source: 'generated', duration: 1 } as any] });
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const result = await mcp.call('voice_subtitles_at', { lines: [{ mediaId: 'b', start: 5, speaker: 'Meera' }, { mediaId: 'a', start: 1, speaker: 'Ravi' }] });
+    assert.equal(result.source, 'edge');
+    assert.equal(result.lines, 2);
+    assert.equal(result.content, '1\n00:00:01,200 --> 00:00:02,100\nHello there.\n\n2\n00:00:05,000 --> 00:00:05,900\nGood morning.\n');
+    const named = await mcp.call('voice_subtitles_at', { lines: [{ mediaId: 'a', start: 1, speaker: 'Ravi' }], speakerLabels: true, format: 'vtt' });
+    assert.match(String(named.content), /<v Ravi>/);
+    const failed = async (args: Record<string, unknown>, pattern: RegExp) => { const answer = await mcp.call('voice_subtitles_at', args); assert.equal(answer.ok, false); assert.match(String(answer.message), pattern); };
+    await failed({ lines: [] }, /Pass lines/);
+    await failed({ lines: [{ mediaId: 'pic', start: 0 }] }, /not an audio clip/);
+    await failed({ lines: [{ mediaId: 'quiet', start: 0 }] }, /no saved text/);
+    await failed({ lines: [{ mediaId: 'a' }] }, /its start/);
+  } finally {
+    mcp.dispose();
+  }
+});

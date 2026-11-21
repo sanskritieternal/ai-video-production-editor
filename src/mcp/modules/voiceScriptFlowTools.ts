@@ -9,11 +9,12 @@ import { BUILT_IN_TEMPLATES, SPLIT_MODE_LABELS, buildScenePromptRequest, estimat
 import {
   applyPronunciations, loadPronunciations, mergePronunciations, sanitizePronunciations, savePronunciations,
 } from '../../services/voicePronunciation.ts';
-import { CAPTION_FORMATS, captionsForClip, describeTimingSource, type CaptionFormat } from '../../services/voiceTiming.ts';
+import { CAPTION_FORMATS, captionsAtTimes, captionsForClip, describeTimingSource, type CaptionFormat } from '../../services/voiceTiming.ts';
 import { describeScriptTools, parseScriptText, planScript } from '../../services/voiceScript.ts';
 import { describeLevelling, layoutDialogue, matchSpeakerLevels, trackLabel } from '../../services/voiceDialogue.ts';
 import { LANGUAGES, findLanguage, fitVerdict, parseKeepList, translateScript } from '../../services/voiceTranslate.ts';
 import { buildDubScript, languageFromCode, scopeToClip, segmentTranscript, speakerLabels } from '../../services/voiceDub.ts';
+import { DUCK, applyOriginalSound, type OriginalSoundMode } from '../../services/voiceDuck.ts';
 import { getPipelineTextAvailability, getResolvedPipelineTextSelection } from '../../services/pipelineTextService.ts';
 import {
   COMMERCIAL_LABELS, CORE_LANGUAGE_LABELS, VOICE_MODELS, VOICE_MODELS_CHECKED, VOICE_MODEL_TASK_LABELS, filterVoiceModels,
@@ -362,6 +363,67 @@ const tools: StudioTool[] = [
         lines: lines.map((line, index) => ({ line: index + 1, speakerId: line.speakerId, speaker: script.slots[index].speaker, start: line.start, end: line.end, seconds: Math.round((line.end - line.start) * 10) / 10, startOnTimeline: Math.round((scoped.origin + line.start) * 1000) / 1000, text: line.text })),
         script: script.text,
       };
+    },
+  },
+  {
+    name: 'voice_duck_original',
+    description: 'Sets the sound of an original clip on the Timeline for a dub: "lower" (default) dips its volume to ' + Math.round(DUCK.level * 100) + '% under each dub line (windows start/end in Timeline seconds, for example the lines returned by voice_dialogue_place), with a short ramp down before and up after, and one dip for lines that are close together; "mute" sets its volume to 0; "keep" takes the dips made here out again. It lowers music and effects together with the original voice (separating them is sound_stems_separate, which spends credits). Volume keyframes the clip already has are never replaced. Pass clipId (a Timeline clip) or mediaId (every Timeline clip of that media item).',
+    writes: true,
+    parameters: {
+      type: 'object',
+      properties: {
+        clipId: { type: 'string', description: 'Timeline clip id' },
+        mediaId: { type: 'string', description: 'Media Bin id: every Timeline clip of it is changed' },
+        mode: { type: 'string', enum: ['lower', 'mute', 'keep'], description: 'lower (default), mute or keep' },
+        lines: { type: 'array', items: { type: 'object', properties: { start: { type: 'number' }, end: { type: 'number' } }, required: ['start', 'end'] }, description: 'Where the dub is said, in Timeline seconds (needed for lower)' },
+      },
+    },
+    handler: async (args, ctx) => {
+      const state = ctx.getState();
+      const mode = (['lower', 'mute', 'keep'] as const).includes(args.mode as OriginalSoundMode) ? args.mode as OriginalSoundMode : 'lower';
+      const targets = state.timelineClips.filter((clip) => (typeof args.clipId === 'string' ? clip.id === args.clipId : typeof args.mediaId === 'string' ? clip.mediaId === args.mediaId : false));
+      if (!targets.length) throw new Error('Pass clipId or mediaId of a clip that is on the Timeline.');
+      const rows = Array.isArray(args.lines) ? args.lines : [];
+      const windows = rows.map((row) => { const entry = (row && typeof row === 'object' ? row : {}) as Record<string, unknown>; return { start: Number(entry.start), end: Number(entry.end) }; }).filter((window) => Number.isFinite(window.start) && Number.isFinite(window.end) && window.end > window.start);
+      if (mode === 'lower' && !windows.length) throw new Error('Pass lines: [{ start, end }, …] in Timeline seconds, where the dub is said.');
+      const ids = new Set(targets.map((clip) => clip.id));
+      const notes: string[] = [];
+      ctx.actions.setTimelineClips(state.timelineClips.map((clip) => { if (!ids.has(clip.id)) return clip; const result = applyOriginalSound(clip, mode, windows); if (result.note && !notes.includes(result.note)) notes.push(result.note); return result.clip; }));
+      return { clips: targets.map((clip) => clip.id), mode, windows: windows.length, notes };
+    },
+  },
+  {
+    name: 'voice_subtitles_at',
+    description: 'Makes one subtitle file from voice clips placed at given times, for example a dub: each line\'s words are moved to where the clip starts (use the original clip\'s own time to get subtitles for the original video, or Timeline seconds for the cut). The words come from the clip\'s own word times (Edge voices) or are estimated from its text and length (the answer says which). Returns SRT, WebVTT, @remotion/captions JSON or word timings. Read-only and free.',
+    parameters: {
+      type: 'object',
+      properties: {
+        lines: {
+          type: 'array',
+          items: { type: 'object', properties: { mediaId: { type: 'string' }, start: { type: 'number', minimum: 0 }, text: { type: 'string', description: 'Written text (default: the text the clip was made from)' }, speaker: { type: 'string' } }, required: ['mediaId', 'start'] },
+        },
+        format: { type: 'string', enum: CAPTION_FORMATS.map((entry) => entry.id), description: 'srt (default), vtt, remotion or words' },
+        speakerLabels: { type: 'boolean', description: 'Put the speaker names in the file (default false)' },
+      },
+      required: ['lines'],
+    },
+    handler: async (args, ctx) => {
+      const rows = Array.isArray(args.lines) ? args.lines : [];
+      if (!rows.length) throw new Error('Pass lines: [{ mediaId, start }, …].');
+      const items = ctx.getState().mediaItems;
+      const clips = rows.map((row, index) => {
+        const entry = (row && typeof row === 'object' ? row : {}) as Record<string, unknown>;
+        const item = items.find((candidate) => candidate.id === entry.mediaId);
+        if (!item) throw new Error(`Line ${index + 1}: there is no media item "${String(entry.mediaId)}" in the Media Bin.`);
+        if (item.type !== 'audio') throw new Error(`Line ${index + 1}: "${item.name}" is not an audio clip.`);
+        const text = typeof entry.text === 'string' && entry.text.trim() ? entry.text : String(item.prompt || '');
+        if (!text.trim()) throw new Error(`Line ${index + 1}: "${item.name}" has no saved text. Pass the written text in "text".`);
+        if (typeof entry.start !== 'number' || !(entry.start >= 0)) throw new Error(`Line ${index + 1}: pass its start in seconds.`);
+        return { text, start: entry.start, speaker: typeof entry.speaker === 'string' && entry.speaker.trim() ? entry.speaker.trim() : null, item };
+      });
+      const format = (CAPTION_FORMATS.some((entry) => entry.id === args.format) ? args.format : 'srt') as CaptionFormat;
+      const file = captionsAtTimes(clips, format, 'dub-subtitles', { speakerLabels: args.speakerLabels === true });
+      return { format, filename: file.filename, source: file.source, timing: describeTimingSource(file.source), lines: clips.length, words: file.words, content: file.content };
     },
   },
   {

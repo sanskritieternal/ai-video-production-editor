@@ -121,7 +121,8 @@ test('dialogue lines go on a track named after each speaker, and a new track is 
     { media: media('l2', 3), start: 2.35, track: 'Meera', volume: 0.5 },
     { media: media('l3', 1), start: 5.6, track: 'Ravi' },
   ]);
-  assert.deepEqual(result, { placed: 3, tracksAdded: 2, tracks: ['Ravi', 'Meera'] });
+  assert.deepEqual({ placed: result.placed, tracksAdded: result.tracksAdded, tracks: result.tracks }, { placed: 3, tracksAdded: 2, tracks: ['Ravi', 'Meera'] });
+  assert.equal(result.clipIds.length, 3);
   const named = state.timelineTracks.filter((track: any) => track.type === 'audio');
   assert.deepEqual(named.map((track: any) => track.name), ['A1', 'Ravi', 'Meera']);
   const added = state.timelineClips.filter((clip: any) => clip.id.startsWith('dlg-'));
@@ -151,4 +152,33 @@ test('a locked track named after the speaker is never used', async () => {
   assert.equal(result.tracksAdded, 1);
   assert.deepEqual(result.tracks, ['Ravi 2']);
   assert.equal(placeDialogue(ctx, []).placed, 0);
+});
+
+test('placing a dialogue can change the clips already on the Timeline in the same write', async () => {
+  const { placeDialogue } = await import('./cueTimeline.ts');
+  const { state, ctx } = makeCtx();
+  const result = placeDialogue(
+    ctx,
+    [{ media: { id: 'd1', type: 'audio', name: 'd1', url: 'd1', duration: 2 } as any, start: 1, track: 'Ravi' }],
+    { adjust: (clips) => clips.map((clip) => (clip.id === 'c1' ? { ...clip, volume: 0.2 } : clip)) },
+  );
+  assert.equal(result.placed, 1);
+  assert.equal(result.clipIds.length, 1);
+  assert.ok(state.timelineClips.some((clip: any) => clip.id === result.clipIds[0]));
+  assert.equal(state.timelineClips.find((clip: any) => clip.id === 'c1').volume, 0.2);
+  assert.equal(state.timelineClips.find((clip: any) => clip.id === 'c2').volume, undefined);
+  assert.ok(state.timelineClips.some((clip: any) => clip.mediaId === 'd1'));
+});
+
+test('lines that replace earlier lines reuse the speaker\'s track instead of adding a second one', async () => {
+  const { placeDialogue } = await import('./cueTimeline.ts');
+  const { state, ctx } = makeCtx();
+  const media = (id: string) => ({ id, type: 'audio', name: id, url: id, duration: 3 }) as any;
+  const first = placeDialogue(ctx, [{ media: media('a'), start: 2, track: 'Ravi' }]);
+  const earlier = new Set(first.clipIds);
+  const second = placeDialogue(ctx, [{ media: media('b'), start: 2, track: 'Ravi' }], { adjust: (clips) => clips.filter((clip) => !earlier.has(clip.id)) });
+  assert.equal(second.tracksAdded, 0);
+  assert.deepEqual(second.tracks, ['Ravi']);
+  assert.equal(state.timelineTracks.filter((track: any) => /^Ravi/.test(track.name || '')).length, 1);
+  assert.deepEqual(state.timelineClips.filter((clip: any) => clip.id.startsWith('dlg-')).map((clip: any) => clip.mediaId), ['b']);
 });

@@ -331,6 +331,31 @@ export const describeTimingSource = (source: TimingSource): string => (
     : source === 'transcript' ? 'timed from a transcription of the clip'
       : 'estimated from the text and the clip length');
 
+/**
+ * Several clips placed at given times (a dub: each line where the original was said) as one caption file. Each clip's words move to
+ * where the clip starts; lines that overlap keep their own times. Speaker names are left out unless asked for, like subtitles.
+ */
+export type TimedCaptionClip = CaptionClip & { start: number };
+
+export const captionsAtTimes = (clips: TimedCaptionClip[], format: CaptionFormat, name = 'dub-subtitles', options: { speakerLabels?: boolean } = {}): CaptionFile => {
+  const found = clips.map((clip) => ({ clip, timing: clipWords(clip.text, clip.item) }));
+  const words = found
+    .flatMap(({ clip, timing }) => timing.words.map((word) => ({ ...word, start: round(word.start + clip.start), end: round(word.end + clip.start), ...(clip.speaker ? { speakerId: clip.speaker } : {}) })))
+    .sort((a, b) => a.start - b.start);
+  const info = formatInfo(format);
+  const sources = new Set(found.map(({ timing }) => timing.source));
+  const source: TimingSource = sources.has('estimated') ? 'estimated' : (sources.has('transcript') ? 'transcript' : 'edge');
+  return {
+    filename: `${name}${suffix(format)}.${info.extension}`,
+    content: formatCaptions(words, format, { speakerLabels: options.speakerLabels ?? false }),
+    mimeType: info.mimeType,
+    source,
+    words: words.length,
+    matched: found.reduce((sum, { timing }) => sum + timing.matched, 0),
+    total: found.reduce((sum, { timing }) => sum + timing.total, 0),
+  };
+};
+
 /** One clip as a caption file. */
 export const captionsForClip = (clip: CaptionClip, format: CaptionFormat): CaptionFile => {
   const found = clipWords(clip.text, clip.item);

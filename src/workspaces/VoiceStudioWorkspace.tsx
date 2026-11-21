@@ -23,7 +23,7 @@ import {
   PRONUNCIATIONS_CHANGED_EVENT, loadPronunciations, mergePronunciations, parsePronunciationJson, pronunciationsToJson,
   savePronunciations, type PronunciationEntry,
 } from '../services/voicePronunciation';
-import { CAPTION_FORMATS, captionsForClip, captionsForClips, describeTimingSource, type CaptionFormat } from '../services/voiceTiming';
+import { CAPTION_FORMATS, captionsAtTimes, captionsForClip, captionsForClips, describeTimingSource, type CaptionFormat } from '../services/voiceTiming';
 import { describeScriptTools, parseScriptText, shownTimings } from '../services/voiceScript';
 import { MAX_PIECE_CHOICES, forgetSpokenLines, loadMaxPiece, measureSpeakerLevels, pendingVoiceCalls, planVoiceLine, saveMaxPiece, speakScripted, type SpeakStats } from '../services/voiceScripted';
 import { takesVary } from '../services/voiceLineCache';
@@ -32,6 +32,7 @@ import { voiceLanguageNote } from '../services/voiceTranslate';
 import VoiceTranslateBox from '../components/VoiceTranslateBox';
 import VoiceDubBox, { type DubState } from '../components/VoiceDubBox';
 import { describeDubPlacement, planDubPlacements, type DubEntry } from '../services/voiceDub';
+import { applyOriginalSound, loadOriginalSoundMode, saveOriginalSoundMode, type OriginalSoundMode } from '../services/voiceDuck';
 import {
   describeLevelling, isDialogue, layoutDialogue, loadDialogueOptions, matchSpeakerLevels, saveDialogueOptions, trackLabel,
   type DialogueLine, type DialogueOptions,
@@ -136,6 +137,9 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   /** The clip being dubbed: the dub script is in the text box and each of its lines remembers when the original was said. */
   const [dub, setDub] = useState<DubState | null>(null);
   const [dubSummary, setDubSummary] = useState<string | null>(null);
+  const [dubOriginal, setDubOriginal] = useState<OriginalSoundMode>(() => loadOriginalSoundMode());
+  /** The dub lines on the Timeline from the last "Place the dub": placing again replaces them, and the original sound follows the choice. */
+  const dubPlaced = useRef<{ clipIds: string[]; windows: Array<{ start: number; end: number }> } | null>(null);
   const textBox = useRef<HTMLTextAreaElement | null>(null);
   /** What the last batch asked of the voices and what it reused, for the message after it. */
   const statsRef = useRef<SpeakStats>({ calls: 0, reused: 0 });
@@ -145,6 +149,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   useEffect(() => saveVoiceSettings(settings), [settings]);
   useEffect(() => saveMaxPiece(maxPiece), [maxPiece]);
   useEffect(() => saveDialogueOptions(dialogueOptions), [dialogueOptions]);
+  useEffect(() => saveOriginalSoundMode(dubOriginal), [dubOriginal]);
   useEffect(() => saveSpeakerVoices(speakerChoices), [speakerChoices]);
   useEffect(() => savePronunciations(pronunciations), [pronunciations]);
   // Agent tools can change the list while the page is open.
@@ -652,14 +657,26 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
    * Puts the voiced lines of the dub on the Timeline: each starts where the original was said, on the track of its speaker. A line is
    * matched to its slot by its place in the text box, and to its clip by its text, so the text box must still hold the lines that were spoken.
    */
-  const placeDub = () => {
-    if (!dub) return;
-    if (!studioContext) { notify('The Timeline is not available here.', { tone: 'warning' }); return; }
+  /** A new choice for the original sound applies at once to a dub that is already placed (the lines are not placed again). */
+  const chooseOriginalSound = (mode: OriginalSoundMode) => {
+    setDubOriginal(mode);
+    const placed = dubPlaced.current;
+    if (!dub || !placed || !studioContext || !dub.onTimeline) return;
+    const notes: string[] = [];
+    studioContext.actions.setTimelineClips(studioContext.getState().timelineClips.map((clip) => {
+      if (clip.mediaId !== dub.mediaId) return clip;
+      const result = applyOriginalSound(clip, mode, placed.windows);
+      if (result.note && !notes.includes(result.note)) notes.push(result.note);
+      return result.clip;
+    }));
+    if (notes.length) { setDubSummary(notes.join(' ')); notify(notes.join(' '), { tone: 'success' }); }
+  };
+  const matchDubLines = () => {
     const scriptLines = text.split(/\r\n?|\n/);
     const entries: DubEntry[] = [];
     const found: Clip[] = [];
     let missing = 0;
-    for (const slot of dub.slots) {
+    for (const slot of dub?.slots ?? []) {
       const line = scriptLines[slot.lineIndex] ?? '';
       const prefix = speakerPrefix(line);
       const words = (prefix ? prefix.rest : line).trim();
@@ -668,10 +685,42 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
       entries.push({ slot, speaker: prefix ? prefix.speaker : null, clipSeconds: clip.item.duration || estimateNarrationSeconds(clip.text) });
       found.push(clip);
     }
+    return { entries, found, missing };
+  };
+  /** Subtitles of the dub, as SRT or WebVTT: the text of each voiced line at the time the original was said (times of the original clip). */
+  const saveDubSubtitles = (format: CaptionFormat) => {
+    if (!dub) return;
+    const { entries, found, missing } = matchDubLines();
+    if (!entries.length) { notify('No line of the text box has a voice clip yet. Press Speak first.', { tone: 'info' }); return; }
+    const file = captionsAtTimes(found.map((clip, index) => ({ text: clip.text, item: clip.item!, speaker: entries[index].speaker, start: entries[index].slot.start })), format, 'dub-subtitles');
+    downloadTextFile(file.filename, file.content, file.mimeType);
+    notify(`${file.filename} saved: ${entries.length} line${entries.length === 1 ? '' : 's'}, at the times of the original clip, ${describeTimingSource(file.source)}${missing ? `; ${missing} without a voice clip yet are left out` : ''}.`, { tone: file.source === 'estimated' || missing ? 'warning' : 'success' });
+  };
+  const placeDub = () => {
+    if (!dub) return;
+    if (!studioContext) { notify('The Timeline is not available here.', { tone: 'warning' }); return; }
+    const { entries, found, missing } = matchDubLines();
     if (!entries.length) { notify('No line of the text box has a voice clip yet. Press Speak first.', { tone: 'info' }); return; }
     const placements = planDubPlacements(entries, dub.origin);
-    placeDialogue(studioContext, placements.map((placement, index) => ({ media: found[index].item!, start: placement.start, track: placement.track, length: entries[index].clipSeconds })));
-    const summary = `${describeDubPlacement(placements, missing)}${dub.onTimeline ? '' : ' The original clip is not on the Timeline, so the lines start from 0 s.'}`;
+    // The original sound is set in the same write as the new lines, so nothing is lost between two updates.
+    const windows = placements.map((placement) => ({ start: placement.start, end: placement.end }));
+    const notes: string[] = [];
+    const earlier = new Set(dubPlaced.current?.clipIds ?? []);
+    const placed = placeDialogue(
+      studioContext,
+      placements.map((placement, index) => ({ media: found[index].item!, start: placement.start, track: placement.track, length: entries[index].clipSeconds })),
+      {
+        // Placing again replaces the lines placed before, so the Timeline never holds two dubs.
+        adjust: (existing) => existing.filter((clip) => !earlier.has(clip.id)).map((clip) => {
+          if (!dub.onTimeline || clip.mediaId !== dub.mediaId) return clip;
+          const result = applyOriginalSound(clip, dubOriginal, windows);
+          if (result.note && !notes.includes(result.note)) notes.push(result.note);
+          return result.clip;
+        }),
+      },
+    );
+    dubPlaced.current = { clipIds: placed.clipIds, windows };
+    const summary = `${describeDubPlacement(placements, missing)}${earlier.size ? ' The lines placed before were replaced.' : ''}${dub.onTimeline ? '' : ' The original clip is not on the Timeline, so the lines start from 0 s.'}${notes.length ? ` ${notes.join(' ')}` : ''}`;
     setDubSummary(summary);
     setClips((previous) => previous.map((clip) => (found.includes(clip) ? { ...clip, addedToMedia: true } : clip)));
     notify(summary, { tone: placements.some((placement) => placement.fit.level === 'long') || missing ? 'warning' : 'success' });
@@ -1030,7 +1079,8 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
           <VoiceDubBox
             mediaItems={studioContext ? studioContext.getState().mediaItems : []} timelineClips={studioContext ? studioContext.getState().timelineClips : []}
             names={characters.map((entry) => entry.name)} dub={dub} busy={Boolean(busy)} placeSummary={dubSummary} onPlace={placeDub}
-            onUse={(next, script) => { setDub(next); setDubSummary(null); setText(script); notify(`${next.slots.length} line${next.slots.length === 1 ? '' : 's'} are in the text box. Translate them, or speak them as they are.`, { tone: 'success' }); }}
+            original={dubOriginal} onOriginal={chooseOriginalSound} onSubtitles={saveDubSubtitles}
+            onUse={(next, script) => { setDub(next); setDubSummary(null); dubPlaced.current = null; setText(script); notify(`${next.slots.length} line${next.slots.length === 1 ? '' : 's'} are in the text box. Translate them, or speak them as they are.`, { tone: 'success' }); }}
           />
           <VoiceTranslateBox
             text={text} setText={setText} names={translateNames} secondsFor={spokenSeconds} engine={settings.engine} voice={settings.voice} sourceCode={dub?.language}

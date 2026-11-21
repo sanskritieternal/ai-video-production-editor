@@ -8,6 +8,8 @@ import { confirmAction, notify } from '../services/appDialogs';
 import { transcribeForDubbing, transcriptionProviderLabel } from '../services/voiceCaptions';
 import { buildDubScript, languageFromCode, scopeToClip, segmentTranscript, speakerLabels, type DubLine, type DubSlot } from '../services/voiceDub';
 import { findLanguage } from '../services/voiceTranslate';
+import { ORIGINAL_SOUND_LABELS, type OriginalSoundMode } from '../services/voiceDuck';
+import type { CaptionFormat } from '../services/voiceTiming';
 
 /** What the page remembers about the clip being dubbed. */
 export type DubState = {
@@ -33,12 +35,17 @@ type Props = {
   /** What the last placement did, in a sentence. */
   placeSummary: string | null;
   busy: boolean;
+  /** What happens to the sound of the original clip when the dub is placed. */
+  original: OriginalSoundMode;
+  onOriginal: (mode: OriginalSoundMode) => void;
+  /** Saves the dub's lines as a subtitle file. */
+  onSubtitles: (format: CaptionFormat) => void;
 };
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, '0')}`;
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-const VoiceDubBox: React.FC<Props> = ({ mediaItems, timelineClips, names, dub, onUse, onPlace, placeSummary, busy }) => {
+const VoiceDubBox: React.FC<Props> = ({ mediaItems, timelineClips, names, dub, onUse, onPlace, placeSummary, busy, original, onOriginal, onSubtitles }) => {
   const [open, setOpen] = useState(false);
   const [mediaId, setMediaId] = useState('');
   const [working, setWorking] = useState<string | null>(null);
@@ -132,7 +139,17 @@ const VoiceDubBox: React.FC<Props> = ({ mediaItems, timelineClips, names, dub, o
             <div className="flex flex-col gap-1 rounded-lg bg-accent/10 p-2 text-[11px] text-fg-muted" data-testid="voice-dub-ready">
               <span>Dubbing {dub.slots.length} lines of “{dub.mediaName}”{dub.language ? ` (${findLanguage(dub.language)?.name})` : ''}. Translate and speak them, then place the dub.</span>
               <div className="flex flex-wrap items-center gap-2">
+                <label className="flex items-center gap-1">Original sound
+                  <select className="app-select app-select--compact text-[11px]" value={original} onChange={(event) => onOriginal(event.target.value as OriginalSoundMode)} aria-label="Original sound under the dub" title="Lowering keeps the music and effects but also lowers the original voice; the clip's volume is set with keyframes. Separating the voice from the music is a separate step in the Sound page.">
+                    {(Object.keys(ORIGINAL_SOUND_LABELS) as OriginalSoundMode[]).map((mode) => <option key={mode} value={mode}>{ORIGINAL_SOUND_LABELS[mode]}</option>)}
+                  </select>
+                </label>
                 <button type="button" className="app-button app-secondary text-[11px]" disabled={busy} onClick={onPlace} data-testid="voice-dub-place">Place the dub on the Timeline</button>
+                <select className="app-select app-select--compact text-[11px]" value="" onChange={(event) => { if (event.target.value) onSubtitles(event.target.value as CaptionFormat); }} aria-label="Save subtitles of the dub" data-testid="voice-dub-subtitles">
+                  <option value="">Subtitles…</option>
+                  <option value="srt">SRT</option>
+                  <option value="vtt">WebVTT</option>
+                </select>
                 {placeSummary && <span className="text-fg" role="status" data-testid="voice-dub-summary">{placeSummary}</span>}
               </div>
             </div>
