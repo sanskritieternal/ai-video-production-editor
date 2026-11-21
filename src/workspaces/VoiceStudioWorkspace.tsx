@@ -11,7 +11,7 @@ import {
 import {
   DEFAULT_VOICE_FOR, GEMINI_ALL_VOICES, VOICE_ENGINES, VOICE_ENGINE_LABELS, VOICE_ENGINE_NOTES, checkEdgeHealth, edgeLanguages, edgeVoiceShortLabel,
   engineIsPaid, fetchEdgeVoices, fetchWindowsVoices, filterEdgeVoices, hasAzureCredentials, isDesktopEngineAvailable, isEdgeAvailable,
-  loadAzureCredentials, loadBackupSettings, loadEdgeHealth, loadFavoriteVoices, loadVoiceSettings, localeLabel, recordEdgeHealth,
+  loadAzureCredentials, loadBackupSettings, loadEdgeHealth, loadFavoriteVoices, loadVoiceServer, loadVoiceSettings, localeLabel, recordEdgeHealth,
   saveAzureCredentials, saveBackupSettings, saveFavoriteVoices, saveVoiceSettings, splitIntoClips, synthesizeVoice, testAzureCredentials,
   usesNeuralVoiceList, loadSpeakerVoices, saveSpeakerVoices, speakerVoiceGroup,
   type AzureCredentials, type ClipSplit, type EdgeVoice, type VoiceEngine, type VoiceSettings, type WindowsVoice,
@@ -26,6 +26,9 @@ import {
 import { CAPTION_FORMATS, captionsForClip, captionsForClips, describeTimingSource, type CaptionFormat } from '../services/voiceTiming';
 import { transcribeClipWordTimings, transcriptionProviderLabel } from '../services/voiceCaptions';
 import { downloadTextFile } from '../utils/fcpxmlExport';
+import { voiceServerProblem } from '../services/voiceServer';
+import VoiceServerBox from '../components/VoiceServerBox';
+import VoiceModelsPanel from '../components/VoiceModelsPanel';
 import { AudioIcon, DownloadIcon, PlayIcon, SearchIcon, TrashIcon } from '../components/icons';
 
 type Props = {
@@ -45,7 +48,7 @@ type Clip = { id: string; text: string; status: 'waiting' | 'making' | 'done' | 
 /** Several speakers: the voice of each clip and who says it (null = lines before any name, main voice). */
 type SpeakerBatch = { voices: string[]; speakers: Array<string | null> };
 
-const ENGINE_SHORT: Record<string, string> = { edge: 'Edge', azure: 'Azure', windows: 'Windows', gemini: 'Gemini', elevenlabs: 'ElevenLabs', minimax: 'MiniMax' };
+const ENGINE_SHORT: Record<string, string> = { edge: 'Edge', azure: 'Azure', windows: 'Windows', gemini: 'Gemini', elevenlabs: 'ElevenLabs', minimax: 'MiniMax', custom: 'Server' };
 const formatDay = (ms: number) => new Date(ms).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 type ElevenVoice = { voice_id: string; name: string; labels?: Record<string, string>; preview_url?: string };
@@ -216,6 +219,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     if (!isDesktopEngineAvailable(engine)) return `${VOICE_ENGINE_LABELS[engine]} need the desktop app. Choose another engine here in the browser.`;
     if (engine === 'azure' && !hasAzureCredentials(azure)) return 'Add your Azure Speech key and region first.';
     if (engine === 'windows' && !settings.voice) return 'Choose a Windows voice.';
+    if (engine === 'custom') return voiceServerProblem(loadVoiceServer());
     return null;
   };
 
@@ -551,12 +555,19 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
             </div>
           )}
 
+          {settings.engine === 'custom' && (
+            <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1" data-testid="voice-server-column">
+              <VoiceServerBox settings={settings} onVoice={(voice) => update({ voice })} />
+              <VoiceModelsPanel />
+            </div>
+          )}
+
           {settings.engine === 'minimax' && (
             <label className="flex flex-col gap-1 text-xs text-fg-muted">MiniMax voice ID (empty = default)
               <input className="app-input app-input--compact text-xs" placeholder="e.g. Wise_Woman" value={settings.voice} onChange={(event) => update({ voice: event.target.value })} aria-label="MiniMax voice ID" />
             </label>
           )}
-          {engineIsPaid(settings.engine) && settings.engine !== 'azure' && <button type="button" className="self-start text-[11px] text-fg-muted underline" onClick={onOpenSettings}>API keys in Settings</button>}
+          {engineIsPaid(settings.engine) && settings.engine !== 'azure' && settings.engine !== 'custom' && <button type="button" className="self-start text-[11px] text-fg-muted underline" onClick={onOpenSettings}>API keys in Settings</button>}
         </section>
 
         {/* Text */}
@@ -669,7 +680,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
               <Slider label="Volume" value={settings.volume} min={-50} max={50} unit="%" onChange={(volume) => update({ volume })} />
             </div>
           )}
-          {settings.engine === 'minimax' && <Slider label="Speed" value={settings.rate} min={-50} max={100} unit="%" onChange={(rate) => update({ rate })} />}
+          {(settings.engine === 'minimax' || settings.engine === 'custom') && <Slider label="Speed" value={settings.rate} min={-50} max={100} unit="%" onChange={(rate) => update({ rate })} />}
           {settings.engine === 'windows' && (
             <div className="grid grid-cols-2 gap-3 rounded-lg border border-fg/10 p-2">
               <Slider label="Speed" value={settings.rate} min={-50} max={100} unit="%" onChange={(rate) => update({ rate })} />

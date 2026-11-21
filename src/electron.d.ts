@@ -35,6 +35,10 @@ declare global {
                 listVoices: () => Promise<{ ok: boolean; voices?: Array<{ name: string; locale: string; gender: 'Female' | 'Male' | 'Neutral' }>; error?: string }>;
                 synthesize: (payload: { text: string; voice: string; rate?: number; volume?: number }) => Promise<{ ok: boolean; bytes?: Uint8Array; mimeType?: string; error?: string }>;
             };
+            customVoice?: {
+                /** Sends one request to the user's own voice server from the main process (no page rules, no redirects followed). */
+                request: (payload: { url: string; method?: 'GET' | 'POST'; headers?: Record<string, string>; body?: string; timeoutMs?: number; maxBytes?: number }) => Promise<import('./services/voiceServer').ServerResponse>;
+            };
             networkProxy?: {
                 config: () => Promise<{ origin: string; token: string }>;
             };

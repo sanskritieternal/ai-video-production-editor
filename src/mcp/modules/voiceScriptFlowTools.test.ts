@@ -137,3 +137,61 @@ test('voice_captions says when the times are only estimated, and refuses bad inp
     mcp.dispose();
   }
 });
+
+test('voice_speak offers the custom server engine, and paid engines still need confirm', async () => {
+  const { ctx } = createTestContext();
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const speak = mcp.list().find((tool) => tool.name === 'voice_speak') as any;
+    assert.ok(speak.inputSchema.properties.engine.enum.includes('custom'));
+    assert.match(speak.description, /custom.*voice server/);
+    const refused = await mcp.call('voice_speak', { text: 'Hello', engine: 'elevenlabs' });
+    assert.equal(refused.ok, false);
+    assert.match(String(refused.message), /confirm: true/);
+  } finally {
+    mcp.dispose();
+  }
+});
+
+test('voice_models_list filters by licence, task, language and hardware, and says nothing is installed', async () => {
+  const { ctx } = createTestContext();
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const all = await mcp.call('voice_models_list', {});
+    assert.equal(all.installed, 0);
+    assert.equal(all.checked, '2026-11-21');
+    assert.equal(all.matches, all.total);
+    assert.ok((all.models as any[]).every((model) => model.tried === false));
+
+    // Gujarati cloning: the only model is personal use only.
+    const gujaratiClone = await mcp.call('voice_models_list', { language: 'gu', task: 'clone' });
+    assert.deepEqual((gujaratiClone.models as any[]).map((model) => [model.id, model.commercialUse]), [['omnivoice', 'no']]);
+
+    // Commercial speech to text for Hindi.
+    const hindiAsr = await mcp.call('voice_models_list', { language: 'hi', task: 'transcribe', use: 'commercial' });
+    assert.deepEqual((hindiAsr.models as any[]).map((model) => model.id), ['faster-whisper-small', 'qwen3-asr']);
+
+    const small = await mcp.call('voice_models_list', { fitsGb: 4, task: 'speak', use: 'commercial' });
+    const ids = (small.models as any[]).map((model) => model.id);
+    assert.ok(ids.includes('kokoro-82m') && !ids.includes('voxcpm2'));
+    // Bad filter values are ignored rather than failing.
+    assert.equal((await mcp.call('voice_models_list', { task: 'nonsense', language: 'xx', use: 'weird' })).matches, all.total);
+  } finally {
+    mcp.dispose();
+  }
+});
+
+test('the server tools exist, and there is no tool that changes the server', async () => {
+  const { ctx } = createTestContext();
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const names = mcp.list().map((tool) => tool.name);
+    assert.ok(names.includes('voice_server_get'));
+    // Only the user changes where text is sent; an agent cannot redirect it.
+    assert.ok(!names.some((name) => /^voice_server_(set|update|save|configure)/.test(name)));
+    const tool = mcp.list().find((entry) => entry.name === 'voice_server_get') as any;
+    assert.ok(!tool.writes);
+  } finally {
+    mcp.dispose();
+  }
+});

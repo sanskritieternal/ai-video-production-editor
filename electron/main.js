@@ -701,6 +701,7 @@ registerFxBakeIpc(ipcMain, { getFfmpegPath: () => ffmpegBinaryPath, resolveSourc
 require('./edge-tts').registerEdgeTtsIpc(ipcMain);
 require('./azure-tts').registerAzureTtsIpc(ipcMain);
 require('./windows-tts').registerWindowsTtsIpc(ipcMain);
+require('./custom-voice-server').registerCustomVoiceIpc(ipcMain);
 // Native OpenFX host sidecar (native/ofx-host): scan, proxy renders and bakes.
 const ofxIpc = registerOfxIpc(ipcMain, { getFfmpegPath: () => ffmpegBinaryPath });
 app.on('will-quit', () => ofxIpc.dispose());
