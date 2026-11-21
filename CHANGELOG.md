@@ -20,6 +20,28 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.48] - 2026-11-21
+
+Tag `v3.2.48`.
+
+### Added
+
+- **Character voices** (Voice page → **Character voices**; the button shows how many characters have one, for example 2/3): each character can have one locked voice, the engine, voice, speed, pitch and volume chosen on the Voice page, saved with the character in the project. **Lock** pins the Voice page's current voice, **Play test line** lets you hear it, and **Replace** and **Remove** change it. **Compare the voices** speaks one line in every locked voice, side by side (with more than one paid voice it asks first).
+- **Locked voices are used.** In a script, a line that starts with a character's name (`Ravi: …`; a first name is enough when only one character has it) is spoken in that character's voice, whatever engine the page is set to, so one scene can mix Edge, Windows and ElevenLabs voices. The Speakers box shows "Character voice · …" for those speakers, and a "Use character voices" switch turns this off. Storyboard narration records a shot in the voice of the character it names (the shot's voice character); the other shots keep sharing the page's voice, and the confirmation says how many lines use character voices. A voice that is waiting for verification is skipped.
+- **Make a voice from samples (ElevenLabs).** Add audio or video files, or clips from the Media Bin. Each clip is checked (1–60 seconds; silent, clipped, very quiet, noisy or mostly non-speech clips get advice, and unusable clips are marked in red and left out). The rest are tidied (offset removed, quiet ends trimmed, hot peaks lowered but never boosted), brought to the same loudness and joined into one 24 kHz file of at most 90 seconds. After you say whose voice it is, you confirm that file is sent to ElevenLabs. A voice is made in your ElevenLabs account and locked for the character, and the character's ElevenLabs voice id is set so the existing ElevenLabs voiceover buttons use it. The joined file stays in the Media Bin. If ElevenLabs asks for the voice to be verified, it is kept but not used until you verify it; if it reports a match with a protected library voice, you are told. Without an ElevenLabs key the section is greyed out with "Needs a voice model".
+- **A consent question comes first.** Nothing is chosen at the start: "It is my own voice", "The person agreed to this" (their name is required), "It is an AI-made voice", or "They have not agreed, or I am not sure", which stops it. The answer, the person's name and the date are saved with the voice. Agents cannot lock or clone a voice.
+- The agent tools that describe a character now say which voice it has in words ("Edge · Swara", who agreed), never a voice id.
+
+### Changed
+
+- A character's saved voice is checked when a project is opened, so a damaged or edited file cannot break the Voice page.
+- Cloning over a character that already has a voice says so in the confirmation.
+
+### Checked and not checked
+
+- Checked in the real Voice page with stand-in voices and a stand-in ElevenLabs: locking, test lines, compare, the sample checks (with the browser's own decoder on WAV clips), the consent rules, the request that would go to ElevenLabs (one 24-second WAV, the key in the header), scripts and storyboard shots using three engines, a voice that needs verification, and saving and reopening a project.
+- **Not yet run against the real ElevenLabs.** The request follows ElevenLabs' reference page as read on 21 November 2026, which lists no file limits and no way to delete a voice; delete a voice you no longer need in your ElevenLabs account. Reading MP3 and MP4 samples depends on the browser's decoder and was tested here only with WAV clips.
+
 ## [3.2.47] - 2026-11-21
 
 Tag `v3.2.47`.
