@@ -304,3 +304,23 @@ test('ASS is a caption format of its own: file name, type, shapes, and the look 
   assert.equal(dub.filename, 'dub-subtitles.ass');
   assert.match(dub.content, /Dialogue: 0,0:00:04\.00,0:00:04\.90,Speaker 1,Ravi,/);
 });
+
+test('a clip whose length is missing, NaN or Infinity is captioned from its text, never with NaN or Infinity times', async () => {
+  const { captionsAtTimes, captionsForClips, captionsForClip } = await import('./voiceTiming.ts');
+  for (const duration of [undefined, Number.NaN, Number.POSITIVE_INFINITY, -3]) {
+    const clip = { text: 'Hello there, how are you?', item: { name: 'a.wav', duration } };
+    for (const format of ['srt', 'vtt', 'ass'] as const) {
+      assert.doesNotMatch(captionsForClip(clip, format).content, /NaN|Infinity|undefined/, 'one clip, ' + format + ', ' + duration);
+      assert.doesNotMatch(captionsForClips([clip, clip], format).content, /NaN|Infinity|undefined/, 'two clips, ' + format + ', ' + duration);
+      assert.doesNotMatch(captionsAtTimes([{ ...clip, start: 2 }, { ...clip, start: 5 }], format).content, /NaN|Infinity|undefined/, 'at times, ' + format + ', ' + duration);
+    }
+  }
+  assert.doesNotMatch(formatCaptions([{ text: 'Hi.', start: 0, end: 0.4 }], 'ass', { width: Number.POSITIVE_INFINITY, height: Number.NaN }), /NaN|Infinity/, 'a picture size that is not a number is the default');
+});
+
+test('a start that is not a finite number is refused by the tools, and a caption placed at one starts at zero', async () => {
+  const { captionsAtTimes } = await import('./voiceTiming.ts');
+  const clip = { text: 'Hello there.', item: { name: 'a.wav', duration: 2 } };
+  assert.doesNotMatch(captionsAtTimes([{ ...clip, start: Number.NaN }, { ...clip, start: Number.POSITIVE_INFINITY }], 'srt').content, /NaN|Infinity/);
+  assert.match(captionsAtTimes([{ ...clip, start: Number.NaN }], 'srt').content, /^1\n00:00:00,/);
+});

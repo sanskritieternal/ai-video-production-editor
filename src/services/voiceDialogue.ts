@@ -81,13 +81,14 @@ export type LayoutOptions = {
 
 /** Start and end of every line, in order. */
 export const layoutDialogue = (lines: DialogueLine[], options: LayoutOptions = {}): { placements: LinePlacement[]; end: number } => {
-  const origin = Math.max(0, options.origin ?? 0);
+  const origin = Number.isFinite(options.origin) ? Math.max(0, options.origin as number) : 0;
   const natural = (options.gaps ?? 'natural') === 'natural';
-  const seed = options.seed ?? 1;
+  const seed = Number.isFinite(options.seed) ? (options.seed as number) : 1;
   const placements: LinePlacement[] = [];
   let previous: { line: DialogueLine; end: number; start: number } | null = null;
   lines.forEach((line, index) => {
-    const duration = Math.max(0, line.duration || 0);
+    // A clip whose length is missing, NaN or Infinity takes no room rather than pushing every line after it out of the Timeline.
+    const duration = Number.isFinite(line.duration) ? Math.max(0, line.duration) : 0;
     let gap = 0;
     let reason: GapReason = 'none';
     if (!previous) {

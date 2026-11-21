@@ -646,3 +646,15 @@ test('voice_script_check lists the mood and speed of each line, and warns about 
     mcp.dispose();
   }
 });
+
+test('voice_subtitles_at refuses a start that is Infinity', async () => {
+  const { ctx } = createTestContext({ mediaItems: [{ id: 'a', type: 'audio', name: 'a.wav', url: 'a', source: 'generated', duration: 2, prompt: 'Hello there.' } as any] });
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const answer = await mcp.call('voice_subtitles_at', { lines: [{ mediaId: 'a', start: Number.POSITIVE_INFINITY }] });
+    assert.equal(answer.ok, false);
+    assert.match(String(answer.message), /its start/);
+  } finally {
+    mcp.dispose();
+  }
+});

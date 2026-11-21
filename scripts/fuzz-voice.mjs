@@ -1,0 +1,147 @@
+// Fuzzes the voice code: random hostile text and hostile numbers through the parsers and builders of the Voice page, ScriptFlow's
+// dialogue split, captions, dubbing and the ElevenLabs request helpers. It reports an exception, a call that takes too long, or a
+// broken rule (a letter lost when a long text is cut, a time that is NaN, a line without text, a sound level out of range…).
+// It found the quadratic sentence splitter and the NaN and Infinity times of clips whose length could not be measured.
+//   node scripts/fuzz-voice.mjs [seed] [rounds]      (defaults: seed 12345, 3000 rounds, about 3 seconds; exit code 1 on a finding)
+// The numbers it throws at the code are the ones that can really arrive: the length of a media item that could not be measured
+// (missing, NaN, Infinity, negative), a start or an origin that is not a number, a sample rate of 0. A clip or a window of the
+// Timeline with NaN in it is not tried: that would be a bug of whoever made it.
+const base = new URL('../src/services/', import.meta.url).href;
+const load = (name) => import(base + name + '.ts');
+const [speakers, script, mood, flow, translate, timing, qc, hear, exp, design, settings, models, convert, cast, charVoice, dialogue, dub, sample] = await Promise.all([
+  'voiceSpeakers', 'voiceScript', 'voiceMood', 'scriptFlow', 'voiceTranslate', 'voiceTiming', 'voiceQc', 'voiceHear', 'voiceExport', 'elevenLabsDesign', 'elevenLabsSettings', 'elevenLabsModels', 'elevenLabsConvert', 'voiceCast', 'characterVoice', 'voiceDialogue', 'voiceDub', 'voiceSample',
+].map(load));
+
+let seed = Number(process.argv[2] || 12345);
+const rounds = Number(process.argv[3] || 3000);
+const rand = () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const pick = (list) => list[Math.floor(rand() * list.length)];
+const FRAGS = ['Hello', 'world', 'It is late.', ' ', '  ', '\n', '\n\n', '\r\n', ':', '：', '::', '[', ']', '[[', ']]', '|', '(', ')', '**', '__', '- ', '* ', '•', '#', '//', '.', '!', '?', '।', '॥', ',', '…', 'Ravi', 'Meera Sharma', 'राधा', 'નમસ્તે', 'नमस्ते', 'mood', 'pause', '1s', '500ms', 'speed', '1.2', '0', 'whispering', 'very angry', 'emotion', 'interrupt', 'INT. HALL - DAY', 'EXT.', 'Scene 2', '‍', '‌', 'é', '😀', '10:30', 'https://x.y', '{', '}', '\\', '"', "'", '\t', '[pause 1s]', '[mood: sad]', '[speed: 0]', '[[NPX|N P X]]', 'Ravi (angry): ', '[Meera]: ', '**Narrator:** ', '- Name: ', 'Name (very sad): ', '\u0000', 'ਸਤ ਸ੍ਰੀ ਅਕਾਲ', '你好', 'مرحبا'];
+const text = (max = 30) => { let out = ''; const n = Math.floor(rand() * max); for (let i = 0; i < n; i += 1) out += pick(FRAGS); return out; };
+const letters = (value) => String(value).replace(/[^\p{L}\p{N}]/gu, '');
+// A length or a time that can really arrive from a media item or a tool call.
+const hostile = () => pick([0, 1, 0.5, 3.7, 100, -3, NaN, Infinity, -Infinity, undefined, null, rand() * 10, rand() * 10, rand() * 600]);
+const finite = (value) => typeof value === 'number' && Number.isFinite(value);
+
+const problems = new Map();
+const note = (name, kind, input, detail = '') => {
+  const list = problems.get(name) || [];
+  if (list.length < 3 && !list.some((entry) => entry.kind === kind && entry.detail === detail)) list.push({ kind, input: JSON.stringify(input, (k, v) => (typeof v === 'number' && !Number.isFinite(v) ? String(v) : v)).slice(0, 240), detail: String(detail).slice(0, 170) });
+  problems.set(name, list);
+};
+const run = (name, input, fn, check) => {
+  const started = performance.now();
+  let result;
+  try { result = fn(); } catch (error) { note(name, 'throws', input, `${error && error.name}: ${error && error.message}`); return result; }
+  const ms = performance.now() - started;
+  if (ms > 150) note(name, 'slow', input, `${Math.round(ms)} ms`);
+  if (check) { try { const bad = check(result); if (bad) note(name, 'invariant', input, bad); } catch (error) { note(name, 'check threw', input, error.message); } }
+  return result;
+};
+/** A function that refuses bad input with its own kind of error: that is an answer, not a crash. */
+const refusing = (kind, fn) => () => { try { return fn(); } catch (error) { if (error && error.name === kind) return null; throw error; } };
+
+for (let i = 0; i < rounds; i += 1) {
+  const t = text();
+  const one = t.split('\n')[0];
+
+  // ---- text: speaker lines, directives, cutting, translation
+  run('speakerPrefix', one, () => speakers.speakerPrefix(one), (r) => (r === null || (r.speaker && r.speaker.length <= 40 && typeof r.rest === 'string' && (r.mood === undefined || r.mood.length > 0))) ? '' : 'bad shape');
+  run('parseSpeakerLines', t, () => speakers.parseSpeakerLines(t), (lines) => lines.every((l) => l.text && l.text.length > 0 && (l.speaker === null || l.speaker.length > 0) && !(l.speaker === null && l.mood)) ? '' : 'bad line');
+  run('fountainToSpeakerLines', t, () => speakers.fountainToSpeakerLines(t));
+  run('parseDirectives', one, () => script.parseDirectives(one), (p) => (Number.isFinite(p.pauseSeconds) && p.pauseSeconds >= 0 && typeof p.shown === 'string' && typeof p.spoken === 'string' && (!p.delivery || p.delivery.speed === undefined || (p.delivery.speed >= 0.25 && p.delivery.speed <= 4))) ? '' : 'bad parse');
+  run('parseScriptText', t, () => script.parseScriptText(t));
+  for (const maxChars of [0, 30]) {
+    run('planScript/' + maxChars, one, () => script.planScript(one, { maxChars }), (p) => {
+      const spokenLetters = letters(p.parts.filter((x) => x.kind === 'speech').map((x) => x.text).join(''));
+      const expected = letters(p.pieces.filter((x) => x.kind === 'speech').map((x) => x.spoken).join(''));
+      if (spokenLetters !== expected) return 'letters lost or added by cutting';
+      if (maxChars && p.parts.some((x) => x.kind === 'speech' && [...x.text].length > maxChars * 3)) return 'a piece is far over the limit';
+      return '';
+    });
+  }
+  run('directiveSpans', one, () => script.directiveSpans(one), (spans) => spans.every((s, k) => one.slice(s.start, s.end) === s.text && (k === 0 || spans[k - 1].end <= s.start)) ? '' : 'spans not in order or not the text');
+  run('readMood', one, () => mood.readMood(one), (r) => Object.values(r.delta).every(Number.isFinite) && Object.values(r.expression).every(Number.isFinite) ? '' : 'NaN');
+  for (const engine of ['edge', 'azure', 'windows', 'minimax', 'custom', 'elevenlabs', 'gemini']) {
+    const delivery = { mood: rand() < 0.7 ? one : undefined, speed: rand() < 0.5 ? (rand() < 0.2 ? NaN : rand() * 8 - 1) : undefined };
+    run('withDelivery/' + engine, delivery, () => mood.withDelivery({ engine, voice: 'v', rate: Math.floor(rand() * 150 - 50), pitch: 0, volume: 0 }, delivery), (r) => (Number.isFinite(r.rate) && r.rate >= -50 && r.rate <= 100 && Number.isFinite(r.volume) && (!r.expression || (Number.isFinite(r.expression.rate) && Math.abs(r.expression.stability) <= 1 && Math.abs(r.expression.style) <= 1))) ? '' : 'out of range');
+  }
+  for (const mode of ['auto', 'headings', 'paragraphs', 'lines', 'words', 'dialogue']) {
+    run('splitScript/' + mode, t, () => flow.splitScript(t, { mode, targetWords: Math.floor(rand() * 40) }), (pieces) => {
+      if (pieces.some((p) => typeof p.text !== 'string' || !p.text.trim())) return 'an empty scene';
+      if (['paragraphs', 'lines', 'words'].includes(mode) && letters(pieces.map((p) => p.text).join('')) !== letters(t)) return 'text lost or added';
+      return '';
+    });
+  }
+  run('scenesToVoiceText', t, () => flow.scenesToVoiceText(flow.makeScenes(flow.splitScript(t, { mode: 'dialogue' }))));
+  run('protect/restore', one, () => { const line = translate.protectLine(one); return { line, back: translate.restoreLine(line, line.body) }; }, ({ back }) => {
+    if (speakers.speakerPrefix(one)) return '';
+    const norm = (v) => String(v).replace(/\s+/g, '');
+    return norm(back.text) === norm(one) ? '' : `restored differs: ${back.text}`;
+  });
+  run('parseTranslationReply', one, () => translate.parseTranslationReply(one, [{ id: 1, text: 'x' }]));
+  run('compareSpoken', t, () => qc.compareSpoken(t, text(60)), (r) => (r.score >= 0 && r.score <= 1 && ['ok', 'check', 'bad'].includes(r.verdict)) ? '' : 'bad score');
+  run('compareSpoken/same', t, () => qc.compareSpoken(t, t), (r) => (letters(t) === '' || r.score === 1) ? '' : `same text scored ${r.score}`);
+  run('firstSpokenLine', t, () => hear.firstSpokenLine(t), (r) => r.length <= 140 ? '' : 'too long');
+  run('sampleTextFor', t, () => hear.sampleTextFor({ voice: pick(['hi-IN-SwaraNeural', 'Kore', '', 'x-y-z', 'en-US-AvaMultilingualNeural']), text: t, mode: pick(['mine', 'standard']) }), (r) => r ? '' : 'empty sample');
+
+  // ---- files and answers from outside
+  let json = t; if (rand() < 0.5) json = JSON.stringify({ format: 'ai-video-editor-character-voices', version: pick([1, 2, '1', null]), voices: [{ name: one, profile: pick([null, {}, { engine: 'edge', voice: one, rate: rand() * 900 - 400 }, 'x', { engine: 'elevenlabs', voice: 'v', model: one, design: { provider: 'elevenlabs', voiceId: one, description: t }, consent: { basis: 'agreed', person: one } }]) }, null, 5] });
+  run('parseVoiceExport', json, refusing('VoiceImportError', () => exp.parseVoiceExport(json)));
+  const junk = pick([null, undefined, 3, 'x', [], {}, { previews: [null, 3, { generated_voice_id: 'g' }, { audio_base_64: 'a', generated_voice_id: 'g', duration_secs: NaN }] }, { voice_id: one }, [{ model_id: one, can_do_text_to_speech: true, languages: [null, 3, { language_id: one }] }]]);
+  run('parsePreviews', junk, refusing('DesignError', () => design.parsePreviews(junk)));
+  run('parseCreatedVoice', junk, refusing('DesignError', () => design.parseCreatedVoice(junk)));
+  run('parseVoiceSettings', junk, () => settings.parseVoiceSettings(junk), (r) => (r.stability >= 0 && r.stability <= 1 && r.speed >= 0.7 && r.speed <= 1.2 && r.style >= 0 && r.style <= 1) ? '' : 'out of range');
+  run('speechModels', junk, () => models.speechModels(junk));
+  run('conversionModels', junk, () => convert.conversionModels(junk));
+  run('modelLanguageNote', t, () => models.modelLanguageNote({ id: 'm', name: 'M', languages: pick([[], ['en'], ['hi', 'gu']]) }, t, []));
+  run('buildDesignRequest', one, refusing('DesignError', () => design.buildDesignRequest({ description: t, text: one }, 'k')));
+  run('sanitizeProfile', junk, () => charVoice.sanitizeProfile(pick([junk, { engine: 'edge', voice: one, rate: 'x', design: junk, clone: junk, consent: junk, model: junk }])));
+  const names = Array.from({ length: Math.floor(rand() * 6) }, () => pick([null, 'Ravi', 'Meera', one, 'Asha Rao']));
+  const people = [{ id: 'a', name: 'Ravi', type: 'character' }, { id: 'b', name: 'meera sharma', type: 'character', voiceProfile: { engine: 'elevenlabs', voice: 'x', rate: 0, pitch: 0, volume: 0, lockedAt: '2026-01-01' } }];
+  run('planCast', names, () => cast.planCast(names, { engine: 'edge', mainVoice: 'hi-IN-SwaraNeural', characters: people, options: [{ id: 'hi-IN-SwaraNeural', locale: 'hi-IN', gender: 'Female' }, { id: 'hi-IN-MadhurNeural', locale: 'hi-IN', gender: 'Male' }] }), (p) => (p.voices.length === names.length && p.fixed.length === names.length) ? '' : 'length mismatch');
+
+  // ---- captions with words and lengths that are not tidy
+  const words = Array.from({ length: Math.floor(rand() * 12) }, () => ({ text: pick(['Hello', 'there.', 'नमस्ते', '', ' ', 'a{b}', 'x,y', '\\n']), start: rand() < 0.1 ? NaN : rand() * 5 - 0.5, end: rand() * 6, ...(rand() < 0.3 ? { speakerId: pick(['Ravi', 'Smith, Dr.', '']) } : {}) }));
+  for (const format of ['srt', 'vtt', 'ass', 'remotion', 'words']) {
+    run('formatCaptions/' + format, words, () => timing.formatCaptions(words, format, { speakerLabels: rand() < 0.5, width: pick([undefined, 1080, 100, Infinity, NaN]), height: pick([undefined, 1920, 50]) }), (out) => (typeof out === 'string' ? (format === 'ass' && /\{\\kf-/.test(out) ? 'negative karaoke length' : '') : 'not a string'));
+  }
+  run('alignTextToTimedWords', t, () => timing.alignTextToTimedWords(t, words));
+  run('estimateWordTimings', t, () => timing.estimateWordTimings(t, rand() * 20, 0.1));
+  const clips = Array.from({ length: Math.floor(rand() * 4) }, () => ({ text: pick(['Hello there.', '', ' ', 'नमस्ते दोस्तों']), start: hostile(), speaker: pick([null, 'Ravi']), item: { name: 'a.wav', duration: hostile(), wordTimings: rand() < 0.5 ? words.filter((w) => finite(w.start) && finite(w.end)) : undefined, wordTimingSource: 'edge' } }));
+  for (const format of ['srt', 'vtt', 'ass']) {
+    run('captionsAtTimes/' + format, clips, () => timing.captionsAtTimes(clips, format, 'x', { speakerLabels: rand() < 0.5 }), (f) => (typeof f.content === 'string' && !/NaN|Infinity|undefined/.test(f.content)) ? '' : 'NaN, Infinity or undefined in the file');
+    run('captionsForClips/' + format, clips, () => timing.captionsForClips(clips.map(({ text: tx, item, speaker }) => ({ text: tx, item, speaker })), format), (f) => (typeof f.content === 'string' && !/NaN|Infinity|undefined/.test(f.content)) ? '' : 'NaN, Infinity or undefined in the file');
+  }
+
+  // ---- dialogue and dub maths with lengths that are not tidy
+  const lines = Array.from({ length: Math.floor(rand() * 8) }, (_, k) => ({ key: 'k' + k, speaker: pick([null, 'Ravi', 'Meera', ' ']), duration: hostile(), silent: rand() < 0.1, interrupts: rand() < 0.2, leadingPause: rand() < 0.1, trailingPause: rand() < 0.1 }));
+  const options = { origin: hostile(), gaps: pick(['natural', 'none', undefined]), seed: hostile() };
+  run('layoutDialogue', { lines, options }, () => dialogue.layoutDialogue(lines, options), (r) => (r.placements.every((p) => finite(p.start) && finite(p.end) && p.start >= 0 && p.end >= p.start) && finite(r.end)) ? '' : 'a placement is not finite or goes backwards');
+  const levels = Array.from({ length: Math.floor(rand() * 6) }, () => ({ speaker: pick(['Ravi', 'Meera', null]), db: pick([-30, -20.5, -12, rand() * -40]) }));
+  run('matchSpeakerLevels', levels, () => dialogue.matchSpeakerLevels(levels), (gains) => gains.every((g) => finite(g.gain) && g.gain >= 0.35 && g.gain <= 1 && finite(g.reduceDb)) ? '' : 'gain out of range');
+  const heardWords = Array.from({ length: Math.floor(rand() * 14) }, () => ({ text: pick(['Hello', 'there.', 'a,', '', ' ', 'नमस्ते।']), start: rand() * 20, end: rand() * 25, ...(rand() < 0.4 ? { speakerId: pick(['s0', 's1', '']) } : {}) }));
+  const segmented = run('segmentTranscript', heardWords, () => dub.segmentTranscript(heardWords), (l) => l.every((x) => finite(x.start) && finite(x.end) && x.end >= x.start && x.text) ? '' : 'a line with bad times or no text') || [];
+  run('buildDubScript', segmented, () => dub.buildDubScript(segmented, {}), (s) => (typeof s.text === 'string' && Array.isArray(s.slots)) ? '' : 'bad script');
+  const slots = segmented.map((l, k) => ({ lineIndex: k, start: l.start, end: l.end, source: l.text, speakerId: l.speakerId, speaker: l.speakerId ? 'S' : null }));
+  const entries = slots.map((slot) => ({ slot, speaker: slot.speaker, clipSeconds: hostile() }));
+  run('planDubPlacements', entries, () => dub.planDubPlacements(entries, hostile()), (ps) => ps.every((p) => finite(p.start) && finite(p.end) && p.end >= p.start) ? '' : 'a placement is not finite');
+  run('planSpeakerSamples', slots, () => dub.planSpeakerSamples(slots, { sourceIn: pick([0, 1.5, undefined]), speed: pick([1, 2, undefined]) }, pick([undefined, 60, 5])), (plans) => plans.every((p) => p.ranges.every((r) => finite(r.start) && finite(r.end) && r.end > r.start)) ? '' : 'a sample range is not finite or empty');
+
+  // ---- sample audio maths
+  const len = Math.floor(rand() * 400);
+  const samples = Float32Array.from({ length: len }, () => pick([0, 0.5, -0.5, 1, rand() - 0.5]));
+  const rate = pick([8000, 16000, 24000, 44100]);
+  run('analyzeSample', { len, rate }, () => sample.analyzeSample(samples, rate), (a) => finite(a.seconds) ? '' : 'seconds not finite');
+  run('resampleLinear', { len, rate }, () => sample.resampleLinear(samples, pick([rate, 0, NaN, -1, Infinity]), pick([24000, 0, NaN, 8000])), (r) => r instanceof Float32Array ? '' : 'not an array');
+  run('tidySample', { len, rate }, () => sample.tidySample(samples, rate));
+  run('speechLevelDb', { len, rate }, () => sample.speechLevelDb(samples, rate), (r) => (finite(r) || r === -Infinity) ? '' : 'NaN level');
+  run('joinSamples', { len }, () => sample.joinSamples([samples, samples.slice(0, 10)], 24000));
+  run('encodeWav16', { len, rate }, () => sample.encodeWav16(samples, rate), (b) => b.length >= 44 ? '' : 'short wav');
+  run('prepareReference', { len }, () => sample.prepareReference([{ name: 'a', samples, rate }], { tidy: rand() < 0.5 }));
+}
+
+let findings = 0;
+for (const [name, list] of [...problems].sort()) { findings += list.length; console.log(`\n${name}`); for (const p of list) console.log(`  ${p.kind}: ${p.detail}\n    input: ${p.input}`); }
+console.log(`\n${problems.size} functions with problems, ${findings} distinct findings (seed ${process.argv[2] || 12345}, ${rounds} rounds)`);
+process.exitCode = findings ? 1 : 0;

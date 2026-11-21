@@ -91,6 +91,6 @@ export const toggleCompare = (list: string[], voice: string, max = MAX_COMPARE):
   return { list: [...list, voice], full: false };
 };
 
-/** The same recording is not made twice: engine, voice, speed, pitch, volume and the words make the key. */
-export const hearKey = (settings: { engine: string; voice: string; rate?: number; pitch?: number; volume?: number }, text: string): string =>
-  [settings.engine, settings.voice, settings.rate ?? 0, settings.pitch ?? 0, settings.volume ?? 0, text].join('\u0001');
+/** The same recording is not made twice: engine, voice, speed, pitch, volume, the ElevenLabs model and the words make the key. */
+export const hearKey = (settings: { engine: string; voice: string; rate?: number; pitch?: number; volume?: number; model?: string }, text: string): string =>
+  [settings.engine, settings.voice, settings.rate ?? 0, settings.pitch ?? 0, settings.volume ?? 0, settings.engine === 'elevenlabs' ? settings.model || '' : '', text].join('\u0001');

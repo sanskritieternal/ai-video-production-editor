@@ -232,7 +232,8 @@ export const joinClipWords = (clips: Array<{ words: TimedWord[]; duration?: numb
   const out: TimedWord[] = [];
   let offset = 0;
   for (const clip of clips) {
-    const length = clip.duration && clip.duration > 0 ? clip.duration : (clip.words.length ? clip.words[clip.words.length - 1].end : 0);
+    const last = clip.words.length ? clip.words[clip.words.length - 1].end : 0;
+    const length = Number.isFinite(clip.duration) && (clip.duration as number) > 0 ? (clip.duration as number) : (Number.isFinite(last) ? last : 0);
     for (const word of clip.words) {
       out.push({ ...word, start: round(word.start + offset), end: round(word.end + offset), ...(clip.speaker ? { speakerId: clip.speaker } : {}) });
     }
@@ -304,8 +305,8 @@ const assField = (text: string) => String(text).replace(/[,\r\n]+/g, ' ').replac
  * decides the size of the text and, for a vertical picture, shorter cues placed higher up.
  */
 export const toAss = (groups: Array<{ cue: Cue; words: TimedWord[] }>, options: AssLook & { speakerLabels?: boolean } = {}): string => {
-  const width = Math.max(240, Math.round(options.width || 1920));
-  const height = Math.max(240, Math.round(options.height || 1080));
+  const width = Math.max(240, Math.round(Number.isFinite(options.width) && options.width ? options.width : 1920));
+  const height = Math.max(240, Math.round(Number.isFinite(options.height) && options.height ? options.height : 1080));
   const portrait = height > width;
   const fontSize = Math.round(Math.min(width, height) * 0.054);
   const outline = Math.max(2, Math.round(fontSize * 0.055));
@@ -389,7 +390,8 @@ export const clipWords = (text: string, item: ClipTimingInput): ClipWords => {
     const aligned = alignTextToTimedWords(text, item.wordTimings);
     if (aligned.words.length) return { words: aligned.words, source: aligned.estimated ? 'estimated' : (item.wordTimingSource || 'edge'), matched: aligned.matched, total: aligned.total };
   }
-  const words = estimateWordTimings(text, item.duration || 0, 0.1);
+  // A length that is missing, NaN or Infinity (a recording whose length could not be measured) is not a length.
+  const words = estimateWordTimings(text, Number.isFinite(item.duration) && (item.duration as number) > 0 ? (item.duration as number) : 0, 0.1);
   return { words, source: 'estimated', matched: 0, total: words.length };
 };
 
@@ -428,7 +430,10 @@ export type TimedCaptionClip = CaptionClip & { start: number };
 export const captionsAtTimes = (clips: TimedCaptionClip[], format: CaptionFormat, name = 'dub-subtitles', options: AssLook & { speakerLabels?: boolean } = {}): CaptionFile => {
   const found = clips.map((clip) => ({ clip, timing: clipWords(clip.text, clip.item) }));
   const words = found
-    .flatMap(({ clip, timing }) => timing.words.map((word) => ({ ...word, start: round(word.start + clip.start), end: round(word.end + clip.start), ...(clip.speaker ? { speakerId: clip.speaker } : {}) })))
+    .flatMap(({ clip, timing }) => {
+      const at = Number.isFinite(clip.start) ? clip.start : 0;
+      return timing.words.map((word) => ({ ...word, start: round(word.start + at), end: round(word.end + at), ...(clip.speaker ? { speakerId: clip.speaker } : {}) }));
+    })
     .sort((a, b) => a.start - b.start);
   const info = formatInfo(format);
   const sources = new Set(found.map(({ timing }) => timing.source));

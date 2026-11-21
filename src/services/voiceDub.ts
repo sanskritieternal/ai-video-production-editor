@@ -163,12 +163,15 @@ export type DubPlacement = {
 
 /** Each voiced line starts where the original started and goes on the track of its speaker. */
 export const planDubPlacements = (entries: DubEntry[], origin: number): DubPlacement[] => entries.map((entry) => {
-  const slotSeconds = Math.max(0, entry.slot.end - entry.slot.start);
-  const start = Math.round((Math.max(0, origin) + entry.slot.start) * 1000) / 1000;
-  const overBy = Math.max(0, Math.round((entry.clipSeconds - slotSeconds) * 1000) / 1000);
+  // A length or a time that is not a number (a clip whose length could not be measured, or reports Infinity) counts as nothing.
+  const finite = (value: number) => (Number.isFinite(value) ? value : 0);
+  const clipSeconds = Math.max(0, finite(entry.clipSeconds));
+  const slotSeconds = Math.max(0, finite(entry.slot.end) - finite(entry.slot.start));
+  const start = Math.round((Math.max(0, finite(origin)) + finite(entry.slot.start)) * 1000) / 1000;
+  const overBy = Math.max(0, Math.round((clipSeconds - slotSeconds) * 1000) / 1000);
   return {
-    lineIndex: entry.slot.lineIndex, start, end: Math.round((start + entry.clipSeconds) * 1000) / 1000, track: trackLabel(entry.speaker),
-    slotSeconds, fit: fitVerdict(slotSeconds, entry.clipSeconds), overBy,
+    lineIndex: entry.slot.lineIndex, start, end: Math.round((start + clipSeconds) * 1000) / 1000, track: trackLabel(entry.speaker),
+    slotSeconds, fit: fitVerdict(slotSeconds, clipSeconds), overBy,
   };
 });
 

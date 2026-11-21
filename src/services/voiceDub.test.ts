@@ -164,3 +164,14 @@ test('too little speech is said so, and lines without a name are never used', as
   assert.equal(good.enough, true);
   assert.equal(describeSamplePlan(good), '4 lines, 25 s of clean speech');
 });
+
+test('a dub line whose clip has no usable length is placed with no length, never with NaN or Infinity', async () => {
+  const { planDubPlacements } = await import('./voiceDub.ts');
+  const slot = { lineIndex: 0, start: 2, end: 4, source: 'Hello', speakerId: null, speaker: null };
+  for (const clipSeconds of [Number.NaN, Number.POSITIVE_INFINITY, -2, undefined as unknown as number]) {
+    const [placement] = planDubPlacements([{ slot, speaker: null, clipSeconds }], 10);
+    assert.deepEqual([placement.start, placement.end, placement.overBy], [12, 12, 0], String(clipSeconds));
+  }
+  const [normal] = planDubPlacements([{ slot, speaker: null, clipSeconds: 3 }], Number.NaN);
+  assert.deepEqual([normal.start, normal.end, normal.overBy], [2, 5, 1]);
+});

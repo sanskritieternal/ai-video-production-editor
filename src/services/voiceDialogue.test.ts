@@ -106,3 +106,14 @@ test('saved choices are read with defaults for anything missing or wrong', async
   assert.deepEqual(sanitizeDialogueOptions({ tracks: false, gaps: 'yes', level: false, extra: 1 }), { tracks: false, gaps: true, level: false });
   assert.deepEqual(sanitizeDialogueOptions('nonsense'), DEFAULT_DIALOGUE_OPTIONS);
 });
+
+test('a line with no usable length takes no room, and the lines after it stay on the Timeline', async () => {
+  const { layoutDialogue } = await import('./voiceDialogue.ts');
+  for (const duration of [Number.NaN, Number.POSITIVE_INFINITY, -4, undefined as unknown as number]) {
+    const { placements, end } = layoutDialogue([
+      { key: 'a', speaker: 'Ravi', duration: 2 }, { key: 'b', speaker: 'Meera', duration }, { key: 'c', speaker: 'Ravi', duration: 2 },
+    ], { gaps: 'none', origin: Number.NaN, seed: Number.NaN });
+    assert.ok(placements.every((placement) => Number.isFinite(placement.start) && Number.isFinite(placement.end) && placement.end >= placement.start), String(duration));
+    assert.equal(end, 4, String(duration));
+  }
+});

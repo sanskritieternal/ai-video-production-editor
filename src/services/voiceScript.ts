@@ -269,14 +269,16 @@ const ABBREVIATIONS = new Set([
 
 /** True when the full stop at text[i] ends a sentence: not after an abbreviation, an initial, "U.S", or a list number. */
 const dotEndsSentence = (text: string, i: number): boolean => {
-  const before = text.slice(0, i);
+  // Only the word before the dot matters, so only a short stretch of text is read: copying everything before every dot made a very long
+  // text (a book chapter in one line) take seconds.
+  const before = text.slice(Math.max(0, i - 48), i);
   const word = /([\p{L}\p{N}.'’-]+)$/u.exec(before)?.[1] || '';
   if (!word) return true;
   const lower = word.toLowerCase();
   if (ABBREVIATIONS.has(lower)) return false;
   if (/^\p{Lu}$/u.test(word)) return false;
   if (/^(?:\p{L}\.)+\p{L}$/u.test(word)) return false;
-  if (/^\d+$/.test(word) && before.length === word.length) return false;
+  if (/^\d+$/.test(word) && i === word.length) return false;
   return true;
 };
 
@@ -296,7 +298,9 @@ const sentenceEnds = (text: string): number[] => {
       let stop = true;
       if (/^(\.{2,}|…+\.*)$/.test(run)) {
         // An ellipsis in the middle of a thought ("Well... I think") does not end the sentence.
-        const next = /\S/.exec(text.slice(j))?.[0] || '';
+        const after = /\S/gu;
+        after.lastIndex = j;
+        const next = after.exec(text)?.[0] || '';
         stop = !/\p{Ll}/u.test(next);
       } else if (run === '.') {
         stop = dotEndsSentence(text, i);

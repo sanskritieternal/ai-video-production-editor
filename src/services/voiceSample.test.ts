@@ -196,3 +196,10 @@ test('pieces are cut out of a decoded clip by seconds, kept in order, and empty 
   const pieces = sliceRanges(whole, [{ start: 1, end: 2.5, name: 'a' }, { start: 9, end: 12, name: 'b' }, { start: 20, end: 21, name: 'gone' }, { start: 3, end: 3, name: 'empty' }]);
   assert.deepEqual(pieces.map((piece) => [piece.name, piece.samples.length, piece.samples[0], piece.rate]), [['a', 15, 10, 10], ['b', 10, 90, 10]]);
 });
+
+test('resampling with a rate that is not a positive number returns the samples as they are', () => {
+  const samples = Float32Array.from([0.1, 0.2, 0.3]);
+  for (const [from, to] of [[0, 24000], [24000, 0], [Number.NaN, 24000], [24000, Number.POSITIVE_INFINITY], [-1, 24000]]) {
+    assert.deepEqual(Array.from(resampleLinear(samples, from, to)), [0.1, 0.2, 0.3].map((value) => Math.fround(value)), from + ' to ' + to);
+  }
+});

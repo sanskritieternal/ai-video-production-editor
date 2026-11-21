@@ -335,3 +335,24 @@ test('a script counts its mood lines, and translation finds the tags as directiv
   assert.equal(describeScriptTools(parseScriptText('[sad] One.')), '1 line with a mood or speed');
   assert.deepEqual(directiveSpans('[sad] One [speed: 1.2] two.').map((span) => [span.text, span.kind]), [['[sad]', 'delivery'], ['[speed: 1.2]', 'delivery']]);
 });
+
+test('a very long text is cut in a moment: nothing is copied or searched again for every full stop', () => {
+  const started = Date.now();
+  const sentence = 'The old lighthouse keeper looked at the sea, and the sea looked back at him without a word. ';
+  const long = sentence.repeat(1700);
+  assert.equal(splitSentences(long).length, 1700);
+  const dots = 'Well... and then I think so. Dr. Rao said 3.5 percent. Is it? Yes! '.repeat(2500);
+  assert.equal(splitSentences(dots).length, 2500 * 4, 'an ellipsis before a lower-case word, an abbreviation and a decimal point do not end a sentence');
+  const planned = planScript(long, { maxChars: 800 });
+  assert.ok(planned.parts.length > 100);
+  assert.ok(Date.now() - started < 4000, 'it took ' + (Date.now() - started) + ' ms');
+});
+
+test('the word before a full stop is read from a short stretch of text: initials, abbreviations, list numbers and long words behave as before', () => {
+  assert.deepEqual(splitSentences('1. First point. Dr. Rao agreed. J. K. Rowling wrote it. See U.S. law. Done.'), [
+    '1. First point.', 'Dr. Rao agreed.', 'J. K. Rowling wrote it.', 'See U.S. law.', 'Done.',
+  ], 'a list number is kept with its sentence at the very start of the text');
+  const longWord = 'x'.repeat(70);
+  assert.deepEqual(splitSentences(longWord + '. Next one.'), [longWord + '.', 'Next one.']);
+  assert.deepEqual(splitSentences('a'.repeat(60) + ' 7. Then this.'), ['a'.repeat(60) + ' 7.', 'Then this.'], 'a number after other words ends a sentence; only one at the very start is a list number');
+});

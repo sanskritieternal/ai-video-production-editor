@@ -236,7 +236,7 @@ const tools: StudioTool[] = [
         return {
           media, speaker: typeof entry.speaker === 'string' && entry.speaker.trim() ? entry.speaker.trim() : null,
           silent: entry.silent === true, interrupts: entry.interrupts === true, leadingPause: entry.leadingPause === true, trailingPause: entry.trailingPause === true,
-          start: typeof entry.start === 'number' && entry.start >= 0 ? entry.start : undefined,
+          start: typeof entry.start === 'number' && Number.isFinite(entry.start) && entry.start >= 0 ? entry.start : undefined,
         };
       });
       const audioTracks = new Set(state.timelineTracks.filter((track) => track.type === 'audio').map((track) => track.id));
@@ -442,7 +442,7 @@ const tools: StudioTool[] = [
         if (item.type !== 'audio') throw new Error(`Line ${index + 1}: "${item.name}" is not an audio clip.`);
         const text = typeof entry.text === 'string' && entry.text.trim() ? entry.text : String(item.prompt || '');
         if (!text.trim()) throw new Error(`Line ${index + 1}: "${item.name}" has no saved text. Pass the written text in "text".`);
-        if (typeof entry.start !== 'number' || !(entry.start >= 0)) throw new Error(`Line ${index + 1}: pass its start in seconds.`);
+        if (typeof entry.start !== 'number' || !Number.isFinite(entry.start) || !(entry.start >= 0)) throw new Error(`Line ${index + 1}: pass its start in seconds.`);
         return { text, start: entry.start, speaker: typeof entry.speaker === 'string' && entry.speaker.trim() ? entry.speaker.trim() : null, item };
       });
       const format = (CAPTION_FORMATS.some((entry) => entry.id === args.format) ? args.format : 'srt') as CaptionFormat;

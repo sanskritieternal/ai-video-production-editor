@@ -115,7 +115,8 @@ export const analyzeSample = (samples: Float32Array, rate: number): SampleAnalys
 
 /** Linear resampling (enough for speech references). */
 export const resampleLinear = (samples: Float32Array, fromRate: number, toRate: number): Float32Array => {
-  if (fromRate === toRate || !samples.length) return samples.slice();
+  // A rate that is not a positive number cannot be converted from or to: the samples come back as they are.
+  if (fromRate === toRate || !samples.length || !(fromRate > 0) || !(toRate > 0) || !Number.isFinite(fromRate) || !Number.isFinite(toRate)) return samples.slice();
   const length = Math.max(1, Math.round((samples.length * toRate) / fromRate));
   const out = new Float32Array(length);
   const step = fromRate / toRate;

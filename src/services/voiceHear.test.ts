@@ -69,3 +69,10 @@ test('one recording for the same engine, voice, settings and words', () => {
   assert.notEqual(a, hearKey({ engine: 'edge', voice: 'hi-IN-MadhurNeural' }, 'Hello'));
   assert.notEqual(a, hearKey({ engine: 'edge', voice: 'hi-IN-SwaraNeural' }, 'Hello!'));
 });
+
+test('the same words in another ElevenLabs model are another recording, and other engines do not care', () => {
+  const eleven = { engine: 'elevenlabs', voice: 'abc' };
+  assert.equal(hearKey(eleven, 'Hello'), hearKey({ ...eleven, model: '' }, 'Hello'));
+  assert.notEqual(hearKey(eleven, 'Hello'), hearKey({ ...eleven, model: 'eleven_v3' }, 'Hello'));
+  assert.equal(hearKey({ engine: 'edge', voice: 'v' }, 'Hello'), hearKey({ engine: 'edge', voice: 'v', model: 'eleven_v3' }, 'Hello'));
+});
