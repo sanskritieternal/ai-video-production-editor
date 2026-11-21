@@ -147,6 +147,10 @@ export type MediaItem = {
   imageVersions?: string[];
   selectedVersionIndex?: number;
   analysisNotes?: string[];
+  /** Time of every word in a voice clip, in seconds from the start of the audio, as the voice or a transcription gave them. */
+  wordTimings?: SubtitleWordTiming[];
+  /** Where wordTimings came from: the Edge voice itself, or a transcription of the clip. */
+  wordTimingSource?: 'edge' | 'transcript';
 };
 
 export type DesignCanvasPreset = '16:9' | '9:16' | '1:1' | '4:5';

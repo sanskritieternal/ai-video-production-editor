@@ -23,6 +23,9 @@ import {
   PRONUNCIATIONS_CHANGED_EVENT, applyPronunciations, loadPronunciations, mergePronunciations, parsePronunciationJson, pronunciationsToJson,
   savePronunciations, type PronunciationEntry,
 } from '../services/voicePronunciation';
+import { CAPTION_FORMATS, captionsForClip, captionsForClips, describeTimingSource, type CaptionFormat } from '../services/voiceTiming';
+import { transcribeClipWordTimings, transcriptionProviderLabel } from '../services/voiceCaptions';
+import { downloadTextFile } from '../utils/fcpxmlExport';
 import { AudioIcon, DownloadIcon, PlayIcon, SearchIcon, TrashIcon } from '../components/icons';
 
 type Props = {
@@ -345,6 +348,40 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
       notify(`${ordered.length} clips added to the Timeline.`, { tone: 'success' });
     }
     setClips((previous) => previous.map((clip) => (clip.item ? { ...clip, addedToMedia: true } : clip)));
+  };
+
+  // Captions: the times come from the voice itself (Edge), a transcription, or an estimate; the file says which.
+  const [timingBusy, setTimingBusy] = useState<string | null>(null);
+  const saveCaptions = (clip: Clip, format: CaptionFormat) => {
+    if (!clip.item) return;
+    const file = captionsForClip({ text: clip.text, item: clip.item, speaker: clip.speaker }, format);
+    if (!file.words) { notify('This clip has no text to caption.', { tone: 'info' }); return; }
+    downloadTextFile(file.filename, file.content, file.mimeType);
+    notify(`${file.filename} saved, ${describeTimingSource(file.source)}.`, { tone: file.source === 'estimated' ? 'warning' : 'success' });
+  };
+  const saveAllCaptions = (format: CaptionFormat) => {
+    // Oldest first, one after another like "All to Timeline".
+    const ordered = [...finished].reverse().map((clip) => ({ text: clip.text, item: clip.item!, speaker: clip.speaker }));
+    if (!ordered.length) return;
+    const file = captionsForClips(ordered, format);
+    if (!file.words) { notify('The clips have no text to caption.', { tone: 'info' }); return; }
+    downloadTextFile(file.filename, file.content, file.mimeType);
+    notify(`${file.filename} saved for ${ordered.length} clip${ordered.length === 1 ? '' : 's'}${file.source === 'estimated' ? ', with at least one clip estimated from its text' : ''}.`, { tone: file.source === 'estimated' ? 'warning' : 'success' });
+  };
+  const getWordTimings = async (clip: Clip) => {
+    if (!clip.item || timingBusy) return;
+    const provider = transcriptionProviderLabel();
+    if (!(await confirmAction(`The audio of this clip is sent to ${provider} once, to get the time of every word. This can use ${provider} credits.`, { title: 'Get word timings?', confirmLabel: 'Get word timings' }))) return;
+    setTimingBusy(clip.id);
+    try {
+      const { provider: used, ...timed } = await transcribeClipWordTimings(clip.item);
+      setClips((previous) => previous.map((entry) => (entry.id === clip.id && entry.item ? { ...entry, item: { ...entry.item, ...timed } } : entry)));
+      notify(`Word timings added from ${used === 'gemini' ? 'Gemini' : 'ElevenLabs Scribe'}. Captions for this clip now follow the voice.`, { tone: 'success' });
+    } catch (error) {
+      notify(errorText(error), { tone: 'warning' });
+    } finally {
+      setTimingBusy(null);
+    }
   };
 
   const voiceStoryboard = async (redo: boolean) => {
@@ -695,9 +732,13 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
 
         {/* Clips */}
         <section className="flex min-h-[320px] flex-col gap-2 overflow-hidden rounded-xl border border-fg/10 bg-panel p-3 lg:min-h-0" aria-label="Clips">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className={labelClass}>Clips ({finished.length})</span>
-            <button type="button" className="app-button app-secondary ml-auto text-[11px]" disabled={!finished.length} onClick={addAllToTimeline}>All to Timeline</button>
+            <select className="app-select app-select--compact ml-auto text-[11px]" value="" disabled={!finished.length} onChange={(event) => { if (event.target.value) saveAllCaptions(event.target.value as CaptionFormat); }} aria-label="Save captions for all clips" title="Subtitles or word timings for every clip, one after another">
+              <option value="">All captions…</option>
+              {CAPTION_FORMATS.map((format) => <option key={format.id} value={format.id}>{format.label}</option>)}
+            </select>
+            <button type="button" className="app-button app-secondary text-[11px]" disabled={!finished.length} onClick={addAllToTimeline}>All to Timeline</button>
             <button type="button" className="app-button app-secondary text-[11px]" disabled={!clips.length || Boolean(busy)} onClick={() => setClips([])}>Clear</button>
           </div>
           <ul className="min-h-0 flex-1 overflow-y-auto pr-1">
@@ -712,7 +753,14 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                   <>
                     <audio controls src={clip.item.url} className="h-8 w-full" preload="metadata" />
                     <div className="mt-1 flex flex-wrap gap-1">
-                      <span className="mr-auto self-center text-[10px] text-fg-subtle">{clip.engine && <span className={`mr-1 rounded px-1 ${clip.engine === settings.engine ? 'bg-fg/5' : 'bg-warn/15 text-warn'}`} data-testid="clip-engine">{ENGINE_SHORT[clip.engine] || clip.engine}</span>}{clip.item.duration ? `${clip.item.duration.toFixed(1)} s` : ''}{clip.addedToMedia ? ' · in Media' : ''}</span>
+                      <span className="mr-auto self-center text-[10px] text-fg-subtle">{clip.engine && <span className={`mr-1 rounded px-1 ${clip.engine === settings.engine ? 'bg-fg/5' : 'bg-warn/15 text-warn'}`} data-testid="clip-engine">{ENGINE_SHORT[clip.engine] || clip.engine}</span>}{clip.item.duration ? `${clip.item.duration.toFixed(1)} s` : ''}{clip.addedToMedia ? ' · in Media' : ''}{clip.item.wordTimings?.length ? <span className="ml-1 rounded bg-success/15 px-1 text-success" data-testid="clip-timing" title={describeTimingSource(clip.item.wordTimingSource || 'edge')}>word times</span> : null}</span>
+                      {!clip.item.wordTimings?.length && (
+                        <button type="button" className="app-button text-[11px]" disabled={Boolean(timingBusy)} onClick={() => void getWordTimings(clip)} title={`Transcribe this clip once with ${transcriptionProviderLabel()} to time every word. Without it, captions are estimated from the text.`} data-testid="clip-get-timings">{timingBusy === clip.id ? 'Timing…' : 'Word times'}</button>
+                      )}
+                      <select className="app-select app-select--compact text-[11px]" value="" onChange={(event) => { if (event.target.value) saveCaptions(clip, event.target.value as CaptionFormat); }} aria-label="Save captions for this clip" data-testid="clip-captions">
+                        <option value="">Captions…</option>
+                        {CAPTION_FORMATS.map((format) => <option key={format.id} value={format.id}>{format.label}</option>)}
+                      </select>
                       <button type="button" className="app-button text-[11px]" disabled={clip.addedToMedia} onClick={() => addToMedia(clip)}>Add to Media</button>
                       <button type="button" className="app-button text-[11px]" onClick={() => addToTimeline(clip)}>Timeline</button>
                       <a className="app-button text-[11px]" href={clip.item.url} download={clip.item.name} title="Download"><DownloadIcon className="h-3 w-3" /></a>

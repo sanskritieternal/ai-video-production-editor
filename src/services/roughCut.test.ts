@@ -106,3 +106,29 @@ test('measured lengths replace placeholder lengths; failures keep the recorded o
   assert.equal(out[1].video!.duration, 6.02);
   assert.equal(out[1].voice!.duration, 3);
 });
+
+test('subtitles follow the narration when it has word times, and fall back to text length when it has none', () => {
+  const timedVoice = { ...media('a1', 'audio', 5), wordTimings: [
+    { text: 'Hello', start: 0.1, end: 0.5 }, { text: 'there', start: 0.5, end: 0.9 },
+    { text: 'This', start: 2.0, end: 2.3 }, { text: 'is', start: 2.3, end: 2.5 }, { text: 'timed', start: 2.5, end: 3.2 },
+  ], wordTimingSource: 'edge' };
+  const text = 'Hello there. This is timed.';
+  const plan = planRoughCut([
+    { label: 'Scene 1', text, video: media('v1', 'video', 8), voice: timedVoice },
+    { label: 'Scene 2', text, video: media('v2', 'video', 8), voice: media('a2', 'audio', 5) },
+  ], ALL, 10);
+  // Scene 1 starts at 10 s: its cues sit where the words were spoken, not spread evenly over the 5 s.
+  assert.equal(plan.scenes[0].subtitleTiming, 'voice');
+  assert.deepEqual(plan.scenes[0].subtitles, [
+    { start: 10.1, end: 10.9, text: 'Hello there.' },
+    { start: 12, end: 13.2, text: 'This is timed.' },
+  ]);
+  // Scene 2 has no word times: the old behaviour, by text length.
+  assert.equal(plan.scenes[1].subtitleTiming, 'text');
+  assert.equal(plan.scenes[1].subtitles[0].start, 15.5);
+});
+
+test('narration without a known length does not use word times for subtitles', () => {
+  const plan = planRoughCut([{ label: 'Scene 1', text: 'Hello there.', video: media('v', 'video', 6), voice: { ...media('a', 'audio'), wordTimings: [{ text: 'Hello', start: 0, end: 0.4 }] } }], ALL);
+  assert.equal(plan.scenes[0].subtitleTiming, 'text');
+});

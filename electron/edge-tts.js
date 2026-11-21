@@ -16,6 +16,10 @@ const ORIGIN = 'chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold';
 const OUTPUT_FORMAT = 'audio-24khz-48kbitrate-mono-mp3';
 const MAX_CHUNK_BYTES = 3000;
 const MAX_TEXT_CHARS = 20000;
+// The service counts time in 100-nanosecond ticks. The audio is constant 48 kbit/s, so 6000 bytes are one second;
+// that is how long a finished chunk is when the next chunk's timings are moved to follow it.
+const TICKS_PER_SECOND = 10_000_000;
+const AUDIO_BYTES_PER_SECOND = 6000;
 
 // Seconds to add to the local clock, learned from the service's Date header after a 403.
 let clockSkewSeconds = 0;
@@ -81,6 +85,49 @@ const requestHeaders = () => ({
   Cookie: `muid=${crypto.randomBytes(16).toString('hex').toUpperCase()};`,
 });
 
+const unescapeXml = (text) => String(text)
+  .replace(/&#x([0-9a-f]+);/gi, (_m, hex) => String.fromCodePoint(parseInt(hex, 16)))
+  .replace(/&#(\d+);/g, (_m, dec) => String.fromCodePoint(Number(dec)))
+  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+
+/**
+ * Reads the word and sentence boundaries out of one text message ("Path:audio.metadata"). Each is
+ * { kind: 'word' | 'sentence', text, start, end } in seconds from the start of that request's audio.
+ * The same message arrives for every language checked (English, Hindi, Gujarati, German, 2026-11-21).
+ */
+const parseBoundaryMessage = (message) => {
+  const raw = String(message);
+  if (!/Path:audio\.metadata/i.test(raw)) return [];
+  const split = raw.indexOf('\r\n\r\n');
+  if (split < 0) return [];
+  let parsed;
+  try { parsed = JSON.parse(raw.slice(split + 4)); } catch { return []; }
+  const found = [];
+  for (const entry of Array.isArray(parsed?.Metadata) ? parsed.Metadata : []) {
+    if (entry?.Type !== 'WordBoundary' && entry?.Type !== 'SentenceBoundary') continue;
+    const data = entry.Data || {};
+    const label = unescapeXml(data.text?.Text ?? '');
+    const offset = Number(data.Offset);
+    const duration = Number(data.Duration);
+    if (!label || !Number.isFinite(offset) || !Number.isFinite(duration) || offset < 0 || duration < 0) continue;
+    found.push({ kind: entry.Type === 'WordBoundary' ? 'word' : 'sentence', text: label, start: offset / TICKS_PER_SECOND, end: (offset + duration) / TICKS_PER_SECOND });
+  }
+  return found;
+};
+
+const roundMs = (seconds) => Math.round(seconds * 1000) / 1000;
+
+/** Moves one chunk's boundaries by `offsetSeconds` and splits them into words and sentences. */
+const shiftBoundaries = (boundaries, offsetSeconds) => {
+  const words = [];
+  const sentences = [];
+  for (const boundary of boundaries) {
+    const entry = { text: boundary.text, start: roundMs(boundary.start + offsetSeconds), end: roundMs(boundary.end + offsetSeconds) };
+    (boundary.kind === 'word' ? words : sentences).push(entry);
+  }
+  return { words, sentences };
+};
+
 /** Reads the audio payload out of one binary frame: 2-byte header length, header, then MP3 data. */
 const audioFromFrame = (buffer) => {
   if (buffer.length < 2) return null;
@@ -96,6 +143,7 @@ const synthesizeChunk = ({ text, voice, rate, pitch, volume, timeoutMs = 60000, 
   const url = `${WSS_URL}&ConnectionId=${newId()}&Sec-MS-GEC=${secMsGec()}&Sec-MS-GEC-Version=${SEC_MS_GEC_VERSION}`;
   const socket = new WebSocket(url, { headers: { ...requestHeaders(), Origin: ORIGIN }, origin: ORIGIN });
   const audio = [];
+  const boundaries = [];
   let settled = false;
   const finish = (error, value) => {
     if (settled) return;
@@ -107,7 +155,7 @@ const synthesizeChunk = ({ text, voice, rate, pitch, volume, timeoutMs = 60000, 
   const timer = setTimeout(() => finish(new Error('The Edge voice service did not answer in time.')), timeoutMs);
   socket.on('open', () => {
     socket.send(`X-Timestamp:${timestamp()}\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n`
-      + `{"context":{"synthesis":{"audio":{"metadataoptions":{"sentenceBoundaryEnabled":"false","wordBoundaryEnabled":"false"},"outputFormat":"${OUTPUT_FORMAT}"}}}}\r\n`);
+      + `{"context":{"synthesis":{"audio":{"metadataoptions":{"sentenceBoundaryEnabled":"true","wordBoundaryEnabled":"true"},"outputFormat":"${OUTPUT_FORMAT}"}}}}\r\n`);
     socket.send(`X-RequestId:${newId()}\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:${timestamp()}Z\r\nPath:ssml\r\n\r\n`
       + buildSsml({ text, voice, rate, pitch, volume }));
   });
@@ -118,9 +166,11 @@ const synthesizeChunk = ({ text, voice, rate, pitch, volume, timeoutMs = 60000, 
       if (chunk && chunk.length) audio.push(chunk);
       return;
     }
-    if (/Path:turn\.end/i.test(buffer.toString('utf8'))) {
+    const message = buffer.toString('utf8');
+    boundaries.push(...parseBoundaryMessage(message));
+    if (/Path:turn\.end/i.test(message)) {
       if (audio.length === 0) finish(new Error('The Edge voice service returned no audio. Check the voice name and text.'));
-      else finish(null, Buffer.concat(audio));
+      else finish(null, { audio: Buffer.concat(audio), boundaries });
     }
   });
   socket.on('unexpected-response', (_req, res) => {
@@ -133,10 +183,15 @@ const synthesizeChunk = ({ text, voice, rate, pitch, volume, timeoutMs = 60000, 
     finish(error);
   });
   socket.on('error', (error) => finish(new Error(`Edge voice connection failed: ${error.message}`)));
-  socket.on('close', () => finish(audio.length ? null : new Error('The Edge voice service closed the connection before sending audio.'), audio.length ? Buffer.concat(audio) : undefined));
+  socket.on('close', () => finish(audio.length ? null : new Error('The Edge voice service closed the connection before sending audio.'), audio.length ? { audio: Buffer.concat(audio), boundaries } : undefined));
 });
 
-/** Synthesizes text with one Edge voice; long text is split and the MP3 parts are joined. */
+/**
+ * Synthesizes text with one Edge voice; long text is split and the MP3 parts are joined.
+ * Besides the audio, `timings` has the time of every spoken word and sentence in seconds, from the start of
+ * the joined audio. The words are the voice's own: punctuation is left off and a word the voice
+ * spells out differently from the text may not match it; the editor lines them up with the written text.
+ */
 const synthesize = async ({ text, voice, rate = 0, pitch = 0, volume = 0 } = {}, deps = {}) => {
   const clean = cleanText(text).trim();
   if (!clean) return { ok: false, error: 'There is no text to speak.' };
@@ -148,18 +203,26 @@ const synthesize = async ({ text, voice, rate = 0, pitch = 0, volume = 0 } = {},
   }
   try {
     const parts = [];
+    const timings = { words: [], sentences: [] };
+    let offsetSeconds = 0;
     for (const chunk of splitText(clean)) {
       const request = { text: chunk, voice, rate, pitch, volume, WebSocketImpl: deps.WebSocketImpl };
+      let part;
       try {
-        parts.push(await synthesizeChunk(request));
+        part = await synthesizeChunk(request);
       } catch (error) {
         // Same recovery as edge-tts: on a 403, correct for clock skew from the server's Date and retry once.
         if (error?.status !== 403 || !adjustClockSkew(error.serverDate)) throw error;
-        parts.push(await synthesizeChunk(request));
+        part = await synthesizeChunk(request);
       }
+      parts.push(part.audio);
+      const shifted = shiftBoundaries(part.boundaries, offsetSeconds);
+      timings.words.push(...shifted.words);
+      timings.sentences.push(...shifted.sentences);
+      offsetSeconds += part.audio.length / AUDIO_BYTES_PER_SECOND;
     }
     const bytes = Buffer.concat(parts);
-    return { ok: true, bytes: new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength), mimeType: 'audio/mpeg' };
+    return { ok: true, bytes: new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength), mimeType: 'audio/mpeg', timings };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : String(error) };
   }
@@ -226,5 +289,5 @@ module.exports = {
   cleanText,
   isVoiceName,
   normalizeVoices,
-  _test: { secMsGec, adjustClockSkew, buildSsml, splitText, escapeXml, isVoiceName, audioFromFrame, normalizeVoices, cleanText, signed },
+  _test: { secMsGec, adjustClockSkew, buildSsml, splitText, escapeXml, isVoiceName, audioFromFrame, normalizeVoices, cleanText, signed, parseBoundaryMessage, shiftBoundaries, unescapeXml },
 };

@@ -84,3 +84,56 @@ test('paid voice engines need confirm', async () => {
   assert.equal(refused.ok, false);
   assert.match(String(refused.message), /confirm: true/);
 });
+
+const edgeClip = (extra: Record<string, unknown> = {}): any => ({
+  id: 'clip-1', name: 'Aria_Hello_there.mp3', type: 'audio', url: 'data:audio/mpeg;base64,AAAA', source: 'generated', prompt: 'Hello there. This is timed.', duration: 4,
+  wordTimings: [
+    { text: 'Hello', start: 0.1, end: 0.5 }, { text: 'there', start: 0.5, end: 0.9 },
+    { text: 'This', start: 2.0, end: 2.3 }, { text: 'is', start: 2.3, end: 2.5 }, { text: 'timed', start: 2.5, end: 3.2 },
+  ],
+  wordTimingSource: 'edge',
+  ...extra,
+});
+
+test('voice_captions returns SRT, WebVTT and JSON for an Edge clip, timed by the voice', async () => {
+  const { ctx } = createTestContext({ mediaItems: [edgeClip()] });
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const srt = await mcp.call('voice_captions', { mediaId: 'clip-1' });
+    assert.equal(srt.source, 'edge');
+    assert.equal(srt.filename, 'Aria_Hello_there.srt');
+    assert.equal(srt.matched, 5);
+    assert.equal(srt.content, '1\n00:00:00,100 --> 00:00:00,900\nHello there.\n\n2\n00:00:02,000 --> 00:00:03,200\nThis is timed.\n');
+    const vtt = await mcp.call('voice_captions', { mediaId: 'clip-1', format: 'vtt', speaker: 'Ravi' });
+    assert.match(String(vtt.content), /^WEBVTT\n\n1\n00:00:00\.100 --> 00:00:00\.900\n<v Ravi>Hello there\.\n/);
+    const remotion = await mcp.call('voice_captions', { mediaId: 'clip-1', format: 'remotion' });
+    assert.equal(JSON.parse(String(remotion.content)).length, 5);
+  } finally {
+    mcp.dispose();
+  }
+});
+
+test('voice_captions says when the times are only estimated, and refuses bad input', async () => {
+  const { ctx } = createTestContext({ mediaItems: [edgeClip({ id: 'clip-2', wordTimings: undefined, wordTimingSource: undefined }), edgeClip({ id: 'clip-3', prompt: '' }), { id: 'v', name: 'x.mp4', type: 'video', url: 'data:', source: 'generated' }] });
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const guessed = await mcp.call('voice_captions', { mediaId: 'clip-2' });
+    assert.equal(guessed.source, 'estimated');
+    assert.match(String(guessed.timing), /estimated/);
+    assert.equal(guessed.words, 5);
+    const failed = async (args: Record<string, unknown>, pattern: RegExp) => {
+      const result = await mcp.call('voice_captions', args);
+      assert.equal(result.ok, false);
+      assert.match(String(result.message), pattern);
+    };
+    await failed({ mediaId: 'missing' }, /No media item/);
+    await failed({ mediaId: 'v' }, /not an audio clip/);
+    await failed({ mediaId: 'clip-3' }, /no saved text/);
+    const withText = await mcp.call('voice_captions', { mediaId: 'clip-3', text: 'Hello there.' });
+    assert.equal(withText.matched, 2);
+    // Transcribing spends credits, so it needs confirm before anything is sent.
+    await failed({ mediaId: 'clip-2', transcribe: true }, /confirm: true/);
+  } finally {
+    mcp.dispose();
+  }
+});

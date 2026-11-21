@@ -1,9 +1,12 @@
 // Assemble rough cut: scenes (clip + narration + text) become a first edit on the Timeline in one step.
 // Each scene lasts as long as its narration (plus a short pause), or as long as its clip when it has no
 // narration. A clip longer than its scene is trimmed; a shorter one is slowed down, never below half speed.
-// Subtitles are timed across the narration in proportion to their length. A music bed runs under the whole
-// cut at a low level. Nothing already on the Timeline is moved or covered: the cut starts after it.
+// Subtitles follow the narration's own word times when it has them (Edge voices, or a clip that was
+// transcribed); otherwise they are timed across the narration in proportion to their length. A music bed
+// runs under the whole cut at a low level. Nothing already on the Timeline is moved or covered: the cut
+// starts after it.
 import type { MediaItem, TimelineClip, TimelineTrack, TransitionType } from '../types';
+import { buildCues, clipWords } from './voiceTiming.ts';
 
 // TransitionType.CROSS_FADE; the value is used directly so this file also runs under node's test runner.
 const CROSS_FADE = 'Cross Fade' as TransitionType;
@@ -41,6 +44,8 @@ export type PlannedScene = {
   video?: { media: MediaItem; speed: number; sourceOut: number; timelineLength: number };
   voice?: { media: MediaItem; start: number; length: number };
   subtitles: PlannedSubtitle[];
+  /** "voice": timed by the narration's word times. "text": spread over the narration by text length. */
+  subtitleTiming?: 'voice' | 'text';
 };
 
 export type RoughCutPlan = { start: number; end: number; scenes: PlannedScene[]; warnings: string[] };
@@ -83,6 +88,10 @@ export const timeSubtitles = (lines: string[], start: number, length: number): P
   });
 };
 
+/** Subtitles that follow the voice: the narration's word times lined up with the written text, starting at `start`. */
+export const voiceSubtitles = (text: string, voice: MediaItem, start: number): PlannedSubtitle[] =>
+  buildCues(clipWords(text, voice).words).map((cue) => ({ start: round(start + cue.start), end: round(start + cue.end), text: cue.text }));
+
 /** Works out where every piece goes. Pure: no Timeline changes. */
 export const planRoughCut = (scenes: RoughCutScene[], options: RoughCutOptions, timelineStart = 0): RoughCutPlan => {
   const pause = options.pause ?? 0.4;
@@ -116,7 +125,9 @@ export const planRoughCut = (scenes: RoughCutScene[], options: RoughCutOptions, 
     }
     if (voice && voiceLength) entry.voice = { media: voice, start: round(at), length: round(voiceLength) };
     if (options.subtitles && scene.text.trim()) {
-      entry.subtitles = timeSubtitles(subtitleLines(scene.text), at, voiceLength || length);
+      const followVoice = Boolean(voice && voiceLength && voice.wordTimings?.length);
+      entry.subtitles = followVoice ? voiceSubtitles(scene.text, voice!, at) : timeSubtitles(subtitleLines(scene.text), at, voiceLength || length);
+      entry.subtitleTiming = followVoice ? 'voice' : 'text';
     }
     planned.push(entry);
     at += length;

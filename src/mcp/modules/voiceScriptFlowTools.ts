@@ -9,6 +9,7 @@ import { BUILT_IN_TEMPLATES, SPLIT_MODE_LABELS, buildScenePromptRequest, estimat
 import {
   applyPronunciations, loadPronunciations, mergePronunciations, sanitizePronunciations, savePronunciations,
 } from '../../services/voicePronunciation.ts';
+import { CAPTION_FORMATS, captionsForClip, describeTimingSource, type CaptionFormat } from '../../services/voiceTiming.ts';
 
 const SPLIT_MODES = Object.keys(SPLIT_MODE_LABELS) as ScriptFlowSplitMode[];
 const ENGINES = ['edge', 'azure', 'windows', 'gemini', 'elevenlabs', 'minimax'] as const;
@@ -119,7 +120,11 @@ const tools: StudioTool[] = [
         voice: typeof args.voice === 'string' && args.voice.trim() ? args.voice.trim() : voice.DEFAULT_VOICE_FOR[engine],
         rate: num('rate'), pitch: num('pitch'), volume: num('volume'),
       })), prompt: text };
-      const read = spoken !== text ? { spokenText: spoken } : {};
+      const read = {
+        ...(spoken !== text ? { spokenText: spoken } : {}),
+        // Edge clips carry the time of every word; voice_captions turns them into subtitles.
+        ...(item.wordTimings?.length ? { wordTimings: item.wordTimings.length } : {}),
+      };
       if (args.placeOnTimeline === false) {
         ctx.actions.addMediaItem(item);
         return { mediaId: item.id, duration: item.duration, placed: false, ...read };
@@ -128,6 +133,43 @@ const tools: StudioTool[] = [
       const start = typeof args.start === 'number' ? args.start : ctx.getState().playheadPosition;
       const result = placeSounds(ctx, [{ media: item, start, kind: 'voice' }]);
       return { mediaId: item.id, duration: item.duration, placed: result.placed === 1, start, ...read };
+    },
+  },
+  {
+    name: 'voice_captions',
+    description: 'Returns captions for a voice clip in the Media Bin as SRT, WebVTT, @remotion/captions JSON or word timings (JSON). Edge voice clips carry the time of every word from the voice itself (source "edge"); other clips are estimated from the text and the clip length (source "estimated", say so to the user) unless transcribe is true: that transcribes the clip once with the Settings transcription provider (Gemini or ElevenLabs Scribe, spends credits, needs confirm: true) and uses its word times for this reply only. The written text, with its punctuation, is what the captions show; it defaults to the text the clip was made from.',
+    parameters: {
+      type: 'object',
+      properties: {
+        mediaId: { type: 'string', description: 'Media Bin id of the voice clip (returned by voice_speak)' },
+        format: { type: 'string', enum: CAPTION_FORMATS.map((entry) => entry.id), description: 'srt (default), vtt, remotion or words' },
+        text: { type: 'string', description: 'The written text of the clip, when the clip has no saved text' },
+        speaker: { type: 'string', description: 'Speaker name to put in the captions' },
+        transcribe: { type: 'boolean', description: 'Get real word times by transcribing the clip (needs confirm: true). Default false.' },
+        ...CONFIRM_PROP,
+      },
+      required: ['mediaId'],
+    },
+    handler: async (args, ctx) => {
+      const mediaId = str(args, 'mediaId');
+      const item = ctx.getState().mediaItems.find((entry) => entry.id === mediaId);
+      if (!item) throw new Error(`No media item "${mediaId}" in the Media Bin.`);
+      if (item.type !== 'audio') throw new Error(`"${item.name}" is not an audio clip.`);
+      const text = typeof args.text === 'string' && args.text.trim() ? args.text : String(item.prompt || '');
+      if (!text.trim()) throw new Error('This clip has no saved text. Pass the written text in "text".');
+      const format = (CAPTION_FORMATS.some((entry) => entry.id === args.format) ? args.format : 'srt') as CaptionFormat;
+      let clip = item;
+      if (args.transcribe === true) {
+        requireConfirm(args, 'Transcribing this clip');
+        const { provider: _provider, ...timed } = await (await import('../../services/voiceCaptions')).transcribeClipWordTimings(item);
+        clip = { ...item, ...timed };
+      }
+      const file = captionsForClip({ text, item: clip, speaker: typeof args.speaker === 'string' ? args.speaker : null }, format);
+      if (!file.words) throw new Error('Nothing to caption: the clip has no length, so its words cannot be placed.');
+      return {
+        mediaId, format, filename: file.filename, source: file.source, timing: describeTimingSource(file.source),
+        words: file.words, matched: file.matched, total: file.total, content: file.content,
+      };
     },
   },
   {

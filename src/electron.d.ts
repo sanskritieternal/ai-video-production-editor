@@ -21,7 +21,11 @@ declare global {
             };
             edgeTts?: {
                 listVoices: (payload?: { refresh?: boolean }) => Promise<{ ok: boolean; voices?: import('./services/voiceStudio').EdgeVoice[]; error?: string }>;
-                synthesize: (payload: { text: string; voice: string; rate?: number; pitch?: number; volume?: number }) => Promise<{ ok: boolean; bytes?: Uint8Array; mimeType?: string; error?: string }>;
+                synthesize: (payload: { text: string; voice: string; rate?: number; pitch?: number; volume?: number }) => Promise<{
+                    ok: boolean; bytes?: Uint8Array; mimeType?: string; error?: string;
+                    /** Time of every spoken word and sentence, in seconds from the start of the audio. */
+                    timings?: { words: Array<{ text: string; start: number; end: number }>; sentences: Array<{ text: string; start: number; end: number }> };
+                }>;
             };
             azureTts?: {
                 listVoices: (payload: { key: string; region: string }) => Promise<{ ok: boolean; voices?: import('./services/voiceStudio').EdgeVoice[]; error?: string }>;

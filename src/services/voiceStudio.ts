@@ -213,7 +213,16 @@ const slug = (text: string) => text.replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_
 
 const BRIDGE_LABEL: Record<'edge' | 'azure' | 'windows', string> = { edge: 'Edge voice', azure: 'Azure voice', windows: 'Windows voice' };
 
-type BridgeResult = { ok: boolean; bytes?: Uint8Array; mimeType?: string; error?: string };
+type BridgeResult = {
+  ok: boolean; bytes?: Uint8Array; mimeType?: string; error?: string;
+  timings?: { words: Array<{ text: string; start: number; end: number }>; sentences?: Array<{ text: string; start: number; end: number }> };
+};
+
+/** The word times a desktop voice sent with its audio, or nothing when it sent none (Azure, Windows). */
+const wordTimingsFrom = (result: BridgeResult): Pick<MediaItem, 'wordTimings' | 'wordTimingSource'> => {
+  const words = (result.timings?.words || []).filter((word) => word && typeof word.text === 'string' && Number.isFinite(word.start) && Number.isFinite(word.end));
+  return words.length ? { wordTimings: words.map(({ text, start, end }) => ({ text, start, end })), wordTimingSource: 'edge' } : {};
+};
 
 /** Edge, Azure and Windows voices run in the desktop app's main process. */
 const synthesizeDesktop = async (engine: 'edge' | 'azure' | 'windows', text: string, settings: VoiceSettings): Promise<MediaItem> => {
@@ -240,6 +249,7 @@ const synthesizeDesktop = async (engine: 'edge' | 'azure' | 'windows', text: str
     generatedBy: `${BRIDGE_LABEL[engine]} ${settings.voice}`,
     prompt: text,
     duration,
+    ...wordTimingsFrom(result),
   };
 };
 
