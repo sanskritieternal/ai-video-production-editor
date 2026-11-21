@@ -20,6 +20,20 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.74] - 2026-11-22
+
+Tag `v3.2.74`.
+
+### Added
+
+- **Moods for ElevenLabs Eleven v3** (the research's C3, the v3 part). Eleven v3 takes no stability or style setting, so since 3.2.65 a mood on a v3 line was left out and the clip said so. ElevenLabs directs v3 with bracketed **audio tags** ("[whispers] I have a secret", "[excited] …"): the moods of 3.2.61 (`[mood: sad]`, `[emotion: tired, worried]`, a bare `[whispering]`, `Meera (worried):`) and `[speed: 1.2]` now become one tag each in front of the line for Eleven v3 and the later models (`eleven_v3`, `eleven_v4`…): "[whispers] Hush now.", "[very angry] [quickly] Get out." Every mood has one plain word as its tag, "very" and "slightly" go in front where they fit ("very sad", not "very whispers"), a speed of x1.15 or more (x0.87 or less) is written as "quickly" ("slowly") like for Gemini, and a word that is not a mood is not a tag. The other ElevenLabs models keep the speed, stability and style change of 3.2.62. The tags are part of the request only: the clip's text and captions show the line as written, another mood is another recording in the memory, the clip's note says which tags were sent, and `voice_script_check` reports `elevenV3Tags` for each line.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in for ElevenLabs that lists a v2 and a v3 model and records what it is sent: on Eleven v3 the three lines went out as "[whispers] Hush now.", "Plain line." and "[very angry] [quickly] Get out.", each with `model_id` `eleven_v3` and no voice settings; the clips showed the plain text and a note each ("Eleven v3 is sent the audio tags [whispers] in front of the line"); on the default model the angry line went out as "Get out now." with its voice settings changed (stability 0.3, style 0.3, speed 1.08) and no tags. The full suite and the typecheck pass.
+- **Not checked.** The real Eleven v3: whether it follows these words, how strongly, in Hindi or Gujarati, and whether it ever reads a tag aloud instead of following it (Check speech, 3.2.56, would show that as extra words); ElevenLabs' pages give examples of tags and say v3 reads bracketed words as direction, but list no fixed set, so the words in the table are written for this editor. Nothing was listened to. A later model whose name does not start with `eleven_v` and a number is not recognised as one that takes tags.
+- **Not built.** Sound tags inside a line ("[laughs]", "[sighs]", "[clears throat]": they are still not spoken and are flagged), a tag per mood chosen by the user, and tags for the voice changer.
+
 ## [3.2.73] - 2026-11-22
 
 Tag `v3.2.73`.
