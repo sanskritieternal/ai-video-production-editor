@@ -64,6 +64,10 @@ contextBridge.exposeInMainWorld('electron', {
     bakeVideoFrame: (payload) => ipcRenderer.invoke('fx:bakeVideoFrame', payload),
     bakeVideoEnd: (payload) => ipcRenderer.invoke('fx:bakeVideoEnd', payload),
   },
+  edgeTts: {
+    listVoices: (payload) => ipcRenderer.invoke('edgeTts:listVoices', payload),
+    synthesize: (payload) => ipcRenderer.invoke('edgeTts:synthesize', payload),
+  },
   mediaBrowse: {
     listDir: (dirPath) => ipcRenderer.invoke('media:listDir', dirPath),
     places: () => ipcRenderer.invoke('media:places'),

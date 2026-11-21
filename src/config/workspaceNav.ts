@@ -32,6 +32,7 @@ import {
   PaletteIcon,
   ApertureIcon,
   MessageIcon,
+  AudioIcon,
 } from '../components/icons';
 
 export type WorkspaceNavIcon = React.FC<{ className?: string }>;
@@ -77,6 +78,7 @@ export const WORKSPACE_NAV_GROUPS: WorkspaceNavGroup[] = [
     description: 'Generate and import media',
     icon: SparklesIcon,
     items: [
+      { id: 'SCRIPTFLOW', name: 'ScriptFlow', description: 'Script to scenes, prompts and clips in one pass', icon: ScriptIcon },
       { id: 'IMPORT', name: 'Import', description: 'Bring footage and audio in', icon: UploadIcon },
       { id: 'DESIGN', name: 'Design', description: 'Compose title cards and social assets', icon: ImageIcon },
       { id: 'IMAGE_GEN', name: 'Images', description: 'Create stills and references', icon: WandSparklesIcon },
@@ -86,6 +88,7 @@ export const WORKSPACE_NAV_GROUPS: WorkspaceNavGroup[] = [
       { id: 'SCENE_MAP', name: 'Scene Map', description: 'Floor plan, blocking and camera plan', icon: GridIcon },
       { id: 'WORLD_GEN', name: 'World', description: 'Develop worlds and settings', icon: LandscapeIcon },
       { id: 'AVATAR', name: 'Avatar', description: 'Characters and presenters', icon: UserCircleIcon },
+      { id: 'VOICE', name: 'Voice', description: 'Text to speech with free and premium voices', icon: AudioIcon },
       { id: 'SOUND', name: 'Sound', description: 'Voice, music, and effects', icon: MusicNoteIcon },
     ],
   },

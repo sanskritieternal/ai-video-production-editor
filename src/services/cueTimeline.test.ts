@@ -94,3 +94,20 @@ test('text cards become text clips held for the whole shot, above the picture', 
   assert.equal(card.end - card.start, 8);
   assert.equal(state.timelineTracks.filter((track: any) => track.type === 'video').length, 2);
 });
+
+test('clips are appended in order after what is on the track', async () => {
+  const { appendClipsInOrder } = await import('./cueTimeline.ts');
+  const { state, ctx } = makeCtx();
+  const items: any[] = [
+    { id: 'n1', type: 'video', name: 'a.mp4', url: 'data:a', duration: 8 },
+    { id: 'n2', type: 'video', name: 'b.mp4', url: 'data:b' },
+  ];
+  const result = appendClipsInOrder(ctx, items, 6);
+  assert.deepEqual(result, { placed: 2, start: 16, end: 30 });
+  const added = state.timelineClips.slice(-2);
+  assert.deepEqual(added.map((clip: any) => [clip.mediaId, clip.trackId, clip.start, clip.end]), [['n1', 'v1', 16, 24], ['n2', 'v1', 24, 30]]);
+  assert.ok(state.mediaItems.some((item: any) => item.id === 'n2'));
+  const voice = appendClipsInOrder(ctx, [{ id: 'v', type: 'audio', name: 'v.mp3', url: 'data:v', duration: 3 } as any]);
+  assert.equal(voice.start, 0);
+  assert.equal(state.timelineClips.at(-1).trackId, 'a1');
+});

@@ -34,7 +34,9 @@ export type Workspace =
   | 'PLUGINS'
   | 'LOCAL_AI'
   | 'TEAM'
-  | 'NOTEBOOKLM';
+  | 'NOTEBOOKLM'
+  | 'SCRIPTFLOW'
+  | 'VOICE';
 
 export interface NeurocinematicsAnalysisResult {
   analysisProcess: string;

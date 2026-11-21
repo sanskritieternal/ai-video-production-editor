@@ -1,0 +1,463 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { MediaItem, ShotPrompt } from '../types';
+import type { StudioToolContext } from '../mcp/toolModules';
+import { appendClipsInOrder } from '../services/cueTimeline';
+import { confirmAction, notify } from '../services/appDialogs';
+import { upsertShots } from '../services/projectAgentTools';
+import { describePipelineTextSelection, getPipelineTextAvailability } from '../services/pipelineTextService';
+import {
+  BUILT_IN_TEMPLATES, DEFAULT_REWRITE_INSTRUCTIONS, SPLIT_MODE_LABELS, buildRewriteRequest, buildScenePromptRequest,
+  cleanModelPrompt, estimateNarrationSeconds, exportScenes, makeScenes, parseTemplateFile, runLimited,
+  scenesToShotInputs, splitScript, templatesToFile, wordCount,
+  type ExportFormat, type PromptTemplate, type ScriptFlowScene, type ScriptFlowSplitMode,
+} from '../services/scriptFlow';
+import { ScriptIcon, SparklesIcon, VideoIcon, UploadIcon, ExportIcon, ClapperboardIcon, MusicNoteIcon } from '../components/icons';
+
+type Props = {
+  shotPrompts: ShotPrompt[];
+  setShotPrompts: React.Dispatch<React.SetStateAction<ShotPrompt[]>>;
+  onAddGeneratedMedia: (item: MediaItem) => void;
+  studioContext?: StudioToolContext;
+  onOpenProject: () => void;
+  onOpenVoice: (text: string) => void;
+  onOpenSettings: () => void;
+};
+
+type Settings = {
+  splitMode: ScriptFlowSplitMode;
+  clipSeconds: number;
+  templateId: string;
+  styleNotes: string;
+  aspectRatio: '16:9' | '9:16' | '1:1';
+  parallel: number;
+  rewriteInstructions: string;
+  filmParallel: number;
+};
+
+const DEFAULT_SETTINGS: Settings = {
+  splitMode: 'auto', clipSeconds: 8, templateId: BUILT_IN_TEMPLATES[0].id, styleNotes: '', aspectRatio: '16:9',
+  parallel: 3, rewriteInstructions: DEFAULT_REWRITE_INSTRUCTIONS, filmParallel: 2,
+};
+const DRAFT_KEY = 'scriptflow_draft_v1';
+const TEMPLATES_KEY = 'scriptflow_templates_v1';
+
+const loadJson = <T,>(key: string, fallback: T): T => {
+  try { const raw = window.localStorage.getItem(key); return raw ? JSON.parse(raw) as T : fallback; } catch { return fallback; }
+};
+const saveJson = (key: string, value: unknown) => { try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* full */ } };
+
+const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+const downloadText = (name: string, text: string, type = 'text/plain') => {
+  const url = URL.createObjectURL(new Blob([text], { type: `${type};charset=utf-8` }));
+  const link = document.createElement('a');
+  link.href = url; link.download = name; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+const generateText = async (prompt: string) => (await import('../services/geminiService')).generateTextWithGemini3Pro(prompt);
+
+const statusChip: Record<string, string> = {
+  idle: 'bg-fg/5 text-fg-muted', writing: 'bg-accent/15 text-accent', done: 'bg-success/15 text-success', error: 'bg-danger/15 text-danger',
+  filming: 'bg-accent/15 text-accent',
+};
+
+const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onAddGeneratedMedia, studioContext, onOpenProject, onOpenVoice, onOpenSettings }) => {
+  const draft = useMemo(() => loadJson<{ script?: string; scenes?: ScriptFlowScene[]; settings?: Partial<Settings> }>(DRAFT_KEY, {}), []);
+  const [script, setScript] = useState(draft.script || '');
+  const [scenes, setScenes] = useState<ScriptFlowScene[]>(() => (draft.scenes || []).map((scene) => ({
+    ...scene, status: scene.status === 'writing' ? 'idle' : scene.status, videoStatus: scene.videoStatus === 'filming' ? 'idle' : scene.videoStatus,
+  })));
+  const [settings, setSettings] = useState<Settings>({ ...DEFAULT_SETTINGS, ...(draft.settings || {}) });
+  const [customTemplates, setCustomTemplates] = useState<PromptTemplate[]>(() => loadJson<PromptTemplate[]>(TEMPLATES_KEY, []));
+  const [editingTemplate, setEditingTemplate] = useState<PromptTemplate | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [showRewrite, setShowRewrite] = useState(false);
+  const cancelRef = useRef(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const templateFileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => saveJson(DRAFT_KEY, { script, scenes, settings }), 400);
+    return () => clearTimeout(timer);
+  }, [script, scenes, settings]);
+  useEffect(() => saveJson(TEMPLATES_KEY, customTemplates), [customTemplates]);
+
+  const templates = useMemo(() => [...BUILT_IN_TEMPLATES, ...customTemplates], [customTemplates]);
+  const template = templates.find((entry) => entry.id === settings.templateId) || BUILT_IN_TEMPLATES[0];
+  const categories = useMemo(() => [...new Set(templates.map((entry) => entry.category))], [templates]);
+  const update = (patch: Partial<Settings>) => setSettings((previous) => ({ ...previous, ...patch }));
+  const patchScene = useCallback((sceneId: string, patch: Partial<ScriptFlowScene>) =>
+    setScenes((previous) => previous.map((scene) => (scene.id === sceneId ? { ...scene, ...patch } : scene))), []);
+
+  const targetWords = Math.round(settings.clipSeconds * 2.5);
+  const preview = useMemo(() => splitScript(script, { mode: settings.splitMode, targetWords }), [script, settings.splitMode, targetWords]);
+  const textReady = getPipelineTextAvailability();
+  const withPrompt = scenes.filter((scene) => scene.prompt.trim()).length;
+
+  const doSplit = async () => {
+    if (!preview.length) { notify('Paste or import a script first.', { tone: 'info' }); return; }
+    if (scenes.some((scene) => scene.prompt.trim()) && !(await confirmAction(`Replace the ${scenes.length} current scenes and their prompts with ${preview.length} new scenes?`, { title: 'Split the script again?', confirmLabel: 'Replace scenes', danger: true }))) return;
+    setScenes(makeScenes(preview));
+    notify(`${preview.length} scene${preview.length === 1 ? '' : 's'} ready. Next: write the prompts.`, { tone: 'success' });
+  };
+
+  const importScript = async (file: File | undefined) => {
+    if (!file) return;
+    if (file.size > 2_000_000) { notify('That file is larger than 2 MB. Import a plain text script.', { tone: 'warning' }); return; }
+    setScript(await file.text());
+  };
+
+  const writePrompt = async (scene: ScriptFlowScene, index: number, list: ScriptFlowScene[]) => {
+    patchScene(scene.id, { status: 'writing', error: undefined });
+    try {
+      const raw = await generateText(buildScenePromptRequest({
+        template, scene, index, total: list.length, previousText: list[index - 1]?.text, nextText: list[index + 1]?.text,
+        styleNotes: settings.styleNotes, aspectRatio: settings.aspectRatio, clipSeconds: settings.clipSeconds,
+      }));
+      const prompt = cleanModelPrompt(raw);
+      if (!prompt) throw new Error('The text model returned nothing.');
+      patchScene(scene.id, { prompt, status: 'done' });
+    } catch (error) {
+      patchScene(scene.id, { status: 'error', error: errorText(error) });
+      throw error;
+    }
+  };
+
+  const writeAll = async (onlyEmpty: boolean) => {
+    if (!textReady.available) { notify(textReady.reason || 'Choose a text model in Settings.', { tone: 'warning' }); return; }
+    const list = scenes;
+    const todo = list.map((scene, index) => ({ scene, index })).filter(({ scene }) => !onlyEmpty || !scene.prompt.trim());
+    if (!todo.length) { notify('Every scene already has a prompt.', { tone: 'info' }); return; }
+    cancelRef.current = false;
+    let done = 0;
+    setBusy(`Writing ${todo.length} prompt${todo.length === 1 ? '' : 's'}…`);
+    const results = await runLimited(todo, settings.parallel, async ({ scene, index }) => {
+      await writePrompt(scene, index, list);
+      done += 1;
+      setBusy(`Writing prompts… ${done} of ${todo.length}`);
+    }, () => cancelRef.current);
+    setBusy(null);
+    const failed = results.filter((result) => result?.status === 'rejected');
+    const firstError = failed[0]?.status === 'rejected' ? errorText(failed[0].reason) : '';
+    notify(failed.length ? `${done} written, ${failed.length} failed: ${firstError}` : `${done} prompt${done === 1 ? '' : 's'} written${cancelRef.current ? ' (stopped)' : ''}.`, { tone: failed.length ? 'warning' : 'success' });
+  };
+
+  const rewrite = async (targets: ScriptFlowScene[]) => {
+    if (!textReady.available) { notify(textReady.reason || 'Choose a text model in Settings.', { tone: 'warning' }); return; }
+    const todo = targets.filter((scene) => scene.prompt.trim());
+    if (!todo.length) { notify('Write the prompts first; the rewriter varies existing prompts.', { tone: 'info' }); return; }
+    cancelRef.current = false;
+    let done = 0;
+    setBusy(`Rewriting ${todo.length} prompt${todo.length === 1 ? '' : 's'}…`);
+    const results = await runLimited(todo, settings.parallel, async (scene) => {
+      patchScene(scene.id, { status: 'writing', error: undefined });
+      try {
+        const prompt = cleanModelPrompt(await generateText(buildRewriteRequest(scene.prompt, settings.rewriteInstructions)));
+        if (!prompt) throw new Error('The text model returned nothing.');
+        patchScene(scene.id, { prompt, status: 'done' });
+        done += 1;
+      } catch (error) {
+        patchScene(scene.id, { status: 'error', error: errorText(error) });
+        throw error;
+      }
+    }, () => cancelRef.current);
+    setBusy(null);
+    const failed = results.filter((result) => result?.status === 'rejected').length;
+    notify(failed ? `${done} rewritten, ${failed} failed.` : `${done} prompt${done === 1 ? '' : 's'} rewritten.`, { tone: failed ? 'warning' : 'success' });
+  };
+
+  const film = async (targets: ScriptFlowScene[]) => {
+    const adapter = await import('../services/customVideoAdapter');
+    const config = adapter.getCustomVideoAdapterConfig();
+    if (!adapter.isCustomVideoAdapterReady(config)) {
+      notify('Connect VEO Studio (or another video endpoint) in Settings → Custom video first. You can also send the scenes to the Storyboard and film them there with any video model.', { tone: 'warning' });
+      onOpenSettings();
+      return;
+    }
+    const todo = targets.filter((scene) => scene.prompt.trim());
+    if (!todo.length) { notify('Write the prompts first.', { tone: 'info' }); return; }
+    const durations = adapter.getCustomVideoDurationConfig(config);
+    const duration = durations.options.includes(settings.clipSeconds) ? settings.clipSeconds : durations.fallback;
+    const aspectRatio = config.protocol === 'veo-studio' && settings.aspectRatio === '1:1' ? '16:9' : settings.aspectRatio;
+    const engine = config.protocol === 'veo-studio' ? 'VEO Studio' : 'your custom video endpoint';
+    if (!(await confirmAction(`${todo.length} clip${todo.length === 1 ? '' : 's'} of ${duration} s at ${aspectRatio} will be filmed with ${engine}, ${settings.filmParallel} at a time. This can use account credits.`, { title: 'Film the scenes?', confirmLabel: `Film ${todo.length}` }))) return;
+    cancelRef.current = false;
+    let done = 0;
+    setBusy(`Filming ${todo.length} clip${todo.length === 1 ? '' : 's'}…`);
+    const results = await runLimited(todo, settings.filmParallel, async (scene) => {
+      const number = scenes.findIndex((entry) => entry.id === scene.id) + 1;
+      patchScene(scene.id, { videoStatus: 'filming', videoError: undefined });
+      try {
+        const item = await adapter.generateWithCustomVideoAdapter(config, { prompt: scene.prompt, durationSeconds: duration, aspectRatio });
+        const named = { ...item, name: `ScriptFlow scene ${number}.${item.name.split('.').pop() || 'mp4'}` };
+        onAddGeneratedMedia(named);
+        patchScene(scene.id, { videoStatus: 'done', videoUrl: named.url, videoMediaId: named.id });
+        done += 1;
+        setBusy(`Filming… ${done} of ${todo.length} done`);
+        return named;
+      } catch (error) {
+        patchScene(scene.id, { videoStatus: 'error', videoError: errorText(error) });
+        throw error;
+      }
+    }, () => cancelRef.current);
+    setBusy(null);
+    const failed = results.filter((result) => result?.status === 'rejected').length;
+    notify(failed ? `${done} filmed, ${failed} failed. Open the scene card to see why.` : `${done} clip${done === 1 ? '' : 's'} filmed and added to Media.`, { tone: failed ? 'warning' : 'success' });
+  };
+
+  const addFilmedToTimeline = async () => {
+    const filmed = scenes.filter((scene) => scene.videoUrl);
+    if (!filmed.length) { notify('No scene has a filmed clip yet.', { tone: 'info' }); return; }
+    if (!studioContext) { notify('The Timeline is not available here.', { tone: 'warning' }); return; }
+    const known = studioContext.getState().mediaItems;
+    const items: MediaItem[] = filmed.map((scene) => known.find((item) => item.id === scene.videoMediaId || item.url === scene.videoUrl) || {
+      id: scene.videoMediaId || `scriptflow-${scene.id}`, name: `ScriptFlow scene ${scenes.indexOf(scene) + 1}.mp4`, type: 'video', url: scene.videoUrl!, source: 'generated', prompt: scene.prompt, duration: settings.clipSeconds,
+    });
+    const result = appendClipsInOrder(studioContext, items, settings.clipSeconds);
+    notify(`${result.placed} clip${result.placed === 1 ? '' : 's'} placed on the Timeline in scene order, from ${Math.round(result.start)} s.`, { tone: 'success' });
+  };
+
+  const sendToStoryboard = async (narration: boolean) => {
+    if (!scenes.length) { notify('Split a script into scenes first.', { tone: 'info' }); return; }
+    const replace = shotPrompts.length > 0 && await confirmAction(
+      `The storyboard already has ${shotPrompts.length} shot${shotPrompts.length === 1 ? '' : 's'}. Replace them, or add the ${scenes.length} scenes after them?`,
+      { title: 'Send to Storyboard', confirmLabel: 'Replace shots', cancelLabel: 'Add after' },
+    );
+    const first = replace ? 1 : Math.max(0, ...shotPrompts.map((shot) => shot.shot)) + 1;
+    const inputs = scenesToShotInputs(scenes, { firstShotNumber: first, narration });
+    setShotPrompts((previous) => upsertShots(previous, inputs, replace).shots);
+    notify(`${inputs.length} shot${inputs.length === 1 ? '' : 's'} ${replace ? 'replaced the storyboard' : 'added to the storyboard'}${narration ? ', with the script text as narration' : ''}.`, { tone: 'success' });
+    onOpenProject();
+  };
+
+  const copyPrompts = async () => {
+    const text = exportScenes(scenes, 'txt');
+    if (!text) { notify('No prompts yet.', { tone: 'info' }); return; }
+    try { await navigator.clipboard.writeText(text); notify(`${withPrompt} prompt${withPrompt === 1 ? '' : 's'} copied, one per line.`, { tone: 'success' }); }
+    catch { notify('Copy was blocked; use Export instead.', { tone: 'warning' }); }
+  };
+
+  const exportAs = (format: ExportFormat) => {
+    if (!scenes.length) { notify('No scenes yet.', { tone: 'info' }); return; }
+    const ext = format === 'numbered' ? 'txt' : format;
+    downloadText(`scriptflow-prompts.${ext}`, exportScenes(scenes, format), format === 'json' ? 'application/json' : format === 'csv' ? 'text/csv' : 'text/plain');
+  };
+
+  const moveScene = (index: number, delta: number) => setScenes((previous) => {
+    const next = [...previous];
+    const target = index + delta;
+    if (target < 0 || target >= next.length) return previous;
+    [next[index], next[target]] = [next[target], next[index]];
+    return next;
+  });
+  const mergeWithNext = (index: number) => setScenes((previous) => {
+    if (index >= previous.length - 1) return previous;
+    const merged = { ...previous[index], text: `${previous[index].text} ${previous[index + 1].text}`.trim(), prompt: '', status: 'idle' as const, videoUrl: undefined, videoStatus: undefined };
+    return [...previous.slice(0, index), merged, ...previous.slice(index + 2)];
+  });
+
+  const saveTemplate = (entry: PromptTemplate) => {
+    if (!entry.name.trim() || !entry.content.trim()) { notify('A template needs a name and instructions.', { tone: 'warning' }); return; }
+    setCustomTemplates((previous) => (previous.some((item) => item.id === entry.id) ? previous.map((item) => (item.id === entry.id ? entry : item)) : [...previous, entry]));
+    update({ templateId: entry.id });
+    setEditingTemplate(null);
+  };
+  const importTemplates = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const imported = parseTemplateFile(await file.text());
+      setCustomTemplates((previous) => [...previous, ...imported]);
+      notify(`${imported.length} template${imported.length === 1 ? '' : 's'} imported.`, { tone: 'success' });
+    } catch (error) { notify(errorText(error), { tone: 'warning' }); }
+  };
+
+  const totalWords = wordCount(script);
+  const labelClass = 'text-[11px] font-semibold uppercase tracking-wide text-fg-muted';
+
+  return (
+    <div className="studio-workspace scriptflow-workspace w-full h-full bg-surface text-fg flex flex-col overflow-hidden" data-testid="scriptflow-workspace">
+      <div className="flex flex-wrap items-center gap-3 border-b border-fg/10 px-4 py-3">
+        <ScriptIcon className="h-5 w-5 text-accent" />
+        <div className="min-w-0">
+          <h1 className="text-base font-semibold leading-tight">ScriptFlow</h1>
+          <p className="text-xs text-fg-muted">Script → scenes → one video prompt per scene → film, voice or storyboard.</p>
+        </div>
+        <span className="ml-auto text-[11px] text-fg-subtle" title="Change it in Settings → Text model">Text model: {describePipelineTextSelection()}</span>
+        {busy && (
+          <span className="flex items-center gap-2 rounded-full bg-accent/10 px-3 py-1 text-xs text-accent" role="status">
+            {busy}
+            <button type="button" className="underline" onClick={() => { cancelRef.current = true; }}>Stop</button>
+          </span>
+        )}
+      </div>
+
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-auto p-3 lg:grid-cols-[minmax(260px,1fr)_minmax(380px,1.6fr)_minmax(260px,1fr)] lg:overflow-hidden">
+        {/* Script */}
+        <section className="app-panel flex min-h-[320px] flex-col gap-2 rounded-xl border border-fg/10 bg-panel p-3 lg:min-h-0" aria-label="Script">
+          <div className="flex items-center justify-between">
+            <span className={labelClass}>1 · Script</span>
+            <button type="button" className="app-button app-secondary text-xs" onClick={() => fileRef.current?.click()}><UploadIcon className="h-3.5 w-3.5" /> Import .txt</button>
+            <input ref={fileRef} type="file" accept=".txt,.md,.fountain,text/plain" hidden onChange={(event) => { void importScript(event.target.files?.[0]); event.target.value = ''; }} />
+          </div>
+          <textarea
+            className="app-input min-h-[200px] flex-1 resize-none font-mono text-xs leading-relaxed"
+            placeholder={'Paste your script or narration here.\n\nUse blank lines between paragraphs, or scene headings like "INT. TEMPLE - NIGHT" or "Scene 2".'}
+            value={script}
+            onChange={(event) => setScript(event.target.value)}
+            aria-label="Script text"
+          />
+          <div className="text-[11px] text-fg-subtle">{totalWords} words · about {Math.round(estimateNarrationSeconds(script))} s of narration</div>
+          <label className="flex flex-col gap-1 text-xs text-fg-muted">Split into scenes by
+            <select className="app-select" value={settings.splitMode} onChange={(event) => update({ splitMode: event.target.value as ScriptFlowSplitMode })} aria-label="Split mode">
+              {(Object.keys(SPLIT_MODE_LABELS) as ScriptFlowSplitMode[]).map((mode) => <option key={mode} value={mode}>{SPLIT_MODE_LABELS[mode]}</option>)}
+            </select>
+          </label>
+          {settings.splitMode === 'words' && <div className="text-[11px] text-fg-subtle">Pieces of about {targetWords} words, to match {settings.clipSeconds} s clips.</div>}
+          <button type="button" className="app-button app-primary justify-center" onClick={() => void doSplit()} disabled={Boolean(busy)}>
+            Split into {preview.length || ''} scene{preview.length === 1 ? '' : 's'}
+          </button>
+        </section>
+
+        {/* Scenes */}
+        <section className="flex min-h-[320px] flex-col gap-2 overflow-hidden rounded-xl border border-fg/10 bg-panel p-3 lg:min-h-0" aria-label="Scenes">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={labelClass}>2 · Scenes ({scenes.length}) · {withPrompt} with prompts</span>
+            <div className="ml-auto flex flex-wrap gap-1">
+              <button type="button" className="app-button app-primary text-xs" disabled={Boolean(busy) || !scenes.length} onClick={() => void writeAll(true)}><SparklesIcon className="h-3.5 w-3.5" /> Write prompts</button>
+              <button type="button" className="app-button app-secondary text-xs" disabled={Boolean(busy) || !scenes.length} onClick={() => void writeAll(false)} title="Write every prompt again">Rewrite all from script</button>
+              <button type="button" className="app-button app-secondary text-xs" disabled={Boolean(busy) || !withPrompt} onClick={() => void rewrite(scenes)} title="Vary the wording of every prompt, keeping its meaning">Vary wording</button>
+            </div>
+          </div>
+          {!textReady.available && <div className="rounded-lg bg-warn/10 px-3 py-2 text-xs text-warn">{textReady.reason}</div>}
+          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1">
+            {scenes.length === 0 && (
+              <div className="m-auto max-w-sm text-center text-sm text-fg-muted">
+                Paste a script on the left and press <strong>Split</strong>. Each scene gets its own video prompt, written in the style of the template on the right.
+              </div>
+            )}
+            {scenes.map((scene, index) => (
+              <article key={scene.id} className="app-card rounded-lg border border-fg/10 bg-card p-2" data-testid="scriptflow-scene">
+                <div className="mb-1 flex flex-wrap items-center gap-2 text-xs">
+                  <span className="font-semibold">Scene {index + 1}</span>
+                  {scene.slugline && <span className="truncate text-fg-subtle">{scene.slugline}</span>}
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] ${statusChip[scene.status]}`}>{scene.status === 'idle' ? (scene.prompt ? 'edited' : 'no prompt') : scene.status}</span>
+                  {scene.videoStatus && scene.videoStatus !== 'idle' && <span className={`rounded-full px-2 py-0.5 text-[10px] ${statusChip[scene.videoStatus]}`}>video {scene.videoStatus}</span>}
+                  <span className="text-fg-subtle">~{estimateNarrationSeconds(scene.text)} s</span>
+                  <div className="ml-auto flex gap-1">
+                    <button type="button" className="app-button text-[11px]" title="Move up" onClick={() => moveScene(index, -1)} disabled={index === 0}>↑</button>
+                    <button type="button" className="app-button text-[11px]" title="Move down" onClick={() => moveScene(index, 1)} disabled={index === scenes.length - 1}>↓</button>
+                    <button type="button" className="app-button text-[11px]" title="Merge with the next scene" onClick={() => mergeWithNext(index)} disabled={index === scenes.length - 1}>Merge ↓</button>
+                    <button type="button" className="app-button text-[11px] text-danger" title="Delete scene" onClick={() => setScenes((previous) => previous.filter((entry) => entry.id !== scene.id))}>✕</button>
+                  </div>
+                </div>
+                <textarea className="app-input app-input--compact mb-1 min-h-[44px] w-full resize-y text-xs text-fg-muted" value={scene.text} aria-label={`Scene ${index + 1} script`}
+                  onChange={(event) => patchScene(scene.id, { text: event.target.value })} />
+                <textarea className="app-input app-input--compact min-h-[64px] w-full resize-y text-xs" value={scene.prompt} placeholder="Video prompt (written by AI, or type your own)" aria-label={`Scene ${index + 1} prompt`}
+                  onChange={(event) => patchScene(scene.id, { prompt: event.target.value, status: 'idle' })} />
+                {(scene.error || scene.videoError) && <div className="mt-1 text-[11px] text-danger">{scene.error || scene.videoError}</div>}
+                <div className="mt-1 flex flex-wrap items-center gap-1">
+                  <button type="button" className="app-button app-secondary text-[11px]" disabled={Boolean(busy) || !textReady.available}
+                    onClick={() => void writePrompt(scene, index, scenes).catch((error) => notify(errorText(error), { tone: 'warning' }))}>{scene.prompt ? 'Write again' : 'Write prompt'}</button>
+                  <button type="button" className="app-button app-secondary text-[11px]" disabled={Boolean(busy) || !scene.prompt.trim()} onClick={() => void rewrite([scene])}>Vary</button>
+                  <button type="button" className="app-button app-secondary text-[11px]" disabled={Boolean(busy) || !scene.prompt.trim()} onClick={() => void film([scene])}><VideoIcon className="h-3 w-3" /> Film</button>
+                  <button type="button" className="app-button app-secondary text-[11px]" onClick={() => onOpenVoice(scene.text)} title="Open the Voice page with this scene's text"><MusicNoteIcon className="h-3 w-3" /> Voice</button>
+                  {scene.videoUrl && <video src={scene.videoUrl} className="ml-auto h-12 rounded border border-fg/10" muted loop onMouseEnter={(event) => void event.currentTarget.play().catch(() => undefined)} onMouseLeave={(event) => event.currentTarget.pause()} />}
+                </div>
+              </article>
+            ))}
+            {scenes.length > 0 && (
+              <button type="button" className="app-button app-secondary self-start text-xs" onClick={() => setScenes((previous) => [...previous, ...makeScenes([{ text: '' }])])}>+ Add scene</button>
+            )}
+          </div>
+        </section>
+
+        {/* Style and output */}
+        <section className="flex min-h-[320px] flex-col gap-3 overflow-y-auto rounded-xl border border-fg/10 bg-panel p-3 lg:min-h-0" aria-label="Style and output">
+          <span className={labelClass}>3 · Style</span>
+          <label className="flex flex-col gap-1 text-xs text-fg-muted">Prompt template
+            <select className="app-select" value={template.id} onChange={(event) => update({ templateId: event.target.value })} aria-label="Prompt template">
+              {categories.map((category) => (
+                <optgroup key={category} label={category}>
+                  {templates.filter((entry) => entry.category === category).map((entry) => <option key={entry.id} value={entry.id}>{entry.name}{entry.builtIn ? '' : ' (mine)'}</option>)}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          <p className="text-[11px] text-fg-subtle">{template.description}</p>
+          <div className="flex flex-wrap gap-1">
+            <button type="button" className="app-button app-secondary text-[11px]" onClick={() => setEditingTemplate({ ...template, id: template.builtIn ? `tpl-${Date.now().toString(36)}` : template.id, name: template.builtIn ? `${template.name} (copy)` : template.name, builtIn: false })}>{template.builtIn ? 'Copy & edit' : 'Edit'}</button>
+            <button type="button" className="app-button app-secondary text-[11px]" onClick={() => setEditingTemplate({ id: `tpl-${Date.now().toString(36)}`, name: '', description: '', category: 'My templates', content: '' })}>New</button>
+            {!template.builtIn && <button type="button" className="app-button app-secondary text-[11px] text-danger" onClick={() => { setCustomTemplates((previous) => previous.filter((entry) => entry.id !== template.id)); update({ templateId: BUILT_IN_TEMPLATES[0].id }); }}>Delete</button>}
+            <button type="button" className="app-button app-secondary text-[11px]" onClick={() => templateFileRef.current?.click()} title="Import a template file, including VEO Studio's prompt_templates.json">Import</button>
+            <button type="button" className="app-button app-secondary text-[11px]" disabled={!customTemplates.length} onClick={() => downloadText('scriptflow-templates.json', templatesToFile(customTemplates), 'application/json')}>Export mine</button>
+            <input ref={templateFileRef} type="file" accept=".json,application/json" hidden onChange={(event) => { void importTemplates(event.target.files?.[0]); event.target.value = ''; }} />
+          </div>
+          {editingTemplate && (
+            <div className="flex flex-col gap-2 rounded-lg border border-accent/30 bg-accent/5 p-2">
+              <input className="app-input app-input--compact text-xs" placeholder="Template name" value={editingTemplate.name} onChange={(event) => setEditingTemplate({ ...editingTemplate, name: event.target.value })} aria-label="Template name" />
+              <div className="flex gap-1">
+                <input className="app-input app-input--compact flex-1 text-xs" placeholder="Category" value={editingTemplate.category} onChange={(event) => setEditingTemplate({ ...editingTemplate, category: event.target.value })} aria-label="Template category" />
+                <input className="app-input app-input--compact flex-[2] text-xs" placeholder="Short description" value={editingTemplate.description} onChange={(event) => setEditingTemplate({ ...editingTemplate, description: event.target.value })} aria-label="Template description" />
+              </div>
+              <textarea className="app-input min-h-[140px] text-xs" placeholder="Instructions to the AI: who it is, the look, the rules, the length." value={editingTemplate.content} onChange={(event) => setEditingTemplate({ ...editingTemplate, content: event.target.value })} aria-label="Template instructions" />
+              <div className="flex gap-1">
+                <button type="button" className="app-button app-primary text-xs" onClick={() => saveTemplate(editingTemplate)}>Save template</button>
+                <button type="button" className="app-button app-secondary text-xs" onClick={() => setEditingTemplate(null)}>Cancel</button>
+              </div>
+            </div>
+          )}
+          <label className="flex flex-col gap-1 text-xs text-fg-muted">Keep the same in every scene
+            <textarea className="app-input min-h-[70px] text-xs" placeholder="Look, era, palette, main character (e.g. 'a young monk in saffron robes, shaven head'), location…" value={settings.styleNotes} onChange={(event) => update({ styleNotes: event.target.value })} aria-label="Consistency notes" />
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="flex flex-col gap-1 text-xs text-fg-muted">Frame
+              <select className="app-select app-select--compact" value={settings.aspectRatio} onChange={(event) => update({ aspectRatio: event.target.value as Settings['aspectRatio'] })} aria-label="Aspect ratio">
+                <option value="16:9">16:9 landscape</option><option value="9:16">9:16 vertical</option><option value="1:1">1:1 square</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-fg-muted">Clip length
+              <select className="app-select app-select--compact" value={settings.clipSeconds} onChange={(event) => update({ clipSeconds: Number(event.target.value) })} aria-label="Clip length">
+                {[4, 5, 6, 8, 10].map((seconds) => <option key={seconds} value={seconds}>{seconds} s</option>)}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-fg-muted">Prompts at once
+              <select className="app-select app-select--compact" value={settings.parallel} onChange={(event) => update({ parallel: Number(event.target.value) })} aria-label="Prompts written at once">
+                {[1, 2, 3, 4, 5].map((count) => <option key={count} value={count}>{count}</option>)}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-fg-muted">Clips at once
+              <select className="app-select app-select--compact" value={settings.filmParallel} onChange={(event) => update({ filmParallel: Number(event.target.value) })} aria-label="Clips filmed at once">
+                {[1, 2, 3, 4].map((count) => <option key={count} value={count}>{count}</option>)}
+              </select>
+            </label>
+          </div>
+          <button type="button" className="self-start text-[11px] text-fg-muted underline" onClick={() => setShowRewrite((value) => !value)}>{showRewrite ? 'Hide' : 'Edit'} the “Vary wording” instructions</button>
+          {showRewrite && (
+            <div className="flex flex-col gap-1">
+              <textarea className="app-input min-h-[120px] text-xs" value={settings.rewriteInstructions} onChange={(event) => update({ rewriteInstructions: event.target.value })} aria-label="Rewrite instructions" />
+              <button type="button" className="self-start text-[11px] text-fg-muted underline" onClick={() => update({ rewriteInstructions: DEFAULT_REWRITE_INSTRUCTIONS })}>Reset</button>
+            </div>
+          )}
+
+          <span className={`${labelClass} mt-2`}>4 · Use the scenes</span>
+          <button type="button" className="app-button app-primary justify-center" disabled={Boolean(busy) || !withPrompt} onClick={() => void film(scenes)}><VideoIcon className="h-4 w-4" /> Film all scenes</button>
+          <button type="button" className="app-button app-secondary justify-center text-xs" disabled={!scenes.some((scene) => scene.videoUrl)} onClick={() => void addFilmedToTimeline()}>Put filmed clips on the Timeline</button>
+          <button type="button" className="app-button app-secondary justify-center text-xs" disabled={!scenes.length} onClick={() => void sendToStoryboard(true)}><ClapperboardIcon className="h-3.5 w-3.5" /> Send to Storyboard (with narration)</button>
+          <button type="button" className="app-button app-secondary justify-center text-xs" disabled={!scenes.length} onClick={() => void sendToStoryboard(false)}>Send to Storyboard (pictures only)</button>
+          <button type="button" className="app-button app-secondary justify-center text-xs" disabled={!scenes.length} onClick={() => onOpenVoice(scenes.map((scene) => scene.text).join('\n\n'))}><MusicNoteIcon className="h-3.5 w-3.5" /> Voice the narration</button>
+          <div className="grid grid-cols-2 gap-1">
+            <button type="button" className="app-button app-secondary text-xs" disabled={!withPrompt} onClick={() => void copyPrompts()}>Copy prompts</button>
+            <button type="button" className="app-button app-secondary text-xs" disabled={!scenes.length} onClick={() => exportAs('txt')}><ExportIcon className="h-3 w-3" /> .txt</button>
+            <button type="button" className="app-button app-secondary text-xs" disabled={!scenes.length} onClick={() => exportAs('numbered')}>Numbered .txt</button>
+            <button type="button" className="app-button app-secondary text-xs" disabled={!scenes.length} onClick={() => exportAs('csv')}>.csv</button>
+            <button type="button" className="app-button app-secondary text-xs" disabled={!scenes.length} onClick={() => exportAs('json')}>.json</button>
+            <button type="button" className="app-button app-secondary text-xs text-danger" disabled={!scenes.length || Boolean(busy)} onClick={() => void confirmAction('Remove every scene and prompt? The script stays.', { title: 'Clear scenes?', confirmLabel: 'Clear', danger: true }).then((ok) => ok && setScenes([]))}>Clear scenes</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+};
+
+export default ScriptFlowWorkspace;

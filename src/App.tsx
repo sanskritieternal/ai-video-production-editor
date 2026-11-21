@@ -135,6 +135,8 @@ import MoodboardWorkspace from './workspaces/MoodboardWorkspace';
 import BrandKitWorkspace from './workspaces/BrandKitWorkspace';
 import { setActiveBrandKitId } from './services/brandKitStore';
 import NotebookLMWorkspace from './workspaces/NotebookLMWorkspace';
+import ScriptFlowWorkspace from './workspaces/ScriptFlowWorkspace';
+import VoiceStudioWorkspace from './workspaces/VoiceStudioWorkspace';
 import MicrodramaWorkspace from './workspaces/MicrodramaWorkspace';
 import PluginsWorkspace from './workspaces/PluginsWorkspace';
 import LocalAiWorkspace from './workspaces/LocalAiWorkspace';
@@ -1064,6 +1066,8 @@ function App() {
     const [analysisScriptText, setAnalysisScriptText] = useState('');
     const [analysisResult, setAnalysisResult] = useState<NeurocinematicsAnalysisResult | null>(null);
     const [videoGenSeed, setVideoGenSeed] = useState<MediaItem | null>(null);
+    // Text ScriptFlow hands to the Voice page; consumed once there.
+    const [voiceSeedText, setVoiceSeedText] = useState<string | null>(null);
     const [photoSeedImage, setPhotoSeedImage] = useState<string | null>(null);
     const [compositingSeedVideo, setCompositingSeedVideo] = useState<string | null>(null);
     const [apiKeyReady, setApiKeyReady] = useState(false);
@@ -9903,6 +9907,33 @@ It may have been moved or deleted.`);
             case 'LOCAL_AI': return <LocalAiWorkspace />;
             case 'PLUGINS': return (
                 <PluginsWorkspace onOpenGrading={() => setActiveWorkspace('POST')} />
+            );
+            case 'SCRIPTFLOW': return (
+                <ScriptFlowWorkspace
+                    shotPrompts={shotPrompts}
+                    setShotPrompts={setShotPrompts}
+                    onAddGeneratedMedia={(item) => setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
+                    studioContext={mcpContextRef.current}
+                    onOpenProject={() => setActiveWorkspace('PROJECT')}
+                    onOpenVoice={(text) => { setVoiceSeedText(text); setActiveWorkspace('VOICE'); }}
+                    onOpenSettings={() => setShowSettings(true)}
+                />
+            );
+            case 'VOICE': return (
+                <VoiceStudioWorkspace
+                    shotPrompts={shotPrompts}
+                    setShotPrompts={setShotPrompts}
+                    onAddGeneratedMedia={(item) => setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
+                    onAddToTimeline={(item) => {
+                        setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]));
+                        appendMediaToTimeline(item, { startTime: playheadPosition });
+                    }}
+                    onSwitchToEdit={() => setActiveWorkspace('EDIT')}
+                    onOpenSettings={() => setShowSettings(true)}
+                    studioContext={mcpContextRef.current}
+                    initialText={voiceSeedText}
+                    onConsumeInitialText={() => setVoiceSeedText(null)}
+                />
             );
             case 'NOTEBOOKLM': return (
                 <NotebookLMWorkspace

@@ -1,0 +1,127 @@
+/**
+ * Agent tools for the ScriptFlow and Voice pages: split a script into clip-sized scenes, list the
+ * prompt templates, list the free Edge voices, and speak text onto the Timeline.
+ * The voice service is loaded only when a voice tool runs (it needs the browser and the desktop bridge).
+ */
+import { registerStudioToolModule, str, type StudioTool } from '../toolModules.ts';
+import { CONFIRM_PROP, requireConfirm } from '../paidGuard.ts';
+import { BUILT_IN_TEMPLATES, SPLIT_MODE_LABELS, buildScenePromptRequest, estimateNarrationSeconds, splitScript, type ScriptFlowSplitMode } from '../../services/scriptFlow.ts';
+
+const SPLIT_MODES = Object.keys(SPLIT_MODE_LABELS) as ScriptFlowSplitMode[];
+const ENGINES = ['edge', 'gemini', 'elevenlabs', 'minimax'] as const;
+
+const tools: StudioTool[] = [
+  {
+    name: 'scriptflow_split',
+    description: 'Splits a script into scenes the way the ScriptFlow page does (scene headings, paragraphs, lines, or clip-sized pieces of whole sentences). Read-only: returns the scenes with their estimated narration length.',
+    parameters: {
+      type: 'object',
+      properties: {
+        script: { type: 'string', description: 'The script or narration text' },
+        mode: { type: 'string', enum: SPLIT_MODES, description: 'Default auto: headings when present, else paragraphs' },
+        clipSeconds: { type: 'number', minimum: 2, maximum: 30, description: 'For mode "words": target clip length (about 2.5 words a second). Default 8.' },
+      },
+      required: ['script'],
+    },
+    handler: async (args) => {
+      const mode = SPLIT_MODES.includes(args.mode as ScriptFlowSplitMode) ? args.mode as ScriptFlowSplitMode : 'auto';
+      const clipSeconds = typeof args.clipSeconds === 'number' ? args.clipSeconds : 8;
+      const scenes = splitScript(str(args, 'script'), { mode, targetWords: Math.round(clipSeconds * 2.5) });
+      return { count: scenes.length, scenes: scenes.map((scene, index) => ({ scene: index + 1, slugline: scene.slugline, text: scene.text, narrationSeconds: estimateNarrationSeconds(scene.text) })) };
+    },
+  },
+  {
+    name: 'scriptflow_templates',
+    description: 'Lists the built-in ScriptFlow prompt templates (style instructions for writing one video prompt per scene). Pass templateId and a scene to get the exact instruction ScriptFlow sends to the text model.',
+    parameters: {
+      type: 'object',
+      properties: {
+        templateId: { type: 'string', description: 'Template to build an instruction with' },
+        sceneText: { type: 'string', description: 'Scene text for the instruction' },
+        aspectRatio: { type: 'string', enum: ['16:9', '9:16', '1:1'] },
+        styleNotes: { type: 'string', description: 'What stays the same in every scene' },
+      },
+    },
+    handler: async (args) => {
+      const templates = BUILT_IN_TEMPLATES.map(({ id, name, category, description }) => ({ id, name, category, description }));
+      const template = BUILT_IN_TEMPLATES.find((entry) => entry.id === args.templateId);
+      if (!template || typeof args.sceneText !== 'string') return { templates };
+      return {
+        templates,
+        instruction: buildScenePromptRequest({
+          template, scene: { text: args.sceneText }, index: 0, total: 1,
+          aspectRatio: typeof args.aspectRatio === 'string' ? args.aspectRatio : undefined,
+          styleNotes: typeof args.styleNotes === 'string' ? args.styleNotes : undefined,
+        }),
+      };
+    },
+  },
+  {
+    name: 'voice_list_edge_voices',
+    description: 'Lists the free Microsoft Edge neural voices (desktop app only). Filter by language code ("hi", "en-IN"), gender or a search word. Use a returned name with voice_speak.',
+    parameters: {
+      type: 'object',
+      properties: {
+        language: { type: 'string', description: 'Language ("hi") or locale ("hi-IN")' },
+        gender: { type: 'string', enum: ['Female', 'Male'] },
+        query: { type: 'string', description: 'Search name, language or style' },
+        limit: { type: 'number', minimum: 1, maximum: 400, description: 'Default 40' },
+      },
+    },
+    handler: async (args) => {
+      const voice = await import('../../services/voiceStudio');
+      const all = await voice.fetchEdgeVoices();
+      const found = voice.filterEdgeVoices(all, {
+        locale: typeof args.language === 'string' ? args.language : undefined,
+        gender: typeof args.gender === 'string' ? args.gender : undefined,
+        query: typeof args.query === 'string' ? args.query : undefined,
+      });
+      const limit = typeof args.limit === 'number' ? Math.round(args.limit) : 40;
+      return { total: all.length, matches: found.length, voices: found.slice(0, limit).map(({ name, locale, gender, styles }) => ({ name, locale, gender, styles })) };
+    },
+  },
+  {
+    name: 'voice_speak',
+    description: 'Speaks text with the Voice page engines and adds the clip to the Media Bin, optionally on a free audio track (at the playhead unless start is given). engine "edge" is free (desktop app, voice like "en-US-AriaNeural" or "hi-IN-SwaraNeural"); gemini, elevenlabs and minimax spend credits and need confirm: true.',
+    writes: true,
+    parameters: {
+      type: 'object',
+      properties: {
+        text: { type: 'string', description: 'What the voice says' },
+        engine: { type: 'string', enum: [...ENGINES], description: 'Default edge' },
+        voice: { type: 'string', description: 'Edge voice name, Gemini voice (Kore, Puck…), ElevenLabs voice id or MiniMax voice id' },
+        rate: { type: 'number', minimum: -50, maximum: 100, description: 'Edge: speed change in percent' },
+        pitch: { type: 'number', minimum: -50, maximum: 50, description: 'Edge: pitch change in Hz' },
+        volume: { type: 'number', minimum: -50, maximum: 50, description: 'Edge: volume change in percent' },
+        placeOnTimeline: { type: 'boolean', description: 'Default true' },
+        start: { type: 'number', minimum: 0, description: 'Timeline seconds (default: playhead)' },
+        ...CONFIRM_PROP,
+      },
+      required: ['text'],
+    },
+    handler: async (args, ctx) => {
+      const text = str(args, 'text');
+      const engine = (ENGINES as readonly string[]).includes(args.engine as string) ? args.engine as typeof ENGINES[number] : 'edge';
+      if (engine !== 'edge') requireConfirm(args, `Speech with ${engine}`);
+      const voice = await import('../../services/voiceStudio');
+      const num = (key: string) => (typeof args[key] === 'number' ? args[key] as number : 0);
+      const item = await voice.synthesizeVoice(text, {
+        engine,
+        voice: typeof args.voice === 'string' && args.voice.trim() ? args.voice.trim() : voice.DEFAULT_VOICE_FOR[engine],
+        rate: num('rate'), pitch: num('pitch'), volume: num('volume'),
+      });
+      if (args.placeOnTimeline === false) {
+        ctx.actions.addMediaItem(item);
+        return { mediaId: item.id, duration: item.duration, placed: false };
+      }
+      const { placeSounds } = await import('../../services/cueTimeline.ts');
+      const start = typeof args.start === 'number' ? args.start : ctx.getState().playheadPosition;
+      const result = placeSounds(ctx, [{ media: item, start, kind: 'voice' }]);
+      return { mediaId: item.id, duration: item.duration, placed: result.placed === 1, start };
+    },
+  },
+];
+
+export const VOICE_SCRIPTFLOW_TOOLS = tools;
+
+registerStudioToolModule({ id: 'voice-scriptflow', label: 'ScriptFlow and Voice', tools });

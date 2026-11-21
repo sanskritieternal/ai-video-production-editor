@@ -137,3 +137,34 @@ export const placeTextCards = (ctx: StudioToolContext, cards: PlacedCard[], make
   ctx.actions.setTimelineClips([...clips, ...created]);
   return { placed: created.length, tracksAdded };
 };
+
+/**
+ * Appends clips one after another on the first unlocked track of their kind, after what is already
+ * there (a video track for video and images, an audio track for audio). Adds a track when none is free.
+ */
+export const appendClipsInOrder = (ctx: StudioToolContext, items: MediaItem[], fallbackSeconds = 5): { placed: number; start: number; end: number } => {
+  if (!items.length) return { placed: 0, start: 0, end: 0 };
+  const state = ctx.getState();
+  let tracks: TimelineTrack[] = [...state.timelineTracks];
+  const kind: TimelineTrack['type'] = items[0].type === 'audio' ? 'audio' : 'video';
+  let track = tracks.find((entry) => entry.type === kind && !entry.isLocked);
+  if (!track) {
+    const count = tracks.filter((entry) => entry.type === kind).length + 1;
+    track = { id: `${kind}-${Date.now().toString(36)}-${count}`, name: `${kind === 'audio' ? 'A' : 'V'}${count}`, type: kind, isLocked: false, isMuted: false } as TimelineTrack;
+    tracks = [...tracks, track];
+    ctx.actions.setTimelineTracks(tracks);
+  }
+  const trackId = track.id;
+  const first = Math.max(0, ...state.timelineClips.filter((clip) => clip.trackId === trackId).map((clip) => clip.end));
+  const stamp = Date.now().toString(36);
+  let at = first;
+  const created: TimelineClip[] = items.map((item, index) => {
+    if (!ctx.getState().mediaItems.some((media) => media.id === item.id)) ctx.actions.addMediaItem(item);
+    const length = Math.max(0.5, item.duration || fallbackSeconds);
+    const clip: TimelineClip = { id: `clip-${stamp}-${index}`, mediaId: item.id, trackId, start: at, end: at + length, duration: length, speed: 1, sourceIn: 0, sourceOut: length, effect: null };
+    at += length;
+    return clip;
+  });
+  ctx.actions.setTimelineClips([...ctx.getState().timelineClips, ...created]);
+  return { placed: created.length, start: first, end: at };
+};
