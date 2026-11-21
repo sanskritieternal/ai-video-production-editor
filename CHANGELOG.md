@@ -20,6 +20,21 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.58] - 2026-11-21
+
+Tag `v3.2.58`.
+
+### Added
+
+- **ASS karaoke subtitles**, a caption format next to SRT, WebVTT, Remotion captions and word timings, wherever captions are saved: **Captions…** on a clip, **All captions…** above the clips, **Subtitles…** of a dub, and the agent tools `voice_captions` and `voice_subtitles_at`. The cues are cut as for SRT (end of a sentence, a long pause, a change of speaker, balanced lengths) and every word carries a `\kf` highlight as long as the voice took to say it, running on to the next word so the highlight passes through pauses, and the last word to the end of the cue. With speaker names each speaker has a style with a colour of their own and the name in the line's Name field; the text is not changed. Times come from the voice (Edge), a transcription or an estimate, as for the other formats, and the file says which.
+- **Picture shape** next to **All captions…**: Landscape 16:9, Vertical 9:16 or Square 1:1, remembered. An ASS file carries the size of the picture it is made for (a wrong shape moves and stretches the text), so the text size follows the shorter side, and for a vertical picture the cues are shorter (26 characters) and placed higher. The agent tools take `shape` and `karaoke: false` (plain subtitles in the ASS file).
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in Edge voice that sends word times: two speakers saved with **All captions… → ASS** at 16:9 gave two styles in different colours, the names in the Name field and a 35 cs highlight for each word; at 9:16 the same lines became three shorter cues with a picture size of 1080 × 1920 and a bottom margin of 384; a single clip saved as ASS; the shape was remembered. Unit tests check that the highlights of a cue add up to the cue, with pauses and rounding.
+- **Not checked.** The file was not opened in a player or editor (VLC, ffmpeg, DaVinci, Aegisub), so how it looks (colours, outline, place) and how the highlight keeps time are unseen. Arial has no Hindi or Gujarati letters, so those scripts depend on the player's font fallback; the builder takes a font name but the page does not offer one yet. The colours and sizes are a starting point.
+- **Not built.** Burning the subtitles into the export, importing an ASS file into the editor's subtitle track, a position per speaker, a font choice in the page, the frame-exact timing manifest, and moving subtitles after a fit.
+
 ## [3.2.57] - 2026-11-21
 
 Tag `v3.2.57`.
