@@ -20,6 +20,26 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.52] - 2026-11-21
+
+Tag `v3.2.52`.
+
+### Added
+
+- **Translate box** (Voice page, under Script tools). Pick a language (Hindi, Gujarati, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Punjabi, Urdu, English, German, French, Spanish, Portuguese, Italian, Dutch, Turkish, Indonesian, Russian, Arabic, Japanese, Chinese or Korean) and press **Translate**: the script is translated by the text provider chosen in Settings (Gemini, a local model such as Ollama or LM Studio, or a signed-in Codex, Gemini CLI or Claude Code), 25 lines at a time, and comes back as a script again. Speaker names (so a character's locked voice still finds its lines), `[pause …]`, `[interrupt]` and `[[shown|spoken]]` are carried over untouched: the model only sees the words, with a marker where a directive sits inside a sentence, and a marker the model drops is put at the end of the line with a note. The model is told who speaks each line (for languages that mark gender in verbs), to write the language in its own script, and to treat names as names. A line it leaves out is asked for again once, and stays as it was if it is still missing.
+- **Match the time** (the default) tells the model how long each line takes to say, measured when the line has already been spoken and estimated (2.5 words a second) otherwise, so the translation does not run long. **Same meaning** leaves that out.
+- **Names and terms.** Speaker and character names are always kept as names (written in the target script, not translated). A text box takes more names, one per line, and `term = fixed translation` lines; a note appears under a line that did not use the fixed translation.
+- **Read and edit before using.** Each translated line sits under its original in an editable list, and **Use this translation** puts the script in the text box. The original and each translation are kept as versions to switch between while the page is open; edits go to the text box when it shows that translation.
+- **Fit check after speaking.** The measured length of each translated line is compared with its original: Fits (up to 5% longer), Tight (up to 20%), Won't fit (with the seconds over), or Much shorter. A **Shorter** button on a tight or long line asks the model for a shorter version, keeping the name and the directives, and speaking again asks the voice only for that line.
+- **Language check.** A voice for another language than the text (an English voice reading Devanagari) gets a warning under the text box (Edge and Azure voices). After translating, a button offers the first voice of the new language with the same gender as the current one, and the other speakers are given voices of that language too.
+- Agent tools: `voice_translate_script` (translates a script and returns it; with Gemini as the text provider it needs `confirm: true`) and `voice_fit_check` (compares the lengths of spoken translations with their originals).
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in Edge voice (tones, with Hindi voices in the list) and a stand-in text model on this computer, through the real local-model provider path: a two-speaker English script with a pause was spoken, translated to Hindi in one request (names sent as fields, measured lengths of 3.0, 4.5 and 1.6 s in the request, the pause kept in its line), used, the language warning appeared with the English voice and went away after switching to the offered Hindi voice, the speakers were re-cast to Hindi voices, and the spoken lengths gave "Fits: 2.4 s for 3.0 s", "Won't fit: +3.1 s (7.7 s for 4.5 s)" and "Fits: 1.3 s for 1.6 s". **Shorter** replaced the long line, the text box followed, and speaking again made one request.
+- **Not checked.** A real Gemini or local model: how good its Hindi, Gujarati or German is, whether it keeps the markers, and how close it gets to the times. The stand-in model answers from a small fixed dictionary. Voice quality in those languages was not heard. Nothing predicts the spoken length before voicing, because a table of speaking speeds per language would be a guess; the fit is measured after speaking.
+- Not built here: several languages in one project with a switch, dubbing existing clips, pasting an outside translation, a glossary saved with the project, and a second pass in which the model reflects on its translation.
+
 ## [3.2.51] - 2026-11-21
 
 Tag `v3.2.51`.
