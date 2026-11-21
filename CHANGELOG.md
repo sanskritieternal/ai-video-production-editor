@@ -20,6 +20,24 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.71] - 2026-11-22
+
+Tag `v3.2.71`.
+
+### Added
+
+- **Test the voices** (the self-test the research's A4 and A6 ask for). Almost everything built for voices so far could only be checked with stand-ins, and whether an engine really works here is the first thing to know before trusting it. The Voice page has a new box, **Test the voices**, and there is a new agent tool, `voice_self_test`. Each engine that is set up (Edge, Azure, Windows, Gemini, ElevenLabs, MiniMax, a custom server) speaks one short line, the sample sentence of the language chosen (English, Hindi or Gujarati; Edge and Azure use a voice of that language, a Windows voice is always tried in English), and what comes back is measured: how long the engine took, how long the audio is, the sample rate written in the file, where the speech starts and stops, the peak and voice level, how much is clipped, and whether the voice gave word times. A verdict says **working**, **to check** (with the reason: silence before the speech, a speech very short or very long for its words, clipping, a very quiet voice, a low sample rate) or **failed** (silence, or the engine's own error, with Google's JSON error shown as its message). **Play each clip back to a transcription** also sends each clip to the transcription chosen in Settings and compares what it hears with the line (the check of 3.2.56). An engine that is not set up says why and is not called; ElevenLabs is tried with the voice chosen on the page; engines that use credits and the play-back ask first; **Copy report** puts every measurement in one text to paste. The tool asks for `confirm: true` under the same conditions and returns the same report.
+
+### Fixed
+
+- **A clip that Gemini or ElevenLabs returns as a Blob could not be read back by the app.** Found by the first run of the self-test: "Gemini voices: failed. The audio could not be read: Failed to fetch". The page's Content Security Policy (`connect-src` in `studio.html`) does not allow `fetch()` of a `blob:` address, and these engines hand their audio over as a Blob. The word times, the speech check, the voice changer, the analysis of where a clip speaks (3.2.68) and the transcription of a dub clip all read a clip through `getBase64FromUrl`, so by reading the code they would all have failed for such a clip, and a Gemini or ElevenLabs line with a `[pause]` could not be joined. Whoever makes such a Blob (Gemini and ElevenLabs speech, Replicate downloads, long audio from any engine) now registers it, and the reader takes it from memory: the same Blob, nothing copied, the latest 48 kept, and the policy is not loosened.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in Edge bridge (speech starting after 1.8 s of silence), a stand-in Gemini endpoint and a stand-in transcription: Edge came out "to check: the speech starts only after 1.8 s of silence"; Gemini first came out "failed: the audio could not be read: Failed to fetch", which is the policy defect above, and after the fix "working, 5.2 s of speech", at 24000 Hz read from the file; with the endpoint refusing the key the box showed "API key not valid. Please pass a valid API key. (403 PERMISSION_DENIED)"; ElevenLabs with a key but no chosen voice was "not tried" and never called; Azure, Windows, MiniMax and the custom server said why they are not set up; in Hindi Edge was called with `hi-IN-SwaraNeural` and the Hindi line, and with play-back on the stand-in transcription (which answers in English) it reported "heard 0%: does not match the line". The full suite and the typecheck pass.
+- **Not checked.** Any real engine. The limits behind "to check" (0.12 to 1 s of speech per word, more than 1 s of silence before or 2 s after the speech, more than 0.5% clipped, a voice below -32 dB, a file below 16 kHz) are written from reading and from the English Windows voices of 3.2.68, and have not been tried on the cloud voices, so a "to check" is a prompt to listen, not a fault. **Copy report** could not be tried: the browser pane has no clipboard (it falls back to the old copy command, then says so). The fix for blob addresses was seen in the browser pane, where the same policy applies; the packaged app was not run. Other places that make a Blob URL (a video from Gemini, for one) were not touched and may need the same.
+- **Not built.** A "fits my GPU" check and licence acceptance for local models (A4), testing a character's locked voice or a given ElevenLabs voice by name from the box, a test that runs by itself, and a measure of how much the voice sounds like itself over lines (B4).
+
 ## [3.2.70] - 2026-11-22
 
 Tag `v3.2.70`.
