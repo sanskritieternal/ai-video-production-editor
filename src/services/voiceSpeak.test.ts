@@ -12,10 +12,12 @@ const tone = (seconds: number) => Float32Array.from({ length: Math.round(seconds
 /** A voice that "speaks" one second per word and times every word. */
 const makeSpeaker = (options: { maxChars?: number; timings?: boolean; fail?: (text: string) => Error | null } = {}) => {
   const calls: string[] = [];
+  const settingsSeen: VoiceSettings[] = [];
   let counter = 0;
   const speaker = createSpeaker({
-    synth: async (text) => {
+    synth: async (text, used) => {
       calls.push(text);
+      settingsSeen.push(used);
       const failure = options.fail?.(text);
       if (failure) throw failure;
       counter += 1;
@@ -37,7 +39,7 @@ const makeSpeaker = (options: { maxChars?: number; timings?: boolean; fail?: (te
     cache: new ClipCache<MediaItem>(),
     maxCharsFor: () => options.maxChars ?? 0,
   });
-  return { speaker, calls };
+  return { speaker, calls, settingsSeen };
 };
 
 test('a plain line is one call and comes back as the engine made it', async () => {
@@ -191,4 +193,40 @@ test('an engine error reaches the caller unchanged, and nothing failed is rememb
 test('an error in the second piece fails the whole line with the engine\'s own words', async () => {
   const { speaker } = makeSpeaker({ fail: (text) => (text === 'world.' ? new Error('Gemini said no.') : null) });
   await assert.rejects(() => speaker.speak('Hello [pause 1s] world.', SETTINGS), /Gemini said no\./);
+});
+
+test('a mood or speed in the line changes the voice\'s speed, pitch and volume, and is neither spoken nor shown', async () => {
+  const { speaker, calls, settingsSeen } = makeSpeaker();
+  const item = await speaker.speak('[mood: whispering] Hello there.', SETTINGS);
+  assert.deepEqual(calls, ['Hello there.']);
+  assert.deepEqual([settingsSeen[0].rate, settingsSeen[0].pitch, settingsSeen[0].volume], [-10, -2, -40]);
+  assert.equal(item.prompt, 'Hello there.');
+  await speaker.speak('Hello [speed: 1.2] there.', { ...SETTINGS, rate: 5 });
+  assert.deepEqual(calls[1], 'Hello there.');
+  assert.equal(settingsSeen[1].rate, 25, 'added to the voice\'s own speed');
+  await speaker.speak('[very angry] [speed: 0.9] Get out.', SETTINGS);
+  assert.deepEqual([settingsSeen[2].rate, settingsSeen[2].pitch, settingsSeen[2].volume], [2, -3, 30]);
+});
+
+test('the same words with another mood are another recording; the same mood again is reused', async () => {
+  const { speaker, calls } = makeSpeaker();
+  await speaker.speak('Hello there.', SETTINGS);
+  await speaker.speak('[sad] Hello there.', SETTINGS);
+  await speaker.speak('[sad] Hello there.', SETTINGS);
+  await speaker.speak('[mood: sad] Hello there.', SETTINGS);
+  assert.equal(calls.length, 2, 'plain once, sad once (two ways of writing it)');
+  assert.equal(speaker.pendingCalls('[sad] Hello there.', SETTINGS), 0);
+  assert.equal(speaker.pendingCalls('[tired] Hello there.', SETTINGS), 1);
+  assert.equal(speaker.pendingCalls('Hello there.', SETTINGS), 0);
+});
+
+test('an engine without speed, pitch and volume says the line as usual, and a mood is never read aloud', async () => {
+  const { speaker, calls, settingsSeen } = makeSpeaker();
+  const gemini: VoiceSettings = { engine: 'gemini', voice: 'Kore', rate: 0, pitch: 0, volume: 0 };
+  await speaker.speak('[mood: angry] Get out.', gemini);
+  assert.deepEqual(calls, ['Get out.']);
+  assert.deepEqual(settingsSeen[0], gemini);
+  await speaker.speak('[mood: mysterious] Hello.', SETTINGS);
+  assert.deepEqual(calls[1], 'Hello.');
+  assert.deepEqual(settingsSeen[1], SETTINGS, 'an unknown mood changes nothing');
 });

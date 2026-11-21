@@ -10,6 +10,7 @@ import { joinParts, silenceWav, type JoinPart } from './voiceJoin.ts';
 import { partKey, type ClipCache } from './voiceLineCache.ts';
 import { planScript, remapToShown, type PlanPart, type ScriptPlan, type SpeechPiece } from './voiceScript.ts';
 import { encodeWav16 } from './voiceSample.ts';
+import { withDelivery } from './voiceMood.ts';
 import type { TimedWord } from './voiceTiming.ts';
 
 export type SpeakDeps = {
@@ -50,9 +51,12 @@ export const createSpeaker = (deps: SpeakDeps) => {
   const planFor = (text: string, settings: VoiceSettings): ScriptPlan => planScript(text, { maxChars: deps.maxCharsFor(settings) });
 
   /** How many calls to the engine speaking this line needs (0 when every piece is already in the memory). */
-  const pendingCalls = (text: string, settings: VoiceSettings, options: SpeakOptions = {}): number => {
+  const pendingCalls = (text: string, voice: VoiceSettings, options: SpeakOptions = {}): number => {
     const missing = new Set<string>();
-    for (const part of planFor(text, settings).parts) {
+    const plan = planFor(text, voice);
+    // A mood or speed in the line changes the voice's speed, pitch and volume, so it is a different recording in the memory.
+    const settings = withDelivery(voice, plan.delivery);
+    for (const part of plan.parts) {
       if (part.kind !== 'speech') continue;
       const key = keyFor(spokenFor(part.text, options), settings, options);
       if (options.useCache === false || !deps.cache.has(key)) missing.add(key);
@@ -94,8 +98,10 @@ export const createSpeaker = (deps: SpeakDeps) => {
   });
 
   /** Speaks one line (directives and all) and returns one clip. Its `prompt` is the line as captions show it. */
-  const speak = async (text: string, settings: VoiceSettings, options: SpeakOptions = {}): Promise<MediaItem> => {
-    const plan = planFor(text, settings);
+  const speak = async (text: string, voice: VoiceSettings, options: SpeakOptions = {}): Promise<MediaItem> => {
+    const plan = planFor(text, voice);
+    // A [mood: …] or [speed: …] in the line sets how all of it is said, for the engines that have speed, pitch and volume.
+    const settings = withDelivery(voice, plan.delivery);
     const stats: SpeakStats = { calls: 0, reused: 0 };
     const finish = (item: MediaItem) => { options.onStats?.(stats); return item; };
     if (!plan.speechParts) {

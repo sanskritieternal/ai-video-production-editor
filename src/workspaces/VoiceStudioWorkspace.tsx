@@ -17,14 +17,15 @@ import {
   type AzureCredentials, type ClipSplit, type EdgeVoice, type VoiceEngine, type VoiceSettings, type WindowsVoice,
 } from '../services/voiceStudio';
 import {
-  assignBackupSpeakerVoices, assignSpeakerVoices, groupBySpeaker, listSpeakers, parseSpeakerLines, scriptFileToText, speakerPrefix, voiceForLine, type VoiceOption,
+  assignBackupSpeakerVoices, assignSpeakerVoices, groupBySpeaker, lineWithMood, listSpeakers, parseSpeakerLines, scriptFileToText, speakerPrefix, voiceForLine, type VoiceOption,
 } from '../services/voiceSpeakers';
+import { describeDelivery, moodProblem } from '../services/voiceMood';
 import {
   PRONUNCIATIONS_CHANGED_EVENT, applyPronunciations, loadPronunciations, mergePronunciations, parsePronunciationJson, pronunciationsToJson,
   savePronunciations, type PronunciationEntry,
 } from '../services/voicePronunciation';
 import { CAPTION_FORMATS, CAPTION_SHAPES, captionsAtTimes, captionsForClip, captionsForClips, describeTimingSource, type CaptionFormat, type CaptionShape } from '../services/voiceTiming';
-import { describeScriptTools, parseScriptText, shownTimings } from '../services/voiceScript';
+import { describeScriptTools, parseDirectives, parseScriptText, shownTimings, type ScriptNote } from '../services/voiceScript';
 import { MAX_PIECE_CHOICES, forgetSpokenLines, loadMaxPiece, measureSpeakerLevels, pendingVoiceCalls, planVoiceLine, saveMaxPiece, speakScripted, type SpeakStats } from '../services/voiceScripted';
 import { takesVary } from '../services/voiceLineCache';
 import { voiceSetupProblems as collectVoiceProblems } from '../services/voiceCheck';
@@ -229,8 +230,14 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const scriptLines = useMemo(() => parseSpeakerLines(text), [text]);
   // Directives in the text: [pause 1s], [[shown|spoken]]; what captions show and what the voice says can differ.
   const script = useMemo(() => parseScriptText(text), [text]);
-  const scriptWarnings = script.notes.filter((note) => note.level === 'warn');
-  const scriptSummary = describeScriptTools(script);
+  // A mood written after a speaker's name that the editor does not know changes nothing: say so like any other unknown tag.
+  const moodWarnings = useMemo((): ScriptNote[] => [...new Set(scriptLines.map((line) => line.mood).filter((mood): mood is string => Boolean(mood)))].flatMap((mood) => {
+    const problem = moodProblem(mood);
+    return problem ? [{ tag: mood, code: 'unknown-mood' as const, level: 'warn' as const, message: `A speaker's mood: ${problem}` }] : [];
+  }), [scriptLines]);
+  const scriptWarnings = [...script.notes.filter((note) => note.level === 'warn'), ...moodWarnings];
+  // Lines with a mood after the speaker's name count with the lines that have a [mood: …] or [speed: …] tag.
+  const scriptSummary = describeScriptTools({ ...script, deliveries: script.deliveries + scriptLines.filter((line, index) => line.mood && (index === 0 || scriptLines[index - 1].mood !== line.mood || scriptLines[index - 1].speaker !== line.speaker)).length });
   const speakers = useMemo(() => listSpeakers(scriptLines), [scriptLines]);
   // Characters with a locked voice: a line that starts with their name uses it, and so does a shot that names them.
   const [characterDialog, setCharacterDialog] = useState(false);
@@ -248,7 +255,8 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const speakerGroups = useMemo(() => groupBySpeaker(scriptLines), [scriptLines]);
   // Speaker mode: one clip per line in its speaker's voice. Off when there are no names or names should be read.
   const speakerMode = speakers.length > 0 && !readNames;
-  const pieces = useMemo(() => (speakerMode ? scriptLines.map((line) => line.text) : splitIntoClips(text, split)), [speakerMode, scriptLines, text, split]);
+  // A mood after the name ("Ravi (angry): …") goes with the line as a [mood: …] tag: the voice, the takes and the memory all see it.
+  const pieces = useMemo(() => (speakerMode ? scriptLines.map((line) => lineWithMood(line)) : splitIntoClips(text, split)), [speakerMode, scriptLines, text, split]);
   /** The voices of the current engine that a speaker can get. MiniMax has no list (voice ids are typed). */
   const speakerOptions = useMemo((): VoiceOption[] => {
     if (usesNeuralVoiceList(settings.engine)) return edgeVoices.map((voice) => ({ id: voice.name, label: `${edgeVoiceShortLabel(voice.name)} · ${voice.gender === 'Female' ? '♀' : voice.gender === 'Male' ? '♂' : '•'} · ${localeLabel(voice.locale)}`, locale: voice.locale, gender: voice.gender }));
@@ -860,12 +868,15 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const words = wordCount(script.shown);
   // A voice for another language than the text (Devanagari text with an English voice) reads it badly: say so.
   const languageNote = usesNeuralVoiceList(settings.engine) ? voiceLanguageNote(script.shown, settings.voice) : null;
+  /** How a clip's line was said when it holds a mood or a speed: what changed for the engine it was made with, or that the engine ignores it. */
+  const deliveryNote = (clip: Clip): string => describeDelivery(parseDirectives(clip.raw || '').delivery, clip.voice?.engine || clip.engine || settings.engine);
   /** How long a script line took to say, when a clip of that line has been made (the newest one). Lines with a speaker name are matched without it. */
   const spokenSeconds = (rawLine: string): number | undefined => {
     // A line of a dub script has the length of the original line it came from: that is the room its translation has.
     const slot = dub?.slots.find((entry) => entry.source === rawLine.trim());
     if (slot) return Math.max(0.1, Math.round((slot.end - slot.start) * 10) / 10);
-    const wanted = new Set([rawLine.trim(), speakerPrefix(rawLine)?.rest.trim() ?? ''].filter(Boolean));
+    const named = speakerPrefix(rawLine);
+    const wanted = new Set([rawLine.trim(), named ? lineWithMood({ text: named.rest.trim(), mood: named.mood }) : ''].filter(Boolean));
     return clips.find((clip) => clip.item && !clip.silent && clip.raw && wanted.has(clip.raw.trim()))?.item?.duration;
   };
   const translateNames = [...new Set([...speakers, ...characters.map((entry) => entry.name)].filter(Boolean))];
@@ -930,7 +941,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     for (const slot of dub?.slots ?? []) {
       const line = scriptLines[slot.lineIndex] ?? '';
       const prefix = speakerPrefix(line);
-      const words = (prefix ? prefix.rest : line).trim();
+      const words = (prefix ? lineWithMood({ text: prefix.rest.trim(), mood: prefix.mood }) : line).trim();
       const clip = words ? clips.find((entry) => entry.item && !entry.silent && entry.raw && entry.raw.trim() === words) : undefined;
       if (!clip?.item) { missing += 1; continue; }
       entries.push({ slot, speaker: prefix ? prefix.speaker : null, clipSeconds: clip.item.duration || estimateNarrationSeconds(clip.text) });
@@ -1466,6 +1477,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
             {clips.map((clip) => (
               <li key={clip.id} className="mb-2 rounded-lg border border-fg/10 bg-card p-2 text-xs" data-testid="voice-clip">
                 <div className="mb-1 line-clamp-2 text-fg-muted" title={clip.text}>{clip.speaker && <strong className="mr-1 text-fg" data-testid="clip-speaker">{clip.speaker}:</strong>}{clip.silent ? <em data-testid="clip-pause">Pause{clip.item?.duration ? ` · ${clip.item.duration.toFixed(1)} s` : ''}</em> : clip.text}</div>
+                {!clip.silent && clip.raw && deliveryNote(clip) && <div className="mb-1 text-[10px] text-fg-subtle" data-testid="clip-delivery">{deliveryNote(clip)}</div>}
                 {clip.status === 'making' && <div className="text-accent">Speaking…</div>}
                 {clip.status === 'waiting' && <div className="text-fg-subtle">Waiting…</div>}
                 {clip.status === 'error' && <div className="text-danger">{clip.error}</div>}

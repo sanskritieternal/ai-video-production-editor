@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  describeScriptTools, parseDirectives, parseScriptText, planScript, remapToShown, shownText, shownTimings, splitForSpeech, splitSentences,
+  describeScriptTools, directiveSpans, parseDirectives, parseScriptText, planScript, remapToShown, shownText, shownTimings, splitForSpeech, splitSentences,
   type SpeechPiece,
 } from './voiceScript.ts';
 
@@ -296,4 +296,42 @@ test('directive spans find every tag with its place, and leave text like [1] alo
   assert.deepEqual(spans.map((span) => [span.text, span.kind]), [['[pause 1s]', 'pause'], ['[[NPX|N P X]]', 'pair'], ['[Applause]', 'unknown'], ['[interrupt]', 'interrupt']]);
   for (const span of spans) assert.equal(text.slice(span.start, span.end), span.text);
   assert.deepEqual(directiveSpans('No tags here, only [1] and [a+b] and an open [bracket'), []);
+});
+
+test('mood and speed tags set how the line is said; they are neither spoken nor shown', () => {
+  const mood = parseDirectives('[mood: worried] Where is he?');
+  assert.deepEqual([mood.shown, mood.spoken, mood.plain, mood.notes], ['Where is he?', 'Where is he?', false, []]);
+  assert.deepEqual(mood.delivery, { mood: 'worried' });
+  assert.deepEqual(parseDirectives('[whispering] Be quiet.').delivery, { mood: 'whispering' });
+  assert.deepEqual(parseDirectives('[very angry] Get out.').delivery, { mood: 'very angry' });
+  assert.deepEqual(parseDirectives('Come in [emotion: sad, tired] please.').delivery, { mood: 'sad, tired' });
+  assert.equal(parseDirectives('Come in [emotion: sad, tired] please.').shown, 'Come in please.');
+  assert.deepEqual(parseDirectives('[speed: 1.2] Quickly now.').delivery, { speed: 1.2 });
+  assert.deepEqual(parseDirectives('[speed 0,8] Slowly now.').delivery, { speed: 0.8 });
+  assert.deepEqual(parseDirectives('[speed: 9] Too fast.').delivery, { speed: 4 }, 'at most 4');
+  assert.deepEqual(parseDirectives('[mood: sad] [speed: 0.9] [tired] Go on.').delivery, { mood: 'sad, tired', speed: 0.9 });
+  assert.equal(parseDirectives('Just words.').delivery, undefined);
+  assert.equal(parseDirectives('[pause 1s] Just words.').delivery, undefined);
+});
+
+test('a mood the editor does not know is flagged; other unknown tags still are', () => {
+  const unknownMood = parseDirectives('[mood: mysterious] Hello.', 3);
+  assert.deepEqual(unknownMood.notes.map((entry) => [entry.code, entry.level, entry.line]), [['unknown-mood', 'warn', 3]]);
+  assert.match(unknownMood.notes[0].message, /"mysterious" is not a mood the editor knows/);
+  assert.equal(unknownMood.spoken, 'Hello.');
+  const partly = parseDirectives('[mood: angry, mysterious] Hello.');
+  assert.equal(partly.notes.length, 1);
+  assert.deepEqual(partly.delivery, { mood: 'angry, mysterious' });
+  assert.equal(parseDirectives('[mysterious] Hello.').notes[0].code, 'unknown-tag', 'a bare word that is no mood is an unknown tag as before');
+  assert.equal(parseDirectives('[voice: Swara] Hi').notes[0].code, 'unknown-tag');
+  assert.match(parseDirectives('[nothing] Hi').notes[0].message, /\[mood: worried\], \[whispering\], \[speed: 1\.2\]/);
+  assert.equal(parseDirectives('[speed: 0] Hi').notes[0].code, 'unknown-tag');
+});
+
+test('a script counts its mood lines, and translation finds the tags as directives', () => {
+  const script = parseScriptText('[sad] One.\nTwo.\n[speed: 1.1] Three.');
+  assert.equal(script.deliveries, 2);
+  assert.equal(describeScriptTools(script), '2 lines with a mood or speed');
+  assert.equal(describeScriptTools(parseScriptText('[sad] One.')), '1 line with a mood or speed');
+  assert.deepEqual(directiveSpans('[sad] One [speed: 1.2] two.').map((span) => [span.text, span.kind]), [['[sad]', 'delivery'], ['[speed: 1.2]', 'delivery']]);
 });

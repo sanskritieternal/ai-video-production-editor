@@ -629,3 +629,20 @@ test('voice_convert changes the voice of a clip with ElevenLabs, needs confirm, 
     mcp.dispose();
   }
 });
+
+test('voice_script_check lists the mood and speed of each line, and warns about a mood it does not know', async () => {
+  const { ctx } = createTestContext();
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const result = await mcp.call('voice_script_check', { text: '[mood: sad] One.\nTwo.\n[speed: 1.2] [whispering] Three.\n[mood: mysterious] Four.' });
+    assert.equal(result.linesWithMoodOrSpeed, 3);
+    assert.match(String(result.summary), /3 lines with a mood or speed/);
+    const lines = result.lines as Array<{ line: number; delivery?: unknown }>;
+    assert.deepEqual(lines.map((entry) => [entry.line, entry.delivery]), [[1, { mood: 'sad' }], [2, undefined], [3, { mood: 'whispering', speed: 1.2 }], [4, { mood: 'mysterious' }]]);
+    assert.deepEqual((result.warnings as Array<{ line: number; message: string }>).map((entry) => entry.line), [4]);
+    assert.match(String((result.warnings as Array<{ message: string }>)[0].message), /"mysterious" is not a mood the editor knows/);
+    assert.equal(result.shownText, 'One.\nTwo.\nThree.\nFour.');
+  } finally {
+    mcp.dispose();
+  }
+});

@@ -9,12 +9,15 @@
 //                                                     it only matters when the clips are placed on the Timeline as a dialogue
 //   [[shown|spoken]]                                  captions show the first, the voice says the second ("NPX" / "N P X");
 //                                                     [[(laughs)|]] is shown but not spoken, [[|N P X]] spoken but not shown
+//   [mood: worried]  [emotion: sad, tired]  [whispering]  how the whole line is said, as a change of speed, pitch and volume
+//   [speed: 1.2]                                      for voices that have them (voiceMood.ts); neither is spoken or shown
 // Text in [ ] that does not look like a tag ("[1]", "[a+b]") is read as written.
 //
 // Long text is cut at sentence ends (. ! ? … the Devanagari danda । ॥ Arabic ؟ ۔ and CJK 。！？), never after a known
 // abbreviation, an initial or a decimal point, and never inside [ ]. A sentence longer than the limit is cut after a
 // comma, then at a space, and only then between letters (never inside a letter with its vowel signs, ZWJ or ZWNJ).
 import { alignTextToTimedWords, scriptTokens, type TimedWord } from './voiceTiming.ts';
+import { isMoodPhrase, mergeDelivery, moodProblem, type Delivery } from './voiceMood.ts';
 
 export const PAUSE_SECONDS = { short: 0.3, beat: 0.4, pause: 0.6, long: 1.2, max: 10 } as const;
 /** Silence added between the pieces of one long text, so the joins sound like the voice's own pauses. */
@@ -25,7 +28,7 @@ export type Segment = { shown: string; spoken: string; sub: boolean };
 export type SpeechPiece = { kind: 'speech'; shown: string; spoken: string; segments: Segment[] };
 export type PausePiece = { kind: 'pause'; seconds: number };
 export type ScriptPiece = SpeechPiece | PausePiece;
-export type ScriptNote = { line?: number; tag: string; code: 'unknown-tag' | 'long-pause' | 'zero-pause' | 'no-bar' | 'empty-pair'; level: 'info' | 'warn'; message: string };
+export type ScriptNote = { line?: number; tag: string; code: 'unknown-tag' | 'unknown-mood' | 'long-pause' | 'zero-pause' | 'no-bar' | 'empty-pair'; level: 'info' | 'warn'; message: string };
 
 export type ParsedLine = {
   pieces: ScriptPiece[];
@@ -45,6 +48,8 @@ export type ParsedLine = {
   /** The line starts or ends with a [pause]: that silence is already the gap to its neighbour. */
   leadingPause: boolean;
   trailingPause: boolean;
+  /** [mood: worried], [whispering] or [speed: 1.2] in the line: how all of it is said (see voiceMood.ts). Not spoken, not shown. */
+  delivery?: Delivery;
 };
 
 const round = (value: number) => Math.round(value * 1000) / 1000;
@@ -59,7 +64,17 @@ const NAMED_PAUSES: Array<[RegExp, number]> = [
 /** What a tag looks like: a word or two, optionally followed by ": something". "[1]" and "[a+b]" are not tags. */
 const TAG_SHAPE = /^[\p{L}][\p{L}\p{N} _-]{0,30}(?:\s*[:=].{0,100})?$/u;
 
-type TagRead = { kind: 'pause'; seconds: number; clamped?: boolean; ignored?: boolean } | { kind: 'interrupt' } | { kind: 'unknown' } | { kind: 'literal' };
+/** [mood: x], [emotion: x, y], [tone: x] and [style: x]; a bare [whispering] or [very angry] is one too. */
+const DELIVERY_TAG = /^(?:emotions?|mood|tone|style)\s*[:=]\s*(.+)$/i;
+/** [speed: 1.2]: 1 is the voice's own speed (0.25 to 4). */
+const SPEED_TAG = /^speed\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*(?:x|×)?$/i;
+
+type TagRead =
+  | { kind: 'pause'; seconds: number; clamped?: boolean; ignored?: boolean }
+  | { kind: 'interrupt' }
+  | { kind: 'delivery'; delivery: Delivery; problem?: string }
+  | { kind: 'unknown' }
+  | { kind: 'literal' };
 
 const readTag = (content: string): TagRead => {
   const pause = PAUSE_TAG.exec(content);
@@ -75,6 +90,17 @@ const readTag = (content: string): TagRead => {
   }
   for (const [pattern, seconds] of NAMED_PAUSES) if (pattern.test(content)) return { kind: 'pause', seconds };
   if (/^interrupt(s|ing)?$/i.test(content)) return { kind: 'interrupt' };
+  const deliveryTag = DELIVERY_TAG.exec(content);
+  if (deliveryTag) {
+    const mood = deliveryTag[1].trim();
+    return { kind: 'delivery', delivery: { mood }, problem: moodProblem(mood) || undefined };
+  }
+  const speedTag = SPEED_TAG.exec(content);
+  if (speedTag) {
+    const value = Number(speedTag[1].replace(',', '.'));
+    return value > 0 ? { kind: 'delivery', delivery: { speed: Math.min(4, Math.max(0.25, value)) } } : { kind: 'unknown' };
+  }
+  if (isMoodPhrase(content)) return { kind: 'delivery', delivery: { mood: content } };
   return TAG_SHAPE.test(content) ? { kind: 'unknown' } : { kind: 'literal' };
 };
 
@@ -91,6 +117,7 @@ export const parseDirectives = (input: string, line?: number): ParsedLine => {
   let substitutions = 0;
   let plain = true;
   let interrupts = false;
+  let delivery: Delivery | undefined;
 
   const addText = (shown: string, spoken: string, sub: boolean) => {
     if (!shown && !spoken) return;
@@ -162,8 +189,12 @@ export const parseDirectives = (input: string, line?: number): ParsedLine => {
         pauseSeconds = round(pauseSeconds + read.seconds);
         if (read.clamped) note('long-pause', 'warn', `[${content.trim()}]`, `[${content.trim()}] was shortened: a pause is at most ${PAUSE_SECONDS.max} seconds. Use two for a longer one.`);
       }
+    } else if (read.kind === 'delivery') {
+      // How the whole line is said; the tag itself is neither spoken nor shown.
+      delivery = mergeDelivery(delivery, read.delivery);
+      if (read.problem) note('unknown-mood', 'warn', `[${content.trim()}]`, `[${content.trim()}]: ${read.problem}`);
     } else {
-      note('unknown-tag', 'warn', `[${content.trim()}]`, `[${content.trim()}] is not a tag the Voice page knows, so it is not spoken. Known: [pause 1s], [beat], [long pause] and [[shown|spoken]].`);
+      note('unknown-tag', 'warn', `[${content.trim()}]`, `[${content.trim()}] is not a tag the Voice page knows, so it is not spoken. Known: [pause 1s], [beat], [long pause], [interrupt], [mood: worried], [whispering], [speed: 1.2] and [[shown|spoken]].`);
     }
     i = close + 1;
     plainStart = i;
@@ -182,6 +213,7 @@ export const parseDirectives = (input: string, line?: number): ParsedLine => {
     pieces, shown: tidy(shownAll), spoken, pauses, pauseSeconds, substitutions, notes, plain: false, interrupts,
     leadingPause: pieces[0]?.kind === 'pause',
     trailingPause: pieces.length > 0 && pieces[pieces.length - 1].kind === 'pause',
+    ...(delivery ? { delivery } : {}),
   };
 };
 
@@ -193,6 +225,8 @@ export type ParsedScript = {
   substitutions: number;
   /** Lines marked [interrupt]. */
   interrupts: number;
+  /** Lines with a mood or a speed. */
+  deliveries: number;
   notes: ScriptNote[];
   /** True when any line uses a directive or holds an unknown tag. */
   used: boolean;
@@ -208,6 +242,7 @@ export const parseScriptText = (text: string): ParsedScript => {
     pauseSeconds: round(lines.reduce((sum, entry) => sum + entry.pauseSeconds, 0)),
     substitutions: lines.reduce((sum, entry) => sum + entry.substitutions, 0),
     interrupts: lines.filter((entry) => entry.interrupts).length,
+    deliveries: lines.filter((entry) => entry.delivery).length,
     notes: lines.flatMap((entry) => entry.notes),
     used: lines.some((entry) => !entry.plain || entry.notes.length > 0),
   };
@@ -490,11 +525,12 @@ export const shownTimings = (text: string, timed: TimedWord[]): TimedWord[] => {
 };
 
 /** One sentence per kind of thing the script holds, for the line under the text box ("2 pauses (1.5 s) · 1 respelling"). */
-export const describeScriptTools = (script: Pick<ParsedScript, 'pauses' | 'pauseSeconds' | 'substitutions' | 'notes'> & { interrupts?: number }): string => {
+export const describeScriptTools = (script: Pick<ParsedScript, 'pauses' | 'pauseSeconds' | 'substitutions' | 'notes'> & { interrupts?: number; deliveries?: number }): string => {
   const parts: string[] = [];
   if (script.pauses) parts.push(`${script.pauses} pause${script.pauses === 1 ? '' : 's'} (${round(script.pauseSeconds)} s)`);
   if (script.interrupts) parts.push(`${script.interrupts} interruption${script.interrupts === 1 ? '' : 's'}`);
   if (script.substitutions) parts.push(`${script.substitutions} shown/spoken pair${script.substitutions === 1 ? '' : 's'}`);
+  if (script.deliveries) parts.push(`${script.deliveries} line${script.deliveries === 1 ? '' : 's'} with a mood or speed`);
   const unknown = script.notes.filter((entry) => entry.code === 'unknown-tag').length;
   if (unknown) parts.push(`${unknown} unknown tag${unknown === 1 ? '' : 's'}`);
   return parts.join(' · ');
@@ -507,7 +543,7 @@ export type DirectiveSpan = {
   start: number;
   end: number;
   text: string;
-  kind: 'pause' | 'interrupt' | 'unknown' | 'pair';
+  kind: 'pause' | 'interrupt' | 'delivery' | 'unknown' | 'pair';
 };
 
 /** Every directive in a line, in order: [pause …], [interrupt], any other tag-shaped [tag], and [[…]]. Text like "[1]" is not one. */

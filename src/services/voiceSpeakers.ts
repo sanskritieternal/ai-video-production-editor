@@ -63,6 +63,12 @@ export const parseSpeakerLines = (text: string): ScriptLine[] => {
   return lines;
 };
 
+/**
+ * The text of a speaker line as the voice is given it: a mood written after the name ("Ravi (angry): …") travels as a [mood: …] tag, like any
+ * other directive, so it reaches every voice call, take and memory key. Without a mood the text is returned as it is.
+ */
+export const lineWithMood = (line: { text: string; mood?: string }): string => (line.mood ? `[mood: ${line.mood}] ${line.text}` : line.text);
+
 /** Speakers in order of first appearance (names compared exactly as written). */
 export const listSpeakers = (lines: ScriptLine[]): string[] => [...new Set(lines.map((line) => line.speaker).filter((name): name is string => Boolean(name)))];
 

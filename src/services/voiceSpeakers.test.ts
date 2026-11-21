@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  assignBackupSpeakerVoices, assignSpeakerVoices, groupBySpeaker, hasSpeakerLines, listSpeakers, parseSpeakerLines, speakerPrefix, voiceForLine,
+  assignBackupSpeakerVoices, assignSpeakerVoices, groupBySpeaker, hasSpeakerLines, lineWithMood, listSpeakers, parseSpeakerLines, speakerPrefix, voiceForLine,
   type VoiceOption,
 } from './voiceSpeakers.ts';
 
@@ -124,4 +124,10 @@ test('a mood belongs to the whole turn and a new name without one clears it', ()
     { speaker: 'Meera', text: 'I will wait.' },
   ]);
   assert.deepEqual(listSpeakers(lines), ['Meera', 'Ravi']);
+});
+
+test('a mood after the name travels with the text as a tag, and a line without one is left as it is', () => {
+  assert.equal(lineWithMood({ text: 'Where is he?', mood: 'worried' }), '[mood: worried] Where is he?');
+  assert.equal(lineWithMood({ text: 'Where is he?' }), 'Where is he?');
+  assert.deepEqual(parseSpeakerLines('Meera (very worried): Where is he?\nHe is late.').map((line) => lineWithMood(line)), ['[mood: very worried] Where is he?', '[mood: very worried] He is late.']);
 });

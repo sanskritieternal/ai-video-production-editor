@@ -9,6 +9,7 @@ import { applyRoughCut, describeResult, makeTransparentTextMedia, planRoughCut, 
 import { getVideoDuration } from '../utils/helpers';
 import { currentVoiceProblem, describeCurrentVoice, makeNarration, planNarrationCast } from '../services/voiceBatch';
 import { findCharacterForSpeaker } from '../services/characterVoice';
+import { lineWithMood } from '../services/voiceSpeakers';
 import type { CastEntry, CastPlan } from '../services/voiceCast';
 import { edgeVoiceShortLabel, usesNeuralVoiceList, type VoiceEngine, type VoiceSettings } from '../services/voiceStudio';
 import { describePipelineTextSelection, getPipelineTextAvailability } from '../services/pipelineTextService';
@@ -262,7 +263,7 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
       const other = fixed ? currentVoiceProblem(fixed as VoiceSettings) : null;
       if (other) { notify(`${other} Or untick "Make missing narration".`, { tone: 'warning' }); return false; }
     }
-    const outcome = await makeNarration(targets.map((scene) => scene.text.trim()), (done, total, phase) => setBusy(`${phase === 'backup' ? 'Backup voice' : 'Narration'} ${done} of ${total}…`), () => cancelRef.current, plan);
+    const outcome = await makeNarration(targets.map((scene) => lineWithMood({ text: scene.text.trim(), mood: scene.mood })), (done, total, phase) => setBusy(`${phase === 'backup' ? 'Backup voice' : 'Narration'} ${done} of ${total}…`), () => cancelRef.current, plan);
     const updates = new Map<string, Partial<ScriptFlowScene>>();
     outcome.results.forEach((result, index) => {
       if (!('item' in result)) return;
