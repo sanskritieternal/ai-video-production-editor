@@ -20,6 +20,29 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.69] - 2026-11-22
+
+Tag `v3.2.69`.
+
+### Added
+
+- **Dub lines that fit their time** (the research's D5 "smart fit", its audio part, with E7). A translated line is often longer than the original it replaces, and until now every line over its slot was only flagged. The Dub box has a new choice, **A line that is too long**:
+  - **Leave it as it is**: what the placement did before.
+  - **Use the quiet after it** (the new default): a voiced line longer than its slot may run on into the silence before the next original line starts (less 0.1 s; a last line may use up to a second; a line that starts inside another's slot has none). Nothing in the audio changes, and the badge judges the line against the room it has, so a line that fits in the quiet is no longer called long.
+  - **Use the quiet, then speed it up a little**: a line still too long is played faster by as little as it takes, to the hundredth and never above x1.15 (VoiceStudio's smart fit stops at about x1.2, voxwell at 1.5, hildegard at 1.35). Up to x1.08 counts as fitting, above it the line is "tight" but still fits, and a line that is still too long at the top speed is flagged: it is better shortened (the Shorter button) than sped up further. The pitch is kept when the video is exported.
+  The line goes on the Timeline as a clip with that speed and ends where it now ends (the original sound is lowered for exactly that time), the dub's subtitles (SRT, WebVTT, ASS) move with it (E7: its words come that much sooner after its start), and the sentence after placing says how many lines use the quiet and how many were sped up, and by how much at most.
+- **Agent tools.** `voice_dub_fit` (new, read-only and free) plans the speed and the quiet of each line from its slot and its voiced length; `voice_dialogue_place` and `voice_subtitles_at` take a `speed` for each line, so an agent can place a dub the same way.
+
+### Fixed
+
+- **The Timeline preview plays a faster or slower audio clip at its speed.** The preview moved an audio clip to where it should be but never set its playback rate, so a clip with a speed other than 1 played at normal speed and was thrown back into place every few seconds. It now sets the rate, with the pitch kept. Audio clips only; video clips are left as they were.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in Edge voice (no word times) and a stand-in Scribe transcription of two speakers at 0 to 3 s and 5 to 8 s, dubbed with lines of 4.8 s and 4.4 s: with **Leave** both were reported well over their slot; with **Use the quiet** the first (4.8 s in 3 s plus 1.9 s of quiet) used the quiet and the second (the last line, 1 s of quiet) was "a little long"; with **speed** the second was placed at x1.1 and ended at 9.0 s instead of 9.4 s ("1 sped up (up to x1.10)"). The dub's SRT ended that line at 9.000 with the speed-up and 9.400 without. In the Edit page's preview at 7 s the sped clip's audio had rate 1.1 with its pitch kept, at 2.2 s into the clip, as it should. The full suite and the typecheck pass.
+- **Not checked.** Nothing was listened to: whether x1.1 to x1.15 sounds natural for Hindi and Gujarati speech is for a listener, and the top speed is a judgement (below VoiceStudio's 1.2), not a measurement. No video was exported: the export's audio graph already applies a clip's speed with ffmpeg's `atempo` (read, and covered by its existing test), but it was not run.
+- **Not built.** Sharing the stretch between the audio and the picture, or re-filming a shot at the voice's length (D5's later steps), pushing the next line later (voxwell), cutting what still overflows, a speed chosen line by line, and the Translate box's badges, which still compare a line with its slot and not with the quiet after it.
+
 ## [3.2.68] - 2026-11-22
 
 Tag `v3.2.68`.
