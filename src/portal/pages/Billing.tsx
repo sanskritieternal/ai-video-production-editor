@@ -91,30 +91,30 @@ const CREDIT_PACKS: StripeCatalogItem[] = [
 
 const PLAN_COPY: Record<string, { label: string; cta: string; bullets: string[]; featured?: boolean }> = {
   lite: {
-    label: 'Ideal fuer den Start',
-    cta: 'Lite starten',
-    bullets: ['Niedrige Grundgebuehr', 'Credits nach Verbrauch', 'Volle Produktfunktionen'],
+    label: 'Ideal for getting started',
+    cta: 'Start Lite',
+    bullets: ['Low base fee', 'Credits based on usage', 'Full product features'],
   },
   starter: {
-    label: 'Beliebt fuer kleine Teams',
-    cta: 'Starter buchen',
-    bullets: ['Monatliche Credits enthalten', 'Geeignet fuer regelmaessige Produktionen', 'Planbar fuer kleinere Workloads'],
+    label: 'Popular with small teams',
+    cta: 'Book Starter',
+    bullets: ['Monthly credits included', 'Suited for regular productions', 'Predictable for smaller workloads'],
   },
   pro: {
-    label: 'Fuer Wachstum und Agenturen',
-    cta: 'Pro buchen',
-    bullets: ['Mehr inklusive Credits', 'Besser fuer mehrere Projekte', 'Hohes Output-Volumen'],
+    label: 'For growth and agencies',
+    cta: 'Book Pro',
+    bullets: ['More included credits', 'Better for multiple projects', 'High output volume'],
     featured: true,
   },
   studio: {
-    label: 'Fuer intensive Produktion',
-    cta: 'Studio buchen',
-    bullets: ['Maximales Monatskontingent', 'Skalierung fuer Teams', 'Priorisiert fuer Dauerbetrieb'],
+    label: 'For intensive production',
+    cta: 'Book Studio',
+    bullets: ['Maximum monthly quota', 'Scales for teams', 'Prioritized for continuous operation'],
   },
   byo: {
-    label: 'Einmalig, mit eigenen API Keys',
-    cta: 'BYOK kaufen',
-    bullets: ['Einmalzahlung', 'Eigene Provider-Keys', 'Volle Kostenkontrolle beim Provider'],
+    label: 'One-time, with your own API keys',
+    cta: 'Buy BYOK',
+    bullets: ['One-time payment', 'Your own provider keys', 'Full cost control at the provider'],
   },
 };
 
@@ -144,7 +144,7 @@ const BYOK_PROVIDERS: Array<{ id: string; label: string; helper: string }> = [
   { id: 'worldlabs', label: 'World Labs', helper: '3D world generation APIs' },
 ];
 
-const moneyFormatter = new Intl.NumberFormat('de-DE', {
+const moneyFormatter = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'EUR',
   maximumFractionDigits: 2,
@@ -170,7 +170,7 @@ const formatDate = (value?: string | null) => {
   if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium' }).format(date);
+  return new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(date);
 };
 
 const readHashQuery = () => {
@@ -230,12 +230,12 @@ export const Billing: React.FC = () => {
   const getSessionContext = React.useCallback(async (): Promise<SessionContext | null> => {
     const client = getSupabase();
     if (!client) {
-      showStatus('error', 'Supabase ist nicht konfiguriert.');
+      showStatus('error', 'Supabase is not configured.');
       return null;
     }
     const { data, error } = await client.auth.getSession();
     if (error || !data.session) {
-      showStatus('error', 'Bitte neu einloggen, Session konnte nicht geladen werden.');
+      showStatus('error', 'Please log in again, session could not be loaded.');
       return null;
     }
     return {
@@ -265,7 +265,7 @@ export const Billing: React.FC = () => {
 
       const payload = await response.json().catch(() => ({} as any));
       if (!response.ok || !payload?.teamId) {
-        showStatus('error', payload?.error || 'Team konnte fuer Billing nicht initialisiert werden.');
+        showStatus('error', payload?.error || 'Team could not be initialized for billing.');
         return null;
       }
 
@@ -293,7 +293,7 @@ export const Billing: React.FC = () => {
       });
       const payload = await response.json().catch(() => ({} as any));
       if (!response.ok) {
-        showStatus('error', payload?.error || 'Kundendaten konnten nicht geladen werden.');
+        showStatus('error', payload?.error || 'Customer data could not be loaded.');
         return;
       }
       setCustomerProfile(coerceProfile(payload?.profile, fallbackProfile));
@@ -322,14 +322,14 @@ export const Billing: React.FC = () => {
 
       const keysPayload = await keysResponse.json().catch(() => ({} as any));
       if (!keysResponse.ok) {
-        showStatus('error', keysPayload?.error || 'BYOK keys konnten nicht geladen werden.');
+        showStatus('error', keysPayload?.error || 'BYOK keys could not be loaded.');
       } else {
         setByokKeys(Array.isArray(keysPayload?.keys) ? keysPayload.keys as ByokKeyRow[] : []);
       }
 
       const limitsPayload = await limitsResponse.json().catch(() => ({} as any));
       if (!limitsResponse.ok) {
-        showStatus('error', limitsPayload?.error || 'BYOK limits konnten nicht geladen werden.');
+        showStatus('error', limitsPayload?.error || 'BYOK limits could not be loaded.');
       } else {
         setByokLimit({
           dailyCapUsd: Number(limitsPayload?.limit?.dailyCapUsd) || 0,
@@ -404,12 +404,12 @@ export const Billing: React.FC = () => {
     const { path, params } = readHashQuery();
     let changed = false;
     if (params.get('success') === '1') {
-      showStatus('success', 'Checkout erfolgreich gestartet. Abo/Payment wurde in Stripe verarbeitet.');
+      showStatus('success', 'Checkout started successfully. Subscription/payment was processed in Stripe.');
       params.delete('success');
       changed = true;
     }
     if (params.get('canceled') === '1') {
-      showStatus('info', 'Checkout wurde abgebrochen.');
+      showStatus('info', 'Checkout was canceled.');
       params.delete('canceled');
       changed = true;
     }
@@ -436,7 +436,7 @@ export const Billing: React.FC = () => {
       if (!session) return;
       const resolvedTeamId = teamId || await ensureTeamId();
       if (!resolvedTeamId) return;
-      showStatus('info', 'Stripe Checkout wird gestartet...');
+      showStatus('info', 'Starting Stripe checkout...');
 
       const response = await fetch('/api/stripe/checkout', {
         method: 'POST',
@@ -465,7 +465,7 @@ export const Billing: React.FC = () => {
         window.location.href = data.url;
         return;
       }
-      showStatus('error', data?.error || 'Checkout konnte nicht gestartet werden.');
+      showStatus('error', data?.error || 'Checkout could not be started.');
     } finally {
       setBusyAction((current) => (current === busyKey ? null : current));
     }
@@ -495,7 +495,7 @@ export const Billing: React.FC = () => {
         window.location.href = data.url;
         return;
       }
-      showStatus('error', data?.error || 'Stripe Billing Portal konnte nicht geoeffnet werden.');
+      showStatus('error', data?.error || 'Stripe billing portal could not be opened.');
     } finally {
       setBusyAction((current) => (current === 'portal' ? null : current));
     }
@@ -508,7 +508,7 @@ export const Billing: React.FC = () => {
       if (!resolvedTeamId) return;
       const client = getSupabase();
       if (!client) {
-        showStatus('error', 'Supabase ist nicht konfiguriert.');
+        showStatus('error', 'Supabase is not configured.');
         return;
       }
       const { error } = await client
@@ -527,7 +527,7 @@ export const Billing: React.FC = () => {
         showStatus('error', error.message);
         return;
       }
-      showStatus('success', 'Auto Top-up wurde gespeichert.');
+      showStatus('success', 'Auto top-up was saved.');
       await loadAccount();
     } finally {
       setBusyAction((current) => (current === 'save-topup' ? null : current));
@@ -555,14 +555,14 @@ export const Billing: React.FC = () => {
       });
       const payload = await response.json().catch(() => ({} as any));
       if (!response.ok) {
-        showStatus('error', payload?.error || 'Kundendaten konnten nicht gespeichert werden.');
+        showStatus('error', payload?.error || 'Customer data could not be saved.');
         return;
       }
       setCustomerProfile(coerceProfile(payload?.profile, customerProfile));
       if (payload?.stripeCustomerId) {
         setAccount((current) => ({ ...(current || {}), stripe_customer_id: payload.stripeCustomerId }));
       }
-      showStatus('success', 'Kundendaten gespeichert und mit Stripe synchronisiert.');
+      showStatus('success', 'Customer data saved and synced with Stripe.');
     } finally {
       setBusyAction((current) => (current === 'save-customer' ? null : current));
     }
@@ -578,7 +578,7 @@ export const Billing: React.FC = () => {
     try {
       const draft = (byokDrafts[provider] || '').trim();
       if (!draft) {
-        showStatus('error', `Bitte API-Key fuer ${provider} eintragen.`);
+        showStatus('error', `Please enter an API key for ${provider}.`);
         return;
       }
       const session = await getSessionContext();
@@ -600,13 +600,13 @@ export const Billing: React.FC = () => {
       });
       const payload = await response.json().catch(() => ({} as any));
       if (!response.ok) {
-        showStatus('error', payload?.error || `BYOK key fuer ${provider} konnte nicht gespeichert werden.`);
+        showStatus('error', payload?.error || `BYOK key for ${provider} could not be saved.`);
         return;
       }
 
       setByokDrafts((current) => ({ ...current, [provider]: '' }));
       await loadByokData(resolvedTeamId, session.token);
-      showStatus('success', `${provider} key wurde sicher im Vault gespeichert.`);
+      showStatus('success', `${provider} key was securely saved in the vault.`);
     } finally {
       setBusyAction((current) => (current === busyKey ? null : current));
     }
@@ -634,12 +634,12 @@ export const Billing: React.FC = () => {
       });
       const payload = await response.json().catch(() => ({} as any));
       if (!response.ok) {
-        showStatus('error', payload?.error || `BYOK key fuer ${provider} konnte nicht entfernt werden.`);
+        showStatus('error', payload?.error || `BYOK key for ${provider} could not be removed.`);
         return;
       }
 
       await loadByokData(resolvedTeamId, session.token);
-      showStatus('success', `${provider} key wurde entfernt.`);
+      showStatus('success', `${provider} key was removed.`);
     } finally {
       setBusyAction((current) => (current === busyKey ? null : current));
     }
@@ -668,7 +668,7 @@ export const Billing: React.FC = () => {
       });
       const payload = await response.json().catch(() => ({} as any));
       if (!response.ok) {
-        showStatus('error', payload?.error || 'BYOK daily cap konnte nicht gespeichert werden.');
+        showStatus('error', payload?.error || 'BYOK daily cap could not be saved.');
         return;
       }
 
@@ -683,7 +683,7 @@ export const Billing: React.FC = () => {
           typeof payload?.usage?.remainingUsd === 'number' ? Number(payload.usage.remainingUsd) : null,
         dayStartUtc: payload?.usage?.dayStartUtc || null,
       });
-      showStatus('success', 'BYOK daily spend limit gespeichert.');
+      showStatus('success', 'BYOK daily spend limit saved.');
     } finally {
       setBusyAction((current) => (current === busyKey ? null : current));
     }
@@ -709,7 +709,7 @@ export const Billing: React.FC = () => {
         <div>
           <h2>Billing & Subscriptions</h2>
           <p className="billing-subtitle">
-            Schließe Abos direkt in Stripe ab, verwalte Credits und speichere saubere Kundendaten fuer Rechnungen.
+            Subscribe directly through Stripe, manage credits, and keep accurate customer details for invoices.
           </p>
         </div>
         <div className="button-row">
@@ -762,7 +762,7 @@ export const Billing: React.FC = () => {
       <section className="billing-section">
         <div className="billing-section-head">
           <h3>Choose your subscription</h3>
-          <p>Alle Planaktionen gehen direkt ueber Stripe Checkout. Danach kannst du alles im Portal verwalten.</p>
+          <p>All plan actions go directly through Stripe Checkout. You can manage everything in the portal afterward.</p>
         </div>
         <div className="billing-plan-grid">
           {SUBSCRIPTION_PLANS.map((plan) => {
@@ -813,14 +813,14 @@ export const Billing: React.FC = () => {
       <section className="billing-section">
         <div className="billing-section-head">
           <h3>Credit packs & Auto Top-up</h3>
-          <p>Kaufe Credits on-demand oder halte dein Guthaben automatisch ueber einem Schwellwert.</p>
+          <p>Buy credits on-demand, or keep your balance automatically above a threshold.</p>
         </div>
         <div className="billing-pack-grid">
           {CREDIT_PACKS.map((pack) => (
             <article className="billing-pack-card" key={pack.id}>
               <h4>{pack.name}</h4>
               <div className="billing-price">{formatEur(pack.price)}</div>
-              <p>Fuegt {formatCents(pack.includedCreditsCents)} zum Team-Guthaben hinzu.</p>
+              <p>Adds {formatCents(pack.includedCreditsCents)} to the team balance.</p>
               <button
                 className="button secondary"
                 onClick={() => handleCheckout(pack.id)}
@@ -835,7 +835,7 @@ export const Billing: React.FC = () => {
         <div className="billing-settings-grid">
           <div className="card">
             <h4>Auto Top-up</h4>
-            <p>Automatischer Kauf eines Credit-Packs, sobald dein Guthaben unter den Schwellwert faellt.</p>
+            <p>Automatically purchase a credit pack as soon as your balance falls below the threshold.</p>
             <div className="field">
               <label>Enable auto top-up</label>
               <select
@@ -878,7 +878,7 @@ export const Billing: React.FC = () => {
 
           <div className="card">
             <h4>Subscription service</h4>
-            <p>Rechnungen, Zahlungsarten, Kuendigungen und Upgrades erfolgen direkt im Stripe Customer Portal.</p>
+            <p>Invoices, payment methods, cancellations and upgrades happen directly in the Stripe Customer Portal.</p>
             <div className="button-row">
               <button
                 className="button primary"
@@ -896,7 +896,7 @@ export const Billing: React.FC = () => {
               </button>
             </div>
             <p className="billing-helper-text">
-              Falls noch kein Stripe-Kunde existiert, speichere zuerst die Kundendaten unten.
+              If no Stripe customer exists yet, save the customer data below first.
             </p>
           </div>
         </div>
@@ -906,13 +906,13 @@ export const Billing: React.FC = () => {
         <div className="billing-section-head">
           <h3>BYOK Vault & Guardrails</h3>
           <p>
-            Provider-Keys liegen verschluesselt serverseitig. Daily Caps stoppen neue Requests hart, bevor Kosten entgleisen.
+            Provider keys are stored encrypted server-side. Daily caps hard-stop new requests before costs run away.
           </p>
         </div>
         <div className="billing-settings-grid">
           <div className="card">
             <h4>Provider keys</h4>
-            <p>Setze hier Team-Keys fuer die Web-App. Im Browser wird nur ein maskierter Status angezeigt.</p>
+            <p>Set team keys here for the web app. Only a masked status is shown in the browser.</p>
             <div className="byok-provider-list">
               {BYOK_PROVIDERS.map((provider) => {
                 const saved = byokKeyByProvider.get(provider.id);
@@ -962,7 +962,7 @@ export const Billing: React.FC = () => {
 
           <div className="card">
             <h4>Daily spend limit (USD)</h4>
-            <p>Wenn Hard Stop aktiv ist, blockiert die API neue billable Requests nach Erreichen des Tageslimits.</p>
+            <p>When Hard Stop is active, the API blocks new billable requests once the daily limit is reached.</p>
             <div className="byok-usage-grid">
               <div>
                 <span>Usage today</span>
@@ -1016,7 +1016,7 @@ export const Billing: React.FC = () => {
               {busyAction === 'save-byok-limit' ? 'Saving...' : 'Save BYOK limit'}
             </button>
             <p className="billing-helper-text">
-              Empfehlung: Hard Stop eingeschaltet lassen und nur ein Tagesbudget setzen, das du bewusst riskieren willst.
+              Recommendation: leave Hard Stop enabled and only set a daily budget you're deliberately willing to risk.
             </p>
           </div>
         </div>
@@ -1025,7 +1025,7 @@ export const Billing: React.FC = () => {
       <section className="billing-section">
         <div className="billing-section-head">
           <h3>Customer data</h3>
-          <p>Diese Daten werden teamweit gespeichert und fuer Stripe/Rechnungsdaten verwendet.</p>
+          <p>This data is stored team-wide and used for Stripe/invoicing data.</p>
         </div>
         <div className="billing-profile-grid">
           <div className="field">

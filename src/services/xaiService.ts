@@ -2,6 +2,7 @@ import { MediaItem } from '../types';
 import { getVideoDuration } from '../utils/helpers';
 import { recordUsage } from '../utils/usageTracker';
 import { byokProxyJson, shouldUseByokProxy } from './byokProxyClient';
+import { trackTask } from './taskCenter';
 
 const XAI_BASE_URL = 'https://api.x.ai/v1';
 export const GROK_IMAGE_MODEL = 'grok-2-image';
@@ -139,13 +140,14 @@ const extractVideoStatus = (payload: any) => {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export const generateVideoWithGrok = async (options: {
+const generateVideoWithGrokInner = async (options: {
   prompt: string;
   duration?: number;
   aspectRatio?: '16:9' | '9:16' | '1:1';
   resolution?: '480p' | '720p';
   imageUrl?: string;
   onProgress?: (message: string) => void;
+  isCancelled?: () => boolean;
 }): Promise<MediaItem> => {
   const {
     prompt,
@@ -154,6 +156,7 @@ export const generateVideoWithGrok = async (options: {
     resolution = '720p',
     imageUrl,
     onProgress,
+    isCancelled,
   } = options;
 
   onProgress?.('Starting Grok video generation...');
@@ -185,6 +188,7 @@ export const generateVideoWithGrok = async (options: {
 
   let checks = 0;
   while (checks < 60) {
+    if (isCancelled?.()) throw new Error('Cancelled.');
     checks += 1;
     onProgress?.(`Rendering video... (${checks})`);
     await sleep(5000);
@@ -232,4 +236,17 @@ export const generateVideoWithGrok = async (options: {
   }
 
   throw new Error('xAI video generation timed out.');
+};
+
+export const generateVideoWithGrok = async (options: Parameters<typeof generateVideoWithGrokInner>[0]): Promise<MediaItem> => {
+  let cancelled = false;
+  return trackTask({ label: 'Grok Imagine Video', kind: 'video', provider: 'xai', estimatedMs: 180_000, message: 'Starting…', cancel: () => { cancelled = true; } }, (task) =>
+    generateVideoWithGrokInner({
+      ...options,
+      onProgress: (message) => {
+        task.update({ message });
+        options.onProgress?.(message);
+      },
+      isCancelled: () => cancelled,
+    }));
 };

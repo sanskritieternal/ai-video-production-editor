@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MediaItem, RecentProject, ReferenceItem, ShotPrompt } from '../types';
 import { loadProjectFromFolder } from '../services/projectService';
+import { triggerDownload } from '../utils/helpers';
 import {
   BUILTIN_ASSET_PACKS,
   buildAssetPackManifest,
@@ -338,9 +339,9 @@ const AssetLibraryWorkspace: React.FC<AssetLibraryWorkspaceProps> = ({
   const handleDownloadStockImage = async (asset: UnsplashStockAsset) => {
     try {
       const trackedUrl = await trackUnsplashDownload(asset.downloadLocation);
-      window.open(trackedUrl || asset.fullUrl || asset.url, '_blank', 'noopener,noreferrer');
+      triggerDownload(trackedUrl || asset.fullUrl || asset.url, asset.name);
     } catch (error) {
-      setStockStatus(error instanceof Error ? error.message : 'Could not open download.');
+      setStockStatus(error instanceof Error ? error.message : 'Could not download that image.');
     }
   };
 
@@ -391,7 +392,11 @@ const AssetLibraryWorkspace: React.FC<AssetLibraryWorkspaceProps> = ({
       void runStockSearch(item.stockPreset.query, orientation);
       return;
     }
-    const url = item.downloadUrl || item.sourcePageUrl || item.url;
+    if (item.downloadUrl) {
+      triggerDownload(item.downloadUrl, item.label);
+      return;
+    }
+    const url = item.sourcePageUrl || item.url;
     if (url) window.open(url, '_blank', 'noopener,noreferrer');
   };
 
@@ -462,7 +467,7 @@ const AssetLibraryWorkspace: React.FC<AssetLibraryWorkspaceProps> = ({
             </div>
             <div className="flex flex-wrap gap-1.5">
               <a className="app-button app-tertiary text-xs" href={selectedPack.sourceUrl} target="_blank" rel="noreferrer">Source</a>
-              {selectedPack.downloadUrl && <button type="button" className="app-button app-secondary text-xs" onClick={() => window.open(selectedPack.downloadUrl, '_blank', 'noopener,noreferrer')}><DownloadIcon className="w-3.5 h-3.5" /> Download</button>}
+              {selectedPack.downloadUrl && <button type="button" className="app-button app-secondary text-xs" onClick={() => triggerDownload(selectedPack.downloadUrl!, selectedPack.label)}><DownloadIcon className="w-3.5 h-3.5" /> Download</button>}
               <button type="button" className="app-button app-tertiary text-xs" onClick={() => handleDownloadPackManifest(selectedPack)}>Manifest</button>
               {selectedPackIsImported && <button type="button" className="app-button app-tertiary text-xs" onClick={() => handleRemoveImportedPack(selectedPack.id)}>Remove</button>}
             </div>

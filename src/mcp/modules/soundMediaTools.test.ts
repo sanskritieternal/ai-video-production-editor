@@ -133,7 +133,7 @@ test('every sound media tool has a test case, paid ones are marked and need conf
       assert.ok(CASES[tool.name], `missing test case for ${tool.name}`);
     }
     for (const name of ['sound_generate_voice', 'sound_generate_music', 'sound_generate_sfx', 'sound_stems_separate']) {
-      assert.match(listed.get(name)!.description, /KOSTET CREDITS/);
+      assert.match(listed.get(name)!.description, /COSTS CREDITS/);
       assert.ok(((listed.get(name)!.inputSchema as { required?: string[] }).required ?? []).includes('confirm'), `${name} requires confirm`);
     }
   } finally {
@@ -186,9 +186,9 @@ test('mastering refuses when the environment is not ready; bad sources are repor
     const bad = await mcp.call('sound_stems_separate', { clipId: 'nope', confirm: true });
     assert.equal(bad.ok, false);
     const none = await mcp.call('sound_stems_separate', { confirm: true });
-    assert.match(String(none.message), /Quelle fehlt/);
+    assert.match(String(none.message), /Source missing/);
     const locked = await mcp.call('sound_library_add_to_timeline', { mediaId: 'm1', trackId: 'a2' });
-    assert.match(String(locked.message), /gesperrt/);
+    assert.match(String(locked.message), /locked/);
   } finally {
     mcp.dispose();
   }

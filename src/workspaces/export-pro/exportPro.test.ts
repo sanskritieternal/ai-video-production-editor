@@ -185,8 +185,23 @@ test('ffmpeg preflight mirrors the renderer checks', async () => {
     const media = [{ id: 'm1', name: 'Shot', type: 'video' as const, url: '', source: 'upload' as const }];
     const base = { id: 'c1', mediaId: 'm1', trackId: 'v1', start: 0, end: 2, duration: 2, speed: 1, effect: null };
     assert.deepEqual(ffmpegPreflight([base], media, []), []);
-    const issues = ffmpegPreflight([{ ...base, blendMode: 'screen' }, { ...base, id: 'c2', textConfig: { content: 'x', font: 'a', size: 1, color: '#fff', position: 'center' } }], media, []);
+    const issues = ffmpegPreflight([{ ...base, blendMode: 'screen' }, { ...base, id: 'c2', blendMode: 'multiply' }], media, []);
     assert.equal(issues.length, 2);
-    assert.match(issues[0].message, /Mischmodus/);
+    assert.match(issues[0].message, /Blend mode/);
     assert.equal(ffmpegPreflight([{ ...base, blendMode: 'screen' }], media, [{ id: 'v1', name: 'V1', type: 'video', isLocked: false, isMuted: true }]).length, 0);
+});
+
+test('opening a different project resets the export range, folder and file name', async () => {
+    const { resetForProject, projectChanged, safeExportName } = await import('./projectReset.ts');
+    const { deserializeExportState } = await import('./exportState.ts');
+    const state = deserializeExportState(null);
+    const old = { ...state, settings: { ...state.settings, filename: 'other-film', outputDirectory: 'D:\out', range: { mode: 'custom' as const, inPoint: 0, outPoint: 25 } } };
+    const next = resetForProject(old, 'Pip: and the "Lantern" Night');
+    assert.equal(next.settings.filename, 'Pip and the Lantern Night');
+    assert.equal(next.settings.outputDirectory, null);
+    assert.deepEqual(next.settings.range, { mode: 'full', inPoint: null, outPoint: null });
+    assert.equal(safeExportName(''), 'sequence-01');
+    assert.equal(projectChanged(null, 'F:/a'), true);
+    assert.equal(projectChanged('F:/a', 'F:/a'), false);
+    assert.equal(projectChanged('F:/a', null), false);
 });

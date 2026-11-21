@@ -10,6 +10,8 @@
 
 import { recordUsage } from '../utils/usageTracker';
 import { byokProxyJson, shouldUseByokProxy } from './byokProxyClient';
+import { assertProviderOutputReady } from './providerOutputPreflight';
+import { startTask } from './taskCenter';
 import {
     DEFAULT_WORLD_MODEL_ID,
     normalizeWorldModelId,
@@ -172,8 +174,10 @@ async function worldLabsFetchJson<T>(
 ): Promise<T> {
     const key = getWorldLabsApiKeyOptional();
     const method = (options.method || 'GET').toUpperCase();
+    const managedProxy = shouldUseByokProxy('worldlabs');
+    assertProviderOutputReady('worldlabs', Boolean(key), managedProxy);
 
-    if (!key && shouldUseByokProxy('worldlabs')) {
+    if (!key && managedProxy) {
         let body: any = options.body;
         if (typeof body === 'string') {
             try {
@@ -201,9 +205,6 @@ async function worldLabsFetchJson<T>(
         });
     }
 
-    if (!key) {
-        throw new Error('World Labs API key not set. Please configure it in Settings.');
-    }
 
     const response = await fetch(`${WORLD_LABS_API_BASE}${path}`, {
         ...options,
@@ -275,8 +276,21 @@ export async function waitForOperation(
     maxWaitMs: number = 300000  // 5 minutes max
 ): Promise<WorldOperation> {
     const startTime = Date.now();
+    let cancelled = false;
+    const task = startTask({
+        key: `worldlabs:${operationId}`,
+        label: 'World Labs · 3D world',
+        kind: '3d',
+        provider: 'worldlabs',
+        modelId: 'worldlabs-world-generation',
+        estimatedMs: maxWaitMs,
+        message: 'Generating 3D world…',
+        cancel: () => { cancelled = true; },
+    });
 
-    while (Date.now() - startTime < maxWaitMs) {
+    try {
+      while (Date.now() - startTime < maxWaitMs) {
+        if (cancelled) throw new Error('Cancelled.');
         const operation = await worldLabsFetchJson<WorldOperation>(
             `/operations/${operationId}`,
             {
@@ -295,14 +309,20 @@ export async function waitForOperation(
             if (operation.error) {
                 throw new Error(`World generation failed: ${operation.error}`);
             }
+            task.complete('3D world ready');
             return operation;
         }
 
         // Wait before next poll
         await new Promise(resolve => setTimeout(resolve, pollIntervalMs));
-    }
+        task.update({ message: `Generating 3D world… ${Math.round((Date.now() - startTime) / 1000)}s` });
+      }
 
-    throw new Error('World generation timed out');
+      throw new Error('World generation timed out');
+    } catch (error) {
+      task.fail(error);
+      throw error;
+    }
 }
 
 /**

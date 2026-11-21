@@ -136,3 +136,31 @@ test('with the page mounted the live store is used; render and viewer tools call
     dispose();
   }
 });
+
+test('render_frame switches the page off its Tools sub-view instead of timing out when CompShell is not mounted there', async () => {
+  const { ctx } = createTestContext({ mediaItems: [media], activeWorkspace: 'COMPOSITING' });
+  let live: unknown = { version: 1, comps: [], activeId: null, view: 'fusion' };
+  // Only the always-on "ensureComp" command is registered at first, simulating the Composite
+  // page being open on its Tools sub-view (CompShell, and so fusion.render.frame, unmounted).
+  let disposeComp = () => {};
+  const disposeEnsure = registerLiveCommands({
+    [FUSION_LIVE.storeGet]: () => live,
+    [FUSION_LIVE.storeSet]: (args) => { live = args.store; return { ok: true }; },
+    'fusion.page.ensureComp': () => {
+      disposeComp = registerLiveCommands({
+        [FUSION_LIVE.renderFrame]: (args) => ({ mediaId: 'png1', type: 'image', time: args.time }),
+      });
+      return { ok: true, pageMode: 'comp' };
+    },
+  });
+  const mcp = await createMcpHarness(ctx);
+  try {
+    await mcp.call('fusion_comp_create', { mediaId: 'm1' });
+    const result = await mcp.call('fusion_render_frame', { time: 1 });
+    assert.equal(result.mediaId, 'png1');
+  } finally {
+    mcp.dispose();
+    disposeComp();
+    disposeEnsure();
+  }
+});

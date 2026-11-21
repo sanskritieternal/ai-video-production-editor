@@ -54,3 +54,11 @@ matchering/
 *.sw?
 .gemini
 src/assets/videos/
+
+# Local audit/test scratch output (logs, traces, generated PDFs/screenshots)
+/tmp/
+/output/
+docs/ui-audit/
+
+# Claude Code runtime lock (per session, not project configuration)
+.claude/scheduled_tasks.lock

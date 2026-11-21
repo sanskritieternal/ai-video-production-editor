@@ -1,30 +1,20 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import {
+import type {
   ProjectCollaborativeLock,
   ProjectCollaborationPresence,
   ProjectCollaborator,
   ProjectRealtimeEnvelope,
   ProjectRealtimeEventType,
-} from '../types';
-import { getSupabase } from '../lib/supabase';
+} from '../types.ts';
+import { getSupabase } from '../lib/supabase.ts';
+import { buildChannelName } from './realtimeChannelId.ts';
 
-const PROJECT_COLLAB_CHANNEL_PREFIX = 'project-collab';
 const PROJECT_COLLAB_EVENT = 'project-event';
 
 const buildId = (prefix: string) =>
   `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
 
 const nowIso = () => new Date().toISOString();
-
-const normalizeProjectId = (value: string) =>
-  value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'untitled-project';
-
-const buildChannelName = (projectId: string) =>
-  `${PROJECT_COLLAB_CHANNEL_PREFIX}:${normalizeProjectId(projectId)}`;
 
 const coercePresence = (
   fallbackActor: ProjectCollaborator,

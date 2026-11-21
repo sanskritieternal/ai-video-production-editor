@@ -4,6 +4,7 @@ import { recordUsage } from '../utils/usageTracker';
 import { getFalVideoCatalogEntry, pickCatalogAspect, pickCatalogDuration } from './falVideoCatalog';
 import { byokProxyJson, shouldUseByokProxy } from './byokProxyClient';
 import { startTask, type TaskKind } from './taskCenter';
+import { assertProviderOutputReady } from './providerOutputPreflight';
 
 const MODELS = {
     GROK_IMAGINE_IMAGE_T2I: 'xai/grok-imagine-image',
@@ -229,8 +230,10 @@ const falEstimateMs = (model: string) => {
 
 const runFalInner = async (model: string, input: Record<string, any>) => {
     const token = getFalKeyOptional();
+    const managedProxy = shouldUseByokProxy('fal');
+    assertProviderOutputReady('fal', Boolean(token), managedProxy);
     const url = `https://fal.run/${model}`;
-    if (!token && shouldUseByokProxy('fal')) {
+    if (!token && managedProxy) {
         return byokProxyJson<any>({
             provider: 'fal',
             url,
@@ -246,9 +249,6 @@ const runFalInner = async (model: string, input: Record<string, any>) => {
                 note: `FAL request ${model}`,
             },
         });
-    }
-    if (!token) {
-        throw new Error('FAL API key is missing. Add it in Settings.');
     }
 
     const response = await fetch(proxyFalUrl(url), {
@@ -278,7 +278,7 @@ type FalQueueStatus = {
 };
 
 const runFal = async (model: string, input: Record<string, any>) => {
-    const task = startTask({ label: describeFalModel(model), kind: falTaskKind(model), provider: 'fal', estimatedMs: falEstimateMs(model), message: 'Generating…' });
+    const task = startTask({ label: describeFalModel(model), kind: falTaskKind(model), provider: 'fal', modelId: model, estimatedMs: falEstimateMs(model), message: 'Generating…' });
     try {
         const output = await runFalInner(model, input);
         task.complete();
@@ -297,6 +297,8 @@ const runFalQueueInner = async (
     control?: { onQueued?: (cancelUrl: string | null) => void; isCancelled?: () => boolean },
 ) => {
     const token = getFalKeyOptional();
+    const managedProxy = shouldUseByokProxy('fal');
+    assertProviderOutputReady('fal', Boolean(token), managedProxy);
     const url = `https://queue.fal.run/${model}`;
     const start = token
         ? (await (async () => {
@@ -315,7 +317,7 @@ const runFalQueueInner = async (
             }
             return response.json().catch(() => ({}));
         })()) as FalQueueStatus
-        : shouldUseByokProxy('fal')
+        : managedProxy
             ? await byokProxyJson<FalQueueStatus>({
                 provider: 'fal',
                 url,
@@ -449,6 +451,7 @@ const runFalQueue = async (
         label: describeFalModel(model),
         kind: falTaskKind(model),
         provider: 'fal',
+        modelId: model,
         estimatedMs: falEstimateMs(model),
         message: 'Queued…',
         cancel: () => {

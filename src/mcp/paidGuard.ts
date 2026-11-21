@@ -8,9 +8,9 @@ export const CONFIRM_PROP: Record<'confirm', JsonSchema> = {
   confirm: { type: 'boolean', description: 'Must be true (spends provider credits).' },
 };
 
-export function requireConfirm(args: Record<string, unknown>, what: string): void {
+export function requireConfirm(args: Record<string, unknown>, what: string, reason?: string): void {
   if (args.confirm !== true) {
-    throw new Error(`${what} spends provider credits. Check the settings/cost first, then call again with confirm: true.`);
+    throw new Error(`${what} ${reason ?? 'spends provider credits'}. ${reason ? 'Tell the user what will run first, t' : 'C'}hen call again with confirm: true.`);
   }
 }
 

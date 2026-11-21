@@ -10,6 +10,7 @@
 // stdio bridge (studio-mcp-stdio.js) and setup helpers can find them.
 
 const http = require('http');
+const { pickToolTarget } = require('./tool-target');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -20,8 +21,10 @@ const { app, ipcMain, BrowserWindow } = require('electron');
 const DEFAULT_PORT = 47820;
 const CALL_TIMEOUT_MS = 15 * 60 * 1000;
 const TOOL_WAIT_MS = 10 * 1000;
-const DISCOVERY_DIR = path.join(os.homedir(), '.ai-video-production-editor');
-const DISCOVERY_FILE = path.join(DISCOVERY_DIR, 'studio-connect.json');
+// STUDIO_CONNECT_FILE moves the connection file (the bridge reads the same variable), so a second
+// editor started for testing does not replace the file the user's own sessions are reading.
+const DISCOVERY_FILE = process.env.STUDIO_CONNECT_FILE || path.join(os.homedir(), '.ai-video-production-editor', 'studio-connect.json');
+const DISCOVERY_DIR = path.dirname(DISCOVERY_FILE);
 
 let server = null;
 let port = 0;
@@ -46,7 +49,12 @@ const labelForClient = (name) => {
   return match ? match[1] : name;
 };
 
+// The renderer that registered the tools is the one that can run them. Calls go to it by
+// identity, not to "a visible window": a minimized editor is not visible, and the call then
+// went to whichever window happened to be first and was never answered.
+let toolHost = null;
 ipcMain.handle('studioTools:register', (_event, list) => {
+  toolHost = _event.sender;
   tools = Array.isArray(list) ? list : [];
   for (const resolve of toolWaiters) resolve();
   toolWaiters.clear();
@@ -105,8 +113,8 @@ const recordActivity = (entry) => {
   broadcast(activity[0]);
 };
 
-const callTool = (name, args, source = 'agent', client = null) => new Promise((resolve, reject) => {
-  const target = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible()) || BrowserWindow.getAllWindows()[0];
+const callTool = (name, args, source = 'agent', client = null, contextId = null) => new Promise((resolve, reject) => {
+  const target = pickToolTarget(toolHost, BrowserWindow.getAllWindows());
   if (!target) return reject(new Error('No editor window to run the tool in.'));
   let resolvedArgs;
   try {
@@ -126,14 +134,19 @@ const callTool = (name, args, source = 'agent', client = null) => new Promise((r
   broadcast({ phase: 'start', callId, tool: name, source, client: clientLabel, at: new Date().toISOString() });
   const timer = setTimeout(() => {
     pendingCalls.delete(callId);
-    reject(new Error(`Tool ${name} timed out.`));
+    // Known causes the editor window's own renderer thread can go unresponsive for
+    // minutes at a time: a native alert/confirm dialog left open (it blocks the whole
+    // thread until dismissed — every other call hangs the same way), or the editor having
+    // genuinely frozen (reported separately as a renderer-hang bug). Either way, a bare
+    // "timed out" with no cause reads as a broken tool rather than "go check the window."
+    reject(new Error(`Tool ${name} timed out after ${Math.round(CALL_TIMEOUT_MS / 60000)} minute(s) with no response from the editor. Check the editor window: dismiss any open dialog, or if it is simply frozen/unresponsive, restart it and try again.`));
   }, CALL_TIMEOUT_MS);
   pendingCalls.set(callId, {
     resolve: (value) => { recordActivity({ callId, tool: name, source, client: clientLabel, ok: true }); resolve(value); },
     reject: (error) => { recordActivity({ callId, tool: name, source, client: clientLabel, ok: false, error: error.message }); reject(error); },
     timer,
   });
-  target.webContents.send('studioTools:call', { callId, name, args: resolvedArgs, source });
+  target.send('studioTools:call', { callId, name, args: resolvedArgs, source, contextId });
 });
 
 const readBody = (req) => new Promise((resolve, reject) => {
@@ -166,7 +179,7 @@ const handleRpc = async (message, context = {}) => {
   const { id, method, params } = message;
   switch (method) {
     case 'initialize':
-      if (context.sessionId) sessions.set(context.sessionId, (params && params.clientInfo && params.clientInfo.name) || null);
+      if (context.sessionId) sessions.set(context.sessionId, { name: (params && params.clientInfo && params.clientInfo.name) || null, contextId: context.contextId || null });
       return rpcResult(id, {
         protocolVersion: (params && params.protocolVersion) || '2025-06-18',
         capabilities: { tools: { listChanged: false } },
@@ -187,7 +200,8 @@ const handleRpc = async (message, context = {}) => {
       const known = tools.find((tool) => tool.name === name);
       if (!known) return rpcError(id, -32602, `Unknown tool: ${name}`);
       try {
-        const result = await callTool(name, params.arguments, 'mcp', sessions.get(context.sessionId) || null);
+        const session = sessions.get(context.sessionId) || {};
+        const result = await callTool(name, params.arguments, 'mcp', session.name || null, session.contextId || context.contextId || null);
         // Tools may return MCP content blocks directly (e.g. project_view_image returns an image).
         const content = result && Array.isArray(result.__mcpContent) ? result.__mcpContent : [{ type: 'text', text: textResult(result) }];
         return rpcResult(id, { content, isError: false });
@@ -240,7 +254,7 @@ const handleRest = async (req, res, url) => {
   return sendJson(res, 404, { ok: false, error: 'Not found' });
 };
 
-const handleMcp = async (req, res) => {
+const handleMcp = async (req, res, url) => {
   if (req.method === 'GET') {
     // No server-initiated stream; agents fall back to plain POST/JSON.
     res.writeHead(405, { Allow: 'POST' }); res.end(); return;
@@ -257,7 +271,7 @@ const handleMcp = async (req, res) => {
   const responses = [];
   for (const message of messages) {
     if (!message || typeof message !== 'object') continue;
-    const response = await handleRpc(message, { sessionId });
+    const response = await handleRpc(message, { sessionId, contextId: url.searchParams.get('contextId') || null });
     if (response && message.id !== undefined) responses.push(response);
   }
   if (responses.length === 0) { res.writeHead(202, { 'Mcp-Session-Id': sessionId }); res.end(); return; }
@@ -275,7 +289,7 @@ const handleRequest = async (req, res) => {
     return sendJson(res, 401, { ok: false, error: 'Missing or wrong token. Copy it from the editor: Settings → Claude & Codex.' });
   }
   try {
-    if (url.pathname === '/mcp' || url.pathname.startsWith('/mcp/')) return await handleMcp(req, res);
+    if (url.pathname === '/mcp' || url.pathname.startsWith('/mcp/')) return await handleMcp(req, res, url);
     if (url.pathname.startsWith('/api/')) return await handleRest(req, res, url);
     return sendJson(res, 404, { ok: false, error: 'Not found' });
   } catch (error) {

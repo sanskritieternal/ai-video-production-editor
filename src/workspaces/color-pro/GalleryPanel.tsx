@@ -20,15 +20,15 @@ const GalleryPanel: React.FC<Props> = ({ stills, canGrab, canApply, onGrab, onAp
   return (
     <div className="cp-panel" data-automation-id="color.gallery">
       <div className="cp-panel__head">
-        <span className="cp-panel__title">Galerie</span>
+        <span className="cp-panel__title">Gallery</span>
         <span className="cp-bar__spacer" />
-        <button type="button" className="cp-btn cp-btn--icon" onClick={onGrab} disabled={!canGrab} title="Still aufnehmen (Grade + Standbild speichern)" data-automation-id="color.gallery.grab"><Camera /></button>
-        <button type="button" className="cp-btn cp-btn--icon" onClick={() => current && onApply(current)} disabled={!current || !canApply} title="Grade des Stills auf ausgewählte Clips anwenden" data-automation-id="color.gallery.apply"><Check /></button>
-        <button type="button" className="cp-btn cp-btn--icon" onClick={() => current && onRemove(current.id)} disabled={!current} title="Still löschen" data-automation-id="color.gallery.remove"><Trash2 /></button>
+        <button type="button" className="cp-btn cp-btn--icon" onClick={onGrab} disabled={!canGrab} title="Grab still (save grade and image)" data-automation-id="color.gallery.grab"><Camera /></button>
+        <button type="button" className="cp-btn cp-btn--icon" onClick={() => current && onApply(current)} disabled={!current || !canApply} title="Apply still grade to selected clips" data-automation-id="color.gallery.apply"><Check /></button>
+        <button type="button" className="cp-btn cp-btn--icon" onClick={() => current && onRemove(current.id)} disabled={!current} title="Delete still" data-automation-id="color.gallery.remove"><Trash2 /></button>
       </div>
       <div className="cp-panel__body">
         {stills.length === 0 ? (
-          <div className="cp-empty">Noch keine Stills.<br />Kamera-Symbol oder Rechtsklick im Viewer „Still aufnehmen“.</div>
+          <div className="cp-empty">No stills yet.<br />Use the camera icon or right-click the viewer and choose Grab Still.</div>
         ) : (
           <div className="cp-gallery">
             {stills.map((still) => (

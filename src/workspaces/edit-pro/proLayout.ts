@@ -75,25 +75,25 @@ export type ProLayoutState = {
 export const PRO_LAYOUT_STORAGE_KEY = 'edit_workspace_pro_layout_v1';
 
 export const PRO_PANELS: Record<ProPanelId, { label: string; hint: string }> = {
-    source: { label: 'Quelle', hint: 'Quellmonitor: Medium sichten, In/Out setzen, einfügen' },
-    program: { label: 'Programm', hint: 'Programmmonitor der Sequenz' },
-    timeline: { label: 'Timeline', hint: 'Sequenz mit Video- und Audiospuren' },
-    tools: { label: 'Werkzeuge', hint: 'Werkzeugleiste' },
-    meters: { label: 'Pegel', hint: 'Audiopegel der Sequenz' },
-    project: { label: 'Projekt', hint: 'Projektmedien' },
-    effects: { label: 'Effekte', hint: 'Effekte, Übergänge und Titel' },
-    markers: { label: 'Marken', hint: 'In/Out-Marken und Schnittpunkte' },
-    history: { label: 'Verlauf', hint: 'Änderungen in dieser Sitzung' },
-    info: { label: 'Info', hint: 'Details zur Auswahl' },
-    effectControls: { label: 'Effekteinstellungen', hint: 'Bewegung, Deckkraft und GPU-Effekte des Clips' },
-    audioMixer: { label: 'Audio-Mixer', hint: 'Clip-Lautstärke pro Spur an der Abspielposition' },
-    inspector: { label: 'Eigenschaften', hint: 'Vollständiger Clip-Inspektor' },
-    titles: { label: 'Titel', hint: 'Titel, Bauchbinden, Untertitel' },
-    transitions: { label: 'Übergänge', hint: 'Übergangsbibliothek' },
-    lookbook: { label: 'Lookbook', hint: 'Referenzen, Figuren, Umgebungen' },
-    music: { label: 'Musik', hint: 'Musik-Assistent' },
-    autocut: { label: 'Auto-Cut', hint: 'KI-Segmentauswahl' },
-    agent: { label: 'Agent', hint: 'KI-Schnittvorschläge planen und anwenden' },
+    source: { label: 'Source', hint: 'Source monitor: review media, set In/Out, insert' },
+    program: { label: 'Program', hint: 'Sequence program monitor' },
+    timeline: { label: 'Timeline', hint: 'Sequence with video and audio tracks' },
+    tools: { label: 'Tools', hint: 'Tool bar' },
+    meters: { label: 'Meters', hint: 'Sequence audio levels' },
+    project: { label: 'Project', hint: 'Project media' },
+    effects: { label: 'Effects', hint: 'Effects, transitions, and titles' },
+    markers: { label: 'Markers', hint: 'In/Out marks and edit points' },
+    history: { label: 'History', hint: 'Changes in this session' },
+    info: { label: 'Info', hint: 'Selection details' },
+    effectControls: { label: 'Effect Controls', hint: 'Clip motion, opacity, and GPU effects' },
+    audioMixer: { label: 'Audio Mixer', hint: 'Per-track clip volume at the playhead' },
+    inspector: { label: 'Properties', hint: 'Complete clip inspector' },
+    titles: { label: 'Titles', hint: 'Titles, lower thirds, and subtitles' },
+    transitions: { label: 'Transitions', hint: 'Transition library' },
+    lookbook: { label: 'Lookbook', hint: 'References, characters, and environments' },
+    music: { label: 'Music', hint: 'Music Assistant' },
+    autocut: { label: 'Auto Cut', hint: 'AI segment selection' },
+    agent: { label: 'Agent', hint: 'Plan and apply AI edit suggestions' },
 };
 
 export const ALL_PANEL_IDS = Object.keys(PRO_PANELS) as ProPanelId[];
@@ -102,22 +102,22 @@ export const ALL_PANEL_IDS = Object.keys(PRO_PANELS) as ProPanelId[];
 export const COMPACT_PANELS: ProPanelId[] = ['tools', 'meters'];
 
 export const PRO_WORKSPACES: Array<{ id: ProWorkspaceId; label: string; hint: string }> = [
-    { id: 'editing', label: 'Schnitt', hint: 'Quelle, Programm, Projekt und Timeline' },
-    { id: 'color', label: 'Farbe', hint: 'Großer Programmmonitor mit Effekteinstellungen' },
-    { id: 'effects', label: 'Effekte', hint: 'Effektbrowser und Effekteinstellungen im Vordergrund' },
-    { id: 'audio', label: 'Audio', hint: 'Audio-Mixer und Pegel im Vordergrund' },
-    { id: 'classic', label: 'Klassisch', hint: 'Bisheriges Layout mit Browser, Monitor und Inspektor' },
+    { id: 'editing', label: 'Edit', hint: 'Source, Program, Project, and Timeline' },
+    { id: 'color', label: 'Color', hint: 'Large program monitor with effect controls' },
+    { id: 'effects', label: 'Effects', hint: 'Effect browser and effect controls in focus' },
+    { id: 'audio', label: 'Audio', hint: 'Audio mixer and meters in focus' },
+    { id: 'classic', label: 'Classic', hint: 'Traditional browser, monitor, and inspector layout' },
 ];
 
 export const EDITOR_TOOLS: Array<{ id: EditorToolId; key: string; label: string; hint: string; status: 'ready' | 'partial' | 'planned' }> = [
-    { id: 'selection', key: 'V', label: 'Auswahl', hint: 'Clips auswählen, verschieben und trimmen', status: 'ready' },
-    { id: 'trackForward', key: 'A', label: 'Spur vorwärts auswählen', hint: 'Klicken und ziehen verschiebt alle Clips der Spur ab dem Klickpunkt', status: 'ready' },
-    { id: 'ripple', key: 'B', label: 'Löschen und Lücke schließen (Ripple)', hint: 'Clipkante trimmen, nachfolgende Clips rücken nach', status: 'ready' },
-    { id: 'razor', key: 'C', label: 'Rasierklinge', hint: 'Klick auf einen Clip teilt ihn an dieser Stelle', status: 'ready' },
-    { id: 'slip', key: 'Y', label: 'Unterschieben (Slip)', hint: 'Clip ziehen verschiebt den Quellausschnitt, Position und Länge bleiben', status: 'ready' },
-    { id: 'pen', key: 'P', label: 'Zeichenstift', hint: 'Keyframes auf Spuren zeichnen – noch nicht verfügbar', status: 'planned' },
-    { id: 'hand', key: 'H', label: 'Hand', hint: 'Timeline durch Ziehen verschieben', status: 'ready' },
-    { id: 'type', key: 'T', label: 'Text', hint: 'In den Programmmonitor klicken legt einen Textclip an der Abspielposition an', status: 'ready' },
+    { id: 'selection', key: 'V', label: 'Selection', hint: 'Select, move, and trim clips', status: 'ready' },
+    { id: 'trackForward', key: 'A', label: 'Track Select Forward', hint: 'Click and drag to move every later clip on the track', status: 'ready' },
+    { id: 'ripple', key: 'B', label: 'Ripple Edit', hint: 'Trim a clip edge and move following clips', status: 'ready' },
+    { id: 'razor', key: 'C', label: 'Razor', hint: 'Click a clip to split it at that point', status: 'ready' },
+    { id: 'slip', key: 'Y', label: 'Slip', hint: 'Drag a clip to change its source range without changing position or length', status: 'ready' },
+    { id: 'pen', key: 'P', label: 'Pen', hint: 'Draw track keyframes — not available yet', status: 'planned' },
+    { id: 'hand', key: 'H', label: 'Hand', hint: 'Drag to pan the timeline', status: 'ready' },
+    { id: 'type', key: 'T', label: 'Text', hint: 'Click the program monitor to add a text clip at the playhead', status: 'ready' },
 ];
 
 const TOOL_IDS = EDITOR_TOOLS.map((tool) => tool.id);

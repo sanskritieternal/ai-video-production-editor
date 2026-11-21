@@ -80,6 +80,7 @@ export const isLocalLlmReady = (config = getLocalLlmConfig()) => Boolean(config.
 // ---------------------------------------------------------------------------
 
 type LocalAiBridge = {
+  downloadVeoVideo?: (payload: { url: string; kind?: 'video' | 'image' }) => Promise<{ ok: boolean; status: number; base64?: string; contentType?: string; error?: string }>;
   request: (payload: { url: string; method?: string; headers?: Record<string, string>; body?: unknown; timeoutMs?: number }) => Promise<{ ok: boolean; status: number; body?: string; base64?: string; contentType?: string; error?: string }>;
   stream: (payload: { id: string; url: string; method?: string; body?: unknown }) => Promise<{ ok: boolean; error?: string }>;
   cancelStream: (payload: { id: string }) => Promise<{ ok: boolean }>;
@@ -500,6 +501,7 @@ export const generateContentWithLocalLlm = async (params: { model?: string; cont
 
 /** Should this request be answered by the local model? */
 export const shouldUseLocalLlm = (params: { model?: string; contents?: any; config?: any }, hasGeminiKey: boolean, config = getLocalLlmConfig()) => {
+  if (params.config?.__pipelineTextProvider === 'gemini-api') return false;
   if (!isLocalLlmReady(config)) return false;
   if (config.textProvider !== 'local' && hasGeminiKey) return false;
   return isLocalServable(params);
@@ -515,6 +517,12 @@ export const withLocalLlm = (ai: GoogleGenAI, hasGeminiKey: boolean): GoogleGenA
   const models = ai.models as unknown as { generateContent: (params: any) => Promise<any> };
   const original = models.generateContent.bind(ai.models);
   models.generateContent = async (params: any) => {
+    if (params.config?.__pipelineTextProvider === 'gemini-api') {
+      const clean = { ...params, config: { ...(params.config || {}) } };
+      delete clean.config.__pipelineTextProvider;
+      if (!hasGeminiKey) throw new Error('Add a Gemini API key in Settings. The Studio did not switch this request to another provider.');
+      return original(clean);
+    }
     if (shouldUseLocalLlm(params, hasGeminiKey)) return generateContentWithLocalLlm(params);
     if (!hasGeminiKey) {
       throw new Error(isLocalLlmReady()

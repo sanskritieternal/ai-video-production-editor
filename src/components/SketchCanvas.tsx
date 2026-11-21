@@ -102,7 +102,7 @@ const SketchCanvas: React.FC<SketchCanvasProps> = ({ width = 320, height = 180, 
                 ref={canvasRef}
                 width={width}
                 height={height}
-                className="border border-gray-600 rounded bg-gray-900 cursor-crosshair touch-none"
+                className="border border-line-strong rounded bg-panel cursor-crosshair touch-none"
                 onMouseDown={startDrawing}
                 onMouseMove={draw}
                 onMouseUp={stopDrawing}
@@ -111,7 +111,7 @@ const SketchCanvas: React.FC<SketchCanvasProps> = ({ width = 320, height = 180, 
                 onTouchMove={draw}
                 onTouchEnd={stopDrawing}
             />
-            <div className="flex items-center justify-between text-xs text-gray-400">
+            <div className="flex items-center justify-between text-xs text-fg-muted">
                 <div className="flex items-center gap-2">
                     <span>Brush:</span>
                     <input
@@ -123,7 +123,7 @@ const SketchCanvas: React.FC<SketchCanvasProps> = ({ width = 320, height = 180, 
                         className="w-16"
                     />
                 </div>
-                <button onClick={clearCanvas} className="text-red-400 hover:text-red-300 flex items-center gap-1">
+                <button onClick={clearCanvas} className="text-danger hover:text-danger flex items-center gap-1">
                     <TrashIcon className="w-3 h-3" /> Clear
                 </button>
             </div>

@@ -20,7 +20,8 @@ import {
     type MarkerColorId,
     type SequenceMarker,
 } from '../../workspaces/edit-pro/markers.ts';
-import { adjacentEditPoint, editPoints, extractRange, liftRange, rangeEditTracks, rippleDeleteClip } from '../../workspaces/edit-pro/editOps.ts';
+import { adjacentEditPoint, editPoints, extractRange, liftRange, rangeEditTracks, rippleDeleteLinkedClips } from '../../workspaces/edit-pro/editOps.ts';
+import { isLinkedSelectionEnabled } from '../../workspaces/edit-pro/linkedSelection.ts';
 import { parseTimecodeInput } from '../../workspaces/edit-pro/timecodeInput.ts';
 import { invokeLiveCommand } from '../liveCommands.ts';
 import { findClip, numArg, registerStudioToolModule, str, type StudioToolContext, type StudioToolModule } from '../toolModules.ts';
@@ -112,7 +113,7 @@ const live = (name: string, args: Record<string, unknown>, ctx: StudioToolContex
 
 export const TIMELINE_TOOL_MODULE: StudioToolModule = {
     id: 'timeline',
-    label: 'Timeline & Monitore (Schnitt)',
+    label: 'Timeline & Monitors (Edit)',
     tools: [
         /* ── Markers ── */
         {
@@ -315,14 +316,16 @@ export const TIMELINE_TOOL_MODULE: StudioToolModule = {
         /* ── Editing ── */
         {
             name: 'timeline_ripple_delete',
-            description: 'Delete a clip and close the gap on its track (Shift+Delete). Selected clip if clipId is omitted.',
+            description: 'Delete a clip and close the gap on its track (Shift+Delete); also removes its linked audio/video partner (same media, same span, another track) when Linked Selection is on, so the edit stays in sync. Selected clip if clipId is omitted.',
             writes: true,
             parameters: { type: 'object', properties: { clipId: { type: 'string' } } },
             handler: (args, ctx) => {
                 const clip = findClip(ctx, args.clipId);
-                const track = ctx.getState().timelineTracks.find((entry) => entry.id === clip.trackId);
+                const tracks = ctx.getState().timelineTracks;
+                const track = tracks.find((entry) => entry.id === clip.trackId);
                 if (track?.isLocked) throw new Error(`Track ${track.name || track.id} is locked.`);
-                ctx.actions.setTimelineClips(rippleDeleteClip(ctx.getState().timelineClips, clip.id));
+                const lockedTrackIds = new Set(tracks.filter((entry) => entry.isLocked).map((entry) => entry.id));
+                ctx.actions.setTimelineClips(rippleDeleteLinkedClips(ctx.getState().timelineClips, clip.id, { linked: isLinkedSelectionEnabled(), lockedTrackIds }));
                 if (ctx.getState().selectedClipId === clip.id) ctx.actions.selectClip(null);
                 return { removed: clip.id, closedGap: clip.end - clip.start };
             },
@@ -400,23 +403,23 @@ export const TIMELINE_TOOL_MODULE: StudioToolModule = {
         },
         {
             name: 'timeline_layout_set',
-            description: 'Switch the editor layout (Edit page workspaces): schnitt, farbe, effekte, audio, klassisch. reset=true restores the default panel arrangement.',
+            description: 'Switch the editor layout: editing, color, effects, audio, or classic. Legacy German values remain accepted. reset=true restores the default panel arrangement.',
             parameters: { type: 'object', properties: { layout: { type: 'string', enum: ['schnitt', 'farbe', 'effekte', 'audio', 'klassisch'] }, reset: { type: 'boolean' } }, required: ['layout'] },
             handler: (args, ctx) => {
                 const map: Record<string, string> = { schnitt: 'editing', farbe: 'color', effekte: 'effects', audio: 'audio', klassisch: 'classic', editing: 'editing', color: 'color', effects: 'effects', classic: 'classic' };
                 const workspace = map[str(args, 'layout').toLowerCase()];
-                if (!workspace) throw new Error('layout must be schnitt, farbe, effekte, audio or klassisch.');
+                if (!workspace) throw new Error('layout must be editing, color, effects, audio, or classic.');
                 return live(EDIT_LIVE.workspace, { workspace, reset: args.reset === true }, ctx).then((result) => ({ ...result, layout: str(args, 'layout').toLowerCase() }));
             },
         },
         {
             name: 'timeline_mode_switch',
-            description: 'Header mode bar: importieren (IMPORT page), bearbeiten (EDIT), exportieren (EXPORT).',
-            parameters: { type: 'object', properties: { mode: { type: 'string', enum: ['importieren', 'bearbeiten', 'exportieren'] } }, required: ['mode'] },
+            description: 'Switch the header mode bar to import, edit, or export.',
+            parameters: { type: 'object', properties: { mode: { type: 'string', enum: ['import', 'edit', 'export'] } }, required: ['mode'] },
             handler: (args, ctx) => {
                 const map: Record<string, Workspace> = { importieren: 'IMPORT', bearbeiten: 'EDIT', exportieren: 'EXPORT', import: 'IMPORT', edit: 'EDIT', export: 'EXPORT' };
                 const workspace = map[str(args, 'mode').toLowerCase()];
-                if (!workspace) throw new Error('mode must be importieren, bearbeiten or exportieren.');
+                if (!workspace) throw new Error('mode must be import, edit, or export.');
                 ctx.actions.setActiveWorkspace(workspace);
                 return { activeWorkspace: workspace };
             },

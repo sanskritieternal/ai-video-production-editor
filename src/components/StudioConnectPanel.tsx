@@ -1,12 +1,17 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  buildMcpClientConfig,
   connectStudioClient,
   disconnectStudioClient,
   getStudioConnectActivity,
   getStudioConnectStatus,
   isStudioConnectAvailable,
   onStudioConnectActivity,
+  prepareStudioManualSetup,
   regenerateStudioToken,
+  revealStudioFile,
+  testStudioConnection,
+  type StudioConnectTestResult,
   type StudioConnectActivity,
   type StudioConnectClientId,
   type StudioConnectStatus,
@@ -15,7 +20,7 @@ import {
 const CLIENT_BLURBS: Record<StudioConnectClientId, string> = {
   'claude-code': 'In the terminal or the Claude desktop app’s Code tab.',
   codex: 'OpenAI’s coding agent, signed in with your own login.',
-  'claude-desktop': 'The Claude chat app on this Mac (restart it after connecting).',
+  'claude-desktop': 'The Claude chat app on this computer (restart it after connecting).',
 };
 
 const copy = (text: string) => { void navigator.clipboard?.writeText(text); };
@@ -34,6 +39,9 @@ const StudioConnectPanel: React.FC = () => {
   const [notice, setNotice] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const [activity, setActivity] = useState<StudioConnectActivity[]>([]);
   const [showToken, setShowToken] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState<StudioConnectTestResult | null>(null);
+  const [copied, setCopied] = useState('');
 
   const refresh = useCallback(() => { void getStudioConnectStatus().then(setStatus); }, []);
 
@@ -64,6 +72,45 @@ const StudioConnectPanel: React.FC = () => {
   };
 
   const server = status?.server;
+  const bridgeFile = status?.bridge.args[0] || '';
+  const clientConfig = status ? buildMcpClientConfig(status.serverName, status.bridge) : '';
+
+  const flashCopied = (key: string) => {
+    setCopied(key);
+    window.setTimeout(() => setCopied((current) => (current === key ? '' : current)), 1600);
+  };
+  const copyText = (key: string, text: string) => { copy(text); flashCopied(key); };
+  /** The bridge script is only written on first use, so make sure it exists before pointing a client at it. */
+  const copyClientConfig = async () => {
+    try {
+      const prepared = await prepareStudioManualSetup();
+      copy(prepared && status ? buildMcpClientConfig(status.serverName, prepared.bridge) : clientConfig);
+      flashCopied('config');
+      refresh();
+    } catch (error) {
+      setNotice({ tone: 'error', text: error instanceof Error ? error.message : String(error) });
+    }
+  };
+  const reveal = async (target: 'bridge' | 'discovery') => {
+    try {
+      if (target === 'bridge') await prepareStudioManualSetup();
+      await revealStudioFile(target);
+      refresh();
+    } catch (error) {
+      setNotice({ tone: 'error', text: error instanceof Error ? error.message : String(error) });
+    }
+  };
+  const runTest = async () => {
+    setTesting(true);
+    setTestResult(null);
+    try {
+      setTestResult(await testStudioConnection());
+    } catch (error) {
+      setTestResult({ ok: false, stage: 'server', message: error instanceof Error ? error.message : String(error) });
+    } finally {
+      setTesting(false);
+    }
+  };
   const curl = server?.apiUrl
     ? `curl -s -X POST ${server.apiUrl}/tools/project_get_overview -H "Authorization: Bearer $STUDIO_TOKEN"`
     : '';
@@ -77,7 +124,7 @@ const StudioConnectPanel: React.FC = () => {
 
       <p className="pk-hint">
         {server?.running
-          ? <>Editor tools are available on this Mac{server.toolCount ? ` · ${server.toolCount} tools` : ''}.</>
+          ? <>Editor tools are available on this computer{server.toolCount ? ` · ${server.toolCount} tools` : ''}.</>
           : 'The tool server is not running. Restart the app.'}
       </p>
 
@@ -103,6 +150,7 @@ const StudioConnectPanel: React.FC = () => {
               </span>
             </div>
             <p className="pk-hint">{CLIENT_BLURBS[client.id]}</p>
+            {status?.configFiles?.[client.id] && <p className="pk-hint">Registered in <code className="pk-mono connect-path">{status.configFiles[client.id]}</code></p>}
           </div>
         ))}
       </div>
@@ -122,8 +170,49 @@ const StudioConnectPanel: React.FC = () => {
         </div>
       )}
 
+      <div className="pk-stack connect-setup">
+        <div className="pk-actions pk-actions--split">
+          <strong>Check the connection</strong>
+          <button type="button" className="edit-text-btn edit-text-btn--outline" disabled={testing} onClick={() => { void runTest(); }}>{testing ? 'Testing…' : 'Test connection'}</button>
+        </div>
+        <p className="pk-hint">Checks the connection file, the tool server and the token, the same way an outside client reaches them.</p>
+        {testResult && <div className={`pk-alert ${testResult.ok ? 'pk-alert--ok' : 'pk-alert--danger'}`}>{testResult.message}</div>}
+      </div>
+
+      {status && (
+        <div className="pk-stack connect-setup">
+          <strong>Set up any other MCP client</strong>
+          <p className="pk-hint">For Cursor, VS Code, Gemini CLI or your own agent: add this server entry to the MCP settings of that client. It contains no token, and keeps working after a new token or port.</p>
+          <pre className="pk-mono connect-code">{clientConfig}</pre>
+          <div className="pk-actions">
+            <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => { void copyClientConfig(); }}>{copied === 'config' ? 'Copied' : 'Copy config'}</button>
+          </div>
+          <div className="connect-paths">
+            <span className="pk-hint">Bridge script</span>
+            <code className="pk-mono connect-path">{bridgeFile}</code>
+            <span className="pk-actions">
+              <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => copyText('bridge', bridgeFile)}>{copied === 'bridge' ? 'Copied' : 'Copy'}</button>
+              <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => { void reveal('bridge'); }}>Show in folder</button>
+            </span>
+            <span className="pk-hint">Connection file</span>
+            <code className="pk-mono connect-path">{status.server.discoveryFile}</code>
+            <span className="pk-actions">
+              <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => copyText('discovery', status.server.discoveryFile)}>{copied === 'discovery' ? 'Copied' : 'Copy'}</button>
+              <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => { void reveal('discovery'); }}>Show in folder</button>
+            </span>
+            <span className="pk-hint">Runs with</span>
+            <code className="pk-mono connect-path">{status.bridge.command}</code>
+            <span className="pk-actions">
+              <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => copyText('command', status.bridge.command)}>{copied === 'command' ? 'Copied' : 'Copy'}</button>
+            </span>
+          </div>
+          {status.bridge.installed === false && <p className="pk-hint">The bridge script is written to disk when you copy the config, press Show in folder, or connect a client above.</p>}
+          <p className="pk-hint">The connection file holds the current address and token. Treat it like a password and do not share it.</p>
+        </div>
+      )}
+
       <details>
-        <summary className="pk-hint" style={{ cursor: 'pointer' }}>Other tools and scripts (MCP / REST)</summary>
+        <summary className="pk-hint" style={{ cursor: 'pointer' }}>Direct HTTP access for scripts (MCP URL / REST / token)</summary>
         {server?.running && (
           <div className="pk-stack" style={{ marginTop: 8 }}>
             <p className="pk-hint">MCP (Streamable HTTP): <code className="pk-mono">{server.mcpUrl}</code></p>

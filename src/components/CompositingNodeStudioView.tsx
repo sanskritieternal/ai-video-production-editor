@@ -50,32 +50,32 @@ type AiNodeSettings = {
 };
 
 const kindTone: Record<string, string> = {
-  read: 'border-sky-400/60 text-sky-200',
-  keyer: 'border-lime-400/60 text-lime-200',
-  transform: 'border-cyan-400/60 text-cyan-200',
-  grade: 'border-amber-400/60 text-amber-200',
-  merge: 'border-emerald-400/60 text-emerald-200',
-  viewer: 'border-indigo-400/70 text-indigo-200',
-  write: 'border-fuchsia-400/60 text-fuchsia-200',
-  matte: 'border-lime-400/60 text-lime-200',
-  tracking: 'border-orange-400/60 text-orange-200',
-  color: 'border-amber-400/60 text-amber-200',
-  effect: 'border-violet-400/60 text-violet-200',
-  ai: 'border-cyan-300/70 text-cyan-100',
-  composite: 'border-emerald-400/60 text-emerald-200',
-  output: 'border-fuchsia-400/60 text-fuchsia-200',
-  io: 'border-sky-400/60 text-sky-200',
+  read: 'border-accent/60 text-accent',
+  keyer: 'border-success/60 text-success',
+  transform: 'border-accent/60 text-accent',
+  grade: 'border-warn/60 text-warn',
+  merge: 'border-success/60 text-success',
+  viewer: 'border-accent/70 text-accent',
+  write: 'border-accent/60 text-accent',
+  matte: 'border-success/60 text-success',
+  tracking: 'border-warn/60 text-warn',
+  color: 'border-warn/60 text-warn',
+  effect: 'border-accent/60 text-accent',
+  ai: 'border-accent/70 text-accent',
+  composite: 'border-success/60 text-success',
+  output: 'border-accent/60 text-accent',
+  io: 'border-accent/60 text-accent',
 };
 
 const StudioFlowNode: React.FC<NodeProps<StudioNodeData>> = ({ data, selected }) => {
   const canReceive = data.kind !== 'read' && data.kind !== 'io';
   const canOutput = data.kind !== 'viewer' && data.kind !== 'write' && data.kind !== 'output';
-  const tone = kindTone[data.kind] || 'border-gray-500/70 text-gray-200';
+  const tone = kindTone[data.kind] || 'border-line-strong/70 text-fg';
 
   return (
     <div
-      className={`min-w-[150px] rounded-lg border bg-gray-950/95 px-3 py-2 shadow-xl ${tone} ${
-        selected ? 'ring-2 ring-white/50' : ''
+      className={`min-w-[150px] rounded-lg border bg-surface/95 px-3 py-2 shadow-xl ${tone} ${
+        selected ? 'ring-2 ring-fg/50' : ''
       } ${data.muted ? 'opacity-50' : ''}`}
     >
       {data.kind === 'merge' && (
@@ -86,8 +86,8 @@ const StudioFlowNode: React.FC<NodeProps<StudioNodeData>> = ({ data, selected })
       )}
       {canReceive && data.kind !== 'merge' && <Handle type="target" id="input" position={Position.Left} />}
       <div className="text-[10px] uppercase tracking-[0.18em] opacity-70">{data.kind}</div>
-      <div className="mt-1 text-sm font-semibold text-gray-100">{data.label}</div>
-      {data.role && <div className="mt-1 text-[10px] text-gray-500">{data.role}</div>}
+      <div className="mt-1 text-sm font-semibold text-fg">{data.label}</div>
+      {data.role && <div className="mt-1 text-[10px] text-fg-subtle">{data.role}</div>}
       {canOutput && <Handle type="source" id="out" position={Position.Right} />}
     </div>
   );
@@ -674,7 +674,7 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
           type="button"
           title={effect.description}
           onClick={() => addEffectNode(effect)}
-          className="rounded-md border border-white/10 bg-white/[0.03] px-2 py-1.5 text-left text-[11px] font-medium text-gray-200 hover:border-indigo-400/50"
+          className="rounded-md border border-fg/10 bg-fg/[0.03] px-2 py-1.5 text-left text-[11px] font-medium text-fg hover:border-accent/50"
         >
           {effect.label}
         </button>
@@ -687,13 +687,13 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
           key={effect.id}
           type="button"
           onClick={() => addEffectNode(effect)}
-          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-white/10 bg-white/[0.03] px-2 py-1.5 text-left text-xs text-gray-200 hover:border-indigo-400/50"
+          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-fg/10 bg-fg/[0.03] px-2 py-1.5 text-left text-xs text-fg hover:border-accent/50"
         >
           <span className="min-w-0">
             <span className="block truncate font-medium">{effect.label}</span>
-            <span className="block truncate text-[10px] text-gray-500">{effect.description}</span>
+            <span className="block truncate text-[10px] text-fg-subtle">{effect.description}</span>
           </span>
-          <span className="rounded border border-white/10 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.14em] text-gray-500">
+          <span className="rounded border border-fg/10 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.14em] text-fg-subtle">
             {effect.kind}
           </span>
         </button>
@@ -705,10 +705,10 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
         key={effect.id}
         type="button"
         onClick={() => addEffectNode(effect)}
-        className="rounded-lg border border-white/10 bg-white/[0.03] p-2 text-left text-xs text-gray-200 hover:border-indigo-400/50"
+        className="rounded-lg border border-fg/10 bg-fg/[0.03] p-2 text-left text-xs text-fg hover:border-accent/50"
       >
         <div className="font-medium">{effect.label}</div>
-        <div className="mt-1 text-[11px] text-gray-500">{effect.description}</div>
+        <div className="mt-1 text-[11px] text-fg-subtle">{effect.description}</div>
       </button>
     );
   };
@@ -717,7 +717,7 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
     if (selectedNode?.kind === 'read') {
       return (
         <div className="space-y-3">
-          <div className="text-xs uppercase tracking-[0.18em] text-gray-400">{selectedNode.label}</div>
+          <div className="text-xs uppercase tracking-[0.18em] text-fg-muted">{selectedNode.label}</div>
           <select
             value={selectedNode.mediaId || ''}
             onChange={(event) => updateNode(selectedNode.id, { mediaId: event.target.value })}
@@ -735,14 +735,14 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
     if (selectedNode?.kind === 'keyer') {
       return (
         <div className="space-y-3">
-          <div className="text-xs uppercase tracking-[0.18em] text-gray-400">Keyer</div>
+          <div className="text-xs uppercase tracking-[0.18em] text-fg-muted">Keyer</div>
           <input
             type="color"
             value={String(selectedNode.params.keyColor || '#00ff00')}
             onChange={(event) => updateSelectedParam('keyColor', event.target.value)}
-            className="h-10 w-full rounded border border-white/10 bg-black/40"
+            className="h-10 w-full rounded border border-fg/10 bg-inset"
           />
-          <label className="block text-xs text-gray-300">Tolerance {Math.round(settings.keyer.tolerance * 100)}%
+          <label className="block text-xs text-fg-muted">Tolerance {Math.round(settings.keyer.tolerance * 100)}%
             <input
               type="range"
               min={0}
@@ -753,7 +753,7 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
               className="mt-2 w-full"
             />
           </label>
-          <label className="block text-xs text-gray-300">Softness {Math.round(settings.keyer.softness * 100)}%
+          <label className="block text-xs text-fg-muted">Softness {Math.round(settings.keyer.softness * 100)}%
             <input
               type="range"
               min={0}
@@ -764,7 +764,7 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
               className="mt-2 w-full"
             />
           </label>
-          <label className="block text-xs text-gray-300">Despill {Math.round(settings.keyer.despill * 100)}%
+          <label className="block text-xs text-fg-muted">Despill {Math.round(settings.keyer.despill * 100)}%
             <input
               type="range"
               min={0}
@@ -782,7 +782,7 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
     if (selectedNode?.kind === 'merge') {
       return (
         <div className="space-y-3">
-          <div className="text-xs uppercase tracking-[0.18em] text-gray-400">Merge A over B</div>
+          <div className="text-xs uppercase tracking-[0.18em] text-fg-muted">Merge A over B</div>
           <select
             value={String(selectedNode.params.mode || 'source-over')}
             onChange={(event) => updateSelectedParam('mode', event.target.value)}
@@ -792,7 +792,7 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
               <option key={mode} value={mode}>{textForBlendMode(mode)}</option>
             ))}
           </select>
-          <label className="block text-xs text-gray-300">Opacity {Math.round(settings.opacity * 100)}%
+          <label className="block text-xs text-fg-muted">Opacity {Math.round(settings.opacity * 100)}%
             <input
               type="range"
               min={0}
@@ -810,7 +810,7 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
     if (selectedNode?.kind === 'viewer') {
       return (
         <div className="space-y-3">
-          <div className="text-xs uppercase tracking-[0.18em] text-gray-400">Viewer</div>
+          <div className="text-xs uppercase tracking-[0.18em] text-fg-muted">Viewer</div>
           <select
             value={String(selectedNode.params.channel || 'rgba')}
             onChange={(event) => updateSelectedParam('channel', event.target.value)}
@@ -838,10 +838,10 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
 
         return (
           <div className="space-y-3">
-            <div className="text-xs uppercase tracking-[0.18em] text-cyan-200">AI Layer</div>
-            <div className="text-sm text-gray-200">{selectedEffect.label}</div>
-            <p className="text-xs text-gray-500">{selectedEffect.description}</p>
-            <label className="block text-xs text-gray-300">Prompt
+            <div className="text-xs uppercase tracking-[0.18em] text-accent">AI Layer</div>
+            <div className="text-sm text-fg">{selectedEffect.label}</div>
+            <p className="text-xs text-fg-subtle">{selectedEffect.description}</p>
+            <label className="block text-xs text-fg-muted">Prompt
               <textarea
                 value={aiSettings.prompt}
                 onChange={(event) => updateAiNodeSetting(selectedEffect.instanceId, { prompt: event.target.value })}
@@ -849,7 +849,7 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
                 placeholder="Describe generation, edit, inpaint, mask, or roto intent..."
               />
             </label>
-            <label className="block text-xs text-gray-300">Model Route
+            <label className="block text-xs text-fg-muted">Model Route
               <select
                 value={aiSettings.model}
                 onChange={(event) => updateAiNodeSetting(selectedEffect.instanceId, { model: event.target.value })}
@@ -863,7 +863,7 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
                 <option>Depth / normal estimation model</option>
               </select>
             </label>
-            <label className="block text-xs text-gray-300">Mask Mode
+            <label className="block text-xs text-fg-muted">Mask Mode
               <select
                 value={aiSettings.maskMode}
                 onChange={(event) => updateAiNodeSetting(selectedEffect.instanceId, { maskMode: event.target.value })}
@@ -876,7 +876,7 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
                 <option>Tracked roto</option>
               </select>
             </label>
-            <label className="block text-xs text-gray-300">Strength {Math.round(aiSettings.strength * 100)}%
+            <label className="block text-xs text-fg-muted">Strength {Math.round(aiSettings.strength * 100)}%
               <input
                 type="range"
                 min={0}
@@ -887,7 +887,7 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
                 className="mt-2 w-full"
               />
             </label>
-            <div className="rounded border border-cyan-300/20 bg-cyan-300/10 p-2 text-xs text-cyan-100">
+            <div className="rounded border border-accent/20 bg-accent/10 p-2 text-xs text-accent">
               {aiSettings.status === 'queued' ? 'Queued in AI layer' : 'Ready to stage as an AI node job'}
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -919,10 +919,10 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
 
       return (
         <div className="space-y-3">
-          <div className="text-xs uppercase tracking-[0.18em] text-gray-400">{selectedEffect.kind}</div>
-          <div className="text-sm text-gray-200">{selectedEffect.label}</div>
-          <p className="text-xs text-gray-500">{selectedEffect.description}</p>
-          <div className="rounded border border-indigo-400/20 bg-indigo-400/10 p-2 text-xs text-indigo-100">
+          <div className="text-xs uppercase tracking-[0.18em] text-fg-muted">{selectedEffect.kind}</div>
+          <div className="text-sm text-fg">{selectedEffect.label}</div>
+          <p className="text-xs text-fg-subtle">{selectedEffect.description}</p>
+          <div className="rounded border border-accent/20 bg-accent/10 p-2 text-xs text-accent">
             Active in viewer preview
           </div>
           <button
@@ -937,7 +937,7 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
     }
 
     return (
-      <div className="space-y-2 text-xs text-gray-500">
+      <div className="space-y-2 text-xs text-fg-subtle">
         <div className="uppercase tracking-[0.18em]">Inspector</div>
         <div>Select a node or add an effect from the palette.</div>
       </div>
@@ -949,11 +949,11 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
       <div className="app-panel p-4 space-y-3">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Node Studio</div>
-            <h3 className="text-xl font-semibold text-gray-100">Composite Viewer</h3>
+            <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Node Studio</div>
+            <h3 className="text-xl font-semibold text-fg">Composite Viewer</h3>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <div className="hidden items-center gap-2 text-[10px] uppercase tracking-[0.18em] text-gray-400 sm:flex">
+            <div className="hidden items-center gap-2 text-[10px] uppercase tracking-[0.18em] text-fg-muted sm:flex">
               <span>A/B</span>
               <span>Nodes</span>
               <span>Timeline</span>
@@ -970,7 +970,7 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
         </div>
 
         <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_340px]">
-          <div className="relative aspect-video overflow-hidden rounded-lg border border-white/10 bg-black">
+          <div className="relative aspect-video overflow-hidden rounded-lg border border-fg/10 bg-black">
             {selectedBackground ? (
               <img
                 src={selectedBackground.url}
@@ -979,7 +979,7 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
                 style={{ filter: previewPlan.backgroundFilter === 'none' ? undefined : previewPlan.backgroundFilter }}
               />
             ) : (
-              <div className="absolute inset-0 grid place-items-center text-sm text-gray-500">No Read B plate selected</div>
+              <div className="absolute inset-0 grid place-items-center text-sm text-fg-subtle">No Read B plate selected</div>
             )}
             {selectedForeground && (
               <img
@@ -995,38 +995,38 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
               />
             )}
             {previewPlan.matteOverlay && (
-              <div className="pointer-events-none absolute inset-[9%] rounded-lg border border-lime-300/80 bg-lime-400/[0.06] shadow-[0_0_24px_rgba(132,204,22,0.28)]">
-                <div className="absolute -top-6 left-0 rounded bg-lime-400/20 px-2 py-1 text-[10px] uppercase tracking-[0.18em] text-lime-100">
+              <div className="pointer-events-none absolute inset-[9%] rounded-lg border border-success/80 bg-success/[0.06] shadow-[0_0_24px_rgba(132,204,22,0.28)]">
+                <div className="absolute -top-6 left-0 rounded bg-success/20 px-2 py-1 text-[10px] uppercase tracking-[0.18em] text-success">
                   Matte
                 </div>
               </div>
             )}
             {previewPlan.motionOverlay && (
               <div className="pointer-events-none absolute inset-0">
-                <div className="absolute left-[31%] top-[36%] h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-orange-300 shadow-[0_0_14px_rgba(251,146,60,0.65)]" />
-                <div className="absolute left-[58%] top-[52%] h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-orange-300 shadow-[0_0_14px_rgba(251,146,60,0.65)]" />
-                <div className="absolute left-[31%] top-[36%] h-px w-[27%] origin-left rotate-[22deg] bg-orange-300/70" />
+                <div className="absolute left-[31%] top-[36%] h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-warn shadow-[0_0_14px_rgba(251,146,60,0.65)]" />
+                <div className="absolute left-[58%] top-[52%] h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-warn shadow-[0_0_14px_rgba(251,146,60,0.65)]" />
+                <div className="absolute left-[31%] top-[36%] h-px w-[27%] origin-left rotate-[22deg] bg-warn-fill/70" />
               </div>
             )}
             {previewPlan.aiLayerOverlay && (
-              <div className="pointer-events-none absolute right-3 top-12 w-44 rounded border border-cyan-300/30 bg-cyan-950/70 p-2 text-[10px] text-cyan-100 shadow-[0_0_22px_rgba(34,211,238,0.18)]">
-                <div className="uppercase tracking-[0.18em] text-cyan-200">AI Layer</div>
-                <div className="mt-1 text-cyan-100/80">{aiNodes.length} node{aiNodes.length === 1 ? '' : 's'} staged</div>
+              <div className="pointer-events-none absolute right-3 top-12 w-44 rounded border border-accent/30 bg-accent-fill/70 p-2 text-[10px] text-accent shadow-[0_0_22px_rgba(34,211,238,0.18)]">
+                <div className="uppercase tracking-[0.18em] text-accent">AI Layer</div>
+                <div className="mt-1 text-accent">{aiNodes.length} node{aiNodes.length === 1 ? '' : 's'} staged</div>
               </div>
             )}
             {previewPlan.inpaintOverlay && (
-              <div className="pointer-events-none absolute left-[34%] top-[28%] h-[28%] w-[28%] rounded-lg border border-cyan-300/80 bg-cyan-300/[0.08] shadow-[0_0_22px_rgba(34,211,238,0.35)]">
-                <div className="absolute -top-6 left-0 rounded bg-cyan-400/20 px-2 py-1 text-[10px] uppercase tracking-[0.18em] text-cyan-100">
+              <div className="pointer-events-none absolute left-[34%] top-[28%] h-[28%] w-[28%] rounded-lg border border-accent/80 bg-accent/[0.08] shadow-[0_0_22px_rgba(34,211,238,0.35)]">
+                <div className="absolute -top-6 left-0 rounded bg-accent/20 px-2 py-1 text-[10px] uppercase tracking-[0.18em] text-accent">
                   Inpaint
                 </div>
               </div>
             )}
             {previewPlan.flareEnabled && (
               <div className="pointer-events-none absolute inset-0 mix-blend-screen">
-                <div className="absolute left-[10%] top-[28%] h-px w-[82%] rotate-[8deg] bg-cyan-100/60 shadow-[0_0_20px_rgba(125,211,252,0.8)]" />
-                <div className="absolute left-[18%] top-[18%] h-32 w-32 rounded-full bg-cyan-100/20 blur-2xl" />
-                <div className="absolute left-[57%] top-[37%] h-9 w-9 rounded-full border border-white/25 bg-white/10" />
-                <div className="absolute left-[72%] top-[42%] h-16 w-16 rounded-full border border-cyan-100/25 bg-cyan-100/10" />
+                <div className="absolute left-[10%] top-[28%] h-px w-[82%] rotate-[8deg] bg-accent-fill/60 shadow-[0_0_20px_rgba(125,211,252,0.8)]" />
+                <div className="absolute left-[18%] top-[18%] h-32 w-32 rounded-full bg-accent/20 blur-2xl" />
+                <div className="absolute left-[57%] top-[37%] h-9 w-9 rounded-full border border-fg/25 bg-fg/10" />
+                <div className="absolute left-[72%] top-[42%] h-16 w-16 rounded-full border border-accent/25 bg-accent/10" />
               </div>
             )}
             {previewPlan.grainOpacity > 0 && (
@@ -1051,11 +1051,11 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
                 }}
               />
             )}
-            <div className="absolute left-3 top-3 rounded bg-black/70 px-2 py-1 text-[10px] uppercase tracking-[0.18em] text-gray-300">
+            <div className="absolute left-3 top-3 rounded bg-black/70 px-2 py-1 text-[10px] uppercase tracking-[0.18em] text-fg-muted">
               Viewer 1 · {String(settings.viewerChannel).toUpperCase()}
             </div>
-            <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between rounded bg-black/70 px-3 py-2 text-xs text-gray-300">
-              <button type="button" className="text-gray-100 hover:text-white" onClick={() => setIsPlaying((prev) => !prev)}>
+            <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between rounded bg-black/70 px-3 py-2 text-xs text-fg-muted">
+              <button type="button" className="text-fg hover:text-fg" onClick={() => setIsPlaying((prev) => !prev)}>
                 {isPlaying ? 'Pause' : 'Play'}
               </button>
               <div>Frame {String(playhead).padStart(3, '0')} / 120</div>
@@ -1063,32 +1063,32 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
             </div>
           </div>
 
-          <div className="space-y-3 rounded-lg border border-white/10 bg-black/25 p-4">
-            <div className="text-xs uppercase tracking-[0.18em] text-gray-400">Comp Stack</div>
+          <div className="space-y-3 rounded-lg border border-fg/10 bg-inset p-4">
+            <div className="text-xs uppercase tracking-[0.18em] text-fg-muted">Comp Stack</div>
             <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="rounded border border-sky-400/25 bg-sky-400/10 p-2 text-sky-100">Read B</div>
-              <div className="rounded border border-lime-400/25 bg-lime-400/10 p-2 text-lime-100">Read A + Keyer</div>
-              <div className="rounded border border-cyan-300/25 bg-cyan-300/10 p-2 text-cyan-100">AI Layer</div>
-              <div className="rounded border border-amber-400/25 bg-amber-400/10 p-2 text-amber-100">Grade</div>
-              <div className="rounded border border-emerald-400/25 bg-emerald-400/10 p-2 text-emerald-100">Merge</div>
+              <div className="rounded border border-accent/25 bg-accent/10 p-2 text-accent">Read B</div>
+              <div className="rounded border border-success/25 bg-success/10 p-2 text-success">Read A + Keyer</div>
+              <div className="rounded border border-accent/25 bg-accent/10 p-2 text-accent">AI Layer</div>
+              <div className="rounded border border-warn/25 bg-warn/10 p-2 text-warn">Grade</div>
+              <div className="rounded border border-success/25 bg-success/10 p-2 text-success">Merge</div>
             </div>
-            <div className="text-xs text-gray-500">
+            <div className="text-xs text-fg-subtle">
               {imageMediaItems.length} images · {videoMediaItems.length} videos in project media.
             </div>
             {renderStatus && (
-              <div className="rounded border border-white/10 bg-white/[0.03] p-2 text-xs text-gray-300">
+              <div className="rounded border border-fg/10 bg-fg/[0.03] p-2 text-xs text-fg-muted">
                 {renderStatus}
               </div>
             )}
             {renderResult && (
-              <div className="overflow-hidden rounded border border-emerald-400/20 bg-emerald-400/10">
+              <div className="overflow-hidden rounded border border-success/20 bg-success/10">
                 <img src={renderResult.url} alt="Latest node studio render" className="h-24 w-full object-cover" />
-                <div className="px-2 py-1 text-[11px] text-emerald-100">{renderResult.name}</div>
+                <div className="px-2 py-1 text-[11px] text-success">{renderResult.name}</div>
               </div>
             )}
             {addedEffects.length > 0 && (
               <div className="space-y-2">
-                <div className="text-[10px] uppercase tracking-[0.18em] text-gray-500">Live Effects</div>
+                <div className="text-[10px] uppercase tracking-[0.18em] text-fg-subtle">Live Effects</div>
                 <div className="flex flex-wrap gap-2">
                   {addedEffects.map((effect) => (
                     <button
@@ -1098,20 +1098,20 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
                         setSelectedEffectId(effect.instanceId);
                         setSelectedNodeId(effect.instanceId);
                       }}
-                      className="rounded border border-white/10 bg-white/5 px-2 py-1 text-[11px] text-gray-200"
+                      className="rounded border border-fg/10 bg-fg/5 px-2 py-1 text-[11px] text-fg"
                     >
                       {effect.label}
                     </button>
                   ))}
                 </div>
-                <div className="text-[11px] text-gray-500">
+                <div className="text-[11px] text-fg-subtle">
                   {previewPlan.activeLabels.join(' -> ')}
                 </div>
               </div>
             )}
             {aiNodes.length > 0 && (
               <div className="space-y-2">
-                <div className="text-[10px] uppercase tracking-[0.18em] text-cyan-200/80">AI Jobs</div>
+                <div className="text-[10px] uppercase tracking-[0.18em] text-accent">AI Jobs</div>
                 <div className="space-y-1">
                   {aiNodes.map((node) => {
                     const settingsForNode = aiNodeSettings[node.instanceId];
@@ -1123,10 +1123,10 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
                           setSelectedEffectId(node.instanceId);
                           setSelectedNodeId(node.instanceId);
                         }}
-                        className="w-full rounded border border-cyan-300/15 bg-cyan-300/[0.06] px-2 py-1 text-left text-[11px] text-cyan-100"
+                        className="w-full rounded border border-accent/15 bg-accent/[0.06] px-2 py-1 text-left text-[11px] text-accent"
                       >
                         <div>{node.label}</div>
-                        <div className="text-cyan-100/55">{settingsForNode?.status === 'queued' ? 'queued' : 'draft'} · {settingsForNode?.maskMode || 'Full frame'}</div>
+                        <div className="text-accent">{settingsForNode?.status === 'queued' ? 'queued' : 'draft'} · {settingsForNode?.maskMode || 'Full frame'}</div>
                       </button>
                     );
                   })}
@@ -1139,7 +1139,7 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
 
       <div className="app-panel p-4">
         <div className="mb-3 flex items-center justify-between">
-          <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Timeline</div>
+          <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Timeline</div>
           <input
             type="range"
             min={0}
@@ -1149,12 +1149,12 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
             className="w-48"
           />
         </div>
-        <div className="relative space-y-2 overflow-hidden rounded-lg border border-white/10 bg-black/25 p-3">
-          <div className="absolute bottom-2 top-2 w-px bg-white/80" style={{ left: `${(playhead / 120) * 100}%` }} />
+        <div className="relative space-y-2 overflow-hidden rounded-lg border border-fg/10 bg-inset p-3">
+          <div className="absolute bottom-2 top-2 w-px bg-fg/80" style={{ left: `${(playhead / 120) * 100}%` }} />
           {NODE_STUDIO_TIMELINE_TRACKS.map((track) => (
             <div key={track.id} className="grid grid-cols-[140px_1fr] items-center gap-3 text-xs">
-              <div className="text-gray-400">{track.label}</div>
-              <div className="h-7 rounded bg-white/5 p-1">
+              <div className="text-fg-muted">{track.label}</div>
+              <div className="h-7 rounded bg-fg/5 p-1">
                 <div
                   className="h-full rounded"
                   style={{
@@ -1178,18 +1178,18 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
           <div className="space-y-3">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Nodes & Effects</div>
-                <p className="mt-1 text-xs text-gray-500">Add classic comp, Nuke FX, and AI layer nodes.</p>
+                <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Nodes & Effects</div>
+                <p className="mt-1 text-xs text-fg-subtle">Add classic comp, Nuke FX, and AI layer nodes.</p>
               </div>
               <button
                 type="button"
                 onClick={resetPanelLayout}
-                className="rounded border border-white/10 px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-gray-400 hover:text-gray-100"
+                className="rounded border border-fg/10 px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-fg-muted hover:text-fg"
               >
                 Reset
               </button>
             </div>
-            <div className="flex rounded-lg border border-white/10 bg-black/30 p-1">
+            <div className="flex rounded-lg border border-fg/10 bg-inset p-1">
               {NODE_STUDIO_PALETTE_VIEW_MODES.map((mode) => (
                 <button
                   key={mode.id}
@@ -1197,8 +1197,8 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
                   onClick={() => setPaletteViewMode(mode.id)}
                   className={`flex-1 rounded-md px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] ${
                     paletteViewMode === mode.id
-                      ? 'bg-indigo-500 text-white'
-                      : 'text-gray-500 hover:text-gray-200'
+                      ? 'bg-action text-white'
+                      : 'text-fg-subtle hover:text-fg'
                   }`}
                 >
                   {mode.label}
@@ -1208,7 +1208,7 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
           </div>
           {NODE_STUDIO_EFFECT_GROUPS.map((group) => (
             <div key={group.id} className="space-y-2">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-gray-500">{group.label}</div>
+              <div className="text-[10px] uppercase tracking-[0.18em] text-fg-subtle">{group.label}</div>
               <div className={paletteViewMode === 'compact' ? 'grid grid-cols-2 gap-1.5' : 'grid gap-2'}>
                 {group.effects.map((effect) => renderPaletteEffectButton(effect))}
               </div>
@@ -1221,18 +1221,18 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
           aria-label="Resize node palette panel"
           aria-orientation="vertical"
           onPointerDown={(event) => startPanelResize('palette', event)}
-          className="hidden cursor-col-resize items-center justify-center bg-white/[0.03] text-[10px] text-gray-600 hover:bg-indigo-400/10 hover:text-indigo-200 xl:flex"
+          className="hidden cursor-col-resize items-center justify-center bg-fg/[0.03] text-[10px] text-fg-subtle hover:bg-accent/10 hover:text-accent xl:flex"
         >
           ||
         </button>
 
         <div className="app-panel overflow-hidden p-0">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-fg/10 px-3 py-2">
             <div>
-              <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Node Graph</div>
-              <div className="text-[11px] text-gray-500">Drag panel edges or resize graph height.</div>
+              <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Node Graph</div>
+              <div className="text-[11px] text-fg-subtle">Drag panel edges or resize graph height.</div>
             </div>
-            <label className="flex items-center gap-2 text-[10px] uppercase tracking-[0.14em] text-gray-500">
+            <label className="flex items-center gap-2 text-[10px] uppercase tracking-[0.14em] text-fg-subtle">
               Height
               <input
                 type="range"
@@ -1243,7 +1243,7 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
                 onChange={(event) => setGraphHeight(clampNodeStudioGraphHeight(Number(event.target.value)))}
                 className="w-32"
               />
-              <span className="w-10 text-right text-gray-400">{graphHeight}</span>
+              <span className="w-10 text-right text-fg-muted">{graphHeight}</span>
             </label>
           </div>
           <div style={{ width: '100%', height: graphHeight }}>
@@ -1271,15 +1271,15 @@ const CompositingNodeStudioView: React.FC<CompositingNodeStudioViewProps> = ({ m
           aria-label="Resize inspector panel"
           aria-orientation="vertical"
           onPointerDown={(event) => startPanelResize('inspector', event)}
-          className="hidden cursor-col-resize items-center justify-center bg-white/[0.03] text-[10px] text-gray-600 hover:bg-indigo-400/10 hover:text-indigo-200 xl:flex"
+          className="hidden cursor-col-resize items-center justify-center bg-fg/[0.03] text-[10px] text-fg-subtle hover:bg-accent/10 hover:text-accent xl:flex"
         >
           ||
         </button>
 
         <div className="app-panel space-y-4 p-4" style={{ maxHeight: graphHeight + 52, overflow: 'auto' }}>
           <div>
-            <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Inspector</div>
-            <div className="mt-1 text-sm text-gray-200">{selectedNode?.label || selectedEffect?.label || 'No node selected'}</div>
+            <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Inspector</div>
+            <div className="mt-1 text-sm text-fg">{selectedNode?.label || selectedEffect?.label || 'No node selected'}</div>
           </div>
           {renderInspector()}
         </div>

@@ -20,21 +20,25 @@ export const WORLD_GENRE_SUGGESTIONS = [
   'Dark fantasy', 'High fantasy', 'Space opera', 'Cyberpunk', 'Post-apocalyptic', 'Solarpunk',
   'Steampunk', 'Mythic antiquity', 'Noir crime', 'Cosmic horror', 'Western', 'Historical epic',
   'Urban fantasy', 'Hard sci-fi', 'Fairy tale', 'Military sci-fi', 'Dystopia', 'Cozy fantasy',
+  'Documentary explainer', 'Observational documentary', 'Contemporary drama', 'Period drama', 'Biography', 'How-to and education',
 ];
 
 export const WORLD_TONE_SUGGESTIONS = [
   'Melancholic', 'Epic', 'Dangerous', 'Hopeful', 'Playful', 'Grim', 'Mysterious', 'Romantic',
   'Satirical', 'Tense', 'Dreamlike', 'Brutal', 'Warm', 'Cold and clinical', 'Elegiac', 'Wry',
+  'Calm and grounded', 'Curious', 'Reverent', 'Matter-of-fact',
 ];
 
 export const WORLD_ERA_SUGGESTIONS = [
   'Bronze age', 'Late medieval', 'Age of sail', 'Industrial revolution', 'Interwar years', 'Near future',
   'Far future', 'After the collapse', 'Timeless myth', 'Digital present', 'First contact', 'Long peace ending',
+  'Contemporary', 'Present day with historical roots', 'Ancient world', 'Early modern',
 ];
 
 export const WORLD_TECH_SUGGESTIONS = [
   'Pre-industrial', 'Clockwork and steam', 'Arcane machinery', 'Early electricity', 'Contemporary',
   'Cybernetics and neural links', 'Interstellar travel', 'Biotech relics', 'Salvaged tech', 'Post-scarcity',
+  'Everyday domestic life', 'Hand tools and natural materials',
 ];
 
 export const WORLD_MAGIC_SUGGESTIONS = [
@@ -602,6 +606,30 @@ export const WORLD_TEMPLATES: WorldTemplate[] = [
       { term: 'Ember', meaning: 'A miracle small enough to hold.' },
     ],
     lookStyleIds: ['desert-epic', 'historical-drama', 'style-surrealist'],
+  },
+  {
+    id: 'real-world-documentary',
+    name: 'Real-World Documentary',
+    tagline: 'The real world, observed and explained',
+    gradient: 'linear-gradient(135deg, #2f3b2e 0%, #8a9a76 50%, #e8dcc0 100%)',
+    core: {
+      universeName: 'The Real World', genre: 'Documentary explainer', tone: 'Calm and grounded', era: 'Contemporary',
+      coreConflict: 'What people assume about the subject against what it actually is.',
+      magicSystem: 'None. Everything shown is real and ordinary.',
+      technologyLevel: 'Everyday domestic life.',
+      rules: 'Nothing is invented. Show real places and ordinary objects; no brands, no logos, no on-screen claims beyond the script.',
+      history: 'Add the real background of the subject here.',
+      mapLegend: '',
+      factionsSummary: 'None. Add schools, institutions or communities only if the film names them.',
+    },
+    regions: [],
+    factions: [],
+    environments: [
+      { name: 'Quiet Interior', containerType: 'settlement', biome: 'Simple room', mood: 'Calm, unhurried', purpose: 'Explanation', description: 'Natural materials, soft window light, nothing modern in frame.', hazards: '' },
+      { name: 'Garden or Outdoor Setting', containerType: 'region', biome: 'Cultivated land', mood: 'Open, patient', purpose: 'Establishing', description: 'Early light, mist low to the ground, no people.', hazards: '' },
+    ],
+    glossary: [],
+    lookStyleIds: [],
   },
 ];
 

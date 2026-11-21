@@ -562,7 +562,7 @@ const ArtRelightPanel: React.FC<ArtRelightPanelProps> = ({
     decimals = 2,
   ) => (
     <label className="space-y-2">
-      <div className="flex items-center justify-between text-[11px] text-gray-300">
+      <div className="flex items-center justify-between text-[11px] text-fg-muted">
         <span>{label}</span>
         <span>{formatNumber(Number(settings[key]), decimals)}</span>
       </div>
@@ -582,17 +582,17 @@ const ArtRelightPanel: React.FC<ArtRelightPanelProps> = ({
     <section className="app-panel p-5 space-y-4">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Local Art Relight</div>
+          <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Local Art Relight</div>
           <h3 className="mt-1 text-lg font-semibold text-[var(--app-text)]">2.5D Light Pass</h3>
         </div>
-        <MagicWandIcon className="w-6 h-6 text-indigo-300" />
+        <MagicWandIcon className="w-6 h-6 text-accent" />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)]">
         <div className="space-y-4">
           <div className="grid gap-3 md:grid-cols-2">
             <label className="space-y-2">
-              <span className="flex items-center gap-2 text-sm text-gray-300">
+              <span className="flex items-center gap-2 text-sm text-fg-muted">
                 <UploadIcon className="w-4 h-4" /> Upload
               </span>
               <input
@@ -609,7 +609,7 @@ const ArtRelightPanel: React.FC<ArtRelightPanelProps> = ({
               />
             </label>
             <label className="space-y-2">
-              <span className="flex items-center gap-2 text-sm text-gray-300">
+              <span className="flex items-center gap-2 text-sm text-fg-muted">
                 <ImageIcon className="w-4 h-4" /> Project Image
               </span>
               <select
@@ -633,10 +633,10 @@ const ArtRelightPanel: React.FC<ArtRelightPanelProps> = ({
             </label>
           </div>
 
-          <div className="rounded-lg border border-gray-700/60 bg-gray-900/30 p-3 space-y-3">
+          <div className="rounded-lg border border-line/60 bg-panel/30 p-3 space-y-3">
             <div className="grid gap-3 md:grid-cols-3">
               <label className="space-y-2">
-                <span className="text-xs uppercase tracking-[0.2em] text-gray-400">Surface Mode</span>
+                <span className="text-xs uppercase tracking-[0.2em] text-fg-muted">Surface Mode</span>
                 <select
                   value={surfaceMode}
                   onChange={(event) => setSurfaceMode(event.target.value as ArtRelightSurfaceMode)}
@@ -648,7 +648,7 @@ const ArtRelightPanel: React.FC<ArtRelightPanelProps> = ({
                 </select>
               </label>
               <label className="space-y-2">
-                <span className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-gray-400">
+                <span className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-fg-muted">
                   <UploadIcon className="w-3.5 h-3.5" /> Guide
                 </span>
                 <input
@@ -668,7 +668,7 @@ const ArtRelightPanel: React.FC<ArtRelightPanelProps> = ({
                 />
               </label>
               <label className="space-y-2">
-                <span className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-gray-400">
+                <span className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-fg-muted">
                   <ImageIcon className="w-3.5 h-3.5" /> Project Guide
                 </span>
                 <select
@@ -717,12 +717,12 @@ const ArtRelightPanel: React.FC<ArtRelightPanelProps> = ({
               </div>
             )}
 
-            <div className="border-t border-gray-700/60 pt-3 space-y-3">
+            <div className="border-t border-line/60 pt-3 space-y-3">
               <div className="flex items-center justify-between gap-3">
-                <span className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-gray-400">
+                <span className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-fg-muted">
                   <SparklesIcon className="h-3.5 w-3.5" /> Surface Maps
                 </span>
-                <span className="text-[11px] text-gray-400">
+                <span className="text-[11px] text-fg-muted">
                   {surfaceMapStatus?.ready
                     ? 'Depth ready'
                     : surfaceMapStatus?.depthGradientReady
@@ -762,7 +762,7 @@ const ArtRelightPanel: React.FC<ArtRelightPanelProps> = ({
 
               <div className="grid gap-3 md:grid-cols-3">
                 <label className="space-y-2">
-                  <span className="text-[11px] uppercase tracking-[0.18em] text-gray-400">Encoder</span>
+                  <span className="text-[11px] uppercase tracking-[0.18em] text-fg-muted">Encoder</span>
                   <select
                     value={surfaceMapEncoder}
                     onChange={(event) => setSurfaceMapEncoder(event.target.value as 'vits' | 'vitb' | 'vitl')}
@@ -774,7 +774,7 @@ const ArtRelightPanel: React.FC<ArtRelightPanelProps> = ({
                   </select>
                 </label>
                 <label className="space-y-2">
-                  <span className="text-[11px] uppercase tracking-[0.18em] text-gray-400">Input</span>
+                  <span className="text-[11px] uppercase tracking-[0.18em] text-fg-muted">Input</span>
                   <select
                     value={surfaceMapInputSize}
                     onChange={(event) => setSurfaceMapInputSize(Number(event.target.value))}
@@ -787,7 +787,7 @@ const ArtRelightPanel: React.FC<ArtRelightPanelProps> = ({
                   </select>
                 </label>
                 <label className="space-y-2">
-                  <span className="flex items-center justify-between text-[11px] uppercase tracking-[0.18em] text-gray-400">
+                  <span className="flex items-center justify-between text-[11px] uppercase tracking-[0.18em] text-fg-muted">
                     <span>Normal</span>
                     <span>{formatNumber(surfaceMapNormalStrength, 1)}</span>
                   </span>
@@ -827,7 +827,7 @@ const ArtRelightPanel: React.FC<ArtRelightPanelProps> = ({
           </div>
 
           <div
-            className="relative overflow-hidden rounded-lg border border-gray-700/60 bg-black/70"
+            className="relative overflow-hidden rounded-lg border border-line/60 bg-black/70"
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
           >
@@ -835,14 +835,14 @@ const ArtRelightPanel: React.FC<ArtRelightPanelProps> = ({
               <>
                 <canvas ref={canvasRef} className="block w-full h-auto cursor-crosshair" />
                 <div
-                  className="pointer-events-none absolute h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/80 bg-indigo-300/20 shadow-[0_0_28px_rgba(129,140,248,0.8)]"
+                  className="pointer-events-none absolute h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full border border-fg/80 bg-accent/20 shadow-[0_0_28px_rgba(129,140,248,0.8)]"
                   style={{ left: `${settings.lightX * 100}%`, top: `${settings.lightY * 100}%` }}
                 >
                   <div className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white" />
                 </div>
               </>
             ) : (
-              <div className="flex aspect-video items-center justify-center text-sm text-gray-500">
+              <div className="flex aspect-video items-center justify-center text-sm text-fg-subtle">
                 Select an image
               </div>
             )}
@@ -883,7 +883,7 @@ const ArtRelightPanel: React.FC<ArtRelightPanelProps> = ({
 
           <div className="grid gap-3 md:grid-cols-2">
             <label className="space-y-2">
-              <span className="text-xs uppercase tracking-[0.2em] text-gray-400">Blend</span>
+              <span className="text-xs uppercase tracking-[0.2em] text-fg-muted">Blend</span>
               <select
                 value={settings.blendMode}
                 onChange={(event) => updateSettings({ blendMode: event.target.value as ArtRelightBlendMode })}
@@ -911,7 +911,7 @@ const ArtRelightPanel: React.FC<ArtRelightPanelProps> = ({
             </div>
           </div>
 
-          {status && <p className="text-sm text-gray-300">{status}</p>}
+          {status && <p className="text-sm text-fg-muted">{status}</p>}
         </div>
       </div>
     </section>

@@ -8,6 +8,7 @@ import { TimelineClip, MediaItem, StoryBible, AudioCue } from '../types';
 import { ColorIcon, AudioIcon, MagicWandIcon, UploadIcon, ClipboardCheckIcon, BrainIcon } from '../components/icons';
 import { analyzeAudioRequirements } from '../services/geminiService';
 import { extractFrameFromVideo } from '../utils/helpers';
+import { notify } from '../services/appDialogs';
 import { type SharedSequenceProps } from '../components/EditorPageShell';
 import ColorPage from './color-pro/ColorPage';
 import '../mcp/modules/colorTools';
@@ -67,7 +68,7 @@ const AudioAnalyzerPanel: React.FC<Pick<PostWorkspaceProps, 'timelineClips' | 'm
             const results = await analyzeAudioRequirements(storyBible?.script || 'No script provided.', timelineDescription, videoFrames);
             setCues(results);
         } catch (e) {
-            alert((e as Error).message);
+            notify((e as Error).message || 'Audio analysis failed.', { tone: 'error' });
         } finally {
             setIsLoading(false);
         }
@@ -125,7 +126,7 @@ const PostWorkspace: React.FC<PostWorkspaceProps> = (props) => {
     const pageTabs = (
         <div className="cp-seg" role="tablist" aria-label="Color-Seite">
             <button type="button" role="tab" aria-selected={activeTab === 'color'} onClick={() => setActiveTab('color')} className={`cp-btn ${activeTab === 'color' ? 'cp-btn--on' : ''}`} data-automation-id="color.tab.color">
-                <ColorIcon className="w-4 h-4" /> Farbe
+                <ColorIcon className="w-4 h-4" /> Color
             </button>
             <button type="button" role="tab" aria-selected={activeTab === 'audio'} onClick={() => setActiveTab('audio')} className={`cp-btn ${activeTab === 'audio' ? 'cp-btn--on' : ''}`} data-automation-id="color.tab.audio">
                 <AudioIcon className="w-4 h-4" /> Audio

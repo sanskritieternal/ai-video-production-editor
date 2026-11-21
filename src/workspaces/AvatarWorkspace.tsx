@@ -4,6 +4,8 @@ import { generateAvatarVideo, type AvatarModelMode } from '../services/avatarGen
 import { ElevenLabsVoice, fetchElevenLabsVoices, generateSpeechWithElevenLabs } from '../services/elevenLabsService';
 import { fileToBase64, getBase64FromUrl } from '../utils/helpers';
 import { AddIcon, UploadIcon, UserCircleIcon, WandSparklesIcon } from '../components/icons';
+import { defineModelCatalog, describeModelStatus, findModelCapability } from '../services/modelCapabilityRegistry';
+import { confirmAction, notify } from '../services/appDialogs';
 
 interface AvatarWorkspaceProps {
   avatars: AvatarProfile[];
@@ -13,11 +15,28 @@ interface AvatarWorkspaceProps {
 
 type ModelMode = AvatarModelMode;
 
-const VOICE_MODEL_OPTIONS = [
-  { id: 'eleven_multilingual_v2', label: 'Multilingual v2' },
-  { id: 'eleven_turbo_v2_5', label: 'Turbo v2.5' },
-  { id: 'eleven_monolingual_v1', label: 'Monolingual v1' },
-];
+const VOICE_MODEL_OPTIONS = defineModelCatalog(['avatar-workspace', 'assistant'], 'voice', [
+  { id: 'eleven_multilingual_v2', label: 'Multilingual v2', provider: 'ElevenLabs' },
+  { id: 'eleven_turbo_v2_5', label: 'Turbo v2.5', provider: 'ElevenLabs' },
+  { id: 'eleven_monolingual_v1', label: 'Monolingual v1', provider: 'ElevenLabs' },
+], () => ({
+  tasks: ['voice-synthesis'],
+  inputs: { prompt: true },
+  availability: { kind: 'provider-configuration', providerSetting: 'elevenlabs' },
+}));
+
+const AVATAR_MODEL_OPTIONS: Array<{ id: ModelMode; label: string; provider: string; task: 'image-to-video' | 'video-to-video'; audio?: 'required' }> = defineModelCatalog(['avatar-workspace', 'assistant'], 'video', [
+  { id: 'omni-human', label: 'OmniHuman (avatar + audio)', provider: 'Replicate', task: 'image-to-video', audio: 'required' },
+  { id: 'aurora-fal', label: 'Creatify Aurora (avatar + audio)', provider: 'FAL', task: 'image-to-video', audio: 'required' },
+  { id: 'wan-replace', label: 'Wan Animate Replace (video + avatar)', provider: 'Replicate', task: 'video-to-video' },
+  { id: 'wan-i2v', label: 'Wan 2.2 Animate (image to video)', provider: 'Replicate', task: 'image-to-video' },
+  { id: 'kling-26', label: 'Kling 2.6 (text or image)', provider: 'Replicate', task: 'image-to-video' },
+  { id: 'kling-motion', label: 'Kling Motion Control', provider: 'Replicate', task: 'video-to-video' },
+], (option) => ({
+  tasks: [option.task],
+  inputs: { prompt: true, image: 'required', ...(option.task === 'video-to-video' ? { video: 'required' as const } : {}), ...(option.audio ? { audio: option.audio } : {}) },
+  availability: { kind: 'provider-configuration', providerSetting: option.provider.toLowerCase() },
+}));
 
 const VOICE_OUTPUT_FORMATS = [
   { id: 'mp3_44100_128', label: 'MP3 44.1k 128kbps' },
@@ -154,11 +173,11 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
 
   const handleCreateAvatar = async () => {
     if (!newAvatarName.trim()) {
-      alert('Please name your avatar.');
+      notify('Please name your avatar.');
       return;
     }
     if (!newAvatarFile) {
-      alert('Please upload an avatar image.');
+      notify('Please upload an avatar image.');
       return;
     }
     const base64 = await fileToBase64(newAvatarFile);
@@ -179,17 +198,16 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
     setNewAvatarPreviewUrl(null);
   };
 
-  const handleDeleteAvatar = (avatarId: string) => {
-    const next = avatars.filter(a => a.id !== avatarId);
-    onUpdateAvatars(next);
-    if (selectedAvatarId === avatarId) {
-      setSelectedAvatarId(next[0]?.id ?? null);
-    }
+  const handleDeleteAvatar = async (avatar: AvatarProfile) => {
+    if (!(await confirmAction(`Delete avatar "${avatar.name}"?`, { confirmLabel: 'Delete avatar', danger: true }))) return;
+    // The list may have changed while the question was open, so filter the current one.
+    // If the deleted avatar was selected, the effect above moves the selection to the first one left.
+    onUpdateAvatars((current) => current.filter(a => a.id !== avatar.id));
   };
 
   const handleGenerateVoiceover = async () => {
     if (!voiceText.trim()) {
-      alert('Please enter voiceover text.');
+      notify('Please enter voiceover text.');
       return;
     }
     setIsGeneratingAudio(true);
@@ -205,7 +223,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
       setStatus('Voiceover ready.');
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      alert(`Voiceover generation failed: ${message}`);
+      setStatus(`Voiceover generation failed: ${message}`);
     } finally {
       setIsGeneratingAudio(false);
     }
@@ -213,25 +231,25 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
 
   const handleGenerate = async () => {
     if (!selectedAvatar?.imageUrl) {
-      alert('Select an avatar with an image.');
+      notify('Select an avatar with an image.');
       return;
     }
     if (!onAddGeneratedMedia) return;
 
     if (modelMode === 'omni-human' || modelMode === 'aurora-fal') {
       if (!audioFile && !audioUrl && !voiceText.trim()) {
-        alert('Please upload an audio file or enter voiceover text.');
+        notify('Please upload an audio file or enter voiceover text.');
         return;
       }
     }
     if (modelMode === 'wan-replace' || modelMode === 'kling-motion') {
       if (!videoFile) {
-        alert(modelMode === 'wan-replace' ? 'Please upload a video to replace.' : 'Please upload a motion video.');
+        notify(modelMode === 'wan-replace' ? 'Please upload a video to replace.' : 'Please upload a motion video.');
         return;
       }
     }
     if ((modelMode === 'wan-i2v' || modelMode === 'kling-26' || modelMode === 'kling-motion') && !prompt.trim()) {
-      alert('Please add a prompt.');
+      notify('Please add a prompt.');
       return;
     }
 
@@ -258,7 +276,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
       const needsAudio = modelMode === 'omni-human' || modelMode === 'aurora-fal';
       const audioPayload = needsAudio ? await resolveAudioPayload() : null;
       if (needsAudio && !audioPayload) {
-        alert('Please provide audio or voiceover text.');
+        notify('Please provide audio or voiceover text.');
         return;
       }
       const needsVideo = modelMode === 'wan-replace' || modelMode === 'kling-motion';
@@ -284,19 +302,19 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      alert(`Avatar generation failed: ${message}`);
+      notify(`Avatar generation failed: ${message}`, { tone: 'error' });
     } finally {
       setIsGenerating(false);
     }
   };
 
   return (
-    <div className="studio-workspace h-full p-6 bg-gray-900 text-white overflow-auto">
+    <div className="studio-workspace avatar-workspace h-full p-6 bg-panel text-fg overflow-auto">
       <div className="flex flex-col lg:flex-row gap-6 h-full">
         <div className="lg:w-80 w-full flex-shrink-0 space-y-6">
-          <div className="bg-gray-800/70 border border-gray-700 rounded-2xl p-4">
+          <div className="bg-card/70 border border-line rounded-2xl p-4">
             <div className="flex items-center gap-2 mb-4">
-              <UserCircleIcon className="w-5 h-5 text-indigo-300" />
+              <UserCircleIcon className="w-5 h-5 text-accent" />
               <h2 className="text-lg font-semibold">Avatar Library</h2>
             </div>
             <div className="space-y-3">
@@ -305,9 +323,9 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                 value={newAvatarName}
                 onChange={(e) => setNewAvatarName(e.target.value)}
                 placeholder="Avatar name"
-                className="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500"
+                className="w-full bg-panel border border-line rounded-lg p-2 text-sm focus:ring-2 focus:ring-accent"
               />
-              <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
+              <label className="flex items-center gap-2 text-sm text-fg-muted cursor-pointer">
                 <UploadIcon className="w-4 h-4" />
                 <span>Upload reference image</span>
                 <input type="file" accept="image/*" className="hidden" onChange={handleAvatarFileChange} />
@@ -317,17 +335,17 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
               )}
               <button
                 onClick={handleCreateAvatar}
-                className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2 rounded-lg flex items-center justify-center gap-2"
+                className="w-full bg-action hover:brightness-110 text-white font-semibold py-2 rounded-lg flex items-center justify-center gap-2"
               >
                 <AddIcon className="w-4 h-4" /> Create Avatar
               </button>
             </div>
           </div>
 
-          <div className="bg-gray-800/70 border border-gray-700 rounded-2xl p-4">
-            <h3 className="text-sm uppercase tracking-wide text-gray-400 mb-3">Saved Avatars</h3>
+          <div className="bg-card/70 border border-line rounded-2xl p-4">
+            <h3 className="text-sm uppercase tracking-wide text-fg-muted mb-3">Saved Avatars</h3>
             {avatars.length === 0 && (
-              <p className="text-sm text-gray-500">No avatars yet. Add one above.</p>
+              <p className="text-sm text-fg-subtle">No avatars yet. Add one above.</p>
             )}
             <div className="space-y-3">
               {avatars.map((avatar) => (
@@ -335,29 +353,27 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                   key={avatar.id}
                   onClick={() => setSelectedAvatarId(avatar.id)}
                   className={`w-full flex items-center gap-3 p-2 rounded-xl border ${
-                    selectedAvatarId === avatar.id ? 'border-indigo-500 bg-gray-900/60' : 'border-gray-700 bg-gray-900/30'
+                    selectedAvatarId === avatar.id ? 'border-accent bg-panel/60' : 'border-line bg-panel/30'
                   }`}
                 >
                   {avatar.imageUrl ? (
                     <img src={avatar.imageUrl} alt={avatar.name} className="w-12 h-12 rounded-lg object-cover" />
                   ) : (
-                    <div className="w-12 h-12 rounded-lg bg-gray-700 flex items-center justify-center">
-                      <UserCircleIcon className="w-6 h-6 text-gray-400" />
+                    <div className="w-12 h-12 rounded-lg bg-raised flex items-center justify-center">
+                      <UserCircleIcon className="w-6 h-6 text-fg-muted" />
                     </div>
                   )}
                   <div className="flex-1 text-left">
                     <div className="text-sm font-semibold">{avatar.name}</div>
-                    <div className="text-xs text-gray-500">{new Date(avatar.createdAt).toLocaleDateString()}</div>
+                    <div className="text-xs text-fg-subtle">{new Date(avatar.createdAt).toLocaleDateString()}</div>
                   </div>
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      if (confirm(`Delete avatar "${avatar.name}"?`)) {
-                        handleDeleteAvatar(avatar.id);
-                      }
+                      void handleDeleteAvatar(avatar);
                     }}
-                    className="text-xs text-red-400 hover:text-red-300 px-2"
+                    className="text-xs text-danger hover:text-danger px-2"
                   >
                     Delete
                   </button>
@@ -368,22 +384,22 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
         </div>
 
         <div className="flex-1 min-w-0 space-y-6">
-          <div className="bg-gray-800/70 border border-gray-700 rounded-2xl p-6">
+          <div className="bg-card/70 border border-line rounded-2xl p-6">
             <div className="flex items-center gap-3 mb-4">
-              <WandSparklesIcon className="w-6 h-6 text-indigo-300" />
+              <WandSparklesIcon className="w-6 h-6 text-accent" />
               <div>
                 <h2 className="text-xl font-semibold">AI Avatar Studio</h2>
-                <p className="text-sm text-gray-400">Generate lectures, podcasts, and animated scenes.</p>
+                <p className="text-sm text-fg-muted">Generate lectures, podcasts, and animated scenes.</p>
               </div>
             </div>
 
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-gray-400 uppercase tracking-wide">Avatar</label>
+                <label className="text-xs text-fg-muted uppercase tracking-wide">Avatar</label>
                 <select
                   value={selectedAvatarId || ''}
                   onChange={(e) => setSelectedAvatarId(e.target.value)}
-                  className="mt-1 w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500"
+                  className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-sm focus:ring-2 focus:ring-accent"
                 >
                   {avatars.map(avatar => (
                     <option key={avatar.id} value={avatar.id}>{avatar.name}</option>
@@ -391,26 +407,22 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                 </select>
               </div>
               <div>
-                <label className="text-xs text-gray-400 uppercase tracking-wide">Model</label>
+                <label className="text-xs text-fg-muted uppercase tracking-wide">Model</label>
                 <select
                   value={modelMode}
                   onChange={(e) => setModelMode(e.target.value as ModelMode)}
-                  className="mt-1 w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500"
+                  className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-sm focus:ring-2 focus:ring-accent"
                 >
-                  <option value="omni-human">OmniHuman (avatar + audio)</option>
-                  <option value="aurora-fal">Creatify Aurora (avatar + audio)</option>
-                  <option value="wan-replace">Wan Animate Replace (video + avatar)</option>
-                  <option value="wan-i2v">Wan 2.2 Animate (image to video)</option>
-                  <option value="kling-26">Kling 2.6 (text or image)</option>
-                  <option value="kling-motion">Kling Motion Control</option>
+                  {AVATAR_MODEL_OPTIONS.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
                 </select>
+                {findModelCapability(modelMode, 'avatar-workspace') && <span className="model-capability-status mt-1">{describeModelStatus(findModelCapability(modelMode, 'avatar-workspace')!)}</span>}
               </div>
             </div>
 
             <div className="mt-5 grid md:grid-cols-2 gap-4">
               {(modelMode === 'omni-human' || modelMode === 'aurora-fal') && (
                 <div className="md:col-span-2 space-y-3">
-                  <label className="text-sm text-gray-300 flex items-center gap-2">
+                  <label className="text-sm text-fg-muted flex items-center gap-2">
                     <UploadIcon className="w-4 h-4" />
                     <span>Upload audio (mp3/wav)</span>
                     <input
@@ -430,12 +442,12 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                     <audio controls src={audioPreviewUrl} className="w-full" />
                   )}
                   <div>
-                    <label className="text-xs text-gray-400 uppercase tracking-wide">Voiceover Text (optional)</label>
+                    <label className="text-xs text-fg-muted uppercase tracking-wide">Voiceover Text (optional)</label>
                     <textarea
                       value={voiceText}
                       onChange={(e) => setVoiceText(e.target.value)}
                       rows={3}
-                      className="mt-1 w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500"
+                      className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-sm focus:ring-2 focus:ring-accent"
                       placeholder="Type voiceover text to auto-generate audio..."
                     />
                     <div className="mt-2 flex items-center gap-2">
@@ -443,25 +455,25 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                         type="button"
                         onClick={handleGenerateVoiceover}
                         disabled={isGeneratingAudio || !voiceText.trim()}
-                        className="bg-gray-800 hover:bg-indigo-600 text-white text-xs px-3 py-2 rounded-lg disabled:opacity-50"
+                        className="bg-card hover:brightness-110 text-fg text-xs px-3 py-2 rounded-lg disabled:opacity-50"
                       >
                         {isGeneratingAudio ? 'Generating Voice...' : 'Generate Voiceover'}
                       </button>
-                      <span className="text-[10px] text-gray-500">Uses ElevenLabs voice.</span>
+                      <span className="text-[10px] text-fg-subtle">Uses ElevenLabs voice.</span>
                     </div>
                     <div className="mt-2">
-                      <label className="text-[10px] uppercase tracking-wider text-gray-500">Voice</label>
+                      <label className="text-[10px] uppercase tracking-wider text-fg-subtle">Voice</label>
                       {voiceStatus === 'loading' && (
-                        <div className="text-[10px] text-gray-500 mt-1">Loading voices...</div>
+                        <div className="text-[10px] text-fg-subtle mt-1">Loading voices...</div>
                       )}
                       {voiceStatus === 'error' && (
-                        <div className="text-[10px] text-red-300 mt-1">{voiceError || 'Failed to load voices.'}</div>
+                        <div className="text-[10px] text-danger mt-1">{voiceError || 'Failed to load voices.'}</div>
                       )}
                       {voiceStatus === 'ready' && (
                         <select
                           value={selectedVoiceId}
                           onChange={(e) => setSelectedVoiceId(e.target.value)}
-                          className="mt-1 w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs focus:ring-2 focus:ring-indigo-500"
+                          className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-xs focus:ring-2 focus:ring-accent"
                         >
                           {voiceOptions.map((voice) => (
                             <option key={voice.voice_id} value={voice.voice_id}>
@@ -472,11 +484,11 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                       )}
                       <div className="mt-2 grid md:grid-cols-2 gap-2">
                         <div>
-                          <label className="text-[10px] uppercase tracking-wider text-gray-500">Voice Model</label>
+                          <label className="text-[10px] uppercase tracking-wider text-fg-subtle">Voice Model</label>
                           <select
                             value={voiceModelId}
                             onChange={(e) => setVoiceModelId(e.target.value)}
-                            className="mt-1 w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs focus:ring-2 focus:ring-indigo-500"
+                            className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-xs focus:ring-2 focus:ring-accent"
                           >
                             {VOICE_MODEL_OPTIONS.map((option) => (
                               <option key={option.id} value={option.id}>{option.label}</option>
@@ -484,11 +496,11 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                           </select>
                         </div>
                         <div>
-                          <label className="text-[10px] uppercase tracking-wider text-gray-500">Output Format</label>
+                          <label className="text-[10px] uppercase tracking-wider text-fg-subtle">Output Format</label>
                           <select
                             value={voiceOutputFormat}
                             onChange={(e) => setVoiceOutputFormat(e.target.value)}
-                            className="mt-1 w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs focus:ring-2 focus:ring-indigo-500"
+                            className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-xs focus:ring-2 focus:ring-accent"
                           >
                             {VOICE_OUTPUT_FORMATS.map((option) => (
                               <option key={option.id} value={option.id}>{option.label}</option>
@@ -502,7 +514,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
               )}
 
               {(modelMode === 'wan-replace' || modelMode === 'kling-motion') && (
-                <label className="text-sm text-gray-300 flex items-center gap-2">
+                <label className="text-sm text-fg-muted flex items-center gap-2">
                   <UploadIcon className="w-4 h-4" />
                   <span>{modelMode === 'wan-replace' ? 'Upload source video' : 'Upload motion video'}</span>
                   <input
@@ -516,12 +528,12 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
 
               {(modelMode === 'wan-i2v' || modelMode === 'kling-26' || modelMode === 'kling-motion' || modelMode === 'aurora-fal') && (
                 <div className="md:col-span-2">
-                  <label className="text-xs text-gray-400 uppercase tracking-wide">Prompt</label>
+                  <label className="text-xs text-fg-muted uppercase tracking-wide">Prompt</label>
                   <textarea
                     value={prompt}
                     onChange={(e) => setPrompt(e.target.value)}
                     rows={3}
-                    className="mt-1 w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500"
+                    className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-sm focus:ring-2 focus:ring-accent"
                     placeholder={modelMode === 'aurora-fal' ? 'Optional: add direction for the avatar performance...' : 'Describe the scene, movement, or style...'}
                   />
                 </div>
@@ -529,11 +541,11 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
 
               {modelMode === 'aurora-fal' && (
                 <div>
-                  <label className="text-xs text-gray-400 uppercase tracking-wide">Resolution</label>
+                  <label className="text-xs text-fg-muted uppercase tracking-wide">Resolution</label>
                   <select
                     value={auroraResolution}
                     onChange={(e) => setAuroraResolution(e.target.value as '720p' | '480p')}
-                    className="mt-1 w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500"
+                    className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-sm focus:ring-2 focus:ring-accent"
                   >
                     <option value="720p">720p</option>
                     <option value="480p">480p</option>
@@ -544,16 +556,16 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
               {modelMode === 'kling-26' && (
                 <>
                   <div>
-                    <label className="text-xs text-gray-400 uppercase tracking-wide">Negative Prompt</label>
+                    <label className="text-xs text-fg-muted uppercase tracking-wide">Negative Prompt</label>
                     <input
                       type="text"
                       value={negativePrompt}
                       onChange={(e) => setNegativePrompt(e.target.value)}
-                      className="mt-1 w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500"
+                      className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-sm focus:ring-2 focus:ring-accent"
                     />
                   </div>
                   <div className="flex flex-col gap-2">
-                    <label className="text-sm text-gray-300 flex items-center gap-2">
+                    <label className="text-sm text-fg-muted flex items-center gap-2">
                       <UploadIcon className="w-4 h-4" />
                       <span>Optional start image</span>
                       <input type="file" accept="image/*" className="hidden" onChange={(e) => setStartImageFile(e.target.files?.[0] || null)} />
@@ -565,25 +577,25 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
               {(modelMode === 'wan-replace' || modelMode === 'wan-i2v') && (
                 <>
                   <div>
-                    <label className="text-xs text-gray-400 uppercase tracking-wide">Resolution</label>
+                    <label className="text-xs text-fg-muted uppercase tracking-wide">Resolution</label>
                     <select
                       value={wanResolution}
                       onChange={(e) => setWanResolution(e.target.value as '720' | '480')}
-                      className="mt-1 w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500"
+                      className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-sm focus:ring-2 focus:ring-accent"
                     >
                       <option value="720">720p</option>
                       <option value="480">480p</option>
                     </select>
                   </div>
                   <div>
-                    <label className="text-xs text-gray-400 uppercase tracking-wide">FPS</label>
+                    <label className="text-xs text-fg-muted uppercase tracking-wide">FPS</label>
                     <input
                       type="number"
                       min={5}
                       max={60}
                       value={wanFps}
                       onChange={(e) => setWanFps(Number(e.target.value) || 24)}
-                      className="mt-1 w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500"
+                      className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-sm focus:ring-2 focus:ring-accent"
                     />
                   </div>
                 </>
@@ -592,17 +604,17 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
               {modelMode === 'wan-replace' && (
                 <>
                   <div>
-                    <label className="text-xs text-gray-400 uppercase tracking-wide">Reference Frames</label>
+                    <label className="text-xs text-fg-muted uppercase tracking-wide">Reference Frames</label>
                     <select
                       value={wanRefertNum}
                       onChange={(e) => setWanRefertNum(e.target.value === '5' ? 5 : 1)}
-                      className="mt-1 w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500"
+                      className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-sm focus:ring-2 focus:ring-accent"
                     >
                       <option value="1">1</option>
                       <option value="5">5</option>
                     </select>
                   </div>
-                  <div className="flex items-center gap-4 mt-6 text-sm text-gray-300">
+                  <div className="flex items-center gap-4 mt-6 text-sm text-fg-muted">
                     <label className="flex items-center gap-2">
                       <input type="checkbox" checked={wanMergeAudio} onChange={(e) => setWanMergeAudio(e.target.checked)} />
                       Merge audio
@@ -618,16 +630,16 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
               {modelMode === 'wan-i2v' && (
                 <>
                   <div>
-                    <label className="text-xs text-gray-400 uppercase tracking-wide">Frames</label>
+                    <label className="text-xs text-fg-muted uppercase tracking-wide">Frames</label>
                     <input
                       type="number"
                       min={16}
                       value={wanFrames}
                       onChange={(e) => setWanFrames(Number(e.target.value) || 81)}
-                      className="mt-1 w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500"
+                      className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-sm focus:ring-2 focus:ring-accent"
                     />
                   </div>
-                  <div className="flex items-center gap-2 mt-6 text-sm text-gray-300">
+                  <div className="flex items-center gap-2 mt-6 text-sm text-fg-muted">
                     <input type="checkbox" checked={wanInterpolate} onChange={(e) => setWanInterpolate(e.target.checked)} />
                     <span>Interpolate output</span>
                   </div>
@@ -637,11 +649,11 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
               {modelMode === 'kling-26' && (
                 <>
                   <div>
-                    <label className="text-xs text-gray-400 uppercase tracking-wide">Aspect Ratio</label>
+                    <label className="text-xs text-fg-muted uppercase tracking-wide">Aspect Ratio</label>
                     <select
                       value={klingAspect}
                       onChange={(e) => setKlingAspect(e.target.value as '16:9' | '9:16' | '1:1')}
-                      className="mt-1 w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500"
+                      className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-sm focus:ring-2 focus:ring-accent"
                     >
                       <option value="16:9">16:9</option>
                       <option value="9:16">9:16</option>
@@ -649,11 +661,11 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                     </select>
                   </div>
                   <div>
-                    <label className="text-xs text-gray-400 uppercase tracking-wide">Duration</label>
+                    <label className="text-xs text-fg-muted uppercase tracking-wide">Duration</label>
                     <select
                       value={klingDuration}
                       onChange={(e) => setKlingDuration(e.target.value === '10' ? 10 : 5)}
-                      className="mt-1 w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500"
+                      className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-sm focus:ring-2 focus:ring-accent"
                     >
                       <option value="5">5s</option>
                       <option value="10">10s</option>
@@ -663,7 +675,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
               )}
 
               {modelMode === 'kling-26' && (
-                <label className="flex items-center gap-2 text-sm text-gray-300">
+                <label className="flex items-center gap-2 text-sm text-fg-muted">
                   <input type="checkbox" checked={klingAudio} onChange={(e) => setKlingAudio(e.target.checked)} />
                   Generate audio
                 </label>
@@ -672,28 +684,28 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
               {modelMode === 'kling-motion' && (
                 <>
                   <div>
-                    <label className="text-xs text-gray-400 uppercase tracking-wide">Mode</label>
+                    <label className="text-xs text-fg-muted uppercase tracking-wide">Mode</label>
                     <select
                       value={klingMode}
                       onChange={(e) => setKlingMode(e.target.value as 'std' | 'pro')}
-                      className="mt-1 w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500"
+                      className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-sm focus:ring-2 focus:ring-accent"
                     >
                       <option value="std">Standard</option>
                       <option value="pro">Pro</option>
                     </select>
                   </div>
-                  <div className="flex items-center gap-4 mt-6 text-sm text-gray-300">
+                  <div className="flex items-center gap-4 mt-6 text-sm text-fg-muted">
                     <label className="flex items-center gap-2">
                       <input type="checkbox" checked={klingKeepSound} onChange={(e) => setKlingKeepSound(e.target.checked)} />
                       Keep original sound
                     </label>
                   </div>
                   <div>
-                    <label className="text-xs text-gray-400 uppercase tracking-wide">Orientation</label>
+                    <label className="text-xs text-fg-muted uppercase tracking-wide">Orientation</label>
                     <select
                       value={klingOrientation}
                       onChange={(e) => setKlingOrientation(e.target.value as 'image' | 'video')}
-                      className="mt-1 w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-sm focus:ring-2 focus:ring-indigo-500"
+                      className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-sm focus:ring-2 focus:ring-accent"
                     >
                       <option value="image">Image</option>
                       <option value="video">Video</option>
@@ -704,14 +716,14 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
             </div>
 
             <div className="mt-6 flex items-center justify-between">
-              <div className="text-xs text-gray-400">
+              <div className="text-xs text-fg-muted">
                 Output will appear in the Media Bin for editing.
-                {status && <span className="block text-indigo-300 mt-1">{status}</span>}
+                {status && <span className="block text-accent mt-1">{status}</span>}
               </div>
               <button
                 onClick={handleGenerate}
                 disabled={isGenerating || !selectedAvatar}
-                className="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-6 py-2 rounded-lg disabled:opacity-50"
+                className="bg-action hover:brightness-110 text-white font-semibold px-6 py-2 rounded-lg disabled:opacity-50"
               >
                 {isGenerating ? 'Generating...' : 'Generate'}
               </button>

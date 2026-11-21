@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type {
+  WorldbuildingCustomLook,
   WorldbuildingEnvironment,
   WorldbuildingFaction,
+  WorldbuildingGlossaryCategory,
   WorldbuildingGlossaryEntry,
   WorldbuildingMapRegion,
   WorldbuildingMapRegionKind,
@@ -36,6 +38,18 @@ import {
   type WorldTemplate,
 } from '../data/worldbuildingPresets';
 import { STYLE_PRESETS } from '../data/styleData';
+import { confirmAction } from '../services/appDialogs';
+import {
+  CUSTOM_LOOK_PREFIX,
+  LORE_CATEGORIES,
+  getLoreCategoryGuide,
+  isCoveredByBuiltIn,
+  loadLookLibrary,
+  syncLookLibraryWithFile,
+  loreEntryGaps,
+  saveLookLibrary,
+  type LoreSuggestion,
+} from '../data/loreGuide';
 import {
   AddIcon,
   BoxIcon,
@@ -43,6 +57,7 @@ import {
   CheckCircleIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  EditIcon,
   LandscapeIcon,
   ListIcon,
   MapIcon,
@@ -65,7 +80,32 @@ type ProjectWorldbuildingPanelProps = {
   conceptLabel: string;
   scriptReady: boolean;
   conceptCount: number;
+  /** Asks the project's text model for lore the script implies. Costs provider credits. */
+  onSuggestLore?: () => Promise<LoreSuggestion[]>;
 };
+
+type LoreSuggestState = { status: 'idle' | 'loading' | 'ready' | 'error'; items: LoreSuggestion[]; picked: number[]; message?: string };
+
+const newCustomLookId = () => `${CUSTOM_LOOK_PREFIX}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+/** Shrinks a picked image to a small JPEG data URL so a tile thumbnail stays light inside the project file. */
+const readThumbnail = (file: File, maxWidth = 480): Promise<string> => new Promise((resolve, reject) => {
+  const url = URL.createObjectURL(file);
+  const image = new Image();
+  image.onload = () => {
+    const scale = Math.min(1, maxWidth / (image.naturalWidth || maxWidth));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const context = canvas.getContext('2d');
+    URL.revokeObjectURL(url);
+    if (!context) { reject(new Error('Could not read the image.')); return; }
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    resolve(canvas.toDataURL('image/jpeg', 0.82));
+  };
+  image.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That file is not an image the app can read.')); };
+  image.src = url;
+});
 
 type SectionId = 'overview' | 'map' | 'factions' | 'places' | 'lore' | 'look';
 type SheetId = 'templates' | 'regions' | 'factions' | 'places' | 'lore' | null;
@@ -281,8 +321,12 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
   conceptLabel,
   scriptReady,
   conceptCount,
+  onSuggestLore,
 }) => {
   const world = useMemo(() => value ?? createDefaultWorldbuildingState(), [value]);
+  // The world as of the latest render, for handlers that wait on a question before they write.
+  const worldRef = useRef(world);
+  worldRef.current = world;
   const [section, setSectionState] = useState<SectionId>(() => {
     if (typeof window === 'undefined') return 'overview';
     const saved = window.localStorage?.getItem(SECTION_KEY) as SectionId | null;
@@ -297,7 +341,21 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
   const [selectedFactionId, setSelectedFactionId] = useState('');
   const [selectedEnvironmentId, setSelectedEnvironmentId] = useState('');
   const [draggingRegionId, setDraggingRegionId] = useState<string | null>(null);
+  const [openTermIds, setOpenTermIds] = useState<string[]>([]);
+  const [guideCategory, setGuideCategory] = useState<WorldbuildingGlossaryCategory>('title');
+  const [loreSuggest, setLoreSuggest] = useState<LoreSuggestState>({ status: 'idle', items: [], picked: [] });
+  const [lookDraft, setLookDraft] = useState<WorldbuildingCustomLook | null>(null);
+  const [lookKeep, setLookKeep] = useState(false);
+  const [lookConfirmDelete, setLookConfirmDelete] = useState(false);
+  const [lookNotice, setLookNotice] = useState('');
+  const [lookLibrary, setLookLibrary] = useState<WorldbuildingCustomLook[]>(() => (typeof window === 'undefined' ? [] : loadLookLibrary()));
   const mapRef = useRef<HTMLDivElement>(null);
+  // Desktop app: line the browser copy of the Library up with its file once.
+  useEffect(() => {
+    let cancelled = false;
+    void syncLookLibraryWithFile(loadLookLibrary()).then((restored) => { if (restored && !cancelled) setLookLibrary(restored); });
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     if (selectedRegionId && world.mapRegions.some((item) => item.id === selectedRegionId)) return;
@@ -327,7 +385,14 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
   const selectedEnvironment = world.environments.find((item) => item.id === selectedEnvironmentId) || null;
   const regionName = (id?: string) => world.mapRegions.find((item) => item.id === id)?.name || '';
   const activeTemplate = WORLD_TEMPLATES.find((template) => template.id === world.templateId) || null;
-  const lookStyles = STYLE_PRESETS.filter((style) => (world.lookStyleIds || []).includes(style.id));
+  const customLooks = world.customLooks || [];
+  // Selected looks in the order they were picked: built-in presets and the project's own looks.
+  const lookStyles = (world.lookStyleIds || []).flatMap((id) => {
+    const own = customLooks.find((look) => look.id === id);
+    if (own) return [{ id, label: own.label, prompt: own.prompt, image: own.imageUrl || '', custom: true }];
+    const preset = STYLE_PRESETS.find((style) => style.id === id);
+    return preset ? [{ id, label: preset.label, prompt: preset.prompt, image: preset.image, custom: false }] : [];
+  });
   const worldEmpty = isWorldEmpty(world);
 
   const readiness = [
@@ -347,12 +412,14 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
     updateWorld({ mapRegions: [...world.mapRegions, next] });
     setSelectedRegionId(next.id);
   };
-  const removeRegion = (region: WorldbuildingMapRegion) => {
-    if (!window.confirm(`Delete "${region.name}"?`)) return;
-    updateWorld({
-      mapRegions: world.mapRegions.filter((item) => item.id !== region.id),
-      factions: world.factions.map((item) => ({ ...item, baseRegionId: item.baseRegionId === region.id ? '' : item.baseRegionId })),
-      environments: world.environments.map((item) => ({ ...item, linkedRegionId: item.linkedRegionId === region.id ? '' : item.linkedRegionId })),
+  const removeRegion = async (region: WorldbuildingMapRegion) => {
+    if (!(await confirmAction(`Delete "${region.name}"?`, { confirmLabel: 'Delete region', danger: true }))) return;
+    const latest = worldRef.current;
+    onChange({
+      ...latest,
+      mapRegions: latest.mapRegions.filter((item) => item.id !== region.id),
+      factions: latest.factions.map((item) => ({ ...item, baseRegionId: item.baseRegionId === region.id ? '' : item.baseRegionId })),
+      environments: latest.environments.map((item) => ({ ...item, linkedRegionId: item.linkedRegionId === region.id ? '' : item.linkedRegionId })),
     });
   };
   const addFaction = () => {
@@ -360,11 +427,13 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
     updateWorld({ factions: [...world.factions, next] });
     setSelectedFactionId(next.id);
   };
-  const removeFaction = (faction: WorldbuildingFaction) => {
-    if (!window.confirm(`Delete "${faction.name}"?`)) return;
-    updateWorld({
-      factions: world.factions.filter((item) => item.id !== faction.id),
-      mapRegions: world.mapRegions.map((item) => ({ ...item, factionIds: item.factionIds.filter((id) => id !== faction.id) })),
+  const removeFaction = async (faction: WorldbuildingFaction) => {
+    if (!(await confirmAction(`Delete "${faction.name}"?`, { confirmLabel: 'Delete faction', danger: true }))) return;
+    const latest = worldRef.current;
+    onChange({
+      ...latest,
+      factions: latest.factions.filter((item) => item.id !== faction.id),
+      mapRegions: latest.mapRegions.map((item) => ({ ...item, factionIds: item.factionIds.filter((id) => id !== faction.id) })),
     });
   };
   const addEnvironment = () => {
@@ -372,24 +441,111 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
     updateWorld({ environments: [...world.environments, next] });
     setSelectedEnvironmentId(next.id);
   };
-  const removeEnvironment = (environment: WorldbuildingEnvironment) => {
-    if (!window.confirm(`Delete "${environment.name}"?`)) return;
-    updateWorld({ environments: world.environments.filter((item) => item.id !== environment.id) });
+  const removeEnvironment = async (environment: WorldbuildingEnvironment) => {
+    if (!(await confirmAction(`Delete "${environment.name}"?`, { confirmLabel: 'Delete place', danger: true }))) return;
+    const latest = worldRef.current;
+    onChange({ ...latest, environments: latest.environments.filter((item) => item.id !== environment.id) });
   };
-  const addGlossary = () => {
-    const next = createWorldbuildingGlossaryEntry();
-    next.term = '';
+  const addGlossary = (seed?: LoreSuggestion) => {
+    const next: WorldbuildingGlossaryEntry = { ...createWorldbuildingGlossaryEntry(), term: '', ...(seed || {}) };
+    if (!seed) next.category = guideCategory;
     updateWorld({ glossary: [...world.glossary, next] });
+    setOpenTermIds((prev) => [...prev, next.id]);
+  };
+  const toggleTerm = (id: string) => setOpenTermIds((prev) => (prev.includes(id) ? prev.filter((entry) => entry !== id) : [...prev, id]));
+
+  const runLoreSuggest = async () => {
+    if (!onSuggestLore || loreSuggest.status === 'loading') return;
+    setLoreSuggest({ status: 'loading', items: [], picked: [] });
+    try {
+      const known = new Set(world.glossary.map((entry) => entry.term.trim().toLowerCase()));
+      const items = (await onSuggestLore()).filter((item) => !known.has(item.term.trim().toLowerCase()));
+      setLoreSuggest(items.length
+        ? { status: 'ready', items, picked: items.map((_, index) => index) }
+        : { status: 'error', items: [], picked: [], message: 'The model found no new terms in the script.' });
+    } catch (error) {
+      setLoreSuggest({ status: 'error', items: [], picked: [], message: error instanceof Error ? error.message : String(error) });
+    }
+  };
+  const addSuggestedLore = () => {
+    const known = new Set(world.glossary.map((entry) => entry.term.trim().toLowerCase()));
+    const fresh = loreSuggest.items
+      .filter((item, index) => loreSuggest.picked.includes(index) && !known.has(item.term.trim().toLowerCase()))
+      .map((item) => ({ ...createWorldbuildingGlossaryEntry(), ...item }));
+    if (fresh.length) updateWorld({ glossary: [...world.glossary, ...fresh] });
+    setLoreSuggest({ status: 'idle', items: [], picked: [] });
   };
 
-  const applyTemplate = (template: WorldTemplate) => {
-    if (!worldEmpty && !window.confirm(`Replace the current world with "${template.name}"? Existing regions, factions and places will be removed.`)) return;
+  /* ── custom looks ── */
+  const openLookEditor = (look: WorldbuildingCustomLook) => {
+    setLookDraft(look);
+    setLookKeep(lookLibrary.some((entry) => entry.id === look.id));
+    setLookConfirmDelete(false);
+    setLookNotice('');
+  };
+  const saveLookDraft = () => {
+    if (!lookDraft) return;
+    const label = lookDraft.label.trim();
+    const prompt = lookDraft.prompt.trim();
+    if (!label || !prompt) { setLookNotice('A look needs a name and style text.'); return; }
+    if (customLooks.some((look) => look.id !== lookDraft.id && look.label.trim().toLowerCase() === label.toLowerCase())) { setLookNotice('This project already has a look with that name.'); return; }
+    const look: WorldbuildingCustomLook = { id: lookDraft.id, label, prompt };
+    if (lookDraft.avoid?.trim()) look.avoid = lookDraft.avoid.trim();
+    if (lookDraft.imageUrl) look.imageUrl = lookDraft.imageUrl;
+    const isNew = !customLooks.some((entry) => entry.id === look.id);
+    const selected = world.lookStyleIds || [];
+    updateWorld({
+      customLooks: isNew ? [...customLooks, look] : customLooks.map((entry) => (entry.id === look.id ? look : entry)),
+      // A new look is selected straight away when there is room.
+      lookStyleIds: isNew && selected.length < MAX_LOOK_STYLES ? [...selected, look.id] : selected,
+    });
+    const inLibrary = lookLibrary.some((entry) => entry.id === look.id);
+    if (lookKeep || inLibrary) {
+      const nextLibrary = lookKeep
+        ? (inLibrary ? lookLibrary.map((entry) => (entry.id === look.id ? look : entry)) : [...lookLibrary, look])
+        : lookLibrary.filter((entry) => entry.id !== look.id);
+      if (saveLookLibrary(nextLibrary)) setLookLibrary(nextLibrary);
+      else { setLookNotice('Saved in this project, but the Library is full on this device. Remove a look you added or use a smaller thumbnail.'); setLookDraft(look); return; }
+    }
+    setLookDraft(null);
+    setLookNotice('');
+  };
+  const deleteLook = (id: string) => {
+    updateWorld({
+      customLooks: customLooks.filter((look) => look.id !== id),
+      lookStyleIds: (world.lookStyleIds || []).filter((entry) => entry !== id),
+    });
+    setLookDraft(null);
+    setLookConfirmDelete(false);
+  };
+  const addLibraryLook = (look: WorldbuildingCustomLook) => {
+    if (customLooks.some((entry) => entry.id === look.id)) return;
+    const selected = world.lookStyleIds || [];
+    updateWorld({ customLooks: [...customLooks, look], lookStyleIds: selected.length < MAX_LOOK_STYLES ? [...selected, look.id] : selected });
+  };
+  const removeLibraryLook = (id: string) => {
+    const nextLibrary = lookLibrary.filter((entry) => entry.id !== id);
+    if (saveLookLibrary(nextLibrary)) setLookLibrary(nextLibrary);
+  };
+  const pickLookImage = async (file: File | undefined) => {
+    if (!file || !lookDraft) return;
+    try {
+      const imageUrl = await readThumbnail(file);
+      setLookDraft((prev) => (prev ? { ...prev, imageUrl } : prev));
+      setLookNotice('');
+    } catch (error) {
+      setLookNotice(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const applyTemplate = async (template: WorldTemplate) => {
+    if (!worldEmpty && !(await confirmAction(`Replace the current world with "${template.name}"? Existing regions, factions and places will be removed.`, { confirmLabel: 'Replace world', danger: true }))) return;
     onChange(buildWorldFromTemplate(template));
     setSheet(null);
     setSection('overview');
   };
-  const clearWorld = () => {
-    if (!window.confirm('Clear the whole world? This removes every region, faction, place and term.')) return;
+  const clearWorld = async () => {
+    if (!(await confirmAction('Clear the whole world? This removes every region, faction, place and term.', { confirmLabel: 'Clear world', danger: true }))) return;
     onChange(createDefaultWorldbuildingState());
   };
 
@@ -412,7 +568,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
       }
     } else if (sheet === 'templates') {
       const template = WORLD_TEMPLATES.find((item) => item.id === id);
-      if (template) applyTemplate(template);
+      if (template) void applyTemplate(template);
       return;
     }
     setSheet(null);
@@ -493,7 +649,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
           </div>
           <div className="wb-template-grid">
             {WORLD_TEMPLATES.map((template) => (
-              <TemplateCard key={template.id} template={template} onPick={() => applyTemplate(template)} />
+              <TemplateCard key={template.id} template={template} onPick={() => { void applyTemplate(template); }} />
             ))}
           </div>
         </section>
@@ -580,7 +736,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
             <p className="wb-note">{activeTemplate ? 'Seeded from a template. Everything above has been yours to change since.' : 'Not using a template. You can still pull one in and keep editing.'}</p>
             <div className="wb-actions">
               <button type="button" className="wb-btn" onClick={() => setSheet('templates')}><SparklesIcon className="w-4 h-4" />Browse templates</button>
-              {!worldEmpty && <button type="button" className="wb-btn wb-btn--quiet" onClick={clearWorld}>Clear world</button>}
+              {!worldEmpty && <button type="button" className="wb-btn wb-btn--quiet" onClick={() => { void clearWorld(); }}>Clear world</button>}
             </div>
           </section>
 
@@ -664,7 +820,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
       </div>
       {selectedRegion ? (
         <div className="wb-detail">
-          <DetailHeader name={selectedRegion.name} placeholder="Region name" onName={(name) => updateRegion(selectedRegion.id, { name })} onDelete={() => removeRegion(selectedRegion)} color={selectedRegion.color} onColor={(color) => updateRegion(selectedRegion.id, { color })} />
+          <DetailHeader name={selectedRegion.name} placeholder="Region name" onName={(name) => updateRegion(selectedRegion.id, { name })} onDelete={() => { void removeRegion(selectedRegion); }} color={selectedRegion.color} onColor={(color) => updateRegion(selectedRegion.id, { color })} />
           <div className="wb-two">
             <Field label="Kind">
               <select className="wb-select" value={selectedRegion.kind} onChange={(event) => updateRegion(selectedRegion.id, { kind: event.target.value as WorldbuildingMapRegionKind })}>
@@ -726,7 +882,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
       />
       {selectedFaction ? (
         <div className="wb-detail">
-          <DetailHeader name={selectedFaction.name} placeholder="Faction name" onName={(name) => updateFaction(selectedFaction.id, { name })} onDelete={() => removeFaction(selectedFaction)} color={selectedFaction.color} onColor={(color) => updateFaction(selectedFaction.id, { color })} />
+          <DetailHeader name={selectedFaction.name} placeholder="Faction name" onName={(name) => updateFaction(selectedFaction.id, { name })} onDelete={() => { void removeFaction(selectedFaction); }} color={selectedFaction.color} onColor={(color) => updateFaction(selectedFaction.id, { color })} />
           <div className="wb-two">
             <Field label="Archetype"><input className="wb-input" value={selectedFaction.archetype} onChange={(event) => updateFaction(selectedFaction.id, { archetype: event.target.value })} placeholder="Empire, cult, guild…" /></Field>
             <Field label="Influence"><input className="wb-input" value={selectedFaction.influence} onChange={(event) => updateFaction(selectedFaction.id, { influence: event.target.value })} placeholder="Military, trade, occult…" /></Field>
@@ -771,7 +927,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
       />
       {selectedEnvironment ? (
         <div className="wb-detail">
-          <DetailHeader name={selectedEnvironment.name} placeholder="Place name" onName={(name) => updateEnvironment(selectedEnvironment.id, { name })} onDelete={() => removeEnvironment(selectedEnvironment)} badge={containerLabel(selectedEnvironment.containerType)} />
+          <DetailHeader name={selectedEnvironment.name} placeholder="Place name" onName={(name) => updateEnvironment(selectedEnvironment.id, { name })} onDelete={() => { void removeEnvironment(selectedEnvironment); }} badge={containerLabel(selectedEnvironment.containerType)} />
           <div className="wb-two">
             <Field label="Type">
               <select className="wb-select" value={selectedEnvironment.containerType} onChange={(event) => updateEnvironment(selectedEnvironment.id, { containerType: event.target.value as WorldbuildingEnvironment['containerType'] })}>
@@ -803,34 +959,137 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
     </div>
   );
 
+  const guide = getLoreCategoryGuide(guideCategory) || LORE_CATEGORIES[0];
+
   const renderLore = () => (
     <div className="wb-grid wb-grid--lore">
       <section className="wb-sheet">
         <div className="wb-sheet__head wb-sheet__head--row">
           <div>
             <h3>Lore terms <small>{world.glossary.length}</small></h3>
-            <p>Names, ranks, spells, relics and slang. Keep meanings short.</p>
+            <p>Every name the crew needs explained: ranks, places, relics, powers, customs, sayings. Pick a type, then open a term to add details and how it looks on screen.</p>
           </div>
           <div className="wb-actions">
             <button type="button" className="wb-btn wb-btn--quiet" onClick={() => setSheet('lore')}><SparklesIcon className="w-4 h-4" />Starter packs</button>
-            <button type="button" className="wb-btn" onClick={addGlossary}><AddIcon className="w-4 h-4" />Add term</button>
+            <button type="button" className="wb-btn" onClick={() => addGlossary()}><AddIcon className="w-4 h-4" />Add term</button>
           </div>
         </div>
         {world.glossary.length === 0 ? (
-          <p className="wb-list__empty">No terms yet. Add one, or pull in a starter pack for ranks, magic, tech jargon, faith, travel or creatures.</p>
+          <p className="wb-list__empty">No terms yet. Add one and follow the guide on the right, or pull in a starter pack for ranks, magic, tech jargon, faith, travel or creatures.</p>
         ) : (
           <div className="wb-terms">
-            {world.glossary.map((entry) => (
-              <div key={entry.id} className="wb-term">
-                <input className="wb-input wb-term__name" value={entry.term} onChange={(event) => updateGlossary(entry.id, { term: event.target.value })} placeholder="Term" />
-                <input className="wb-input wb-term__meaning" value={entry.meaning} onChange={(event) => updateGlossary(entry.id, { meaning: event.target.value })} placeholder="Meaning, relevance, visual cue" />
-                <button type="button" className="wb-icon-btn wb-icon-btn--danger" onClick={() => updateWorld({ glossary: world.glossary.filter((item) => item.id !== entry.id) })} title="Remove term"><XIcon className="w-4 h-4" /></button>
-              </div>
-            ))}
+            {world.glossary.map((entry) => {
+              const open = openTermIds.includes(entry.id);
+              const gaps = loreEntryGaps(entry);
+              const entryGuide = getLoreCategoryGuide(entry.category);
+              const focusGuide = () => { if (entry.category) setGuideCategory(entry.category); };
+              return (
+                <div key={entry.id} className={`wb-term-card ${open ? 'wb-term-card--open' : ''}`}>
+                  <div className="wb-term">
+                    <input className="wb-input wb-term__name" value={entry.term} onFocus={focusGuide} onChange={(event) => updateGlossary(entry.id, { term: event.target.value })} placeholder="Term" aria-label="Term" />
+                    <select
+                      className="wb-select wb-term__type"
+                      value={entry.category || ''}
+                      aria-label="Type"
+                      onFocus={focusGuide}
+                      onChange={(event) => {
+                        const category = (event.target.value || undefined) as WorldbuildingGlossaryCategory | undefined;
+                        updateGlossary(entry.id, { category });
+                        if (category) setGuideCategory(category);
+                      }}
+                    >
+                      <option value="">Type…</option>
+                      {LORE_CATEGORIES.map((category) => <option key={category.id} value={category.id}>{category.label}</option>)}
+                    </select>
+                    <input className="wb-input wb-term__meaning" value={entry.meaning} onFocus={focusGuide} onChange={(event) => updateGlossary(entry.id, { meaning: event.target.value })} placeholder="Meaning in one short sentence" aria-label="Meaning" />
+                    <button type="button" className="wb-icon-btn wb-term__toggle" onClick={() => { toggleTerm(entry.id); focusGuide(); }} aria-expanded={open} title={open ? 'Hide details' : 'Add details'}><ChevronRightIcon className="w-4 h-4" /></button>
+                    <button type="button" className="wb-icon-btn wb-icon-btn--danger" onClick={() => updateWorld({ glossary: world.glossary.filter((item) => item.id !== entry.id) })} title="Remove term"><XIcon className="w-4 h-4" /></button>
+                  </div>
+                  {open ? (
+                    <div className="wb-term__more">
+                      <Field label="Details" hint="origin, who uses it, why it matters" className="wb-term__wide">
+                        <textarea className="wb-textarea wb-textarea--short" value={entry.details || ''} onFocus={focusGuide} onChange={(event) => updateGlossary(entry.id, { details: event.target.value })} placeholder={entryGuide?.detailsHint || 'Where it comes from, who uses it, what it means for the story.'} />
+                      </Field>
+                      <Field label="On-screen look" hint="used when it appears in a shot">
+                        <input className="wb-input" value={entry.visualCue || ''} onFocus={focusGuide} onChange={(event) => updateGlossary(entry.id, { visualCue: event.target.value })} placeholder={entryGuide?.visualHint || 'What the camera sees.'} />
+                      </Field>
+                      <Field label="Example line" hint="optional">
+                        <input className="wb-input" value={entry.usage || ''} onFocus={focusGuide} onChange={(event) => updateGlossary(entry.id, { usage: event.target.value })} placeholder="A line of dialogue or narration that uses the term." />
+                      </Field>
+                    </div>
+                  ) : gaps.length > 0 && (
+                    <button type="button" className="wb-term__gaps" onClick={() => { toggleTerm(entry.id); focusGuide(); }}>Still to add: {gaps.join(', ')}</button>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </section>
       <aside className="wb-stack">
+        <section className="wb-sheet wb-sheet--tight">
+          <div className="wb-sheet__head"><h3>What to add</h3><p>Pick a type to see what a complete entry answers.</p></div>
+          <select className="wb-select" value={guide.id} aria-label="Guide type" onChange={(event) => setGuideCategory(event.target.value as WorldbuildingGlossaryCategory)}>
+            {LORE_CATEGORIES.map((category) => <option key={category.id} value={category.id}>{category.label}</option>)}
+          </select>
+          <p className="wb-note">{guide.summary}</p>
+          <ul className="wb-guide__list">
+            {guide.questions.map((question) => <li key={question}>{question}</li>)}
+          </ul>
+          <div className="wb-guide__example">
+            <span className="wb-guide__tag">Example</span>
+            <strong>{guide.example.term}</strong>
+            <span>{guide.example.meaning}</span>
+            <span className="wb-guide__muted">{guide.example.details}</span>
+            <span className="wb-guide__muted">On screen: {guide.example.visualCue}</span>
+            <span className="wb-guide__muted">{guide.example.usage}</span>
+          </div>
+          <button
+            type="button"
+            className="wb-btn wb-btn--quiet"
+            disabled={world.glossary.some((entry) => entry.term.trim().toLowerCase() === guide.example.term.toLowerCase())}
+            onClick={() => addGlossary({ ...guide.example, category: guide.id })}
+          >
+            <AddIcon className="w-4 h-4" />Add this example to edit
+          </button>
+        </section>
+        {onSuggestLore && (
+          <section className="wb-sheet wb-sheet--tight">
+            <div className="wb-sheet__head"><h3>Suggest from script</h3><p>Reads your script and proposes terms it uses but the world does not explain yet. Uses your text model, so it may cost credits. Nothing is added until you choose.</p></div>
+            {loreSuggest.status === 'ready' ? (
+              <>
+                <div className="wb-suggest">
+                  {loreSuggest.items.map((item, index) => (
+                    <label key={item.term} className="wb-suggest__item">
+                      <input
+                        type="checkbox"
+                        checked={loreSuggest.picked.includes(index)}
+                        onChange={() => setLoreSuggest((prev) => ({ ...prev, picked: prev.picked.includes(index) ? prev.picked.filter((entry) => entry !== index) : [...prev.picked, index] }))}
+                      />
+                      <span>
+                        <strong>{item.term}</strong>
+                        {item.category && <small> · {getLoreCategoryGuide(item.category)?.label}</small>}
+                        <span className="wb-guide__muted">{item.meaning}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                <div className="wb-actions">
+                  <button type="button" className="wb-btn wb-btn--primary" disabled={loreSuggest.picked.length === 0} onClick={addSuggestedLore}>Add {loreSuggest.picked.length} {loreSuggest.picked.length === 1 ? 'term' : 'terms'}</button>
+                  <button type="button" className="wb-btn wb-btn--quiet" onClick={() => setLoreSuggest({ status: 'idle', items: [], picked: [] })}>Discard</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <button type="button" className="wb-btn" disabled={!scriptReady || loreSuggest.status === 'loading'} onClick={() => { void runLoreSuggest(); }}>
+                  <SparklesIcon className="w-4 h-4" />{loreSuggest.status === 'loading' ? 'Reading the script…' : 'Suggest terms'}
+                </button>
+                {!scriptReady && <p className="wb-note">Write or import a script first.</p>}
+                {loreSuggest.status === 'error' && <p className="wb-note wb-note--warn">{loreSuggest.message}</p>}
+              </>
+            )}
+          </section>
+        )}
         <section className="wb-sheet wb-sheet--tight">
           <div className="wb-sheet__head"><h3>Starter packs</h3><p>Add a themed set in one click.</p></div>
           <div className="wb-packs">
@@ -848,45 +1107,125 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
 
   const renderLook = () => {
     const selectedIds = world.lookStyleIds || [];
+    const full = selectedIds.length >= MAX_LOOK_STYLES;
+    // A look of the user's that has since become built in is shown once, as the built-in tile.
+    const libraryToAdd = lookLibrary.filter((look) => !customLooks.some((entry) => entry.id === look.id) && !isCoveredByBuiltIn(look, STYLE_PRESETS));
+    const draftExists = Boolean(lookDraft && customLooks.some((look) => look.id === lookDraft.id));
     return (
       <div className="wb-grid wb-grid--look">
         <section className="wb-sheet">
           <div className="wb-sheet__head wb-sheet__head--row">
             <div>
               <h3>Visual look <small>{selectedIds.length}/{MAX_LOOK_STYLES}</small></h3>
-              <p>Pick up to {MAX_LOOK_STYLES} style references that define how this world should be rendered.</p>
+              <p>Pick up to {MAX_LOOK_STYLES} looks that define how this world should be rendered: your own or from the library. They are added to every image prompt, after the project's Visual Style.</p>
             </div>
             {selectedIds.length > 0 && <button type="button" className="wb-btn wb-btn--quiet" onClick={() => updateWorld({ lookStyleIds: [] })}>Clear</button>}
           </div>
-          <div className="wb-style-grid">
-            {STYLE_PRESETS.map((style) => {
-              const active = selectedIds.includes(style.id);
-              const disabled = !active && selectedIds.length >= MAX_LOOK_STYLES;
-              return (
-                <button key={style.id} type="button" className={`wb-style ${active ? 'wb-style--active' : ''}`} disabled={disabled} onClick={() => toggleLookStyle(style.id)} title={style.prompt}>
-                  <img src={style.image} alt="" loading="lazy" />
-                  <span className="wb-style__name">{style.label}</span>
-                  {active && <span className="wb-style__check"><CheckCircleIcon className="w-4 h-4" /></span>}
-                </button>
-              );
-            })}
+          <div className="wb-look-group">
+            <h4>Your looks <small>{customLooks.length}</small></h4>
+            <div className="wb-style-grid">
+              <button type="button" className="wb-style wb-style--new" onClick={() => openLookEditor({ id: newCustomLookId(), label: '', prompt: '' })}>
+                <AddIcon className="w-5 h-5" />
+                <span>New look</span>
+              </button>
+              {customLooks.map((look) => {
+                const active = selectedIds.includes(look.id);
+                return (
+                  <div key={look.id} className="wb-style-wrap">
+                    <button type="button" className={`wb-style ${look.imageUrl ? '' : 'wb-style--plain'} ${active ? 'wb-style--active' : ''}`} disabled={!active && full} onClick={() => toggleLookStyle(look.id)} title={look.prompt}>
+                      {look.imageUrl && <img src={look.imageUrl} alt="" loading="lazy" />}
+                      <span className="wb-style__name">{look.label}</span>
+                      {active && <span className="wb-style__check"><CheckCircleIcon className="w-4 h-4" /></span>}
+                    </button>
+                    <button type="button" className="wb-style__edit" onClick={() => openLookEditor(look)} title={`Edit ${look.label}`} aria-label={`Edit ${look.label}`}><EditIcon className="w-3.5 h-3.5" /></button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          <div className="wb-look-group">
+            <h4>Library <small>{STYLE_PRESETS.length + libraryToAdd.length}</small></h4>
+            <div className="wb-style-grid">
+              {/* Looks the user added to the Library on this device; picking one copies it into the project. */}
+              {libraryToAdd.map((look) => (
+                <div key={look.id} className="wb-style-wrap">
+                  <button type="button" className={`wb-style ${look.imageUrl ? '' : 'wb-style--plain'}`} onClick={() => addLibraryLook(look)} title={look.prompt}>
+                    {look.imageUrl && <img src={look.imageUrl} alt="" loading="lazy" />}
+                    <span className="wb-style__name">{look.label}</span>
+                    <span className="wb-style__badge">Yours</span>
+                  </button>
+                  <button type="button" className="wb-style__edit wb-style__edit--danger" onClick={() => removeLibraryLook(look.id)} title={`Remove ${look.label} from the Library`} aria-label={`Remove ${look.label} from the Library`}><XIcon className="w-3.5 h-3.5" /></button>
+                </div>
+              ))}
+              {STYLE_PRESETS.map((style) => {
+                const active = selectedIds.includes(style.id);
+                const disabled = !active && full;
+                return (
+                  <button key={style.id} type="button" className={`wb-style ${active ? 'wb-style--active' : ''}`} disabled={disabled} onClick={() => toggleLookStyle(style.id)} title={style.prompt}>
+                    <img src={style.image} alt="" loading="lazy" />
+                    <span className="wb-style__name">{style.label}</span>
+                    {active && <span className="wb-style__check"><CheckCircleIcon className="w-4 h-4" /></span>}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </section>
         <aside className="wb-stack">
+          {lookDraft && (
+            <section className="wb-sheet wb-sheet--tight wb-look-editor">
+              <div className="wb-sheet__head"><h3>{draftExists ? 'Edit look' : 'New look'}</h3><p>Describe the look the way you would brief an artist. The text is added to every image prompt while the look is selected.</p></div>
+              <Field label="Name">
+                <input className="wb-input" value={lookDraft.label} onChange={(event) => setLookDraft({ ...lookDraft, label: event.target.value })} placeholder="Dust and brass" autoFocus />
+              </Field>
+              <Field label="Style text" hint="medium, palette, light, texture">
+                <textarea className="wb-textarea wb-textarea--short" value={lookDraft.prompt} onChange={(event) => setLookDraft({ ...lookDraft, prompt: event.target.value })} placeholder="sun-bleached desert palette, tarnished brass, hard noon light, long shadows, 35mm film grain" />
+              </Field>
+              <Field label="Never show" hint="optional, comma-separated">
+                <input className="wb-input" value={lookDraft.avoid || ''} onChange={(event) => setLookDraft({ ...lookDraft, avoid: event.target.value })} placeholder="chrome, neon signs, plastic" />
+              </Field>
+              <div className="wb-look-thumb">
+                {lookDraft.imageUrl ? <img src={lookDraft.imageUrl} alt="" /> : <span className="wb-look-thumb__empty">No thumbnail</span>}
+                <div className="wb-actions">
+                  <label className="wb-btn wb-btn--quiet">
+                    {lookDraft.imageUrl ? 'Replace image' : 'Add thumbnail'}
+                    <input type="file" accept="image/*" hidden onChange={(event) => { void pickLookImage(event.target.files?.[0]); event.target.value = ''; }} />
+                  </label>
+                  {lookDraft.imageUrl && <button type="button" className="wb-btn wb-btn--quiet" onClick={() => setLookDraft({ ...lookDraft, imageUrl: undefined })}>Remove</button>}
+                </div>
+              </div>
+              <p className="wb-note">The thumbnail only identifies the tile. It is not sent to the image model.</p>
+              <label className="wb-tick">
+                <input type="checkbox" checked={lookKeep} onChange={(event) => setLookKeep(event.target.checked)} />
+                <span>Add to my Library: kept on this computer and available in every project</span>
+              </label>
+              {lookNotice && <p className="wb-note wb-note--warn">{lookNotice}</p>}
+              <div className="wb-actions">
+                <button type="button" className="wb-btn wb-btn--primary" onClick={saveLookDraft}>Save look</button>
+                <button type="button" className="wb-btn wb-btn--quiet" onClick={() => { setLookDraft(null); setLookNotice(''); }}>Cancel</button>
+                {draftExists && (lookConfirmDelete
+                  ? <button type="button" className="wb-btn wb-btn--danger" onClick={() => deleteLook(lookDraft.id)}>Confirm delete</button>
+                  : <button type="button" className="wb-btn wb-btn--quiet" onClick={() => setLookConfirmDelete(true)}><TrashIcon className="w-4 h-4" />Delete</button>)}
+              </div>
+            </section>
+          )}
           <section className="wb-sheet wb-sheet--tight">
-            <div className="wb-sheet__head"><h3>Selected references</h3></div>
+            <div className="wb-sheet__head"><h3>Selected looks</h3></div>
             {lookStyles.length === 0 ? (
               <p className="wb-note">Nothing selected yet. Templates come with a suggested look.</p>
             ) : (
               <div className="wb-look-list">
                 {lookStyles.map((style) => (
                   <div key={style.id} className="wb-look-item">
-                    <img src={style.image} alt="" />
+                    {style.image ? <img src={style.image} alt="" /> : <span className="wb-look-item__blank" aria-hidden="true" />}
                     <span className="wb-look-item__text">
-                      <span className="wb-look-item__name">{style.label}</span>
+                      <span className="wb-look-item__name">{style.label}{style.custom && <small> · yours</small>}</span>
                       <span className="wb-look-item__prompt">{style.prompt}</span>
                     </span>
-                    <button type="button" className="wb-icon-btn" onClick={() => toggleLookStyle(style.id)} title="Remove"><XIcon className="w-4 h-4" /></button>
+                    <span className="wb-look-item__actions">
+                      {!style.custom && <button type="button" className="wb-icon-btn" onClick={() => openLookEditor({ id: newCustomLookId(), label: `${style.label} (mine)`, prompt: style.prompt })} title="Make my own version"><EditIcon className="w-4 h-4" /></button>}
+                      <button type="button" className="wb-icon-btn" onClick={() => toggleLookStyle(style.id)} title="Remove"><XIcon className="w-4 h-4" /></button>
+                    </span>
                   </div>
                 ))}
               </div>
@@ -895,6 +1234,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
           <section className="wb-sheet wb-sheet--tight">
             <div className="wb-sheet__head"><h3>Art direction notes</h3></div>
             <textarea className="wb-textarea" value={world.lookNotes || ''} onChange={(event) => updateWorld({ lookNotes: event.target.value })} placeholder="Palette, lenses, materials, what must never appear…" />
+            <p className="wb-note">Added to every image prompt. A sentence that starts with “Never shown:”, “Avoid” or “No” becomes a list of things to keep out of the image.</p>
           </section>
         </aside>
       </div>

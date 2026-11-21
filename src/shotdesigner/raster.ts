@@ -73,7 +73,7 @@ export const bytesToBase64 = (bytes: Uint8Array): string => {
 };
 
 /** XLSX workbook bytes from table rows (lazy-loaded library). */
-export const buildXlsx = async (rows: Array<Array<string | number>>, sheetName = 'Shot-Liste'): Promise<Uint8Array> => {
+export const buildXlsx = async (rows: Array<Array<string | number>>, sheetName = 'Shot List'): Promise<Uint8Array> => {
   const XLSX = await import('@e965/xlsx');
   const sheet = XLSX.utils.aoa_to_sheet(rows);
   sheet['!cols'] = rows[0]?.map((_, i) => ({ wch: Math.min(60, Math.max(8, ...rows.map((r) => String(r[i] ?? '').length + 2))) }));

@@ -13,9 +13,11 @@ const studioMcp = require('./studio-mcp-server');
 const execFileAsync = promisify(execFile);
 const HOME = os.homedir();
 const SERVER_NAME = 'ai-video-studio';
-const EXTRA_PATHS = [path.join(HOME, '.local', 'bin'), '/opt/homebrew/bin', '/usr/local/bin', path.join(HOME, '.npm-global', 'bin'), path.join(HOME, 'bin')];
+const { findBinary, pathWithExtras } = require('./agent-binary');
+const { claudeDesktopConfigPath, chooseBridgeSpec, clientEntry, testConnection } = require('./agent-connect-utils');
 const BRIDGE_FILE = path.join(path.dirname(studioMcp.DISCOVERY_FILE), 'studio-mcp-stdio.js');
-const CLAUDE_DESKTOP_CONFIG = path.join(HOME, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json');
+
+const CLAUDE_DESKTOP_CONFIG = claudeDesktopConfigPath();
 const CODEX_CONFIG = path.join(process.env.CODEX_HOME || path.join(HOME, '.codex'), 'config.toml');
 const CLAUDE_CODE_CONFIG = path.join(HOME, '.claude.json');
 
@@ -25,22 +27,7 @@ const CLIENTS = {
   'claude-desktop': { label: 'Claude Desktop', binary: null },
 };
 
-const findBinary = (name) => {
-  const dirs = [...(process.env.PATH || '').split(path.delimiter), ...EXTRA_PATHS];
-  for (const dir of dirs) {
-    if (!dir) continue;
-    const candidate = path.join(dir, name);
-    try {
-      fs.accessSync(candidate, fs.constants.X_OK);
-      return candidate;
-    } catch {
-      /* keep looking */
-    }
-  }
-  return null;
-};
-
-const execEnv = () => ({ ...process.env, PATH: [...EXTRA_PATHS, process.env.PATH || ''].join(path.delimiter) });
+const execEnv = () => ({ ...process.env, PATH: pathWithExtras() });
 
 /** Copy the bridge next to the discovery file: a stable path outside the app bundle (and outside app.asar). */
 const installBridge = () => {
@@ -49,8 +36,8 @@ const installBridge = () => {
   return BRIDGE_FILE;
 };
 
-/** The editor's own binary runs the bridge as plain Node, so no system Node is needed. */
-const bridgeSpec = () => ({ command: process.execPath, args: [installBridge()], env: { ELECTRON_RUN_AS_NODE: '1' } });
+/** System Node when there is one (survives replacing the editor), else the editor's own binary run as Node. */
+const bridgeSpec = () => chooseBridgeSpec({ nodeBinary: findBinary('node'), execPath: process.execPath, bridgeFile: installBridge() });
 
 const readJson = (file) => {
   try {
@@ -74,14 +61,16 @@ const isConfigured = (id) => {
 };
 
 const isInstalled = (id) => {
-  if (id === 'claude-desktop') return fs.existsSync('/Applications/Claude.app') || fs.existsSync(path.dirname(CLAUDE_DESKTOP_CONFIG));
+  if (id === 'claude-desktop') return (process.platform === 'darwin' && fs.existsSync('/Applications/Claude.app')) || fs.existsSync(path.dirname(CLAUDE_DESKTOP_CONFIG));
   return Boolean(findBinary(CLIENTS[id].binary));
 };
 
 const status = () => ({
   server: studioMcp.getInfo(),
   serverName: SERVER_NAME,
-  bridge: { ...bridgeSpecPreview() },
+  platform: process.platform,
+  bridge: { ...bridgeSpecPreview(), installed: fs.existsSync(BRIDGE_FILE) },
+  configFiles: { 'claude-code': CLAUDE_CODE_CONFIG, codex: CODEX_CONFIG, 'claude-desktop': CLAUDE_DESKTOP_CONFIG },
   clients: Object.entries(CLIENTS).map(([id, meta]) => ({
     id,
     label: meta.label,
@@ -92,7 +81,7 @@ const status = () => ({
 
 /** Same as bridgeSpec without writing the file (for display). */
 function bridgeSpecPreview() {
-  return { command: process.execPath, args: [BRIDGE_FILE], env: { ELECTRON_RUN_AS_NODE: '1' } };
+  return chooseBridgeSpec({ nodeBinary: findBinary('node'), execPath: process.execPath, bridgeFile: BRIDGE_FILE });
 }
 
 const connect = async ({ client }) => {
@@ -101,7 +90,7 @@ const connect = async ({ client }) => {
     const claude = findBinary('claude');
     if (!claude) throw new Error('Claude Code is not installed (no `claude` on PATH).');
     await execFileAsync(claude, ['mcp', 'remove', SERVER_NAME, '--scope', 'user'], { env: execEnv() }).catch(() => undefined);
-    await execFileAsync(claude, ['mcp', 'add-json', SERVER_NAME, JSON.stringify({ type: 'stdio', ...spec }), '--scope', 'user'], { env: execEnv() });
+    await execFileAsync(claude, ['mcp', 'add-json', SERVER_NAME, JSON.stringify({ type: 'stdio', ...clientEntry(spec) }), '--scope', 'user'], { env: execEnv() });
     return { ok: true, hint: 'Start a new Claude Code session; the tools appear as mcp__ai-video-studio__*.' };
   }
   if (client === 'codex') {
@@ -114,7 +103,7 @@ const connect = async ({ client }) => {
   }
   if (client === 'claude-desktop') {
     const config = readJson(CLAUDE_DESKTOP_CONFIG) || {};
-    config.mcpServers = { ...(config.mcpServers || {}), [SERVER_NAME]: spec };
+    config.mcpServers = { ...(config.mcpServers || {}), [SERVER_NAME]: clientEntry(spec) };
     fs.mkdirSync(path.dirname(CLAUDE_DESKTOP_CONFIG), { recursive: true });
     if (fs.existsSync(CLAUDE_DESKTOP_CONFIG)) fs.copyFileSync(CLAUDE_DESKTOP_CONFIG, `${CLAUDE_DESKTOP_CONFIG}.bak`);
     fs.writeFileSync(CLAUDE_DESKTOP_CONFIG, JSON.stringify(config, null, 2));
@@ -145,12 +134,31 @@ const disconnect = async ({ client }) => {
   throw new Error(`Unknown client: ${client}`);
 };
 
+/** Writes the bridge script so a manually configured client has something to run. */
+const prepareManualSetup = () => {
+  const spec = bridgeSpec();
+  return { ok: true, bridge: { ...spec, installed: true }, discoveryFile: studioMcp.DISCOVERY_FILE };
+};
+
+/** Reveals the bridge or the connection file in the file manager; no other path is accepted. */
+const reveal = ({ target } = {}) => {
+  const file = target === 'bridge' ? BRIDGE_FILE : target === 'discovery' ? studioMcp.DISCOVERY_FILE : null;
+  if (!file) throw new Error(`Unknown target: ${target}`);
+  const { shell } = require('electron');
+  if (fs.existsSync(file)) shell.showItemInFolder(file);
+  else void shell.openPath(path.dirname(file));
+  return { ok: true };
+};
+
 const register = (ipcMain) => {
   ipcMain.handle('studioConnect:status', async () => status());
   ipcMain.handle('studioConnect:connect', async (_event, payload) => connect(payload || {}));
   ipcMain.handle('studioConnect:disconnect', async (_event, payload) => disconnect(payload || {}));
   ipcMain.handle('studioConnect:regenerateToken', async () => ({ token: studioMcp.regenerateToken() }));
   ipcMain.handle('studioConnect:activity', async () => studioMcp.getActivity());
+  ipcMain.handle('studioConnect:test', async () => testConnection({ readDiscovery: () => readJson(studioMcp.DISCOVERY_FILE) }));
+  ipcMain.handle('studioConnect:prepareManual', async () => prepareManualSetup());
+  ipcMain.handle('studioConnect:reveal', async (_event, payload) => reveal(payload || {}));
 };
 
 module.exports = { register, status, connect, disconnect, SERVER_NAME };

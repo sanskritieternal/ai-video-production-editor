@@ -1,11 +1,14 @@
+import { generateVeoStudioImage, getVeoStudioJobSummary } from '../services/veoStudioImage';
+import { storyboardFrameInstruction } from '../services/storyboardFrameInstruction';
 
-import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback, useSyncExternalStore } from 'react';
 import BurstFrameShotModal, { shotStartFrame, type BurstSave } from '../components/BurstFrameShotModal';
 import { conceptReferenceToBurst, sceneConceptReferences, type BurstReference } from '../services/burstReferences';
 import { BURST_ASPECT_RATIOS, BURST_FRAME_SETTINGS, BURST_REFERENCE_VIDEO_MODELS, burstPromptFromArgs, checkBurstFramePrompt } from '../services/burstFrame';
 import { registerLiveCommands } from '../mcp/liveCommands';
 import { MediaItem, StoryBible, ProjectCollaboration, ProjectSyncConfig, ProjectCollaboratorRole, ProjectCollaborativeLock, ReferenceItem, ShotPrompt, ShotContinuityReview, ReviewFeedback, ScriptLength, CinematographyCritique, ScriptQualityReport, ScriptDoctorImprovement, RecentProject, CharacterOutfit, OutfitGarmentPiece, GarmentCategory, ProjectChatAttachment, ProjectMeetingProvider, ProjectStorageProvider, DirectorTreatment, DirectorSceneSelectionScope, DirectorStoryboardSnapshot, ExtraAsset, AngleMetadata, AnglePresetSelection, SceneWallState, SetDesignAsset } from '../types';
 import { PRODUCTION_FORMATS, getProductionFormat } from '../data/productionFormats';
+import { CAMERA_MOVEMENT_PRESETS } from '../data/shotPresetIds';
 import { establishingShotOf, nextInScreenOrder, previousInScreenOrder, screenOrder, shotsBeforeInScreenOrder } from '../utils/shotOrder';
 import { buildVisualContinuityPrompt, toShotContinuityReview, type ContinuityImageRole } from '../utils/visualContinuity';
 import {
@@ -45,29 +48,55 @@ import {
     analyzeScriptForSceneWallChunk,
     transcribeAudio,
     transcribeVideo,
+    generateTextWithGemini3Pro,
 } from '../services/geminiService';
+import { buildLoreSuggestionPrompt, parseLoreSuggestions } from '../data/loreGuide';
+import { summarizeWorld } from '../data/worldbuildingPresets';
 import { generateSpeechWithElevenLabs, fetchElevenLabsVoices, ElevenLabsVoice } from '../services/elevenLabsService';
 import { generateImageWithZTurbo, generateImageWithZImage, generateImageWithFlux, generateImageWithFluxKlein, generateImageWithFlux2Turbo, generateImageWithSeedream, generateImageWithSeedreamReferences, generateImageWithWan27ImagePro, generateImageWithQwenImage, generateImageWithGptImage15, generateOpenPose, generateVideoWithSeedance, generateVideoWithWanI2V, generateVideoWithKling, generateVideoWithKlingMotionControl, generateVideoWithLtx, generateVideoWithLtx23Fast, generateVideoWithLtx23Pro, generateVideoWithLtxAudioToVideo, generateVideoWithPVideo, inpaintWithNanoBanana, inpaintWithFlux2Pro, inpaintWithZTurboInpaint, editImageWithQwen, editImageWithQwenMultiAngle, editImageWithFireRed, relightImageWithReplicate, generateImageWithNanoBananaPro, generateImageWithGemini3ProReplicateOnly } from '../services/replicateService';
 import { generateImageWithGrok, generateVideoWithGrok } from '../services/xaiService';
 import { editImageWithFalGptImage2, editImageWithFalNanoBanana2, editImageWithFalQwenMultiAngle, editImageWithFalGrokImagine, editImageWithFalWanV27Pro, generateImageWithFalGptImage2, generateImageWithFalGrokImagine, generateImageWithFalNanoBanana2, generateImageWithFalQwenImageMax, generateImageWithFalQwenImage21, editImageWithFalQwenImage21, generateImageWithFalSeedreamV5Lite, generateImageWithFalSeedreamV5Pro, editImageWithFalSeedreamV5Pro, generateImageWithFalKrea2, generateImageWithFalIdeogramV4, generateImageWithFalWanV27Pro, generateVideoWithFalKlingO3, generateVideoWithFalKlingV3Image, generateVideoWithFalKlingV3Text, generateVideoWithFalCreatifyAurora, generateVideoWithFalGrokImagineI2V, generateVideoWithFalPixverseC1Reference, generateVideoWithFalSeedanceImage, generateVideoWithFalSeedanceReference, generateVideoWithFalSeedance25Image, generateVideoWithFalSeedance25Reference, generateVideoWithFalSeedance25Text, generateVideoWithFalMinimaxH3Reference, type FalMinimaxH3AspectRatio, generateVideoWithFalWanV27Image, generateVideoWithFalWanV27Text, generateImageWithFalKrea3, editImageWithFalKrea3, generateImageWithFalFlux3, editImageWithFalFlux3, toFlux3Options, editImageWithFalGptImage25, generate3dWithFalHunyuan3dV3, generate3dWithFalRodinV25, generate3dWithFalTrellis2 } from '../services/falAiService';
 import { getMidjourneyConcurrency, generateImagesWithMidjourney, type MidjourneyReference } from '../services/midjourneyAgentService';
+import { dropContextOfReference } from '../services/projectAgentTools';
+import { confirmAction, getPendingConfirmations, notify } from '../services/appDialogs';
 import type { StyleReference, CharacterAgeVariant } from '../types';
 import { getLocalModel, runLocalModel, sizeForAspect } from '../services/localModelService';
 import { generateImageWithDrawThings, isDrawThingsEditModel, probeDrawThings } from '../services/drawThingsService';
 import { generateImageWithMachgen } from '../services/machgenService';
 import { getPreferredImageModel } from '../services/localSetupService';
 import { getDefaultHubImageModel, getDefaultHubVideoModel, subscribeAiProviderDefaults } from '../services/aiProviderDefaults';
+import { defineModelCatalog, describeModelStatus, findModelCapability, isModelTaskSupported } from '../services/modelCapabilityRegistry';
 import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, getCustomVideoDurationConfig } from '../services/customVideoAdapter';
 import { adaptPromptForModel, promptStyleGuide } from '../services/promptStyle';
+import { applyVoicePlan, modelSpeaksFromPrompt, planVoice, resolveVoiceSource, resolveVoiceType, shouldAskWhoSpeaks, VOICE_SOURCES, VOICE_SOURCE_HINTS, VOICE_SOURCE_LABELS, VOICE_TYPES, VOICE_TYPE_LABELS, type VoiceSource, type VoiceType } from '../services/videoNarrationPrompt';
+import type { BatchItem } from '../services/batchRun';
+import { CuePlanPanel } from '../components/CuePlanPanel';
+import { NarratorPanel } from '../components/NarratorPanel';
+import { QaPanel } from '../components/QaPanel';
+import { PublishPanel } from '../components/PublishPanel';
+import { PackageImportButton } from '../components/PackageImportButton';
+import { ShotReviewButton } from '../components/ShotReviewGrid';
+import { savedClipFileUrl, stripClipAudio } from '../services/stripClipAudio';
+import { detectTextCard, framePromptForShot } from '../services/textCard';
+import { clearAudioFlags } from '../services/shotChecks';
+import type { StudioToolContext } from '../mcp/toolModules';
+import { useBatchRun } from '../hooks/useBatchRun';
+import { BatchControls } from '../components/BatchControls';
+import { ConceptAreaHelp } from '../components/ConceptAreaHelp';
+import { useBatchFailure } from '../services/batchFailures';
+import { ConceptBrandKitPanel } from '../components/ConceptBrandKitPanel';
+import { buildWorldLook, joinStyleParts, moodboardLook, resolveStyleLock, styleLockWriterNote } from '../services/styleLock';
 import PromptPreview from '../components/PromptPreview';
 import { FAL_VIDEO_CATALOG, getFalVideoCatalogEntry, isFalCatalogVideoModel, pickCatalogAspect } from '../services/falVideoCatalog';
 import { generateCatalogVideo } from '../services/videoCatalogRouter';
 import { startTask } from '../services/taskCenter';
+import { calculateProjectProgress, type ProjectProgressMetric } from '../services/projectProgress';
+import { getExportState, subscribeExportState } from './export-pro/exportStore';
 import { DOP_ENTRY, HIGGSFIELD_IMAGE_MODELS, generateImageWithHiggsfield, higgsfieldHostsVideoModel, isHiggsfieldImageModel } from '../services/higgsfieldService';
 import { pickImageModel, pickVideoModel } from '../utils/modelAutoSelect';
 import { generateWorldFromImageUrl, generateWorldFromImageViews, generateWorldFromText, getWorldAssetUrls, hasWorldLabsApiKey, MarbleModel } from '../services/worldLabsService';
 import { DEFAULT_WORLD_MODEL_ID, getWorldModelGeneratedBy, getWorldModelLabel, getWorldModelOptionsForProvider, normalizeWorldModelId } from '../services/worldModelProviderRegistry';
-import { loadProjectFromFolder, selectProjectFolder } from '../services/projectService';
+import { collectMediaIntoProject, loadProjectFromFolder, selectProjectFolder } from '../services/projectService';
 import { isReplicateGoogleProvider } from '../services/googleModelProvider';
 import {
     ScriptIcon, MagicWandIcon, PdfIcon, UserCircleIcon, LandscapeIcon,
@@ -104,6 +133,7 @@ import { parsePdfScript, extractPdfPageImages } from '../services/pdfParsingServ
 import { parseScriptDocument } from '../services/documentParsingService';
 import { getBase64FromUrl, fileToBase64, getVideoDuration } from '../utils/helpers';
 import { mergeShotsIntoScenes, shotsReplacedByMerge, splitScriptIntoScenes as splitScriptIntoSceneBlocks } from '../utils/directorScenes';
+import { preserveShotProductionData, validateDirectorTreatment } from '../utils/directorPlanValidation';
 import { applyGeneratedWorldToEnvironmentReference, buildEnvironmentWorldPrompt, buildSetDesignAssetForEnvironmentBlockout, buildSetDesignAssetForEnvironmentWorld, MARBLE_VIEW_AZIMUTH, describeLocationView, environmentPeopleClause, pickEnvironmentViews, pickReferenceAngleForYaw, pickReferenceImageForYaw, yawDistance } from '../utils/environmentWorldModel';
 import type { EnvironmentViewSlot } from '../utils/environmentWorldModel';
 import { appendConceptReferenceToShotContext } from '../utils/shotContextComposer';
@@ -123,6 +153,17 @@ import { buildExtraAssetPrompt } from '../data/extraAssetTypes';
 import SceneWallWorkspace from './SceneWallWorkspace';
 import { buildSceneWallFromProjectContext, type SceneWallContextEntry, parseSluglinesFromScript } from '../data/sceneWallTypes';
 import { isGeminiEmbedding2Configured, reviewGeminiContinuityForRenderedShots, suggestGeminiContextForShot, suggestGeminiFilmingContextForShot } from '../services/geminiEmbeddingService';
+import { getLocalLlmConfig } from '../services/localLlmService';
+import { planStoryboardPdfDetailPages } from '../services/storyboardPdfLayout';
+import {
+    PIPELINE_TEXT_PROVIDERS,
+    cancelActivePipelineTextRequests,
+    describePipelineTextSelection,
+    getPipelineTextAvailability,
+    getPipelineTextSelection,
+    getResolvedPipelineTextSelection,
+    type PipelineTextProviderId,
+} from '../services/pipelineTextService';
 
 type ProjectSyncStatus = {
     state: 'idle' | 'checking' | 'up-to-date' | 'incoming' | 'error';
@@ -180,7 +221,7 @@ export type ProjectHubStudioAutomationBindings = {
     generateReferenceAngle: (payload: { referenceId: string; yaw: number; note?: string }) => Promise<{ url: string }>;
 };
 
-export type ProjectHubModelOption = { id: string; label: string; provider: string; goodFor?: string };
+export type ProjectHubModelOption = { id: string; label: string; provider: string; goodFor?: string; tasks?: readonly string[]; availability?: string; verification?: string };
 export type ProjectHubModelCatalog = {
     image: { current: string; options: ProjectHubModelOption[] };
     video: { current: string; options: ProjectHubModelOption[] };
@@ -202,6 +243,10 @@ interface ProjectHubWorkspaceProps {
     onPushToCloud: () => void;
     onPullFromCloud: () => void;
     shotPrompts: ShotPrompt[];
+    /** Current project timeline size, used only as the truthful delivery prerequisite denominator. */
+    timelineClipCount?: number;
+    /** The app's timeline and media context, used to place the planned soundtrack and transitions. */
+    studioContext?: StudioToolContext;
     setShotPrompts: React.Dispatch<React.SetStateAction<ShotPrompt[]>>;
     onRoughCutReady: (newMedia: MediaItem[]) => void;
     apiKeyReady: boolean;
@@ -210,9 +255,10 @@ interface ProjectHubWorkspaceProps {
     references: ReferenceItem[];
     setReferences: React.Dispatch<React.SetStateAction<ReferenceItem[]>>;
     recentProjects: RecentProject[];
-    onOpenRecentProject: (path: string) => void;
     onOpenProjectPicker: () => void;
+    onCreateNewProject?: (folderPath: string, name: string) => Promise<boolean> | boolean;
     onOpenSettings?: () => void;
+    onOpenWorkspace?: (workspace: 'EXPORT' | 'PROJECTS' | 'BRAND_KIT') => void;
     canUseSceneWall?: boolean;
     sceneWallEnabled?: boolean;
     sceneWallState?: SceneWallState | null;
@@ -228,6 +274,8 @@ interface ProjectHubWorkspaceProps {
         activeShotNumber: number | null;
     }) => void;
     onBindStudioAutomation?: (bindings: ProjectHubStudioAutomationBindings | null) => void;
+    /** This project's AI chat. When given, an optional "AI Chat" entry sits above the numbered steps. */
+    chatPanel?: React.ReactNode;
     allowedFeatures?: StoryProjectFeature[];
     disabledFeatures?: StoryProjectFeature[];
     onSendWorldMeshToSetDesign?: (asset: SetDesignAsset) => void;
@@ -236,8 +284,8 @@ interface ProjectHubWorkspaceProps {
     teamMode?: boolean;
 }
 
-type ProductionPhase = 'library' | 'script' | 'worldbuilding' | 'director' | 'concept' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing' | 'team';
-type ConceptEntityTab = 'characters' | 'environments' | 'props' | 'branding';
+type ProductionPhase = 'script' | 'worldbuilding' | 'director' | 'concept' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing' | 'team';
+type ConceptEntityTab = 'characters' | 'environments' | 'props' | 'branding' | 'brand_kit';
 type ConceptCharacterSubtab = 'base_ref' | 'angles' | 'outfits' | 'ages';
 type ConceptEnvironmentSubtab = 'base_ref' | 'angles' | 'time_of_day';
 type ConceptPropSubtab = 'base_ref' | 'angles' | 'state';
@@ -252,6 +300,7 @@ type OutfitImageModel =
     | 'seedream'
     | 'nano'
     | 'gemini-pro'
+    | 'veo-studio-image'
     | 'nano-banana-2-fal'
     | 'nano-21'
     | 'nano-banana-21-fal'
@@ -274,6 +323,7 @@ type OutfitImageModel =
     | 'draw-things';
 
 const OUTFIT_MODEL_OPTIONS: Array<{ id: OutfitImageModel; label: string; group: 'Cloud' | 'Local' | '' }> = [
+    { id: 'veo-studio-image', label: 'VEO Studio Nano Banana Pro', group: 'Local' },
     { id: 'same', label: 'Same as image model', group: '' },
     { id: 'seedream', label: 'Seedream 4.5 (Replicate)', group: 'Cloud' },
     { id: 'seedream-v5-pro-edit-fal', label: 'Seedream 5.0 Pro Edit (FAL)', group: 'Cloud' },
@@ -346,14 +396,27 @@ const PROP_VIEW_PRESETS: AnglePresetSelection[] = [
 
 const LOCAL_COMFY_IMAGE_MODELS = new Set<string>(['flux-3-klein-local', 'qwen-image-21-local', 'qwen-image-21-turbo-local', 'z-image-turbo-local', 'flux-2-klein-4b-local']);
 const isLocalImageModel = (model: string) => model === 'draw-things' || LOCAL_COMFY_IMAGE_MODELS.has(model);
+/** Concept models that take reference images next to the prompt, so the project's style frame can be sent along. */
+const STYLE_FRAME_CONCEPT_MODELS = new Set<string>(['veo-studio-image', 'gemini-pro', 'wan-2.7-image-pro', 'wan-2.7-pro-fal', 'nano-banana-2-fal', 'nano-banana-21-fal', 'firered', 'qwen-image-21-fal', 'machgen-flux2-dev', 'machgen-hidream-o1', 'nano', 'nano-21', 'seedream', 'gpt-image-2-fal', 'seedream-v5-pro-edit-fal', 'krea-2-large-fal', 'krea-3-edit-fal', 'flux-3-edit-fal']);
+/** Storyboard models that rework their first input image: a style frame in that slot would become the picture. */
+const STORYBOARD_FIRST_IMAGE_IS_BASE = new Set<string>(['flux-klein', 'flux-2-turbo', 'qwen-2512', 'qwen', 'qwen-multiangle', 'qwen-multiangle-fal']);
+/** Storyboard models that render from the prompt alone and never see the reference images. */
+const STORYBOARD_TEXT_ONLY_MODELS = new Set<string>(['qwen-max-fal', 'seedream-v5-lite-fal', 'seedream-v5-pro-fal', 'ideogram-v4-fal', 'krea-3-fal', 'flux-3-fal', 'gpt-image-2-fal-t2i', 'grok-image', 'grok-image-fal', 'z-image', 'krea-2-turbo-fal', 'midjourney']);
 
 type Environment3dEngine = 'hunyuan3d-v3' | 'rodin-v2.5' | 'trellis-2' | 'marble-views';
-const ENVIRONMENT_3D_ENGINES: Array<{ id: Environment3dEngine; label: string; short: string }> = [
+const ENVIRONMENT_3D_ENGINES: Array<{ id: Environment3dEngine; label: string; short: string }> = defineModelCatalog(['project-hub', 'assistant'], '3d', [
     { id: 'hunyuan3d-v3', label: 'Blockout · Hunyuan3D v3 (front/back/left/right)', short: 'Hunyuan3D v3' },
     { id: 'rodin-v2.5', label: 'Blockout · Rodin 2.5 (up to 5 views)', short: 'Rodin 2.5' },
     { id: 'trellis-2', label: 'Blockout · Trellis 2 (base image)', short: 'Trellis 2' },
     { id: 'marble-views', label: 'World · Marble from views', short: 'Marble world' },
-];
+], (option) => ({
+    tasks: ['object-generation'],
+    inputs: { prompt: true, image: 'required', references: option.id !== 'trellis-2' },
+    availability: { kind: 'provider-configuration', providerSetting: option.id === 'marble-views' ? 'worldlabs' : 'fal' },
+    notes: option.id === 'marble-views'
+        ? 'World Labs route is integrated but has no live returned-world evidence in this environment.'
+        : 'Cloud mesh route is integrated but has no live mesh artifact evidence in this environment.',
+}));
 const ENVIRONMENT_3D_STORAGE_KEY = 'environment_3d_engine_v1';
 
 function EditModelSelect<T extends string>({ value, onChange, options, sameLabel, title, className }: {
@@ -368,7 +431,7 @@ function EditModelSelect<T extends string>({ value, onChange, options, sameLabel
         <select
             value={value}
             onChange={(e) => onChange(e.target.value as T)}
-            className={className || 'bg-gray-800 text-white text-xs px-2 py-1.5 rounded border border-gray-700 max-w-[15rem]'}
+            className={className || 'bg-card text-fg text-xs px-2 py-1.5 rounded border border-line max-w-[15rem]'}
             title={title}
         >
             <option value="same">{sameLabel}</option>
@@ -421,6 +484,7 @@ type ReferenceImageModel =
     | 'imagen'
     | 'nano'
     | 'gemini-pro'
+    | 'veo-studio-image'
     | 'grok-image'
     | 'grok-image-fal'
     | 'wan-2.7-image-pro'
@@ -521,7 +585,7 @@ type LibraryTarget =
 type RelightTarget =
     | { kind: 'reference'; id: string }
     | { kind: 'shot'; shot: number };
-type RelightModel = 'gemini' | 'replicate';
+type RelightModel = 'gemini' | 'replicate' | 'veo-studio';
 type DirectorPersona = {
     id: string;
     label: string;
@@ -785,6 +849,7 @@ const resolveLightingPresetId = (value?: string) => {
     return LIGHTING_PRESETS.some((preset) => preset.id === aliased) ? aliased : undefined;
 };
 const REFERENCE_MODEL_LABELS: Record<ReferenceImageModel, string> = {
+    'veo-studio-image': 'VEO Studio Nano Banana Pro',
     auto: 'Auto (best for the shot)',
     imagen: 'Imagen 4',
     'gemini-pro': 'Gemini 3 Pro',
@@ -840,7 +905,8 @@ const MARKETING_MODEL_LABELS: Record<MarketingImageModel, string> = {
     'nano-banana-pro': 'Nano Banana Pro',
 };
 
-const REFERENCE_MODEL_OPTIONS: Array<{ id: ReferenceImageModel; label: string; provider: string; icon?: string; goodFor?: string; badge?: string }> = [
+const REFERENCE_MODEL_OPTIONS: Array<{ id: ReferenceImageModel; label: string; provider: string; icon?: string; goodFor?: string; badge?: string }> = defineModelCatalog(['project-hub', 'auto-routing', 'assistant'], 'image', [
+    { id: 'veo-studio-image', label: 'VEO Studio Nano Banana Pro', provider: 'VEO Studio', goodFor: 'Uses the saved local VEO Studio API connection' },
     { id: 'auto', label: 'Auto (best for the shot)', provider: 'Studio', goodFor: 'Picks Nano Banana / GPT Image 2 for people, Krea 2 for creatures and stylised art, Seedream 5 Pro for environments, Ideogram for typography', badge: '✨ Auto' },
     { id: 'imagen', label: 'Imagen 4', provider: 'Google', icon: logoGemini, goodFor: 'Cinematic quality and stylized artistic renders' },
     { id: 'gemini-pro', label: 'Gemini 3 Pro', provider: 'Google', icon: logoGemini, goodFor: 'Prompt adherence and complex reasoning' },
@@ -888,7 +954,26 @@ const REFERENCE_MODEL_OPTIONS: Array<{ id: ReferenceImageModel; label: string; p
     { id: 'qwen-image-21-fal', label: 'Qwen Image 2.1 (FAL)', provider: 'FAL', icon: logoQwen, goodFor: 'Generation and editing in one model: combines up to 10 concept refs, strong text, up to 2K', badge: '🆕 New' },
     { id: 'machgen-flux2-dev', label: 'FLUX.2 dev (MachGen)', provider: 'MachGen', goodFor: 'Open-weights FLUX.2 on your MachGen key; edits from up to 4 concept refs' },
     { id: 'machgen-hidream-o1', label: 'HiDream O1 (MachGen)', provider: 'MachGen', goodFor: 'Open-weights HiDream O1 on your MachGen key; text-to-image only' },
-];
+], (option) => {
+    const editOnly = option.id.includes('edit') || option.id === 'firered' || option.id.includes('multiangle');
+    return {
+        tasks: editOnly ? ['image-edit'] : ['text-to-image'],
+        inputs: { prompt: true, ...(editOnly ? { image: 'required' as const, references: true } : {}) },
+        ...(option.id === 'veo-studio-image' ? {
+            verification: 'live-output-verified' as const,
+            evidence: {
+                checkedAt: '2026-11-07', entryPoint: 'project-hub' as const,
+                source: 'future-improve/provider-output-retest.md',
+                artifactChecks: ['decoded JPEG output', 'reference regeneration', 'project save and reload'],
+            },
+        } : {}),
+        availability: option.id === 'auto'
+            ? { kind: 'built-in-routing' as const }
+            : option.provider === 'Local'
+                ? { kind: 'local-setup' as const, providerSetting: option.provider }
+                : { kind: 'provider-configuration' as const, providerSetting: option.provider },
+    };
+});
 
 /**
  * Steps are the production order shown in the navigation. Tools open from a step
@@ -897,7 +982,6 @@ const REFERENCE_MODEL_OPTIONS: Array<{ id: ReferenceImageModel; label: string; p
  */
 type PhaseKind = 'step' | 'tool';
 const ALL_PHASES: Array<{ id: ProductionPhase; label: string; icon: React.ComponentType<{ className?: string }>; kind: PhaseKind; parent?: ProductionPhase }> = [
-    { id: 'library', label: 'Projects', icon: FolderIcon, kind: 'tool', parent: 'script' },
     { id: 'script', label: 'Script', icon: ScriptIcon, kind: 'step' },
     { id: 'worldbuilding', label: 'World', icon: LandscapeIcon, kind: 'step' },
     { id: 'concept', label: 'Concept', icon: UserCircleIcon, kind: 'step' },
@@ -912,7 +996,6 @@ const ALL_PHASES: Array<{ id: ProductionPhase; label: string; icon: React.Compon
 const getPhaseMeta = (phase: ProductionPhase) => ALL_PHASES.find((entry) => entry.id === phase);
 
 const PHASE_DESCRIPTIONS: Record<ProductionPhase, string> = {
-    library: 'Open or switch projects',
     script: 'Write the story base',
     worldbuilding: 'World rules and lore · optional',
     director: 'Shot list with cinematic direction',
@@ -961,7 +1044,7 @@ const FILMING_VIDEO_MODELS: FilmingVideoModel[] = [
     'higgsfield-dop-lite',
 ];
 
-const FILMING_VIDEO_MODEL_OPTIONS: Array<{ id: FilmingVideoModel; label: string; provider: string; icon?: string; goodFor?: string; badge?: string }> = [
+const FILMING_VIDEO_MODEL_OPTIONS: Array<{ id: FilmingVideoModel; label: string; provider: string; icon?: string; goodFor?: string; badge?: string }> = defineModelCatalog(['project-hub', 'auto-routing', 'assistant'], 'video', [
     { id: 'custom-video', label: 'Custom self-hosted video', provider: 'Local', goodFor: 'Uses the custom API mapping in Settings → AI providers' },
     { id: 'auto', label: 'Auto (best for the shot)', provider: 'Studio', goodFor: 'Veo for dialogue, Kling v3 for human performance, Seedance 2.5 for action, commercial and long takes, Omni engines when references must match', badge: '✨ Auto' },
     { id: 'ltx-23-local', label: 'LTX-2.3 (Local ComfyUI)', provider: 'Local', goodFor: 'Self-hosted video through ComfyUI; install the model in Local AI first' },
@@ -994,7 +1077,27 @@ const FILMING_VIDEO_MODEL_OPTIONS: Array<{ id: FilmingVideoModel; label: string;
     { id: 'p-video', label: 'P-Video', provider: 'Replicate', goodFor: 'Flexible text/image/audio video generation with draft mode' },
     ...FAL_VIDEO_CATALOG.map((entry) => ({ id: entry.id as FilmingVideoModel, label: entry.label, provider: 'FAL', goodFor: entry.goodFor, badge: entry.badge })),
     { id: 'higgsfield-dop-lite' as FilmingVideoModel, label: DOP_ENTRY.label, provider: 'Higgsfield', goodFor: DOP_ENTRY.goodFor },
-];
+], (option) => {
+    const id = option.id;
+    const imageRequired = id.includes('i2v') || id.includes('reference') || id === 'aurora-fal';
+    const textOnly = id.includes('t2v') || id === 'grok-imagine-video';
+    const audioRequired = id === 'ltx-audio-to-video' || id === 'aurora-fal';
+    return {
+        tasks: audioRequired ? ['audio-to-video'] : imageRequired ? ['image-to-video'] : textOnly ? ['text-to-video'] : ['text-to-video', 'image-to-video'],
+        inputs: {
+            prompt: true,
+            ...(!textOnly ? { image: imageRequired ? 'required' as const : 'optional' as const } : {}),
+            ...(audioRequired ? { audio: 'required' as const } : {}),
+        },
+        availability: id === 'auto'
+            ? { kind: 'built-in-routing' as const }
+            : id === 'custom-video'
+                ? { kind: 'custom-configuration' as const, providerSetting: option.provider }
+                : option.provider === 'Local'
+                    ? { kind: 'local-setup' as const, providerSetting: option.provider }
+                    : { kind: 'provider-configuration' as const, providerSetting: option.provider },
+    };
+});
 
 const PROJECT_HUB_UI_PREFS_KEY = 'project_hub_ui_prefs_v1';
 const DIRECTOR_SNAPSHOT_LIMIT = 60;
@@ -1025,7 +1128,7 @@ const isProductionPhase = (value: string): value is ProductionPhase =>
     ALL_PHASES.some((phase) => phase.id === value);
 
 const isConceptEntityTab = (value: string): value is ConceptEntityTab =>
-    value === 'characters' || value === 'environments' || value === 'props' || value === 'branding';
+    value === 'characters' || value === 'environments' || value === 'props' || value === 'branding' || value === 'brand_kit';
 
 const isConceptCharacterSubtab = (value: string): value is ConceptCharacterSubtab =>
     value === 'base_ref' || value === 'angles' || value === 'outfits' || value === 'ages';
@@ -1186,10 +1289,15 @@ const cropImageToAspectRatio = async (url: string, targetRatio: number): Promise
         ctx.drawImage(bitmap, sx, sy, cropWidth, cropHeight, 0, 0, cropWidth, cropHeight);
         bitmap.close();
 
-        const croppedBlob = await new Promise<Blob>((resolve) => {
-            canvas.toBlob((result) => resolve(result || blob), blob.type || 'image/jpeg', 0.95);
-        });
-        return URL.createObjectURL(croppedBlob);
+        // Project saves can run long after this crop finishes and may cross an
+        // isolated Studio Connect execution boundary. A blob URL is tied to the
+        // renderer that created it, so persisting one can later fail with
+        // "Failed to fetch". Keep the cropped pixels in a durable data URL until
+        // the project service collects them into the project's media folder.
+        const outputMime = /^image\/(png|jpeg|webp)$/i.test(blob.type)
+            ? blob.type
+            : 'image/jpeg';
+        return canvas.toDataURL(outputMime, 0.95);
     } catch (error) {
         console.warn('Aspect ratio crop failed, using original image.', error);
         return url;
@@ -1313,25 +1421,6 @@ const getReferenceAngleMeta = (reference: ReferenceItem): AngleMetadata[] => {
     if (urls.length === 0) return [];
     return buildAngleMetaFromUrls(urls);
 };
-const CAMERA_MOVEMENT_PRESETS = [
-    { id: 'none', label: 'No Movement', prompt: '' },
-    { id: 'zoom-in', label: 'Zoom In', prompt: 'slow zoom in' },
-    { id: 'zoom-out', label: 'Zoom Out', prompt: 'slow zoom out' },
-    { id: 'pan-left', label: 'Pan Left', prompt: 'smooth pan left' },
-    { id: 'pan-right', label: 'Pan Right', prompt: 'smooth pan right' },
-    { id: 'pan-up', label: 'Pan Up', prompt: 'smooth pan up' },
-    { id: 'pan-down', label: 'Pan Down', prompt: 'smooth pan down' },
-    { id: 'tilt-up', label: 'Tilt Up', prompt: 'gentle tilt up' },
-    { id: 'tilt-down', label: 'Tilt Down', prompt: 'gentle tilt down' },
-    { id: 'dolly-in', label: 'Dolly In', prompt: 'slow dolly in' },
-    { id: 'dolly-out', label: 'Dolly Out', prompt: 'slow dolly out' },
-    { id: 'truck-left', label: 'Truck Left', prompt: 'camera truck left' },
-    { id: 'truck-right', label: 'Truck Right', prompt: 'camera truck right' },
-    { id: 'orbit', label: 'Orbit', prompt: 'slow orbital move around subject' },
-    { id: 'handheld', label: 'Handheld', prompt: 'handheld camera, subtle micro jitters' },
-    { id: 'camera-shake', label: 'Camera Shake', prompt: 'noticeable camera shake, impact vibration' },
-];
-
 type PosePreset = {
     id: string;
     label: string;
@@ -1537,6 +1626,12 @@ const composeReferencePrompt = (reference: ReferenceItem, opts?: { includeCamera
     const basePrompt = reference.prompt || reference.description || reference.name;
     const extras: string[] = [];
     if (reference.type === 'character') {
+        // The base age was only used for age variants, so a prompt like "ambiguous middle age" drew someone far older.
+        if (reference.baseAge && !/\b\d{1,3}[- ]?(?:year|yr)s?[- ]?old\b|\bage[d]?\s*\d{1,3}\b/i.test(basePrompt)) {
+            extras.push(`The person looks about ${reference.baseAge} years old, not older`);
+        }
+        // A reference image shows one character. Without this the picture often adds bystanders behind them, who then leak into shots.
+        extras.push('Only this one character is in the picture: no other people, children, animals or creatures anywhere in the frame');
         extras.push(getOptionPrompt(CHARACTER_BACKGROUND_OPTIONS, reference.characterBackground));
         extras.push(getOptionPrompt(CHARACTER_PERSPECTIVE_OPTIONS, reference.characterPerspective));
         const locks = reference.consistencyLocks || [];
@@ -1569,7 +1664,7 @@ const resolveBaseReferenceMode = (reference: ReferenceItem): 'neutral' | 'outfit
     return OUTFIT_BASE_HINT_REGEX.test(text) ? 'outfit' : 'neutral';
 };
 
-const composeCharacterBaseReferencePrompt = (reference: ReferenceItem, opts?: { includeCamera?: boolean }) => {
+const composeCharacterBaseReferencePrompt = (reference: ReferenceItem, opts?: { includeCamera?: boolean; stylePrompt?: string }) => {
     const mode = resolveBaseReferenceMode(reference);
     const firstOutfit = reference.outfits?.[0];
     const outfitLine = firstOutfit
@@ -1585,11 +1680,20 @@ const composeCharacterBaseReferencePrompt = (reference: ReferenceItem, opts?: { 
     const basePrompt = composeReferencePrompt(enforcedBase, opts);
     return [
         basePrompt,
-        'neutral studio setup, seamless white or neutral light gray backdrop',
+        // The project's style can go stale here otherwise - it's only ever baked into
+        // reference.prompt once, the first time "Write prompt with AI" runs for that
+        // character, and never touched again even if the style changes later or the prompt
+        // was written/edited by hand.
+        opts?.stylePrompt ? `Rendered in ${opts.stylePrompt}` : undefined,
+        // "studio"/"clean studio reference look" read as a photography direction and pushed
+        // human subjects toward a realistic photo look even under a painted/illustrated
+        // style; say what the shot actually needs (plain background, nothing covering the
+        // pose, even lighting) without implying photography.
+        'plain neutral white or light gray background, nothing else in frame',
         mode === 'outfit'
             ? outfitLine
             : 'plain neutral form-fitting base layer (simple solid-color sports underwear or swimsuit), no outerwear, no shoes, no accessories',
-        'clean studio reference look, full body visible',
+        'full body visible, even lighting',
         'straight standing full-body t-pose, arms extended horizontally, neutral expression'
     ].filter(Boolean).join('. ');
 };
@@ -1771,13 +1875,13 @@ const CameraAngleControl: React.FC<{
 
     return (
         <div className="space-y-2">
-            <div className="text-[10px] uppercase tracking-wide text-gray-500">Camera Angle</div>
+            <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Camera Angle</div>
             <div className="flex items-center gap-3">
-                <canvas ref={canvasRef} className="rounded-lg border border-gray-700 bg-gray-950" />
+                <canvas ref={canvasRef} className="rounded-lg border border-line bg-surface" />
                 <div className="flex-1 space-y-2">
-                    <div className="text-[11px] text-gray-300 font-semibold">{getCameraViewLabel(yawValue)}</div>
+                    <div className="text-[11px] text-fg-muted font-semibold">{getCameraViewLabel(yawValue)}</div>
                     <div>
-                        <label className="text-[10px] uppercase tracking-wide text-gray-500">Yaw {Math.round(yawValue)}°</label>
+                        <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Yaw {Math.round(yawValue)}°</label>
                         <input
                             type="range"
                             min={-180}
@@ -1788,7 +1892,7 @@ const CameraAngleControl: React.FC<{
                         />
                     </div>
                     <div>
-                        <label className="text-[10px] uppercase tracking-wide text-gray-500">Pitch {Math.round(pitchValue)}°</label>
+                        <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Pitch {Math.round(pitchValue)}°</label>
                         <input
                             type="range"
                             min={-45}
@@ -1804,35 +1908,35 @@ const CameraAngleControl: React.FC<{
                 <button
                     type="button"
                     onClick={() => update(0, 0)}
-                    className="px-2 py-1 rounded bg-gray-800 text-[10px] text-gray-200 hover:bg-gray-700"
+                    className="px-2 py-1 rounded bg-card text-[10px] text-fg hover:bg-raised"
                 >
                     Front
                 </button>
                 <button
                     type="button"
                     onClick={() => update(45, 0)}
-                    className="px-2 py-1 rounded bg-gray-800 text-[10px] text-gray-200 hover:bg-gray-700"
+                    className="px-2 py-1 rounded bg-card text-[10px] text-fg hover:bg-raised"
                 >
                     3/4 Right
                 </button>
                 <button
                     type="button"
                     onClick={() => update(90, 0)}
-                    className="px-2 py-1 rounded bg-gray-800 text-[10px] text-gray-200 hover:bg-gray-700"
+                    className="px-2 py-1 rounded bg-card text-[10px] text-fg hover:bg-raised"
                 >
                     Right
                 </button>
                 <button
                     type="button"
                     onClick={() => update(180, 0)}
-                    className="px-2 py-1 rounded bg-gray-800 text-[10px] text-gray-200 hover:bg-gray-700"
+                    className="px-2 py-1 rounded bg-card text-[10px] text-fg hover:bg-raised"
                 >
                     Back
                 </button>
                 <button
                     type="button"
                     onClick={() => update(-90, 0)}
-                    className="px-2 py-1 rounded bg-gray-800 text-[10px] text-gray-200 hover:bg-gray-700"
+                    className="px-2 py-1 rounded bg-card text-[10px] text-fg hover:bg-raised"
                 >
                     Left
                 </button>
@@ -1865,6 +1969,8 @@ const ReferenceCard: React.FC<{
 }> = ({ reference, onUpdate, onGenerateDetails, previewModelId, onRegenerateImage, onUpload, onImportFromLibrary, onRemove, onViewFull, onRelight, extraContent, showCameraControls, detailsContent, detailsLabel, defaultExpanded, showAngleStrip, onOpenSheet ,
     aspect,
 }) => {
+    // Set when this reference failed in the last Concept batch.
+    const referenceFailure = useBatchFailure('concept', reference.id);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const angleMeta = getReferenceAngleMeta(reference);
     const multiAngleUrls = angleMeta.map((meta) => meta.url).filter(Boolean);
@@ -1902,6 +2008,7 @@ const ReferenceCard: React.FC<{
         onUpdate(reference.id, { selectedVersionIndex: next, imageUrl: imageVersions[next] });
     };
     const resolvedBaseMode = reference.type === 'character' ? resolveBaseReferenceMode(reference) : null;
+    const isVoiceOnlyCharacter = reference.type === 'character' && Boolean(reference.voiceOnly);
     const closeMenu = (event: React.MouseEvent) => {
         (event.currentTarget.closest('details') as HTMLDetailsElement | null)?.removeAttribute('open');
     };
@@ -1941,10 +2048,21 @@ const ReferenceCard: React.FC<{
                         onDoubleClick={() => onViewFull(reference.imageUrl!, reference.name)}
                         title="Double-click for full view"
                     />
+                ) : isVoiceOnlyCharacter ? (
+                    <div className="ref-card__empty" title="Heard but never shown - no base reference image is generated, and this character is never attached as visual context to a shot.">
+                        <AudioIcon className="w-12 h-12 opacity-20 mb-2" />
+                        <span className="pk-label">Voice only</span>
+                    </div>
                 ) : (
                     <div className="ref-card__empty">
                         {getIcon()}
                         <span className="pk-label">{reference.type}</span>
+                    </div>
+                )}
+
+                {referenceFailure && !reference.isGenerating && (
+                    <div className="pk-alert pk-alert--warn" role="alert" style={{ position: 'absolute', left: '0.4rem', right: '0.4rem', bottom: '0.4rem', zIndex: 2, fontSize: '0.72rem', lineHeight: 1.35, maxHeight: '45%', overflow: 'auto' }}>
+                        <strong>Failed in the last batch.</strong> {referenceFailure}
                     </div>
                 )}
 
@@ -1985,7 +2103,41 @@ const ReferenceCard: React.FC<{
                     aria-label="Reference description"
                 />
 
-                {resolvedBaseMode && (
+                {reference.type === 'character' && (
+                    <label className="ref-card__base" style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }} title="Heard but never shown (e.g. a narrator): skips base reference image generation, and this character is never attached as visual context to a shot.">
+                        <input
+                            type="checkbox"
+                            checked={Boolean(reference.voiceOnly)}
+                            onChange={(e) => onUpdate(reference.id, { voiceOnly: e.target.checked })}
+                        />
+                        <span className="pk-label">Voice only (no image)</span>
+                    </label>
+                )}
+
+                {reference.type === 'character' && (() => {
+                    const written = resolveVoiceType({ voiceNotes: reference.voiceNotes || reference.speechStyle, about: reference.description });
+                    return (
+                        <label className="ref-card__base" style={{ display: 'grid', gap: 4 }}>
+                            <span className="pk-label">Voice when the video model speaks</span>
+                            <select
+                                className="app-select"
+                                aria-label={`Voice of ${reference.name || 'this character'}`}
+                                value={reference.voiceType || ''}
+                                onChange={(e) => onUpdate(reference.id, { voiceType: (e.target.value || undefined) as VoiceType | undefined })}
+                            >
+                                <option value="">{written ? `From the description (${VOICE_TYPE_LABELS[written].toLowerCase()})` : 'Not set: the model chooses'}</option>
+                                {VOICE_TYPES.map((type) => <option key={type} value={type}>{VOICE_TYPE_LABELS[type]}</option>)}
+                            </select>
+                            {!reference.voiceType && !written && (
+                                <span className="pk-hint">
+                                    Not set, so the voice can change from clip to clip. Choose one here, or write "man", "woman", "boy" or "girl" in the description{reference.voiceOnly ? ' (this character has no image, so the description is all the model gets)' : ''}.
+                                </span>
+                            )}
+                        </label>
+                    );
+                })()}
+
+                {resolvedBaseMode && !isVoiceOnlyCharacter && (
                     <div className="ref-card__base" title="What the base reference wears: a neutral base layer in T-pose, or the first outfit. Auto picks Outfit for creatures, uniforms, armour and children.">
                         <span className="pk-label">Base wardrobe{(reference.baseReferenceMode || 'auto') === 'auto' ? ` · auto → ${resolvedBaseMode}` : ''}</span>
                         <div className="pk-seg" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
@@ -1997,10 +2149,12 @@ const ReferenceCard: React.FC<{
                 )}
 
                 <div className="ref-card__actions">
-                    <button type="button" className="edit-text-btn edit-text-btn--primary grow" onClick={() => onRegenerateImage(reference.id)} disabled={reference.isGenerating}>
-                        <MagicWandIcon className="w-3.5 h-3.5" />
-                        {hasImage ? 'Generate again' : 'Generate'}
-                    </button>
+                    {!isVoiceOnlyCharacter && (
+                        <button type="button" className="edit-text-btn edit-text-btn--primary grow" onClick={() => onRegenerateImage(reference.id)} disabled={reference.isGenerating}>
+                            <MagicWandIcon className="w-3.5 h-3.5" />
+                            {hasImage ? 'Generate again' : 'Generate'}
+                        </button>
+                    )}
                     <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={handleUploadClick} title="Upload an image">Upload</button>
                     <details className="ref-card__menu">
                         <summary className="edit-icon-btn" aria-label="More actions" title="More">⋯</summary>
@@ -2014,7 +2168,7 @@ const ReferenceCard: React.FC<{
                                 {onOpenSheet && <button type="button" className="app-menu-item" onClick={(e) => { closeMenu(e); onOpenSheet(reference.id); }}>Open sheet</button>}
                             </div>
                             <div className="app-menu__section app-menu__section--list">
-                                <button type="button" className="app-menu-item app-menu-item--danger" onClick={(e) => { closeMenu(e); if (window.confirm(`Remove "${reference.name || 'this reference'}"? This cannot be undone.`)) onRemove(reference.id); }}>Remove reference</button>
+                                <button type="button" className="app-menu-item app-menu-item--danger" onClick={(e) => { closeMenu(e); void confirmAction(`Remove "${reference.name || 'this reference'}"? This cannot be undone.`, { confirmLabel: 'Remove reference', danger: true }).then((ok) => { if (ok) onRemove(reference.id); }); }}>Remove reference</button>
                             </div>
                         </div>
                     </details>
@@ -2077,7 +2231,7 @@ const AspectRatioPicker: React.FC<{
     value: AspectRatioOption;
     onChange: (value: AspectRatioOption) => void;
 }> = ({ value, onChange }) => (
-    <div className="flex items-center gap-1 bg-gray-800 p-1 rounded-lg border border-gray-700">
+    <div className="flex items-center gap-1 bg-card p-1 rounded-lg border border-line">
         {ASPECT_RATIO_OPTIONS.map(option => {
             const isActive = value === option.value;
             return (
@@ -2087,14 +2241,14 @@ const AspectRatioPicker: React.FC<{
                     onClick={() => onChange(option.value)}
                     aria-pressed={isActive}
                     title={isCinemascopeRatio(option.value) ? `${formatCinemascopeLabel(option.value)} Cinemascope` : option.label}
-                    className={`px-2 py-1 rounded transition-colors ${isActive ? 'bg-indigo-600/80 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-700'}`}
+                    className={`px-2 py-1 rounded transition-colors ${isActive ? 'bg-accent-fill/80 text-white' : 'text-fg-muted hover:text-fg hover:bg-raised'}`}
                 >
                     <span className="flex items-center gap-1">
                         <span
-                            className={`inline-flex items-center justify-center border rounded-sm ${isActive ? 'border-white/80 bg-white/10' : 'border-gray-500/70 bg-gray-900/60'}`}
+                            className={`inline-flex items-center justify-center border rounded-sm ${isActive ? 'border-fg/80 bg-fg/10' : 'border-line-strong/70 bg-panel/60'}`}
                             style={{ width: option.icon.w, height: option.icon.h }}
                         />
-                        <span className={`text-[10px] font-semibold ${isActive ? 'text-white' : 'text-gray-400'}`}>{option.label}</span>
+                        <span className={`text-[10px] font-semibold ${isActive ? 'text-fg' : 'text-fg-muted'}`}>{option.label}</span>
                     </span>
                 </button>
             );
@@ -2107,11 +2261,11 @@ const FullResModal: React.FC<{
     title?: string;
     onClose: () => void;
 }> = ({ url, title, onClose }) => (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-6" onClick={onClose}>
-        <div className="bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden" onClick={(e) => e.stopPropagation()}>
-            <div className="p-4 border-b border-gray-800 flex items-center justify-between">
-                <div className="text-sm font-bold text-white">{title || 'Full View'}</div>
-                <button onClick={onClose} className="text-gray-400 hover:text-white text-xl font-bold">&times;</button>
+    <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6" onClick={onClose}>
+        <div className="bg-panel border border-line-strong rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            <div className="p-4 border-b border-line flex items-center justify-between">
+                <div className="text-sm font-bold text-fg">{title || 'Full View'}</div>
+                <button onClick={onClose} className="text-fg-muted hover:text-fg text-xl font-bold">&times;</button>
             </div>
             <div className="bg-black p-4 overflow-auto max-h-[80vh]">
                 <img src={url} className="w-full h-auto object-contain" alt={title || 'Full View'} />
@@ -2132,53 +2286,110 @@ const LibraryPickerModal: React.FC<{
 }> = ({ isOpen, assets, isLoading, error, search, onSearch, onSelect, onClose }) => {
     if (!isOpen) return null;
     return (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-6" onClick={onClose}>
-            <div className="bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden" onClick={(e) => e.stopPropagation()}>
-                <div className="p-4 border-b border-gray-800 flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6" onClick={onClose}>
+            <div className="bg-panel border border-line-strong rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden" onClick={(e) => e.stopPropagation()}>
+                <div className="p-4 border-b border-line flex items-center justify-between">
                     <div>
-                        <div className="text-sm font-bold text-white">Asset Library</div>
-                        <div className="text-xs text-gray-400">Pick an image from recent projects.</div>
+                        <div className="text-sm font-bold text-fg">Asset Library</div>
+                        <div className="text-xs text-fg-muted">Pick an image from recent projects.</div>
                     </div>
-                    <button onClick={onClose} className="text-gray-400 hover:text-white text-xl font-bold">&times;</button>
+                    <button onClick={onClose} className="text-fg-muted hover:text-fg text-xl font-bold">&times;</button>
                 </div>
-                <div className="p-4 border-b border-gray-800 flex items-center gap-3">
+                <div className="p-4 border-b border-line flex items-center gap-3">
                     <input
                         value={search}
                         onChange={(e) => onSearch(e.target.value)}
                         placeholder="Search assets or project names..."
-                        className="w-full bg-gray-800 border border-gray-700 rounded-lg p-2 text-sm text-white"
+                        className="w-full bg-card border border-line rounded-lg p-2 text-sm text-fg"
                     />
-                    <span className="text-xs text-gray-500 whitespace-nowrap">{assets.length} items</span>
+                    <span className="text-xs text-fg-subtle whitespace-nowrap">{assets.length} items</span>
                 </div>
                 <div className="p-4 overflow-y-auto max-h-[70vh] custom-scrollbar">
                     {isLoading && (
-                        <div className="text-sm text-gray-400">Loading assets...</div>
+                        <div className="text-sm text-fg-muted">Loading assets...</div>
                     )}
                     {error && (
-                        <div className="text-sm text-amber-300">{error}</div>
+                        <div className="text-sm text-warn">{error}</div>
                     )}
                     {!isLoading && !error && assets.length === 0 && (
-                        <div className="text-sm text-gray-500">No assets found.</div>
+                        <div className="text-sm text-fg-subtle">No assets found.</div>
                     )}
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                         {assets.map(asset => (
                             <button
                                 key={asset.id}
                                 onClick={() => onSelect(asset)}
-                                className="bg-gray-800 border border-gray-700 rounded-xl overflow-hidden text-left hover:border-indigo-500/60 transition-colors"
+                                className="bg-card border border-line rounded-xl overflow-hidden text-left hover:border-accent/60 transition-colors"
                             >
                                 <div className="aspect-video bg-black">
                                     <img src={asset.url} alt={asset.name} className="w-full h-full object-cover" />
                                 </div>
                                 <div className="p-3">
-                                    <div className="text-sm font-semibold text-white truncate">{asset.name}</div>
-                                    <div className="text-[10px] text-gray-400 truncate">{asset.projectName}</div>
+                                    <div className="text-sm font-semibold text-fg truncate">{asset.name}</div>
+                                    <div className="text-[10px] text-fg-muted truncate">{asset.projectName}</div>
                                     {asset.detail && (
-                                        <div className="text-[10px] text-gray-500 mt-1">{asset.detail}</div>
+                                        <div className="text-[10px] text-fg-subtle mt-1">{asset.detail}</div>
                                     )}
                                 </div>
                             </button>
                         ))}
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+const NewProjectModal: React.FC<{
+    isOpen: boolean;
+    isCreating: boolean;
+    error?: string | null;
+    onCreate: (name: string) => Promise<void> | void;
+    onClose: () => void;
+}> = ({ isOpen, isCreating, error, onCreate, onClose }) => {
+    const [name, setName] = useState('');
+    useEffect(() => {
+        if (isOpen) setName('');
+    }, [isOpen]);
+    if (!isOpen) return null;
+    return (
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6" onClick={isCreating ? undefined : onClose}>
+            <div className="bg-panel border border-line-strong rounded-2xl shadow-2xl w-full max-w-md overflow-hidden" onClick={(e) => e.stopPropagation()}>
+                <div className="p-4 border-b border-line flex items-center justify-between">
+                    <div>
+                        <div className="text-sm font-bold text-fg">New Project</div>
+                        <div className="text-xs text-fg-muted">Name it, then choose where to save it.</div>
+                    </div>
+                    <button onClick={onClose} disabled={isCreating} className="text-fg-muted hover:text-fg text-xl font-bold disabled:opacity-40">&times;</button>
+                </div>
+                <div className="p-4 space-y-4">
+                    <div className="space-y-1.5">
+                        <label htmlFor="new-project-name" className="text-xs font-semibold text-fg-muted">Project name</label>
+                        <input
+                            id="new-project-name"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            placeholder="Untitled Project"
+                            autoFocus
+                            disabled={isCreating}
+                            className="w-full bg-card border border-line rounded-lg p-2 text-sm text-fg disabled:opacity-60"
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' && !isCreating) onCreate(name);
+                            }}
+                        />
+                    </div>
+                    <p className="text-xs text-fg-subtle">You'll be asked to pick or create a folder to save it in.</p>
+                    {error && <div className="text-xs text-warn">{error}</div>}
+                    <div className="flex justify-end gap-2 pt-1">
+                        <button type="button" onClick={onClose} disabled={isCreating} className="app-button app-tertiary text-sm disabled:opacity-60">Cancel</button>
+                        <button
+                            type="button"
+                            onClick={() => onCreate(name)}
+                            disabled={isCreating}
+                            className="app-button app-primary text-sm disabled:opacity-60"
+                        >
+                            {isCreating ? 'Creating…' : 'Choose Folder & Create'}
+                        </button>
                     </div>
                 </div>
             </div>
@@ -2426,30 +2637,30 @@ const CharacterSheetModal: React.FC<{
         };
 
         return (
-            <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-6">
-                <div className="bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
-                    <div className="p-4 border-b border-gray-800 flex items-center justify-between">
+            <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6">
+                <div className="character-sheet-workspace bg-panel border border-line rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
+                    <div className="p-4 border-b border-line flex items-center justify-between">
                         <div>
-                            <div className="text-lg font-bold text-white">{character.name || 'Character Sheet'}</div>
-                            <div className="text-xs text-gray-400">Detailed character reference</div>
+                            <div className="text-lg font-bold text-fg">{character.name || 'Character Sheet'}</div>
+                            <div className="text-xs text-fg-muted">Detailed character reference</div>
                         </div>
                         <div className="flex items-center gap-2">
                             <button
                                 onClick={() => onGenerateCharacterAngles(character.id, selectedAngles.length > 0 ? { angles: selectedAngles } : undefined)}
-                                className="px-3 py-1.5 rounded text-xs font-semibold bg-indigo-600/80 text-white hover:bg-indigo-500"
+                                className="px-3 py-1.5 rounded text-xs font-semibold bg-accent-fill/80 text-white hover:brightness-110"
                             >
                                 {character.isGeneratingAngles ? 'Generating Angles...' : 'Generate Angles'}
                             </button>
-                            <button onClick={onClose} className="text-gray-400 hover:text-white text-xl font-bold">&times;</button>
+                            <button onClick={onClose} className="text-fg-muted hover:text-fg text-xl font-bold">&times;</button>
                         </div>
                     </div>
                     <div className="flex flex-1 overflow-hidden">
-                        <div className="w-72 border-r border-gray-800 p-4 space-y-3 overflow-y-auto">
-                            <div className="aspect-[3/4] bg-gray-950 rounded-xl border border-gray-800 overflow-hidden">
+                        <div className="w-72 border-r border-line p-4 space-y-3 overflow-y-auto">
+                            <div className="aspect-[3/4] bg-surface rounded-xl border border-line overflow-hidden">
                                 {character.imageUrl ? (
                                     <img src={character.imageUrl} alt={character.name} className="w-full h-full object-cover" />
                                 ) : (
-                                    <div className="w-full h-full flex items-center justify-center text-xs text-gray-500">
+                                    <div className="w-full h-full flex items-center justify-center text-xs text-fg-subtle">
                                         No image yet
                                     </div>
                                 )}
@@ -2457,14 +2668,14 @@ const CharacterSheetModal: React.FC<{
                             {character.imageUrl && (
                                 <button
                                     onClick={() => onViewFull(character.imageUrl!, character.name)}
-                                    className="w-full text-xs font-semibold bg-gray-800 hover:bg-gray-700 text-white py-2 rounded-lg"
+                                    className="w-full text-xs font-semibold bg-card hover:bg-raised text-fg py-2 rounded-lg"
                                 >
                                     Full View
                                 </button>
                             )}
                             {hasAngles && (
                                 <div className="space-y-2">
-                                    <div className="text-[10px] uppercase tracking-wide text-gray-500">Angle Library</div>
+                                    <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Angle Library</div>
                                     <div className="grid grid-cols-3 gap-2">
                                         {angleMeta.map((angle, index) => {
                                             const isSelected = angle.url === character.imageUrl;
@@ -2474,7 +2685,7 @@ const CharacterSheetModal: React.FC<{
                                                     key={`${character.id}-angle-modal-${angle.id}`}
                                                     type="button"
                                                     onClick={() => update({ imageUrl: angle.url })}
-                                                    className={`aspect-square rounded-md overflow-hidden border ${isSelected ? 'border-indigo-400' : 'border-gray-700'}`}
+                                                    className={`aspect-square rounded-md overflow-hidden border ${isSelected ? 'border-accent' : 'border-line'}`}
                                                     title={`Set as primary angle (${label})`}
                                                 >
                                                     <img src={angle.url} alt={`${character.name} ${label}`} className="w-full h-full object-cover" />
@@ -2486,12 +2697,12 @@ const CharacterSheetModal: React.FC<{
                             )}
                         </div>
                         <div className="flex-1 flex flex-col overflow-hidden">
-                            <div className="flex border-b border-gray-800 bg-gray-900/60">
+                            <div className="flex border-b border-line bg-panel/60">
                                 {(['bio', 'look', 'wardrobe', 'angles', 'versions'] as const).map(tab => (
                                     <button
                                         key={tab}
                                         onClick={() => setActiveTab(tab)}
-                                        className={`px-4 py-3 text-xs font-semibold uppercase tracking-wide ${activeTab === tab ? 'text-indigo-300 border-b-2 border-indigo-400' : 'text-gray-400 hover:text-white'}`}
+                                        className={`px-4 py-3 text-xs font-semibold uppercase tracking-wide ${activeTab === tab ? 'text-accent border-b-2 border-accent' : 'text-fg-muted hover:text-fg'}`}
                                     >
                                         {tab === 'bio' && 'Bio'}
                                         {tab === 'look' && 'Look'}
@@ -2509,56 +2720,56 @@ const CharacterSheetModal: React.FC<{
                                             onChange={(e) => update({ personalityNotes: e.target.value })}
                                             placeholder="Personality & emotional tone"
                                             rows={3}
-                                            className="w-full bg-gray-900 text-white text-xs p-3 rounded border border-gray-700 focus:border-indigo-500"
+                                            className="w-full bg-panel text-fg text-xs p-3 rounded border border-line focus:border-accent"
                                         />
                                         <textarea
                                             value={character.voiceNotes || ''}
                                             onChange={(e) => update({ voiceNotes: e.target.value })}
                                             placeholder="Voice, accent, cadence"
                                             rows={3}
-                                            className="w-full bg-gray-900 text-white text-xs p-3 rounded border border-gray-700 focus:border-indigo-500"
+                                            className="w-full bg-panel text-fg text-xs p-3 rounded border border-line focus:border-accent"
                                         />
                                         <textarea
                                             value={character.speechStyle || ''}
                                             onChange={(e) => update({ speechStyle: e.target.value })}
                                             placeholder="Speech style (formal, casual, pace, tone)"
                                             rows={3}
-                                            className="w-full bg-gray-900 text-white text-xs p-3 rounded border border-gray-700 focus:border-indigo-500"
+                                            className="w-full bg-panel text-fg text-xs p-3 rounded border border-line focus:border-accent"
                                         />
                                         <textarea
                                             value={character.gestureNotes || ''}
                                             onChange={(e) => update({ gestureNotes: e.target.value })}
                                             placeholder="Gesture / motion notes"
                                             rows={3}
-                                            className="w-full bg-gray-900 text-white text-xs p-3 rounded border border-gray-700 focus:border-indigo-500"
+                                            className="w-full bg-panel text-fg text-xs p-3 rounded border border-line focus:border-accent"
                                         />
                                         <textarea
                                             value={character.doDontRules || ''}
                                             onChange={(e) => update({ doDontRules: e.target.value })}
                                             placeholder="Do / Don't rules"
                                             rows={3}
-                                            className="w-full bg-gray-900 text-white text-xs p-3 rounded border border-gray-700 focus:border-indigo-500"
+                                            className="w-full bg-panel text-fg text-xs p-3 rounded border border-line focus:border-accent"
                                         />
                                         <textarea
                                             value={character.backstory || ''}
                                             onChange={(e) => update({ backstory: e.target.value })}
                                             placeholder="Backstory & history"
                                             rows={3}
-                                            className="w-full bg-gray-900 text-white text-xs p-3 rounded border border-gray-700 focus:border-indigo-500"
+                                            className="w-full bg-panel text-fg text-xs p-3 rounded border border-line focus:border-accent"
                                         />
                                         <textarea
                                             value={character.characterGoals || ''}
                                             onChange={(e) => update({ characterGoals: e.target.value })}
                                             placeholder="Needs, goals, or motivations"
                                             rows={3}
-                                            className="w-full bg-gray-900 text-white text-xs p-3 rounded border border-gray-700 focus:border-indigo-500"
+                                            className="w-full bg-panel text-fg text-xs p-3 rounded border border-line focus:border-accent"
                                         />
                                         <textarea
                                             value={character.characterArc || ''}
                                             onChange={(e) => update({ characterArc: e.target.value })}
                                             placeholder="Arc / change over story"
                                             rows={3}
-                                            className="w-full bg-gray-900 text-white text-xs p-3 rounded border border-gray-700 focus:border-indigo-500"
+                                            className="w-full bg-panel text-fg text-xs p-3 rounded border border-line focus:border-accent"
                                         />
                                     </div>
                                 )}
@@ -2569,22 +2780,22 @@ const CharacterSheetModal: React.FC<{
                                             onChange={(e) => update({ description: e.target.value })}
                                             placeholder="Physical description"
                                             rows={3}
-                                            className="w-full bg-gray-900 text-white text-xs p-3 rounded border border-gray-700 focus:border-indigo-500"
+                                            className="w-full bg-panel text-fg text-xs p-3 rounded border border-line focus:border-accent"
                                         />
                                         <textarea
                                             value={character.designNotes || ''}
                                             onChange={(e) => update({ designNotes: e.target.value })}
                                             placeholder="Design notes (wardrobe, silhouette, materials)"
                                             rows={3}
-                                            className="w-full bg-gray-900 text-white text-xs p-3 rounded border border-gray-700 focus:border-indigo-500"
+                                            className="w-full bg-panel text-fg text-xs p-3 rounded border border-line focus:border-accent"
                                         />
                                         <div className="grid grid-cols-2 gap-3">
                                             <div>
-                                                <label className="text-[10px] uppercase tracking-wide text-gray-500">Background</label>
+                                                <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Background</label>
                                                 <select
                                                     value={character.characterBackground || 'auto'}
                                                     onChange={(e) => update({ characterBackground: e.target.value as any })}
-                                                    className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-600 focus:border-indigo-500"
+                                                    className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
                                                 >
                                                     {CHARACTER_BACKGROUND_OPTIONS.map(option => (
                                                         <option key={option.value} value={option.value}>{option.label}</option>
@@ -2592,11 +2803,11 @@ const CharacterSheetModal: React.FC<{
                                                 </select>
                                             </div>
                                             <div>
-                                                <label className="text-[10px] uppercase tracking-wide text-gray-500">Perspective</label>
+                                                <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Perspective</label>
                                                 <select
                                                     value={character.characterPerspective || 'auto'}
                                                     onChange={(e) => update({ characterPerspective: e.target.value as any })}
-                                                    className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-600 focus:border-indigo-500"
+                                                    className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
                                                 >
                                                     {CHARACTER_PERSPECTIVE_OPTIONS.map(option => (
                                                         <option key={option.value} value={option.value}>{option.label}</option>
@@ -2605,7 +2816,7 @@ const CharacterSheetModal: React.FC<{
                                             </div>
                                         </div>
                                         <div className="space-y-2">
-                                            <label className="text-[10px] uppercase tracking-wide text-gray-500">Consistency Locks</label>
+                                            <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Consistency Locks</label>
                                             <div className="flex gap-2">
                                                 <input
                                                     value={lockInput}
@@ -2617,12 +2828,12 @@ const CharacterSheetModal: React.FC<{
                                                         }
                                                     }}
                                                     placeholder="e.g., face, hair, outfit"
-                                                    className="flex-1 bg-gray-900 text-white text-xs p-2 rounded border border-gray-700 focus:border-indigo-500"
+                                                    className="flex-1 bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                                 />
                                                 <button
                                                     type="button"
                                                     onClick={handleAddLock}
-                                                    className="px-3 py-2 text-xs font-semibold bg-gray-700 text-white rounded hover:bg-gray-600"
+                                                    className="px-3 py-2 text-xs font-semibold bg-raised text-fg rounded hover:bg-raised-2"
                                                 >
                                                     Add
                                                 </button>
@@ -2634,7 +2845,7 @@ const CharacterSheetModal: React.FC<{
                                                             key={lock}
                                                             type="button"
                                                             onClick={() => updateConsistencyLocks((character.consistencyLocks || []).filter((item) => item !== lock))}
-                                                            className="px-2 py-1 text-[10px] rounded-full bg-indigo-600/20 text-indigo-200 border border-indigo-500/40"
+                                                            className="px-2 py-1 text-[10px] rounded-full bg-accent/20 text-accent border border-accent/40"
                                                         >
                                                             {lock} ×
                                                         </button>
@@ -2646,11 +2857,11 @@ const CharacterSheetModal: React.FC<{
                                                 onChange={(e) => update({ consistencyNotes: e.target.value })}
                                                 placeholder="Notes that must stay consistent across versions"
                                                 rows={2}
-                                                className="w-full bg-gray-900 text-white text-xs p-3 rounded border border-gray-700 focus:border-indigo-500"
+                                                className="w-full bg-panel text-fg text-xs p-3 rounded border border-line focus:border-accent"
                                             />
                                         </div>
                                         <div className="space-y-3">
-                                            <div className="text-[10px] uppercase tracking-wide text-gray-500">Turnarounds</div>
+                                            <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Turnarounds</div>
                                             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                                                 {([
                                                     { key: 'front', label: 'Front' },
@@ -2659,9 +2870,9 @@ const CharacterSheetModal: React.FC<{
                                                 ] as const).map(({ key, label }) => {
                                                     const url = turnaroundUrls[key];
                                                     return (
-                                                        <div key={key} className="bg-gray-900/70 border border-gray-800 rounded-lg p-2 space-y-2">
-                                                            <div className="text-[10px] text-gray-400">{label}</div>
-                                                            <div className="aspect-[3/4] bg-gray-950 border border-gray-800 rounded-md overflow-hidden flex items-center justify-center text-[10px] text-gray-500">
+                                                        <div key={key} className="bg-panel/70 border border-line rounded-lg p-2 space-y-2">
+                                                            <div className="text-[10px] text-fg-muted">{label}</div>
+                                                            <div className="aspect-[3/4] bg-surface border border-line rounded-md overflow-hidden flex items-center justify-center text-[10px] text-fg-subtle">
                                                                 {url ? (
                                                                     <img
                                                                         src={url}
@@ -2674,7 +2885,7 @@ const CharacterSheetModal: React.FC<{
                                                                 )}
                                                             </div>
                                                             <div className="flex items-center gap-2">
-                                                                <label className="text-[10px] bg-gray-800 text-gray-200 px-2 py-1 rounded cursor-pointer">
+                                                                <label className="text-[10px] bg-card text-fg px-2 py-1 rounded cursor-pointer">
                                                                     Upload
                                                                     <input
                                                                         type="file"
@@ -2695,14 +2906,14 @@ const CharacterSheetModal: React.FC<{
                                                                         <button
                                                                             type="button"
                                                                             onClick={() => updateTurnaround(key, null)}
-                                                                            className="text-[10px] text-gray-400 hover:text-gray-200"
+                                                                            className="text-[10px] text-fg-muted hover:text-fg"
                                                                         >
                                                                             Clear
                                                                         </button>
                                                                         <button
                                                                             type="button"
                                                                             onClick={() => onViewFull(url, `${character.name || 'Character'} ${label}`)}
-                                                                            className="text-[10px] text-indigo-300 hover:text-indigo-200"
+                                                                            className="text-[10px] text-accent hover:text-accent"
                                                                         >
                                                                             Full
                                                                         </button>
@@ -2716,24 +2927,24 @@ const CharacterSheetModal: React.FC<{
                                         </div>
                                         <div className="space-y-3">
                                             <div className="flex items-center justify-between">
-                                                <div className="text-[10px] uppercase tracking-wide text-gray-500">Expression Set</div>
+                                                <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Expression Set</div>
                                                 <button
                                                     type="button"
                                                     onClick={() => update({
                                                         expressionSet: [...expressionSet, { id: buildSheetId(), label: '', url: '' }],
                                                     })}
-                                                    className="text-[10px] px-2 py-1 rounded bg-gray-800 text-gray-200 hover:bg-gray-700"
+                                                    className="text-[10px] px-2 py-1 rounded bg-card text-fg hover:bg-raised"
                                                 >
                                                     Add Expression
                                                 </button>
                                             </div>
                                             {expressionSet.length === 0 ? (
-                                                <div className="text-xs text-gray-500">No expressions yet.</div>
+                                                <div className="text-xs text-fg-subtle">No expressions yet.</div>
                                             ) : (
                                                 <div className="space-y-2">
                                                     {expressionSet.map((item) => (
-                                                        <div key={item.id} className="flex flex-wrap items-center gap-3 bg-gray-900/70 border border-gray-800 rounded-lg p-3">
-                                                            <div className="w-16 h-16 bg-gray-950 border border-gray-800 rounded-md overflow-hidden flex items-center justify-center text-[10px] text-gray-500">
+                                                        <div key={item.id} className="flex flex-wrap items-center gap-3 bg-panel/70 border border-line rounded-lg p-3">
+                                                            <div className="w-16 h-16 bg-surface border border-line rounded-md overflow-hidden flex items-center justify-center text-[10px] text-fg-subtle">
                                                                 {item.url ? (
                                                                     <img
                                                                         src={item.url}
@@ -2749,9 +2960,9 @@ const CharacterSheetModal: React.FC<{
                                                                 value={item.label}
                                                                 onChange={(e) => updateExpressionSet(item.id, { label: e.target.value })}
                                                                 placeholder="Expression label"
-                                                                className="flex-1 min-w-[160px] bg-gray-900 text-white text-xs p-2 rounded border border-gray-700 focus:border-indigo-500"
+                                                                className="flex-1 min-w-[160px] bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                                             />
-                                                            <label className="text-[10px] bg-gray-800 text-gray-200 px-2 py-1 rounded cursor-pointer">
+                                                            <label className="text-[10px] bg-card text-fg px-2 py-1 rounded cursor-pointer">
                                                                 Upload
                                                                 <input
                                                                     type="file"
@@ -2771,7 +2982,7 @@ const CharacterSheetModal: React.FC<{
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => updateExpressionSet(item.id, { url: '' })}
-                                                                    className="text-[10px] text-gray-400 hover:text-gray-200"
+                                                                    className="text-[10px] text-fg-muted hover:text-fg"
                                                                 >
                                                                     Clear
                                                                 </button>
@@ -2779,7 +2990,7 @@ const CharacterSheetModal: React.FC<{
                                                             <button
                                                                 type="button"
                                                                 onClick={() => update({ expressionSet: expressionSet.filter((entry) => entry.id !== item.id) })}
-                                                                className="text-[10px] text-red-300 hover:text-red-200"
+                                                                className="text-[10px] text-danger hover:text-danger"
                                                             >
                                                                 Remove
                                                             </button>
@@ -2790,24 +3001,24 @@ const CharacterSheetModal: React.FC<{
                                         </div>
                                         <div className="space-y-3">
                                             <div className="flex items-center justify-between">
-                                                <div className="text-[10px] uppercase tracking-wide text-gray-500">Materials & Texture Swatches</div>
+                                                <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Materials & Texture Swatches</div>
                                                 <button
                                                     type="button"
                                                     onClick={() => update({
                                                         materialSwatches: [...materialSwatches, { id: buildSheetId(), label: '', url: '' }],
                                                     })}
-                                                    className="text-[10px] px-2 py-1 rounded bg-gray-800 text-gray-200 hover:bg-gray-700"
+                                                    className="text-[10px] px-2 py-1 rounded bg-card text-fg hover:bg-raised"
                                                 >
                                                     Add Swatch
                                                 </button>
                                             </div>
                                             {materialSwatches.length === 0 ? (
-                                                <div className="text-xs text-gray-500">No swatches yet.</div>
+                                                <div className="text-xs text-fg-subtle">No swatches yet.</div>
                                             ) : (
                                                 <div className="space-y-2">
                                                     {materialSwatches.map((item) => (
-                                                        <div key={item.id} className="flex flex-wrap items-center gap-3 bg-gray-900/70 border border-gray-800 rounded-lg p-3">
-                                                            <div className="w-16 h-16 bg-gray-950 border border-gray-800 rounded-md overflow-hidden flex items-center justify-center text-[10px] text-gray-500">
+                                                        <div key={item.id} className="flex flex-wrap items-center gap-3 bg-panel/70 border border-line rounded-lg p-3">
+                                                            <div className="w-16 h-16 bg-surface border border-line rounded-md overflow-hidden flex items-center justify-center text-[10px] text-fg-subtle">
                                                                 {item.url ? (
                                                                     <img
                                                                         src={item.url}
@@ -2823,9 +3034,9 @@ const CharacterSheetModal: React.FC<{
                                                                 value={item.label}
                                                                 onChange={(e) => updateMaterialSwatches(item.id, { label: e.target.value })}
                                                                 placeholder="Material label"
-                                                                className="flex-1 min-w-[160px] bg-gray-900 text-white text-xs p-2 rounded border border-gray-700 focus:border-indigo-500"
+                                                                className="flex-1 min-w-[160px] bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                                             />
-                                                            <label className="text-[10px] bg-gray-800 text-gray-200 px-2 py-1 rounded cursor-pointer">
+                                                            <label className="text-[10px] bg-card text-fg px-2 py-1 rounded cursor-pointer">
                                                                 Upload
                                                                 <input
                                                                     type="file"
@@ -2845,7 +3056,7 @@ const CharacterSheetModal: React.FC<{
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => updateMaterialSwatches(item.id, { url: '' })}
-                                                                    className="text-[10px] text-gray-400 hover:text-gray-200"
+                                                                    className="text-[10px] text-fg-muted hover:text-fg"
                                                                 >
                                                                     Clear
                                                                 </button>
@@ -2853,7 +3064,7 @@ const CharacterSheetModal: React.FC<{
                                                             <button
                                                                 type="button"
                                                                 onClick={() => update({ materialSwatches: materialSwatches.filter((entry) => entry.id !== item.id) })}
-                                                                className="text-[10px] text-red-300 hover:text-red-200"
+                                                                className="text-[10px] text-danger hover:text-danger"
                                                             >
                                                                 Remove
                                                             </button>
@@ -2863,9 +3074,9 @@ const CharacterSheetModal: React.FC<{
                                             )}
                                         </div>
                                         <div className="space-y-3">
-                                            <div className="text-[10px] uppercase tracking-wide text-gray-500">Scale Reference</div>
-                                            <div className="flex flex-wrap items-start gap-3 bg-gray-900/70 border border-gray-800 rounded-lg p-3">
-                                                <div className="w-24 h-24 bg-gray-950 border border-gray-800 rounded-md overflow-hidden flex items-center justify-center text-[10px] text-gray-500">
+                                            <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Scale Reference</div>
+                                            <div className="flex flex-wrap items-start gap-3 bg-panel/70 border border-line rounded-lg p-3">
+                                                <div className="w-24 h-24 bg-surface border border-line rounded-md overflow-hidden flex items-center justify-center text-[10px] text-fg-subtle">
                                                     {character.scaleReferenceUrl ? (
                                                         <img
                                                             src={character.scaleReferenceUrl}
@@ -2879,7 +3090,7 @@ const CharacterSheetModal: React.FC<{
                                                 </div>
                                                 <div className="flex-1 min-w-[200px] space-y-2">
                                                     <div className="flex items-center gap-2">
-                                                        <label className="text-[10px] bg-gray-800 text-gray-200 px-2 py-1 rounded cursor-pointer">
+                                                        <label className="text-[10px] bg-card text-fg px-2 py-1 rounded cursor-pointer">
                                                             Upload
                                                             <input
                                                                 type="file"
@@ -2899,7 +3110,7 @@ const CharacterSheetModal: React.FC<{
                                                             <button
                                                                 type="button"
                                                                 onClick={() => update({ scaleReferenceUrl: '' })}
-                                                                className="text-[10px] text-gray-400 hover:text-gray-200"
+                                                                className="text-[10px] text-fg-muted hover:text-fg"
                                                             >
                                                                 Clear
                                                             </button>
@@ -2910,7 +3121,7 @@ const CharacterSheetModal: React.FC<{
                                                         onChange={(e) => update({ scaleReferenceNote: e.target.value })}
                                                         placeholder="Scale notes (height, proportions, comparison object)"
                                                         rows={2}
-                                                        className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-700 focus:border-indigo-500"
+                                                        className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                                     />
                                                 </div>
                                             </div>
@@ -2920,13 +3131,13 @@ const CharacterSheetModal: React.FC<{
                                 {activeTab === 'wardrobe' && (
                                     <div className="space-y-4">
                                         <div className="flex items-center justify-between">
-                                            <div className="text-sm font-semibold text-white">Outfit Variations</div>
+                                            <div className="text-sm font-semibold text-fg">Outfit Variations</div>
                                             <div className="flex items-center gap-2">
                                                 <OutfitModelSelect value={outfitModel} onChange={onOutfitModelChange} sameLabel={outfitSameLabel} />
                                                 <select
                                                     value={outfitCount}
                                                     onChange={(e) => setOutfitCount(Number(e.target.value) || 4)}
-                                                    className="bg-gray-800 text-white text-xs px-2 py-1.5 rounded border border-gray-700"
+                                                    className="bg-card text-fg text-xs px-2 py-1.5 rounded border border-line"
                                                 >
                                                     <option value={1}>1 outfit</option>
                                                     <option value={2}>2 outfits</option>
@@ -2938,21 +3149,21 @@ const CharacterSheetModal: React.FC<{
                                                 </select>
                                                 <button
                                                     onClick={() => onGenerateOutfits(character.id, { count: outfitCount })}
-                                                    className="text-xs px-3 py-1.5 rounded bg-indigo-600/80 text-white hover:bg-indigo-500"
+                                                    className="text-xs px-3 py-1.5 rounded bg-accent-fill/80 text-white hover:brightness-110"
                                                 >
                                                     {character.isGeneratingOutfits ? 'Generating...' : 'Generate Outfits'}
                                                 </button>
                                             </div>
                                         </div>
-                                        <div className="bg-gray-900/70 border border-gray-800 rounded-xl p-3 space-y-3">
+                                        <div className="bg-panel/70 border border-line rounded-xl p-3 space-y-3">
                                             <div className="flex items-center justify-between">
-                                                <div className="text-[10px] uppercase tracking-wide text-gray-500">Swimsuit Base (Character)</div>
-                                                <div className="text-[10px] text-gray-500">
+                                                <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Swimsuit Base (Character)</div>
+                                                <div className="text-[10px] text-fg-subtle">
                                                     {character.swimsuitBaseUrl ? 'Configured' : 'Optional, recommended'}
                                                 </div>
                                             </div>
                                             <div className="flex items-start gap-3">
-                                                <div className="w-20 h-20 bg-gray-950 border border-gray-800 rounded-md overflow-hidden flex items-center justify-center text-[10px] text-gray-500">
+                                                <div className="w-20 h-20 bg-surface border border-line rounded-md overflow-hidden flex items-center justify-center text-[10px] text-fg-subtle">
                                                     {character.swimsuitBaseUrl ? (
                                                         <img
                                                             src={character.swimsuitBaseUrl}
@@ -2965,14 +3176,14 @@ const CharacterSheetModal: React.FC<{
                                                     )}
                                                 </div>
                                                 <div className="flex-1 min-w-[200px] space-y-2">
-                                                    <div className="text-[10px] text-gray-400">
+                                                    <div className="text-[10px] text-fg-muted">
                                                         This base is combined with outfit references to generate a clean outfit reference in white studio background and T-pose.
                                                     </div>
-                                                    <div className="text-[10px] text-gray-500">
+                                                    <div className="text-[10px] text-fg-subtle">
                                                         Auto model routing: Nano Banana 2 (default) -&gt; Seedream v5 Lite for child profiles.
                                                     </div>
                                                     <div className="flex flex-wrap items-center gap-2">
-                                                        <label className="text-[10px] bg-gray-800 text-gray-200 px-2 py-1 rounded cursor-pointer">
+                                                        <label className="text-[10px] bg-card text-fg px-2 py-1 rounded cursor-pointer">
                                                             Upload Base
                                                             <input
                                                                 type="file"
@@ -2992,7 +3203,7 @@ const CharacterSheetModal: React.FC<{
                                                             <button
                                                                 type="button"
                                                                 onClick={() => update({ swimsuitBaseUrl: character.imageUrl || undefined })}
-                                                                className="text-[10px] bg-gray-800 text-gray-200 px-2 py-1 rounded hover:bg-gray-700"
+                                                                className="text-[10px] bg-card text-fg px-2 py-1 rounded hover:bg-raised"
                                                             >
                                                                 Use Current Character
                                                             </button>
@@ -3002,7 +3213,7 @@ const CharacterSheetModal: React.FC<{
                                                                 type="button"
                                                                 onClick={() => onGenerateSwimsuitBase(character.id)}
                                                                 disabled={!!character.isGeneratingSwimsuitBase}
-                                                                className="text-[10px] bg-indigo-700 text-white px-2 py-1 rounded hover:bg-indigo-600 disabled:opacity-60 disabled:cursor-not-allowed"
+                                                                className="text-[10px] bg-action text-white px-2 py-1 rounded hover:brightness-110 disabled:opacity-60 disabled:cursor-not-allowed"
                                                             >
                                                                 {character.isGeneratingSwimsuitBase ? 'Generating Base...' : 'AI Swimsuit Base'}
                                                             </button>
@@ -3011,7 +3222,7 @@ const CharacterSheetModal: React.FC<{
                                                             <button
                                                                 type="button"
                                                                 onClick={() => update({ swimsuitBaseUrl: '' })}
-                                                                className="text-[10px] text-gray-400 hover:text-gray-200"
+                                                                className="text-[10px] text-fg-muted hover:text-fg"
                                                             >
                                                                 Clear
                                                             </button>
@@ -3021,16 +3232,16 @@ const CharacterSheetModal: React.FC<{
                                             </div>
                                         </div>
                                         {outfits.length === 0 && (
-                                            <div className="text-xs text-gray-500">No outfits generated yet.</div>
+                                            <div className="text-xs text-fg-subtle">No outfits generated yet.</div>
                                         )}
                                         <div className="space-y-3">
                                             {outfits.map(outfit => {
                                                 const outfitRefs = (outfit.clothingReferenceUrls || []).filter(Boolean);
                                                 const outfitRefCount = outfitRefs.length;
                                                 return (
-                                                    <div key={outfit.id} className="bg-gray-900/70 border border-gray-800 rounded-xl p-4 space-y-3">
+                                                    <div key={outfit.id} className="bg-panel/70 border border-line rounded-xl p-4 space-y-3">
                                                         <div className="flex gap-4">
-                                                            <div className="w-28 h-28 bg-gray-800 rounded-lg overflow-hidden flex items-center justify-center text-[10px] text-gray-500">
+                                                            <div className="w-28 h-28 bg-card rounded-lg overflow-hidden flex items-center justify-center text-[10px] text-fg-subtle">
                                                                 {outfit.imageUrl ? (
                                                                     <img src={outfit.imageUrl} className="w-full h-full object-cover" alt={outfit.name} />
                                                                 ) : (
@@ -3041,21 +3252,21 @@ const CharacterSheetModal: React.FC<{
                                                                 <input
                                                                     value={outfit.name}
                                                                     onChange={(e) => updateOutfit(outfit.id, { name: e.target.value })}
-                                                                    className="w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-indigo-500"
+                                                                    className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                                                 />
                                                                 <textarea
                                                                     value={outfit.prompt}
                                                                     onChange={(e) => updateOutfit(outfit.id, { prompt: e.target.value })}
                                                                     rows={2}
-                                                                    className="w-full bg-gray-800 text-white text-[10px] p-2 rounded border border-gray-700 focus:border-indigo-500"
+                                                                    className="w-full bg-card text-fg text-[10px] p-2 rounded border border-line focus:border-accent"
                                                                 />
-                                                                <div className="text-[10px] text-gray-500">
+                                                                <div className="text-[10px] text-fg-subtle">
                                                                     {(character.swimsuitBaseUrl ? 'Swimsuit base active' : 'No swimsuit base') + ` · ${outfitRefCount} outfit ref${outfitRefCount === 1 ? '' : 's'}`}
                                                                 </div>
                                                                 <div className="space-y-2">
                                                                     <div className="flex items-center justify-between">
-                                                                        <div className="text-[10px] uppercase tracking-wide text-gray-500">Outfit References</div>
-                                                                        <label className="text-[10px] bg-gray-700 text-white px-2 py-1 rounded cursor-pointer hover:bg-gray-600">
+                                                                        <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Outfit References</div>
+                                                                        <label className="text-[10px] bg-raised text-fg px-2 py-1 rounded cursor-pointer hover:bg-raised-2">
                                                                             Add Refs
                                                                             <input
                                                                                 type="file"
@@ -3070,17 +3281,17 @@ const CharacterSheetModal: React.FC<{
                                                                             />
                                                                         </label>
                                                                     </div>
-                                                                    <div className="text-[10px] text-amber-300">
+                                                                    <div className="text-[10px] text-warn">
                                                                         Use garment-only refs (no person/model/mannequin visible).
                                                                     </div>
                                                                     {outfitRefs.length === 0 ? (
-                                                                        <div className="text-[10px] text-gray-500">
+                                                                        <div className="text-[10px] text-fg-subtle">
                                                                             Add garment references (e.g. jacket, pants, shoes) without any human in frame.
                                                                         </div>
                                                                     ) : (
                                                                         <div className="flex gap-2 overflow-x-auto custom-scrollbar pb-1">
                                                                             {outfitRefs.map((url, index) => (
-                                                                                <div key={`${outfit.id}-cloth-ref-${index}`} className="relative w-16 h-16 rounded-md overflow-hidden border border-gray-700 flex-shrink-0 bg-gray-900">
+                                                                                <div key={`${outfit.id}-cloth-ref-${index}`} className="relative w-16 h-16 rounded-md overflow-hidden border border-line flex-shrink-0 bg-panel">
                                                                                     <button
                                                                                         type="button"
                                                                                         onClick={() => onViewFull(url, `${outfit.name} reference ${index + 1}`)}
@@ -3107,13 +3318,13 @@ const CharacterSheetModal: React.FC<{
                                                                 <div className="flex flex-wrap gap-2">
                                                                     <button
                                                                         onClick={() => onRegenerateOutfit(character.id, outfit.id)}
-                                                                        className="text-[10px] px-2 py-1 rounded bg-gray-700 text-white hover:bg-gray-600"
+                                                                        className="text-[10px] px-2 py-1 rounded bg-raised text-fg hover:bg-raised-2"
                                                                     >
                                                                         {outfit.isGenerating ? 'Generating...' : 'Regenerate'}
                                                                     </button>
                                                                     <button
                                                                         onClick={() => onGenerateOutfitAngles(character.id, outfit.id)}
-                                                                        className="text-[10px] px-2 py-1 rounded bg-indigo-700 text-white hover:bg-indigo-600"
+                                                                        className="text-[10px] px-2 py-1 rounded bg-action text-white hover:brightness-110"
                                                                     >
                                                                         {outfit.isGeneratingAngles ? 'Angles...' : 'Generate Angles'}
                                                                     </button>
@@ -3129,14 +3340,14 @@ const CharacterSheetModal: React.FC<{
                                                         )}
                                                         {(outfit.multiAngleUrls || []).length > 0 && (
                                                             <div className="space-y-1">
-                                                                <div className="text-[10px] uppercase tracking-wide text-gray-500">Outfit Angles</div>
+                                                                <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Outfit Angles</div>
                                                                 <div className="flex gap-2 overflow-x-auto custom-scrollbar pb-1">
                                                                     {(outfit.multiAngleUrls || []).map((url, index) => (
                                                                         <button
                                                                             key={`${outfit.id}-angle-${index}`}
                                                                             type="button"
                                                                             onClick={() => updateOutfit(outfit.id, { imageUrl: url })}
-                                                                            className={`w-16 h-16 rounded-md overflow-hidden border ${url === outfit.imageUrl ? 'border-indigo-400' : 'border-gray-700'} flex-shrink-0`}
+                                                                            className={`w-16 h-16 rounded-md overflow-hidden border ${url === outfit.imageUrl ? 'border-accent' : 'border-line'} flex-shrink-0`}
                                                                             title="Set as primary angle"
                                                                         >
                                                                             <img src={url} alt={`${outfit.name} angle ${index + 1}`} className="w-full h-full object-cover" />
@@ -3154,15 +3365,15 @@ const CharacterSheetModal: React.FC<{
                                 {activeTab === 'angles' && (
                                     <div className="space-y-4">
                                         <div className="flex items-center justify-between gap-2">
-                                            <div className="text-[10px] text-gray-500">Angle model</div>
+                                            <div className="text-[10px] text-fg-subtle">Angle model</div>
                                             <AngleModelSelect value={angleModel} onChange={onAngleModelChange} sameLabel={angleSameLabel} />
                                         </div>
-                                        <div className="bg-gray-900/60 border border-gray-800 rounded-xl p-4 space-y-4">
-                                            <div className="text-[10px] text-gray-400">
+                                        <div className="bg-panel/60 border border-line rounded-xl p-4 space-y-4">
+                                            <div className="text-[10px] text-fg-muted">
                                                 Default set: Left Side, Right Side, Back, Face Close-Up.
                                             </div>
                                             <div>
-                                                <div className="text-[10px] uppercase tracking-wide text-gray-500 mb-2">Preset Angles</div>
+                                                <div className="text-[10px] uppercase tracking-wide text-fg-subtle mb-2">Preset Angles</div>
                                                 <div className="flex flex-wrap gap-2">
                                                     {CHARACTER_ANGLE_PRESETS.map((preset) => {
                                                         const selected = selectedAngles.some((item) => item.id === preset.id);
@@ -3172,8 +3383,8 @@ const CharacterSheetModal: React.FC<{
                                                                 type="button"
                                                                 onClick={() => toggleAnglePreset(preset)}
                                                                 className={`px-2 py-1 rounded text-[10px] font-semibold border ${selected
-                                                                    ? 'bg-indigo-600 text-white border-indigo-500'
-                                                                    : 'bg-gray-800 text-gray-300 border-gray-700 hover:border-indigo-500'
+                                                                    ? 'bg-action text-white border-accent'
+                                                                    : 'bg-card text-fg-muted border-line hover:border-accent'
                                                                     }`}
                                                             >
                                                                 {preset.label}
@@ -3183,41 +3394,41 @@ const CharacterSheetModal: React.FC<{
                                                 </div>
                                             </div>
                                             <div>
-                                                <div className="text-[10px] uppercase tracking-wide text-gray-500 mb-2">Custom Angle</div>
+                                                <div className="text-[10px] uppercase tracking-wide text-fg-subtle mb-2">Custom Angle</div>
                                                 <CameraAngleControl
                                                     yaw={customAngle.yaw}
                                                     pitch={customAngle.pitch}
                                                     onChange={(next) => setCustomAngle({ yaw: next.cameraYaw, pitch: next.cameraPitch })}
                                                 />
                                                 <div className="mt-2 flex items-center justify-between gap-2">
-                                                    <span className="text-[10px] text-gray-400">
+                                                    <span className="text-[10px] text-fg-muted">
                                                         {formatCameraAngleHintFromAngles(customAngle.yaw, customAngle.pitch)}
                                                     </span>
                                                     <button
                                                         type="button"
                                                         onClick={handleAddCustomAngle}
-                                                        className="text-[10px] text-indigo-300 hover:text-indigo-200 font-semibold"
+                                                        className="text-[10px] text-accent hover:text-accent font-semibold"
                                                     >
                                                         Add Angle
                                                     </button>
                                                 </div>
                                             </div>
                                             <div>
-                                                <div className="text-[10px] uppercase tracking-wide text-gray-500 mb-2">Selected Angles</div>
+                                                <div className="text-[10px] uppercase tracking-wide text-fg-subtle mb-2">Selected Angles</div>
                                                 {selectedAngles.length === 0 ? (
-                                                    <div className="text-[10px] text-gray-500">Pick at least one angle to generate.</div>
+                                                    <div className="text-[10px] text-fg-subtle">Pick at least one angle to generate.</div>
                                                 ) : (
                                                     <div className="flex flex-wrap gap-2">
                                                         {selectedAngles.map((angle) => (
                                                             <div
                                                                 key={angle.id}
-                                                                className="flex items-center gap-1 bg-gray-800 border border-gray-700 rounded-full px-2 py-1 text-[10px] text-gray-200"
+                                                                className="flex items-center gap-1 bg-card border border-line rounded-full px-2 py-1 text-[10px] text-fg"
                                                             >
                                                                 <span>{angle.label}</span>
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => handleRemoveAngle(angle.id)}
-                                                                    className="text-gray-400 hover:text-white"
+                                                                    className="text-fg-muted hover:text-fg"
                                                                 >
                                                                     &times;
                                                                 </button>
@@ -3230,14 +3441,14 @@ const CharacterSheetModal: React.FC<{
                                                         type="button"
                                                         onClick={handleGenerateSelectedAngles}
                                                         disabled={selectedAngles.length === 0 || character.isGeneratingAngles}
-                                                        className="px-3 py-1.5 rounded text-xs font-semibold bg-indigo-600/80 text-white hover:bg-indigo-500 disabled:opacity-50"
+                                                        className="px-3 py-1.5 rounded text-xs font-semibold bg-accent-fill/80 text-white hover:brightness-110 disabled:opacity-50"
                                                     >
                                                         {character.isGeneratingAngles ? 'Generating...' : 'Generate Selected Angles'}
                                                     </button>
                                                     <button
                                                         type="button"
                                                         onClick={() => setSelectedAngles([])}
-                                                        className="text-[10px] text-gray-400 hover:text-gray-200"
+                                                        className="text-[10px] text-fg-muted hover:text-fg"
                                                     >
                                                         Clear
                                                     </button>
@@ -3247,19 +3458,19 @@ const CharacterSheetModal: React.FC<{
                                         {hasAngles ? (
                                             <div className="space-y-3">
                                                 <div className="flex flex-wrap items-center justify-between gap-3">
-                                                    <div className="text-sm text-gray-300">Click an angle to set it as the primary image.</div>
+                                                    <div className="text-sm text-fg-muted">Click an angle to set it as the primary image.</div>
                                                     <div className="flex items-center gap-2">
                                                         <button
                                                             type="button"
                                                             onClick={() => setRegenAngleIds(angleMeta.map((item) => item.id))}
-                                                            className="text-[10px] text-gray-400 hover:text-gray-200"
+                                                            className="text-[10px] text-fg-muted hover:text-fg"
                                                         >
                                                             Select all
                                                         </button>
                                                         <button
                                                             type="button"
                                                             onClick={() => setRegenAngleIds([])}
-                                                            className="text-[10px] text-gray-400 hover:text-gray-200"
+                                                            className="text-[10px] text-fg-muted hover:text-fg"
                                                         >
                                                             Clear
                                                         </button>
@@ -3267,7 +3478,7 @@ const CharacterSheetModal: React.FC<{
                                                             type="button"
                                                             onClick={handleRegenerateSelectedAngles}
                                                             disabled={regenAngleIds.length === 0 || character.isGeneratingAngles}
-                                                            className="px-3 py-1.5 rounded text-[10px] font-semibold bg-indigo-600/80 text-white hover:bg-indigo-500 disabled:opacity-50"
+                                                            className="px-3 py-1.5 rounded text-[10px] font-semibold bg-accent-fill/80 text-white hover:brightness-110 disabled:opacity-50"
                                                         >
                                                             {character.isGeneratingAngles ? 'Regenerating...' : 'Regenerate Selected'}
                                                         </button>
@@ -3277,12 +3488,12 @@ const CharacterSheetModal: React.FC<{
                                                     {angleMeta.map((angle, index) => (
                                                         <div
                                                             key={`${character.id}-angles-tab-${angle.id}`}
-                                                            className="bg-gray-900/60 border border-gray-800 rounded-lg p-2 space-y-2"
+                                                            className="bg-panel/60 border border-line rounded-lg p-2 space-y-2"
                                                         >
                                                             <button
                                                                 type="button"
                                                                 onClick={() => update({ imageUrl: angle.url })}
-                                                                className={`w-full aspect-square rounded-md overflow-hidden border ${angle.url === character.imageUrl ? 'border-indigo-400' : 'border-gray-700'}`}
+                                                                className={`w-full aspect-square rounded-md overflow-hidden border ${angle.url === character.imageUrl ? 'border-accent' : 'border-line'}`}
                                                             >
                                                                 <img src={angle.url} alt={`${character.name} angle ${index + 1}`} className="w-full h-full object-cover" />
                                                             </button>
@@ -3290,14 +3501,14 @@ const CharacterSheetModal: React.FC<{
                                                                 value={angle.label || ''}
                                                                 onChange={(e) => handleRenameAngle(angle.id, e.target.value)}
                                                                 placeholder={`Angle ${index + 1}`}
-                                                                className="w-full bg-gray-900 text-white text-[10px] p-2 rounded border border-gray-700 focus:border-indigo-500"
+                                                                className="w-full bg-panel text-fg text-[10px] p-2 rounded border border-line focus:border-accent"
                                                             />
-                                                            <label className="flex items-center gap-2 text-[10px] text-gray-400">
+                                                            <label className="flex items-center gap-2 text-[10px] text-fg-muted">
                                                                 <input
                                                                     type="checkbox"
                                                                     checked={regenAngleIds.includes(angle.id)}
                                                                     onChange={() => toggleRegenAngle(angle.id)}
-                                                                    className="rounded border-gray-600 bg-gray-800"
+                                                                    className="rounded border-line-strong bg-card"
                                                                 />
                                                                 Re-generate
                                                             </label>
@@ -3306,29 +3517,29 @@ const CharacterSheetModal: React.FC<{
                                                 </div>
                                             </div>
                                         ) : (
-                                            <div className="text-sm text-gray-500">No angles generated yet.</div>
+                                            <div className="text-sm text-fg-subtle">No angles generated yet.</div>
                                         )}
                                     </div>
                                 )}
                                 {activeTab === 'versions' && (
                                     <div className="space-y-4">
                                         {imageVersions.length === 0 ? (
-                                            <div className="text-sm text-gray-500">No versions saved yet.</div>
+                                            <div className="text-sm text-fg-subtle">No versions saved yet.</div>
                                         ) : (
                                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                 {imageVersions.map((url, index) => {
                                                     const isSelected = index === (character.selectedVersionIndex ?? (imageVersions.length - 1));
                                                     return (
-                                                        <div key={`version-${index}`} className="bg-gray-900/70 border border-gray-800 rounded-xl p-3 space-y-2">
+                                                        <div key={`version-${index}`} className="bg-panel/70 border border-line rounded-xl p-3 space-y-2">
                                                             <button
                                                                 type="button"
                                                                 onClick={() => update({ selectedVersionIndex: index, imageUrl: url })}
-                                                                className={`w-full aspect-[3/4] rounded-lg overflow-hidden border ${isSelected ? 'border-indigo-400' : 'border-gray-700'}`}
+                                                                className={`w-full aspect-[3/4] rounded-lg overflow-hidden border ${isSelected ? 'border-accent' : 'border-line'}`}
                                                                 title="Set as primary"
                                                             >
                                                                 <img src={url} alt={`Version ${index + 1}`} className="w-full h-full object-cover" />
                                                             </button>
-                                                            <div className="text-[10px] uppercase tracking-wide text-gray-500">Version {index + 1}</div>
+                                                            <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Version {index + 1}</div>
                                                             <textarea
                                                                 value={versionNotes[index] || ''}
                                                                 onChange={(e) => {
@@ -3338,7 +3549,7 @@ const CharacterSheetModal: React.FC<{
                                                                 }}
                                                                 placeholder="Notes / differences"
                                                                 rows={2}
-                                                                className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-700 focus:border-indigo-500"
+                                                                className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                                             />
                                                         </div>
                                                     );
@@ -3528,17 +3739,17 @@ const ShotInpaintModal: React.FC<{
     const aspectRatioStyle = canvasSize.width && canvasSize.height ? { aspectRatio: `${canvasSize.width} / ${canvasSize.height}` } : undefined;
 
     return (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-6">
-            <div className="bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-5xl overflow-hidden">
-                <div className="p-4 border-b border-gray-800 flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-6">
+            <div className="bg-panel border border-line-strong rounded-2xl shadow-2xl w-full max-w-5xl overflow-hidden">
+                <div className="p-4 border-b border-line flex items-center justify-between">
                     <div>
-                        <h3 className="text-lg font-bold text-white">Inpaint Shot {shot.shot}</h3>
-                        <p className="text-xs text-gray-400">Paint a mask over the area you want to replace.</p>
+                        <h3 className="text-lg font-bold text-fg">Inpaint Shot {shot.shot}</h3>
+                        <p className="text-xs text-fg-muted">Paint a mask over the area you want to replace.</p>
                     </div>
-                    <button onClick={onClose} className="text-gray-400 hover:text-white text-xl font-bold">&times;</button>
+                    <button onClick={onClose} className="text-fg-muted hover:text-fg text-xl font-bold">&times;</button>
                 </div>
                 <div className="p-4 grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-4">
-                    <div className="bg-black rounded-xl border border-gray-800 p-3">
+                    <div className="bg-black rounded-xl border border-line p-3">
                         <div className="relative w-full" style={aspectRatioStyle}>
                             <canvas ref={baseCanvasRef} className="absolute inset-0 w-full h-full rounded-lg" />
                             <canvas
@@ -3553,18 +3764,18 @@ const ShotInpaintModal: React.FC<{
                     </div>
                     <div className="space-y-3">
                         <div className="flex items-center gap-2">
-                            <button onClick={() => setMaskMode('paint')} className={`px-3 py-2 rounded-lg text-xs font-bold ${maskMode === 'paint' ? 'bg-indigo-600 text-white' : 'bg-gray-800 text-gray-300 hover:bg-gray-700'}`}>
+                            <button onClick={() => setMaskMode('paint')} className={`px-3 py-2 rounded-lg text-xs font-bold ${maskMode === 'paint' ? 'bg-action text-white' : 'bg-card text-fg-muted hover:bg-raised'}`}>
                                 Paint
                             </button>
-                            <button onClick={() => setMaskMode('erase')} className={`px-3 py-2 rounded-lg text-xs font-bold ${maskMode === 'erase' ? 'bg-indigo-600 text-white' : 'bg-gray-800 text-gray-300 hover:bg-gray-700'}`}>
+                            <button onClick={() => setMaskMode('erase')} className={`px-3 py-2 rounded-lg text-xs font-bold ${maskMode === 'erase' ? 'bg-action text-white' : 'bg-card text-fg-muted hover:bg-raised'}`}>
                                 Erase
                             </button>
-                            <button onClick={clearMask} className="px-3 py-2 rounded-lg text-xs font-bold bg-gray-800 text-gray-300 hover:bg-gray-700">
+                            <button onClick={clearMask} className="px-3 py-2 rounded-lg text-xs font-bold bg-card text-fg-muted hover:bg-raised">
                                 Clear Mask
                             </button>
                         </div>
                         <div>
-                            <label className="text-[10px] uppercase tracking-wide text-gray-500">Brush Size</label>
+                            <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Brush Size</label>
                             <input
                                 type="range"
                                 min={6}
@@ -3575,22 +3786,22 @@ const ShotInpaintModal: React.FC<{
                             />
                         </div>
                         <div>
-                            <label className="text-[10px] uppercase tracking-wide text-gray-500">Prompt</label>
+                            <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Prompt</label>
                             <textarea
                                 value={inpaintPrompt}
                                 onChange={(e) => setInpaintPrompt(e.target.value)}
-                                className="w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-indigo-500"
+                                className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                 rows={3}
                                 placeholder="Replace with..."
                             />
                         </div>
                         <div className="grid grid-cols-2 gap-2">
                             <div>
-                                <label className="text-[10px] uppercase tracking-wide text-gray-500">Model</label>
+                                <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Model</label>
                                 <select
                                     value={inpaintModel}
                                     onChange={(e) => setInpaintModel(e.target.value as 'nano-banana-pro' | 'nano-banana-2-fal' | 'flux-2-pro' | 'z-turbo-inpaint' | 'grok-imagine-edit-fal')}
-                                    className="w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-indigo-500"
+                                    className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                 >
                                     <option value="nano-banana-pro">Nano Banana Pro</option>
                                     <option value="nano-banana-2-fal">Nano Banana 2 Edit (FAL)</option>
@@ -3600,16 +3811,16 @@ const ShotInpaintModal: React.FC<{
                                 </select>
                             </div>
                             <div>
-                                <label className="text-[10px] uppercase tracking-wide text-gray-500">Resolution</label>
+                                <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Resolution</label>
                                 {inpaintModel === 'z-turbo-inpaint' || inpaintModel === 'grok-imagine-edit-fal' ? (
-                                    <div className="w-full bg-gray-800 text-gray-300 text-xs p-2 rounded border border-gray-700">
+                                    <div className="w-full bg-card text-fg-muted text-xs p-2 rounded border border-line">
                                         Auto
                                     </div>
                                 ) : (
                                     <select
                                         value={resolution}
                                         onChange={(e) => setResolution(e.target.value as any)}
-                                        className="w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-indigo-500"
+                                        className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                     >
                                         {inpaintModel === 'nano-banana-pro' || inpaintModel === 'nano-banana-2-fal' ? (
                                             <>
@@ -3633,11 +3844,11 @@ const ShotInpaintModal: React.FC<{
                         <button
                             onClick={handleInpaint}
                             disabled={!maskHasPaint || isInpainting}
-                            className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 text-white font-bold py-2 rounded-lg text-sm"
+                            className="w-full bg-action hover:brightness-110 disabled:bg-raised text-white font-bold py-2 rounded-lg text-sm"
                         >
                             {isInpainting ? 'Inpainting...' : 'Run Inpaint'}
                         </button>
-                        {status && <p className="text-xs text-gray-400">{status}</p>}
+                        {status && <p className="text-xs text-fg-muted">{status}</p>}
                     </div>
                 </div>
             </div>
@@ -3707,24 +3918,24 @@ const RelightModal: React.FC<{
             notes,
         });
         return (
-            <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-6">
-                <div className="bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col">
-                    <div className="p-4 border-b border-gray-800 flex items-center justify-between">
+            <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6">
+                <div className="relight-workspace bg-panel border border-line rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col">
+                    <div className="p-4 border-b border-line flex items-center justify-between">
                         <div>
-                            <div className="text-lg font-bold text-white">{title}</div>
-                            <div className="text-xs text-gray-400">Relight the scene while preserving composition.</div>
+                            <div className="text-lg font-bold text-fg">{title}</div>
+                            <div className="text-xs text-fg-muted">Relight the scene while preserving composition.</div>
                         </div>
-                        <button onClick={onClose} className="text-gray-400 hover:text-white text-xl font-bold">&times;</button>
+                        <button onClick={onClose} className="text-fg-muted hover:text-fg text-xl font-bold">&times;</button>
                     </div>
                     <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-4 p-5 overflow-y-auto">
                         <div className="space-y-3">
-                            <div className="text-[10px] uppercase tracking-wide text-gray-500">Source Image</div>
+                            <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Source Image</div>
                             <div className="aspect-video bg-black/60 rounded-lg overflow-hidden">
                                 <img src={imageUrl} alt="Relight source" className="w-full h-full object-cover" />
                             </div>
                             <button
                                 onClick={() => onViewFull(imageUrl, title)}
-                                className="w-full text-xs font-semibold bg-gray-800 hover:bg-gray-700 text-white py-2 rounded-lg"
+                                className="w-full text-xs font-semibold bg-card hover:bg-raised text-fg py-2 rounded-lg"
                             >
                                 Full View
                             </button>
@@ -3732,22 +3943,23 @@ const RelightModal: React.FC<{
                         <div className="space-y-4">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 <div>
-                                    <label className="text-[10px] uppercase tracking-wide text-gray-500">Model</label>
+                                    <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Model</label>
                                     <select
                                         value={model}
                                         onChange={(event) => onModelChange(event.target.value as RelightModel)}
-                                        className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-700 focus:border-indigo-500"
+                                        className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                     >
+                                        <option value="veo-studio">VEO Studio Nano Banana Pro</option>
                                         <option value="gemini">Gemini 3 Pro</option>
                                         <option value="replicate">Replicate (Qwen Edit)</option>
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="text-[10px] uppercase tracking-wide text-gray-500">Preset</label>
+                                    <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Preset</label>
                                     <select
                                         value={presetId}
                                         onChange={(event) => onPresetChange(event.target.value)}
-                                        className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-700 focus:border-indigo-500"
+                                        className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                     >
                                         {RELIGHT_PRESETS.map((preset) => (
                                             <option key={preset.id} value={preset.id}>{preset.label}</option>
@@ -3757,11 +3969,11 @@ const RelightModal: React.FC<{
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 <div>
-                                    <label className="text-[10px] uppercase tracking-wide text-gray-500">Direction</label>
+                                    <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Direction</label>
                                     <select
                                         value={directionId}
                                         onChange={(event) => onDirectionChange(event.target.value)}
-                                        className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-700 focus:border-indigo-500"
+                                        className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                     >
                                         {RELIGHT_DIRECTIONS.map((direction) => (
                                             <option key={direction.id} value={direction.id}>{direction.label}</option>
@@ -3769,26 +3981,26 @@ const RelightModal: React.FC<{
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="text-[10px] uppercase tracking-wide text-gray-500">Light Color</label>
+                                    <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Light Color</label>
                                     <div className="flex items-center gap-2">
                                         <input
                                             type="color"
                                             value={color}
                                             onChange={(event) => onColorChange(event.target.value)}
-                                            className="h-9 w-12 rounded border border-gray-700 bg-gray-900"
+                                            className="h-9 w-12 rounded border border-line bg-panel"
                                         />
                                         <input
                                             value={color}
                                             onChange={(event) => onColorChange(event.target.value)}
-                                            className="flex-1 bg-gray-900 text-white text-xs p-2 rounded border border-gray-700 focus:border-indigo-500"
+                                            className="flex-1 bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                         />
                                     </div>
                                 </div>
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 <div>
-                                    <label className="text-[10px] uppercase tracking-wide text-gray-500">Intensity</label>
-                                    <div className="flex items-center gap-2 text-[10px] text-gray-400">
+                                    <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Intensity</label>
+                                    <div className="flex items-center gap-2 text-[10px] text-fg-muted">
                                         <input
                                             type="range"
                                             min={0}
@@ -3798,12 +4010,12 @@ const RelightModal: React.FC<{
                                             onChange={(event) => onIntensityChange(Number(event.target.value))}
                                             className="flex-1"
                                         />
-                                        <span className="text-gray-300">{intensity.toFixed(2)}</span>
+                                        <span className="text-fg-muted">{intensity.toFixed(2)}</span>
                                     </div>
                                 </div>
                                 <div>
-                                    <label className="text-[10px] uppercase tracking-wide text-gray-500">Softness</label>
-                                    <div className="flex items-center gap-2 text-[10px] text-gray-400">
+                                    <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Softness</label>
+                                    <div className="flex items-center gap-2 text-[10px] text-fg-muted">
                                         <input
                                             type="range"
                                             min={0}
@@ -3813,42 +4025,42 @@ const RelightModal: React.FC<{
                                             onChange={(event) => onSoftnessChange(Number(event.target.value))}
                                             className="flex-1"
                                         />
-                                        <span className="text-gray-300">{softness.toFixed(2)}</span>
+                                        <span className="text-fg-muted">{softness.toFixed(2)}</span>
                                     </div>
                                 </div>
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 <div>
-                                    <label className="text-[10px] uppercase tracking-wide text-gray-500">Environment</label>
+                                    <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Environment</label>
                                     <input
                                         value={environment}
                                         onChange={(event) => onEnvironmentChange(event.target.value)}
                                         placeholder="e.g., rainy alley, studio haze"
-                                        className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-700 focus:border-indigo-500"
+                                        className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                     />
                                 </div>
                                 <div>
-                                    <label className="text-[10px] uppercase tracking-wide text-gray-500">Notes</label>
+                                    <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Notes</label>
                                     <input
                                         value={notes}
                                         onChange={(event) => onNotesChange(event.target.value)}
                                         placeholder="e.g., keep skin tones natural"
-                                        className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-700 focus:border-indigo-500"
+                                        className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                     />
                                 </div>
                             </div>
-                            <div className="text-[10px] text-gray-500">
+                            <div className="text-[10px] text-fg-subtle">
                                 {promptPreview.slice(0, 160)}{promptPreview.length > 160 ? '...' : ''}
                             </div>
                             <div className="flex items-center justify-between gap-3">
                                 <button
                                     onClick={onApply}
                                     disabled={isRunning}
-                                    className="bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 text-white font-bold py-2 px-6 rounded-lg text-sm"
+                                    className="bg-action hover:brightness-110 disabled:bg-raised text-white font-bold py-2 px-6 rounded-lg text-sm"
                                 >
                                     {isRunning ? 'Relighting...' : 'Relight Image'}
                                 </button>
-                                {status && <span className="text-xs text-gray-400">{status}</span>}
+                                {status && <span className="text-xs text-fg-muted">{status}</span>}
                             </div>
                         </div>
                     </div>
@@ -3872,6 +4084,8 @@ const ShotTile: React.FC<{
         ? Boolean(shot.isFilming)
         : Boolean(shot.isGenerating || shot.isEditing || shot.isSketching || shot.isAngleGenerating);
     const hasVideo = Boolean(shot.videoUrl);
+    // Set when this shot failed in the last batch on this page.
+    const failure = useBatchFailure(mode, shot.shot);
     const critique = shot.cinematographyCritique;
     const score = critique ? Math.round(((critique.lightingScore + critique.compositionScore) / 2) * 10) : null;
     return (
@@ -3888,6 +4102,7 @@ const ShotTile: React.FC<{
                 <span className="shot-tile__label">{label}</span>
                 <span className="shot-tile__status">
                     {busy && <span className="pk-chip pk-chip--accent">{mode === 'filming' ? 'Filming…' : 'Generating…'}</span>}
+                    {!busy && failure && <span className="pk-chip pk-chip--warn" title={`Failed in the last batch: ${failure}`}>Failed</span>}
                     {!busy && hasVideo && <span className="pk-chip pk-chip--ok">Video</span>}
                     {!busy && !hasVideo && image && mode === 'filming' && <span className="pk-chip">Frame ready</span>}
                     {!busy && !hasVideo && !image && mode === 'filming' && <span className="pk-chip pk-chip--warn">No frame</span>}
@@ -3905,17 +4120,35 @@ const ShotTile: React.FC<{
 
 const DEFAULT_MIDJOURNEY_PARAMS = '--v 8.2 --style raw';
 
-/** Picks the images that define the look: project moodboard, library images, or fresh uploads. Feeds Midjourney --sref. */
+/**
+ * Picks the images that define the look: this project's own concept art and frames, its moodboard,
+ * library images, or fresh uploads. The first one is the style frame sent with every image;
+ * Midjourney takes up to five as --sref.
+ */
 const StyleReferencePicker: React.FC<{
     open: boolean;
     onClose: () => void;
     storyBible: StoryBible;
     setStoryBible: React.Dispatch<React.SetStateAction<StoryBible>>;
     libraryAssets: LibraryAsset[];
-}> = ({ open, onClose, storyBible, setStoryBible, libraryAssets }) => {
+    references: ReferenceItem[];
+    shotPrompts: ShotPrompt[];
+}> = ({ open, onClose, storyBible, setStoryBible, libraryAssets, references, shotPrompts }) => {
     const uploadRef = useRef<HTMLInputElement>(null);
-    const [tab, setTab] = useState<'moodboard' | 'library' | 'uploads'>('moodboard');
+    const [tab, setTab] = useState<'project' | 'moodboard' | 'library' | 'uploads'>('project');
     if (!open) return null;
+    const projectEntries: Array<{ id: string; url: string; label: string; group: string }> = [
+        ...references.filter((ref) => ref.imageUrl).map((ref) => ({ id: `ref-${ref.id}`, url: ref.imageUrl!, label: ref.name || ref.type, group: 'Concept art' })),
+        ...shotPrompts.filter((shot) => shot.imageUrl).map((shot) => ({ id: `shot-${shot.shot}`, url: shot.imageUrl!, label: `Shot ${shot.shot}`, group: 'Storyboard frames' })),
+    ];
+    const projectGroups = Array.from(new Set(projectEntries.map((entry) => entry.group)));
+    const makeStyleFrame = (id: string) => {
+        setStoryBible((prev) => {
+            const list = prev.styleReferences || [];
+            const picked = list.find((entry) => entry.id === id);
+            return picked ? { ...prev, styleReferences: [picked, ...list.filter((entry) => entry.id !== id)] } : prev;
+        });
+    };
     const selected = storyBible.styleReferences || [];
     const selectedIds = new Set(selected.map((ref) => ref.id));
     const categories = storyBible.categorizedMoodboard?.categories || [];
@@ -3956,20 +4189,22 @@ const StyleReferencePicker: React.FC<{
         );
     };
     return (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="style-pick-title" onClick={onClose}>
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="style-pick-title" onClick={onClose}>
             <div className="style-pick" onClick={(event) => event.stopPropagation()}>
                 <header className="style-pick__head">
                     <div>
                         <h3 id="style-pick-title">Style references</h3>
-                        <p className="pk-hint">The look every generated image should follow. Midjourney uses them as <code className="pk-mono">--sref</code>; up to five are sent, in this order.</p>
+                        <p className="pk-hint">The look every generated image should follow. The first one is the style frame: it is sent with every concept image and storyboard frame, for models that accept reference images. Midjourney uses up to five as <code className="pk-mono">--sref</code>, in this order.</p>
                     </div>
                     <button type="button" className="edit-text-btn" onClick={onClose}>Done</button>
                 </header>
                 <div className="style-pick__selected">
-                    {selected.length === 0 ? <span className="pk-hint">Nothing selected — the project's first moodboard image is used as a fallback.</span> : selected.map((ref, index) => (
+                    {selected.length === 0 ? <span className="pk-hint">Nothing selected — no style frame is sent. Midjourney falls back to the project's first moodboard image.</span> : selected.map((ref, index) => (
                         <span key={ref.id} className="style-pick__chip" title={ref.label || ref.source}>
                             <img src={ref.url} alt="" />
-                            <span className="pk-mono">{index + 1}</span>
+                            {index === 0
+                                ? <span className="pk-mono">Style frame</span>
+                                : <button type="button" className="pk-mono style-pick__promote" title="Make this the style frame" onClick={() => makeStyleFrame(ref.id)}>{index + 1} · Make first</button>}
                             <button type="button" aria-label="Remove" onClick={() => toggle(ref)}>×</button>
                         </span>
                     ))}
@@ -3985,11 +4220,19 @@ const StyleReferencePicker: React.FC<{
                     </label>
                 </div>
                 <div className="fx-filters" role="tablist">
-                    {([['moodboard', `Moodboard · ${uniqueMoodboard.length}`], ['library', `Library · ${libraryImages.length}`], ['uploads', `Uploads · ${uploads.length}`]] as const).map(([id, label]) => (
+                    {([['project', `This project · ${projectEntries.length}`], ['moodboard', `Moodboard · ${uniqueMoodboard.length}`], ['library', `Library · ${libraryImages.length}`], ['uploads', `Uploads · ${uploads.length}`]] as const).map(([id, label]) => (
                         <button key={id} type="button" role="tab" aria-selected={tab === id} className={`fx-filters__item ${tab === id ? 'fx-filters__item--active' : ''}`} onClick={() => setTab(id)}>{label}</button>
                     ))}
                 </div>
                 <div className="style-pick__scroll">
+                    {tab === 'project' && (projectEntries.length === 0 ? (
+                        <div className="pk-empty"><strong>No project images yet</strong><span>Generate a concept image or a storyboard frame you like, then pick it here as the style frame.</span></div>
+                    ) : projectGroups.map((group) => (
+                        <section key={group} className="fx-section">
+                            <header className="fx-section__title">{group}</header>
+                            <div className="style-pick__grid">{projectEntries.filter((entry) => entry.group === group).map((entry) => tile({ id: entry.id, url: entry.url, label: entry.label, source: 'project' }))}</div>
+                        </section>
+                    )))}
                     {tab === 'moodboard' && (uniqueMoodboard.length === 0 ? (
                         <div className="pk-empty"><strong>No moodboard images yet</strong><span>Add images in the Moodboard workspace, or upload style references here.</span></div>
                     ) : groups.map((group) => (
@@ -4030,17 +4273,20 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     onPushToCloud,
     onPullFromCloud,
     shotPrompts,
+    timelineClipCount = 0,
     setShotPrompts,
     onRoughCutReady,
+    studioContext,
     setMediaItems,
     references,
     setReferences,
     apiKeyReady,
     setApiKeyReady,
     recentProjects,
-    onOpenRecentProject,
     onOpenProjectPicker,
+    onCreateNewProject,
     onOpenSettings,
+    onOpenWorkspace,
     canUseSceneWall = false,
     sceneWallEnabled = false,
     sceneWallState = null,
@@ -4058,6 +4304,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     onSendWorldMeshToSetDesign,
     onAskAssistant,
     teamMode = false,
+    chatPanel,
 }) => {
     const phaseCatalog = useMemo(
         () => ALL_PHASES.filter((phase) => (teamMode ? phase.id === 'team' : phase.id !== 'team' && (phase.id !== 'scene_wall' || canUseSceneWall))),
@@ -4086,7 +4333,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     }, [allowedPhaseIds]);
     const backFromWorldbuildingPhase = useMemo<ProductionPhase>(() => {
         if (allowedPhaseIds.includes('script')) return 'script';
-        if (allowedPhaseIds.includes('library')) return 'library';
         return allowedPhaseIds[0] || 'script';
     }, [allowedPhaseIds]);
     const nextFromWorldbuildingPhase = useMemo<ProductionPhase>(() => {
@@ -4139,18 +4385,32 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const preferred = storedUiPrefs.activePhase;
         return preferred && allowedPhaseIds.includes(preferred) ? preferred : initialPhaseValue;
     });
+    // The project's AI chat is not a production step: it opens over the current step and closes
+    // again as soon as any step is opened, from the list or by an agent.
+    const [chatOpen, setChatOpen] = useState(false);
+    useEffect(() => { setChatOpen(false); }, [activePhase]);
     const lastAppliedRequestedPhaseRef = useRef<ProductionPhase | null>(null);
     const [storyboardFocusShot, setStoryboardFocusShot] = useState<number | null>(null);
     /** Shot shown in the Burst Frame dialog (Storyboard → "Burst Frame"). */
     const [burstShotNumber, setBurstShotNumber] = useState<number | null>(null);
     const [hubSceneNumber, setHubSceneNumber] = useState<number | null>(() => (typeof storedUiPrefs.selectedSceneNumber === 'number' ? storedUiPrefs.selectedSceneNumber : null));
+    const phaseScrollRef = useRef<HTMLDivElement>(null);
     const [styleRefsOpen, setStyleRefsOpen] = useState(false);
+    const styleFrameCacheRef = useRef<{ url: string; image: { base64: string; mimeType: string } } | null>(null);
     const [filmingFocusShot, setFilmingFocusShot] = useState<number | null>(null);
     const [conceptEntityTab, setConceptEntityTab] = useState<ConceptEntityTab>(() => storedUiPrefs.conceptEntityTab || 'characters');
     const [conceptCharacterSubtab, setConceptCharacterSubtab] = useState<ConceptCharacterSubtab>(() => storedUiPrefs.conceptCharacterSubtab || 'base_ref');
     const [conceptEnvironmentSubtab, setConceptEnvironmentSubtab] = useState<ConceptEnvironmentSubtab>(() => storedUiPrefs.conceptEnvironmentSubtab || 'base_ref');
     const [conceptPropSubtab, setConceptPropSubtab] = useState<ConceptPropSubtab>(() => storedUiPrefs.conceptPropSubtab || 'base_ref');
     const [conceptBrandingSubtab, setConceptBrandingSubtab] = useState<ConceptBrandingSubtab>(() => storedUiPrefs.conceptBrandingSubtab || 'base_ref');
+    // While references render one after another the page used to stay on its tab, so it looked stuck.
+    // Follow the work: if nothing on the open tab is rendering but something on another tab is, open that tab.
+    useEffect(() => {
+        const tabFor = (type: string): ConceptEntityTab | null => (type === 'character' ? 'characters' : type === 'environment' ? 'environments' : type === 'prop' ? 'props' : type === 'product' ? 'branding' : null);
+        const busy = references.filter((ref) => ref.isGenerating).map((ref) => tabFor(ref.type)).filter((tab): tab is ConceptEntityTab => Boolean(tab));
+        if (busy.length === 0 || busy.includes(conceptEntityTab)) return;
+        setConceptEntityTab(busy[0]);
+    }, [references, conceptEntityTab]);
     const [isLoading, setIsLoading] = useState<string | boolean>(false);
     const [error, setErrorState] = useState<string | null>(null);
     // The latest error, readable right away: agent bindings report it instead of a silent "done".
@@ -4159,6 +4419,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const setError = useCallback((value: string | null) => {
         lastErrorRef.current = value;
         setErrorState(value);
+        // The error banner is at the top of the page; scrolled down, a failure was invisible.
+        if (value) requestAnimationFrame(() => phaseScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' }));
     }, []);
     // An error belongs to the project it happened in.
     useEffect(() => { setError(null); }, [projectPath, setError]);
@@ -4187,7 +4449,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [isFilmingModelDropdownOpen, setIsFilmingModelDropdownOpen] = useState(false);
     const [marketingImageModel, setMarketingImageModel] = useState<MarketingImageModel>(() => storedUiPrefs.marketingImageModel || getDefaultHubImageModel());
     const [videoModel, setVideoModel] = useState<FilmingVideoModel>(() => storedUiPrefs.videoModel || getDefaultHubVideoModel());
-    const [videoDurationSeconds, setVideoDurationSeconds] = useState<number>(5);
+    const [videoDurationSeconds, setVideoDurationSeconds] = useState<number>(() => videoModel === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio' ? 8 : 5);
+    useEffect(() => {
+        if (videoModel === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio') setVideoDurationSeconds(8);
+    }, [videoModel]);
     const [ltxAspectRatio, setLtxAspectRatio] = useState<'16:9' | '9:16'>('16:9');
     const [ltxResolution, setLtxResolution] = useState<'1080p' | '2k' | '4k'>('1080p');
     const [ltxFps, setLtxFps] = useState<24 | 25 | 48 | 50>(24);
@@ -4212,6 +4477,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [veoBindConceptElements, setVeoBindConceptElements] = useState<boolean>(true);
     const [referenceLoraUrl, setReferenceLoraUrl] = useState<string>('');
     const [referenceLoraScale, setReferenceLoraScale] = useState<number>(0.75);
+    const [customCoverageZoneDrafts, setCustomCoverageZoneDrafts] = useState<Record<string, string>>({});
     const isKlingFalVideoModel = videoModel === 'kling-o3-pro-fal' || videoModel === 'kling-v3-pro-i2v-fal' || videoModel === 'kling-v3-pro-t2v-fal';
     const isKlingFalV3Model = videoModel === 'kling-v3-pro-i2v-fal' || videoModel === 'kling-v3-pro-t2v-fal';
     const isTextOnlyVideoModel = videoModel === 'grok-imagine-video' || videoModel === 'seedance-2.5-t2v-fal' || videoModel === 'kling-v3-pro-t2v-fal' || videoModel === 'wan-2.7-t2v-fal' || videoModel === 'p-video';
@@ -4284,7 +4550,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
     useEffect(() => {
         const prefs = readProjectHubUiPrefs(uiPrefsScope);
-        if (prefs.activePhase && allowedPhaseIds.includes(prefs.activePhase)) {
+        // Explicit navigation (including Studio Connect / MCP) takes precedence over
+        // the page remembered for an ordinary project reopen.
+        if (!requestedPhase && prefs.activePhase && allowedPhaseIds.includes(prefs.activePhase)) {
             setActivePhase(prefs.activePhase);
         }
         if (prefs.conceptEntityTab) {
@@ -4389,6 +4657,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     ]);
     const [activeRelight, setActiveRelight] = useState<{ target: RelightTarget; imageUrl: string; title: string } | null>(null);
     const [relightModel, setRelightModel] = useState<RelightModel>('gemini');
+    const [veoJobStatus, setVeoJobStatus] = useState('');
     const [relightPresetId, setRelightPresetId] = useState(RELIGHT_PRESETS[0]?.id || 'neutral');
     const [relightDirectionId, setRelightDirectionId] = useState(RELIGHT_DIRECTIONS[0]?.id || 'front');
     const [relightIntensity, setRelightIntensity] = useState(0.7);
@@ -4621,7 +4890,22 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     }, [shotPrompts]);
     const directorPersonaMeta = directorPersonas.find((item) => item.id === directorPersona) || directorPersonas[0];
     const directorPersonaPrompt = buildDirectorPersonaPrompt(directorPersonas, directorPersona, directorPersonaPromptOverride);
-    const stylePrompt = [buildStylePrompt(visualStyle), directorPersonaPrompt].filter(Boolean).join(', ');
+    // World → Look (style presets + art direction notes) is part of the project's style, not a separate note.
+    const worldLook = useMemo(() => {
+        const base = buildWorldLook(storyBible.worldbuilding, RICH_STYLE_PRESETS);
+        // The Moodboard's palette, lighting and composition notes are part of the look too.
+        const mood = moodboardLook(storyBible.categorizedMoodboard);
+        if (mood.direction.length === 0 && mood.never.length === 0) return base;
+        return { style: joinStyleParts(base.style, mood.direction.join(', ')), never: Array.from(new Set([...base.never, ...mood.never])) };
+    }, [storyBible.worldbuilding, storyBible.categorizedMoodboard]);
+    const projectStyle = joinStyleParts(buildStylePrompt(visualStyle), worldLook.style);
+    const styleLock = useMemo(() => resolveStyleLock(visualStyle, worldLook.style), [visualStyle, worldLook.style]);
+    const stylePrompt = [projectStyle, directorPersonaPrompt].filter(Boolean).join(', ');
+    /** What the LLMs that write image prompts get as "Visual Style": the look, how the model reads prompts, what to keep out. */
+    const neverShowLine = worldLook.never.length > 0 ? `Never show: ${worldLook.never.join('; ')}.` : '';
+    const imagePromptBrief = (model: string) => [stylePrompt, promptStyleGuide(model, 'image', styleLock), neverShowLine].filter(Boolean).join('\n');
+    /** The same for writers that are not tied to one image model (shot lists, the Director). The lock travels as the writer note. */
+    const styleForWriters = (style: string) => [style, styleLock ? styleLockWriterNote(styleLock) : '', neverShowLine].filter(Boolean).join('\n');
     const getShotPersonaId = useCallback(
         (shot: ShotPrompt) => shot.directorPersonaOverride || directorPersona,
         [directorPersona],
@@ -4821,6 +5105,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         ? null
         : (hubSceneNumber ?? selectedSceneNumber ?? null);
     const selectScene = useCallback((sceneNumber: number | null) => {
+        // Switching scenes (not least "All", whose shot grid is many times taller than a
+        // single scene's) kept whatever scroll position the previous view was at - scrolled
+        // down browsing shots, then picking a different tab left "Generate All Shots" and
+        // the rest of the toolbar off-screen above instead of landing back at the top.
+        phaseScrollRef.current?.scrollTo({ top: 0 });
         if (sceneNumber === null) {
             setStoryboardSceneView('all');
             setHubSceneNumber(null);
@@ -4862,7 +5151,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const isMultiAngleModel = referenceImageModel === 'qwen-multiangle' || referenceImageModel === 'qwen-multiangle-fal';
     const styleReferences = storyBible.styleReferences || [];
     const styleRefsButton = (
-        <button type="button" className="style-refs-btn" onClick={() => setStyleRefsOpen(true)} title="Style references for image generation (Midjourney --sref)">
+        <button type="button" className="style-refs-btn" onClick={() => setStyleRefsOpen(true)} title="Style references: the first one is the style frame sent with every image (Midjourney: --sref)">
             <span className="style-refs-btn__thumbs">
                 {styleReferences.slice(0, 4).map((ref) => <img key={ref.id} src={ref.url} alt="" />)}
                 {styleReferences.length === 0 && <span className="style-refs-btn__empty">+</span>}
@@ -4875,6 +5164,21 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         if (picked.length > 0) return picked;
         const fallback = (storyBible.categorizedMoodboard?.items || []).find((item) => item.url)?.url || (storyBible.moodboard || []).find((item) => item.url)?.url;
         return fallback ? [{ url: fallback, name: 'moodboard.png', role: 'style' }] : [];
+    };
+    // The first style reference is the project's style frame: it rides along with every image a
+    // reference-capable model renders, because models follow an image far more than a style sentence.
+    const styleFrameUrl = styleReferences[0]?.url || '';
+    const loadStyleFrame = async (): Promise<{ base64: string; mimeType: string } | null> => {
+        if (!styleFrameUrl) return null;
+        if (styleFrameCacheRef.current?.url === styleFrameUrl) return styleFrameCacheRef.current.image;
+        try {
+            const image = await getBase64FromUrl(styleFrameUrl);
+            styleFrameCacheRef.current = { url: styleFrameUrl, image };
+            return image;
+        } catch (error) {
+            console.warn('The style frame could not be loaded; rendering without it.', error);
+            return null;
+        }
     };
     const useFalMultiAngle = referenceImageModel === 'qwen-multiangle-fal';
     const referenceModelLabel = REFERENCE_MODEL_LABELS[referenceImageModel] || referenceImageModel;
@@ -4930,6 +5234,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [libraryError, setLibraryError] = useState<string | null>(null);
     const [librarySearch, setLibrarySearch] = useState('');
     const [directorTreatment, setDirectorTreatment] = useState<DirectorTreatment | null>(null);
+    const [pendingDirectorApply, setPendingDirectorApply] = useState<{
+        shots: ShotPrompt[];
+        merged: ShotPrompt[];
+        treatmentScenes: number[];
+        replacedCount: number;
+        replacedWithMedia: number;
+        preservedCount: number;
+        scoped: boolean;
+    } | null>(null);
     const [activeDirectorSnapshotId, setActiveDirectorSnapshotId] = useState<string | null>(null);
     const [directorSnapshotName, setDirectorSnapshotName] = useState('');
     const [isDirecting, setIsDirecting] = useState(false);
@@ -4992,6 +5305,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const scriptSceneWallPdfInputRef = useRef<HTMLInputElement>(null);
     const scriptImageInputRef = useRef<HTMLInputElement>(null);
     const directorAudioInputRef = useRef<HTMLInputElement>(null);
+    const directorPlanInputRef = useRef<HTMLInputElement>(null);
     const scriptTextAreaRef = useRef<HTMLTextAreaElement>(null);
     const moodboardFileInputRef = useRef<HTMLInputElement>(null);
     const pdfMoodboardInputRef = useRef<HTMLInputElement>(null);
@@ -5023,30 +5337,20 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             ? 'Google Drive'
             : 'Not configured';
 
-    const quickstartStatus = useMemo(() => {
-        const shotCount = shotPrompts.length;
-        const generatedShotImages = shotPrompts.filter((shot) => Boolean(shot.imageUrl)).length;
-        const renderedVideos = shotPrompts.filter((shot) => Boolean(shot.videoUrl)).length;
-        const hasApi = apiKeyReady;
-        const hasMoodboard = moodboardCount > 0;
-        const hasFirstShots = shotCount >= 3 || generatedShotImages >= 1;
-        const hasFirstRender = renderedVideos >= 1;
-        const hasSceneWall = !canUseSceneWall || sceneWallEnabled;
-        const checklist = [hasApi, hasMoodboard, hasFirstShots, hasFirstRender];
-        const totalCount = checklist.length;
-        return {
-            hasApi,
-            hasMoodboard,
-            hasFirstShots,
-            hasFirstRender,
-            hasSceneWall,
-            shotCount,
-            generatedShotImages,
-            renderedVideos,
-            completedCount: checklist.filter(Boolean).length,
-            totalCount,
-        };
-    }, [apiKeyReady, canUseSceneWall, moodboardCount, sceneWallEnabled, shotPrompts]);
+    const exportState = useSyncExternalStore(subscribeExportState, getExportState, getExportState);
+    const timelineName = useMemo(() => {
+        const base = projectPath ? projectPath.replace(/[/\\]+$/, '').split(/[/\\]/).pop() : '';
+        return base || 'Sequence 01';
+    }, [projectPath]);
+    const projectProgress = useMemo(() => calculateProjectProgress({
+        hasProvider: apiKeyReady,
+        referenceCount: Math.max(moodboardCount, references.filter((reference) => Boolean(reference.imageUrl)).length),
+        referencesWithoutImage: references.filter((reference) => !reference.voiceOnly && !reference.imageUrl).length,
+        shots: shotPrompts,
+        timelineClipCount,
+        deliveryJobs: exportState.queue,
+        timelineName,
+    }), [apiKeyReady, exportState.queue, moodboardCount, references, shotPrompts, timelineClipCount, timelineName]);
     const sceneWallCharacterRefs = useMemo(
         () => references.filter((ref) => ref.type === 'character'),
         [references],
@@ -5166,7 +5470,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const addReference = (
             reference: ReferenceItem,
             tag: 'lighting' | 'wardrobe' | 'props' | 'other',
-            purpose: string
+            purpose: string,
+            // 'listed' = the shot explicitly names this character/environment/product.
+            // 'text' = nothing was listed for that slot, so this came from matching the
+            // reference's name against the shot's free text instead - a real catch when the
+            // shot mentions something by name but forgot to list it, but also the source of
+            // false positives (a prop mentioned conceptually, not actually in frame).
+            matchedBy: 'listed' | 'text'
         ) => {
             const name = reference.name?.trim() || 'Reference';
             const key = `${normalizeRefName(name)}|${tag}`;
@@ -5178,31 +5488,36 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 purpose,
                 tag,
                 imageUrl: reference.imageUrl || undefined,
+                matchedBy,
             });
         };
 
         const characterNames = shot.characters || [];
-        const characterMatches = [
-            ...refs.filter(ref => ref.type === 'character' && characterNames.some(name => matchesRefName(ref.name, name))),
-            // Only use text matching fallback if NO explicit characters are defined (trust the AI)
-            ...(characterNames.length === 0 ? refs.filter(ref => ref.type === 'character' && matchesReferenceInText(shotText, ref)) : []),
-        ];
-        characterMatches.forEach(ref => addReference(ref, 'wardrobe', 'Match character identity/wardrobe.'));
+        // A voice-only character (narrator or similar, heard but never shown) has no base-ref
+        // image to attach - without this, an empty `characters: []` shot fell back to fuzzy
+        // text matching and could pick them up just for being named in the shot's description.
+        const visualCharacterRefs = refs.filter(ref => ref.type === 'character' && !ref.voiceOnly);
+        const listedCharacterMatches = visualCharacterRefs.filter(ref => characterNames.some(name => matchesRefName(ref.name, name)));
+        // Only use text matching fallback if NO explicit characters are defined (trust the AI)
+        const textCharacterMatches = characterNames.length === 0 ? visualCharacterRefs.filter(ref => matchesReferenceInText(shotText, ref)) : [];
+        listedCharacterMatches.forEach(ref => addReference(ref, 'wardrobe', 'Match character identity/wardrobe.', 'listed'));
+        textCharacterMatches.forEach(ref => addReference(ref, 'wardrobe', 'Match character identity/wardrobe.', 'text'));
 
-        const environmentMatches = [
-            ...refs.filter(ref => ref.type === 'environment' && matchesRefName(ref.name, shot.environment || '')),
-            // Only use text matching fallback if NO explicit environment is set
-            ...(!shot.environment ? refs.filter(ref => ref.type === 'environment' && matchesReferenceInText(shotText, ref)) : []),
-        ];
-        environmentMatches.forEach(ref => addReference(ref, 'lighting', 'Match location, mood, and lighting.'));
+        const listedEnvironmentMatches = refs.filter(ref => ref.type === 'environment' && matchesRefName(ref.name, shot.environment || ''));
+        // Only use text matching fallback if NO explicit environment is set
+        const textEnvironmentMatches = !shot.environment ? refs.filter(ref => ref.type === 'environment' && matchesReferenceInText(shotText, ref)) : [];
+        listedEnvironmentMatches.forEach(ref => addReference(ref, 'lighting', 'Match location, mood, and lighting.', 'listed'));
+        textEnvironmentMatches.forEach(ref => addReference(ref, 'lighting', 'Match location, mood, and lighting.', 'text'));
 
         const productNames = shot.products || [];
-        const productMatches = [
-            ...refs.filter(ref => (ref.type === 'product' || ref.type === 'prop') && productNames.some(name => matchesRefName(ref.name, name))),
-            // Only use text matching fallback if NO explicit products are defined
-            ...(productNames.length === 0 ? refs.filter(ref => (ref.type === 'product' || ref.type === 'prop') && matchesReferenceInText(shotText, ref)) : []),
-        ];
-        productMatches.forEach(ref => addReference(ref, 'props', ref.type === 'prop' ? 'Match this prop exactly.' : 'Match product/branding details.'));
+        const listedProductMatches = refs.filter(ref => (ref.type === 'product' || ref.type === 'prop') && productNames.some(name => matchesRefName(ref.name, name)));
+        // Only use text matching fallback if NO explicit products are defined
+        // A title or chapter card (exact words in quotes) is text over a place: a prop that is only named
+        // in its free text must not be pulled into it.
+        const isTextCard = /\b(?:words?|reads?|says?|title|banner|caption)\b[^"“\n]{0,40}["“][^"”\n]{1,60}["”]/i.test(shot.prompt || '');
+        const textProductMatches = productNames.length === 0 && !isTextCard ? refs.filter(ref => (ref.type === 'product' || ref.type === 'prop') && matchesReferenceInText(shotText, ref)) : [];
+        listedProductMatches.forEach(ref => addReference(ref, 'props', ref.type === 'prop' ? 'Match this prop exactly.' : 'Match product/branding details.', 'listed'));
+        textProductMatches.forEach(ref => addReference(ref, 'props', ref.type === 'prop' ? 'Match this prop exactly.' : 'Match product/branding details.', 'text'));
 
         return merged;
     };
@@ -5679,7 +5994,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const match = resolveMentionMatch(token);
             if (match) {
                 return (
-                    <span key={`${token}-${index}`} className="text-indigo-300 font-semibold" title={match}>
+                    <span key={`${token}-${index}`} className="text-accent font-semibold" title={match}>
                         {token}
                     </span>
                 );
@@ -6068,37 +6383,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             (asset.detail || '').toLowerCase().includes(query)
         );
     });
-    const groupedRecentProjects = useMemo(() => {
-        const groupMap = new Map<string, Map<string, RecentProject[]>>();
-        const groupOrder: string[] = [];
-        const subgroupOrder = new Map<string, string[]>();
-
-        recentProjects.forEach(project => {
-            const groupKey = (project.projectGroup || '').trim() || 'Ungrouped';
-            const subgroupKey = (project.projectSubgroup || '').trim();
-            if (!groupMap.has(groupKey)) {
-                groupMap.set(groupKey, new Map());
-                groupOrder.push(groupKey);
-                subgroupOrder.set(groupKey, []);
-            }
-            const subMap = groupMap.get(groupKey)!;
-            const subKey = subgroupKey || '';
-            if (!subMap.has(subKey)) {
-                subMap.set(subKey, []);
-                subgroupOrder.get(groupKey)!.push(subKey);
-            }
-            subMap.get(subKey)!.push(project);
-        });
-
-        return groupOrder.map(groupKey => ({
-            name: groupKey,
-            subgroups: (subgroupOrder.get(groupKey) || []).map(subKey => ({
-                name: subKey || null,
-                projects: groupMap.get(groupKey)!.get(subKey || '') || [],
-            })),
-        }));
-    }, [recentProjects]);
-    const hasGrouping = groupedRecentProjects.some(group => group.name !== 'Ungrouped');
     const activeInpaintShot = activeInpaintShotId
         ? shotPrompts.find(s => s.shot === activeInpaintShotId) || null
         : null;
@@ -6128,14 +6412,16 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         nameOverride,
     }: {
         treatment: DirectorTreatment;
-        source: 'auto' | 'manual';
+        source: 'auto' | 'manual' | 'import';
         nameOverride?: string;
     }) => {
         const timestamp = new Date().toISOString();
         const sceneScope = buildDirectorSceneSelectionScope();
         const defaultName = source === 'auto'
             ? `Director ${sceneScope.summary || 'All scenes'} · ${new Date(timestamp).toLocaleString()}`
-            : `Storyboard ${sceneScope.summary || 'All scenes'}`;
+            : source === 'import'
+                ? `Imported plan ${sceneScope.summary || 'All scenes'} · ${new Date(timestamp).toLocaleString()}`
+                : `Storyboard ${sceneScope.summary || 'All scenes'}`;
         const snapshot: DirectorStoryboardSnapshot = {
             id: `dir-snap-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
             name: (nameOverride || '').trim() || defaultName,
@@ -6628,21 +6914,21 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         switch (status) {
             case 'drift':
                 return {
-                    pill: 'border-red-500/30 bg-red-500/10 text-red-100',
-                    text: 'text-red-200',
-                    accent: 'text-red-300',
+                    pill: 'border-danger/30 bg-danger/10 text-danger',
+                    text: 'text-danger',
+                    accent: 'text-danger',
                 };
             case 'watch':
                 return {
-                    pill: 'border-amber-500/30 bg-amber-500/10 text-amber-100',
-                    text: 'text-amber-200',
-                    accent: 'text-amber-300',
+                    pill: 'border-warn/30 bg-warn/10 text-warn',
+                    text: 'text-warn',
+                    accent: 'text-warn',
                 };
             default:
                 return {
-                    pill: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-100',
-                    text: 'text-emerald-200',
-                    accent: 'text-emerald-300',
+                    pill: 'border-success/30 bg-success/10 text-success',
+                    text: 'text-success',
+                    accent: 'text-success',
                 };
         }
     };
@@ -6690,7 +6976,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         return buildDirectorPersonaPrompt(directorPersonas, personaId, directorPersonaPromptOverride);
     };
     const buildShotStylePrompt = (shot: ShotPrompt) =>
-        [buildStylePrompt(visualStyle), getShotPersonaPrompt(shot)].filter(Boolean).join(', ');
+        [projectStyle, getShotPersonaPrompt(shot)].filter(Boolean).join(', ');
     const applyPersonaToPrompt = (prompt: string, shot: ShotPrompt) => {
         const personaPrompt = getShotPersonaPrompt(shot);
         if (!personaPrompt) return prompt;
@@ -6852,11 +7138,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
     const handleGenerateShotVoiceover = async (shotNumber: number) => {
         const shot = shotPrompts.find(s => s.shot === shotNumber);
-        if (!shot) return;
+        if (!shot) return false;
         const voiceText = shot.voiceoverText?.trim();
         if (!voiceText) {
             setError('Add voiceover text before generating audio.');
-            return;
+            return false;
         }
         setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, voiceoverIsGenerating: true } : s));
         try {
@@ -6902,6 +7188,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         if (baseImageUrl) {
             refs.push(await getBase64FromUrl(baseImageUrl));
         }
+        // Right after the subject's own image, so models with only a few image slots still get it.
+        const styleFrame = styleFrameUrl && styleFrameUrl !== baseImageUrl ? await loadStyleFrame() : null;
+        if (styleFrame) refs.push(styleFrame);
         if (moodboardItems.length === 0) return refs;
         const moodboardRefs = await Promise.all(
             moodboardItems.map(item => getBase64FromUrl(item.url))
@@ -6923,19 +7212,25 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     ): Promise<MediaItem> => {
         const modelAspectRatio = resolveModelAspectRatio(aspectRatio);
         const requestedReferenceModel = modelOverride || referenceImageModel;
-        // Auto picks a model per prompt, like the Storyboard render.
+        // Auto picks a model per prompt, like the Storyboard render. With a style frame set it only
+        // considers models that can be shown that frame.
+        const autoCandidates = REFERENCE_MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto');
+        const styleFrameCandidates = styleFrameUrl ? autoCandidates.filter((id) => STYLE_FRAME_CONCEPT_MODELS.has(id)) : [];
         const selectedReferenceModel = requestedReferenceModel === 'auto'
-            ? pickImageModel({ prompt, hasReferences: Boolean(baseImageUrl) }, REFERENCE_MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto'), 'seedream-v5-pro-fal').model
+            ? pickImageModel({ prompt, hasReferences: Boolean(baseImageUrl) || styleFrameCandidates.length > 0 }, styleFrameCandidates.length > 0 ? styleFrameCandidates : autoCandidates, 'seedream-v5-pro-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')).model
             : requestedReferenceModel;
         if (requestedReferenceModel === 'auto') console.info(`Auto model: ${selectedReferenceModel}`);
         const selectedIsMultiAngleModel = isReferenceModelMultiAngleMode(selectedReferenceModel);
+        const sendsStyleFrame = STYLE_FRAME_CONCEPT_MODELS.has(selectedReferenceModel) && styleFrameUrl !== baseImageUrl && Boolean(await loadStyleFrame());
         // Every model reads prompts differently (Midjourney params vs. Gemini prose vs. Seedream directives…).
-        prompt = adaptPromptForModel(selectedReferenceModel, prompt, { kind: 'image', aspectRatio, hasReferences: Boolean(baseImageUrl) });
+        prompt = adaptPromptForModel(selectedReferenceModel, prompt, { kind: 'image', aspectRatio, hasReferences: Boolean(baseImageUrl) || sendsStyleFrame, styleLock, negatives: worldLook.never, styleAnchor: sendsStyleFrame });
         const loraOptions = referenceLoraUrl.trim()
             ? { loraUrl: referenceLoraUrl.trim(), loraScale: Number.isFinite(referenceLoraScale) ? referenceLoraScale : 0.75 }
             : undefined;
         let image: MediaItem;
-        if (selectedReferenceModel === 'midjourney') {
+        if (selectedReferenceModel === 'veo-studio-image') {
+            image = await generateVeoStudioImage({ prompt, aspectRatio: modelAspectRatio, images: await buildMoodboardReferences(baseImageUrl) });
+        } else if (selectedReferenceModel === 'midjourney') {
             // Concept renders are fresh takes: only the style references go along — unless the caller derives from the base (ages, outfits).
             const mjRefs: MidjourneyReference[] = [
                 ...(opts?.keepBaseAsIdentity && baseImageUrl ? [{ url: baseImageUrl, name: 'identity.png', role: 'character' as const }] : []),
@@ -7213,6 +7508,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const modelAspectRatio = resolveModelAspectRatio(aspectRatio);
         const baseImageUrl = asset.imageUrl || undefined;
 
+        if (marketingImageModel === 'veo-studio-image') {
+            const portraitPoster = String(aspectRatio) === '2:3';
+            const image = await generateVeoStudioImage({ prompt: enrichedPrompt, aspectRatio: portraitPoster ? '3:4' : modelAspectRatio, images: refs });
+            if (portraitPoster) return { ...image, url: await cropImageToAspectRatio(image.url, 2 / 3) };
+            return applyCinemascopeCrop(image, aspectRatio);
+        }
         if (marketingImageModel === 'nano-banana-pro') {
             return generateImageWithNanoBananaPro(enrichedPrompt, modelAspectRatio, '1K', refs);
         }
@@ -7655,8 +7956,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const ref = references.find(item => item.id === id);
         if (!ref?.imageUrl) {
             setError('Generate or upload a reference image before relighting.');
-            return;
+            return false;
         }
+        if (referenceImageModel === 'veo-studio-image') setRelightModel('veo-studio');
         setRelightStatus(null);
         setActiveRelight({ target: { kind: 'reference', id }, imageUrl: ref.imageUrl, title: `Relight: ${ref.name || 'Reference'}` });
     };
@@ -7667,7 +7969,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             setError('Generate or upload a storyboard frame before relighting.');
             return;
         }
-        applyRelightSettingsToState(shot.relightSettings, shot.relightModel);
+        applyRelightSettingsToState(shot.relightSettings, shot.relightModel || (referenceImageModel === 'veo-studio-image' ? 'veo-studio' : undefined));
         setRelightStatus(null);
         setActiveRelight({ target: { kind: 'shot', shot: shotNumber }, imageUrl: shot.imageUrl, title: `Relight: Shot ${shotNumber}` });
     };
@@ -7679,8 +7981,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         try {
             const baseImage = await getBase64FromUrl(activeRelight.imageUrl);
             const relightPrompt = buildRelightPrompt(buildRelightSettings());
-            const modelLabel = relightModel === 'gemini' ? 'Gemini 3 Pro' : 'Replicate (Qwen Edit)';
-            const item = relightModel === 'gemini'
+            const modelLabel = relightModel === 'veo-studio' ? 'VEO Studio Nano Banana Pro' : relightModel === 'gemini' ? 'Gemini 3 Pro' : 'Replicate (Qwen Edit)';
+            const item = relightModel === 'veo-studio'
+                ? await applyCinemascopeCrop(await generateVeoStudioImage({ prompt: relightPrompt, aspectRatio: resolveModelAspectRatio(referenceAspectRatio), images: [baseImage] }), referenceAspectRatio)
+                : relightModel === 'gemini'
                 ? await relightImageWithGemini3Pro(relightPrompt, baseImage, referenceAspectRatio, imageSize)
                 : await relightImageWithReplicate(relightPrompt, baseImage, { aspectRatio: referenceAspectRatio });
             if (activeRelight.target.kind === 'reference') {
@@ -8856,7 +9160,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         sourceReferences?: ReferenceItem[],
         options?: { allowModelFallback?: boolean }
     ) => {
-        const referencesToProcess = sourceReferences || references;
+        // A voice-only character (narrator or similar, heard but never shown) has nothing to
+        // generate a base-ref image for - without this, "Generate All" gave them a generated
+        // body anyway, which then got attached as unrelated visual context to other shots.
+        const referencesToProcess = (sourceReferences || references).filter((ref) => !ref.voiceOnly);
         if (referencesToProcess.length === 0) {
             return { generatedCount: 0, error: 'No concept references available.' };
         }
@@ -8868,12 +9175,16 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 alreadyComplete: true,
             };
         }
-        setIsLoading("Generating Concept Art...");
+        const totalToGenerate = pendingReferences.length;
+        let processedCount = 0;
+        setIsLoading(`Generating Concept Art… (0/${totalToGenerate})`);
         let generatedCount = 0;
         let fallbackCount = 0;
         let blockedError: string | null = null;
         for (const ref of referencesToProcess) {
             if (ref.imageUrl) continue;
+            processedCount += 1;
+            setIsLoading(`Generating Concept Art… (${processedCount}/${totalToGenerate}) — ${ref.name || ref.type}`);
             try {
                 let currentRef = ref;
                 if (!currentRef.prompt) {
@@ -8882,7 +9193,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         ref.name,
                         ref.description,
                         storyBible.script,
-                        `${stylePrompt}\n${promptStyleGuide(referenceImageModel, 'image')}`
+                        imagePromptBrief(referenceImageModel)
                     );
                     currentRef = { ...currentRef, prompt: stylePrompt ? `${stylePrompt}. ${prompt}` : prompt, tags };
                     setReferences(prev => prev.map(r => r.id === ref.id ? currentRef : r));
@@ -8900,7 +9211,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, isGenerating: true } : r));
                 const useCameraPrompt = isReferenceModelMultiAngleMode(effectiveModel);
                 const imagePrompt = currentRef.type === 'character'
-                    ? composeCharacterBaseReferencePrompt(currentRef, { includeCamera: useCameraPrompt })
+                    ? composeCharacterBaseReferencePrompt(currentRef, { includeCamera: useCameraPrompt, stylePrompt })
                     : composeReferencePrompt(currentRef, { includeCamera: useCameraPrompt });
                 const { image, angleUrls } = await generateReferenceImageWithAngles(
                     currentRef,
@@ -8995,7 +9306,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         ref.name,
                         ref.description,
                         storyBible.script,
-                        `${stylePrompt}\n${promptStyleGuide(referenceImageModel, 'image')}`
+                        imagePromptBrief(referenceImageModel)
                     );
                     setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, prompt, tags } : r));
                 } catch (e) { console.error(e); }
@@ -9095,7 +9406,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 reference.name,
                 reference.description,
                 storyBible.script,
-                `${stylePrompt}\n${promptStyleGuide(referenceImageModel, 'image')}`,
+                imagePromptBrief(referenceImageModel),
             );
             const nextTags = tags && tags.length ? tags : reference.tags;
             setReferences((prev) => prev.map((ref) => ref.id === referenceId ? { ...ref, prompt, tags: nextTags } : ref));
@@ -9106,10 +9417,23 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         }
     };
 
+    /** Edits from a reference card. Ticking "Voice only" also takes the character out of the context saved on shots. */
+    const updateReferenceFields = (id: string, updates: Partial<ReferenceItem>) => {
+        setReferences(prev => prev.map(ref => ref.id === id ? { ...ref, ...updates } : ref));
+        if (updates.voiceOnly === true) {
+            const target = references.find(ref => ref.id === id);
+            if (target?.type === 'character') setShotPrompts(prev => dropContextOfReference(prev, target));
+        }
+    };
+
     const regenerateReferenceImage = async (
         referenceId: string,
         options?: { promptSuffix?: string; includeCamera?: boolean }
     ) => {
+        const target = references.find((ref) => ref.id === referenceId);
+        if (target?.type === 'character' && target.voiceOnly) {
+            throw new Error(`"${target.name || 'This character'}" is marked voice only - turn that off first if you want a base reference image for them.`);
+        }
         const reference = await ensureReferencePrompt(referenceId);
         if (!reference) return;
         setReferences(prev => prev.map(ref => ref.id === referenceId ? { ...ref, isGenerating: true } : ref));
@@ -9340,9 +9664,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     };
 
     const addCustomEnvironmentCoverageZone = (referenceId: string) => {
-        if (typeof window === 'undefined') return;
-        const raw = window.prompt('Add environment coverage zone (e.g. bar counter, seating area, window area):');
-        if (!raw) return;
+        const raw = customCoverageZoneDrafts[referenceId] || '';
         const normalized = normalizeCoverageZoneLabel(raw);
         if (!normalized) return;
         setReferences(prev => prev.map(ref => {
@@ -9351,6 +9673,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             if (current.some((item) => item.toLowerCase() === normalized.toLowerCase())) return ref;
             return { ...ref, environmentCoverageZones: [...current, normalized] };
         }));
+        setCustomCoverageZoneDrafts(prev => ({ ...prev, [referenceId]: '' }));
     };
 
     const inferEnvironmentFocusZonesFallback = (reference: ReferenceItem) => {
@@ -9941,6 +10264,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 const [width, height] = sizeForAspect(modelAspectRatio, imageSize);
                 return runLocalModel(model, 'edit', { prompt, width, height, images: refs, enhance: true });
             }
+            case 'veo-studio-image':
+                return generateVeoStudioImage({ prompt, aspectRatio: modelAspectRatio, images: refs });
             case 'nano':
             case 'nano-21':
             case 'gemini-pro':
@@ -10006,14 +10331,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const editAngleImages = async (
         prompt: string,
         images: { base64: string; mimeType: string } | Array<{ base64: string; mimeType: string }>,
-        opts?: { numOutputs?: number }
+        opts?: { numOutputs?: number; aspectRatio?: AspectRatioOption }
     ): Promise<MediaItem[]> => {
         const refs = (Array.isArray(images) ? images : [images]).filter((item) => !!item?.base64);
         if (refs.length === 0) throw new Error('Angle generation needs at least one reference image.');
         const model = resolveAngleModel();
         if (model === 'qwen-multiangle') return editImageWithQwenMultiAngle(prompt, refs[0], opts);
         if (model === 'qwen-multiangle-fal') return editImageWithFalQwenMultiAngle(prompt, refs, opts);
-        const modelAspectRatio = resolveModelAspectRatio(referenceAspectRatio);
+        const modelAspectRatio = resolveModelAspectRatio(opts?.aspectRatio || referenceAspectRatio);
         const results: MediaItem[] = [];
         for (let index = 0; index < Math.max(1, opts?.numOutputs ?? 1); index++) {
             results.push(await renderWithEditModel(model, prompt, refs, modelAspectRatio));
@@ -10202,6 +10527,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 } catch (error) {
                     updateCharacterOutfit(characterId, outfit.id, { isGenerating: false });
                     console.error('Outfit generation failed:', error);
+                    handleError(error);
                 }
             }
         } catch (e) {
@@ -10227,12 +10553,16 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         } catch (error) {
             updateCharacterOutfit(characterId, outfitId, { isGenerating: false });
             console.error('Outfit regeneration failed:', error);
+            handleError(error);
         }
     };
 
     const buildCharacterAnglePrompt = (character: ReferenceItem, angle?: AnglePreset) => {
         if (angle) {
-            const basePrompt = composeReferencePrompt(character, { includeCamera: false });
+            // Narrative reference prompts may contain co-stars and story events.
+            // Turnarounds need the requested subject's appearance, not that scene.
+            const appearance = (character.description || '').split(/[.;\n]/)[0].trim();
+            const basePrompt = `Subject: ${character.name}. Appearance: ${appearance}. Neutral studio reference on a plain background; no story action or other subjects.`;
             const angleHint = formatCameraAngleHintFromAngles(angle.yaw, angle.pitch);
             const isFaceCloseup = angle.id === 'face-closeup';
             return [
@@ -10243,7 +10573,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 isFaceCloseup
                     ? 'tight close-up portrait of the face (head and shoulders only), neutral expression, keep facial structure exact'
                     : 'full-body framing, keep full silhouette visible',
-                'single still image, keep identity and wardrobe from the input image, same lighting and materials'
+                'single still image, keep identity and wardrobe from the input image, same lighting and materials',
+                `Isolate only this subject: ${character.name}. Preserve this subject's species and anatomy. Other people or animals in the reference are context only and must not replace the requested subject.`
             ].filter(Boolean).join('. ');
         }
         const basePrompt = composeReferencePrompt(character, { includeCamera: true });
@@ -10282,7 +10613,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             for (const angle of selectedAngles) {
                 try {
                     const prompt = buildCharacterAnglePrompt(character, angle);
-                    const images = await editAngleImages(prompt, baseImage, { numOutputs: 1 });
+                    const images = await editAngleImages(prompt, baseImage, { numOutputs: 1, aspectRatio: '3:4' });
                     if (images[0]) {
                         results.push(images[0]);
                         successfulAngles.push(angle);
@@ -10294,7 +10625,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             if (results.length === 0) {
                 throw new Error('No angles were generated. Try a different selection.');
             }
-            const cropped = await applyCinemascopeCropToImages(results, referenceAspectRatio);
+            const cropped = results;
             const finalImage = await finalizeReferenceImage(character, cropped[0], cropped.map(img => img.url));
             const angleUrls = finalImage.multiAngleUrls || cropped.map(img => img.url);
             const angleMeta = buildAngleMetaFromPresets(successfulAngles, angleUrls);
@@ -10451,6 +10782,48 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         setIsLoading(false);
     };
 
+    // "Generate All" for the other character tabs. Each one only fills what is missing, so a second
+    // click never replaces work that is already there.
+    const characterReferences = references.filter((ref) => ref.type === 'character' && !ref.voiceOnly);
+    const charactersMissingBase = characterReferences.filter((ref) => !ref.imageUrl);
+    const charactersMissingOutfits = characterReferences.filter((ref) => ref.imageUrl && !(ref.outfits && ref.outfits.length > 0));
+    const charactersMissingAges = characterReferences.filter((ref) => ref.imageUrl && (ref.ageVariants || []).some((variant) => !variant.imageUrl && !variant.isGenerating));
+    const missingAgeCount = charactersMissingAges.reduce((sum, ref) => sum + (ref.ageVariants || []).filter((variant) => !variant.imageUrl && !variant.isGenerating).length, 0);
+
+    const handleGenerateAllCharacterBases = async () => {
+        if (charactersMissingBase.length === 0) return;
+        const result = await generateAllConceptsInternal(characterReferences);
+        if (result?.error) setError(result.error);
+    };
+
+    const handleGenerateAllCharacterOutfits = async () => {
+        if (charactersMissingOutfits.length === 0) return;
+        setIsLoading(`Generating outfits for ${charactersMissingOutfits.length} character(s)...`);
+        try {
+            for (const character of charactersMissingOutfits) {
+                await handleGenerateCharacterOutfits(character.id);
+            }
+        } catch (e) {
+            handleError(e);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleGenerateAllCharacterAges = async () => {
+        if (charactersMissingAges.length === 0) return;
+        setIsLoading(`Generating ${missingAgeCount} age variant(s)...`);
+        try {
+            for (const character of charactersMissingAges) {
+                await generateAllAgeVariants(character.id);
+            }
+        } catch (e) {
+            handleError(e);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
     // --- Storyboard Phase Logic ---
     const handleGenerateExtraShot = async () => {
         if (!storyBible.script) {
@@ -10480,7 +10853,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const result = await generateExtraShotPrompt({
                 script: storyBible.script,
                 productionGuidelines: storyBible.productionGuidelines,
-                stylePrompt,
+                stylePrompt: styleForWriters(stylePrompt),
                 aspectRatio: referenceAspectRatio,
                 idea,
                 afterShot: afterShot ? { shot: afterShot.shot, description: afterShot.description, prompt: afterShot.prompt } : undefined,
@@ -10587,7 +10960,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         }
 
         if (!scopedForFeature && shotPrompts.some((shot) => shot.imageUrl || shot.videoUrl)) {
-            if (!window.confirm('Regenerate the whole shot list? Existing frames and videos will be dropped. Select a scene in the strip first to redo only that scene.')) return;
+            const question = 'Regenerate the whole shot list? Existing frames and videos will be dropped. Select a scene in the strip first to redo only that scene.';
+            // A second click while the question is open must not queue a second regeneration.
+            if (getPendingConfirmations().some((pending) => pending.message === question)) return;
+            if (!(await confirmAction(question, { confirmLabel: 'Regenerate shot list', danger: true }))) return;
         }
         setIsLoading(scopedForFeature
             ? `Generating Context-Aware Shot List for ${directorSceneScope.summary}...`
@@ -10596,7 +10972,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const prompts = await generateShotImagePrompts(
                 scriptForStoryboard,
                 storyBible.productionGuidelines,
-                stylePrompt,
+                styleForWriters(stylePrompt),
                 referenceAspectRatio
             );
             const normalized = prompts.map((p, index) => ({
@@ -10612,7 +10988,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             description: shot.description || '',
                             prompt: shot.prompt || '',
                         })),
-                        references,
+                        // A voice-only character has no base reference image to attach as
+                        // context, so never offer it to the AI matcher as a candidate.
+                        references: references.filter((ref) => !ref.voiceOnly),
                     });
                     aiMatches = new Map(aiResult.shots.map(entry => [entry.shot, entry]));
                 } catch (e) {
@@ -10763,7 +11141,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     description: shot.description || '',
                     prompt: shot.prompt || '',
                 })),
-                references,
+                references: references.filter((ref) => !ref.voiceOnly),
             });
             const refById = new Map(references.map(ref => [ref.id, ref]));
             const matchesByShot = new Map(response.shots.map(entry => [entry.shot, entry]));
@@ -11200,7 +11578,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
     const handleGenerateShotImage = async (shotNumber: number) => {
         const shot = shotPrompts.find(s => s.shot === shotNumber);
-        if (!shot) return;
+        if (!shot) return false;
 
         setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isGenerating: true, isEditing: false } : s));
 
@@ -11415,7 +11793,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const effectiveAspectRatio = lensPreset?.aspectRatioOverride || referenceAspectRatio;
             const modelAspectRatio = resolveModelAspectRatio(effectiveAspectRatio);
             const aspectRatioHint = buildAspectRatioPromptHint(effectiveAspectRatio, lensPreset?.aspectRatioHint);
-            const cameraLensPrompt = [cameraPreset?.prompt, lensPreset?.prompt].filter(Boolean).join(', ');
+            // A painted or illustrated project has no camera body; the lens preset keeps only its framing words (see stripPhotoWording).
+            const cameraLensPrompt = [styleLock ? '' : cameraPreset?.prompt, lensPreset?.prompt].filter(Boolean).join(', ');
             const shotYaw = shot.cameraYaw ?? 0;
             const shotPitch = shot.cameraPitch ?? 0;
             const angleHint = (shotYaw !== 0 || shotPitch !== 0)
@@ -11429,9 +11808,18 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const visualTriggerHint = shot.visualTriggers && shot.visualTriggers.length > 0
                 ? `visual triggers: ${shot.visualTriggers.join(', ')}`
                 : '';
-            const basePrompt = shot.continuityRefinedPrompt?.trim() || shot.prompt || shot.description || '';
+            // A title or chapter card is painted as an empty background; the app draws its words afterwards.
+            const basePrompt = framePromptForShot(shot, shot.continuityRefinedPrompt?.trim() || shot.prompt || shot.description || '');
             const modelToUse = referenceImageModel === 'gemini-pro' ? 'gemini-3-pro-image-preview' : 'gemini-3.1-flash-image-preview';
-            const referenceImages = contextImages;
+            // The style frame takes the second slot: the first identity image stays first (several models
+            // rework or weight it most), and models with only a few slots still receive the frame.
+            const styleFrame = styleFrameUrl
+                && !orderedReferenceUrls.includes(styleFrameUrl)
+                && !isLocalImageModel(referenceImageModel)
+                && !STORYBOARD_FIRST_IMAGE_IS_BASE.has(referenceImageModel)
+                ? await loadStyleFrame()
+                : null;
+            const referenceImages = styleFrame ? [...contextImages.slice(0, 1), styleFrame, ...contextImages.slice(1)] : contextImages;
             const compositionData = poseData || sketchData;
             const supplementalReferences = poseData && sketchData
                 ? [sketchData, ...referenceImages]
@@ -11463,10 +11851,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
             const renderStoryboardAttempt = async (rawPrompt: string) => {
                 const activeReferenceModel = referenceImageModel === 'auto'
-                    ? pickImageModel({ prompt: rawPrompt, hasReferences: gptInputs.length > 0 }, REFERENCE_MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto'), 'seedream-v5-pro-fal').model
+                    ? pickImageModel({ prompt: rawPrompt, hasReferences: gptInputs.length > 0 }, REFERENCE_MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto'), 'seedream-v5-pro-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')).model
                     : referenceImageModel;
                 if (referenceImageModel === 'auto') console.info(`Auto model: ${activeReferenceModel}`);
-                const fullPrompt = adaptPromptForModel(activeReferenceModel, rawPrompt, { kind: 'image', aspectRatio: effectiveAspectRatio, hasReferences: supplementalReferences.length > 0 });
+                const sendsStyleFrame = Boolean(styleFrame) && !STORYBOARD_TEXT_ONLY_MODELS.has(activeReferenceModel) && !isHiggsfieldImageModel(activeReferenceModel);
+                const fullPrompt = adaptPromptForModel(activeReferenceModel, rawPrompt, { kind: 'image', aspectRatio: effectiveAspectRatio, hasReferences: supplementalReferences.length > 0, styleLock, negatives: worldLook.never, styleAnchor: sendsStyleFrame });
                 const seedreamInputs = compositionData ? [compositionData, ...supplementalReferences] : supplementalReferences;
                 const seedreamPrompt = compositionData
                     ? `${fullPrompt}\n\nUse the first input image as a strict composition reference${poseData ? ' (OpenPose pose map)' : ''}. Use remaining images as style/character/environment references.`
@@ -11494,7 +11883,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     : fullPrompt;
 
                 let imageMedia: MediaItem;
-                if (activeReferenceModel === 'midjourney') {
+                if (activeReferenceModel === 'veo-studio-image') {
+                    imageMedia = await generateVeoStudioImage({ prompt: [gptImage2Prompt, storyboardFrameInstruction(shot.description || '')].filter(Boolean).join('\n\n'), aspectRatio: modelAspectRatio, images: gptInputs });
+                } else if (activeReferenceModel === 'midjourney') {
                     // Characters become the omni reference, environments/products image prompts, the moodboard a style ref.
                     const mjRefs: MidjourneyReference[] = [];
                     activeRefs.forEach((ref) => {
@@ -11865,6 +12256,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     pushUiStatus(`Shot ${formatShotLabel(shot)} ran ${attemptResults.length} continuity refinement passes.`);
                 }
             }
+            return true;
         } catch (e) {
             console.error(e);
             setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isGenerating: false } : s));
@@ -11876,6 +12268,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             } else {
                 setError(`Failed to generate shot: ${msg}. Try removing complex references or sketching simpler composition.`);
             }
+            return false;
         }
     };
 
@@ -11940,21 +12333,51 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         // Midjourney renders several jobs at once (Settings → Midjourney → parallel jobs); API models get two lanes.
         const parallel = referenceImageModel === 'midjourney' ? getMidjourneyConcurrency() : 2;
         let generatedCount = 0;
+        let failedCount = 0;
         const pending = [...shotsToGenerate];
+        const batchKey = `project:${projectPath || storyBible.title || 'unsaved'}:storyboard-images`;
+        let cancelled = false;
+        const batchTask = startTask({
+            key: batchKey,
+            label: `Storyboard · ${shotsToGenerate.length} frames`,
+            kind: 'image',
+            provider: referenceImageModel,
+            projectId: projectPath || storyBible.title || 'unsaved',
+            workspaceId: 'project.storyboard',
+            originLabel: 'Project · Storyboard',
+            progress: 0,
+            message: `0 of ${shotsToGenerate.length} frames ready`,
+            cancel: () => { cancelled = true; },
+            cancelLabel: 'Stop batch',
+            cancelMessage: 'Storyboard batch stopped. Provider jobs already submitted may still finish.',
+            retry: () => handleGenerateAllShotImages(shotsToGenerate),
+            open: () => setActivePhase('storyboard'),
+        });
+        const reportBatch = () => batchTask.update({
+            progress: (generatedCount + failedCount) / shotsToGenerate.length,
+            message: `${generatedCount} ready · ${failedCount} failed · ${Math.max(0, shotsToGenerate.length - generatedCount - failedCount)} remaining`,
+        });
         const worker = async () => {
-            while (pending.length > 0) {
+            while (!cancelled && pending.length > 0) {
                 const shot = pending.shift();
                 if (!shot) return;
                 try {
-                    await handleGenerateShotImage(shot.shot);
-                    generatedCount += 1;
+                    const generated = await handleGenerateShotImage(shot.shot);
+                    if (generated) generatedCount += 1;
+                    else failedCount += 1;
                 } catch (e) {
+                    failedCount += 1;
                     console.error(`Failed to generate shot ${shot.shot}`, e);
+                } finally {
+                    reportBatch();
                 }
             }
         };
         await Promise.all(Array.from({ length: Math.min(parallel, pending.length) }, () => worker()));
-        return { generatedCount };
+        if (cancelled) batchTask.cancel();
+        else if (failedCount > 0) batchTask.fail(`${failedCount} storyboard frame${failedCount === 1 ? '' : 's'} failed; ${generatedCount} completed.`);
+        else batchTask.complete(`${generatedCount} storyboard frame${generatedCount === 1 ? '' : 's'} ready`);
+        return { generatedCount, failedCount, cancelled };
     };
 
     const applyCameraLensToAllShots = () => {
@@ -11988,7 +12411,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
     const handleGenerateMotionPrompt = async (shotNumber: number) => {
         const shot = shotPrompts.find(s => s.shot === shotNumber);
-        if (!shot) return;
+        if (!shot) return false;
         setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, motionPromptIsGenerating: true } : s));
         try {
             const motionPrompt = await generateMotionPromptForShot(
@@ -12307,9 +12730,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 return { supported: false, options: [8], fallback: 8 };
             case 'ltx-23-local':
                 return { supported: true, options: [4, 5, 6, 8, 10, 12, 15, 20], fallback: 6 };
-            case 'gemini-omni-1.1-flash':
             case 'veo-3.1-fast-generate-preview':
             case 'veo-3.1-generate-preview':
+                return { supported: false, options: [8], fallback: 8 };
+            case 'gemini-omni-1.1-flash':
             case 'seedance-1.5-pro':
                 return { supported: false, options: [5], fallback: 5 };
             case 'seedance-2.0-fal':
@@ -12401,18 +12825,22 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const referenceImageUrl = shot?.burstFrame?.source === 'references' && burstReferences.length ? undefined : (shot?.startFrameUrl || shot?.imageUrl);
         const burstFromReferences = !referenceImageUrl && burstReferences.length > 0;
         const needsStoryboardFrame = !(isTextOnlyVideoModel || videoModel === 'ltx-audio-to-video');
-        if (!shot) return;
+        if (!shot) return false;
+        if (shot.burstFrame?.prompt?.trim() && resolveVideoDurationSeconds(videoModel, 5) !== 5) {
+            setError('Burst Frame requires exactly 5 seconds. Choose a video model that supports 5 seconds, or remove Burst Frame to film a normal shot.');
+            return false;
+        }
         if (burstFromReferences && !BURST_REFERENCE_VIDEO_MODELS.includes(videoModel)) {
             const message = `Burst Frame for shot ${shot.shot} has no start frame: pick a model that films from references (Seedance 2.5 Omni, MiniMax H3 Reference, PixVerse C1 Reference).`;
             setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Burst Frame')), message] } : s));
-            throw new Error(message);
+            setError(message);
+            return false;
         }
-        if (needsStoryboardFrame && !referenceImageUrl && !burstFromReferences) return;
+        if (needsStoryboardFrame && !referenceImageUrl && !burstFromReferences) return false;
 
         setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: true } : s));
         // Burst Frame (Storyboard button): the prompt carries its own 20-shot list and is used verbatim, 5 s, no audio.
         const burstPrompt = shot.burstFrame?.prompt?.trim() || '';
-
         try {
             const shouldReviewFilmingContinuity = !burstPrompt && useGeminiContextMemory && isGeminiEmbedding2Configured();
             const shouldAutoRefineFilmingContinuity = shouldReviewFilmingContinuity && useFilmingContinuityAutoRefine;
@@ -12471,6 +12899,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             ])).slice(0, 4);
             if (filmingContinuityAnchors.length > 0) {
                 motionPrompt = `${motionPrompt}. Continuity anchors: preserve ${filmingContinuityAnchors.join(', ')} across the shot.`;
+            }
+            // Without a word about sound the video model invents speech or music (seen on clips with no narration).
+            if (!burstPrompt && !/\b(?:audio|sound|music|ambience|ambient)\b/i.test(motionPrompt)) {
+                motionPrompt = shot.voiceoverText?.trim()
+                    ? `${motionPrompt}. No background music`
+                    : `${motionPrompt}. Audio: quiet natural ambience only. No speech, no music`;
             }
             // Kling wants short action + separate camera sentences, Veo cinematography-first with audio, Seedance numbered shots…
             motionPrompt = adaptPromptForModel(videoModel, motionPrompt, {
@@ -12577,10 +13011,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 )
                 : [];
 
-            const renderVideoAttempt = async (candidateMotionPrompt: string) => {
+            const renderVideoAttempt = async (baseMotionPrompt: string) => {
                 const activeVideoModel = videoModel === 'auto'
                     ? pickVideoModel({
-                        prompt: candidateMotionPrompt,
+                        prompt: baseMotionPrompt,
                         description: shot.description,
                         characters: shot.characters,
                         environment: shot.environment,
@@ -12588,9 +13022,40 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         hasStartFrame: Boolean(referencePayload),
                         referenceCount: seedanceOmniImagePayloads.length,
                         durationSeconds: normalizedDurationSeconds,
-                    }, FILMING_VIDEO_MODELS.filter((id) => id !== 'auto' && id !== 'custom-video'), 'seedance-2.5-i2v-fal').model
+                    }, FILMING_VIDEO_MODELS.filter((id) => id !== 'auto' && id !== 'custom-video'), 'seedance-2.5-i2v-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')).model
                     : videoModel;
                 if (videoModel === 'auto') console.info(`Auto video model for shot ${shot.shot}: ${activeVideoModel}`);
+                // Models that make their own sound voice only what the prompt says. The shot's line
+                // lives in voiceoverText, so the voice source decides what is added to the prompt
+                // that is sent (the saved motion prompt is never changed): the line, an instruction
+                // not to speak, or nothing. A Burst Frame prompt is always sent as written.
+                const modelSpeaks = modelSpeaksFromPrompt(activeVideoModel, {
+                    customProtocol: activeVideoModel === 'custom-video' ? getCustomVideoAdapterConfig().protocol : undefined,
+                    klingAudio: klingGenerateAudio,
+                    ltxAudio: ltxGenerateAudio,
+                    catalogAudio: Boolean(getFalVideoCatalogEntry(activeVideoModel)?.audioField),
+                });
+                const voicePlan = burstPrompt
+                    ? { mode: 'unchanged' as const }
+                    : planVoice({
+                        source: resolveVoiceSource(shot.voiceSource, storyBible.voiceSource),
+                        modelSpeaks,
+                        hasLine: Boolean(shot.voiceoverText?.trim()),
+                        hasRecording: Boolean(voiceoverPayload),
+                    });
+                const narrationSpeaker = voicePlan.mode === 'line' ? resolveShotVoiceCharacter(shot) : undefined;
+                const candidateMotionPrompt = applyVoicePlan(baseMotionPrompt, voicePlan, shot.voiceoverText, {
+                    type: shot.speakerType || (narrationSpeaker?.voiceOnly ? 'narrator' : shot.characters?.length ? 'character' : 'narrator'),
+                    name: narrationSpeaker?.name,
+                    voiceNotes: narrationSpeaker?.voiceNotes || narrationSpeaker?.speechStyle,
+                    voiceType: narrationSpeaker?.voiceType,
+                    about: narrationSpeaker?.description,
+                    voiceOnly: narrationSpeaker?.voiceOnly,
+                });
+                if (voicePlan.note) {
+                    const voiceNote = `Voice: ${voicePlan.note}`;
+                    setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Voice: ')), voiceNote] } : s));
+                }
                 if (activeVideoModel === 'custom-video') {
                     return generateWithCustomVideoAdapter(getCustomVideoAdapterConfig(), {
                         prompt: candidateMotionPrompt,
@@ -13076,6 +13541,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     pushUiStatus(`Shot ${formatShotLabel(shot)} ran ${attemptResults.length} filmed continuity passes.`);
                 }
             }
+            return true;
         } catch (e) {
             console.error(e);
             setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: false } : s));
@@ -13085,6 +13551,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             } else {
                 setError(`Failed to film Shot ${shotNumber}: ${msg}`);
             }
+            return false;
         }
     };
 
@@ -13175,7 +13642,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             : "Director Agent is analyzing script... (This may take a moment)");
         setIsDirecting(true);
         try {
-            const style = stylePrompt.trim() || (visualStyle || storyBible.selectedStyle || '').trim();
+            const style = styleForWriters(stylePrompt.trim() || (visualStyle || storyBible.selectedStyle || '').trim());
             const moodboardRefs = Array.from(new Set((storyBible.moodboard || []).map((m) => (m.label || '').trim()).filter(Boolean))).slice(0, 12);
             const namedRefs = (types: ReferenceItem['type'][]) => references
                 .filter((ref) => types.includes(ref.type) && ref.name?.trim())
@@ -13234,15 +13701,20 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 .map((shot) => Number(shot.sceneNumber))
                 .filter((value) => Number.isFinite(value))));
             remappedTreatment.coverage = { scope: scopedForFeature ? 'scenes' : 'all', sceneNumbers: coveredScenes };
+            const validation = validateDirectorTreatment(remappedTreatment);
+            if (!validation.ok || !validation.treatment) {
+                throw new Error(`The Director returned an invalid plan. Nothing was changed. ${validation.errors.join(' ')}`);
+            }
+            const validatedTreatment = validation.treatment;
             if (remappedTreatment.warnings?.length) {
                 setError(remappedTreatment.warnings.join(' '));
             }
-            setDirectorTreatment(remappedTreatment);
+            setDirectorTreatment(validatedTreatment);
             persistDirectorStoryboardSnapshot({
-                treatment: remappedTreatment,
+                treatment: validatedTreatment,
                 source: 'auto',
             });
-            return remappedTreatment;
+            return validatedTreatment;
         } catch (e) {
             handleError(e);
             return null;
@@ -13266,13 +13738,20 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return { shotCount: 0 };
         }
 
+        const validation = validateDirectorTreatment(treatmentToApply);
+        if (!validation.ok || !validation.treatment) {
+            setError(`This shot plan is invalid and was not applied. ${validation.errors.join(' ')}`);
+            return { shotCount: 0 };
+        }
+        const validatedTreatment = validation.treatment;
+
         if (!directorTreatment && fallbackSnapshot) {
             setDirectorTreatment(fallbackSnapshot.treatment);
             setActiveDirectorSnapshotId(fallbackSnapshot.id);
         }
 
         // Map director shots to project ShotPrompt structure
-        const mappedShots: ShotPrompt[] = treatmentToApply.shots.map((shot) => ({
+        const mappedShots: ShotPrompt[] = validatedTreatment.shots.map((shot) => ({
             shot: shot.shotNumber,
             sceneNumber: shot.sceneNumber,
             sceneShotNumber: shot.sceneShotNumber,
@@ -13307,25 +13786,37 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
         // Replace exactly the scenes this treatment covers (not the current selection); a whole-script run also replaces unnumbered shots.
         const treatmentScenes = Array.from(new Set(alignedShots.map((shot) => shot.sceneNumber).filter((value): value is number => Number.isFinite(value)))).sort((a, b) => a - b);
-        const replaceOptions = { replaceUnnumbered: treatmentToApply.coverage?.scope === 'all' };
+        const replaceOptions = { replaceUnnumbered: validatedTreatment.coverage?.scope === 'all' };
         const replacedShots = treatmentScenes.length > 0 ? shotsReplacedByMerge(shotPrompts, treatmentScenes, replaceOptions) : shotPrompts;
         const replacedWithMedia = replacedShots.filter((shot) => shot.imageUrl || shot.videoUrl).length;
-        if (replacedWithMedia > 0) {
-            const sceneLabel = treatmentScenes.length > 0
-                ? `scene${treatmentScenes.length === 1 ? '' : 's'} ${treatmentScenes.join(', ')}`
-                : 'the storyboard';
-            const confirmed = window.confirm(
-                `Apply the director treatment to ${sceneLabel}? This replaces ${replacedShots.length} existing shot${replacedShots.length === 1 ? '' : 's'}, ${replacedWithMedia} of them with frames or videos. Other scenes stay as they are.`,
-            );
-            if (!confirmed) return { shotCount: 0 };
+        const preserved = preserveShotProductionData(replacedShots, alignedShots);
+        const merged = mergeShotsIntoScenes(shotPrompts, preserved.shots, treatmentScenes, replaceOptions);
+        setPendingDirectorApply({
+            shots: preserved.shots,
+            merged,
+            treatmentScenes,
+            replacedCount: replacedShots.length,
+            replacedWithMedia,
+            preservedCount: preserved.preserved,
+            scoped: validatedTreatment.coverage?.scope === 'scenes',
+        });
+        return { shotCount: alignedShots.length, pending: true };
+    };
+
+    const handleDirectorPlanImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (!file) return;
+        try {
+            const parsed = JSON.parse(await file.text());
+            const validation = validateDirectorTreatment(parsed);
+            if (!validation.ok || !validation.treatment) throw new Error(validation.errors.join(' '));
+            setDirectorTreatment(validation.treatment);
+            persistDirectorStoryboardSnapshot({ treatment: validation.treatment, source: 'import' });
+            setError(validation.warnings.length ? `Imported with warnings: ${validation.warnings.join(' ')}` : null);
+        } catch (error) {
+            setError(`Shot-plan import failed. The current plan was not changed. ${error instanceof Error ? error.message : String(error)}`);
         }
-        const merged = mergeShotsIntoScenes(shotPrompts, alignedShots, treatmentScenes, replaceOptions);
-        setShotPrompts(merged);
-        if (treatmentToApply.coverage?.scope === 'scenes' && treatmentScenes.length > 0) {
-            selectScene(treatmentScenes[0]);
-        }
-        setActivePhase('storyboard');
-        return { shotCount: alignedShots.length };
     };
 
 
@@ -13338,12 +13829,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         }
         if (directingScene !== null) return;
         setDirectingScene(effectiveSceneNumber);
-        const task = startTask({ label: `Director · scene ${effectiveSceneNumber}`, kind: 'agent', provider: 'gemini', estimatedMs: 90_000, message: 'Reading the scene…' });
+        const task = startTask({ label: `Director · scene ${effectiveSceneNumber}`, kind: 'agent', provider: getResolvedPipelineTextSelection().selection.providerId, estimatedMs: 90_000, message: 'Reading the scene…' });
         try {
             const treatment = await handleRunDirector({ background: true, onProgress: (message) => task.update({ message }) });
             if (!treatment) { task.fail('The Director returned no treatment.'); return; }
             const applied = handleApplyDirectorToStoryboard(treatment);
-            task.complete(`${applied.shotCount} shots in the storyboard`);
+            task.complete(`${applied.shotCount} validated shots ready for review`);
         } catch (error) {
             task.fail(error instanceof Error ? error.message : String(error));
         } finally {
@@ -13391,17 +13882,75 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         // We iterate and wait to avoid overwhelming the API if rate limits exist,
         // but also to provide progress updates.
         let generatedCount = 0;
+        let failedCount = 0;
+        let cancelled = false;
+        const batchTask = startTask({
+            key: `project:${projectPath || storyBible.title || 'unsaved'}:filming`,
+            label: `Filming · ${readyShots.length} shots`,
+            kind: 'video',
+            provider: videoModel,
+            projectId: projectPath || storyBible.title || 'unsaved',
+            workspaceId: 'project.filming',
+            originLabel: 'Project · Filming',
+            progress: 0,
+            message: `0 of ${readyShots.length} shots filmed`,
+            cancel: () => { cancelled = true; },
+            cancelLabel: 'Stop batch',
+            cancelMessage: 'Filming batch stopped. The active provider job may still finish.',
+            retry: () => handleGenerateAllVideos(readyShots),
+            open: () => setActivePhase('filming'),
+        });
         for (const shot of readyShots) {
+            if (cancelled) break;
             try {
-                await handleGenerateShotVideo(shot.shot);
-                generatedCount += 1;
+                batchTask.update({ message: `Filming ${formatShotLabel(shot)} · ${generatedCount + failedCount + 1} of ${readyShots.length}` });
+                const generated = await handleGenerateShotVideo(shot.shot);
+                if (generated) generatedCount += 1;
+                else failedCount += 1;
             } catch (e) {
-                console.error("Batch filming interrupted", e);
-                break;
+                failedCount += 1;
+                console.error("Shot filming failed", e);
+            } finally {
+                batchTask.update({
+                    progress: (generatedCount + failedCount) / readyShots.length,
+                    message: `${generatedCount} filmed · ${failedCount} failed · ${Math.max(0, readyShots.length - generatedCount - failedCount)} remaining`,
+                });
             }
         }
         setIsLoading(false);
-        return { generatedCount };
+        if (cancelled) batchTask.cancel();
+        else if (failedCount > 0) batchTask.fail(`${failedCount} shot${failedCount === 1 ? '' : 's'} failed; ${generatedCount} filmed.`);
+        else batchTask.complete(`${generatedCount} shot${generatedCount === 1 ? '' : 's'} filmed`);
+        return { generatedCount, failedCount, cancelled };
+    };
+
+    const handleAttachExistingClip = async (shotNumber: number, file: File) => {
+        if (!projectPath) {
+            setError('Save the project to a folder before attaching a clip so the file can be preserved on disk.');
+            return;
+        }
+        if (!file.type.startsWith('video/')) {
+            setError('Choose a video file to attach to this shot.');
+            return;
+        }
+        const objectUrl = URL.createObjectURL(file);
+        try {
+            const saved = await collectMediaIntoProject({
+                folderPath: projectPath,
+                item: { id: `shot-${shotNumber}-existing-${Date.now()}`, name: file.name, type: 'video', url: objectUrl, source: 'upload' },
+            });
+            setShotPrompts((current) => current.map((shot) => {
+                if (shot.shot !== shotNumber) return shot;
+                const versions = Array.from(new Set([...(shot.videoVersions || []), saved.url]));
+                return { ...shot, videoUrl: saved.url, videoVersions: versions, selectedVideoIndex: versions.length - 1 };
+            }));
+            pushUiStatus(`Attached ${file.name} to shot ${shotNumber}. Other shots were not changed.`);
+            setError(null);
+        } catch (error) {
+            setError(`Could not attach the clip. ${error instanceof Error ? error.message : String(error)}`);
+        } finally {
+            URL.revokeObjectURL(objectUrl);
+        }
     };
 
     const handleRefilmContinuityPriorityShots = async (shots?: ShotPrompt[]) => {
@@ -13439,20 +13988,29 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         return { generatedCount };
     };
 
-    const handleExportRoughCut = () => {
-        const videos = shotPrompts
-            .filter(s => s.videoUrl)
-            .map(s => ({
-                id: `video-shot-${s.shot}-${Date.now()}`,
-                name: `Shot ${s.shot}: ${s.description.slice(0, 20)}...`,
-                type: 'video' as const,
-                url: s.videoUrl!,
-                source: 'generated' as const,
-                duration: 5 // Default Veo duration usually ~5-6s, we can get actual metadata later
-            }));
+    const handleExportRoughCut = async () => {
+        try {
+            const videos = await Promise.all(shotPrompts
+                .filter(s => s.videoUrl)
+                .map(async s => ({
+                    id: `video-shot-${s.shot}-${Date.now()}`,
+                    name: `Shot ${s.shot}: ${s.description.slice(0, 20)}...`,
+                    type: 'video' as const,
+                    url: s.videoUrl!,
+                    // A clip that was just filmed is still held as video data; the exporter reads the saved file instead.
+                    ...(/^data:/i.test(s.videoUrl!) ? { sourceUrl: savedClipFileUrl(projectPath, s.shot) } : {}),
+                    source: 'generated' as const,
+                    duration: await getVideoDuration(s.videoUrl!)
+                })));
 
-        if (videos.length === 0) return setError("No filmed content to export.");
-        onRoughCutReady(videos);
+            if (videos.length === 0) return setError("No filmed content to export.");
+            if (videos.some(video => !Number.isFinite(video.duration) || video.duration <= 0)) {
+                throw new Error('A filmed shot has no usable duration. Check its video before exporting.');
+            }
+            onRoughCutReady(videos);
+        } catch (error) {
+            setError(error instanceof Error ? error.message : 'Could not export filmed shots to the timeline.');
+        }
     };
 
     const findEnvironmentTargets = (environmentName?: string) => {
@@ -13469,6 +14027,118 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         }
         return targets;
     };
+
+    // --- Batch controls (Concept, Storyboard, Filming): start, pause, stop, regenerate ---
+    // A batch can outlive this render by hours, so each item is run through the handlers and
+    // state of the render that is current when its turn comes.
+    // Takes the video model's own sound off one clip (used by the Review grid's compare view).
+    const removeShotClipSound = async (shotNumber: number) => {
+        const shot = shotPrompts.find((entry) => entry.shot === shotNumber);
+        if (!shot?.videoUrl) return;
+        const result = await stripClipAudio(projectPath, shot.videoUrl);
+        if (result.ok) {
+            setShotPrompts(prev => prev.map(entry => entry.shot === shotNumber ? { ...entry, audioRemoved: true, qa: clearAudioFlags(entry.qa) } : entry));
+            notify(`Shot ${shotNumber}: sound removed. The original is kept next to the clip as .with-audio.`, { tone: 'success' });
+        } else notify(`Shot ${shotNumber}: ${result.error}`, { tone: 'warning' });
+    };
+    const batchLiveRef = useRef({ references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible });
+    batchLiveRef.current = { references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible };
+    const batchProjectKey = projectPath || '';
+    // The per-item handlers report a failure on the page (setError) and return false. The batch
+    // keeps that message with the item, so the list of failures says why each one failed.
+    const batchOutcome = (ok: unknown) => {
+        if (ok) { return true; }
+        return { ok: false, error: lastErrorRef.current || 'The provider gave no reason.' };
+    };
+    const batchSceneScope = effectiveSceneNumber !== null ? `in scene ${effectiveSceneNumber}` : undefined;
+    const batchVideoModelLabel = FILMING_VIDEO_MODEL_OPTIONS.find((option) => option.id === videoModel)?.label || videoModel;
+    const storyboardBatchItems = useMemo<BatchItem[]>(() => storyboardVisibleShots.map((shot) => ({
+        id: String(shot.shot),
+        label: formatShotLabel(shot),
+        group: shot.sceneNumber ? `Scene ${shot.sceneNumber}` : undefined,
+        done: Boolean(shot.imageUrl),
+    })), [storyboardVisibleShots, formatShotLabel]);
+    const filmingBatchItems = useMemo<BatchItem[]>(() => filmingVisibleShots.map((shot) => {
+        const needsFrame = !(isTextOnlyVideoModel || videoModel === 'ltx-audio-to-video');
+        const needsMotionRef = videoModel === 'kling-v2.6-motion-control' || (videoModel === 'kling-o3-pro-fal' && klingUseReferenceVideoForO3);
+        const blocked = needsFrame && !(shot.imageUrl || shot.startFrameUrl) ? 'No storyboard frame yet'
+            : requiresShotAudio && !shot.voiceoverUrl ? 'Needs a recorded voiceover for this model'
+            : needsMotionRef && !shot.motionReferenceUrl && !canAutoResolveFilmingMotionReference(shot) ? 'Needs a reference video for this model'
+            : undefined;
+        return {
+            id: String(shot.shot),
+            label: formatShotLabel(shot),
+            group: shot.sceneNumber ? `Scene ${shot.sceneNumber}` : undefined,
+            done: Boolean(shot.videoUrl),
+            blocked,
+        };
+    }), [filmingVisibleShots, formatShotLabel, isTextOnlyVideoModel, videoModel, klingUseReferenceVideoForO3, requiresShotAudio, canAutoResolveFilmingMotionReference]);
+    const conceptBatchItems = useMemo<BatchItem[]>(() => {
+        const groupOf: Record<string, string> = { character: 'Characters', environment: 'Environments', product: 'Products', prop: 'Props' };
+        return references.filter((reference) => !reference.voiceOnly).map((reference) => ({
+            id: reference.id,
+            label: reference.name || reference.type,
+            group: groupOf[reference.type] || 'Other',
+            done: Boolean(reference.imageUrl),
+            blocked: !reference.imageUrl && isReferenceModelBaseImageOnly(referenceImageModel) ? `${referenceModelLabel} needs an uploaded base image` : undefined,
+        }));
+    }, [references, referenceImageModel, referenceModelLabel, isReferenceModelBaseImageOnly]);
+    const storyboardBatch = useBatchRun({
+        page: 'storyboard', projectKey: batchProjectKey, folderPath: projectPath, items: storyboardBatchItems,
+        // Same lanes as before: Midjourney renders several jobs at once, API models get two.
+        parallel: referenceImageModel === 'midjourney' ? getMidjourneyConcurrency() : 2,
+        nouns: { one: 'frame', many: 'frames' }, title: 'Storyboard', kind: 'image', provider: referenceModelLabel,
+        workspaceId: 'project.storyboard', open: () => setActivePhase('storyboard'),
+        runItem: async (id) => { lastErrorRef.current = null; return batchOutcome(await batchLiveRef.current.handleGenerateShotImage(Number(id))); },
+        // Frames take their look from the reference images. Without them every frame invents its
+        // own version of a character or place, so say so before credits are spent.
+        beforeStart: () => {
+            const missing = batchLiveRef.current.references.filter((reference) => !reference.voiceOnly && !reference.imageUrl);
+            if (missing.length === 0) return null;
+            const names = missing.slice(0, 5).map((reference) => reference.name || reference.type).join(', ');
+            return `${missing.length} ${missing.length === 1 ? 'reference has' : 'references have'} no image yet (${names}${missing.length > 5 ? ', …' : ''}). Frames made now cannot use ${missing.length === 1 ? 'it' : 'them'}, so ${missing.length === 1 ? 'it' : 'they'} may look different from shot to shot. Generate the images in Concept first, or continue without ${missing.length === 1 ? 'it' : 'them'}.`;
+        },
+    });
+    const filmingBatch = useBatchRun({
+        page: 'filming', projectKey: batchProjectKey, folderPath: projectPath, items: filmingBatchItems, parallel: 1,
+        nouns: { one: 'clip', many: 'clips' }, title: 'Filming', kind: 'video', provider: batchVideoModelLabel,
+        // A new project may have asked to be asked who speaks the narration; the first filming batch asks.
+        beforeStartAsk: async () => {
+            const live = batchLiveRef.current;
+            // A voice chosen on this page (such as "No voice") already answers the question.
+            if (!shouldAskWhoSpeaks(live.storyBible, live.shotPrompts.some((shot: ShotPrompt) => shot.voiceoverText?.trim()))) {
+                if (live.storyBible?.voiceChoicePending && live.storyBible?.voiceSource) live.setStoryBible((previous: StoryBible) => ({ ...previous, voiceChoicePending: false }));
+                return true;
+            }
+            const record = await confirmAction(
+                'Some shots have narration. Who should speak it?\n\nRecord it once: one voice in every shot, the clips are filmed silent. It needs a voice provider key and uses voice credits.\n\nVideo model speaks: free with each clip, but each clip is made on its own, so the voice can change from clip to clip.\n\nClosing this window picks "Video model speaks". You can change it later on this page.',
+                { title: 'Who speaks the narration?', confirmLabel: 'Record it once', cancelLabel: 'Video model speaks' },
+            );
+            live.setStoryBible((previous: StoryBible) => ({ ...previous, voiceSource: record ? 'provider' : 'model', voiceChoicePending: false }));
+            if (record) notify('Clips will be filmed silent. When they are done, use "Record narrator" on this page to add the one voice.', { tone: 'info' });
+            return true;
+        },
+        workspaceId: 'project.filming', open: () => setActivePhase('filming'),
+        runItem: async (id) => { lastErrorRef.current = null; return batchOutcome(await batchLiveRef.current.handleGenerateShotVideo(Number(id))); },
+    });
+    const conceptBatch = useBatchRun({
+        page: 'concept', projectKey: batchProjectKey, folderPath: projectPath, items: conceptBatchItems, parallel: 1,
+        nouns: { one: 'reference', many: 'references' }, title: 'Concept', kind: 'image', provider: referenceModelLabel,
+        workspaceId: 'project.concept', open: () => setActivePhase('concept'),
+        runItem: async (id) => {
+            const imageBefore = batchLiveRef.current.references.find((reference) => reference.id === id)?.imageUrl;
+            lastErrorRef.current = null;
+            await batchLiveRef.current.regenerateReferenceImage(id);
+            // The handler reports a failure on the page instead of throwing, so success is read
+            // from the reference itself once the new state has rendered.
+            for (let attempt = 0; attempt < 20; attempt += 1) {
+                await new Promise((resolve) => setTimeout(resolve, 50));
+                const imageNow = batchLiveRef.current.references.find((reference) => reference.id === id)?.imageUrl;
+                if (imageNow && imageNow !== imageBefore) return true;
+            }
+            return { ok: false, error: lastErrorRef.current || 'No image came back and the provider gave no reason.' };
+        },
+    });
 
     // Shots whose review asked for a reverse angle re-render once their current render is done.
     useEffect(() => {
@@ -13497,7 +14167,18 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     useEffect(() => {
         if (!onBindStudioAutomation) return undefined;
 
-        const toOption = (option: { id: string; label: string; provider: string; goodFor?: string }) => ({ id: option.id, label: option.label, provider: option.provider, goodFor: option.goodFor });
+        const toOption = (option: { id: string; label: string; provider: string; goodFor?: string }) => {
+            const capability = findModelCapability(option.id, 'project-hub');
+            return {
+                id: option.id,
+                label: option.label,
+                provider: option.provider,
+                goodFor: option.goodFor,
+                tasks: capability?.tasks || [],
+                availability: capability?.availability.kind,
+                verification: capability ? describeModelStatus(capability) : 'Capability not recorded',
+            };
+        };
         onBindStudioAutomation({
             getModels: () => ({
                 image: { current: agentHandlersRef.current.referenceImageModel, options: REFERENCE_MODEL_OPTIONS.map(toOption) },
@@ -13658,8 +14339,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     throw new Error('Director treatment could not be applied.');
                 }
                 return {
-                    detail: `Applied director treatment to storyboard with ${result.shotCount} shots.`,
+                    detail: `Prepared a validated ${result.shotCount}-shot preview. The user must choose Apply validated plan before the storyboard changes.`,
                     shotCount: result.shotCount,
+                    requiresUserReview: true,
                 };
             },
             generateStoryboardImages: async (payload) => {
@@ -13793,7 +14475,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const logline = storyBible.logline?.trim();
         const styleLabel = visualStyle?.trim() || 'Not set';
 
-        const shotCards = await Promise.all(exportShots.map(async (shot) => {
+        const shotCardGroups = await Promise.all(exportShots.map(async (shot) => {
             const cameraPreset = CAMERA_PRESETS.find((preset) => preset.id === (shot.cameraPresetId || cameraPresetId));
             const lensPreset = LENS_PRESETS.find((preset) => preset.id === (shot.lensPresetId || lensPresetId));
             const personaLabel = (directorPersonas.find((persona) => persona.id === getShotPersonaId(shot)) || directorPersonaMeta)?.label || 'Default';
@@ -13808,58 +14490,68 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 : '';
             const voiceText = shot.voiceoverText?.trim();
             const motionPrompt = shot.motionPrompt?.trim();
-            const contextRows = (shot.contextReferences || [])
+            const contextLines = (shot.contextReferences || [])
                 .filter((ref) => (ref.name || '').trim() || (ref.purpose || '').trim())
                 .slice(0, 4)
-                .map((ref) => `<li><strong>${escapeHtml((ref.name || ref.tag || 'Reference').trim())}</strong>${ref.purpose?.trim() ? `: ${escapeHtml(ref.purpose.trim())}` : ''}</li>`)
-                .join('');
+                .map((ref) => `${(ref.name || ref.tag || 'Reference').trim()}${ref.purpose?.trim() ? `: ${ref.purpose.trim()}` : ''}`);
 
-            return `
-                <article class="shot-card">
+            const description = (shot.description || '').trim();
+            const prompt = (shot.prompt || '').trim();
+            const duplicateDescription = Boolean(description && prompt && description === prompt);
+            const detailEntries = [
+                { label: duplicateDescription ? 'Description and Prompt' : 'Prompt', copy: prompt || 'No prompt', mono: true },
+                ...(motionPrompt ? [{ label: 'Motion Prompt', copy: motionPrompt }] : []),
+                ...(voiceText ? [{ label: 'Voiceover', copy: voiceText }] : []),
+                ...(contextLines.length > 0 ? [{ label: 'Context References', copy: contextLines.join('\n') }] : []),
+            ];
+            const detailPages = planStoryboardPdfDetailPages(detailEntries);
+            const renderDetails = (page: typeof detailPages[number]) => page.map((entry) => `
+                <div class="detail-block">
+                    <div class="detail-label">${escapeHtml(entry.label)}${entry.continued ? ' (continued)' : ''}</div>
+                    <div class="detail-copy${entry.mono ? ' mono' : ''}">${escapeHtml(entry.copy)}</div>
+                </div>
+            `).join('');
+            const shotHeader = `
+                <div class="shot-topline">
+                    <div>
+                        <div class="shot-label">Shot ${escapeHtml(formatShotLabel(shot))}</div>
+                        <div class="shot-meta-line">Director: ${escapeHtml(personaLabel)}</div>
+                    </div>
+                    <div class="shot-meta">
+                        <span>Camera: ${escapeHtml(cameraPreset?.label || 'Auto')}</span>
+                        <span>Lens: ${escapeHtml(lensPreset?.label || 'Auto')}</span>
+                    </div>
+                </div>`;
+
+            const pageFooter = (label: string) => `<footer class="page-footer"><span>${escapeHtml(projectTitle)} Storyboard</span><span>${escapeHtml(label)} · Page {{PAGE_NUMBER}}</span></footer>`;
+            const firstPage = `
+                <article class="shot-card shot-page" data-shot="${escapeHtml(formatShotLabel(shot))}" data-page-kind="shot">
                     <div class="shot-media ${imageSrc ? '' : 'shot-media-empty'}">
                         ${imageSrc
                             ? `<img src="${escapeHtml(imageSrc)}" alt="Shot ${escapeHtml(formatShotLabel(shot))}" />`
                             : `<div class="shot-placeholder">No storyboard frame</div>`}
                     </div>
                     <div class="shot-body">
-                        <div class="shot-topline">
-                            <div>
-                                <div class="shot-label">Shot ${escapeHtml(formatShotLabel(shot))}</div>
-                                <div class="shot-meta-line">Director: ${escapeHtml(personaLabel)}</div>
-                            </div>
-                            <div class="shot-meta">
-                                <span>Camera: ${escapeHtml(cameraPreset?.label || 'Auto')}</span>
-                                <span>Lens: ${escapeHtml(lensPreset?.label || 'Auto')}</span>
-                            </div>
-                        </div>
-                        <p class="shot-description">${escapeHtml(shot.description || shot.prompt || 'No description')}</p>
+                        ${shotHeader}
+                        ${!duplicateDescription ? `<p class="shot-description">${escapeHtml(description || prompt || 'No description')}</p>` : ''}
                         ${tagMarkup}
-                        <div class="detail-block">
-                            <div class="detail-label">Prompt</div>
-                            <div class="detail-copy mono">${escapeHtml(shot.prompt || 'No prompt')}</div>
-                        </div>
-                        ${motionPrompt ? `
-                            <div class="detail-block">
-                                <div class="detail-label">Motion Prompt</div>
-                                <div class="detail-copy">${escapeHtml(motionPrompt)}</div>
-                            </div>
-                        ` : ''}
-                        ${voiceText ? `
-                            <div class="detail-block">
-                                <div class="detail-label">Voiceover</div>
-                                <div class="detail-copy">${escapeHtml(voiceText)}</div>
-                            </div>
-                        ` : ''}
-                        ${contextRows ? `
-                            <div class="detail-block">
-                                <div class="detail-label">Context References</div>
-                                <ul class="context-list">${contextRows}</ul>
-                            </div>
-                        ` : ''}
+                        ${renderDetails(detailPages[0] || [])}
                     </div>
+                    ${pageFooter(`Shot ${formatShotLabel(shot)}`)}
                 </article>
             `;
+            const continuationPages = detailPages.slice(1).map((page, index) => `
+                <article class="shot-card shot-page shot-continuation" data-shot="${escapeHtml(formatShotLabel(shot))}" data-page-kind="continuation">
+                    <div class="shot-body">
+                        <div class="continuation-label">Shot ${escapeHtml(formatShotLabel(shot))} · continuation ${index + 1}</div>
+                        ${renderDetails(page)}
+                    </div>
+                    ${pageFooter(`Shot ${formatShotLabel(shot)} continuation ${index + 1}`)}
+                </article>
+            `);
+            return [firstPage, ...continuationPages];
         }));
+        const shotPages = shotCardGroups.flat().map((page, index) => page.replace('{{PAGE_NUMBER}}', String(index + 2)));
 
         return `
             <!doctype html>
@@ -13896,6 +14588,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             border-radius: 18px;
                             padding: 18px 22px;
                             break-inside: avoid;
+                            position: relative;
                         }
                         .eyebrow {
                             font-size: 11px;
@@ -13950,6 +14643,33 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             break-inside: avoid;
                             page-break-inside: avoid;
                             box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+                        }
+                        .continuation-label {
+                            font-size: 18px;
+                            font-weight: 800;
+                            padding-bottom: 10px;
+                            border-bottom: 2px solid #cbd5e1;
+                        }
+                        .page-footer {
+                            position: absolute;
+                            left: 0;
+                            right: 0;
+                            bottom: 0;
+                            display: flex;
+                            justify-content: space-between;
+                            gap: 12px;
+                            border-top: 1px solid #cbd5e1;
+                            padding-top: 5px;
+                            color: #64748b;
+                            font-size: 8px;
+                            letter-spacing: 0.04em;
+                        }
+                        .summary .page-footer {
+                            left: 22px;
+                            right: 22px;
+                            bottom: 14px;
+                            border-color: rgba(255, 255, 255, 0.22);
+                            color: rgba(248, 250, 252, 0.72);
                         }
                         .shot-media {
                             background: #0f172a;
@@ -14069,6 +14789,21 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             line-height: 1.45;
                             color: #334155;
                         }
+                        @media print {
+                            html, body { background: #fff; }
+                            .report { display: block; }
+                            .summary { break-after: page; min-height: 186mm; }
+                            .shot-card { display: block; min-height: 186mm; position: relative; padding-bottom: 8mm; overflow: visible; border: 0; border-radius: 0; box-shadow: none; break-before: auto; break-after: page; break-inside: avoid; page-break-inside: avoid; }
+                            .shot-media { float: left; width: 34%; height: 150px; min-height: 0; margin: 0 16px 10px 0; }
+                            .shot-media img { object-fit: contain; }
+                            .shot-body { display: block; padding: 0; }
+                            .shot-topline { margin-bottom: 8px; }
+                            .shot-description, .detail-copy, .mono { font-size: 8.5px; line-height: 1.24; }
+                            .detail-block { margin-top: 6px; padding-top: 6px; }
+                            .detail-label { break-after: avoid; }
+                            .shot-card::after { content: ''; display: block; clear: both; }
+                            .shot-continuation .shot-body { padding: 0; }
+                        }
                     </style>
                 </head>
                 <body>
@@ -14095,8 +14830,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     <div class="summary-value">${escapeHtml(exportedAt.toLocaleString())}</div>
                                 </div>
                             </div>
+                            <footer class="page-footer"><span>${escapeHtml(projectTitle)} Storyboard</span><span>Overview · Page 1</span></footer>
                         </section>
-                        ${shotCards.join('')}
+                        ${shotPages.join('')}
                     </main>
                 </body>
             </html>
@@ -14107,6 +14843,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const blob = new Blob([html], { type: 'text/html' });
         const iframeUrl = URL.createObjectURL(blob);
         const iframe = document.createElement('iframe');
+        // Defense in depth: this HTML is escaped above, but an unsandboxed iframe would still
+        // run any script that got through with this Electron window's full privileges.
+        iframe.sandbox.add('allow-same-origin');
         iframe.style.position = 'fixed';
         iframe.style.width = '0';
         iframe.style.height = '0';
@@ -14264,9 +15003,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         marketing: (storyBible.extraAssets?.assets || []).some((asset) => Boolean(asset.imageUrl)),
     };
     const projectLabel = (storyBible.title || projectPath?.split(/[\\/]/).pop() || 'Untitled Project').trim();
-    const progressPercent = quickstartStatus.totalCount > 0
-        ? Math.round((quickstartStatus.completedCount / quickstartStatus.totalCount) * 100)
-        : 0;
     const readinessItems: Array<{
         id: string;
         label: string;
@@ -14276,38 +15012,36 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         onAction?: () => void;
     }> = [
         {
-            id: 'api',
-            label: 'Keys connected',
-            detail: quickstartStatus.hasApi ? 'Generation providers are ready.' : 'Add at least one provider key before generating assets.',
-            complete: quickstartStatus.hasApi,
+            id: 'provider',
+            label: projectProgress.setup.checks[0].label,
+            detail: projectProgress.setup.checks[0].detail,
+            complete: projectProgress.setup.checks[0].complete,
             actionLabel: 'Open Settings',
             onAction: () => onOpenSettings?.(),
         },
         {
             id: 'references',
-            label: 'References in place',
-            detail: quickstartStatus.hasMoodboard ? `${moodboardCount} reference image(s) available.` : 'Collect the first look references in Concept.',
-            complete: quickstartStatus.hasMoodboard,
+            label: projectProgress.setup.checks[1].label,
+            detail: projectProgress.setup.checks[1].detail,
+            complete: projectProgress.setup.checks[1].complete,
             actionLabel: 'Add References',
             onAction: () => setActivePhase('concept'),
         },
         {
-            id: 'shots',
-            label: 'First shots built',
-            detail: quickstartStatus.hasFirstShots
-                ? `${quickstartStatus.shotCount} shots ready, ${quickstartStatus.generatedShotImages} with frames.`
-                : 'Create storyboard frames before moving into filming.',
-            complete: quickstartStatus.hasFirstShots,
+            id: 'shot-plan',
+            label: projectProgress.setup.checks[2].label,
+            detail: projectProgress.setup.checks[2].detail,
+            complete: projectProgress.setup.checks[2].complete,
             actionLabel: 'Open Storyboard',
             onAction: () => setActivePhase('storyboard'),
         },
         {
-            id: 'render',
-            label: 'First render done',
-            detail: quickstartStatus.hasFirstRender ? `${quickstartStatus.renderedVideos} rendered video shot(s).` : 'Render one shot to prove the look and motion.',
-            complete: quickstartStatus.hasFirstRender,
-            actionLabel: 'Open Filming',
-            onAction: () => setActivePhase('filming'),
+            id: 'storyboard',
+            label: projectProgress.setup.checks[3].label,
+            detail: projectProgress.setup.checks[3].detail,
+            complete: projectProgress.setup.checks[3].complete,
+            actionLabel: 'Complete Storyboard',
+            onAction: () => setActivePhase('storyboard'),
         },
     ];
     const nextReadinessItem = readinessItems.find((item) => !item.complete);
@@ -14340,7 +15074,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             <nav className="scene-strip" aria-label="Scenes">
                 <button type="button" className={`scene-strip__chip ${all ? 'scene-strip__chip--active' : ''}`} onClick={() => selectScene(null)}>
                     <span>All</span>
-                    <small>{shotPrompts.length} shots</small>
+                    <small>{mode === 'storyboard' ? projectProgress.production.framed : projectProgress.production.rendered}/{shotPrompts.length} {mode === 'storyboard' ? 'framed' : 'rendered'}</small>
                 </button>
                 {projectScenes.map((scene) => {
                     const active = !all && scene.sceneNumber === effectiveSceneNumber;
@@ -14379,47 +15113,24 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         );
     };
 
-    const renderProjectCard = (project: RecentProject) => (
-        <div key={project.path} className="app-card p-4 flex flex-col gap-3">
-            <div>
-                <p className="text-sm font-semibold text-white truncate">{project.name}</p>
-                <p className="text-xs text-gray-400 truncate">{project.path}</p>
-                {(project.projectGroup || project.projectSubgroup) && (
-                    <p className="text-[10px] text-indigo-300 uppercase tracking-wide mt-1">
-                        {project.projectGroup || 'Project'}
-                        {project.projectSubgroup ? ` · ${project.projectSubgroup}` : ''}
-                    </p>
-                )}
-            </div>
-            <div className="text-[10px] uppercase tracking-wider text-gray-500">
-                <span>Opened {new Date(project.lastOpened).toLocaleString()}</span>
-                {project.lastSavedAt && (
-                    <span className="block">Saved {new Date(project.lastSavedAt).toLocaleString()}</span>
-                )}
-            </div>
-            <button
-                onClick={() => onOpenRecentProject(project.path)}
-                className="mt-auto app-button app-secondary text-xs"
-            >
-                Open Project
-            </button>
-        </div>
-    );
 
     return (
         <div className={`project-hub h-full flex flex-col ${teamMode ? 'project-hub--team' : ''}`}>
             {/* Main Workspace Area */}
             <div className="flex-grow overflow-hidden relative">
-                <StyleReferencePicker open={styleRefsOpen} onClose={() => setStyleRefsOpen(false)} storyBible={storyBible} setStoryBible={setStoryBible} libraryAssets={libraryAssets} />
+                <StyleReferencePicker open={styleRefsOpen} onClose={() => setStyleRefsOpen(false)} storyBible={storyBible} setStoryBible={setStoryBible} libraryAssets={libraryAssets} references={references} shotPrompts={shotPrompts} />
                 {isLoading && (
                     <div className="project-hub__loading" role="status" aria-live="polite">
                         <span className="pk-spinner" />
                         <span>{typeof isLoading === 'string' ? isLoading : 'Working…'}</span>
+                        {typeof isLoading === 'string' && isLoading.startsWith('Generating required character angles') && (
+                            <button type="button" className="app-button" onClick={() => setIsLoading(false)}>Run in background</button>
+                        )}
                     </div>
                 )}
 
-                <div className="h-full overflow-y-auto project-hub__scroll custom-scrollbar">
-                    <div className="project-hub__inner">
+                <div key={activePhase} ref={phaseScrollRef} className="h-full overflow-y-auto project-hub__scroll custom-scrollbar">
+                    <div className={`project-hub__inner ${chatOpen && chatPanel ? 'project-hub__inner--chat' : ''}`}>
                         {error && (
                             <div className="pk-alert pk-alert--danger mb-4 flex justify-between items-start gap-3" role="alert">
                                 <span className="min-w-0 break-words">{error.length > 400 ? `${error.slice(0, 400)}…` : error}</span>
@@ -14431,13 +15142,22 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             <div className="project-hub__nav-head">
                                 <div className="project-hub-kicker">Project</div>
                                 <h2 className="project-hub__title">{projectLabel}</h2>
-                                {!teamMode && allowedPhaseIds.includes('library') && (
-                                    <button type="button" className="project-hub__switch" onClick={() => setActivePhase('library')} aria-pressed={activePhase === 'library'}>Switch project ›</button>
+                                {!teamMode && onOpenWorkspace && (
+                                    <button type="button" className="project-hub__switch" onClick={() => onOpenWorkspace('PROJECTS')}>Switch project ›</button>
                                 )}
-                                <div className="project-hub__progress" title={`${quickstartStatus.completedCount} of ${quickstartStatus.totalCount} setup steps done`}>
-                                    <span style={{ width: `${progressPercent}%` }} />
+                                <div className="project-hub__progress-grid" aria-label="Project progress">
+                                    {([
+                                        ['Setup', projectProgress.setup, () => setActivePhase('concept')],
+                                        ['Production', projectProgress.production, () => setActivePhase('filming')],
+                                        ['Delivery', projectProgress.delivery, onOpenWorkspace ? () => onOpenWorkspace('EXPORT') : undefined],
+                                    ] as Array<[string, ProjectProgressMetric, (() => void) | undefined]>).map(([label, metric, action]) => (
+                                        <button key={label} type="button" className={`project-hub__progress-card project-hub__progress-card--${metric.state}`} onClick={action} disabled={!action} title={metric.detail}>
+                                            <span className="project-hub__progress-card-head"><strong>{label}</strong><span>{metric.percent === null ? '—' : `${metric.percent}%`}</span></span>
+                                            <span className="project-hub__progress" aria-hidden="true"><span style={{ width: `${metric.percent ?? 0}%` }} /></span>
+                                            <span className="project-hub__progress-label">{metric.label}{metric.total > 0 && label !== 'Setup' ? ` · ${metric.completed}/${metric.total}` : ''}</span>
+                                        </button>
+                                    ))}
                                 </div>
-                                <div className="project-hub__progress-label">{progressPercent}% ready · {quickstartStatus.completedCount}/{quickstartStatus.totalCount} steps</div>
                             </div>
 
                             <label className="project-hub__format">
@@ -14457,16 +15177,34 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 <span className="project-hub__format-hint">{getProductionFormat(storyBible.productionFormat).tagline} — {getProductionFormat(storyBible.productionFormat).description}</span>
                             </label>
 
+                            {chatPanel && !teamMode && (
+                                <button
+                                    type="button"
+                                    onClick={() => setChatOpen((open) => !open)}
+                                    data-studio-action="project-chat"
+                                    aria-pressed={chatOpen}
+                                    className={`project-hub__phase project-hub__phase--chat ${chatOpen ? 'project-hub__phase--active' : ''}`}
+                                    title="Chat with the AI about this project. Optional."
+                                >
+                                    <span className="project-hub__phase-step" aria-hidden="true">·</span>
+                                    <SparklesIcon className="project-hub__phase-icon" />
+                                    <span className="project-hub__phase-text">
+                                        <span className="project-hub__phase-label">AI Chat</span>
+                                        <span className="project-hub__phase-hint">This project's conversations · optional</span>
+                                    </span>
+                                </button>
+                            )}
+
                             <ol className="project-hub__phases" role="list">
                                 {phases.map((phase, index) => {
-                                    const isActive = activePhase === phase.id || activeToolParent === phase.id;
+                                    const isActive = !chatOpen && (activePhase === phase.id || activeToolParent === phase.id);
                                     const isPast = Boolean(phaseDone[phase.id]);
                                     const emphasised = getProductionFormat(storyBible.productionFormat).emphasisPhases.includes(phase.id);
                                     return (
                                         <li key={phase.id}>
                                             <button
                                                 type="button"
-                                                onClick={() => setActivePhase(phase.id as ProductionPhase)}
+                                                onClick={() => { setChatOpen(false); setActivePhase(phase.id as ProductionPhase); }}
                                                 data-studio-action={`project-phase:${phase.id}`}
                                                 className={`project-hub__phase ${isActive ? 'project-hub__phase--active' : ''} ${isPast && !isActive ? 'project-hub__phase--done' : ''}`}
                                                 title={PHASE_DESCRIPTIONS[phase.id]}
@@ -14517,7 +15255,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 <span className="project-hub__check-state">{item.complete ? '✓' : '○'}</span>
                                                 <span className="project-hub__check-text">
                                                     <span>{item.label}</span>
-                                                    <small>{item.complete ? 'Ready' : item.detail}</small>
+                                                    <small>{item.complete && !/no image yet/.test(item.detail) ? 'Ready' : item.detail}</small>
                                                 </span>
                                             </button>
                                         </li>
@@ -14540,6 +15278,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 </div>
                             )}
                         </aside>
+
+                        {chatOpen && chatPanel && (
+                            <section className="project-hub__chat" aria-label="Project AI chat">{chatPanel}</section>
+                        )}
 
                         <header className="project-hub__phase-head">
                             <div>
@@ -14565,57 +15307,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
 
                         {/* Library Phase */}
-                        {activePhase === 'library' && (
-                            <div className="space-y-6">
-                                <div className="phase-bar phase-bar__row">
-                                    <div>
-                                        <h2 className="text-2xl font-semibold text-white">Projects</h2>
-                                        <p className="text-gray-400 text-sm">Open a saved workspace or switch to a different project folder.</p>
-                                    </div>
-                                    <button
-                                        onClick={onOpenProjectPicker}
-                                        className="app-button app-primary"
-                                    >
-                                        Open Project Folder
-                                    </button>
-                                </div>
-                                {recentProjects.length === 0 ? (
-                                    <div className="app-panel flex flex-col items-center justify-center py-20 border-2 border-dashed border-gray-700">
-                                        <FolderIcon className="w-12 h-12 text-gray-600 mb-4" />
-                                        <p className="text-gray-400 text-sm">No recent projects yet. Save a project to see it here.</p>
-                                    </div>
-                                ) : hasGrouping ? (
-                                    <div className="space-y-6">
-                                        {groupedRecentProjects.map(group => (
-                                            <div key={group.name} className="space-y-4">
-                                                {group.name !== 'Ungrouped' && (
-                                                    <div className="text-xs font-bold uppercase tracking-widest text-indigo-300">
-                                                        {group.name}
-                                                    </div>
-                                                )}
-                                                {group.subgroups.map(subgroup => (
-                                                    <div key={`${group.name}-${subgroup.name || 'default'}`} className="space-y-3">
-                                                        {subgroup.name && (
-                                                            <div className="text-[10px] uppercase tracking-wider text-gray-400">
-                                                                {subgroup.name}
-                                                            </div>
-                                                        )}
-                                                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                                                            {subgroup.projects.map(renderProjectCard)}
-                                                        </div>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        ))}
-                                    </div>
-                                ) : (
-                                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                                        {recentProjects.map(renderProjectCard)}
-                                    </div>
-                                )}
-                            </div>
-                        )}
-
                         {/* Script Phase */}
                         {activePhase === 'script' && (
                             <div className="script-page">
@@ -14632,6 +15323,41 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         </span>
                                     </div>
                                     <div className="script-page__bar-right">
+                                        <details className="script-page__menu">
+                                            <summary className="toolbar-button" title="Choose a text connection for this project">
+                                                <SparklesIcon className="w-3.5 h-3.5" /> Text: {storyBible.pipelineTextOverride?.enabled ? 'Project' : 'Global'}
+                                            </summary>
+                                            <div className="app-menu script-page__menu-panel pipeline-text-project-menu">
+                                                <label className="pk-stack">
+                                                    <span>Project text connection</span>
+                                                    <select
+                                                        className="app-select"
+                                                        aria-label="Project text provider"
+                                                        value={storyBible.pipelineTextOverride?.enabled ? storyBible.pipelineTextOverride.selection.providerId : 'global'}
+                                                        onChange={(event) => {
+                                                            const providerId = event.target.value as PipelineTextProviderId | 'global';
+                                                            updateBible({ pipelineTextOverride: providerId === 'global' ? undefined : {
+                                                                enabled: true,
+                                                                selection: {
+                                                                    providerId,
+                                                                    ...(providerId === 'local-server' && getLocalLlmConfig().model ? { modelId: getLocalLlmConfig().model } : {}),
+                                                                },
+                                                            } });
+                                                        }}
+                                                    >
+                                                        <option value="global">Use global setting</option>
+                                                        {PIPELINE_TEXT_PROVIDERS.map(provider => <option key={provider.id} value={provider.id}>{provider.label} · {provider.connectionType}</option>)}
+                                                    </select>
+                                                    <small className="model-capability-status">
+                                                        {describePipelineTextSelection(storyBible.pipelineTextOverride?.enabled ? storyBible.pipelineTextOverride.selection : getPipelineTextSelection())}
+                                                    </small>
+                                                    {!getPipelineTextAvailability(storyBible.pipelineTextOverride?.enabled ? storyBible.pipelineTextOverride.selection : getPipelineTextSelection()).available && (
+                                                        <small className="pk-hint">{getPipelineTextAvailability(storyBible.pipelineTextOverride?.enabled ? storyBible.pipelineTextOverride.selection : getPipelineTextSelection()).reason}</small>
+                                                    )}
+                                                    <small className="pk-hint">Saved with this project without credentials. Image and video providers are unchanged. No automatic paid fallback.</small>
+                                                </label>
+                                            </div>
+                                        </details>
                                         <input type="file" ref={scriptFileInputRef} onChange={handleScriptUpload} className="hidden" accept=".pdf,.docx,.xlsx,.xls,.csv,.txt,.md,.json" />
                                         <input type="file" ref={scriptSceneWallPdfInputRef} onChange={handleOneClickSceneWallPdfImport} className="hidden" accept=".pdf,application/pdf" />
                                         <input type="file" ref={scriptImageInputRef} onChange={handleScriptImageUpload} className="hidden" accept="image/*" multiple />
@@ -14641,6 +15367,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             <div className="app-menu script-page__menu-panel" role="menu">
                                                 <div className="app-menu__section app-menu__section--list">
                                                     <button type="button" className="app-menu-item" onClick={(event) => { scriptFileInputRef.current?.click(); (event.currentTarget.closest('details') as HTMLDetailsElement | null)?.removeAttribute('open'); }}>Script file (PDF, DOCX, TXT…)</button>
+                                                    <PackageImportButton storyBible={storyBible} setStoryBible={setStoryBible} references={references} setReferences={setReferences} shotPrompts={shotPrompts} setShotPrompts={setShotPrompts} sceneWallState={sceneWallState} onChangeSceneWallState={onChangeSceneWallState} onDone={() => { document.querySelector('.script-page__menu')?.removeAttribute('open'); }} />
                                                     {canUseSceneWall && (
                                                         <button type="button" className="app-menu-item" onClick={(event) => { scriptSceneWallPdfInputRef.current?.click(); (event.currentTarget.closest('details') as HTMLDetailsElement | null)?.removeAttribute('open'); }}>PDF → Scene Wall (1 click)</button>
                                                     )}
@@ -14674,27 +15401,27 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         <summary className="script-section__summary"><span>Story Bible</span><small>Title, logline, personas and style</small></summary>
                                         <div className="space-y-4">
                                             <div>
-                                                <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Project Title</label>
+                                                <label className="block text-xs font-bold text-fg-muted uppercase tracking-wider mb-1">Project Title</label>
                                                 <input
                                                     type="text"
                                                     value={storyBible.title || ''}
                                                     onChange={e => updateBible({ title: e.target.value })}
-                                                    className="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-sm focus:ring-2 focus:ring-indigo-500 transition-shadow font-bold text-white"
+                                                    className="w-full bg-panel border border-line rounded-lg p-3 text-sm focus:ring-2 focus:ring-accent transition-shadow font-bold text-fg"
                                                     placeholder="Enter project title..."
                                                 />
                                             </div>
                                             <div>
-                                                <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Logline</label>
+                                                <label className="block text-xs font-bold text-fg-muted uppercase tracking-wider mb-1">Logline</label>
                                                 <textarea
                                                     value={storyBible.logline}
                                                     onChange={e => updateBible({ logline: e.target.value })}
-                                                    className="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-sm focus:ring-2 focus:ring-indigo-500 transition-shadow"
+                                                    className="w-full bg-panel border border-line rounded-lg p-3 text-sm focus:ring-2 focus:ring-accent transition-shadow"
                                                     rows={3}
                                                     placeholder="In a world where..."
                                                 />
                                             </div>
                                             <div>
-                                                <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Director Persona</label>
+                                                <label className="block text-xs font-bold text-fg-muted uppercase tracking-wider mb-1">Director Persona</label>
                                                 <select
                                                     value={directorPersona}
                                                     onChange={(e) => {
@@ -14702,13 +15429,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         setDirectorPersona(next);
                                                         updateBible({ directorPersona: next });
                                                     }}
-                                                    className="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-sm focus:ring-2 focus:ring-indigo-500 transition-shadow"
+                                                    className="w-full bg-panel border border-line rounded-lg p-3 text-sm focus:ring-2 focus:ring-accent transition-shadow"
                                                 >
                                                     {directorPersonas.map((persona) => (
                                                         <option key={persona.id} value={persona.id}>{persona.label}</option>
                                                     ))}
                                                 </select>
-                                                <div className="mt-2 text-[10px] text-gray-500">
+                                                <div className="mt-2 text-[10px] text-fg-subtle">
                                                     <span className="block">Style inspiration only. {directorPersonaMeta.summary}</span>
                                                 </div>
                                                 <details className="script-more">
@@ -14717,7 +15444,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         <button
                                                             type="button"
                                                             onClick={() => setPersonaImportOpen((prev) => !prev)}
-                                                            className="text-[10px] text-indigo-300 hover:text-white"
+                                                            className="text-[10px] text-accent hover:text-fg"
                                                         >
                                                             {personaImportOpen ? 'Hide JSON Import' : 'Import Personas (JSON)'}
                                                         </button>
@@ -14725,7 +15452,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             <button
                                                                 type="button"
                                                                 onClick={() => updateBible({ directorPersonas: [] })}
-                                                                className="text-[10px] text-gray-400 hover:text-white"
+                                                                className="text-[10px] text-fg-muted hover:text-fg"
                                                             >
                                                                 Clear Custom
                                                             </button>
@@ -14739,12 +15466,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     setPersonaImportText(e.target.value);
                                                                     setPersonaImportError(null);
                                                                 }}
-                                                                className="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs focus:ring-2 focus:ring-indigo-500 transition-shadow"
+                                                                className="w-full bg-panel border border-line rounded-lg p-2 text-xs focus:ring-2 focus:ring-accent transition-shadow"
                                                                 rows={4}
                                                                 placeholder='Paste JSON: {"id":"precision-thriller","label":"Precision Thriller","summary":"Precision + cold lighting","prompt":"cool palette, precise blocking, slow push-ins"}'
                                                             />
                                                             {personaImportError && (
-                                                                <div className="text-[10px] text-red-300">{personaImportError}</div>
+                                                                <div className="text-[10px] text-danger">{personaImportError}</div>
                                                             )}
                                                             <button
                                                                 type="button"
@@ -14770,7 +15497,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                         setPersonaImportError('Invalid JSON. Paste an object or array.');
                                                                     }
                                                                 }}
-                                                                className="bg-gray-800 hover:bg-indigo-600 text-white text-xs px-3 py-2 rounded-lg"
+                                                                className="bg-card hover:brightness-110 text-fg text-xs px-3 py-2 rounded-lg"
                                                             >
                                                                 Add Personas
                                                             </button>
@@ -14778,7 +15505,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     )}
                                                     {directorPersona === 'custom' && (
                                                         <div className="mt-3">
-                                                            <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Custom Persona Prompt</label>
+                                                            <label className="block text-[10px] font-bold text-fg-subtle uppercase tracking-wider mb-1">Custom Persona Prompt</label>
                                                             <textarea
                                                                 value={directorPersonaPromptOverride}
                                                                 onChange={(e) => {
@@ -14786,15 +15513,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     setDirectorPersonaPromptOverride(next);
                                                                     updateBible({ directorPersonaPrompt: next });
                                                                 }}
-                                                                className="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs focus:ring-2 focus:ring-indigo-500 transition-shadow"
+                                                                className="w-full bg-panel border border-line rounded-lg p-2 text-xs focus:ring-2 focus:ring-accent transition-shadow"
                                                                 rows={3}
                                                                 placeholder="e.g., minimalist framing, clinical lighting, slow push-ins, restrained color"
                                                             />
                                                         </div>
                                                     )}
-                                                    <div className="mt-4 bg-gray-900/60 border border-gray-700 rounded-lg p-3">
+                                                    <div className="mt-4 bg-panel/60 border border-line rounded-lg p-3">
                                                         <div className="flex items-center justify-between mb-2">
-                                                            <span className="text-[10px] uppercase tracking-wider text-gray-500">Persona Stacks</span>
+                                                            <span className="text-[10px] uppercase tracking-wider text-fg-subtle">Persona Stacks</span>
                                                             <button
                                                                 type="button"
                                                                 onClick={() => {
@@ -14803,7 +15530,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     setPersonaPresetLensId(lensPresetId);
                                                                     setPersonaPresetLightingId(personaPresetLightingId || (LIGHTING_PRESETS[0]?.id || 'golden'));
                                                                 }}
-                                                                className="text-[10px] text-indigo-300 hover:text-white"
+                                                                className="text-[10px] text-accent hover:text-fg"
                                                             >
                                                                 Use Current
                                                             </button>
@@ -14814,12 +15541,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                 value={personaPresetName}
                                                                 onChange={(e) => setPersonaPresetName(e.target.value)}
                                                                 placeholder="Stack name"
-                                                                className="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs focus:ring-2 focus:ring-indigo-500"
+                                                                className="w-full bg-panel border border-line rounded-lg p-2 text-xs focus:ring-2 focus:ring-accent"
                                                             />
                                                             <select
                                                                 value={personaPresetPersonaId}
                                                                 onChange={(e) => setPersonaPresetPersonaId(e.target.value)}
-                                                                className="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs focus:ring-2 focus:ring-indigo-500"
+                                                                className="w-full bg-panel border border-line rounded-lg p-2 text-xs focus:ring-2 focus:ring-accent"
                                                             >
                                                                 {directorPersonas.map((persona) => (
                                                                     <option key={persona.id} value={persona.id}>{persona.label}</option>
@@ -14828,7 +15555,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             <select
                                                                 value={personaPresetCameraId}
                                                                 onChange={(e) => setPersonaPresetCameraId(e.target.value)}
-                                                                className="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs focus:ring-2 focus:ring-indigo-500"
+                                                                className="w-full bg-panel border border-line rounded-lg p-2 text-xs focus:ring-2 focus:ring-accent"
                                                             >
                                                                 {CAMERA_PRESETS.map((preset) => (
                                                                     <option key={preset.id} value={preset.id}>{preset.label}</option>
@@ -14837,7 +15564,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             <select
                                                                 value={personaPresetLensId}
                                                                 onChange={(e) => setPersonaPresetLensId(e.target.value)}
-                                                                className="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs focus:ring-2 focus:ring-indigo-500"
+                                                                className="w-full bg-panel border border-line rounded-lg p-2 text-xs focus:ring-2 focus:ring-accent"
                                                             >
                                                                 {LENS_PRESETS.map((preset) => (
                                                                     <option key={preset.id} value={preset.id}>{preset.label}</option>
@@ -14846,7 +15573,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             <select
                                                                 value={personaPresetLightingId}
                                                                 onChange={(e) => setPersonaPresetLightingId(e.target.value)}
-                                                                className="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs focus:ring-2 focus:ring-indigo-500 md:col-span-2"
+                                                                className="w-full bg-panel border border-line rounded-lg p-2 text-xs focus:ring-2 focus:ring-accent md:col-span-2"
                                                             >
                                                                 {LIGHTING_PRESETS.map((preset) => (
                                                                     <option key={preset.id} value={preset.id}>{preset.label}</option>
@@ -14857,7 +15584,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             <button
                                                                 type="button"
                                                                 onClick={handleSavePersonaPreset}
-                                                                className="bg-gray-800 hover:bg-indigo-600 text-white text-xs px-3 py-2 rounded-lg"
+                                                                className="bg-card hover:brightness-110 text-fg text-xs px-3 py-2 rounded-lg"
                                                             >
                                                                 Save Stack
                                                             </button>
@@ -14865,9 +15592,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         {personaPresets.length > 0 && (
                                                             <div className="mt-3 space-y-2">
                                                                 {personaPresets.map((preset) => (
-                                                                    <div key={preset.id} className="flex flex-col gap-2 bg-gray-900 border border-gray-700 rounded-lg p-2">
-                                                                        <div className="text-xs font-semibold text-white">{preset.label}</div>
-                                                                        <div className="text-[10px] text-gray-400">
+                                                                    <div key={preset.id} className="flex flex-col gap-2 bg-panel border border-line rounded-lg p-2">
+                                                                        <div className="text-xs font-semibold text-fg">{preset.label}</div>
+                                                                        <div className="text-[10px] text-fg-muted">
                                                                             Director: {(directorPersonas.find((p) => p.id === preset.directorPersonaId) || directorPersonas[0]).label}
                                                                             {' · '}Camera: {(CAMERA_PRESETS.find((p) => p.id === preset.cameraPresetId) || CAMERA_PRESETS[0]).label}
                                                                             {' · '}Lens: {(LENS_PRESETS.find((p) => p.id === preset.lensPresetId) || LENS_PRESETS[0]).label}
@@ -14877,21 +15604,21 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             <button
                                                                                 type="button"
                                                                                 onClick={() => handleApplyPersonaPreset(preset)}
-                                                                                className="text-[10px] text-emerald-300 hover:text-emerald-200 font-semibold"
+                                                                                className="text-[10px] text-success hover:text-success font-semibold"
                                                                             >
                                                                                 Apply to All Shots
                                                                             </button>
                                                                             <button
                                                                                 type="button"
                                                                                 onClick={() => handleLoadPersonaPreset(preset)}
-                                                                                className="text-[10px] text-indigo-300 hover:text-indigo-200 font-semibold"
+                                                                                className="text-[10px] text-accent hover:text-accent font-semibold"
                                                                             >
                                                                                 Load
                                                                             </button>
                                                                             <button
                                                                                 type="button"
                                                                                 onClick={() => handleDeletePersonaPreset(preset.id)}
-                                                                                className="text-[10px] text-red-300 hover:text-red-200 font-semibold"
+                                                                                className="text-[10px] text-danger hover:text-danger font-semibold"
                                                                             >
                                                                                 Delete
                                                                             </button>
@@ -14904,22 +15631,22 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     <summary>Project group and subgroup</summary>
                                                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                                                     <div>
-                                                        <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Project Group</label>
+                                                        <label className="block text-xs font-bold text-fg-muted uppercase tracking-wider mb-1">Project Group</label>
                                                         <input
                                                             type="text"
                                                             value={storyBible.projectGroup || ''}
                                                             onChange={e => updateBible({ projectGroup: e.target.value })}
-                                                            className="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-sm focus:ring-2 focus:ring-indigo-500 transition-shadow text-white"
+                                                            className="w-full bg-panel border border-line rounded-lg p-3 text-sm focus:ring-2 focus:ring-accent transition-shadow text-fg"
                                                             placeholder="Client / Show / Franchise"
                                                         />
                                                     </div>
                                                     <div>
-                                                        <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Subgroup</label>
+                                                        <label className="block text-xs font-bold text-fg-muted uppercase tracking-wider mb-1">Subgroup</label>
                                                         <input
                                                             type="text"
                                                             value={storyBible.projectSubgroup || ''}
                                                             onChange={e => updateBible({ projectSubgroup: e.target.value })}
-                                                            className="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-sm focus:ring-2 focus:ring-indigo-500 transition-shadow text-white"
+                                                            className="w-full bg-panel border border-line rounded-lg p-3 text-sm focus:ring-2 focus:ring-accent transition-shadow text-fg"
                                                             placeholder="Campaign / Season / Batch"
                                                         />
                                                     </div>
@@ -14930,17 +15657,17 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             </div>
                                             <div>
                                                 <div className="flex justify-between items-center mb-1">
-                                                    <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider">Visual Style</label>
-                                                    <button onClick={() => setShowPresets(!showPresets)} className="text-xs text-indigo-400 hover:text-white flex items-center gap-1">
+                                                    <label className="block text-xs font-bold text-fg-muted uppercase tracking-wider">Visual Style</label>
+                                                    <button onClick={() => setShowPresets(!showPresets)} className="text-xs text-accent hover:text-fg flex items-center gap-1">
                                                         <PaletteIcon className="w-3 h-3" /> Presets
                                                     </button>
                                                 </div>
 
                                                 {showPresets && (
-                                                    <div className="mb-3 bg-gray-900 p-3 rounded-lg border border-gray-700 animate-fadeIn">
+                                                    <div className="mb-3 bg-panel p-3 rounded-lg border border-line animate-fadeIn">
                                                         <div className="space-y-3">
                                                             <div>
-                                                                <span className="text-xs text-gray-500 block mb-2">Visual Style Presets</span>
+                                                                <span className="text-xs text-fg-subtle block mb-2">Visual Style Presets</span>
                                                                 <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 max-h-[300px] overflow-y-auto pr-1">
                                                                     {RICH_STYLE_PRESETS.map(preset => (
                                                                         <button
@@ -14950,11 +15677,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                 setVisualStyle(preset.prompt);
                                                                                 setShowPresets(false);
                                                                             }}
-                                                                            className="relative group rounded-lg overflow-hidden border border-gray-700 hover:border-indigo-500 hover:ring-2 hover:ring-indigo-500/50 transition-all aspect-video flex-shrink-0 bg-gray-800"
+                                                                            className="relative group rounded-lg overflow-hidden border border-line hover:border-accent hover:ring-2 hover:ring-accent/50 transition-all aspect-video flex-shrink-0 bg-card"
                                                                         >
                                                                             <img src={preset.image} alt={preset.label} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                                                                             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent flex flex-col justify-end p-2">
-                                                                                <span className="text-[10px] font-bold text-white leading-tight drop-shadow-md">{preset.label}</span>
+                                                                                <span className="text-[10px] font-bold text-fg leading-tight drop-shadow-md">{preset.label}</span>
                                                                             </div>
                                                                         </button>
                                                                     ))}
@@ -14971,17 +15698,27 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         setVisualStyle(next);
                                                         updateBible({ selectedStyle: next });
                                                     }}
-                                                    className="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-sm focus:ring-2 focus:ring-indigo-500 transition-shadow"
+                                                    className="w-full bg-panel border border-line rounded-lg p-3 text-sm focus:ring-2 focus:ring-accent transition-shadow"
                                                     rows={3}
                                                     placeholder="e.g., Cyberpunk, Neo-Noir..."
                                                 />
+                                                {styleLock && (
+                                                    <p className="mt-1 text-xs text-fg-muted">
+                                                        Style lock on: {styleLock.medium}. Photo wording (camera body, lens, “studio”, “photo of”) is left out of image prompts.
+                                                    </p>
+                                                )}
+                                                {(worldLook.style || worldLook.never.length > 0) && (
+                                                    <p className="mt-1 text-xs text-fg-muted">
+                                                        World → Look is added to every image prompt{worldLook.never.length > 0 ? `, with ${worldLook.never.length} thing${worldLook.never.length === 1 ? '' : 's'} to keep out` : ''}.
+                                                    </p>
+                                                )}
                                             </div>
                                             {styleSuggestions.length > 0 && (
                                                 <div>
-                                                    <span className="text-xs font-bold text-indigo-300 block mb-2">AI Suggested Styles:</span>
+                                                    <span className="text-xs font-bold text-accent block mb-2">AI Suggested Styles:</span>
                                                     <div className="flex flex-wrap gap-2">
                                                         {styleSuggestions.map(style => (
-                                                            <button key={style} onClick={() => addPreset(style)} className="flex items-center gap-1 text-[10px] bg-indigo-900/50 hover:bg-indigo-600 text-indigo-100 px-2 py-1 rounded-full border border-indigo-700 transition-colors">
+                                                            <button key={style} onClick={() => addPreset(style)} className="flex items-center gap-1 text-[10px] bg-accent-fill/50 hover:brightness-110 text-accent px-2 py-1 rounded-full border border-indigo-700 transition-colors">
                                                                 <SparklesIcon className="w-3 h-3" /> {style}
                                                             </button>
                                                         ))}
@@ -14994,17 +15731,17 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         <summary className="script-section__summary"><span>Moodboard</span><small>Style references for preproduction</small></summary>
                                         <div className="flex items-start justify-between gap-3">
                                             <div>
-                                                <p className="text-xs text-gray-400">Collect style references for preproduction.</p>
+                                                <p className="text-xs text-fg-muted">Collect style references for preproduction.</p>
                                             </div>
                                             <button
                                                 onClick={() => setShowMoodboard(prev => !prev)}
-                                                className="text-xs text-indigo-300 hover:text-white font-semibold"
+                                                className="text-xs text-accent hover:text-fg font-semibold"
                                             >
                                                 {showMoodboard ? 'Hide' : 'Create'}
                                             </button>
                                         </div>
                                         {!showMoodboard ? (
-                                            <div className="mt-4 text-sm text-gray-400">
+                                            <div className="mt-4 text-sm text-fg-muted">
                                                 Add a moodboard when you want visual direction before concepting.
                                             </div>
                                         ) : (
@@ -15023,47 +15760,47 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     />
                                                     <button
                                                         onClick={() => moodboardFileInputRef.current?.click()}
-                                                        className="text-xs bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-2 rounded flex items-center gap-2"
+                                                        className="text-xs bg-action hover:brightness-110 text-white px-3 py-2 rounded flex items-center gap-2"
                                                     >
                                                         <UploadIcon className="w-3 h-3" /> Upload Images
                                                     </button>
                                                     <button
                                                         onClick={() => autoLinkMoodboardToConcept()}
                                                         disabled={moodboardItems.length === 0 || !apiKeyReady}
-                                                        className="text-xs bg-emerald-700 hover:bg-emerald-600 disabled:bg-gray-700 disabled:text-gray-400 disabled:cursor-not-allowed text-white px-3 py-2 rounded flex items-center gap-2"
+                                                        className="text-xs bg-emerald-700 hover:bg-emerald-600 disabled:bg-raised disabled:text-fg-muted disabled:cursor-not-allowed text-white px-3 py-2 rounded flex items-center gap-2"
                                                     >
                                                         <SparklesIcon className="w-3 h-3" /> Auto-Link to Concept
                                                     </button>
                                                     {moodboardItems.length > 0 && (
                                                         <button
                                                             onClick={handleMoodboardClear}
-                                                            className="text-xs bg-gray-700 hover:bg-gray-600 text-white px-3 py-2 rounded flex items-center gap-2"
+                                                            className="text-xs bg-raised hover:bg-raised-2 text-fg px-3 py-2 rounded flex items-center gap-2"
                                                         >
                                                             <TrashIcon className="w-3 h-3" /> Clear
                                                         </button>
                                                     )}
-                                                    <span className="text-xs text-gray-500">{moodboardItems.length} items</span>
+                                                    <span className="text-xs text-fg-subtle">{moodboardItems.length} items</span>
                                                 </div>
                                                 {moodboardLinkSummary && (
-                                                    <div className="text-xs text-emerald-300 bg-emerald-900/20 border border-emerald-700/40 rounded-lg px-3 py-2">
+                                                    <div className="text-xs text-success bg-success/20 border border-success/40 rounded-lg px-3 py-2">
                                                         {moodboardLinkSummary}
                                                     </div>
                                                 )}
                                                 {moodboardLinkProgress && (
-                                                    <div className="text-xs text-sky-200 bg-sky-900/20 border border-sky-700/40 rounded-lg px-3 py-2">
+                                                    <div className="text-xs text-accent bg-accent/20 border border-accent/40 rounded-lg px-3 py-2">
                                                         {moodboardLinkProgress.phase === 'analyzing' ? 'Analyzing' : 'Mapping'}{' '}
                                                         {moodboardLinkProgress.processed}/{moodboardLinkProgress.total}
                                                     </div>
                                                 )}
                                                 {moodboardLinkReport.length > 0 && (
-                                                    <div className="border border-gray-700 rounded-lg p-3 bg-gray-900/40 space-y-2">
-                                                        <div className="text-[10px] uppercase tracking-wider text-gray-400">Auto-Link Report</div>
+                                                    <div className="border border-line rounded-lg p-3 bg-panel/40 space-y-2">
+                                                        <div className="text-[10px] uppercase tracking-wider text-fg-muted">Auto-Link Report</div>
                                                         <div className="max-h-40 overflow-y-auto space-y-1 pr-1">
                                                             {moodboardLinkReport.map((entry) => (
-                                                                <div key={`${entry.itemId}-${entry.action}-${entry.targetName || 'none'}`} className="flex items-start justify-between gap-3 text-[11px] border border-gray-800 rounded px-2 py-1 bg-gray-900/60">
+                                                                <div key={`${entry.itemId}-${entry.action}-${entry.targetName || 'none'}`} className="flex items-start justify-between gap-3 text-[11px] border border-line rounded px-2 py-1 bg-panel/60">
                                                                     <div className="min-w-0">
-                                                                        <div className="text-gray-200 truncate">{entry.label}</div>
-                                                                        <div className="text-gray-500 truncate">
+                                                                        <div className="text-fg truncate">{entry.label}</div>
+                                                                        <div className="text-fg-subtle truncate">
                                                                             {entry.type}
                                                                             {entry.targetName ? ` -> ${entry.targetName}` : ''}
                                                                             {` (${Math.round(entry.confidence * 100)}%)`}
@@ -15072,14 +15809,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     <div className="text-right">
                                                                         <div className={
                                                                             entry.action === 'linked'
-                                                                                ? 'text-emerald-300'
+                                                                                ? 'text-success'
                                                                                 : entry.action === 'created'
-                                                                                    ? 'text-indigo-300'
-                                                                                    : 'text-amber-300'
+                                                                                    ? 'text-accent'
+                                                                                    : 'text-warn'
                                                                         }>
                                                                             {entry.action}
                                                                         </div>
-                                                                        <div className="text-gray-500">{entry.reason}</div>
+                                                                        <div className="text-fg-subtle">{entry.reason}</div>
                                                                         {(entry.action === 'linked' || entry.action === 'created') && entry.decision === 'pending' && (
                                                                             <div className="mt-1 flex items-center justify-end gap-1">
                                                                                 <button
@@ -15097,7 +15834,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             </div>
                                                                         )}
                                                                         {(entry.action === 'linked' || entry.action === 'created') && entry.decision !== 'pending' && (
-                                                                            <div className={entry.decision === 'approved' ? 'text-[10px] text-emerald-300 mt-1' : 'text-[10px] text-red-300 mt-1'}>
+                                                                            <div className={entry.decision === 'approved' ? 'text-[10px] text-success mt-1' : 'text-[10px] text-danger mt-1'}>
                                                                                 {entry.decision}
                                                                             </div>
                                                                         )}
@@ -15108,13 +15845,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     </div>
                                                 )}
                                                 {moodboardItems.length === 0 ? (
-                                                    <div className="text-xs text-gray-500 border border-dashed border-gray-700 rounded-lg p-4 text-center">
+                                                    <div className="text-xs text-fg-subtle border border-dashed border-line rounded-lg p-4 text-center">
                                                         Upload references if you want a moodboard.
                                                     </div>
                                                 ) : (
                                                     <div className="grid grid-cols-2 gap-3">
                                                         {moodboardItems.map(item => (
-                                                            <div key={item.id} className="relative aspect-video bg-gray-900 rounded-lg overflow-hidden border border-gray-700">
+                                                            <div key={item.id} className="relative aspect-video bg-panel rounded-lg overflow-hidden border border-line">
                                                                 <img src={item.url} alt="Moodboard" className="w-full h-full object-cover" />
                                                                 <button
                                                                     onClick={() => handleMoodboardRemove(item.id)}
@@ -15131,10 +15868,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     </details>
                                 </aside>
                                 <div className="script-page__editor">
-                                    <div className="bg-gray-800 rounded-xl border border-gray-700 flex-grow flex flex-col overflow-hidden shadow-xl relative">
+                                    <div className="bg-card rounded-xl border border-line flex-grow flex flex-col overflow-hidden shadow-xl relative">
 
                                         {scriptInputMode === 'generate' && canGenerateScript && (
-                                            <div className="p-4 bg-gray-900 border-b border-gray-700">
+                                            <div className="p-4 bg-panel border-b border-line">
                                                 <div className="flex flex-col gap-2">
                                                     <div className="flex gap-2">
                                                         <input
@@ -15142,7 +15879,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             value={scriptGenerationPrompt}
                                                             onChange={e => setScriptGenerationPrompt(e.target.value)}
                                                             placeholder="Describe your story idea..."
-                                                            className="flex-grow bg-gray-800 border border-gray-600 rounded-lg p-2 text-sm focus:ring-1 focus:ring-indigo-500"
+                                                            className="flex-grow bg-card border border-line-strong rounded-lg p-2 text-sm focus:ring-1 focus:ring-accent"
                                                         />
                                                         <select
                                                             value={scriptLength}
@@ -15151,30 +15888,35 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                 setScriptLength(val);
                                                                 updateBible({ projectType: val });
                                                             }}
-                                                            className="bg-gray-800 border border-gray-600 rounded-lg p-2 text-sm text-gray-300"
+                                                            className="bg-card border border-line-strong rounded-lg p-2 text-sm text-fg-muted"
                                                         >
                                                             <option value="teaser">Teaser (30s)</option>
+                                                            <option value="social-short">Social / Reels Short (15-60s)</option>
                                                             <option value="micro-drama">Micro Drama (45-120s)</option>
                                                             <option value="reelshort">ReelShort Episode (2-4m)</option>
                                                             <option value="commercial">Commercial / Ad (30-60s)</option>
                                                             <option value="trailer">Trailer (60s)</option>
+                                                            <option value="explainer">Explainer / Educational (2-5m)</option>
                                                             <option value="short">Short (5-10m)</option>
+                                                            <option value="documentary-treatment">Documentary Treatment (5-20m)</option>
+                                                            <option value="audiobook">Audiobook / Narration</option>
                                                             <option value="feature">Feature Treatment</option>
+                                                            <option value="series-pilot">Series Pilot</option>
                                                         </select>
                                                         <select
                                                             value={scriptWritingMode}
                                                             onChange={(e) => setScriptWritingMode(e.target.value as 'fast' | 'slow')}
-                                                            className="bg-gray-800 border border-gray-600 rounded-lg p-2 text-sm text-gray-300"
+                                                            className="bg-card border border-line-strong rounded-lg p-2 text-sm text-fg-muted"
                                                         >
                                                             <option value="fast">Fast Mode</option>
                                                             <option value="slow">Slow Quality</option>
                                                         </select>
                                                     </div>
-                                                    <button onClick={handleGenerateScript} className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2 rounded-lg text-sm w-full">
+                                                    <button onClick={handleGenerateScript} className="bg-action hover:brightness-110 text-white font-bold py-2 rounded-lg text-sm w-full">
                                                         {scriptWritingMode === 'fast' ? 'Generate (Fast)' : 'Generate (Quality)'}
                                                     </button>
-                                                    <p className="text-[11px] text-gray-400">
-                                                        Tip: use <span className="text-fuchsia-300">Image -&gt; Script</span> above to generate from visual references.
+                                                    <p className="text-[11px] text-fg-muted">
+                                                        Tip: use <span className="text-accent">Image -&gt; Script</span> above to generate from visual references.
                                                     </p>
                                                 </div>
                                             </div>
@@ -15186,43 +15928,43 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 value={storyBible.script}
                                                 onChange={e => updateBible({ script: e.target.value })}
                                                 onSelect={handleScriptSelect}
-                                                className="w-full h-full bg-gray-900 p-8 font-mono text-sm text-gray-300 leading-relaxed resize-none focus:outline-none"
+                                                className="w-full h-full bg-panel p-8 font-mono text-sm text-fg-muted leading-relaxed resize-none focus:outline-none"
                                                 placeholder="INT. SCENE - DAY..."
                                                 spellCheck={false}
                                             />
 
                                             {/* Interactive Edit Popup */}
                                             {showEditPopup && selectedScriptText && (
-                                                <div className="absolute bottom-4 right-4 left-4 bg-gray-800 border border-indigo-500 rounded-lg shadow-2xl p-4 animate-slideUp z-20">
+                                                <div className="absolute bottom-4 right-4 left-4 bg-card border border-accent rounded-lg shadow-2xl p-4 animate-slideUp z-20">
                                                     <div className="flex justify-between items-start mb-2">
-                                                        <h4 className="text-sm font-bold text-white flex items-center gap-2"><MagicWandIcon className="w-4 h-4 text-indigo-400" /> Edit Selection</h4>
-                                                        <button onClick={() => setShowEditPopup(false)} className="text-gray-400 hover:text-white">&times;</button>
+                                                        <h4 className="text-sm font-bold text-fg flex items-center gap-2"><MagicWandIcon className="w-4 h-4 text-accent" /> Edit Selection</h4>
+                                                        <button onClick={() => setShowEditPopup(false)} className="text-fg-muted hover:text-fg">&times;</button>
                                                     </div>
-                                                    <p className="text-xs text-gray-400 mb-2 truncate italic border-l-2 border-gray-600 pl-2">"{selectedScriptText}"</p>
+                                                    <p className="text-xs text-fg-muted mb-2 truncate italic border-l-2 border-line-strong pl-2">"{selectedScriptText}"</p>
                                                     <div className="flex gap-2">
                                                         <input
                                                             type="text"
                                                             value={editInstruction}
                                                             onChange={e => setEditInstruction(e.target.value)}
                                                             placeholder="e.g., Make dialogue funnier, add more tension..."
-                                                            className="flex-grow bg-gray-900 border border-gray-600 rounded p-2 text-sm text-white"
+                                                            className="flex-grow bg-panel border border-line-strong rounded p-2 text-sm text-fg"
                                                             onKeyDown={e => e.key === 'Enter' && handleEditScriptSelection()}
                                                         />
-                                                        <button onClick={handleEditScriptSelection} className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded text-xs font-bold">Rewrite</button>
+                                                        <button onClick={handleEditScriptSelection} className="bg-action hover:brightness-110 text-white px-4 py-2 rounded text-xs font-bold">Rewrite</button>
                                                     </div>
                                                 </div>
                                             )}
 
                                             {/* Plot Suggestions Overlay */}
                                             {plotSuggestions.length > 0 && (
-                                                <div className="absolute top-4 right-4 w-64 bg-gray-800 border border-purple-500 rounded-lg shadow-xl p-3 z-20 animate-fadeIn">
+                                                <div className="absolute top-4 right-4 w-64 bg-card border border-accent rounded-lg shadow-xl p-3 z-20 animate-fadeIn">
                                                     <div className="flex justify-between items-center mb-2">
-                                                        <h4 className="text-xs font-bold text-purple-300">Plot Suggestions</h4>
-                                                        <button onClick={() => setPlotSuggestions([])} className="text-gray-500 hover:text-white">&times;</button>
+                                                        <h4 className="text-xs font-bold text-accent">Plot Suggestions</h4>
+                                                        <button onClick={() => setPlotSuggestions([])} className="text-fg-subtle hover:text-fg">&times;</button>
                                                     </div>
                                                     <div className="space-y-2">
                                                         {plotSuggestions.map((s, i) => (
-                                                            <button key={i} onClick={() => handleAppendBeat(s)} className="w-full text-left text-xs p-2 bg-gray-700 hover:bg-purple-900/50 rounded border border-gray-600 hover:border-purple-500 transition-colors">
+                                                            <button key={i} onClick={() => handleAppendBeat(s)} className="w-full text-left text-xs p-2 bg-raised hover:bg-accent-fill/50 rounded border border-line-strong hover:border-accent transition-colors">
                                                                 {s}
                                                             </button>
                                                         ))}
@@ -15232,11 +15974,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
                                             {/* Script Report Modal */}
                                             {scriptReport && (
-                                                <div className="absolute inset-0 bg-gray-900/95 backdrop-blur-md z-30 p-8 overflow-y-auto">
-                                                    <div className="max-w-3xl mx-auto bg-gray-800 border border-gray-700 rounded-xl shadow-2xl overflow-hidden">
-                                                        <div className="p-6 border-b border-gray-700 flex justify-between items-center bg-gray-900/50">
-                                                            <h3 className="text-xl font-bold text-white flex items-center gap-2">
-                                                                <ClipboardCheckIcon className="w-6 h-6 text-teal-400" /> Script Doctor Report
+                                                <div className="absolute inset-0 bg-panel/95 backdrop-blur-md z-30 p-8 overflow-y-auto">
+                                                    <div className="max-w-3xl mx-auto bg-card border border-line rounded-xl shadow-2xl overflow-hidden">
+                                                        <div className="p-6 border-b border-line flex justify-between items-center bg-panel/50">
+                                                            <h3 className="text-xl font-bold text-fg flex items-center gap-2">
+                                                                <ClipboardCheckIcon className="w-6 h-6 text-accent" /> Script Doctor Report
                                                             </h3>
                                                             <div className="flex items-center gap-2">
                                                                 <button
@@ -15246,88 +15988,88 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                 >
                                                                     {isApplyingScriptDoctor ? 'Applying...' : 'Apply Improvements'}
                                                                 </button>
-                                                                <button onClick={() => setScriptReport(null)} className="text-gray-400 hover:text-white font-bold text-xl">&times;</button>
+                                                                <button onClick={() => setScriptReport(null)} className="text-fg-muted hover:text-fg font-bold text-xl">&times;</button>
                                                             </div>
                                                         </div>
                                                         <div className="p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
-                                                            <div className="md:col-span-1 text-center border-r border-gray-700 pr-6">
-                                                                <h4 className="text-xs uppercase font-bold text-gray-500 mb-2">Overall Quality</h4>
+                                                            <div className="md:col-span-1 text-center border-r border-line pr-6">
+                                                                <h4 className="text-xs uppercase font-bold text-fg-subtle mb-2">Overall Quality</h4>
                                                                 <div className="relative inline-flex items-center justify-center mb-4">
                                                                     <svg className="w-32 h-32 transform -rotate-90">
-                                                                        <circle className="text-gray-700" strokeWidth="8" stroke="currentColor" fill="transparent" r="58" cx="64" cy="64" />
-                                                                        <circle className={`${scriptReport.score > 80 ? 'text-green-500' : scriptReport.score > 60 ? 'text-yellow-500' : 'text-red-500'}`} strokeWidth="8" strokeDasharray={365} strokeDashoffset={365 - (365 * scriptReport.score) / 100} strokeLinecap="round" stroke="currentColor" fill="transparent" r="58" cx="64" cy="64" />
+                                                                        <circle className="text-line-strong" strokeWidth="8" stroke="currentColor" fill="transparent" r="58" cx="64" cy="64" />
+                                                                        <circle className={`${scriptReport.score > 80 ? 'text-success' : scriptReport.score > 60 ? 'text-warn' : 'text-danger'}`} strokeWidth="8" strokeDasharray={365} strokeDashoffset={365 - (365 * scriptReport.score) / 100} strokeLinecap="round" stroke="currentColor" fill="transparent" r="58" cx="64" cy="64" />
                                                                     </svg>
-                                                                    <span className="absolute text-4xl font-black text-white">{scriptReport.score}</span>
+                                                                    <span className="absolute text-4xl font-black text-fg">{scriptReport.score}</span>
                                                                 </div>
                                                                 <div className="text-left space-y-4">
                                                                     <div>
-                                                                        <h5 className="text-xs font-bold text-teal-400 uppercase">Pacing</h5>
-                                                                        <p className="text-sm text-gray-300">{scriptReport.pacingAnalysis}</p>
+                                                                        <h5 className="text-xs font-bold text-accent uppercase">Pacing</h5>
+                                                                        <p className="text-sm text-fg-muted">{scriptReport.pacingAnalysis}</p>
                                                                     </div>
                                                                     <div>
-                                                                        <h5 className="text-xs font-bold text-indigo-400 uppercase">Consistency</h5>
-                                                                        <p className="text-sm text-gray-300">{scriptReport.characterConsistency}</p>
+                                                                        <h5 className="text-xs font-bold text-accent uppercase">Consistency</h5>
+                                                                        <p className="text-sm text-fg-muted">{scriptReport.characterConsistency}</p>
                                                                     </div>
                                                                 </div>
                                                             </div>
                                                             <div className="md:col-span-2 space-y-6">
                                                                 {scriptDoctorStatus && (
-                                                                    <div className="text-xs text-teal-200 bg-teal-900/30 border border-teal-500/30 rounded-lg px-3 py-2">
+                                                                    <div className="text-xs text-accent bg-accent/30 border border-accent/30 rounded-lg px-3 py-2">
                                                                         {scriptDoctorStatus}
                                                                     </div>
                                                                 )}
                                                                 <div>
-                                                                    <h4 className="text-sm font-bold text-white mb-2 flex items-center gap-2"><ListIcon className="w-4 h-4 text-red-400" /> Plot Holes & Logic Gaps</h4>
+                                                                    <h4 className="text-sm font-bold text-fg mb-2 flex items-center gap-2"><ListIcon className="w-4 h-4 text-danger" /> Plot Holes & Logic Gaps</h4>
                                                                     <ul className="list-disc list-inside space-y-1">
                                                                         {scriptReport.plotHoles.map((hole, i) => (
-                                                                            <li key={i} className="text-sm text-gray-300">{hole}</li>
+                                                                            <li key={i} className="text-sm text-fg-muted">{hole}</li>
                                                                         ))}
-                                                                        {scriptReport.plotHoles.length === 0 && <li className="text-sm text-gray-500 italic">No major plot holes detected.</li>}
+                                                                        {scriptReport.plotHoles.length === 0 && <li className="text-sm text-fg-subtle italic">No major plot holes detected.</li>}
                                                                     </ul>
                                                                 </div>
                                                                 <div>
-                                                                    <h4 className="text-sm font-bold text-white mb-2 flex items-center gap-2"><SparklesIcon className="w-4 h-4 text-yellow-400" /> Golden Shots (Visual Enhancements)</h4>
+                                                                    <h4 className="text-sm font-bold text-fg mb-2 flex items-center gap-2"><SparklesIcon className="w-4 h-4 text-warn" /> Golden Shots (Visual Enhancements)</h4>
                                                                     <div className="space-y-3">
                                                                         {scriptReport.goldenShots.map((shot, i) => (
-                                                                            <div key={i} className="bg-gray-700/50 p-3 rounded-lg border border-gray-600">
+                                                                            <div key={i} className="bg-raised/50 p-3 rounded-lg border border-line-strong">
                                                                                 <div className="flex justify-between mb-1">
-                                                                                    <span className="text-xs font-bold text-white bg-gray-600 px-2 py-0.5 rounded">{shot.sceneHeader}</span>
+                                                                                    <span className="text-xs font-bold text-fg bg-raised-2 px-2 py-0.5 rounded">{shot.sceneHeader}</span>
                                                                                 </div>
-                                                                                <p className="text-xs text-gray-400 mb-1">{shot.description}</p>
-                                                                                <p className="text-sm text-yellow-200 font-medium">✨ {shot.visualEnhancement}</p>
+                                                                                <p className="text-xs text-fg-muted mb-1">{shot.description}</p>
+                                                                                <p className="text-sm text-warn font-medium">✨ {shot.visualEnhancement}</p>
                                                                             </div>
                                                                         ))}
                                                                     </div>
                                                                 </div>
                                                                 <div>
-                                                                    <h4 className="text-sm font-bold text-white mb-2">Dialogue Notes</h4>
+                                                                    <h4 className="text-sm font-bold text-fg mb-2">Dialogue Notes</h4>
                                                                     <ul className="list-disc list-inside space-y-1">
                                                                         {scriptReport.dialogueNotes.map((note, i) => (
-                                                                            <li key={i} className="text-sm text-gray-300">{note}</li>
+                                                                            <li key={i} className="text-sm text-fg-muted">{note}</li>
                                                                         ))}
                                                                     </ul>
                                                                 </div>
                                                                 {scriptDoctorPreview && (
                                                                     <div className="space-y-3">
                                                                         <div>
-                                                                            <h4 className="text-sm font-bold text-white mb-2">Applied Changes</h4>
+                                                                            <h4 className="text-sm font-bold text-fg mb-2">Applied Changes</h4>
                                                                             <ul className="list-disc list-inside space-y-1">
                                                                                 {scriptDoctorPreview.summary.map((item, i) => (
-                                                                                    <li key={i} className="text-sm text-gray-300">{item}</li>
+                                                                                    <li key={i} className="text-sm text-fg-muted">{item}</li>
                                                                                 ))}
                                                                             </ul>
                                                                         </div>
                                                                         <div>
                                                                             <div className="flex items-center justify-between mb-2">
-                                                                                <h5 className="text-xs font-bold text-gray-400 uppercase">Diff</h5>
+                                                                                <h5 className="text-xs font-bold text-fg-muted uppercase">Diff</h5>
                                                                                 <button
                                                                                     onClick={() => navigator.clipboard.writeText(scriptDoctorPreview.diff)}
-                                                                                    className="text-[10px] text-teal-300 hover:text-teal-200"
+                                                                                    className="text-[10px] text-accent hover:text-accent"
                                                                                 >
                                                                                     Copy Diff
                                                                                 </button>
                                                                             </div>
-                                                                            <pre className="text-[11px] text-gray-300 bg-gray-900/60 border border-gray-700 rounded-lg p-3 max-h-64 overflow-auto whitespace-pre-wrap">
+                                                                            <pre className="text-[11px] text-fg-muted bg-panel/60 border border-line rounded-lg p-3 max-h-64 overflow-auto whitespace-pre-wrap">
                                                                                 {scriptDoctorPreview.diff}
                                                                             </pre>
                                                                         </div>
@@ -15349,8 +16091,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             <div className="team-page">
                                 <div className="phase-bar flex justify-between items-end">
                                     <div>
-                                        <h2 className="text-2xl font-bold text-white">Team</h2>
-                                        <p className="text-gray-400 text-sm mt-1">Keep the crew in sync: shared folder, collaborators, chat and meeting links live here instead of the script.</p>
+                                        <h2 className="text-2xl font-bold text-fg">Team</h2>
+                                        <p className="text-fg-muted text-sm mt-1">Keep the crew in sync: shared folder, collaborators, chat and meeting links live here instead of the script.</p>
                                     </div>
                                 </div>
                                 <div className="team-page__grid">
@@ -15358,20 +16100,20 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             <summary className="script-section__summary"><span>Cloud Sync</span><small>Shared folder and collaborators</small></summary>
                                             <div className="flex items-start justify-between gap-3">
                                                 <div>
-                                                    <p className="text-xs text-gray-400">Link a shared folder to keep everyone up to date.</p>
+                                                    <p className="text-xs text-fg-muted">Link a shared folder to keep everyone up to date.</p>
                                                 </div>
-                                                <div className="text-[10px] text-gray-500 uppercase tracking-wider">
+                                                <div className="text-[10px] text-fg-subtle uppercase tracking-wider">
                                                     {activeProfileName ? `You: ${activeProfileName}` : 'No profile'}
                                                 </div>
                                             </div>
                                             <div className="mt-4 space-y-4">
                                                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                                                     <div>
-                                                        <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Provider</label>
+                                                        <label className="block text-xs font-bold text-fg-muted uppercase tracking-wider mb-1">Provider</label>
                                                         <select
                                                             value={projectSync.provider || ''}
                                                             onChange={(e) => handleSyncProviderChange(e.target.value)}
-                                                            className="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-sm focus:ring-2 focus:ring-indigo-500 transition-shadow text-white"
+                                                            className="w-full bg-panel border border-line rounded-lg p-3 text-sm focus:ring-2 focus:ring-accent transition-shadow text-fg"
                                                         >
                                                             <option value="">Not configured</option>
                                                             <option value="dropbox">Dropbox</option>
@@ -15379,26 +16121,26 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         </select>
                                                     </div>
                                                     <div>
-                                                        <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Sync Folder</label>
+                                                        <label className="block text-xs font-bold text-fg-muted uppercase tracking-wider mb-1">Sync Folder</label>
                                                         <div className="flex gap-2">
                                                             <input
                                                                 type="text"
                                                                 value={projectSync.rootPath || ''}
                                                                 readOnly
-                                                                className="flex-1 bg-gray-900 border border-gray-700 rounded-lg p-3 text-xs text-gray-300"
+                                                                className="flex-1 bg-panel border border-line rounded-lg p-3 text-xs text-fg-muted"
                                                                 placeholder="Choose a shared folder"
                                                             />
                                                             <button
                                                                 onClick={handlePickSyncFolder}
                                                                 disabled={!canSelectSyncFolder}
-                                                                className="text-xs bg-gray-700 hover:bg-gray-600 disabled:bg-gray-800 disabled:text-gray-500 text-white px-3 rounded-lg"
+                                                                className="text-xs bg-raised hover:bg-raised-2 disabled:bg-card disabled:text-fg-subtle text-fg px-3 rounded-lg"
                                                             >
                                                                 Browse
                                                             </button>
                                                         </div>
                                                     </div>
                                                 </div>
-                                                <label className="flex items-center gap-2 text-xs text-gray-400">
+                                                <label className="flex items-center gap-2 text-xs text-fg-muted">
                                                     <input
                                                         type="checkbox"
                                                         checked={projectSync.autoSync !== false}
@@ -15406,45 +16148,45 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     />
                                                     Auto-sync in the background
                                                 </label>
-                                                <div className="flex flex-wrap items-center gap-2 text-xs text-gray-400">
-                                                    <span className="px-2 py-1 rounded-full bg-gray-900 border border-gray-700">
+                                                <div className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
+                                                    <span className="px-2 py-1 rounded-full bg-panel border border-line">
                                                         {syncProviderLabel}
                                                     </span>
                                                     {projectPath ? (
-                                                        <span className={`px-2 py-1 rounded-full border ${isInSyncRoot || !projectSync.rootPath ? 'border-emerald-500/40 text-emerald-300' : 'border-amber-500/40 text-amber-300'}`}>
+                                                        <span className={`px-2 py-1 rounded-full border ${isInSyncRoot || !projectSync.rootPath ? 'border-success/40 text-success' : 'border-warn/40 text-warn'}`}>
                                                             {projectSync.rootPath
                                                                 ? (isInSyncRoot ? 'Project in sync folder' : 'Project outside sync folder')
                                                                 : 'No sync folder selected'}
                                                         </span>
                                                     ) : (
-                                                        <span className="px-2 py-1 rounded-full border border-gray-700 text-gray-500">Save the project to enable sync</span>
+                                                        <span className="px-2 py-1 rounded-full border border-line text-fg-subtle">Save the project to enable sync</span>
                                                     )}
                                                 </div>
-                                                <div className="flex items-center justify-between bg-gray-900/60 border border-gray-700 rounded-lg p-3">
+                                                <div className="flex items-center justify-between bg-panel/60 border border-line rounded-lg p-3">
                                                     <div>
-                                                        <div className="text-xs font-semibold text-gray-300">Status</div>
-                                                        <div className="text-[10px] text-gray-500">
+                                                        <div className="text-xs font-semibold text-fg-muted">Status</div>
+                                                        <div className="text-[10px] text-fg-subtle">
                                                             {syncStatus.message || (isSyncConfigured ? 'Checking for updates...' : 'Sync not configured')}
                                                         </div>
                                                         {projectCollaboration.lastModifiedBy && (
-                                                            <div className="text-[10px] text-gray-500 mt-1">
+                                                            <div className="text-[10px] text-fg-subtle mt-1">
                                                                 Last saved by {projectCollaboration.lastModifiedBy} - {formatTimestamp(projectCollaboration.lastModifiedAt)}
                                                             </div>
                                                         )}
                                                         {projectSync.remoteModifiedAt && (
-                                                            <div className="text-[10px] text-gray-500 mt-1">
+                                                            <div className="text-[10px] text-fg-subtle mt-1">
                                                                 Cloud updated - {formatTimestamp(projectSync.remoteModifiedAt)}
                                                             </div>
                                                         )}
                                                         {syncStatus.lock?.by && (
-                                                            <div className={`text-[10px] mt-1 ${syncStatus.lock.isActive ? 'text-amber-300' : 'text-emerald-300'}`}>
+                                                            <div className={`text-[10px] mt-1 ${syncStatus.lock.isActive ? 'text-warn' : 'text-success'}`}>
                                                                 {syncStatus.lock.isActive
                                                                     ? `Editing lock: ${syncStatus.lock.by} - ${formatTimestamp(syncStatus.lock.at)}`
                                                                     : `Your editing lock is active - ${formatTimestamp(syncStatus.lock.at)}`}
                                                             </div>
                                                         )}
                                                         {syncStatus.incoming?.by && (
-                                                            <div className="text-[10px] text-indigo-300 mt-1">
+                                                            <div className="text-[10px] text-accent mt-1">
                                                                 Latest: {syncStatus.incoming.by} - {formatTimestamp(syncStatus.incoming.at)}
                                                             </div>
                                                         )}
@@ -15453,7 +16195,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         {syncStatus.state === 'incoming' && projectPath && (
                                                             <button
                                                                 onClick={onReloadProject}
-                                                                className="text-xs bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-2 rounded-lg"
+                                                                className="text-xs bg-action hover:brightness-110 text-white px-3 py-2 rounded-lg"
                                                             >
                                                                 Reload
                                                             </button>
@@ -15461,14 +16203,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         <button
                                                             onClick={onPushToCloud}
                                                             disabled={!projectPath || !projectSync.provider}
-                                                            className="text-xs bg-gray-700 hover:bg-gray-600 disabled:bg-gray-800 disabled:text-gray-500 text-white px-3 py-2 rounded-lg"
+                                                            className="text-xs bg-raised hover:bg-raised-2 disabled:bg-card disabled:text-fg-subtle text-fg px-3 py-2 rounded-lg"
                                                         >
                                                             Push
                                                         </button>
                                                         <button
                                                             onClick={onPullFromCloud}
                                                             disabled={!projectPath || !projectSync.provider}
-                                                            className="text-xs bg-gray-700 hover:bg-gray-600 disabled:bg-gray-800 disabled:text-gray-500 text-white px-3 py-2 rounded-lg"
+                                                            className="text-xs bg-raised hover:bg-raised-2 disabled:bg-card disabled:text-fg-subtle text-fg px-3 py-2 rounded-lg"
                                                         >
                                                             Pull
                                                         </button>
@@ -15476,26 +16218,26 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 </div>
                                                 <div>
                                                     <div className="flex items-center justify-between mb-2">
-                                                        <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Collaborators</span>
-                                                        <span className="text-[10px] text-gray-500">{collaborators.length} people</span>
+                                                        <span className="text-xs font-bold text-fg-muted uppercase tracking-wider">Collaborators</span>
+                                                        <span className="text-[10px] text-fg-subtle">{collaborators.length} people</span>
                                                     </div>
                                                     {collaborators.length === 0 ? (
-                                                        <div className="text-xs text-gray-500 border border-dashed border-gray-700 rounded-lg p-3 text-center">
+                                                        <div className="text-xs text-fg-subtle border border-dashed border-line rounded-lg p-3 text-center">
                                                             Add collaborators to share this project.
                                                         </div>
                                                     ) : (
                                                         <div className="space-y-2">
                                                             {collaborators.map(collab => (
-                                                                <div key={collab.id} className="flex items-center gap-2 bg-gray-900/60 border border-gray-700 rounded-lg p-2">
+                                                                <div key={collab.id} className="flex items-center gap-2 bg-panel/60 border border-line rounded-lg p-2">
                                                                     <input
                                                                         value={collab.name}
                                                                         onChange={(e) => updateCollaborator(collab.id, { name: e.target.value })}
-                                                                        className="flex-1 bg-transparent text-xs text-gray-200 outline-none"
+                                                                        className="flex-1 bg-transparent text-xs text-fg outline-none"
                                                                     />
                                                                     <select
                                                                         value={collab.role}
                                                                         onChange={(e) => updateCollaborator(collab.id, { role: e.target.value as ProjectCollaboratorRole })}
-                                                                        className="bg-gray-900 border border-gray-700 rounded px-2 py-1 text-[10px] text-gray-300"
+                                                                        className="bg-panel border border-line rounded px-2 py-1 text-[10px] text-fg-muted"
                                                                     >
                                                                         <option value="owner">Owner</option>
                                                                         <option value="admin">Admin</option>
@@ -15504,7 +16246,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     </select>
                                                                     <button
                                                                         onClick={() => removeCollaborator(collab.id)}
-                                                                        className="text-[10px] text-gray-400 hover:text-red-300"
+                                                                        className="text-[10px] text-fg-muted hover:text-danger"
                                                                     >
                                                                         Remove
                                                                     </button>
@@ -15517,12 +16259,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             value={newCollaboratorName}
                                                             onChange={(e) => setNewCollaboratorName(e.target.value)}
                                                             placeholder="Add name or email"
-                                                            className="flex-1 min-w-[180px] bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs text-white"
+                                                            className="flex-1 min-w-[180px] bg-panel border border-line rounded-lg p-2 text-xs text-fg"
                                                         />
                                                         <select
                                                             value={newCollaboratorRole}
                                                             onChange={(e) => setNewCollaboratorRole(e.target.value as ProjectCollaboratorRole)}
-                                                            className="bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs text-white"
+                                                            className="bg-panel border border-line rounded-lg p-2 text-xs text-fg"
                                                         >
                                                             <option value="owner">Owner</option>
                                                             <option value="admin">Admin</option>
@@ -15531,7 +16273,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         </select>
                                                         <button
                                                             onClick={addCollaborator}
-                                                            className="text-xs bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-2 rounded-lg"
+                                                            className="text-xs bg-action hover:brightness-110 text-white px-3 py-2 rounded-lg"
                                                         >
                                                             Add
                                                         </button>
@@ -15543,33 +16285,33 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             <summary className="script-section__summary"><span>Team Chat</span><small>Updates, meeting links, shared drives</small></summary>
                                             <div className="flex items-start justify-between gap-3">
                                                 <div>
-                                                    <p className="text-xs text-gray-400">Save quick updates, meeting links, and shared drives inside the project.</p>
+                                                    <p className="text-xs text-fg-muted">Save quick updates, meeting links, and shared drives inside the project.</p>
                                                 </div>
                                             </div>
                                             <div className="mt-4 space-y-5">
                                                 <div>
                                                     <div className="flex items-center justify-between mb-2">
-                                                        <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Meeting Links</span>
-                                                        <span className="text-[10px] text-gray-500">{meetingLinks.length} links</span>
+                                                        <span className="text-xs font-bold text-fg-muted uppercase tracking-wider">Meeting Links</span>
+                                                        <span className="text-[10px] text-fg-subtle">{meetingLinks.length} links</span>
                                                     </div>
                                                     {meetingLinks.length === 0 ? (
-                                                        <div className="text-xs text-gray-500 border border-dashed border-gray-700 rounded-lg p-3 text-center">
+                                                        <div className="text-xs text-fg-subtle border border-dashed border-line rounded-lg p-3 text-center">
                                                             Add Zoom, Google Meet, or Microsoft Teams links.
                                                         </div>
                                                     ) : (
                                                         <div className="space-y-2">
                                                             {meetingLinks.map(link => (
-                                                                <div key={link.id} className="flex flex-wrap items-center gap-2 bg-gray-900/60 border border-gray-700 rounded-lg p-2 text-xs text-gray-300">
-                                                                    <span className="px-2 py-1 rounded-full bg-gray-800 text-[10px] text-gray-400">
+                                                                <div key={link.id} className="flex flex-wrap items-center gap-2 bg-panel/60 border border-line rounded-lg p-2 text-xs text-fg-muted">
+                                                                    <span className="px-2 py-1 rounded-full bg-card text-[10px] text-fg-muted">
                                                                         {formatMeetingProvider(link.provider)}
                                                                     </span>
-                                                                    <a href={link.url} target="_blank" rel="noreferrer" className="text-indigo-300 hover:text-indigo-200 truncate max-w-[220px]">
+                                                                    <a href={link.url} target="_blank" rel="noreferrer" className="text-accent hover:text-accent truncate max-w-[220px]">
                                                                         {link.label || link.url}
                                                                     </a>
-                                                                    <span className="text-[10px] text-gray-500">{formatTimestamp(link.createdAt)}</span>
+                                                                    <span className="text-[10px] text-fg-subtle">{formatTimestamp(link.createdAt)}</span>
                                                                     <button
                                                                         onClick={() => removeMeetingLink(link.id)}
-                                                                        className="ml-auto text-[10px] text-gray-400 hover:text-red-300"
+                                                                        className="ml-auto text-[10px] text-fg-muted hover:text-danger"
                                                                     >
                                                                         Remove
                                                                     </button>
@@ -15581,7 +16323,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         <select
                                                             value={meetingProvider}
                                                             onChange={(e) => setMeetingProvider(e.target.value as ProjectMeetingProvider)}
-                                                            className="bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs text-white"
+                                                            className="bg-panel border border-line rounded-lg p-2 text-xs text-fg"
                                                         >
                                                             <option value="google-meet">Google Meet</option>
                                                             <option value="zoom">Zoom</option>
@@ -15591,17 +16333,17 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             value={meetingUrl}
                                                             onChange={(e) => setMeetingUrl(e.target.value)}
                                                             placeholder="https://..."
-                                                            className="flex-1 min-w-[180px] bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs text-white"
+                                                            className="flex-1 min-w-[180px] bg-panel border border-line rounded-lg p-2 text-xs text-fg"
                                                         />
                                                         <input
                                                             value={meetingLabel}
                                                             onChange={(e) => setMeetingLabel(e.target.value)}
                                                             placeholder="Label (optional)"
-                                                            className="flex-1 min-w-[160px] bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs text-white"
+                                                            className="flex-1 min-w-[160px] bg-panel border border-line rounded-lg p-2 text-xs text-fg"
                                                         />
                                                         <button
                                                             onClick={addMeetingLink}
-                                                            className="text-xs bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-2 rounded-lg"
+                                                            className="text-xs bg-action hover:brightness-110 text-white px-3 py-2 rounded-lg"
                                                         >
                                                             Add
                                                         </button>
@@ -15609,27 +16351,27 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 </div>
                                                 <div>
                                                     <div className="flex items-center justify-between mb-2">
-                                                        <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Shared Storage Links</span>
-                                                        <span className="text-[10px] text-gray-500">{storageLinks.length} links</span>
+                                                        <span className="text-xs font-bold text-fg-muted uppercase tracking-wider">Shared Storage Links</span>
+                                                        <span className="text-[10px] text-fg-subtle">{storageLinks.length} links</span>
                                                     </div>
                                                     {storageLinks.length === 0 ? (
-                                                        <div className="text-xs text-gray-500 border border-dashed border-gray-700 rounded-lg p-3 text-center">
+                                                        <div className="text-xs text-fg-subtle border border-dashed border-line rounded-lg p-3 text-center">
                                                             Add a shared Dropbox, Google Drive, or OneDrive folder link.
                                                         </div>
                                                     ) : (
                                                         <div className="space-y-2">
                                                             {storageLinks.map(link => (
-                                                                <div key={link.id} className="flex flex-wrap items-center gap-2 bg-gray-900/60 border border-gray-700 rounded-lg p-2 text-xs text-gray-300">
-                                                                    <span className="px-2 py-1 rounded-full bg-gray-800 text-[10px] text-gray-400">
+                                                                <div key={link.id} className="flex flex-wrap items-center gap-2 bg-panel/60 border border-line rounded-lg p-2 text-xs text-fg-muted">
+                                                                    <span className="px-2 py-1 rounded-full bg-card text-[10px] text-fg-muted">
                                                                         {formatStorageProvider(link.provider)}
                                                                     </span>
-                                                                    <a href={link.url} target="_blank" rel="noreferrer" className="text-indigo-300 hover:text-indigo-200 truncate max-w-[220px]">
+                                                                    <a href={link.url} target="_blank" rel="noreferrer" className="text-accent hover:text-accent truncate max-w-[220px]">
                                                                         {link.label || link.url}
                                                                     </a>
-                                                                    <span className="text-[10px] text-gray-500">{formatTimestamp(link.createdAt)}</span>
+                                                                    <span className="text-[10px] text-fg-subtle">{formatTimestamp(link.createdAt)}</span>
                                                                     <button
                                                                         onClick={() => removeStorageLink(link.id)}
-                                                                        className="ml-auto text-[10px] text-gray-400 hover:text-red-300"
+                                                                        className="ml-auto text-[10px] text-fg-muted hover:text-danger"
                                                                     >
                                                                         Remove
                                                                     </button>
@@ -15641,7 +16383,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         <select
                                                             value={storageProvider}
                                                             onChange={(e) => setStorageProvider(e.target.value as ProjectStorageProvider)}
-                                                            className="bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs text-white"
+                                                            className="bg-panel border border-line rounded-lg p-2 text-xs text-fg"
                                                         >
                                                             <option value="one-drive">OneDrive</option>
                                                             <option value="google-drive">Google Drive</option>
@@ -15652,17 +16394,17 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             value={storageUrl}
                                                             onChange={(e) => setStorageUrl(e.target.value)}
                                                             placeholder="Shared folder link"
-                                                            className="flex-1 min-w-[180px] bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs text-white"
+                                                            className="flex-1 min-w-[180px] bg-panel border border-line rounded-lg p-2 text-xs text-fg"
                                                         />
                                                         <input
                                                             value={storageLabel}
                                                             onChange={(e) => setStorageLabel(e.target.value)}
                                                             placeholder="Label (optional)"
-                                                            className="flex-1 min-w-[160px] bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs text-white"
+                                                            className="flex-1 min-w-[160px] bg-panel border border-line rounded-lg p-2 text-xs text-fg"
                                                         />
                                                         <button
                                                             onClick={addStorageLink}
-                                                            className="text-xs bg-gray-700 hover:bg-gray-600 text-white px-3 py-2 rounded-lg"
+                                                            className="text-xs bg-raised hover:bg-raised-2 text-fg px-3 py-2 rounded-lg"
                                                         >
                                                             Add
                                                         </button>
@@ -15670,11 +16412,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 </div>
                                                 <div>
                                                     <div className="flex items-center justify-between mb-2">
-                                                        <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Project Chat</span>
+                                                        <span className="text-xs font-bold text-fg-muted uppercase tracking-wider">Project Chat</span>
                                                         <select
                                                             value={activeChatThreadId}
                                                             onChange={(e) => handleSelectChatThread(e.target.value)}
-                                                            className="bg-gray-900 border border-gray-700 rounded-lg px-2 py-1 text-[10px] text-gray-300"
+                                                            className="bg-panel border border-line rounded-lg px-2 py-1 text-[10px] text-fg-muted"
                                                         >
                                                             <option value="project">Project</option>
                                                             {shotPrompts.map(shot => (
@@ -15684,23 +16426,23 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             ))}
                                                         </select>
                                                     </div>
-                                                    <div className="bg-gray-900/60 border border-gray-700 rounded-lg p-3 h-56 overflow-y-auto space-y-3">
+                                                    <div className="bg-panel/60 border border-line rounded-lg p-3 h-56 overflow-y-auto space-y-3">
                                                         {chatMessages.length === 0 ? (
-                                                            <div className="text-xs text-gray-500 border border-dashed border-gray-700 rounded-lg p-3 text-center">
+                                                            <div className="text-xs text-fg-subtle border border-dashed border-line rounded-lg p-3 text-center">
                                                                 Start the conversation for this thread.
                                                             </div>
                                                         ) : (
                                                             chatMessages.map(message => (
-                                                                <div key={message.id} className="text-xs text-gray-300">
-                                                                    <div className="flex flex-wrap items-center gap-2 text-[10px] text-gray-500">
-                                                                        <span className="text-gray-200 font-semibold">{message.authorName}</span>
+                                                                <div key={message.id} className="text-xs text-fg-muted">
+                                                                    <div className="flex flex-wrap items-center gap-2 text-[10px] text-fg-subtle">
+                                                                        <span className="text-fg font-semibold">{message.authorName}</span>
                                                                         <span>{formatTimestamp(message.createdAt)}</span>
                                                                         {message.mentions && message.mentions.length > 0 && (
-                                                                            <span className="text-indigo-300">Mentions: {message.mentions.join(', ')}</span>
+                                                                            <span className="text-accent">Mentions: {message.mentions.join(', ')}</span>
                                                                         )}
                                                                     </div>
                                                                     {message.body && (
-                                                                        <div className="mt-1 text-xs text-gray-200">{renderChatMessageBody(message.body)}</div>
+                                                                        <div className="mt-1 text-xs text-fg">{renderChatMessageBody(message.body)}</div>
                                                                     )}
                                                                     {message.attachments && message.attachments.length > 0 && (
                                                                         <div className="mt-2 flex flex-wrap gap-2">
@@ -15711,12 +16453,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                         key={attachment.id}
                                                                                         href={attachment.url}
                                                                                         download={attachment.name}
-                                                                                        className="bg-gray-800 border border-gray-700 rounded-lg p-2 text-[10px] text-gray-300 hover:border-indigo-400/60"
+                                                                                        className="bg-card border border-line rounded-lg p-2 text-[10px] text-fg-muted hover:border-accent/60"
                                                                                     >
                                                                                         {isImage ? (
                                                                                             <img src={attachment.url} alt={attachment.name} className="w-16 h-16 object-cover rounded" />
                                                                                         ) : (
-                                                                                            <div className="w-16 h-16 flex items-center justify-center text-gray-500">
+                                                                                            <div className="w-16 h-16 flex items-center justify-center text-fg-subtle">
                                                                                                 File
                                                                                             </div>
                                                                                         )}
@@ -15733,11 +16475,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     {chatAttachments.length > 0 && (
                                                         <div className="mt-3 flex flex-wrap gap-2">
                                                             {chatAttachments.map(attachment => (
-                                                                <div key={attachment.id} className="flex items-center gap-2 bg-gray-900 border border-gray-700 rounded-lg px-2 py-1 text-[10px] text-gray-300">
+                                                                <div key={attachment.id} className="flex items-center gap-2 bg-panel border border-line rounded-lg px-2 py-1 text-[10px] text-fg-muted">
                                                                     <span className="truncate max-w-[140px]">{attachment.name}</span>
                                                                     <button
                                                                         onClick={() => removeChatAttachment(attachment.id)}
-                                                                        className="text-gray-400 hover:text-red-300"
+                                                                        className="text-fg-muted hover:text-danger"
                                                                     >
                                                                         Remove
                                                                     </button>
@@ -15750,7 +16492,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             value={chatMessage}
                                                             onChange={(e) => setChatMessage(e.target.value)}
                                                             placeholder="Write a message, use @ to mention"
-                                                            className="w-full bg-gray-900 border border-gray-700 rounded-lg p-2 text-xs text-white min-h-[72px]"
+                                                            className="w-full bg-panel border border-line rounded-lg p-2 text-xs text-fg min-h-[72px]"
                                                         />
                                                         {mentionSuggestions.length > 0 && (
                                                             <div className="mt-2 flex flex-wrap gap-2">
@@ -15758,7 +16500,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     <button
                                                                         key={name}
                                                                         onClick={() => insertMention(name)}
-                                                                        className="text-[10px] bg-gray-700 hover:bg-gray-600 text-white px-2 py-1 rounded-full"
+                                                                        className="text-[10px] bg-raised hover:bg-raised-2 text-fg px-2 py-1 rounded-full"
                                                                     >
                                                                         @{name}
                                                                     </button>
@@ -15775,13 +16517,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             />
                                                             <button
                                                                 onClick={() => chatFileInputRef.current?.click()}
-                                                                className="text-xs bg-gray-700 hover:bg-gray-600 text-white px-3 py-2 rounded-lg flex items-center gap-1"
+                                                                className="text-xs bg-raised hover:bg-raised-2 text-fg px-3 py-2 rounded-lg flex items-center gap-1"
                                                             >
                                                                 <UploadIcon className="w-3 h-3" /> Attach
                                                             </button>
                                                             <button
                                                                 onClick={handleSendChatMessage}
-                                                                className="text-xs bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-2 rounded-lg"
+                                                                className="text-xs bg-action hover:brightness-110 text-white px-3 py-2 rounded-lg"
                                                             >
                                                                 Send
                                                             </button>
@@ -15807,6 +16549,17 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 conceptLabel={getPhaseLabel(conceptLandingPhase)}
                                 scriptReady={Boolean(storyBible.script?.trim())}
                                 conceptCount={references.length}
+                                onSuggestLore={async () => {
+                                    const existingTerms = (storyBible.worldbuilding?.glossary || []).map((entry) => entry.term);
+                                    const reply = await generateTextWithGemini3Pro(buildLoreSuggestionPrompt({
+                                        script: storyBible.script || '',
+                                        worldSummary: storyBible.worldbuilding ? summarizeWorld(storyBible.worldbuilding) : '',
+                                        existingTerms,
+                                    }));
+                                    const suggestions = parseLoreSuggestions(reply, existingTerms);
+                                    if (!suggestions.length && !/\[[\s\S]*\]/.test(reply)) throw new Error('The text model did not return a usable list. Try again, or pick another text model in Settings.');
+                                    return suggestions;
+                                }}
                             />
                         )}
 
@@ -15815,7 +16568,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         {activePhase === 'director' && (
                             <div className="h-full flex flex-col gap-6">
                                 {!canRunDirector ? (
-                                    <div className="flex-1 flex flex-col items-center justify-center text-gray-500 border-2 border-dashed border-gray-700 rounded-xl bg-gray-900/30">
+                                    <div className="flex-1 flex flex-col items-center justify-center text-fg-subtle border-2 border-dashed border-line rounded-xl bg-panel/30">
                                         <ClapperboardIcon className="w-12 h-12 mb-3 opacity-50" />
                                         <p>AI Director Mode is disabled for this integration.</p>
                                     </div>
@@ -15823,15 +16576,29 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     <>
                                         <div className="phase-bar flex justify-between items-end">
                                             <div>
-                                                <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-                                                    <ClapperboardIcon className="w-8 h-8 text-indigo-400" /> AI Director Mode
+                                                <h2 className="text-2xl font-bold text-fg flex items-center gap-2">
+                                                    <ClapperboardIcon className="w-8 h-8 text-accent" /> AI Director Mode
                                                 </h2>
-                                                <p className="text-gray-400 text-sm mt-1">
+                                                <p className="text-fg-muted text-sm mt-1">
                                                     Turn your script into a shot list with cinematic direction.
                                                 </p>
                                             </div>
                                             <div className="flex gap-2 items-center">
-                                                <div className="bg-gray-800 border border-gray-700 rounded-lg px-2 py-1">
+                                                {isDirecting && PIPELINE_TEXT_PROVIDERS.find((provider) => provider.id === getResolvedPipelineTextSelection().selection.providerId)?.cancellation && (
+                                                    <button type="button" className="bg-danger-fill/60 hover:bg-red-900 border border-red-700 text-danger font-bold py-2 px-4 rounded-lg" onClick={() => { void cancelActivePipelineTextRequests(); }}>
+                                                        Cancel text request
+                                                    </button>
+                                                )}
+                                                <input ref={directorPlanInputRef} type="file" accept=".json,application/json" className="hidden" onChange={handleDirectorPlanImport} />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => directorPlanInputRef.current?.click()}
+                                                    className="bg-card hover:bg-raised border border-line text-fg font-bold py-2 px-4 rounded-lg shadow-lg text-sm"
+                                                    title="Import and validate a JSON shot plan without calling a model"
+                                                >
+                                                    Import plan
+                                                </button>
+                                                <div className="bg-card border border-line rounded-lg px-2 py-1">
                                                     <select
                                                         value={directorPersona}
                                                         onChange={(e) => {
@@ -15839,7 +16606,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             setDirectorPersona(next);
                                                             updateBible({ directorPersona: next });
                                                         }}
-                                                        className="bg-gray-800 text-white text-xs font-semibold focus:outline-none"
+                                                        className="bg-card text-fg text-xs font-semibold focus:outline-none"
                                                     >
                                                         {directorPersonas.map((persona) => (
                                                             <option key={persona.id} value={persona.id}>{persona.label}</option>
@@ -15850,7 +16617,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     type="button"
                                                     onClick={() => setIsDirectorVoiceOpen(true)}
                                                     disabled={!apiKeyReady}
-                                                    className="bg-gray-800 hover:bg-gray-700 disabled:bg-gray-900 disabled:text-gray-500 disabled:cursor-not-allowed border border-gray-700 text-white font-bold py-2 px-4 rounded-lg shadow-lg flex items-center gap-2"
+                                                    className="bg-card hover:bg-raised disabled:bg-panel disabled:text-fg-subtle disabled:cursor-not-allowed border border-line text-fg font-bold py-2 px-4 rounded-lg shadow-lg flex items-center gap-2"
                                                 >
                                                     <AudioIcon className="w-4 h-4" />
                                                     Talk to Director
@@ -15859,7 +16626,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     <button
                                                         onClick={() => { void handleRunDirector(); }}
                                                         disabled={isDirecting}
-                                                        className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2 px-6 rounded-lg shadow-lg flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                                                        className="bg-action hover:brightness-110 text-white font-bold py-2 px-6 rounded-lg shadow-lg flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                                                     >
                                                         {isDirecting ? (
                                                             <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
@@ -15876,7 +16643,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     <>
                                                         <button
                                                             onClick={handleSaveCurrentDirectorSnapshot}
-                                                            className="bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-lg shadow-lg text-sm"
+                                                            className="bg-raised hover:bg-raised-2 text-fg font-bold py-2 px-4 rounded-lg shadow-lg text-sm"
                                                         >
                                                             Save
                                                         </button>
@@ -15892,41 +16659,41 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         </div>
 
                                         {directorSceneSelectionEnabled && (
-                                            <div className="bg-gray-900/60 border border-gray-700 rounded-xl p-4 space-y-3">
+                                            <div className="bg-panel/60 border border-line rounded-xl p-4 space-y-3">
                                                 <div className="flex flex-wrap items-center gap-2">
-                                                    <span className="text-[11px] uppercase tracking-wider text-gray-400">Storyboard Scope</span>
+                                                    <span className="text-[11px] uppercase tracking-wider text-fg-muted">Storyboard Scope</span>
                                                     <button
                                                         type="button"
                                                         onClick={() => setDirectorSceneTargetMode('all')}
-                                                        className={`text-xs px-3 py-1 rounded border ${directorSceneTargetMode === 'all' ? 'bg-indigo-700/80 text-white border-indigo-500' : 'bg-gray-900 text-gray-300 border-gray-700 hover:border-gray-500'}`}
+                                                        className={`text-xs px-3 py-1 rounded border ${directorSceneTargetMode === 'all' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                     >
                                                         All
                                                     </button>
                                                     <button
                                                         type="button"
                                                         onClick={() => setDirectorSceneTargetMode('range')}
-                                                        className={`text-xs px-3 py-1 rounded border ${directorSceneTargetMode === 'range' ? 'bg-indigo-700/80 text-white border-indigo-500' : 'bg-gray-900 text-gray-300 border-gray-700 hover:border-gray-500'}`}
+                                                        className={`text-xs px-3 py-1 rounded border ${directorSceneTargetMode === 'range' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                     >
                                                         Range
                                                     </button>
                                                     <button
                                                         type="button"
                                                         onClick={() => setDirectorSceneTargetMode('list')}
-                                                        className={`text-xs px-3 py-1 rounded border ${directorSceneTargetMode === 'list' ? 'bg-indigo-700/80 text-white border-indigo-500' : 'bg-gray-900 text-gray-300 border-gray-700 hover:border-gray-500'}`}
+                                                        className={`text-xs px-3 py-1 rounded border ${directorSceneTargetMode === 'list' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                     >
                                                         List
                                                     </button>
-                                                    <span className="text-[11px] text-gray-500 ml-auto">{detectedScriptSceneCount} scenes detected</span>
+                                                    <span className="text-[11px] text-fg-subtle ml-auto">{detectedScriptSceneCount} scenes detected</span>
                                                 </div>
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <button
                                                         type="button"
                                                         onClick={handleUseMissingShotSceneScope}
-                                                        className="text-xs px-3 py-1 rounded border bg-gray-900 text-emerald-300 border-emerald-700/60 hover:border-emerald-500"
+                                                        className="text-xs px-3 py-1 rounded border bg-panel text-success border-success/60 hover:border-success"
                                                     >
                                                         Missing Shots
                                                     </button>
-                                                    <span className="text-[11px] text-gray-500">
+                                                    <span className="text-[11px] text-fg-subtle">
                                                         {missingStoryboardSceneNumbers.length > 0
                                                             ? `${missingStoryboardSceneNumbers.length} scenes without shots`
                                                             : 'All detected scenes already covered'}
@@ -15941,18 +16708,18 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             max={Math.max(1, detectedScriptSceneCount)}
                                                             value={directorSceneRangeStart}
                                                             onChange={(e) => setDirectorSceneRangeStart(e.target.value)}
-                                                            className="w-24 bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"
+                                                            className="w-24 bg-card border border-line rounded px-2 py-1 text-xs text-fg"
                                                         />
-                                                        <span className="text-xs text-gray-400">to</span>
+                                                        <span className="text-xs text-fg-muted">to</span>
                                                         <input
                                                             type="number"
                                                             min={1}
                                                             max={Math.max(1, detectedScriptSceneCount)}
                                                             value={directorSceneRangeEnd}
                                                             onChange={(e) => setDirectorSceneRangeEnd(e.target.value)}
-                                                            className="w-24 bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"
+                                                            className="w-24 bg-card border border-line rounded px-2 py-1 text-xs text-fg"
                                                         />
-                                                        <span className="text-[11px] text-gray-500">Example: 12 to 34</span>
+                                                        <span className="text-[11px] text-fg-subtle">Example: 12 to 34</span>
                                                     </div>
                                                 )}
 
@@ -15963,18 +16730,18 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             value={directorSceneListInput}
                                                             onChange={(e) => setDirectorSceneListInput(e.target.value)}
                                                             placeholder="1,2,7-10,33"
-                                                            className="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-xs text-white"
+                                                            className="w-full bg-card border border-line rounded px-3 py-2 text-xs text-fg"
                                                         />
-                                                        <span className="text-[11px] text-gray-500">Comma list and ranges are supported.</span>
+                                                        <span className="text-[11px] text-fg-subtle">Comma list and ranges are supported.</span>
                                                     </div>
                                                 )}
 
                                                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                                                    <span className="px-2 py-1 rounded bg-gray-800 border border-gray-700 text-gray-200">{directorSceneScope.summary}</span>
-                                                    <span className="text-gray-500">Applies to Director and Generate Storyboard from Script.</span>
+                                                    <span className="px-2 py-1 rounded bg-card border border-line text-fg">{directorSceneScope.summary}</span>
+                                                    <span className="text-fg-subtle">Applies to Director and Generate Storyboard from Script.</span>
                                                 </div>
                                                 {directorSceneScope.parseError && (
-                                                    <p className="text-xs text-rose-300">{directorSceneScope.parseError}</p>
+                                                    <p className="text-xs text-danger">{directorSceneScope.parseError}</p>
                                                 )}
                                                 {directorTreatment && (
                                                     <div className="flex flex-wrap items-center gap-2">
@@ -15983,34 +16750,34 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             value={directorSnapshotName}
                                                             onChange={(e) => setDirectorSnapshotName(e.target.value)}
                                                             placeholder="Snapshot name (optional)"
-                                                            className="flex-1 min-w-[220px] bg-gray-800 border border-gray-700 rounded px-3 py-2 text-xs text-white"
+                                                            className="flex-1 min-w-[220px] bg-card border border-line rounded px-3 py-2 text-xs text-fg"
                                                         />
                                                         <button
                                                             type="button"
                                                             onClick={handleSaveCurrentDirectorSnapshot}
-                                                            className="text-xs px-3 py-2 rounded border bg-gray-700 hover:bg-gray-600 text-white border-gray-600"
+                                                            className="text-xs px-3 py-2 rounded border bg-raised hover:bg-raised-2 text-fg border-line-strong"
                                                         >
                                                             Save Snapshot
                                                         </button>
                                                     </div>
                                                 )}
                                                 <div className="space-y-2">
-                                                    <div className="text-[11px] uppercase tracking-wide text-gray-500">
+                                                    <div className="text-[11px] uppercase tracking-wide text-fg-subtle">
                                                         Saved Storyboards ({directorStoryboardSnapshots.length})
                                                     </div>
                                                     {directorStoryboardSnapshots.length === 0 ? (
-                                                        <p className="text-xs text-gray-500">No saved director storyboards yet.</p>
+                                                        <p className="text-xs text-fg-subtle">No saved director storyboards yet.</p>
                                                     ) : (
                                                         <div className="max-h-44 overflow-y-auto space-y-2 pr-1">
                                                             {directorStoryboardSnapshots.map((entry) => (
                                                                 <div
                                                                     key={entry.id}
-                                                                    className={`p-2 rounded border ${activeDirectorSnapshotId === entry.id ? 'bg-indigo-950/40 border-indigo-500/60' : 'bg-gray-900/70 border-gray-700'}`}
+                                                                    className={`p-2 rounded border ${activeDirectorSnapshotId === entry.id ? 'bg-accent-fill/40 border-accent/60' : 'bg-panel/70 border-line'}`}
                                                                 >
                                                                     <div className="flex items-center justify-between gap-2">
                                                                         <div className="min-w-0">
-                                                                            <p className="text-xs font-semibold text-gray-100 truncate">{entry.name}</p>
-                                                                            <p className="text-[10px] text-gray-500">
+                                                                            <p className="text-xs font-semibold text-fg truncate">{entry.name}</p>
+                                                                            <p className="text-[10px] text-fg-subtle">
                                                                                 {(entry.sceneSelection?.summary || 'All scenes')} · {(entry.treatment?.shots || []).length} shots · {new Date(entry.createdAt).toLocaleString()}
                                                                             </p>
                                                                         </div>
@@ -16018,14 +16785,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             <button
                                                                                 type="button"
                                                                                 onClick={() => handleLoadDirectorSnapshot(entry.id)}
-                                                                                className="text-[10px] px-2 py-1 rounded border border-indigo-600/60 text-indigo-200 hover:bg-indigo-900/50"
+                                                                                className="text-[10px] px-2 py-1 rounded border border-accent/60 text-accent hover:bg-accent-fill/50"
                                                                             >
                                                                                 Load
                                                                             </button>
                                                                             <button
                                                                                 type="button"
                                                                                 onClick={() => handleDeleteDirectorSnapshot(entry.id)}
-                                                                                className="text-[10px] px-2 py-1 rounded border border-rose-700/60 text-rose-200 hover:bg-rose-900/40"
+                                                                                className="text-[10px] px-2 py-1 rounded border border-danger/60 text-danger hover:bg-danger-fill/40"
                                                                             >
                                                                                 Delete
                                                                             </button>
@@ -16039,14 +16806,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             </div>
                                         )}
 
-                                        <div className="bg-gray-900/60 border border-gray-700 rounded-xl p-4 space-y-4">
+                                        <div className="bg-panel/60 border border-line rounded-xl p-4 space-y-4">
                                             <div className="flex flex-wrap items-start justify-between gap-3">
                                                 <div>
-                                                    <div className="flex items-center gap-2 text-white font-semibold">
-                                                        <AudioIcon className="w-4 h-4 text-fuchsia-300" />
+                                                    <div className="flex items-center gap-2 text-fg font-semibold">
+                                                        <AudioIcon className="w-4 h-4 text-accent" />
                                                         Director Voice & Transcript
                                                     </div>
-                                                    <p className="text-xs text-gray-400 mt-1">
+                                                    <p className="text-xs text-fg-muted mt-1">
                                                         Speak live with Director Mode or import audio, podcasts, interviews, or video clips and turn them into a transcript for Script.
                                                     </p>
                                                 </div>
@@ -16062,7 +16829,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         type="button"
                                                         onClick={() => setIsDirectorVoiceOpen(true)}
                                                         disabled={!apiKeyReady}
-                                                        className="text-xs px-3 py-2 rounded-lg border border-fuchsia-500/40 bg-fuchsia-900/20 text-fuchsia-200 hover:bg-fuchsia-800/30 disabled:bg-gray-900 disabled:text-gray-500 disabled:border-gray-700 disabled:cursor-not-allowed"
+                                                        className="text-xs px-3 py-2 rounded-lg border border-accent/40 bg-accent/20 text-accent hover:bg-accent/30 disabled:bg-panel disabled:text-fg-subtle disabled:border-line disabled:cursor-not-allowed"
                                                     >
                                                         Live Talk
                                                     </button>
@@ -16070,7 +16837,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         type="button"
                                                         onClick={() => directorAudioInputRef.current?.click()}
                                                         disabled={!apiKeyReady || isDirectorAudioTranscribing}
-                                                        className="text-xs px-3 py-2 rounded-lg border border-indigo-500/40 bg-indigo-900/20 text-indigo-200 hover:bg-indigo-800/30 disabled:bg-gray-900 disabled:text-gray-500 disabled:border-gray-700 disabled:cursor-not-allowed flex items-center gap-1"
+                                                        className="text-xs px-3 py-2 rounded-lg border border-accent/40 bg-accent/20 text-accent hover:bg-accent/30 disabled:bg-panel disabled:text-fg-subtle disabled:border-line disabled:cursor-not-allowed flex items-center gap-1"
                                                     >
                                                         <UploadIcon className="w-3 h-3" />
                                                         {isDirectorAudioTranscribing ? 'Transcribing...' : 'Import Audio / Video'}
@@ -16079,7 +16846,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             </div>
 
                                             {directorAudioStatus && (
-                                                <div className="text-xs text-gray-300 bg-gray-950/70 border border-gray-800 rounded-lg px-3 py-2">
+                                                <div className="text-xs text-fg-muted bg-surface/70 border border-line rounded-lg px-3 py-2">
                                                     {directorAudioStatus}
                                                 </div>
                                             )}
@@ -16088,8 +16855,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 <div className="space-y-3">
                                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                                         <div className="min-w-0">
-                                                            <div className="text-[11px] uppercase tracking-wider text-gray-500">Last Transcript</div>
-                                                            <div className="text-xs text-gray-300 truncate">
+                                                            <div className="text-[11px] uppercase tracking-wider text-fg-subtle">Last Transcript</div>
+                                                            <div className="text-xs text-fg-muted truncate">
                                                                 {directorAudioSourceName || 'Audio transcript'}
                                                             </div>
                                                         </div>
@@ -16097,14 +16864,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             <button
                                                                 type="button"
                                                                 onClick={() => applyDirectorTranscriptToScript('replace')}
-                                                                className="text-xs px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold"
+                                                                className="text-xs px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-fg font-semibold"
                                                             >
                                                                 Use as Script
                                                             </button>
                                                             <button
                                                                 type="button"
                                                                 onClick={() => applyDirectorTranscriptToScript('append')}
-                                                                className="text-xs px-3 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 text-white"
+                                                                className="text-xs px-3 py-2 rounded-lg bg-raised hover:bg-raised-2 text-fg"
                                                             >
                                                                 Append to Script
                                                             </button>
@@ -16115,16 +16882,16 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     setDirectorAudioSourceName('');
                                                                     setDirectorAudioStatus(null);
                                                                 }}
-                                                                className="text-xs px-3 py-2 rounded-lg border border-gray-700 bg-gray-900 text-gray-300 hover:border-gray-500"
+                                                                className="text-xs px-3 py-2 rounded-lg border border-line bg-panel text-fg-muted hover:border-line-strong"
                                                             >
                                                                 Clear
                                                             </button>
                                                         </div>
                                                     </div>
-                                                    <pre className="text-[11px] text-gray-200 bg-gray-950/80 border border-gray-800 rounded-lg p-3 max-h-64 overflow-auto whitespace-pre-wrap">
+                                                    <pre className="text-[11px] text-fg bg-surface/80 border border-line rounded-lg p-3 max-h-64 overflow-auto whitespace-pre-wrap">
                                                         {directorAudioTranscript}
                                                     </pre>
-                                                    <p className="text-[11px] text-gray-500">
+                                                    <p className="text-[11px] text-fg-subtle">
                                                         Tip: this imports the transcript into Script. If you want screenplay formatting afterwards, use AI Writer or Script Doctor in the Script phase.
                                                     </p>
                                                 </div>
@@ -16132,15 +16899,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         </div>
 
                                         {isDirecting && (
-                                            <div className="flex-1 flex flex-col items-center justify-center text-gray-400 animate-pulse">
-                                                <ClapperboardIcon className="w-16 h-16 text-gray-600 mb-4" />
+                                            <div className="flex-1 flex flex-col items-center justify-center text-fg-muted animate-pulse">
+                                                <ClapperboardIcon className="w-16 h-16 text-fg-subtle mb-4" />
                                                 <p className="text-lg">The Director is reading your script...</p>
                                                 <p className="text-xs mt-2">Analyzing mood, pacing, and visual symbolism.</p>
                                             </div>
                                         )}
 
                                         {!isDirecting && !directorTreatment && (
-                                            <div className="flex-1 flex flex-col items-center justify-center text-gray-500 border-2 border-dashed border-gray-700 rounded-xl bg-gray-900/30">
+                                            <div className="flex-1 flex flex-col items-center justify-center text-fg-subtle border-2 border-dashed border-line rounded-xl bg-panel/30">
                                                 <ScriptIcon className="w-12 h-12 mb-3 opacity-50" />
                                                 <p>Ready to direct. Click "Auto-Direct Scenes" to begin.</p>
                                             </div>
@@ -16149,30 +16916,30 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         {!isDirecting && directorTreatment && (
                                             <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 h-full overflow-hidden">
                                                 {/* Analysis Sidebar */}
-                                                <div className="lg:col-span-1 bg-gray-800 rounded-xl p-6 border border-gray-700 overflow-y-auto shadow-xl">
-                                                    <h3 className="text-lg font-bold text-white mb-4 border-b border-gray-700 pb-2">Director's Notes</h3>
+                                                <div className="lg:col-span-1 bg-card rounded-xl p-6 border border-line overflow-y-auto shadow-xl">
+                                                    <h3 className="text-lg font-bold text-fg mb-4 border-b border-line pb-2">Director's Notes</h3>
 
                                                     <div className="space-y-6">
                                                         <div>
-                                                            <span className="text-xs font-bold text-indigo-400 uppercase tracking-widest block mb-1">Mood</span>
-                                                            <p className="text-sm text-gray-200 italic">"{directorTreatment.analysis.mood}"</p>
+                                                            <span className="text-xs font-bold text-accent uppercase tracking-widest block mb-1">Mood</span>
+                                                            <p className="text-sm text-fg italic">"{directorTreatment.analysis.mood}"</p>
                                                         </div>
 
                                                         <div>
-                                                            <span className="text-xs font-bold text-pink-400 uppercase tracking-widest block mb-1">Visual Theme</span>
-                                                            <p className="text-sm text-gray-200">{directorTreatment.analysis.visualTheme}</p>
+                                                            <span className="text-xs font-bold text-danger uppercase tracking-widest block mb-1">Visual Theme</span>
+                                                            <p className="text-sm text-fg">{directorTreatment.analysis.visualTheme}</p>
                                                         </div>
 
                                                         <div>
-                                                            <span className="text-xs font-bold text-teal-400 uppercase tracking-widest block mb-1">Pacing</span>
-                                                            <p className="text-sm text-gray-200">{directorTreatment.analysis.pacing}</p>
+                                                            <span className="text-xs font-bold text-accent uppercase tracking-widest block mb-1">Pacing</span>
+                                                            <p className="text-sm text-fg">{directorTreatment.analysis.pacing}</p>
                                                         </div>
 
                                                         <div>
-                                                            <span className="text-xs font-bold text-yellow-500 uppercase tracking-widest block mb-2">Key Symbols</span>
+                                                            <span className="text-xs font-bold text-warn uppercase tracking-widest block mb-2">Key Symbols</span>
                                                             <div className="flex flex-wrap gap-2">
                                                                 {directorTreatment.analysis.keySymbols.map((sym, i) => (
-                                                                    <span key={i} className="px-2 py-1 bg-gray-700 rounded text-xs text-gray-300 border border-gray-600">
+                                                                    <span key={i} className="px-2 py-1 bg-raised rounded text-xs text-fg-muted border border-line-strong">
                                                                         {sym}
                                                                     </span>
                                                                 ))}
@@ -16182,15 +16949,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 </div>
 
                                                 {/* Shot List Grid */}
-                                                <div className="lg:col-span-3 bg-gray-900 rounded-xl p-6 border border-gray-800 overflow-y-auto">
+                                                <div className="lg:col-span-3 bg-panel rounded-xl p-6 border border-line overflow-y-auto">
                                                     <div className="flex justify-between items-center mb-4">
-                                                        <h3 className="text-lg font-bold text-white">Proposed Shot List ({directorTreatment.shots.length})</h3>
+                                                        <h3 className="text-lg font-bold text-fg">Proposed Shot List ({directorTreatment.shots.length})</h3>
                                                         <button
                                                             onClick={() => {
                                                                 setDirectorTreatment(null);
                                                                 setActiveDirectorSnapshotId(null);
                                                             }}
-                                                            className="text-xs text-red-400 hover:text-red-300"
+                                                            className="text-xs text-danger hover:text-danger"
                                                         >
                                                             Discard & Retry
                                                         </button>
@@ -16198,30 +16965,30 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
                                                     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                                                         {directorTreatment.shots.map((shot) => (
-                                                            <div key={shot.shotNumber} className="bg-gray-800 rounded-lg p-4 border border-gray-700 hover:border-indigo-500 transition-colors group">
+                                                            <div key={shot.shotNumber} className="bg-card rounded-lg p-4 border border-line hover:border-accent transition-colors group">
                                                                 <div className="flex justify-between items-start mb-2">
-                                                                    <span className="bg-indigo-900 text-indigo-200 text-[10px] font-bold px-2 py-0.5 rounded">
+                                                                    <span className="bg-indigo-900 text-accent text-[10px] font-bold px-2 py-0.5 rounded">
                                                                         Shot {shot.shotLabel || (Number.isFinite(shot.sceneNumber) && Number.isFinite(shot.sceneShotNumber)
                                                                             ? `${shot.sceneNumber}.${shot.sceneShotNumber}`
                                                                             : shot.shotNumber)}
                                                                     </span>
-                                                                    <span className="text-[10px] text-gray-500 uppercase">{shot.shotTypePresetId}</span>
+                                                                    <span className="text-[10px] text-fg-subtle uppercase">{shot.shotTypePresetId}</span>
                                                                 </div>
-                                                                <p className="text-sm font-medium text-white mb-2 line-clamp-2" title={shot.description}>
+                                                                <p className="text-sm font-medium text-fg mb-2 line-clamp-2" title={shot.description}>
                                                                     {shot.description}
                                                                 </p>
                                                                 <div className="space-y-2 mb-3">
-                                                                    <div className="flex items-center gap-2 text-xs text-gray-400">
+                                                                    <div className="flex items-center gap-2 text-xs text-fg-muted">
                                                                         <CameraIcon className="w-3 h-3" />
                                                                         <span className="truncate">{shot.cameraAngle}</span>
                                                                     </div>
-                                                                    <div className="flex items-center gap-2 text-xs text-gray-400">
+                                                                    <div className="flex items-center gap-2 text-xs text-fg-muted">
                                                                         <SparklesIcon className="w-3 h-3" />
                                                                         <span className="truncate">{shot.lightingPresetId}</span>
                                                                     </div>
                                                                 </div>
-                                                                <div className="bg-gray-900/50 p-2 rounded border border-gray-700/50">
-                                                                    <p className="text-[10px] text-indigo-300 italic line-clamp-3">
+                                                                <div className="bg-panel/50 p-2 rounded border border-line/50">
+                                                                    <p className="text-[10px] text-accent italic line-clamp-3">
                                                                         " {shot.rationale} "
                                                                     </p>
                                                                 </div>
@@ -16242,8 +17009,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 <div className="phase-bar phase-bar--stack">
                                     <div className="phase-bar__row">
                                     <div className="phase-bar__title">
-                                        <h2 className="text-2xl font-bold text-white">Concept & Casting</h2>
-                                        <p className="text-gray-400 text-sm mt-1">Review extracted assets and generate visual references.</p>
+                                        <h2 className="text-2xl font-bold text-fg">Concept & Casting</h2>
+                                        <p className="text-fg-muted text-sm mt-1">Review extracted assets and generate visual references.</p>
+                                            {referenceImageModel === 'veo-studio-image' && <>
+                                                <button type="button" className="text-xs app-button app-secondary mt-2" onClick={() => { void getVeoStudioJobSummary().then(setVeoJobStatus).catch(handleError); }}>VEO job status</button>
+                                                {veoJobStatus && <p role="status" className="text-xs mt-2 break-words">{veoJobStatus}</p>}
+                                            </>}
                                     </div>
                                         <div className="phase-bar__actions">
                                         {canGenerateConcepts && (
@@ -16254,18 +17025,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 >
                                                     <EditIcon className="w-5 h-5" /> Write All Prompts
                                                 </button>
-                                                <button
-                                                    onClick={handleGenerateAllConcepts}
-                                                    className="app-button app-primary"
-                                                >
-                                                    <MagicWandIcon className="w-5 h-5" /> Generate All
-                                                </button>
+                                                <BatchControls batch={conceptBatch} items={conceptBatchItems} verb="Generate" />
                                             </>
                                         )}
                                         <button
                                             onClick={() => {
                                                 if (canGenerateStoryboard) {
-                                                    handleGenerateStoryboard();
+                                                    void handleGenerateStoryboard();
                                                 }
                                                 setActivePhase('storyboard');
                                             }}
@@ -16278,31 +17044,34 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     <div className="phase-bar__tools">
                                         <AspectRatioPicker value={referenceAspectRatio} onChange={setReferenceAspectRatio} />
                                         {styleRefsButton}
-                                        <div className="flex items-center gap-2 bg-gray-800 p-1 rounded-lg border border-gray-700">
-                                            <span className="text-xs font-bold text-gray-400 px-2">Model:</span>
+                                        <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line">
+                                            <span className="text-xs font-bold text-fg-muted px-2">Model:</span>
                                             <div className="relative z-10 w-full min-w-[220px]">
                                                 <div
-                                                    className="app-input cursor-pointer flex items-center justify-between bg-gray-900 border-gray-700 hover:border-indigo-500/50 py-1.5 px-2 rounded"
+                                                    className="app-input cursor-pointer flex items-center justify-between bg-panel border-line hover:border-accent/50 py-1.5 px-2 rounded"
                                                     onClick={() => setIsReferenceModelDropdownOpen(!isReferenceModelDropdownOpen)}
                                                 >
                                                     <div className="flex items-center gap-2">
                                                         {REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.icon ? (
-                                                            <img src={REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.icon} className="w-4 h-4 rounded object-contain bg-black/40" alt="" />
+                                                            <img src={REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.icon} className="w-4 h-4 rounded object-contain bg-inset" alt="" />
                                                         ) : (
-                                                            <div className="w-4 h-4 rounded bg-gray-800 flex items-center justify-center border border-gray-700">
-                                                                <span className="text-[9px] uppercase font-bold text-gray-400">{REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.provider[0]}</span>
+                                                            <div className="w-4 h-4 rounded bg-card flex items-center justify-center border border-line">
+                                                                <span className="text-[9px] uppercase font-bold text-fg-muted">{REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.provider[0]}</span>
                                                             </div>
                                                         )}
-                                                        <span className="text-gray-200 text-xs font-bold">{REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.label}</span>
+                                                        <span className="text-fg text-xs font-bold">{REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.label}</span>
+                                                        {findModelCapability(referenceImageModel, 'project-hub') && (
+                                                            <span className="model-capability-status">{describeModelStatus(findModelCapability(referenceImageModel, 'project-hub')!)}</span>
+                                                        )}
                                                     </div>
-                                                    <span className="text-gray-500 text-[10px] text-opacity-70 ml-2">▼</span>
+                                                    <span className="text-fg-subtle text-[10px] text-opacity-70 ml-2">▼</span>
                                                 </div>
                                                 {isReferenceModelDropdownOpen && (
-                                                    <div className="absolute top-full left-0 mt-1 w-[300px] max-h-[300px] overflow-y-auto bg-gray-900 border border-indigo-500/30 rounded shadow-2xl shadow-indigo-900/10">
+                                                    <div className="absolute top-full left-0 mt-1 w-[300px] max-h-[300px] overflow-y-auto bg-panel border border-accent/30 rounded shadow-2xl shadow-indigo-900/10">
                                                         {REFERENCE_MODEL_OPTIONS.map((option) => (
                                                             <div
                                                                 key={option.id}
-                                                                className={`p-2 cursor-pointer hover:bg-indigo-900/40 border-b border-gray-800/80 last:border-0 flex items-start gap-2 transition-colors ${referenceImageModel === option.id ? 'bg-indigo-950/40' : ''}`}
+                                                                className={`p-2 cursor-pointer hover:bg-accent/40 border-b border-line/80 last:border-0 flex items-start gap-2 transition-colors ${referenceImageModel === option.id ? 'bg-accent-fill/40' : ''}`}
                                                                 onClick={() => {
                                                                     if (option.id === 'seedream' && imageSize === '1K') setImageSize('2K');
                                                                     setReferenceImageModel(option.id);
@@ -16310,24 +17079,24 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                 }}
                                                             >
                                                                 {option.icon ? (
-                                                                    <img src={option.icon} className="w-8 h-8 rounded mt-0.5 object-cover bg-black/40 shadow-sm border border-gray-800" alt="" />
+                                                                    <img src={option.icon} className="w-8 h-8 rounded mt-0.5 object-cover bg-inset shadow-sm border border-line" alt="" />
                                                                 ) : (
-                                                                    <div className="w-8 h-8 rounded mt-0.5 bg-gray-800 flex items-center justify-center flex-shrink-0 shadow-sm border border-gray-700">
-                                                                        <span className="text-xs text-gray-400 font-bold uppercase">{option.provider[0]}</span>
+                                                                    <div className="w-8 h-8 rounded mt-0.5 bg-card flex items-center justify-center flex-shrink-0 shadow-sm border border-line">
+                                                                        <span className="text-xs text-fg-muted font-bold uppercase">{option.provider[0]}</span>
                                                                     </div>
                                                                 )}
                                                                 <div className="flex flex-col flex-1">
                                                                     <div className="flex items-center justify-between gap-2">
-                                                                        <span className={`text-[11px] font-bold ${referenceImageModel === option.id ? 'text-indigo-300' : 'text-gray-200'}`}>{option.label}</span>
+                                                                        <span className={`text-[11px] font-bold ${referenceImageModel === option.id ? 'text-accent' : 'text-fg'}`}>{option.label}</span>
                                                                         <div className="flex items-center gap-1">
                                                                             {option.badge && (
-                                                                                <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-full ${option.badge.includes('Recommended') ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : option.badge.includes('Cheapest') ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-sky-500/20 text-sky-300 border border-sky-500/30'}`}>{option.badge}</span>
+                                                                                <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-full ${option.badge.includes('Recommended') ? 'bg-warn/20 text-warn border border-warn/30' : option.badge.includes('Cheapest') ? 'bg-success/20 text-success border border-success/30' : 'bg-accent/20 text-accent border border-accent/30'}`}>{option.badge}</span>
                                                                             )}
-                                                                            <span className="text-[8px] uppercase tracking-wider text-gray-400 px-1 py-0.5 bg-gray-950/80 rounded border border-gray-800">{option.provider}</span>
+                                                                            <span className="text-[8px] uppercase tracking-wider text-fg-muted px-1 py-0.5 bg-surface/80 rounded border border-line">{option.provider}</span>
                                                                         </div>
                                                                     </div>
                                                                     {option.goodFor && (
-                                                                        <span className="text-[10px] text-indigo-200/60 mt-0.5 leading-snug break-words pr-1">{option.goodFor}</span>
+                                                                        <span className="text-[10px] mt-0.5 leading-snug break-words pr-1" style={{ color: 'var(--app-muted)' }}>{option.goodFor}</span>
                                                                     )}
                                                                 </div>
                                                             </div>
@@ -16339,7 +17108,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 <select
                                                     value={imageSize}
                                                     onChange={(e) => setImageSize(e.target.value as any)}
-                                                    className="bg-gray-700 text-white text-xs font-bold py-1 px-2 rounded focus:outline-none"
+                                                    className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
                                                 >
                                                     {referenceImageModel === 'seedream' ? (
                                                         <>
@@ -16357,13 +17126,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             )}
                                         </div>
                                         {(['flux', 'flux-klein', 'flux-2-turbo', 'z-image', 'z-turbo'] as ReferenceImageModel[]).includes(referenceImageModel) && (
-                                            <div className="flex items-center gap-2 bg-gray-800 p-1 rounded-lg border border-gray-700">
-                                                <span className="text-xs font-bold text-gray-400 px-2">LoRA:</span>
+                                            <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line">
+                                                <span className="text-xs font-bold text-fg-muted px-2">LoRA:</span>
                                                 <input
                                                     value={referenceLoraUrl}
                                                     onChange={(e) => setReferenceLoraUrl(e.target.value)}
                                                     placeholder="LoRA URL (optional)"
-                                                    className="bg-gray-700 text-white text-xs py-1 px-2 rounded focus:outline-none min-w-[180px]"
+                                                    className="bg-raised text-fg text-xs py-1 px-2 rounded focus:outline-none min-w-[180px]"
                                                 />
                                                 <input
                                                     type="number"
@@ -16372,7 +17141,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     step={0.05}
                                                     value={referenceLoraScale}
                                                     onChange={(e) => setReferenceLoraScale(Number(e.target.value))}
-                                                    className="bg-gray-700 text-white text-xs py-1 px-2 rounded focus:outline-none w-16"
+                                                    className="bg-raised text-fg text-xs py-1 px-2 rounded focus:outline-none w-16"
                                                 />
                                             </div>
                                         )}
@@ -16381,9 +17150,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
                                 {styleSuggestions.length > 0 && (
                                     <div className="flex gap-2 overflow-x-auto pb-2">
-                                        <span className="text-xs font-bold text-gray-500 py-1">Suggested Styles:</span>
+                                        <span className="text-xs font-bold text-fg-subtle py-1">Suggested Styles:</span>
                                         {styleSuggestions.map(style => (
-                                            <button key={style} onClick={() => setVisualStyle(prev => prev ? `${prev}, ${style}` : style)} className="text-[10px] bg-gray-800 hover:bg-indigo-700 text-indigo-300 px-3 py-1 rounded-full border border-indigo-500/30 whitespace-nowrap">
+                                            <button key={style} onClick={() => setVisualStyle(prev => prev ? `${prev}, ${style}` : style)} className="text-[10px] bg-card hover:brightness-110 text-accent px-3 py-1 rounded-full border border-accent/30 whitespace-nowrap">
                                                 {style}
                                             </button>
                                         ))}
@@ -16392,65 +17161,72 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
                                 <div className="space-y-2">
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <span className="text-[10px] uppercase tracking-wide text-gray-500">Concept Areas</span>
+                                        <span className="text-[10px] uppercase tracking-wide text-fg-subtle">Concept Areas</span>
                                         <button
                                             type="button"
                                             onClick={() => setConceptEntityTab('characters')}
-                                            className={`text-xs px-3 py-1.5 rounded border ${conceptEntityTab === 'characters' ? 'bg-indigo-600/80 text-white border-indigo-500' : 'bg-gray-900 text-gray-300 border-gray-700 hover:border-gray-500'}`}
+                                            className={`text-xs px-3 py-1.5 rounded border ${conceptEntityTab === 'characters' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                         >
                                             Characters
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => setConceptEntityTab('environments')}
-                                            className={`text-xs px-3 py-1.5 rounded border ${conceptEntityTab === 'environments' ? 'bg-indigo-600/80 text-white border-indigo-500' : 'bg-gray-900 text-gray-300 border-gray-700 hover:border-gray-500'}`}
+                                            className={`text-xs px-3 py-1.5 rounded border ${conceptEntityTab === 'environments' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                         >
                                             Environments
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => setConceptEntityTab('props')}
-                                            className={`text-xs px-3 py-1.5 rounded border ${conceptEntityTab === 'props' ? 'bg-indigo-600/80 text-white border-indigo-500' : 'bg-gray-900 text-gray-300 border-gray-700 hover:border-gray-500'}`}
+                                            className={`text-xs px-3 py-1.5 rounded border ${conceptEntityTab === 'props' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                         >
                                             Props
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => setConceptEntityTab('branding')}
-                                            className={`text-xs px-3 py-1.5 rounded border ${conceptEntityTab === 'branding' ? 'bg-indigo-600/80 text-white border-indigo-500' : 'bg-gray-900 text-gray-300 border-gray-700 hover:border-gray-500'}`}
+                                            className={`text-xs px-3 py-1.5 rounded border ${conceptEntityTab === 'branding' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                         >
-                                            Branding
+                                            Products
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setConceptEntityTab('brand_kit')}
+                                            className={`text-xs px-3 py-1.5 rounded border ${conceptEntityTab === 'brand_kit' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
+                                        >
+                                            Brand Kit
                                         </button>
                                     </div>
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <span className="text-[10px] uppercase tracking-wide text-gray-500">Tab</span>
+                                    <div className={`flex flex-wrap items-center gap-2 ${conceptEntityTab === 'brand_kit' ? 'hidden' : ''}`}>
+                                        <span className="text-[10px] uppercase tracking-wide text-fg-subtle">Tab</span>
                                         {conceptEntityTab === 'characters' && (
                                             <>
                                                 <button
                                                     type="button"
                                                     onClick={() => setConceptCharacterSubtab('base_ref')}
-                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptCharacterSubtab === 'base_ref' ? 'bg-indigo-600/80 text-white border-indigo-500' : 'bg-gray-900 text-gray-300 border-gray-700 hover:border-gray-500'}`}
+                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptCharacterSubtab === 'base_ref' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                 >
                                                     Base Ref
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => setConceptCharacterSubtab('angles')}
-                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptCharacterSubtab === 'angles' ? 'bg-indigo-600/80 text-white border-indigo-500' : 'bg-gray-900 text-gray-300 border-gray-700 hover:border-gray-500'}`}
+                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptCharacterSubtab === 'angles' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                 >
                                                     Angles
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => setConceptCharacterSubtab('outfits')}
-                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptCharacterSubtab === 'outfits' ? 'bg-indigo-600/80 text-white border-indigo-500' : 'bg-gray-900 text-gray-300 border-gray-700 hover:border-gray-500'}`}
+                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptCharacterSubtab === 'outfits' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                 >
                                                     Outfits
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => setConceptCharacterSubtab('ages')}
-                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptCharacterSubtab === 'ages' ? 'bg-indigo-600/80 text-white border-indigo-500' : 'bg-gray-900 text-gray-300 border-gray-700 hover:border-gray-500'}`}
+                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptCharacterSubtab === 'ages' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                 >
                                                     Ages
                                                 </button>
@@ -16461,21 +17237,21 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 <button
                                                     type="button"
                                                     onClick={() => setConceptEnvironmentSubtab('base_ref')}
-                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptEnvironmentSubtab === 'base_ref' ? 'bg-teal-600/80 text-white border-teal-500' : 'bg-gray-900 text-gray-300 border-gray-700 hover:border-gray-500'}`}
+                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptEnvironmentSubtab === 'base_ref' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                 >
                                                     Base Ref
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => setConceptEnvironmentSubtab('angles')}
-                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptEnvironmentSubtab === 'angles' ? 'bg-teal-600/80 text-white border-teal-500' : 'bg-gray-900 text-gray-300 border-gray-700 hover:border-gray-500'}`}
+                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptEnvironmentSubtab === 'angles' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                 >
                                                     Angles
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => setConceptEnvironmentSubtab('time_of_day')}
-                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptEnvironmentSubtab === 'time_of_day' ? 'bg-teal-600/80 text-white border-teal-500' : 'bg-gray-900 text-gray-300 border-gray-700 hover:border-gray-500'}`}
+                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptEnvironmentSubtab === 'time_of_day' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                 >
                                                     Time of Day
                                                 </button>
@@ -16486,21 +17262,21 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 <button
                                                     type="button"
                                                     onClick={() => setConceptPropSubtab('base_ref')}
-                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptPropSubtab === 'base_ref' ? 'bg-amber-600/80 text-white border-amber-500' : 'bg-gray-900 text-gray-300 border-gray-700 hover:border-gray-500'}`}
+                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptPropSubtab === 'base_ref' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                 >
                                                     Base Ref
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => setConceptPropSubtab('angles')}
-                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptPropSubtab === 'angles' ? 'bg-amber-600/80 text-white border-amber-500' : 'bg-gray-900 text-gray-300 border-gray-700 hover:border-gray-500'}`}
+                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptPropSubtab === 'angles' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                 >
                                                     Angles
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => setConceptPropSubtab('state')}
-                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptPropSubtab === 'state' ? 'bg-amber-600/80 text-white border-amber-500' : 'bg-gray-900 text-gray-300 border-gray-700 hover:border-gray-500'}`}
+                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptPropSubtab === 'state' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                 >
                                                     State
                                                 </button>
@@ -16511,14 +17287,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 <button
                                                     type="button"
                                                     onClick={() => setConceptBrandingSubtab('base_ref')}
-                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptBrandingSubtab === 'base_ref' ? 'bg-pink-600/80 text-white border-pink-500' : 'bg-gray-900 text-gray-300 border-gray-700 hover:border-gray-500'}`}
+                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptBrandingSubtab === 'base_ref' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                 >
                                                     Base Ref
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => setConceptBrandingSubtab('variations')}
-                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptBrandingSubtab === 'variations' ? 'bg-pink-600/80 text-white border-pink-500' : 'bg-gray-900 text-gray-300 border-gray-700 hover:border-gray-500'}`}
+                                                    className={`text-xs px-3 py-1.5 rounded border ${conceptBrandingSubtab === 'variations' ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-line-strong'}`}
                                                 >
                                                     Variations
                                                 </button>
@@ -16527,15 +17303,27 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     </div>
                                 </div>
 
-                                {/* Commercial/Ad Specific: Product & Brand Assets */}
+                                {conceptEntityTab === 'brand_kit' && (
+                                    <ConceptBrandKitPanel
+                                        kitId={storyBible.brandKitId || null}
+                                        onChange={(kitId) => updateBible({ brandKitId: kitId || undefined })}
+                                        onOpenBrandKits={onOpenWorkspace ? () => onOpenWorkspace('BRAND_KIT') : undefined}
+                                        sampleImageUrl={shotPrompts.find((shot) => shot.imageUrl)?.imageUrl || null}
+                                        frameWidth={isPortraitAspect(referenceAspectRatio) ? 1080 : 1920}
+                                        frameHeight={isPortraitAspect(referenceAspectRatio) ? 1920 : 1080}
+                                    />
+                                )}
+
+                                {/* Products: real items that appear inside the shots */}
                                 {conceptEntityTab === 'branding' && (
                                     <div>
-                                        <div className="flex items-center gap-2 mb-4">
-                                            <div className="p-2 bg-pink-500/20 rounded-lg">
-                                                <BoxIcon className="w-6 h-6 text-pink-400" />
+                                        <div className="flex items-center gap-2 mb-2">
+                                            <div className="p-2 bg-danger/20 rounded-lg">
+                                                <BoxIcon className="w-6 h-6 text-danger" />
                                             </div>
-                                            <h3 className="text-xl font-bold text-white">Product & Brand Assets</h3>
+                                            <h3 className="text-xl font-bold text-fg">Products</h3>
                                         </div>
+                                        <ConceptAreaHelp area="branding" />
                                         {conceptBrandingSubtab === 'base_ref' && (
                                             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                                                 {references.filter(r => r.type === 'product').map(ref => (
@@ -16543,7 +17331,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         aspect={isPortraitAspect(referenceAspectRatio) ? '3 / 4' : aspectRatioToCss(referenceAspectRatio)}
                                                         key={ref.id}
                                                         reference={ref}
-                                                        onUpdate={(id, u) => setReferences(prev => prev.map(r => r.id === id ? { ...r, ...u } : r))}
+                                                        onUpdate={updateReferenceFields}
                                                         showCameraControls={isMultiAngleModel}
                                                         onGenerateDetails={async (id) => {
                                                             const { prompt, tags } = await generateReferenceDetails(
@@ -16551,7 +17339,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                 ref.name,
                                                                 ref.description,
                                                                 storyBible.script,
-                                                                `${stylePrompt}\n${promptStyleGuide(referenceImageModel, 'image')}`
+                                                                imagePromptBrief(referenceImageModel)
                                                             );
                                                             setReferences(prev => prev.map(r => r.id === id ? { ...r, prompt, tags } : r));
                                                         }}
@@ -16565,35 +17353,35 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         onRelight={openRelightForReference}
                                                     />
                                                 ))}
-                                                <button onClick={() => setReferences(prev => [...prev, { id: `prod-${Date.now()}`, type: 'product', name: 'New Product', description: '', prompt: '', imageUrl: null, isGenerating: false, tags: [] }])} className="aspect-[3/4] rounded-xl border-2 border-dashed border-gray-700 flex flex-col items-center justify-center text-gray-500 hover:border-pink-500 hover:text-pink-400 transition-all group bg-gray-900/30">
-                                                    <div className="w-12 h-12 rounded-full border-2 border-gray-600 flex items-center justify-center group-hover:border-pink-500 mb-2 transition-colors">
+                                                <button onClick={() => setReferences(prev => [...prev, { id: `prod-${Date.now()}`, type: 'product', name: 'New Product', description: '', prompt: '', imageUrl: null, isGenerating: false, tags: [] }])} className="aspect-[3/4] rounded-xl border-2 border-dashed border-line flex flex-col items-center justify-center text-fg-subtle hover:border-danger hover:text-danger transition-all group bg-panel/30">
+                                                    <div className="w-12 h-12 rounded-full border-2 border-line-strong flex items-center justify-center group-hover:border-danger mb-2 transition-colors">
                                                         <span className="text-2xl font-light">+</span>
                                                     </div>
-                                                    <span className="text-sm font-medium">Add Product/Logo</span>
+                                                    <span className="text-sm font-medium">Add Product</span>
                                                 </button>
                                             </div>
                                         )}
                                         {conceptBrandingSubtab === 'variations' && (
                                             <div className="space-y-4">
-                                                <div className="text-xs text-gray-400 bg-gray-900/60 border border-gray-800 rounded-lg p-3">
+                                                <div className="text-xs text-fg-muted bg-panel/60 border border-line rounded-lg p-3">
                                                     Create logo/product variants by colorway and usage context (e.g. on packaging, on uniforms, on props).
                                                 </div>
                                                 {references.filter(r => r.type === 'product').length === 0 && (
-                                                    <div className="text-sm text-gray-500 bg-gray-900/40 border border-gray-800 rounded-lg p-4">
+                                                    <div className="text-sm text-fg-subtle bg-panel/40 border border-line rounded-lg p-4">
                                                         Add a product/logo first in Base Ref.
                                                     </div>
                                                 )}
                                                 {references.filter(r => r.type === 'product').map(ref => {
                                                     const versions = (ref.imageVersions || []).filter(Boolean);
                                                     return (
-                                                        <div key={`${ref.id}-branding-variation`} className="bg-gray-900/50 border border-gray-800 rounded-lg p-4 space-y-3">
+                                                        <div key={`${ref.id}-branding-variation`} className="bg-panel/50 border border-line rounded-lg p-4 space-y-3">
                                                             <div className="flex items-center gap-3">
-                                                                <div className="w-16 h-16 rounded border border-gray-700 overflow-hidden bg-gray-950 flex items-center justify-center text-[10px] text-gray-500">
+                                                                <div className="w-16 h-16 rounded border border-line overflow-hidden bg-surface flex items-center justify-center text-[10px] text-fg-subtle">
                                                                     {ref.imageUrl ? <img src={ref.imageUrl} alt={ref.name} className="w-full h-full object-cover" /> : 'No image'}
                                                                 </div>
                                                                 <div className="flex-1">
-                                                                    <div className="text-sm font-semibold text-white">{ref.name || 'Brand Asset'}</div>
-                                                                    <div className="text-[10px] text-gray-500">Base ref + variation prompts</div>
+                                                                    <div className="text-sm font-semibold text-fg">{ref.name || 'Brand Asset'}</div>
+                                                                    <div className="text-[10px] text-fg-subtle">Base ref + variation prompts</div>
                                                                 </div>
                                                             </div>
                                                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -16602,14 +17390,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     onChange={(e) => updateReferenceItem(ref.id, { brandingColorNotes: e.target.value })}
                                                                     rows={2}
                                                                     placeholder="Color variations (e.g. white logo on black, monochrome, red accent)"
-                                                                    className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-700 focus:border-pink-500"
+                                                                    className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-danger"
                                                                 />
                                                                 <textarea
                                                                     value={ref.brandingApplicationPrompt || ''}
                                                                     onChange={(e) => updateReferenceItem(ref.id, { brandingApplicationPrompt: e.target.value })}
                                                                     rows={2}
                                                                     placeholder="Application context (e.g. logo embroidered on jacket, logo on coffee mug)"
-                                                                    className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-700 focus:border-pink-500"
+                                                                    className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-danger"
                                                                 />
                                                             </div>
                                                             <div className="flex flex-wrap gap-2">
@@ -16629,7 +17417,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             </div>
                                                             {versions.length > 0 && (
                                                                 <div className="space-y-1">
-                                                                    <div className="text-[10px] uppercase tracking-wide text-gray-500">Generated Variants</div>
+                                                                    <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Generated Variants</div>
                                                                     <div className="flex gap-2 overflow-x-auto custom-scrollbar pb-1">
                                                                         {versions.map((url, index) => (
                                                                             <button
@@ -16642,7 +17430,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                         selectedVersionIndex: index
                                                                                     } : item));
                                                                                 }}
-                                                                                className={`w-16 h-16 rounded-md overflow-hidden border ${url === ref.imageUrl ? 'border-pink-400' : 'border-gray-700'} flex-shrink-0`}
+                                                                                className={`w-16 h-16 rounded-md overflow-hidden border ${url === ref.imageUrl ? 'border-danger' : 'border-line'} flex-shrink-0`}
                                                                                 title="Set as active variant"
                                                                             >
                                                                                 <img src={url} alt={`${ref.name} variant ${index + 1}`} className="w-full h-full object-cover" />
@@ -16662,34 +17450,66 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 {/* Characters Section */}
                                 {conceptEntityTab === 'characters' && (
                                     <div>
-                                        <div className="flex items-center justify-between mb-4">
+                                        <div className="flex items-center justify-between mb-2">
                                             <div className="flex items-center gap-2">
-                                                <div className="p-2 bg-indigo-500/20 rounded-lg">
-                                                    <UserCircleIcon className="w-6 h-6 text-indigo-400" />
+                                                <div className="p-2 bg-accent/20 rounded-lg">
+                                                    <UserCircleIcon className="w-6 h-6 text-accent" />
                                                 </div>
-                                                <h3 className="text-xl font-bold text-white">Characters</h3>
+                                                <h3 className="text-xl font-bold text-fg">Characters</h3>
                                             </div>
                                             {conceptCharacterSubtab === 'angles' && (
                                                 <button
                                                     onClick={handleGenerateAllCharacterAngles}
-                                                    className="text-xs font-semibold px-3 py-1.5 rounded bg-indigo-700/70 text-white hover:bg-indigo-600"
+                                                    disabled={references.some(ref => ref.type === 'character' && ref.isGeneratingAngles)}
+                                                    className="text-xs font-semibold px-3 py-1.5 rounded bg-accent-fill/70 text-white hover:brightness-110"
                                                 >
                                                     Generate All Angles
                                                 </button>
                                             )}
+                                            {conceptCharacterSubtab === 'base_ref' && (
+                                                <button
+                                                    onClick={() => { void handleGenerateAllCharacterBases(); }}
+                                                    disabled={Boolean(isLoading) || charactersMissingBase.length === 0}
+                                                    title={charactersMissingBase.length === 0 ? 'Every character already has a base image.' : `Generate the base image for ${charactersMissingBase.length} character(s) that have none.`}
+                                                    className="text-xs font-semibold px-3 py-1.5 rounded bg-accent-fill/70 text-white hover:brightness-110 disabled:opacity-50"
+                                                >
+                                                    Generate All Characters{charactersMissingBase.length > 0 ? ` (${charactersMissingBase.length})` : ''}
+                                                </button>
+                                            )}
+                                            {conceptCharacterSubtab === 'outfits' && (
+                                                <button
+                                                    onClick={() => { void handleGenerateAllCharacterOutfits(); }}
+                                                    disabled={Boolean(isLoading) || charactersMissingOutfits.length === 0}
+                                                    title={charactersMissingOutfits.length === 0 ? 'No character with a base image is waiting for outfits.' : `Generate outfits for ${charactersMissingOutfits.length} character(s) that have none yet.`}
+                                                    className="text-xs font-semibold px-3 py-1.5 rounded bg-accent-fill/70 text-white hover:brightness-110 disabled:opacity-50"
+                                                >
+                                                    Generate All Outfits{charactersMissingOutfits.length > 0 ? ` (${charactersMissingOutfits.length})` : ''}
+                                                </button>
+                                            )}
+                                            {conceptCharacterSubtab === 'ages' && (
+                                                <button
+                                                    onClick={() => { void handleGenerateAllCharacterAges(); }}
+                                                    disabled={Boolean(isLoading) || missingAgeCount === 0}
+                                                    title={missingAgeCount === 0 ? 'Add an age to a character first; nothing is waiting to be generated.' : `Generate the ${missingAgeCount} age image(s) that are still missing.`}
+                                                    className="text-xs font-semibold px-3 py-1.5 rounded bg-accent-fill/70 text-white hover:brightness-110 disabled:opacity-50"
+                                                >
+                                                    Generate All Ages{missingAgeCount > 0 ? ` (${missingAgeCount})` : ''}
+                                                </button>
+                                            )}
                                         </div>
+                                        <ConceptAreaHelp area="characters" />
                                         {conceptCharacterSubtab === 'angles' && (
-                                            <div className="text-xs text-gray-400 bg-gray-900/60 border border-gray-800 rounded-lg p-3 mb-4">
-                                                Standard angle set from base reference: left side, right side, back view, and face close-up.
+                                            <div className="text-xs text-fg-muted bg-panel/60 border border-line rounded-lg p-3 mb-4">
+                                                Standard angle set from base reference: left side, right side, back view, and face close-up. Character views use portrait 3:4 framing without the storyboard's cinematic crop.
                                             </div>
                                         )}
-                                        <div className={`grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 ${conceptCharacterSubtab === 'outfits' ? 'hidden' : ''}`}>
+                                        <div className={`grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-4 ${conceptCharacterSubtab === 'outfits' || conceptCharacterSubtab === 'ages' ? 'hidden' : ''}`}>
                                             {references.filter(r => r.type === 'character').map(ref => (
                                                 <ReferenceCard previewModelId={referenceImageModel}
                                                     aspect="3 / 4"
                                                     key={ref.id}
                                                     reference={ref}
-                                                    onUpdate={(id, u) => setReferences(prev => prev.map(r => r.id === id ? { ...r, ...u } : r))}
+                                                    onUpdate={updateReferenceFields}
                                                     showCameraControls={isMultiAngleModel}
                                                     detailsLabel="Character Sheet"
                                                     showAngleStrip
@@ -16700,7 +17520,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             ref.name,
                                                             ref.description,
                                                             storyBible.script,
-                                                            `${stylePrompt}\n${promptStyleGuide(referenceImageModel, 'image')}`
+                                                            imagePromptBrief(referenceImageModel)
                                                         );
                                                         setReferences(prev => prev.map(r => r.id === id ? { ...r, prompt, tags } : r));
                                                     }}
@@ -16708,7 +17528,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         setReferences(prev => prev.map(r => r.id === id ? { ...r, isGenerating: true } : r));
                                                         try {
                                                             const prepared = (await ensureReferencePrompt(id)) || ref;
-                                                            const imagePrompt = composeCharacterBaseReferencePrompt(prepared, { includeCamera: isMultiAngleModel });
+                                                            const imagePrompt = composeCharacterBaseReferencePrompt(prepared, { includeCamera: isMultiAngleModel, stylePrompt });
                                                             const { image, angleUrls } = await generateReferenceImageWithAngles(
                                                                 ref,
                                                                 imagePrompt,
@@ -16738,11 +17558,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             )}
                                                             <div className="grid grid-cols-2 gap-2">
                                                                 <div>
-                                                                    <label className="text-[10px] uppercase tracking-wide text-gray-500">Background</label>
+                                                                    <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Background</label>
                                                                     <select
                                                                         value={ref.characterBackground || 'auto'}
                                                                         onChange={(e) => setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, characterBackground: e.target.value as any } : r))}
-                                                                        className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-600 focus:border-indigo-500"
+                                                                        className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
                                                                     >
                                                                         {CHARACTER_BACKGROUND_OPTIONS.map(option => (
                                                                             <option key={option.value} value={option.value}>{option.label}</option>
@@ -16750,11 +17570,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     </select>
                                                                 </div>
                                                                 <div>
-                                                                    <label className="text-[10px] uppercase tracking-wide text-gray-500">Perspective</label>
+                                                                    <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Perspective</label>
                                                                     <select
                                                                         value={ref.characterPerspective || 'auto'}
                                                                         onChange={(e) => setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, characterPerspective: e.target.value as any } : r))}
-                                                                        className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-600 focus:border-indigo-500"
+                                                                        className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
                                                                     >
                                                                         {CHARACTER_PERSPECTIVE_OPTIONS.map(option => (
                                                                             <option key={option.value} value={option.value}>{option.label}</option>
@@ -16765,13 +17585,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             <div className="flex flex-wrap gap-2">
                                                                 <button
                                                                     onClick={() => handleGenerateCharacterProfile(ref.id)}
-                                                                    className="text-[10px] px-2 py-1 rounded bg-gray-700 text-white hover:bg-gray-600"
+                                                                    className="text-[10px] px-2 py-1 rounded bg-raised text-fg hover:bg-raised-2"
                                                                 >
                                                                     Auto Profile
                                                                 </button>
                                                                 <button
                                                                     onClick={() => handleGenerateCharacterOutfits(ref.id)}
-                                                                    className="text-[10px] px-2 py-1 rounded bg-indigo-700 text-white hover:bg-indigo-600"
+                                                                    className="text-[10px] px-2 py-1 rounded bg-action text-white hover:brightness-110"
                                                                 >
                                                                     {ref.isGeneratingOutfits ? 'Generating Outfits...' : 'Generate Outfits'}
                                                                 </button>
@@ -16779,7 +17599,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     value={outfitImageModel}
                                                                     onChange={setOutfitImageModel}
                                                                     sameLabel={sameAsImageModelLabel}
-                                                                    className="bg-gray-800 text-white text-[10px] px-1.5 py-1 rounded border border-gray-700 max-w-[14rem]"
+                                                                    className="bg-card text-fg text-[10px] px-1.5 py-1 rounded border border-line max-w-[14rem]"
                                                                 />
                                                             </div>
                                                             <textarea
@@ -16787,33 +17607,33 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                 onChange={(e) => setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, personalityNotes: e.target.value } : r))}
                                                                 placeholder="Personality & emotional tone"
                                                                 rows={2}
-                                                                className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-600 focus:border-indigo-500"
+                                                                className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
                                                             />
                                                             <textarea
                                                                 value={ref.voiceNotes || ''}
                                                                 onChange={(e) => setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, voiceNotes: e.target.value } : r))}
                                                                 placeholder="Voice, accent, cadence"
                                                                 rows={2}
-                                                                className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-600 focus:border-indigo-500"
+                                                                className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
                                                             />
                                                             <div className="grid grid-cols-1 gap-2">
                                                                 <div className="flex items-center justify-between">
-                                                                    <span className="text-[10px] uppercase tracking-wide text-gray-500">ElevenLabs Voice List</span>
+                                                                    <span className="text-[10px] uppercase tracking-wide text-fg-subtle">ElevenLabs Voice List</span>
                                                                     <button
                                                                         onClick={handleLoadElevenLabsVoices}
-                                                                        className="text-[10px] text-indigo-300 hover:text-indigo-200 font-semibold"
+                                                                        className="text-[10px] text-accent hover:text-accent font-semibold"
                                                                     >
                                                                         {voiceListStatus === 'loading' ? 'Loading…' : 'Fetch Voices'}
                                                                     </button>
                                                                 </div>
                                                                 {voiceListError && (
-                                                                    <p className="text-[10px] text-red-300">{voiceListError}</p>
+                                                                    <p className="text-[10px] text-danger">{voiceListError}</p>
                                                                 )}
                                                                 {elevenLabsVoices.length > 0 && (
                                                                     <select
                                                                         value={ref.elevenLabsVoiceId || ''}
                                                                         onChange={(e) => setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, elevenLabsVoiceId: e.target.value } : r))}
-                                                                        className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-600 focus:border-indigo-500"
+                                                                        className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
                                                                     >
                                                                         <option value="">Select voice…</option>
                                                                         {elevenLabsVoices.map(voice => (
@@ -16827,19 +17647,19 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     value={ref.elevenLabsVoiceId || ''}
                                                                     onChange={(e) => setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, elevenLabsVoiceId: e.target.value } : r))}
                                                                     placeholder="ElevenLabs Voice ID (e.g. JBFqnCBsd6RMkjVDRZzb)"
-                                                                    className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-600 focus:border-indigo-500"
+                                                                    className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
                                                                 />
                                                                 <input
                                                                     value={ref.elevenLabsModelId || ''}
                                                                     onChange={(e) => setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, elevenLabsModelId: e.target.value } : r))}
                                                                     placeholder="ElevenLabs Model ID (e.g. eleven_multilingual_v2)"
-                                                                    className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-600 focus:border-indigo-500"
+                                                                    className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
                                                                 />
                                                                 <input
                                                                     value={ref.elevenLabsOutputFormat || ''}
                                                                     onChange={(e) => setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, elevenLabsOutputFormat: e.target.value } : r))}
                                                                     placeholder="ElevenLabs Output Format (e.g. mp3_44100_128)"
-                                                                    className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-600 focus:border-indigo-500"
+                                                                    className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
                                                                 />
                                                             </div>
                                                             <textarea
@@ -16847,36 +17667,36 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                 onChange={(e) => setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, backstory: e.target.value } : r))}
                                                                 placeholder="Backstory & history"
                                                                 rows={2}
-                                                                className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-600 focus:border-indigo-500"
+                                                                className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
                                                             />
                                                             <textarea
                                                                 value={ref.characterGoals || ''}
                                                                 onChange={(e) => setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, characterGoals: e.target.value } : r))}
                                                                 placeholder="Needs, goals, or motivations"
                                                                 rows={2}
-                                                                className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-600 focus:border-indigo-500"
+                                                                className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
                                                             />
                                                             <textarea
                                                                 value={ref.characterArc || ''}
                                                                 onChange={(e) => setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, characterArc: e.target.value } : r))}
                                                                 placeholder="Arc / change over story"
                                                                 rows={2}
-                                                                className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-600 focus:border-indigo-500"
+                                                                className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
                                                             />
                                                             <textarea
                                                                 value={ref.designNotes || ''}
                                                                 onChange={(e) => setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, designNotes: e.target.value } : r))}
                                                                 placeholder="Design notes (wardrobe, silhouette, materials)"
                                                                 rows={2}
-                                                                className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-600 focus:border-indigo-500"
+                                                                className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
                                                             />
                                                             {(ref.outfits || []).length > 0 && (
-                                                                <div className="pt-2 border-t border-gray-700/60 space-y-2">
-                                                                    <div className="text-[10px] uppercase tracking-wide text-gray-500">Outfit Variations</div>
+                                                                <div className="pt-2 border-t border-line/60 space-y-2">
+                                                                    <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Outfit Variations</div>
                                                                     <div className="grid grid-cols-1 gap-2">
                                                                         {(ref.outfits || []).map(outfit => (
-                                                                            <div key={outfit.id} className="flex gap-2 bg-gray-900/60 border border-gray-700 rounded-lg p-2">
-                                                                                <div className="w-16 h-16 bg-gray-800 rounded-md overflow-hidden flex items-center justify-center text-gray-500 text-[10px]">
+                                                                            <div key={outfit.id} className="flex gap-2 bg-panel/60 border border-line rounded-lg p-2">
+                                                                                <div className="w-16 h-16 bg-card rounded-md overflow-hidden flex items-center justify-center text-fg-subtle text-[10px]">
                                                                                     {outfit.imageUrl ? (
                                                                                         <img src={outfit.imageUrl} className="w-full h-full object-cover" alt={outfit.name} />
                                                                                     ) : (
@@ -16887,18 +17707,18 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     <input
                                                                                         value={outfit.name}
                                                                                         onChange={(e) => updateCharacterOutfit(ref.id, outfit.id, { name: e.target.value })}
-                                                                                        className="w-full bg-gray-800 text-white text-xs p-1.5 rounded border border-gray-600 focus:border-indigo-500"
+                                                                                        className="w-full bg-card text-fg text-xs p-1.5 rounded border border-line-strong focus:border-accent"
                                                                                     />
                                                                                     <textarea
                                                                                         value={outfit.prompt}
                                                                                         onChange={(e) => updateCharacterOutfit(ref.id, outfit.id, { prompt: e.target.value })}
                                                                                         rows={2}
-                                                                                        className="w-full bg-gray-800 text-white text-[10px] p-1.5 rounded border border-gray-600 focus:border-indigo-500"
+                                                                                        className="w-full bg-card text-fg text-[10px] p-1.5 rounded border border-line-strong focus:border-accent"
                                                                                     />
                                                                                     <div className="flex flex-wrap gap-2">
                                                                                         <button
                                                                                             onClick={() => handleRegenerateOutfitImage(ref.id, outfit.id)}
-                                                                                            className="text-[10px] px-2 py-1 rounded bg-gray-700 text-white hover:bg-gray-600"
+                                                                                            className="text-[10px] px-2 py-1 rounded bg-raised text-fg hover:bg-raised-2"
                                                                                         >
                                                                                             {outfit.isGenerating ? 'Generating...' : 'Regenerate'}
                                                                                         </button>
@@ -16913,8 +17733,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     )}
                                                 />
                                             ))}
-                                            <button onClick={() => setReferences(prev => [...prev, { id: `char-${Date.now()}`, type: 'character', name: 'New Character', description: '', prompt: '', imageUrl: null, isGenerating: false, tags: [], characterBackground: 'white', characterPerspective: 'full_body' }])} className="aspect-[3/4] rounded-xl border-2 border-dashed border-gray-700 flex flex-col items-center justify-center text-gray-500 hover:border-indigo-500 hover:text-indigo-400 transition-all group bg-gray-900/30">
-                                                <div className="w-12 h-12 rounded-full border-2 border-gray-600 flex items-center justify-center group-hover:border-indigo-500 mb-2 transition-colors">
+                                            <button onClick={() => setReferences(prev => [...prev, { id: `char-${Date.now()}`, type: 'character', name: 'New Character', description: '', prompt: '', imageUrl: null, isGenerating: false, tags: [], characterBackground: 'white', characterPerspective: 'full_body' }])} className="aspect-[3/4] rounded-xl border-2 border-dashed border-line flex flex-col items-center justify-center text-fg-subtle hover:border-accent hover:text-accent transition-all group bg-panel/30">
+                                                <div className="w-12 h-12 rounded-full border-2 border-line-strong flex items-center justify-center group-hover:border-accent mb-2 transition-colors">
                                                     <span className="text-2xl font-light">+</span>
                                                 </div>
                                                 <span className="text-sm font-medium">Add Character</span>
@@ -16922,20 +17742,20 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         </div>
                                         {conceptCharacterSubtab === 'outfits' && (
                                             <div className="space-y-4">
-                                                <div className="text-xs text-gray-400 bg-gray-900/60 border border-gray-800 rounded-lg p-3">
+                                                <div className="text-xs text-fg-muted bg-panel/60 border border-line rounded-lg p-3">
                                                     Use one base swimsuit reference per character. Outfit outputs are generated as white-studio T-pose references with the selected outfit pieces applied.
                                                 </div>
                                                 {references.filter(r => r.type === 'character').length === 0 && (
-                                                    <div className="text-sm text-gray-500 bg-gray-900/40 border border-gray-800 rounded-lg p-4">
+                                                    <div className="text-sm text-fg-subtle bg-panel/40 border border-line rounded-lg p-4">
                                                         Add a character first, then generate or define outfits.
                                                     </div>
                                                 )}
                                                 {references.filter(r => r.type === 'character').map(ref => (
-                                                    <div key={`${ref.id}-outfit-workspace`} className="bg-gray-950/80 border border-gray-800 rounded-xl p-4 space-y-4">
+                                                    <div key={`${ref.id}-outfit-workspace`} className="outfit-workspace bg-surface/80 border border-line rounded-xl p-4 space-y-4">
                                                         <div className="flex flex-wrap items-center justify-between gap-3">
                                                             <div>
-                                                                <div className="text-sm font-semibold text-white">{ref.name || 'Unnamed Character'}</div>
-                                                                <div className="text-[11px] text-gray-500">
+                                                                <div className="text-sm font-semibold text-fg">{ref.name || 'Unnamed Character'}</div>
+                                                                <div className="text-[11px] text-fg-subtle">
                                                                     Keep one base identity. Outfit variants should stay in this section only.
                                                                 </div>
                                                             </div>
@@ -16943,16 +17763,16 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                 <OutfitModelSelect value={outfitImageModel} onChange={setOutfitImageModel} sameLabel={sameAsImageModelLabel} />
                                                                 <button
                                                                     onClick={() => handleGenerateCharacterOutfits(ref.id)}
-                                                                    className="text-xs font-semibold px-3 py-1.5 rounded bg-indigo-700 text-white hover:bg-indigo-600"
+                                                                    className="text-xs font-semibold px-3 py-1.5 rounded bg-action text-white hover:brightness-110"
                                                                 >
                                                                     {ref.isGeneratingOutfits ? 'Generating Outfits...' : 'Generate Outfits'}
                                                                 </button>
                                                             </div>
                                                         </div>
                                                         <div className="grid grid-cols-1 lg:grid-cols-[260px,1fr] gap-4">
-                                                            <div className="bg-gray-900/60 border border-gray-800 rounded-lg p-3 space-y-3">
-                                                                <div className="text-[10px] uppercase tracking-wide text-gray-500">Swimsuit Base</div>
-                                                                <div className="aspect-[3/4] bg-gray-900 rounded border border-gray-800 overflow-hidden flex items-center justify-center text-[10px] text-gray-500">
+                                                            <div className="bg-panel/60 border border-line rounded-lg p-3 space-y-3">
+                                                                <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Swimsuit Base</div>
+                                                                <div className="aspect-[3/4] bg-panel rounded border border-line overflow-hidden flex items-center justify-center text-[10px] text-fg-subtle">
                                                                     {ref.swimsuitBaseUrl ? (
                                                                         <img
                                                                             src={ref.swimsuitBaseUrl}
@@ -16964,7 +17784,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     )}
                                                                 </div>
                                                                 <div className="flex flex-wrap items-center gap-2">
-                                                                    <label className="text-[10px] bg-gray-800 text-gray-200 px-2 py-1 rounded cursor-pointer">
+                                                                    <label className="text-[10px] bg-card text-fg px-2 py-1 rounded cursor-pointer">
                                                                         Upload Base
                                                                         <input
                                                                             type="file"
@@ -16984,7 +17804,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                         <button
                                                                             type="button"
                                                                             onClick={() => updateCharacterReference(ref.id, { swimsuitBaseUrl: ref.imageUrl || undefined })}
-                                                                            className="text-[10px] bg-gray-800 text-gray-200 px-2 py-1 rounded hover:bg-gray-700"
+                                                                            className="text-[10px] bg-card text-fg px-2 py-1 rounded hover:bg-raised"
                                                                         >
                                                                             Use Character Ref
                                                                         </button>
@@ -16994,7 +17814,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             type="button"
                                                                             onClick={() => handleGenerateCharacterSwimsuitBase(ref.id)}
                                                                             disabled={!!ref.isGeneratingSwimsuitBase}
-                                                                            className="text-[10px] bg-indigo-700 text-white px-2 py-1 rounded hover:bg-indigo-600 disabled:opacity-60 disabled:cursor-not-allowed"
+                                                                            className="text-[10px] bg-action text-white px-2 py-1 rounded hover:brightness-110 disabled:opacity-60 disabled:cursor-not-allowed"
                                                                         >
                                                                             {ref.isGeneratingSwimsuitBase ? 'Generating Base...' : 'AI Swimsuit Base'}
                                                                         </button>
@@ -17003,7 +17823,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                         <button
                                                                             type="button"
                                                                             onClick={() => updateCharacterReference(ref.id, { swimsuitBaseUrl: undefined })}
-                                                                            className="text-[10px] text-gray-400 hover:text-gray-200"
+                                                                            className="text-[10px] text-fg-muted hover:text-fg"
                                                                         >
                                                                             Clear
                                                                         </button>
@@ -17013,19 +17833,19 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     <button
                                                                         type="button"
                                                                         onClick={() => setFullResView({ url: ref.swimsuitBaseUrl!, title: `${ref.name} swimsuit base` })}
-                                                                        className="w-full text-[10px] px-2 py-1.5 rounded bg-gray-800 text-white hover:bg-gray-700"
+                                                                        className="w-full text-[10px] px-2 py-1.5 rounded bg-card text-fg hover:bg-raised"
                                                                     >
                                                                         Full View Base
                                                                     </button>
                                                                 )}
-                                                                <div className="text-[10px] text-gray-500">
+                                                                <div className="text-[10px] text-fg-subtle">
                                                                     Auto model routing: Nano Banana 2 (default) -&gt; Seedream v5 Lite for child profiles.
                                                                 </div>
                                                             </div>
                                                             <div className="space-y-3">
                                                                 {(ref.outfits || []).length === 0 ? (
-                                                                    <div className="text-xs text-gray-500 bg-gray-900/40 border border-gray-800 rounded-lg p-3">
-                                                                        No outfits yet. Click <span className="text-gray-300 font-semibold">Generate Outfits</span> or add prompts in Character Sheet.
+                                                                    <div className="text-xs text-fg-subtle bg-panel/40 border border-line rounded-lg p-3">
+                                                                        No outfits yet. Click <span className="text-fg-muted font-semibold">Generate Outfits</span> or add prompts in Character Sheet.
                                                                     </div>
                                                                 ) : (
                                                                     (ref.outfits || []).map(outfit => {
@@ -17036,12 +17856,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             0
                                                                         );
                                                                         return (
-                                                                            <div key={outfit.id} className="bg-gray-900/60 border border-gray-800 rounded-lg p-3 space-y-3">
+                                                                            <div key={outfit.id} className="bg-panel/60 border border-line rounded-lg p-3 space-y-3">
                                                                                 <div className="flex gap-3">
                                                                                     <button
                                                                                         type="button"
                                                                                         onClick={() => outfit.imageUrl && setFullResView({ url: outfit.imageUrl, title: `${ref.name} - ${outfit.name}` })}
-                                                                                        className="w-20 h-20 bg-gray-900 rounded border border-gray-700 overflow-hidden flex items-center justify-center text-[10px] text-gray-500 disabled:cursor-default"
+                                                                                        className="w-20 h-20 bg-panel rounded border border-line overflow-hidden flex items-center justify-center text-[10px] text-fg-subtle disabled:cursor-default"
                                                                                         disabled={!outfit.imageUrl}
                                                                                     >
                                                                                         {outfit.imageUrl ? (
@@ -17054,23 +17874,23 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                         <input
                                                                                             value={outfit.name}
                                                                                             onChange={(e) => updateCharacterOutfit(ref.id, outfit.id, { name: e.target.value })}
-                                                                                            className="w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-indigo-500"
+                                                                                            className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                                                                         />
                                                                                         <textarea
                                                                                             value={outfit.prompt}
                                                                                             onChange={(e) => updateCharacterOutfit(ref.id, outfit.id, { prompt: e.target.value })}
                                                                                             rows={2}
-                                                                                            className="w-full bg-gray-800 text-white text-[10px] p-2 rounded border border-gray-700 focus:border-indigo-500"
+                                                                                            className="w-full bg-card text-fg text-[10px] p-2 rounded border border-line focus:border-accent"
                                                                                         />
-                                                                                        <div className="text-[10px] text-gray-500">
+                                                                                        <div className="text-[10px] text-fg-subtle">
                                                                                             {(ref.swimsuitBaseUrl ? 'Swimsuit base active' : 'No swimsuit base') + ` · ${outfitRefs.length + garmentRefCount} outfit ref${outfitRefs.length + garmentRefCount === 1 ? '' : 's'}`}
                                                                                         </div>
                                                                                     </div>
                                                                                 </div>
                                                                                 <div className="space-y-2">
                                                                                     <div className="flex items-center justify-between">
-                                                                                        <div className="text-[10px] uppercase tracking-wide text-gray-500">Global Outfit References</div>
-                                                                                        <label className="text-[10px] bg-gray-700 text-white px-2 py-1 rounded cursor-pointer hover:bg-gray-600">
+                                                                                        <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Global Outfit References</div>
+                                                                                        <label className="text-[10px] bg-raised text-fg px-2 py-1 rounded cursor-pointer hover:bg-raised-2">
                                                                                             Add Refs
                                                                                             <input
                                                                                                 type="file"
@@ -17085,17 +17905,17 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                             />
                                                                                         </label>
                                                                                     </div>
-                                                                                    <div className="text-[10px] text-amber-300">
+                                                                                    <div className="text-[10px] text-warn">
                                                                                         Garment-only refs only. No human/model/mannequin in these images.
                                                                                     </div>
                                                                                     {outfitRefs.length === 0 ? (
-                                                                                        <div className="text-[10px] text-gray-500">
+                                                                                        <div className="text-[10px] text-fg-subtle">
                                                                                             Add garment refs for better matching (jacket, pants, shoes, accessories) with no person visible.
                                                                                         </div>
                                                                                     ) : (
                                                                                         <div className="flex gap-2 overflow-x-auto custom-scrollbar pb-1">
                                                                                             {outfitRefs.map((url, index) => (
-                                                                                                <div key={`${outfit.id}-outfit-ref-${index}`} className="relative w-16 h-16 rounded-md overflow-hidden border border-gray-700 flex-shrink-0 bg-gray-900">
+                                                                                                <div key={`${outfit.id}-outfit-ref-${index}`} className="relative w-16 h-16 rounded-md overflow-hidden border border-line flex-shrink-0 bg-panel">
                                                                                                     <button
                                                                                                         type="button"
                                                                                                         onClick={() => setFullResView({ url, title: `${outfit.name} reference ${index + 1}` })}
@@ -17119,12 +17939,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                         </div>
                                                                                     )}
                                                                                 </div>
-                                                                                <div className="pt-2 border-t border-gray-800/70 space-y-2">
+                                                                                <div className="pt-2 border-t border-line/70 space-y-2">
                                                                                     <div className="flex items-center justify-between">
-                                                                                        <div className="text-[10px] uppercase tracking-wide text-gray-500">Garment Slots (Virtual Try-On)</div>
-                                                                                        <div className="text-[10px] text-gray-500">Swap one piece, then apply</div>
+                                                                                        <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Garment Slots (Virtual Try-On)</div>
+                                                                                        <div className="text-[10px] text-fg-subtle">Swap one piece, then apply</div>
                                                                                     </div>
-                                                                                    <div className="text-[10px] text-amber-300">
+                                                                                    <div className="text-[10px] text-warn">
                                                                                         Slot refs should show only the clothing item on a plain background.
                                                                                     </div>
                                                                                     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
@@ -17136,12 +17956,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                                 : 0;
                                                                                             const selectedUrl = pieceRefs[selectedIndex];
                                                                                             return (
-                                                                                                <div key={`${outfit.id}-${category.value}`} className="bg-gray-950/60 border border-gray-800 rounded p-2 space-y-2">
+                                                                                                <div key={`${outfit.id}-${category.value}`} className="bg-surface/60 border border-line rounded p-2 space-y-2">
                                                                                                     <div>
-                                                                                                        <div className="text-[10px] text-gray-200 font-semibold">{category.label}</div>
-                                                                                                        <div className="text-[10px] text-gray-500">{category.hint}</div>
+                                                                                                        <div className="text-[10px] text-fg font-semibold">{category.label}</div>
+                                                                                                        <div className="text-[10px] text-fg-subtle">{category.hint}</div>
                                                                                                     </div>
-                                                                                                    <div className="w-full h-20 bg-gray-900 rounded border border-gray-700 overflow-hidden flex items-center justify-center text-[10px] text-gray-500">
+                                                                                                    <div className="w-full h-20 bg-panel rounded border border-line overflow-hidden flex items-center justify-center text-[10px] text-fg-subtle">
                                                                                                         {selectedUrl ? (
                                                                                                             <img src={selectedUrl} alt={`${outfit.name} ${category.label}`} className="w-full h-full object-cover" />
                                                                                                         ) : (
@@ -17152,10 +17972,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                                         value={piece?.prompt || ''}
                                                                                                         onChange={(e) => upsertOutfitGarmentPiece(ref.id, outfit.id, category.value, { prompt: e.target.value, name: piece?.name || category.label })}
                                                                                                         placeholder={`${category.label} prompt`}
-                                                                                                        className="w-full bg-gray-900 text-white text-[10px] p-1.5 rounded border border-gray-700 focus:border-indigo-500"
+                                                                                                        className="w-full bg-panel text-fg text-[10px] p-1.5 rounded border border-line focus:border-accent"
                                                                                                     />
                                                                                                     <div className="flex flex-wrap gap-1.5">
-                                                                                                        <label className="text-[10px] bg-gray-700 text-white px-2 py-1 rounded cursor-pointer hover:bg-gray-600">
+                                                                                                        <label className="text-[10px] bg-raised text-fg px-2 py-1 rounded cursor-pointer hover:bg-raised-2">
                                                                                                             Upload
                                                                                                             <input
                                                                                                                 type="file"
@@ -17172,7 +17992,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                                         <button
                                                                                                             type="button"
                                                                                                             onClick={() => handleGenerateOutfitGarmentPiece(ref.id, outfit.id, category.value)}
-                                                                                                            className="text-[10px] px-2 py-1 rounded bg-indigo-700 text-white hover:bg-indigo-600"
+                                                                                                            className="text-[10px] px-2 py-1 rounded bg-action text-white hover:brightness-110"
                                                                                                         >
                                                                                                             {piece?.isGenerating ? 'Generating...' : 'Generate'}
                                                                                                         </button>
@@ -17180,7 +18000,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                                     {pieceRefs.length > 0 && (
                                                                                                         <div className="flex gap-1.5 overflow-x-auto custom-scrollbar pb-1">
                                                                                                             {pieceRefs.map((url, index) => (
-                                                                                                                <div key={`${outfit.id}-${category.value}-piece-ref-${index}`} className={`relative w-10 h-10 rounded overflow-hidden border ${index === selectedIndex ? 'border-indigo-400' : 'border-gray-700'} flex-shrink-0`}>
+                                                                                                                <div key={`${outfit.id}-${category.value}-piece-ref-${index}`} className={`relative w-10 h-10 rounded overflow-hidden border ${index === selectedIndex ? 'border-accent' : 'border-line'} flex-shrink-0`}>
                                                                                                                     <button
                                                                                                                         type="button"
                                                                                                                         onClick={() => setGarmentPieceSelectedReference(ref.id, outfit, category.value, index)}
@@ -17212,13 +18032,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                 <div className="flex flex-wrap gap-2">
                                                                                     <button
                                                                                         onClick={() => handleRegenerateOutfitImage(ref.id, outfit.id)}
-                                                                                        className="text-[10px] px-2 py-1 rounded bg-gray-700 text-white hover:bg-gray-600"
+                                                                                        className="text-[10px] px-2 py-1 rounded bg-raised text-fg hover:bg-raised-2"
                                                                                     >
                                                                                         {outfit.isGenerating ? 'Applying...' : 'Apply to Character'}
                                                                                     </button>
                                                                                     <button
                                                                                         onClick={() => handleGenerateOutfitAngles(ref.id, outfit.id)}
-                                                                                        className="text-[10px] px-2 py-1 rounded bg-indigo-700 text-white hover:bg-indigo-600"
+                                                                                        className="text-[10px] px-2 py-1 rounded bg-action text-white hover:brightness-110"
                                                                                     >
                                                                                         {outfit.isGeneratingAngles ? 'Angles...' : 'Generate Angles'}
                                                                                     </button>
@@ -17232,14 +18052,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                 )}
                                                                                 {(outfit.multiAngleUrls || []).length > 0 && (
                                                                                     <div className="space-y-1">
-                                                                                        <div className="text-[10px] uppercase tracking-wide text-gray-500">Outfit Angles</div>
+                                                                                        <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Outfit Angles</div>
                                                                                         <div className="flex gap-2 overflow-x-auto custom-scrollbar pb-1">
                                                                                             {(outfit.multiAngleUrls || []).map((url, index) => (
                                                                                                 <button
                                                                                                     key={`${outfit.id}-angle-${index}`}
                                                                                                     type="button"
                                                                                                     onClick={() => updateCharacterOutfit(ref.id, outfit.id, { imageUrl: url })}
-                                                                                                    className={`w-16 h-16 rounded-md overflow-hidden border ${url === outfit.imageUrl ? 'border-indigo-400' : 'border-gray-700'} flex-shrink-0`}
+                                                                                                    className={`w-16 h-16 rounded-md overflow-hidden border ${url === outfit.imageUrl ? 'border-accent' : 'border-line'} flex-shrink-0`}
                                                                                                     title="Set as primary angle"
                                                                                                 >
                                                                                                     <img src={url} alt={`${outfit.name} angle ${index + 1}`} className="w-full h-full object-cover" />
@@ -17258,7 +18078,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 ))}
                                                 <button
                                                     onClick={() => setReferences(prev => [...prev, { id: `char-${Date.now()}`, type: 'character', name: 'New Character', description: '', prompt: '', imageUrl: null, isGenerating: false, tags: [], characterBackground: 'white', characterPerspective: 'full_body' }])}
-                                                    className="w-full rounded-xl border-2 border-dashed border-gray-700 flex items-center justify-center text-gray-500 hover:border-indigo-500 hover:text-indigo-400 transition-all group bg-gray-900/30 py-6"
+                                                    className="w-full rounded-xl border-2 border-dashed border-line flex items-center justify-center text-fg-subtle hover:border-accent hover:text-accent transition-all group bg-panel/30 py-6"
                                                 >
                                                     <span className="text-sm font-medium">Add Character</span>
                                                 </button>
@@ -17331,32 +18151,32 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 {/* Environments Section */}
                                 {conceptEntityTab === 'environments' && (
                                     <div>
-                                        <div className="flex items-center justify-between mb-4">
+                                        <div className="flex items-center justify-between mb-2">
                                             <div className="flex items-center gap-2">
-                                                <div className="p-2 bg-teal-500/20 rounded-lg">
-                                                    <LandscapeIcon className="w-6 h-6 text-teal-400" />
+                                                <div className="p-2 bg-accent/20 rounded-lg">
+                                                    <LandscapeIcon className="w-6 h-6 text-accent" />
                                                 </div>
-                                                <h3 className="text-xl font-bold text-white">Environments</h3>
+                                                <h3 className="text-xl font-bold text-fg">Environments</h3>
                                             </div>
                                             <div className="flex flex-wrap items-center justify-end gap-2">
-                                                <div className="flex items-center gap-2 rounded-lg border border-gray-700 bg-gray-800 p-1">
-                                                    <span className="px-2 text-xs font-bold text-gray-400">World:</span>
+                                                <div className="flex items-center gap-2 rounded-lg border border-line bg-card p-1">
+                                                    <span className="px-2 text-xs font-bold text-fg-muted">World:</span>
                                                     <select
                                                         value={environmentWorldModel}
                                                         onChange={(e) => setEnvironmentWorldModel(e.target.value as MarbleModel)}
-                                                        className="bg-gray-700 text-white text-xs font-bold py-1 px-2 rounded focus:outline-none"
+                                                        className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
                                                     >
                                                         {environmentWorldModelOptions.map((option) => (
                                                             <option key={option.id} value={option.id}>{option.label}</option>
                                                         ))}
                                                     </select>
                                                 </div>
-                                                <div className="flex items-center gap-2 rounded-lg border border-gray-700 bg-gray-800 p-1">
-                                                    <span className="px-2 text-xs font-bold text-gray-400">3D:</span>
+                                                <div className="flex items-center gap-2 rounded-lg border border-line bg-card p-1">
+                                                    <span className="px-2 text-xs font-bold text-fg-muted">3D:</span>
                                                     <select
                                                         value={environment3dEngine}
                                                         onChange={(e) => setEnvironment3dEngine(e.target.value as Environment3dEngine)}
-                                                        className="bg-gray-700 text-white text-xs font-bold py-1 px-2 rounded focus:outline-none"
+                                                        className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
                                                         title="How Build 3D turns an environment into 3D"
                                                     >
                                                         {ENVIRONMENT_3D_ENGINES.map((engine) => (
@@ -17369,7 +18189,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         <AngleModelSelect value={angleImageModel} onChange={setAngleImageModel} sameLabel={angleSameLabel} />
                                                         <button
                                                             onClick={() => handleGenerateAllReferenceAngles('environment')}
-                                                            className="text-xs font-semibold px-3 py-1.5 rounded bg-teal-700/80 text-white hover:bg-teal-600"
+                                                            className="text-xs font-semibold px-3 py-1.5 rounded bg-accent-fill/80 text-white hover:bg-teal-600"
                                                         >
                                                             Generate All Angles
                                                         </button>
@@ -17377,18 +18197,19 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 )}
                                             </div>
                                         </div>
+                                        <ConceptAreaHelp area="environments" />
                                         {conceptEnvironmentSubtab === 'angles' && (
-                                            <div className="text-xs text-gray-400 bg-gray-900/60 border border-gray-800 rounded-lg p-3 mb-4">
+                                            <div className="text-xs text-fg-muted bg-panel/60 border border-line rounded-lg p-3 mb-4">
                                                 Generates environment-type-aware coverage from the base reference (AI-planned per location, e.g. bar/apartment/street) with the chosen angle model. Manual zones are used as required detail shots. Left, right and reverse angles feed Build 3D.
                                             </div>
                                         )}
-                                        <div className={`grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 ${conceptEnvironmentSubtab === 'time_of_day' ? 'hidden' : ''}`}>
+                                        <div className={`grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-4 ${conceptEnvironmentSubtab === 'time_of_day' ? 'hidden' : ''}`}>
                                             {references.filter(r => r.type === 'environment').map(ref => (
                                                 <ReferenceCard previewModelId={referenceImageModel}
                                                     aspect={isPortraitAspect(referenceAspectRatio) ? '3 / 4' : aspectRatioToCss(referenceAspectRatio)}
                                                     key={ref.id}
                                                     reference={ref}
-                                                    onUpdate={(id, u) => setReferences(prev => prev.map(r => r.id === id ? { ...r, ...u } : r))}
+                                                    onUpdate={updateReferenceFields}
                                                     showCameraControls={isMultiAngleModel}
                                                     onGenerateDetails={async (id) => {
                                                         const { prompt, tags } = await generateReferenceDetails(
@@ -17396,7 +18217,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             ref.name,
                                                             ref.description,
                                                             storyBible.script,
-                                                            `${stylePrompt}\n${promptStyleGuide(referenceImageModel, 'image')}`
+                                                            imagePromptBrief(referenceImageModel)
                                                         );
                                                         setReferences(prev => prev.map(r => r.id === id ? { ...r, prompt, tags } : r));
                                                     }}
@@ -17410,33 +18231,33 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     onRelight={openRelightForReference}
                                                     extraContent={(
                                                         <div>
-                                                            <label className="text-[10px] uppercase tracking-wide text-gray-500">Time of Day</label>
+                                                            <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Time of Day</label>
                                                             <select
                                                                 value={ref.environmentTimeOfDay || 'auto'}
                                                                 onChange={(e) => updateReferenceItem(ref.id, { environmentTimeOfDay: e.target.value as any })}
-                                                                className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-600 focus:border-indigo-500"
+                                                                className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
                                                             >
                                                                 {ENVIRONMENT_TIME_OPTIONS.map(option => (
                                                                     <option key={option.value} value={option.value}>{option.label}</option>
                                                                 ))}
                                                             </select>
-                                                            <div className="mt-2 rounded-lg border border-teal-500/20 bg-teal-500/5 p-2 space-y-2">
+                                                            <div className="mt-2 rounded-lg border border-accent/20 bg-accent/5 p-2 space-y-2">
                                                                 <div className="flex items-center justify-between gap-2">
                                                                     <div>
-                                                                        <div className="text-[10px] uppercase tracking-wide text-teal-300">World Model</div>
-                                                                        <div className="text-[10px] text-gray-500">{getWorldModelLabel(ref.worldModelId || environmentWorldModel)}</div>
+                                                                        <div className="text-[10px] uppercase tracking-wide text-accent">World Model</div>
+                                                                        <div className="text-[10px] text-fg-subtle">{getWorldModelLabel(ref.worldModelId || environmentWorldModel)}</div>
                                                                     </div>
                                                                     <button
                                                                         type="button"
                                                                         onClick={() => handleGenerateEnvironmentWorld(ref.id)}
                                                                         disabled={ref.isGeneratingWorld}
-                                                                        className="text-[10px] px-2 py-1 rounded bg-teal-700 text-white hover:bg-teal-600 disabled:bg-gray-700 disabled:text-gray-400"
+                                                                        className="text-[10px] px-2 py-1 rounded bg-teal-700 text-white hover:bg-teal-600 disabled:bg-raised disabled:text-fg-muted"
                                                                     >
                                                                         {ref.isGeneratingWorld ? 'World...' : ref.worldId ? 'Regenerate' : 'Generate World'}
                                                                     </button>
                                                                 </div>
                                                                 <div className="flex items-center justify-between gap-2">
-                                                                    <div className="text-[10px] text-gray-500">
+                                                                    <div className="text-[10px] text-fg-subtle">
                                                                         {(() => {
                                                                             const sides = Object.keys(pickEnvironmentViews(ref));
                                                                             return `Views: ${sides.length ? sides.join(', ') : 'none'}`;
@@ -17447,7 +18268,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             type="button"
                                                                             onClick={() => handleBuildEnvironment3d(ref.id)}
                                                                             disabled={!ref.imageUrl || ref.isGeneratingBlockout || ref.isGeneratingWorld}
-                                                                            className="text-[10px] px-2 py-1 rounded bg-teal-700 text-white hover:bg-teal-600 disabled:bg-gray-700 disabled:text-gray-400"
+                                                                            className="text-[10px] px-2 py-1 rounded bg-teal-700 text-white hover:bg-teal-600 disabled:bg-raised disabled:text-fg-muted"
                                                                             title={ENVIRONMENT_3D_ENGINES.find((engine) => engine.id === environment3dEngine)?.label}
                                                                         >
                                                                             {ref.isGeneratingBlockout ? 'Building...' : 'Build 3D'}
@@ -17457,7 +18278,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                 type="button"
                                                                                 onClick={() => askAgentToBuildEnvironment(ref)}
                                                                                 disabled={!ref.imageUrl}
-                                                                                className="text-[10px] px-2 py-1 rounded bg-gray-800 text-gray-200 hover:bg-gray-700 disabled:opacity-40"
+                                                                                className="text-[10px] px-2 py-1 rounded bg-card text-fg hover:bg-raised disabled:opacity-40"
                                                                                 title="Hand angles and 3D build to Claude Code or Codex in the AI assistant"
                                                                             >
                                                                                 Agent
@@ -17467,7 +18288,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                 </div>
                                                                 {ref.blockoutMeshUrl && (
                                                                     <div className="flex items-center justify-between gap-2">
-                                                                        <div className="text-[10px] text-gray-500">Blockout · {ref.blockoutEngine}</div>
+                                                                        <div className="text-[10px] text-fg-subtle">Blockout · {ref.blockoutEngine}</div>
                                                                         <button
                                                                             type="button"
                                                                             onClick={() => {
@@ -17475,7 +18296,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                 onSendWorldMeshToSetDesign(buildSetDesignAssetForEnvironmentBlockout(ref, ref.blockoutMeshUrl, ref.blockoutEngine || 'Blockout'));
                                                                             }}
                                                                             disabled={!onSendWorldMeshToSetDesign}
-                                                                            className="text-[10px] px-2 py-1 rounded bg-gray-800 text-gray-200 hover:bg-gray-700 disabled:opacity-40"
+                                                                            className="text-[10px] px-2 py-1 rounded bg-card text-fg hover:bg-raised disabled:opacity-40"
                                                                         >
                                                                             Send Blockout to Set
                                                                         </button>
@@ -17487,7 +18308,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             type="button"
                                                                             onClick={() => ref.worldViewUrl && window.open(ref.worldViewUrl, '_blank', 'noopener,noreferrer')}
                                                                             disabled={!ref.worldViewUrl}
-                                                                            className="text-[10px] px-2 py-1 rounded bg-gray-800 text-gray-200 hover:bg-gray-700 disabled:opacity-40"
+                                                                            className="text-[10px] px-2 py-1 rounded bg-card text-fg hover:bg-raised disabled:opacity-40"
                                                                         >
                                                                             Open World
                                                                         </button>
@@ -17498,7 +18319,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                 onSendWorldMeshToSetDesign(buildSetDesignAssetForEnvironmentWorld(ref, ref.worldMeshUrl));
                                                                             }}
                                                                             disabled={!ref.worldMeshUrl || !onSendWorldMeshToSetDesign}
-                                                                            className="text-[10px] px-2 py-1 rounded bg-gray-800 text-gray-200 hover:bg-gray-700 disabled:opacity-40"
+                                                                            className="text-[10px] px-2 py-1 rounded bg-card text-fg hover:bg-raised disabled:opacity-40"
                                                                         >
                                                                             Send to Set
                                                                         </button>
@@ -17508,7 +18329,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             {conceptEnvironmentSubtab === 'angles' && (
                                                                 <div className="mt-2 space-y-2">
                                                                     <div>
-                                                                        <div className="text-[10px] uppercase tracking-wide text-gray-500 mb-1">Coverage Zones</div>
+                                                                        <div className="text-[10px] uppercase tracking-wide text-fg-subtle mb-1">Coverage Zones</div>
                                                                         <div className="flex flex-wrap gap-1.5">
                                                                             {ENVIRONMENT_ZONE_SUGGESTIONS.map((zone) => {
                                                                                 const normalizedZone = normalizeCoverageZoneLabel(zone).toLowerCase();
@@ -17520,7 +18341,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                         key={`${ref.id}-zone-suggestion-${zone}`}
                                                                                         type="button"
                                                                                         onClick={() => toggleEnvironmentCoverageZone(ref.id, zone)}
-                                                                                        className={`text-[10px] px-2 py-1 rounded border ${selected ? 'bg-teal-700/80 text-white border-teal-500' : 'bg-gray-900 text-gray-300 border-gray-700 hover:border-teal-600'}`}
+                                                                                        className={`text-[10px] px-2 py-1 rounded border ${selected ? 'bg-accent-fill/80 text-white border-accent' : 'bg-panel text-fg-muted border-line hover:border-accent'}`}
                                                                                     >
                                                                                         {zone}
                                                                                     </button>
@@ -17535,7 +18356,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     key={`${ref.id}-zone-selected-${zone}`}
                                                                                     type="button"
                                                                                     onClick={() => toggleEnvironmentCoverageZone(ref.id, zone)}
-                                                                                    className="text-[10px] px-2 py-1 rounded border border-teal-600/70 bg-teal-900/30 text-teal-200"
+                                                                                    className="text-[10px] px-2 py-1 rounded border border-accent/70 bg-accent/30 text-accent"
                                                                                     title="Remove zone"
                                                                                 >
                                                                                     {zone} ×
@@ -17544,10 +18365,25 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                         </div>
                                                                     )}
                                                                     <div className="flex flex-wrap gap-2">
+                                                                        <input
+                                                                            type="text"
+                                                                            aria-label={`Custom coverage zone for ${ref.name}`}
+                                                                            placeholder="Custom coverage zone"
+                                                                            value={customCoverageZoneDrafts[ref.id] || ''}
+                                                                            onChange={(event) => setCustomCoverageZoneDrafts(prev => ({ ...prev, [ref.id]: event.target.value }))}
+                                                                            onKeyDown={(event) => {
+                                                                                if (event.key === 'Enter') {
+                                                                                    event.preventDefault();
+                                                                                    addCustomEnvironmentCoverageZone(ref.id);
+                                                                                }
+                                                                            }}
+                                                                            className="min-w-0 w-full app-input text-xs"
+                                                                        />
                                                                         <button
                                                                             type="button"
                                                                             onClick={() => addCustomEnvironmentCoverageZone(ref.id)}
-                                                                            className="text-[10px] px-2 py-1 rounded bg-gray-700 text-white hover:bg-gray-600"
+                                                                            disabled={!customCoverageZoneDrafts[ref.id]?.trim()}
+                                                                            className="text-[10px] px-2 py-1 rounded bg-raised text-fg hover:bg-raised-2"
                                                                         >
                                                                             Add Custom Zone
                                                                         </button>
@@ -17555,7 +18391,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             <button
                                                                                 type="button"
                                                                                 onClick={() => updateReferenceItem(ref.id, { environmentCoverageZones: [] })}
-                                                                                className="text-[10px] px-2 py-1 rounded bg-gray-800 text-gray-300 hover:text-white"
+                                                                                className="text-[10px] px-2 py-1 rounded bg-card text-fg-muted hover:text-fg"
                                                                             >
                                                                                 Clear Zones
                                                                             </button>
@@ -17574,8 +18410,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     )}
                                                 />
                                             ))}
-                                            <button onClick={() => setReferences(prev => [...prev, { id: `env-${Date.now()}`, type: 'environment', name: 'New Location', description: '', prompt: '', imageUrl: null, isGenerating: false, tags: [] }])} className="aspect-[4/3] rounded-xl border-2 border-dashed border-gray-700 flex flex-col items-center justify-center text-gray-500 hover:border-teal-500 hover:text-teal-400 transition-all group bg-gray-900/30">
-                                                <div className="w-12 h-12 rounded-full border-2 border-gray-600 flex items-center justify-center group-hover:border-teal-500 mb-2 transition-colors">
+                                            <button onClick={() => setReferences(prev => [...prev, { id: `env-${Date.now()}`, type: 'environment', name: 'New Location', description: '', prompt: '', imageUrl: null, isGenerating: false, tags: [] }])} className="aspect-[4/3] rounded-xl border-2 border-dashed border-line flex flex-col items-center justify-center text-fg-subtle hover:border-accent hover:text-accent transition-all group bg-panel/30">
+                                                <div className="w-12 h-12 rounded-full border-2 border-line-strong flex items-center justify-center group-hover:border-accent mb-2 transition-colors">
                                                     <span className="text-2xl font-light">+</span>
                                                 </div>
                                                 <span className="text-sm font-medium">Add Location</span>
@@ -17584,22 +18420,22 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         {conceptEnvironmentSubtab === 'time_of_day' && (
                                             <div className="space-y-4">
                                                 {references.filter(r => r.type === 'environment').length === 0 && (
-                                                    <div className="text-sm text-gray-500 bg-gray-900/40 border border-gray-800 rounded-lg p-4">
+                                                    <div className="text-sm text-fg-subtle bg-panel/40 border border-line rounded-lg p-4">
                                                         Add an environment first in Base Ref.
                                                     </div>
                                                 )}
                                                 {references.filter(r => r.type === 'environment').map(ref => (
-                                                    <div key={`${ref.id}-time-of-day`} className="bg-gray-900/50 border border-gray-800 rounded-lg p-4 space-y-3">
+                                                    <div key={`${ref.id}-time-of-day`} className="bg-panel/50 border border-line rounded-lg p-4 space-y-3">
                                                         <div className="flex items-center gap-3">
-                                                            <div className="w-20 h-20 rounded border border-gray-700 overflow-hidden bg-gray-950 flex items-center justify-center text-[10px] text-gray-500">
+                                                            <div className="w-20 h-20 rounded border border-line overflow-hidden bg-surface flex items-center justify-center text-[10px] text-fg-subtle">
                                                                 {ref.imageUrl ? <img src={ref.imageUrl} alt={ref.name} className="w-full h-full object-cover" /> : 'No image'}
                                                             </div>
                                                             <div className="flex-1 space-y-2">
-                                                                <div className="text-sm font-semibold text-white">{ref.name || 'Environment'}</div>
+                                                                <div className="text-sm font-semibold text-fg">{ref.name || 'Environment'}</div>
                                                                 <select
                                                                     value={ref.environmentTimeOfDay || 'auto'}
                                                                     onChange={(e) => updateReferenceItem(ref.id, { environmentTimeOfDay: e.target.value as any })}
-                                                                    className="w-full md:w-64 bg-gray-900 text-white text-xs p-2 rounded border border-gray-700 focus:border-teal-500"
+                                                                    className="w-full md:w-64 bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                                                 >
                                                                     {ENVIRONMENT_TIME_OPTIONS.map(option => (
                                                                         <option key={option.value} value={option.value}>{option.label}</option>
@@ -17629,32 +18465,33 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 {/* Props & Insignia Section */}
                                 {conceptEntityTab === 'props' && (
                                     <div>
-                                        <div className="flex items-center justify-between mb-4">
+                                        <div className="flex items-center justify-between mb-2">
                                             <div className="flex items-center gap-2">
-                                                <div className="p-2 bg-amber-500/20 rounded-lg">
-                                                    <BoxIcon className="w-6 h-6 text-amber-400" />
+                                                <div className="p-2 bg-warn/20 rounded-lg">
+                                                    <BoxIcon className="w-6 h-6 text-warn" />
                                                 </div>
-                                                <h3 className="text-xl font-bold text-white">Props, Weapons & Insignia</h3>
+                                                <h3 className="text-xl font-bold text-fg">Props, Weapons & Insignia</h3>
                                             </div>
                                             {conceptPropSubtab === 'angles' && (
                                                 <div className="flex items-center gap-2">
                                                     <AngleModelSelect value={angleImageModel} onChange={setAngleImageModel} sameLabel={angleSameLabel} />
                                                     <button
                                                         onClick={() => handleGenerateAllReferenceAngles('prop')}
-                                                        className="text-xs font-semibold px-3 py-1.5 rounded bg-amber-700/80 text-white hover:bg-amber-600"
+                                                        className="text-xs font-semibold px-3 py-1.5 rounded bg-warn-fill/80 text-white hover:bg-amber-600"
                                                     >
                                                         Generate All Angles
                                                     </button>
                                                 </div>
                                             )}
                                         </div>
-                                        <div className={`grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 ${conceptPropSubtab === 'state' ? 'hidden' : ''}`}>
+                                        <ConceptAreaHelp area="props" />
+                                        <div className={`grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-4 ${conceptPropSubtab === 'state' ? 'hidden' : ''}`}>
                                             {references.filter(r => r.type === 'prop').map(ref => (
                                                 <ReferenceCard previewModelId={referenceImageModel}
                                                     aspect={isPortraitAspect(referenceAspectRatio) ? '3 / 4' : aspectRatioToCss(referenceAspectRatio)}
                                                     key={ref.id}
                                                     reference={ref}
-                                                    onUpdate={(id, u) => setReferences(prev => prev.map(r => r.id === id ? { ...r, ...u } : r))}
+                                                    onUpdate={updateReferenceFields}
                                                     showCameraControls={isMultiAngleModel}
                                                     onGenerateDetails={async (id) => {
                                                         const { prompt, tags } = await generateReferenceDetails(
@@ -17662,7 +18499,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             ref.name,
                                                             ref.description,
                                                             storyBible.script,
-                                                            `${stylePrompt}\n${promptStyleGuide(referenceImageModel, 'image')}`
+                                                            imagePromptBrief(referenceImageModel)
                                                         );
                                                         setReferences(prev => prev.map(r => r.id === id ? { ...r, prompt, tags } : r));
                                                     }}
@@ -17685,8 +18522,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     ) : undefined}
                                                 />
                                             ))}
-                                            <button onClick={() => setReferences(prev => [...prev, { id: `prop-${Date.now()}`, type: 'prop', name: 'New Prop', description: '', prompt: '', imageUrl: null, isGenerating: false, tags: [] }])} className="aspect-[4/3] rounded-xl border-2 border-dashed border-gray-700 flex flex-col items-center justify-center text-gray-500 hover:border-amber-500 hover:text-amber-400 transition-all group bg-gray-900/30">
-                                                <div className="w-12 h-12 rounded-full border-2 border-gray-600 flex items-center justify-center group-hover:border-amber-500 mb-2 transition-colors">
+                                            <button onClick={() => setReferences(prev => [...prev, { id: `prop-${Date.now()}`, type: 'prop', name: 'New Prop', description: '', prompt: '', imageUrl: null, isGenerating: false, tags: [] }])} className="aspect-[4/3] rounded-xl border-2 border-dashed border-line flex flex-col items-center justify-center text-fg-subtle hover:border-warn hover:text-warn transition-all group bg-panel/30">
+                                                <div className="w-12 h-12 rounded-full border-2 border-line-strong flex items-center justify-center group-hover:border-warn mb-2 transition-colors">
                                                     <span className="text-2xl font-light">+</span>
                                                 </div>
                                                 <span className="text-sm font-medium">Add Prop/Emblem</span>
@@ -17694,28 +18531,28 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         </div>
                                         {conceptPropSubtab === 'state' && (
                                             <div className="space-y-4">
-                                                <div className="text-xs text-gray-400 bg-gray-900/60 border border-gray-800 rounded-lg p-3">
+                                                <div className="text-xs text-fg-muted bg-panel/60 border border-line rounded-lg p-3">
                                                     Define prop state variants (e.g. new, damaged, dirty, burnt, wet, glowing) and regenerate.
                                                 </div>
                                                 {references.filter(r => r.type === 'prop').length === 0 && (
-                                                    <div className="text-sm text-gray-500 bg-gray-900/40 border border-gray-800 rounded-lg p-4">
+                                                    <div className="text-sm text-fg-subtle bg-panel/40 border border-line rounded-lg p-4">
                                                         Add a prop first in Base Ref.
                                                     </div>
                                                 )}
                                                 {references.filter(r => r.type === 'prop').map(ref => (
-                                                    <div key={`${ref.id}-state-variant`} className="bg-gray-900/50 border border-gray-800 rounded-lg p-4 space-y-3">
+                                                    <div key={`${ref.id}-state-variant`} className="bg-panel/50 border border-line rounded-lg p-4 space-y-3">
                                                         <div className="flex items-center gap-3">
-                                                            <div className="w-20 h-20 rounded border border-gray-700 overflow-hidden bg-gray-950 flex items-center justify-center text-[10px] text-gray-500">
+                                                            <div className="w-20 h-20 rounded border border-line overflow-hidden bg-surface flex items-center justify-center text-[10px] text-fg-subtle">
                                                                 {ref.imageUrl ? <img src={ref.imageUrl} alt={ref.name} className="w-full h-full object-cover" /> : 'No image'}
                                                             </div>
                                                             <div className="flex-1 space-y-2">
-                                                                <div className="text-sm font-semibold text-white">{ref.name || 'Prop'}</div>
+                                                                <div className="text-sm font-semibold text-fg">{ref.name || 'Prop'}</div>
                                                                 <textarea
                                                                     value={ref.propStatePrompt || ''}
                                                                     onChange={(e) => updateReferenceItem(ref.id, { propStatePrompt: e.target.value })}
                                                                     rows={2}
                                                                     placeholder="State prompt (e.g. scratched and weathered metal, partially broken handle)"
-                                                                    className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-700 focus:border-amber-500"
+                                                                    className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-warn"
                                                                 />
                                                                 <button
                                                                     type="button"
@@ -17743,15 +18580,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             <div className="space-y-6">
                                 <div className="phase-bar phase-bar__row">
                                     <div>
-                                        <h2 className="text-2xl font-bold text-white">Scene Wall (Pro)</h2>
-                                        <p className="text-gray-400 text-sm mt-1">
+                                        <h2 className="text-2xl font-bold text-fg">Scene Wall (Pro)</h2>
+                                        <p className="text-fg-muted text-sm mt-1">
                                             The wall view of your storyboard for long scripts: reels, scene cards, parking and drag ordering. The scene strip in Storyboard and Filming follows the scene you pick here.
                                         </p>
-                                        <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-gray-300">
-                                            <span className="px-2 py-1 rounded-full bg-gray-800 border border-gray-700">Shots: {shotPrompts.length}</span>
-                                            <span className="px-2 py-1 rounded-full bg-gray-800 border border-gray-700">Characters: {sceneWallCharacterRefs.length}</span>
-                                            <span className="px-2 py-1 rounded-full bg-gray-800 border border-gray-700">Environments: {references.filter((ref) => ref.type === 'environment').length}</span>
-                                            <span className="px-2 py-1 rounded-full bg-gray-800 border border-gray-700">Script: {storyBible.script?.trim() ? 'Loaded' : 'Missing'}</span>
+                                        <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-fg-muted">
+                                            <span className="px-2 py-1 rounded-full bg-card border border-line">Shots: {shotPrompts.length}</span>
+                                            <span className="px-2 py-1 rounded-full bg-card border border-line">Characters: {sceneWallCharacterRefs.length}</span>
+                                            <span className="px-2 py-1 rounded-full bg-card border border-line">Environments: {references.filter((ref) => ref.type === 'environment').length}</span>
+                                            <span className="px-2 py-1 rounded-full bg-card border border-line">Script: {storyBible.script?.trim() ? 'Loaded' : 'Missing'}</span>
                                         </div>
                                     </div>
                                     <div className="flex flex-wrap gap-2">
@@ -17759,7 +18596,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             <button
                                                 type="button"
                                                 onClick={() => onToggleSceneWallFeature?.(true)}
-                                                className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2 px-5 rounded-lg shadow-lg"
+                                                className="bg-action hover:brightness-110 text-white font-bold py-2 px-5 rounded-lg shadow-lg"
                                             >
                                                 Activate Scene Wall Pro
                                             </button>
@@ -17768,7 +18605,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 <button
                                                     type="button"
                                                     onClick={() => handleDeepSyncSceneWallFromScript('Project Context')}
-                                                    className="bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 px-5 rounded-lg"
+                                                    className="bg-raised hover:bg-raised-2 text-fg font-bold py-2 px-5 rounded-lg"
                                                 >
                                                     Sync from Context
                                                 </button>
@@ -17776,14 +18613,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     type="button"
                                                     onClick={handleGenerateSceneWallOutfits}
                                                     disabled={sceneWallCharactersWithBaseImage === 0}
-                                                    className="bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 disabled:text-gray-400 text-white font-bold py-2 px-5 rounded-lg shadow-lg"
+                                                    className="bg-action hover:brightness-110 disabled:bg-raised disabled:text-fg-muted text-white font-bold py-2 px-5 rounded-lg shadow-lg"
                                                 >
                                                     Generate Outfits
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => onToggleSceneWallFeature?.(false)}
-                                                    className="bg-gray-800 hover:bg-gray-700 text-gray-200 font-bold py-2 px-5 rounded-lg border border-gray-700"
+                                                    className="bg-card hover:bg-raised text-fg font-bold py-2 px-5 rounded-lg border border-line"
                                                 >
                                                     Disable
                                                 </button>
@@ -17800,14 +18637,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 </div>
 
                                 {!sceneWallEnabled && (
-                                    <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-amber-100 text-sm">
+                                    <div className="rounded-xl border border-warn/30 bg-warn/10 p-4 text-warn text-sm">
                                         Scene Wall is optional in Pro mode. Activate it to unlock reel/scene cards, drag-and-drop ordering, and script-context sync.
                                     </div>
                                 )}
 
                                 {sceneWallEnabled && (
                                     onChangeSceneWallState ? (
-                                        <div className="h-[74vh] min-h-[640px] rounded-xl border border-gray-800 overflow-hidden">
+                                        <div className="h-[74vh] min-h-[640px] rounded-xl border border-line overflow-hidden">
                                             <SceneWallWorkspace
                                                 sceneWall={sceneWallState}
                                                 onChange={onChangeSceneWallState}
@@ -17818,7 +18655,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             />
                                         </div>
                                     ) : (
-                                        <div className="rounded-xl border border-red-500/30 bg-red-900/20 p-4 text-red-100 text-sm">
+                                        <div className="rounded-xl border border-danger/30 bg-danger/20 p-4 text-danger text-sm">
                                             Scene Wall state is not connected in ProjectHub.
                                         </div>
                                     )
@@ -17852,17 +18689,17 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     <div className="phase-bar__row">
 <div className="phase-bar__title">
                                         <div>
-                                            <h2 className="text-xl font-bold text-white">Storyboard</h2>
-                                            <p className="text-gray-400 text-xs">Visualize the narrative flow. Click "Edit" to refine prompts.</p>
+                                            <h2 className="text-xl font-bold text-fg">Storyboard</h2>
+                                            <p className="text-fg-muted text-xs">Visualize the narrative flow. Click "Edit" to refine prompts.</p>
                                         </div>
-                                        <div className="flex items-center gap-2 text-[10px] text-gray-500">
+                                        <div className="flex items-center gap-2 text-[10px] text-fg-subtle">
                                             <span className="uppercase tracking-wider">Director</span>
-                                            <span className="text-xs font-bold text-indigo-300 bg-gray-800/80 px-2 py-0.5 rounded">
+                                            <span className="text-xs font-bold text-accent bg-card/80 px-2 py-0.5 rounded">
                                                 {directorPersonaMeta.label}
                                             </span>
                                             <button
                                                 onClick={() => setActivePhase('director')}
-                                                className="text-[10px] text-indigo-300 hover:text-white"
+                                                className="text-[10px] text-accent hover:text-fg"
                                             >
                                                 Edit
                                             </button>
@@ -17875,12 +18712,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             </button>
                                         )}
                                         {shotPrompts.length > 0 && canGenerateStoryboard && storyboardVisibleShots.length > 0 && (
-                                            <button
-                                                onClick={() => handleGenerateAllShotImages(storyboardVisibleShots)}
-                                                className="app-button app-primary"
-                                            >
-                                                <MagicWandIcon className="w-5 h-5" /> {effectiveSceneNumber !== null ? `Generate scene ${effectiveSceneNumber}` : 'Generate All Shots'}
-                                            </button>
+                                            <>
+                                                <BatchControls batch={storyboardBatch} items={storyboardBatchItems} verb="Generate" scope={batchSceneScope} />
+                                                <ShotReviewButton shots={shotPrompts} mode="frames" snapshot={storyboardBatch.snapshot} title="Storyboard review" onRemoveSound={(shot) => { void removeShotClipSound(shot); }} onRetry={(shot) => { void storyboardBatch.start('selected', { selectedIds: [String(shot)] }); }} />
+                                            </>
                                         )}
                                         {canRunDirector && allowedPhaseIds.includes('director') && (() => {
                                             const sceneScoped = effectiveSceneNumber !== null && directorSceneScope.isScoped && directorSceneScope.selectedSceneNumbers.includes(effectiveSceneNumber);
@@ -17939,12 +18774,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     <div className="phase-bar__tools">
                                         <AspectRatioPicker value={referenceAspectRatio} onChange={setReferenceAspectRatio} />
                                         {styleRefsButton}
-                                        <div className="flex items-center gap-2 bg-gray-800 p-1 rounded-lg border border-gray-700 mr-2">
+                                        <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line mr-2">
                                             {(referenceImageModel === 'gemini-pro' || referenceImageModel === 'nano' || referenceImageModel === 'nano-21' || referenceImageModel === 'nano-banana-2-fal' || referenceImageModel === 'nano-banana-21-fal' || referenceImageModel === 'wan-2.7-image-pro' || referenceImageModel === 'seedream' || referenceImageModel === 'qwen-image-21-fal' || referenceImageModel === 'machgen-flux2-dev' || referenceImageModel === 'machgen-hidream-o1') && (
                                                 <select
                                                     value={imageSize}
                                                     onChange={(e) => setImageSize(e.target.value as any)}
-                                                    className="bg-gray-700 text-white text-xs font-bold py-1 px-2 rounded focus:outline-none"
+                                                    className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
                                                 >
                                                     {referenceImageModel === 'seedream' ? (
                                                         <>
@@ -17960,31 +18795,31 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     )}
                                                 </select>
                                             )}
-                                            <div className="h-4 w-px bg-gray-600 flex-shrink-0"></div>
-                                            <span className="text-xs font-bold text-gray-400 px-2 flex-shrink-0">Model:</span>
+                                            <div className="h-4 w-px bg-raised-2 flex-shrink-0"></div>
+                                            <span className="text-xs font-bold text-fg-muted px-2 flex-shrink-0">Model:</span>
                                             <div className="relative z-10 w-full min-w-[220px]">
                                                 <div
-                                                    className="app-input cursor-pointer flex items-center justify-between bg-gray-900 border-gray-700 hover:border-indigo-500/50 py-1.5 px-2 rounded"
+                                                    className="app-input cursor-pointer flex items-center justify-between bg-panel border-line hover:border-accent/50 py-1.5 px-2 rounded"
                                                     onClick={() => setIsStoryboardModelDropdownOpen(!isStoryboardModelDropdownOpen)}
                                                 >
                                                     <div className="flex items-center gap-2">
                                                         {REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.icon ? (
-                                                            <img src={REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.icon} className="w-4 h-4 rounded object-contain bg-black/40" alt="" />
+                                                            <img src={REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.icon} className="w-4 h-4 rounded object-contain bg-inset" alt="" />
                                                         ) : (
-                                                            <div className="w-4 h-4 rounded bg-gray-800 flex items-center justify-center border border-gray-700">
-                                                                <span className="text-[9px] uppercase font-bold text-gray-400">{REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.provider[0]}</span>
+                                                            <div className="w-4 h-4 rounded bg-card flex items-center justify-center border border-line">
+                                                                <span className="text-[9px] uppercase font-bold text-fg-muted">{REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.provider[0]}</span>
                                                             </div>
                                                         )}
-                                                        <span className="text-gray-200 text-xs font-bold">{REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.label}</span>
+                                                        <span className="text-fg text-xs font-bold">{REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.label}</span>
                                                     </div>
-                                                    <span className="text-gray-500 text-[10px] text-opacity-70 ml-2">▼</span>
+                                                    <span className="text-fg-subtle text-[10px] text-opacity-70 ml-2">▼</span>
                                                 </div>
                                                 {isStoryboardModelDropdownOpen && (
-                                                    <div className="absolute top-full left-0 mt-1 w-[320px] max-h-[340px] overflow-y-auto bg-gray-900 border border-indigo-500/30 rounded-lg shadow-2xl shadow-indigo-900/10">
+                                                    <div className="absolute top-full left-0 mt-1 w-[320px] max-h-[340px] overflow-y-auto bg-panel border border-accent/30 rounded-lg shadow-2xl shadow-indigo-900/10">
                                                         {REFERENCE_MODEL_OPTIONS.map((option) => (
                                                             <div
                                                                 key={option.id}
-                                                                className={`p-2.5 cursor-pointer hover:bg-indigo-900/40 border-b border-gray-800/80 last:border-0 flex items-start gap-2.5 transition-colors ${referenceImageModel === option.id ? 'bg-indigo-950/40' : ''}`}
+                                                                className={`p-2.5 cursor-pointer hover:bg-accent/40 border-b border-line/80 last:border-0 flex items-start gap-2.5 transition-colors ${referenceImageModel === option.id ? 'bg-accent-fill/40' : ''}`}
                                                                 onClick={() => {
                                                                     if (option.id === 'seedream' && imageSize === '1K') setImageSize('2K');
                                                                     setReferenceImageModel(option.id);
@@ -17992,24 +18827,24 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                 }}
                                                             >
                                                                 {option.icon ? (
-                                                                    <img src={option.icon} className="w-8 h-8 rounded mt-0.5 object-cover bg-black/40 shadow-sm border border-gray-800 flex-shrink-0" alt="" />
+                                                                    <img src={option.icon} className="w-8 h-8 rounded mt-0.5 object-cover bg-inset shadow-sm border border-line flex-shrink-0" alt="" />
                                                                 ) : (
-                                                                    <div className="w-8 h-8 rounded mt-0.5 bg-gray-800 flex items-center justify-center flex-shrink-0 shadow-sm border border-gray-700">
-                                                                        <span className="text-xs text-gray-400 font-bold uppercase">{option.provider[0]}</span>
+                                                                    <div className="w-8 h-8 rounded mt-0.5 bg-card flex items-center justify-center flex-shrink-0 shadow-sm border border-line">
+                                                                        <span className="text-xs text-fg-muted font-bold uppercase">{option.provider[0]}</span>
                                                                     </div>
                                                                 )}
                                                                 <div className="flex flex-col flex-1 min-w-0">
                                                                     <div className="flex items-center justify-between gap-2">
-                                                                        <span className={`text-[11px] font-bold truncate ${referenceImageModel === option.id ? 'text-indigo-300' : 'text-gray-200'}`}>{option.label}</span>
+                                                                        <span className={`text-[11px] font-bold truncate ${referenceImageModel === option.id ? 'text-accent' : 'text-fg'}`}>{option.label}</span>
                                                                         <div className="flex items-center gap-1 flex-shrink-0">
                                                                             {option.badge && (
-                                                                                <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap ${option.badge.includes('Recommended') ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : option.badge.includes('Cheapest') ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-sky-500/20 text-sky-300 border border-sky-500/30'}`}>{option.badge}</span>
+                                                                                <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap ${option.badge.includes('Recommended') ? 'bg-warn/20 text-warn border border-warn/30' : option.badge.includes('Cheapest') ? 'bg-success/20 text-success border border-success/30' : 'bg-accent/20 text-accent border border-accent/30'}`}>{option.badge}</span>
                                                                             )}
-                                                                            <span className="text-[8px] uppercase tracking-wider text-gray-400 px-1 py-0.5 bg-gray-950/80 rounded border border-gray-800">{option.provider}</span>
+                                                                            <span className="text-[8px] uppercase tracking-wider text-fg-muted px-1 py-0.5 bg-surface/80 rounded border border-line">{option.provider}</span>
                                                                         </div>
                                                                     </div>
                                                                     {option.goodFor && (
-                                                                        <span className="text-[10px] text-indigo-200/60 mt-0.5 leading-snug break-words pr-1">{option.goodFor}</span>
+                                                                        <span className="text-[10px] mt-0.5 leading-snug break-words pr-1" style={{ color: 'var(--app-muted)' }}>{option.goodFor}</span>
                                                                     )}
                                                                 </div>
                                                             </div>
@@ -18023,12 +18858,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     <details className="phase-settings">
                                         <summary>Camera, lens &amp; context<small>{CAMERA_PRESETS.find((preset) => preset.id === cameraPresetId)?.label || "Auto"} · {LENS_PRESETS.find((preset) => preset.id === lensPresetId)?.label || "Auto"}{shotPersonaFilter !== "all" ? " · persona filter" : ""}</small></summary>
                                         <div className="phase-settings__body">
-                                        <div className="flex items-center gap-2 bg-gray-800 p-1 rounded-lg border border-gray-700">
-                                            <span className="text-xs font-bold text-gray-400 px-2">Persona:</span>
+                                        <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line">
+                                            <span className="text-xs font-bold text-fg-muted px-2">Persona:</span>
                                             <select
                                                 value={shotPersonaFilter}
                                                 onChange={(e) => setShotPersonaFilter(e.target.value)}
-                                                className="bg-gray-700 text-white text-xs font-bold py-1 px-2 rounded focus:outline-none"
+                                                className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
                                             >
                                                 <option value="all">All Personas</option>
                                                 {directorPersonas.map((persona) => (
@@ -18037,13 +18872,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             </select>
                                         </div>
                                         {(['flux', 'flux-klein', 'flux-2-turbo', 'z-image', 'z-turbo'] as ReferenceImageModel[]).includes(referenceImageModel) && (
-                                            <div className="flex items-center gap-2 bg-gray-800 p-1 rounded-lg border border-gray-700">
-                                                <span className="text-xs font-bold text-gray-400 px-2">LoRA:</span>
+                                            <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line">
+                                                <span className="text-xs font-bold text-fg-muted px-2">LoRA:</span>
                                                 <input
                                                     value={referenceLoraUrl}
                                                     onChange={(e) => setReferenceLoraUrl(e.target.value)}
                                                     placeholder="LoRA URL (optional)"
-                                                    className="bg-gray-700 text-white text-xs py-1 px-2 rounded focus:outline-none min-w-[200px]"
+                                                    className="bg-raised text-fg text-xs py-1 px-2 rounded focus:outline-none min-w-[200px]"
                                                 />
                                                 <input
                                                     type="number"
@@ -18052,21 +18887,21 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     step={0.05}
                                                     value={referenceLoraScale}
                                                     onChange={(e) => setReferenceLoraScale(Number(e.target.value))}
-                                                    className="bg-gray-700 text-white text-xs py-1 px-2 rounded focus:outline-none w-20"
+                                                    className="bg-raised text-fg text-xs py-1 px-2 rounded focus:outline-none w-20"
                                                 />
                                             </div>
                                         )}
-                                        <div className="flex items-center gap-3 bg-gray-800 p-1.5 rounded-lg border border-gray-700 flex-wrap">
+                                        <div className="flex items-center gap-3 bg-card p-1.5 rounded-lg border border-line flex-wrap">
                                             <div className="flex items-center gap-1 pl-1">
-                                                <CameraIcon className="w-4 h-4 text-gray-400" />
-                                                <span className="text-xs font-bold text-gray-400">Camera</span>
+                                                <CameraIcon className="w-4 h-4 text-fg-muted" />
+                                                <span className="text-xs font-bold text-fg-muted">Camera</span>
                                             </div>
                                             <div className="flex gap-1.5 overflow-x-auto py-0.5">
                                                 {CAMERA_PRESETS.map(preset => (
                                                     <button
                                                         key={preset.id}
                                                         onClick={() => setCameraPresetId(preset.id)}
-                                                        className={`flex items-center gap-1.5 px-2 py-1 rounded-md border text-xs font-bold transition-all whitespace-nowrap flex-shrink-0 ${cameraPresetId === preset.id ? 'bg-indigo-900/40 border-indigo-500/50 text-indigo-200' : 'bg-gray-900/60 border-gray-700 text-gray-400 hover:border-gray-500 hover:text-gray-200'}`}
+                                                        className={`flex items-center gap-1.5 px-2 py-1 rounded-md border text-xs font-bold transition-all whitespace-nowrap flex-shrink-0 ${cameraPresetId === preset.id ? 'bg-accent-fill/40 border-accent/50 text-accent' : 'bg-panel/60 border-line text-fg-muted hover:border-line-strong hover:text-fg'}`}
                                                     >
                                                         {preset.image && (
                                                             <img src={preset.image} className="w-5 h-5 rounded object-cover" alt="" />
@@ -18075,17 +18910,17 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     </button>
                                                 ))}
                                             </div>
-                                            <div className="h-5 w-px bg-gray-600 flex-shrink-0"></div>
+                                            <div className="h-5 w-px bg-raised-2 flex-shrink-0"></div>
                                             <div className="flex items-center gap-1">
-                                                <ApertureIcon className="w-4 h-4 text-gray-400" />
-                                                <span className="text-xs font-bold text-gray-400">Lens</span>
+                                                <ApertureIcon className="w-4 h-4 text-fg-muted" />
+                                                <span className="text-xs font-bold text-fg-muted">Lens</span>
                                             </div>
                                             <div className="flex gap-1.5 overflow-x-auto py-0.5">
                                                 {LENS_PRESETS.map(preset => (
                                                     <button
                                                         key={preset.id}
                                                         onClick={() => setLensPresetId(preset.id)}
-                                                        className={`flex items-center gap-1.5 px-2 py-1 rounded-md border text-xs font-bold transition-all whitespace-nowrap flex-shrink-0 ${lensPresetId === preset.id ? 'bg-indigo-900/40 border-indigo-500/50 text-indigo-200' : 'bg-gray-900/60 border-gray-700 text-gray-400 hover:border-gray-500 hover:text-gray-200'}`}
+                                                        className={`flex items-center gap-1.5 px-2 py-1 rounded-md border text-xs font-bold transition-all whitespace-nowrap flex-shrink-0 ${lensPresetId === preset.id ? 'bg-accent-fill/40 border-accent/50 text-accent' : 'bg-panel/60 border-line text-fg-muted hover:border-line-strong hover:text-fg'}`}
                                                     >
                                                         {preset.image && (
                                                             <img src={preset.image} className="w-5 h-5 rounded object-cover" alt="" />
@@ -18095,41 +18930,41 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 ))}
                                             </div>
                                             {selectedLensPreset?.aspectRatioOverride && (
-                                                <span className="text-[10px] text-amber-300 font-semibold px-2" title="Lens overrides aspect ratio">
+                                                <span className="text-[10px] text-warn font-semibold px-2" title="Lens overrides aspect ratio">
                                                     Auto AR {selectedLensPreset.aspectRatioOverride}
                                                 </span>
                                             )}
                                             {shotPrompts.length > 0 && (
                                                 <button
                                                     onClick={applyCameraLensToAllShots}
-                                                    className="px-3 py-1 rounded text-xs font-bold bg-gray-700 text-white hover:bg-gray-600"
+                                                    className="px-3 py-1 rounded text-xs font-bold bg-raised text-fg hover:bg-raised-2"
                                                 >
                                                     Apply to All
                                                 </button>
                                             )}
                                         </div>
-                                        <div className="flex items-center gap-3 bg-gray-800 p-1.5 rounded-lg border border-gray-700 flex-wrap">
+                                        <div className="flex items-center gap-3 bg-card p-1.5 rounded-lg border border-line flex-wrap">
                                             <div className="flex items-center gap-2 pl-1">
-                                                <BrainIcon className="w-4 h-4 text-cyan-300" />
-                                                <span className="text-xs font-bold text-gray-200">Gemini Context Memory</span>
+                                                <BrainIcon className="w-4 h-4 text-accent" />
+                                                <span className="text-xs font-bold text-fg">Gemini Context Memory</span>
                                             </div>
-                                            <label className={`inline-flex items-center gap-2 rounded-md border px-3 py-1 text-xs font-semibold ${isGeminiEmbedding2Configured() ? 'border-cyan-500/30 bg-cyan-500/10 text-cyan-100' : 'border-gray-700 bg-gray-900 text-gray-500'}`}>
+                                            <label className={`inline-flex items-center gap-2 rounded-md border px-3 py-1 text-xs font-semibold ${isGeminiEmbedding2Configured() ? 'border-accent/30 bg-accent/10 text-accent' : 'border-line bg-panel text-fg-subtle'}`}>
                                                 <input
                                                     type="checkbox"
                                                     checked={useGeminiContextMemory}
                                                     onChange={(e) => setUseGeminiContextMemory(e.target.checked)}
                                                     disabled={!isGeminiEmbedding2Configured()}
-                                                    className="h-3.5 w-3.5 rounded border-gray-600 bg-gray-900"
+                                                    className="h-3.5 w-3.5 rounded border-line-strong bg-panel"
                                                 />
                                                 Auto-rank multimodal refs for shots
                                             </label>
-                                            <label className={`inline-flex items-center gap-2 rounded-md border px-3 py-1 text-xs font-semibold ${isGeminiEmbedding2Configured() && useGeminiContextMemory ? 'border-fuchsia-500/30 bg-fuchsia-500/10 text-fuchsia-100' : 'border-gray-700 bg-gray-900 text-gray-500'}`}>
+                                            <label className={`inline-flex items-center gap-2 rounded-md border px-3 py-1 text-xs font-semibold ${isGeminiEmbedding2Configured() && useGeminiContextMemory ? 'border-accent/30 bg-accent/10 text-accent' : 'border-line bg-panel text-fg-subtle'}`}>
                                                 <input
                                                     type="checkbox"
                                                     checked={useStoryboardContinuityAutoRefine}
                                                     onChange={(e) => setUseStoryboardContinuityAutoRefine(e.target.checked)}
                                                     disabled={!isGeminiEmbedding2Configured() || !useGeminiContextMemory}
-                                                    className="h-3.5 w-3.5 rounded border-gray-600 bg-gray-900"
+                                                    className="h-3.5 w-3.5 rounded border-line-strong bg-panel"
                                                 />
                                                 Self-refine storyboard continuity
                                             </label>
@@ -18137,12 +18972,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 type="button"
                                                 onClick={() => void handleSyncContextWithConceptAI()}
                                                 disabled={references.length === 0 || shotPrompts.length === 0}
-                                                className="rounded-md border border-gray-700 bg-gray-900 px-3 py-1 text-xs font-semibold text-gray-200 hover:bg-gray-800 disabled:opacity-40"
+                                                className="rounded-md border border-line bg-panel px-3 py-1 text-xs font-semibold text-fg hover:bg-card disabled:opacity-40"
                                                 title="Let AI re-read every shot and attach the matching characters, location and props from Concept"
                                             >
                                                 Re-match references with AI
                                             </button>
-                                            <span className="text-[10px] text-gray-400">
+                                            <span className="text-[10px] text-fg-muted">
                                                 {isGeminiEmbedding2Configured()
                                                     ? 'Uses Gemini Embedding 2 to pull the most relevant project images and references into each shot. Optional self-refine retries drifted storyboard frames up to two extra passes.'
                                                     : 'Add a Gemini API key in Settings to enable image + text context matching.'}
@@ -18153,15 +18988,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 </div>
 
                                 {shotPrompts.length > 0 && canGenerateStoryboard && (
-                                    <div className="bg-gray-800/70 border border-gray-700 rounded-xl p-4">
+                                    <div className="bg-card/70 border border-line rounded-xl p-4">
                                         <div className="flex flex-col gap-4">
                                             <div className="flex flex-col lg:flex-row gap-3 items-start">
                                                 <div className="flex items-center gap-2">
-                                                    <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Insert after</span>
+                                                    <span className="text-xs font-bold text-fg-muted uppercase tracking-wider">Insert after</span>
                                                     <select
                                                         value={extraShotInsertAfter}
                                                         onChange={(e) => setExtraShotInsertAfter(Number(e.target.value))}
-                                                        className="bg-gray-700 text-white text-xs font-bold py-1 px-2 rounded focus:outline-none"
+                                                        className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
                                                     >
                                                         {shotPrompts
                                                             .slice()
@@ -18175,12 +19010,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     value={extraShotIdea}
                                                     onChange={(e) => setExtraShotIdea(e.target.value)}
                                                     placeholder="Extra shot idea or type (e.g., 'insert close-up of the pendant under rain')"
-                                                    className="flex-1 min-h-[60px] bg-gray-900 border border-gray-700 rounded-lg p-2 text-sm text-gray-200"
+                                                    className="flex-1 min-h-[60px] bg-panel border border-line rounded-lg p-2 text-sm text-fg"
                                                 />
                                                 <button
                                                     onClick={handleGenerateExtraShot}
                                                     disabled={isGeneratingExtraShot || !extraShotIdea.trim()}
-                                                    className="bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg text-sm"
+                                                    className="bg-action hover:brightness-110 disabled:bg-raised text-white font-bold py-2 px-4 rounded-lg text-sm"
                                                 >
                                                     {isGeneratingExtraShot ? 'Generating...' : 'Add Extra Shot'}
                                                 </button>
@@ -18188,10 +19023,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             {extraShotSuggestions.length > 0 && (
                                                 <div className="flex flex-col gap-2">
                                                     <div className="flex flex-wrap items-center gap-3">
-                                                        <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Suggested references</span>
+                                                        <span className="text-xs font-bold text-fg-muted uppercase tracking-wider">Suggested references</span>
                                                         <button
                                                             onClick={() => addReferenceSuggestions(extraShotSuggestions)}
-                                                            className="text-xs font-semibold text-indigo-300 hover:text-indigo-200"
+                                                            className="text-xs font-semibold text-accent hover:text-accent"
                                                         >
                                                             Add all
                                                         </button>
@@ -18201,7 +19036,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             <button
                                                                 key={`${ref.type}-${ref.name}`}
                                                                 onClick={() => addReferenceSuggestions([ref])}
-                                                                className="text-xs font-semibold bg-gray-900 border border-gray-700 text-gray-200 px-3 py-1 rounded-full hover:border-indigo-500"
+                                                                className="text-xs font-semibold bg-panel border border-line text-fg px-3 py-1 rounded-full hover:border-accent"
                                                             >
                                                                 Add {ref.type}: {ref.name}
                                                             </button>
@@ -18261,7 +19096,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 const quickObjectRefs = references.filter(ref => ref.type === 'product' || ref.type === 'prop');
 
                                                 return (
-                                                    <div key={shot.shot} className="bg-gray-800 rounded-xl overflow-hidden border border-gray-700 shadow-lg flex flex-col transition-all hover:border-indigo-500/30">
+                                                    <div key={shot.shot} className="bg-card rounded-xl overflow-hidden border border-line shadow-lg flex flex-col transition-all hover:border-accent/30">
                                                         <div className={`relative bg-black group shot-frame ${isPortraitAspect(resolveShotEffectiveAspectRatio(shot)) ? 'shot-frame--portrait' : ''}`} style={{ aspectRatio: aspectRatioToCss(resolveShotEffectiveAspectRatio(shot)) }}>
                                                             <input
                                                                 id={shotUploadId}
@@ -18285,7 +19120,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                 }}
                                                             />
                                                             {shot.isSketching ? (
-                                                                <div className="w-full h-full bg-gray-900 relative">
+                                                                <div className="w-full h-full bg-panel relative">
                                                                     <SketchCanvas
                                                                         width={420}
                                                                         height={236}
@@ -18295,7 +19130,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     />
                                                                     <button
                                                                         onClick={() => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, isSketching: false } : s))}
-                                                                        className="absolute top-2 right-2 text-xs bg-gray-700 text-white px-2 py-1 rounded"
+                                                                        className="absolute top-2 right-2 text-xs bg-raised text-fg px-2 py-1 rounded"
                                                                     >
                                                                         Done
                                                                     </button>
@@ -18311,46 +19146,46 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     ) : shot.sketchUrl ? (
                                                                         <img
                                                                             src={shot.sketchUrl}
-                                                                            className="w-full h-full object-contain bg-gray-900 opacity-80"
+                                                                            className="w-full h-full object-contain bg-panel opacity-80"
                                                                             onDoubleClick={() => setFullResView({ url: shot.sketchUrl!, title: `Shot ${formatShotLabel(shot)} Sketch` })}
                                                                         />
                                                                     ) : (
-                                                                        <div className="w-full h-full flex flex-col items-center justify-center text-gray-600 bg-gray-900">
+                                                                        <div className="w-full h-full flex flex-col items-center justify-center text-fg-subtle bg-panel">
                                                                             <GridIcon className="w-12 h-12 opacity-20 mb-2" />
                                                                             <p className="text-xs font-medium uppercase tracking-widest opacity-50">Shot {formatShotLabel(shot)}</p>
                                                                         </div>
                                                                     )}
 
                                                                     {!shot.isGenerating && (
-                                                                        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col gap-2 items-center justify-center pointer-events-none">
+                                                                        <div className="absolute inset-0 z-10 bg-black/60 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex flex-wrap content-start gap-2 items-center justify-center p-2 overflow-y-auto pointer-events-auto">
                                                                             {canGenerateStoryboard && (
-                                                                                <button onClick={() => handleGenerateShotImage(shot.shot)} className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2 px-6 rounded-full flex items-center gap-2 shadow-lg transform transition-transform hover:scale-110 pointer-events-auto">
+                                                                                <button onClick={() => handleGenerateShotImage(shot.shot)} className="bg-action hover:brightness-110 text-white font-bold py-2 px-6 rounded-full flex items-center gap-2 shadow-lg transform transition-transform hover:scale-110 pointer-events-auto">
                                                                                     <MagicWandIcon className="w-4 h-4" />
                                                                                     {shot.imageUrl ? 'Regenerate' : 'Generate Shot'}
                                                                                 </button>
                                                                             )}
                                                                             <button
                                                                                 onClick={() => document.getElementById(shotUploadId)?.click()}
-                                                                                className="bg-gray-800/90 hover:bg-gray-700 text-white text-xs font-bold py-1.5 px-4 rounded-full flex items-center gap-2 pointer-events-auto"
+                                                                                className="bg-card/90 hover:bg-raised text-fg text-xs font-bold py-1.5 px-4 rounded-full flex items-center gap-2 pointer-events-auto"
                                                                             >
                                                                                 <PlayIcon className="w-3 h-3" />
                                                                                 Upload Frame
                                                                             </button>
                                                                             <button
                                                                                 onClick={() => openLibraryPicker({ kind: 'shot', shot: shot.shot })}
-                                                                                className="bg-gray-800/90 hover:bg-gray-700 text-white text-xs font-bold py-1.5 px-4 rounded-full flex items-center gap-2 pointer-events-auto"
+                                                                                className="bg-card/90 hover:bg-raised text-fg text-xs font-bold py-1.5 px-4 rounded-full flex items-center gap-2 pointer-events-auto"
                                                                             >
                                                                                 <BoxIcon className="w-3 h-3" />
                                                                                 Library
                                                                             </button>
-                                                                            <button onClick={() => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, isSketching: true } : s))} className="bg-gray-700 hover:bg-gray-600 text-white text-xs font-bold py-1.5 px-4 rounded-full flex items-center gap-2 pointer-events-auto">
+                                                                            <button onClick={() => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, isSketching: true } : s))} className="bg-raised hover:bg-raised-2 text-fg text-xs font-bold py-1.5 px-4 rounded-full flex items-center gap-2 pointer-events-auto">
                                                                                 <BrushIcon className="w-3 h-3" />
                                                                                 {shot.sketchUrl ? 'Edit Sketch' : 'Sketch Layout'}
                                                                             </button>
                                                                             {(shot.imageUrl || shot.sketchUrl) && (
                                                                                 <button
                                                                                     onClick={() => setFullResView({ url: shot.imageUrl || shot.sketchUrl!, title: `Shot ${formatShotLabel(shot)}` })}
-                                                                                    className="bg-gray-700 hover:bg-gray-600 text-white text-xs font-bold py-1.5 px-4 rounded-full pointer-events-auto"
+                                                                                    className="bg-raised hover:bg-raised-2 text-fg text-xs font-bold py-1.5 px-4 rounded-full pointer-events-auto"
                                                                                 >
                                                                                     Full View
                                                                                 </button>
@@ -18359,7 +19194,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                 <a
                                                                                     href={downloadShotUrl}
                                                                                     download
-                                                                                    className="bg-gray-700 hover:bg-gray-600 text-white text-xs font-bold py-1.5 px-4 rounded-full flex items-center gap-2 pointer-events-auto"
+                                                                                    className="bg-raised hover:bg-raised-2 text-fg text-xs font-bold py-1.5 px-4 rounded-full flex items-center gap-2 pointer-events-auto"
                                                                                 >
                                                                                     <DownloadIcon className="w-3 h-3" />
                                                                                     Download
@@ -18368,7 +19203,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             <button
                                                                                 onClick={() => setActiveInpaintShotId(shot.shot)}
                                                                                 disabled={!shot.imageUrl}
-                                                                                className="bg-gray-800/90 hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold py-1.5 px-4 rounded-full flex items-center gap-2 pointer-events-auto"
+                                                                                className="bg-card/90 hover:bg-raised disabled:opacity-50 disabled:cursor-not-allowed text-fg text-xs font-bold py-1.5 px-4 rounded-full flex items-center gap-2 pointer-events-auto"
                                                                             >
                                                                                 <SparklesIcon className="w-3 h-3" />
                                                                                 Inpaint Shot
@@ -18376,7 +19211,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             <button
                                                                                 onClick={() => openRelightForShot(shot.shot)}
                                                                                 disabled={!shot.imageUrl}
-                                                                                className="bg-gray-800/90 hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold py-1.5 px-4 rounded-full flex items-center gap-2 pointer-events-auto"
+                                                                                className="bg-card/90 hover:bg-raised disabled:opacity-50 disabled:cursor-not-allowed text-fg text-xs font-bold py-1.5 px-4 rounded-full flex items-center gap-2 pointer-events-auto"
                                                                             >
                                                                                 <SparklesIcon className="w-3 h-3" />
                                                                                 Relight
@@ -18386,27 +19221,27 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
                                                                     {shot.isGenerating && (
                                                                         <div className="absolute inset-0 bg-black/80 flex flex-col items-center justify-center">
-                                                                            <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-indigo-400 mb-2"></div>
-                                                                            <span className="text-xs font-bold text-indigo-400">Creating...</span>
+                                                                            <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-accent mb-2"></div>
+                                                                            <span className="text-xs font-bold text-accent">Creating...</span>
                                                                         </div>
                                                                     )}
 
                                                                     <div className="absolute top-3 left-3 flex flex-col items-start gap-2">
-                                                                        <div className="bg-black/60 backdrop-blur-md text-white text-xs font-black px-2.5 py-1 rounded-md border border-white/10">
+                                                                        <div className="bg-black/60 backdrop-blur-md text-white text-xs font-black px-2.5 py-1 rounded-md border border-fg/10">
                                                                             SHOT {formatShotLabel(shot)}
                                                                         </div>
-                                                                        <div className="bg-black/60 backdrop-blur-md text-[10px] text-gray-200 px-2.5 py-1 rounded-md border border-white/10">
+                                                                        <div className="bg-black/60 backdrop-blur-md text-[10px] text-white px-2.5 py-1 rounded-md border border-fg/10">
                                                                             Director: {(directorPersonas.find((p) => p.id === (shot.directorPersonaOverride || directorPersona)) || directorPersonas[0]).label}
                                                                         </div>
                                                                         {shotLock && (
-                                                                            <div className="bg-amber-500/15 backdrop-blur-md text-[10px] text-amber-100 px-2.5 py-1 rounded-md border border-amber-400/30">
+                                                                            <div className="bg-warn/15 backdrop-blur-md text-[10px] text-warn px-2.5 py-1 rounded-md border border-warn/30">
                                                                                 Locked by {shotLock.claimedBy.name}
                                                                             </div>
                                                                         )}
                                                                         <button
                                                                             onClick={() => setActiveAngleShotId(prev => prev === shot.shot ? null : shot.shot)}
                                                                             disabled={shot.isGenerating}
-                                                                            className={`text-[10px] font-bold px-2.5 py-1 rounded-md border border-white/10 flex items-center gap-1 ${isAnglePanelOpen ? 'bg-indigo-600 text-white' : 'bg-black/60 text-gray-200 hover:text-white'} disabled:opacity-50 disabled:cursor-not-allowed`}
+                                                                            className={`text-[10px] font-bold px-2.5 py-1 rounded-md border border-fg/10 flex items-center gap-1 ${isAnglePanelOpen ? 'bg-action text-white' : 'bg-black/60 text-white hover:text-white'} disabled:opacity-50 disabled:cursor-not-allowed`}
                                                                             aria-expanded={isAnglePanelOpen}
                                                                         >
                                                                             <CameraIcon className="w-3 h-3" />
@@ -18415,13 +19250,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                         {hasCompare && (
                                                                             <button
                                                                                 onClick={() => openShotCompare(shot)}
-                                                                                className="text-[10px] font-bold px-2.5 py-1 rounded-md border border-white/10 bg-black/60 text-gray-200 hover:text-white"
+                                                                                className="text-[10px] font-bold px-2.5 py-1 rounded-md border border-fg/10 bg-black/60 text-white hover:text-white"
                                                                             >
                                                                                 Compare
                                                                             </button>
                                                                         )}
                                                                         {(shot.imageVersions?.length ?? 0) > 1 && (
-                                                                            <div className="flex items-center gap-1 bg-black/60 backdrop-blur-md rounded-md border border-white/10 p-0.5 pointer-events-auto">
+                                                                            <div className="flex items-center gap-1 bg-black/60 backdrop-blur-md rounded-md border border-fg/10 p-0.5 pointer-events-auto">
                                                                                 <button
                                                                                     onClick={() => setShotPrompts(prev => prev.map(s => {
                                                                                         if (s.shot !== shot.shot) return s;
@@ -18431,11 +19266,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                         return { ...s, selectedVersionIndex: newIdx, imageUrl: versions[newIdx] };
                                                                                     }))}
                                                                                     disabled={(shot.selectedVersionIndex ?? (shot.imageVersions!.length - 1)) === 0}
-                                                                                    className="p-1 hover:text-white text-gray-400 disabled:opacity-30"
+                                                                                    className="p-1 hover:text-fg text-fg-muted disabled:opacity-30"
                                                                                 >
                                                                                     <ChevronLeftIcon className="w-3 h-3" />
                                                                                 </button>
-                                                                                <span className="text-[9px] font-bold text-gray-300 min-w-[20px] text-center">
+                                                                                <span className="text-[9px] font-bold text-fg-muted min-w-[20px] text-center">
                                                                                     v{(shot.selectedVersionIndex ?? (shot.imageVersions!.length - 1)) + 1}
                                                                                 </span>
                                                                                 <button
@@ -18447,32 +19282,32 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                         return { ...s, selectedVersionIndex: newIdx, imageUrl: versions[newIdx] };
                                                                                     }))}
                                                                                     disabled={(shot.selectedVersionIndex ?? (shot.imageVersions!.length - 1)) === shot.imageVersions!.length - 1}
-                                                                                    className="p-1 hover:text-white text-gray-400 disabled:opacity-30"
+                                                                                    className="p-1 hover:text-fg text-fg-muted disabled:opacity-30"
                                                                                 >
                                                                                     <ChevronRightIcon className="w-3 h-3" />
                                                                                 </button>
                                                                             </div>
                                                                         )}
                                                                         {shot.generatedBy && (
-                                                                            <div className="bg-black/60 backdrop-blur-md text-[9px] text-gray-200 px-2 py-1 rounded-md border border-white/10">
+                                                                            <div className="bg-black/60 backdrop-blur-md text-[9px] text-white px-2 py-1 rounded-md border border-fg/10">
                                                                                 {shot.generatedBy}
                                                                             </div>
                                                                         )}
                                                                     </div>
                                                                     {shot.sketchUrl && (
-                                                                        <div className="absolute top-3 right-3 bg-blue-900/80 backdrop-blur-md text-blue-200 text-[10px] font-bold px-2 py-1 rounded border border-blue-500/30 flex items-center gap-1">
+                                                                        <div className="absolute top-3 right-3 bg-accent-fill/80 backdrop-blur-md text-accent text-[10px] font-bold px-2 py-1 rounded border border-accent/30 flex items-center gap-1">
                                                                             <BrushIcon className="w-3 h-3" /> SKETCH REF
                                                                         </div>
                                                                     )}
                                                                     {shot.openPoseReferenceUrl && (
-                                                                        <div className="absolute top-12 right-3 bg-emerald-900/80 backdrop-blur-md text-emerald-200 text-[10px] font-bold px-2 py-1 rounded border border-emerald-500/30">
+                                                                        <div className="absolute top-12 right-3 bg-success-fill/80 backdrop-blur-md text-success text-[10px] font-bold px-2 py-1 rounded border border-success/30">
                                                                             POSE MAP
                                                                         </div>
                                                                     )}
                                                                     {shot.endFrameUrl && (
                                                                         <button
                                                                             onClick={() => setFullResView({ url: shot.endFrameUrl!, title: `Shot ${formatShotLabel(shot)} End Frame` })}
-                                                                            className="absolute bottom-3 right-3 flex items-center gap-2 rounded-md border border-white/10 bg-black/60 px-2 py-1 text-[9px] text-white"
+                                                                            className="absolute bottom-3 right-3 flex items-center gap-2 rounded-md border border-fg/10 bg-black/60 px-2 py-1 text-[9px] text-white"
                                                                         >
                                                                             <img src={shot.endFrameUrl} className="h-8 w-12 rounded object-cover" alt={`Shot ${formatShotLabel(shot)} end frame`} />
                                                                             <span className="uppercase tracking-[0.18em]">End Frame</span>
@@ -18480,24 +19315,24 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     )}
 
                                                                     {shot.aiFeedback && (
-                                                                        <div className="absolute bottom-0 left-0 right-0 bg-yellow-900/90 text-yellow-100 text-xs p-2 border-t border-yellow-500/50">
+                                                                        <div className="absolute bottom-0 left-0 right-0 bg-warn-fill/90 text-warn text-xs p-2 border-t border-warn/50">
                                                                             <span className="font-bold mr-1">💡 Suggestion:</span> {shot.aiFeedback}
                                                                         </div>
                                                                     )}
                                                                     {isAnglePanelOpen && !shot.isGenerating && (
-                                                                        <div className="absolute inset-x-3 bottom-3 z-30 bg-gray-900/95 border border-gray-700 rounded-lg p-3 shadow-xl backdrop-blur">
+                                                                        <div className="absolute inset-x-3 bottom-3 z-30 bg-panel/95 border border-line rounded-lg p-3 shadow-xl backdrop-blur">
                                                                             <div className="flex items-center justify-between mb-2">
-                                                                                <span className="text-[10px] uppercase tracking-widest text-gray-400">Angle Edit (FAL)</span>
+                                                                                <span className="text-[10px] uppercase tracking-widest text-fg-muted">Angle Edit (FAL)</span>
                                                                                 <div className="flex items-center gap-2">
                                                                                     <button
                                                                                         onClick={() => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, cameraYaw: 0, cameraPitch: 0 } : s))}
-                                                                                        className="text-[10px] text-gray-400 hover:text-gray-200"
+                                                                                        className="text-[10px] text-fg-muted hover:text-fg"
                                                                                     >
                                                                                         Reset
                                                                                     </button>
                                                                                     <button
                                                                                         onClick={() => setActiveAngleShotId(null)}
-                                                                                        className="text-[10px] text-gray-400 hover:text-gray-200"
+                                                                                        className="text-[10px] text-fg-muted hover:text-fg"
                                                                                     >
                                                                                         Close
                                                                                     </button>
@@ -18509,7 +19344,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                         key={preset.id}
                                                                                         type="button"
                                                                                         onClick={() => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, cameraYaw: preset.yaw, cameraPitch: preset.pitch } : s))}
-                                                                                        className="px-2 py-1 rounded bg-gray-800 text-[10px] text-gray-200 hover:bg-gray-700"
+                                                                                        className="px-2 py-1 rounded bg-card text-[10px] text-fg hover:bg-raised"
                                                                                     >
                                                                                         {preset.label}
                                                                                     </button>
@@ -18520,26 +19355,26 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                 pitch={shot.cameraPitch}
                                                                                 onChange={(next) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, ...next } : s))}
                                                                             />
-                                                                            <div className="text-[10px] text-gray-500">
+                                                                            <div className="text-[10px] text-fg-subtle">
                                                                                 {formatCameraAngleHintFromAngles(shot.cameraYaw ?? 0, shot.cameraPitch ?? 0)}
                                                                             </div>
-                                                                            <label className="mt-2 flex items-center gap-2 text-[10px] text-gray-300">
+                                                                            <label className="mt-2 flex items-center gap-2 text-[10px] text-fg-muted">
                                                                                 <input
                                                                                     type="checkbox"
                                                                                     checked={angleKeepEverything}
                                                                                     onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, angleKeepEverything: e.target.checked } : s))}
-                                                                                    className="h-3 w-3 rounded border-gray-600 bg-gray-800"
+                                                                                    className="h-3 w-3 rounded border-line-strong bg-card"
                                                                                 />
                                                                                 Angle only, keep everything
                                                                             </label>
                                                                             <button
                                                                                 onClick={() => handleRegenerateShotAngle(shot.shot)}
                                                                                 disabled={!shot.imageUrl || shot.isAngleGenerating}
-                                                                                className="mt-2 w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 text-white font-bold py-2 rounded-lg text-xs"
+                                                                                className="mt-2 w-full bg-action hover:brightness-110 disabled:bg-raised text-white font-bold py-2 rounded-lg text-xs"
                                                                             >
                                                                                 {shot.isAngleGenerating ? 'Adjusting Angle...' : 'Regenerate with Angle (FAL)'}
                                                                             </button>
-                                                                            <div className="text-[10px] text-gray-500 mt-2">
+                                                                            <div className="text-[10px] text-fg-subtle mt-2">
                                                                                 Requires a FAL API key and a base frame.
                                                                             </div>
                                                                         </div>
@@ -18550,23 +19385,23 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
                                                         <div className="p-4 flex-grow flex flex-col">
                                                             <div className="flex justify-between items-start mb-2">
-                                                                <h4 className="font-bold text-white text-sm line-clamp-1">Action Description</h4>
+                                                                <h4 className="font-bold text-fg text-sm line-clamp-1">Action Description</h4>
                                                                 <button
                                                                     onClick={() => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, isEditing: !s.isEditing } : s))}
-                                                                    className={`p-1 rounded hover:bg-gray-700 ${shot.isEditing ? 'text-indigo-400' : 'text-gray-500'}`}
+                                                                    className={`p-1 rounded hover:bg-raised ${shot.isEditing ? 'text-accent' : 'text-fg-subtle'}`}
                                                                 >
                                                                     <EditIcon className="w-4 h-4" />
                                                                 </button>
                                                             </div>
                                                             <div className="mb-3">
-                                                                <label className="text-[10px] uppercase tracking-wider text-gray-500">Director Persona</label>
+                                                                <label className="text-[10px] uppercase tracking-wider text-fg-subtle">Director Persona</label>
                                                                 <select
                                                                     value={shot.directorPersonaOverride || ''}
                                                                     onChange={(e) => {
                                                                         const value = e.target.value || undefined;
                                                                         setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, directorPersonaOverride: value } : s));
                                                                     }}
-                                                                    className="mt-1 w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-700 focus:border-indigo-500"
+                                                                    className="mt-1 w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                                                 >
                                                                     <option value="">Project Default ({directorPersonaMeta.label})</option>
                                                                     {directorPersonas.map((persona) => (
@@ -18580,7 +19415,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     <textarea
                                                                         value={shot.description}
                                                                         onChange={e => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, description: e.target.value } : s))}
-                                                                        className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-600 focus:border-indigo-500"
+                                                                        className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
                                                                         rows={2}
                                                                     />
                                                                     <textarea
@@ -18593,21 +19428,72 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             continuityRefinementPasses: undefined,
                                                                             continuityReview: undefined,
                                                                         } : s))}
-                                                                        className="w-full bg-gray-900 text-indigo-200 text-xs p-2 rounded border border-gray-600 focus:border-indigo-500 font-mono"
+                                                                        className="w-full bg-panel text-accent text-xs p-2 rounded border border-line-strong focus:border-accent font-mono"
                                                                         rows={3}
                                                                         placeholder="Image Prompt..."
                                                                     />
+                                                                    <div>
+                                                                        <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Key Message (planning note, not rendered)</label>
+                                                                        <textarea
+                                                                            value={shot.keyMessage || ''}
+                                                                            onChange={e => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, keyMessage: e.target.value } : s))}
+                                                                            placeholder="What this scene is meant to convey..."
+                                                                            rows={1}
+                                                                            className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
+                                                                        />
+                                                                    </div>
+                                                                    {detectTextCard(shot.prompt) && (
+                                                                        <label className="flex items-center gap-2 text-xs text-fg-muted" title="The image shows only the background. The words are drawn by the app as a text clip held for the whole shot, so nothing extra is ever added.">
+                                                                            <input
+                                                                                type="checkbox"
+                                                                                checked={shot.textCardMode !== 'model'}
+                                                                                onChange={e => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, textCardMode: e.target.checked ? 'app' : 'model', imageUrl: s.imageUrl } : s))}
+                                                                            />
+                                                                            Draw the card's words in the app ("{detectTextCard(shot.prompt)?.text}")
+                                                                        </label>
+                                                                    )}
+                                                                    <div className="grid grid-cols-1 gap-2">
+                                                                        <div>
+                                                                            <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Music cue (planned, used by Build soundtrack on the Filming page)</label>
+                                                                            <textarea
+                                                                                value={shot.musicCue || ''}
+                                                                                onChange={e => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, musicCue: e.target.value } : s))}
+                                                                                placeholder="e.g. Calm acoustic strings, slow tempo; 16 s"
+                                                                                rows={1}
+                                                                                className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
+                                                                            />
+                                                                        </div>
+                                                                        <div>
+                                                                            <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Sound effects and ambience (planned)</label>
+                                                                            <textarea
+                                                                                value={shot.sfxCue || ''}
+                                                                                onChange={e => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, sfxCue: e.target.value } : s))}
+                                                                                placeholder="e.g. Light wind throughout, distant birdsong"
+                                                                                rows={1}
+                                                                                className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
+                                                                            />
+                                                                        </div>
+                                                                        <div>
+                                                                            <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Transition into the next shot (planned)</label>
+                                                                            <input
+                                                                                value={shot.plannedTransition || ''}
+                                                                                onChange={e => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, plannedTransition: e.target.value } : s))}
+                                                                                placeholder="e.g. cross fade, 1 s"
+                                                                                className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
+                                                                            />
+                                                                        </div>
+                                                                    </div>
                                                                     <PromptPreview modelId={referenceImageModel} modelLabel={REFERENCE_MODEL_LABELS[referenceImageModel as keyof typeof REFERENCE_MODEL_LABELS] || referenceImageModel} prompt={previewStoryboardPrompt(shot)} kind="image" aspectRatio={referenceAspectRatio} hasReferences={Boolean(shot.imageUrl || (shot.contextReferences || []).length)} />
                                                                     <div className="grid grid-cols-2 gap-2">
                                                                         <div>
-                                                                            <label className="text-[10px] uppercase tracking-wide text-gray-500 flex items-center gap-1">
-                                                                                <CameraIcon className="w-3 h-3 text-gray-500" />
+                                                                            <label className="text-[10px] uppercase tracking-wide text-fg-subtle flex items-center gap-1">
+                                                                                <CameraIcon className="w-3 h-3 text-fg-subtle" />
                                                                                 Camera
                                                                             </label>
                                                                             <select
                                                                                 value={shot.cameraPresetId || cameraPresetId}
                                                                                 onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, cameraPresetId: e.target.value } : s))}
-                                                                                className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-600 focus:border-indigo-500"
+                                                                                className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
                                                                             >
                                                                                 {CAMERA_PRESETS.map(preset => (
                                                                                     <option key={preset.id} value={preset.id}>{preset.label}</option>
@@ -18615,14 +19501,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             </select>
                                                                         </div>
                                                                         <div>
-                                                                            <label className="text-[10px] uppercase tracking-wide text-gray-500 flex items-center gap-1">
-                                                                                <ApertureIcon className="w-3 h-3 text-gray-500" />
+                                                                            <label className="text-[10px] uppercase tracking-wide text-fg-subtle flex items-center gap-1">
+                                                                                <ApertureIcon className="w-3 h-3 text-fg-subtle" />
                                                                                 Lens
                                                                             </label>
                                                                             <select
                                                                                 value={shot.lensPresetId || lensPresetId}
                                                                                 onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, lensPresetId: e.target.value } : s))}
-                                                                                className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-600 focus:border-indigo-500"
+                                                                                className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
                                                                             >
                                                                                 {LENS_PRESETS.map(preset => (
                                                                                     <option key={preset.id} value={preset.id}>{preset.label}</option>
@@ -18630,12 +19516,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             </select>
                                                                         </div>
                                                                     </div>
-                                                                    <div className="pt-2 border-t border-gray-700/60 space-y-2">
+                                                                    <div className="pt-2 border-t border-line/60 space-y-2">
                                                                         <div className="flex items-center justify-between">
-                                                                            <span className="text-[10px] uppercase tracking-wide text-gray-500">Angle Edit (FAL)</span>
+                                                                            <span className="text-[10px] uppercase tracking-wide text-fg-subtle">Angle Edit (FAL)</span>
                                                                             <button
                                                                                 onClick={() => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, cameraYaw: 0, cameraPitch: 0 } : s))}
-                                                                                className="text-[10px] text-gray-400 hover:text-gray-200"
+                                                                                className="text-[10px] text-fg-muted hover:text-fg"
                                                                             >
                                                                                 Reset
                                                                             </button>
@@ -18646,7 +19532,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     key={preset.id}
                                                                                     type="button"
                                                                                     onClick={() => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, cameraYaw: preset.yaw, cameraPitch: preset.pitch } : s))}
-                                                                                    className="px-2 py-1 rounded bg-gray-800 text-[10px] text-gray-200 hover:bg-gray-700"
+                                                                                    className="px-2 py-1 rounded bg-card text-[10px] text-fg hover:bg-raised"
                                                                                 >
                                                                                     {preset.label}
                                                                                 </button>
@@ -18657,33 +19543,33 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             pitch={shot.cameraPitch}
                                                                             onChange={(next) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, ...next } : s))}
                                                                         />
-                                                                        <div className="text-[10px] text-gray-500">
+                                                                        <div className="text-[10px] text-fg-subtle">
                                                                             {formatCameraAngleHintFromAngles(shot.cameraYaw ?? 0, shot.cameraPitch ?? 0)}
                                                                         </div>
-                                                                        <label className="flex items-center gap-2 text-[10px] text-gray-300">
+                                                                        <label className="flex items-center gap-2 text-[10px] text-fg-muted">
                                                                             <input
                                                                                 type="checkbox"
                                                                                 checked={angleKeepEverything}
                                                                                 onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, angleKeepEverything: e.target.checked } : s))}
-                                                                                className="h-3 w-3 rounded border-gray-600 bg-gray-800"
+                                                                                className="h-3 w-3 rounded border-line-strong bg-card"
                                                                             />
                                                                             Angle only, keep everything
                                                                         </label>
                                                                         <button
                                                                             onClick={() => handleRegenerateShotAngle(shot.shot)}
                                                                             disabled={!shot.imageUrl || shot.isAngleGenerating}
-                                                                            className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 text-white font-bold py-2 rounded-lg text-xs"
+                                                                            className="w-full bg-action hover:brightness-110 disabled:bg-raised text-white font-bold py-2 rounded-lg text-xs"
                                                                         >
                                                                             {shot.isAngleGenerating ? 'Adjusting Angle...' : 'Regenerate with Angle (FAL)'}
                                                                         </button>
-                                                                        <div className="text-[10px] text-gray-500">
+                                                                        <div className="text-[10px] text-fg-subtle">
                                                                             Requires a FAL API key and a base frame.
                                                                         </div>
                                                                     </div>
-                                                                    <div className="pt-2 border-t border-gray-700/60">
+                                                                    <div className="pt-2 border-t border-line/60">
                                                                         <div className="flex items-center justify-between mb-2">
-                                                                            <span className="text-[10px] uppercase tracking-wide text-gray-500">Continuity Context</span>
-                                                                            <span className="text-[10px] text-gray-500">
+                                                                            <span className="text-[10px] uppercase tracking-wide text-fg-subtle">Continuity Context</span>
+                                                                            <span className="text-[10px] text-fg-subtle">
                                                                                 {shot.usePreviousShotContext === true ? 'Forced On' : shot.usePreviousShotContext === false ? 'Forced Off' : 'Auto'}
                                                                             </span>
                                                                         </div>
@@ -18694,7 +19580,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     usePreviousShotContext: undefined,
                                                                                     previousShotContextReason: undefined
                                                                                 } : s))}
-                                                                                className={`px-2 py-1 rounded text-[10px] font-bold ${shot.usePreviousShotContext === undefined ? 'bg-indigo-600 text-white' : 'bg-gray-700 text-gray-200 hover:bg-gray-600'}`}
+                                                                                className={`px-2 py-1 rounded text-[10px] font-bold ${shot.usePreviousShotContext === undefined ? 'bg-action text-white' : 'bg-raised text-fg hover:bg-raised-2'}`}
                                                                             >
                                                                                 Auto
                                                                             </button>
@@ -18704,7 +19590,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     usePreviousShotContext: true,
                                                                                     previousShotContextReason: 'Forced on by user'
                                                                                 } : s))}
-                                                                                className={`px-2 py-1 rounded text-[10px] font-bold ${shot.usePreviousShotContext === true ? 'bg-emerald-600 text-white' : 'bg-gray-700 text-gray-200 hover:bg-gray-600'}`}
+                                                                                className={`px-2 py-1 rounded text-[10px] font-bold ${shot.usePreviousShotContext === true ? 'bg-emerald-600 text-white' : 'bg-raised text-fg hover:bg-raised-2'}`}
                                                                             >
                                                                                 Force On
                                                                             </button>
@@ -18714,13 +19600,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     usePreviousShotContext: false,
                                                                                     previousShotContextReason: 'Forced off by user'
                                                                                 } : s))}
-                                                                                className={`px-2 py-1 rounded text-[10px] font-bold ${shot.usePreviousShotContext === false ? 'bg-gray-600 text-white' : 'bg-gray-700 text-gray-200 hover:bg-gray-600'}`}
+                                                                                className={`px-2 py-1 rounded text-[10px] font-bold ${shot.usePreviousShotContext === false ? 'bg-raised-2 text-fg' : 'bg-raised text-fg hover:bg-raised-2'}`}
                                                                             >
                                                                                 Force Off
                                                                             </button>
                                                                         </div>
                                                                         {continuitySuggestion && (
-                                                                            <div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-gray-400">
+                                                                            <div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-fg-muted">
                                                                                 <span>
                                                                                     Smart Assist: {continuitySuggestion.shouldUse ? 'Suggest On' : 'Suggest Off'} — {continuitySuggestion.reason}
                                                                                 </span>
@@ -18732,20 +19618,20 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                         previousShotContextReason: continuitySuggestion.reason,
                                                                                     } : s))}
                                                                                     disabled={!continuitySuggestion.canApply || shot.usePreviousShotContext === continuitySuggestion.shouldUse}
-                                                                                    className="text-[10px] text-indigo-300 hover:text-indigo-200 font-semibold disabled:text-gray-600"
+                                                                                    className="text-[10px] text-accent hover:text-accent font-semibold disabled:text-fg-subtle"
                                                                                 >
                                                                                     Apply
                                                                                 </button>
                                                                             </div>
                                                                         )}
                                                                     </div>
-                                                                    <div className="pt-2 border-t border-gray-700/60 space-y-2">
+                                                                    <div className="pt-2 border-t border-line/60 space-y-2">
                                                                         <div className="flex items-center justify-between">
-                                                                            <span className="text-[10px] uppercase tracking-wide text-gray-500">Voiceover (ElevenLabs)</span>
+                                                                            <span className="text-[10px] uppercase tracking-wide text-fg-subtle">Voiceover (ElevenLabs)</span>
                                                                             {shot.voiceoverUrl && (
                                                                                 <button
                                                                                     onClick={() => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, voiceoverUrl: undefined } : s))}
-                                                                                    className="text-[10px] text-red-300 hover:text-red-200 font-semibold"
+                                                                                    className="text-[10px] text-danger hover:text-danger font-semibold"
                                                                                 >
                                                                                     Clear
                                                                                 </button>
@@ -18756,18 +19642,18 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, voiceoverText: e.target.value } : s))}
                                                                             placeholder="Voiceover text for this shot..."
                                                                             rows={3}
-                                                                            className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-600 focus:border-indigo-500"
+                                                                            className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
                                                                         />
                                                                         <div className="grid grid-cols-2 gap-2">
                                                                             <div>
-                                                                                <label className="text-[10px] uppercase tracking-wide text-gray-500">Voice Character</label>
+                                                                                <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Voice Character</label>
                                                                                 <select
                                                                                     value={shot.voiceCharacterId || 'auto'}
                                                                                     onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? {
                                                                                         ...s,
                                                                                         voiceCharacterId: e.target.value === 'auto' ? undefined : e.target.value
                                                                                     } : s))}
-                                                                                    className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-600 focus:border-indigo-500"
+                                                                                    className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
                                                                                 >
                                                                                     <option value="auto">Auto (match shot)</option>
                                                                                     {references.filter(r => r.type === 'character').map(ref => (
@@ -18775,7 +19661,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     ))}
                                                                                 </select>
                                                                             </div>
-                                                                            <label className="flex items-center gap-2 text-[10px] uppercase tracking-wide text-gray-500">
+                                                                            <label className="flex items-center gap-2 text-[10px] uppercase tracking-wide text-fg-subtle">
                                                                                 <input
                                                                                     type="checkbox"
                                                                                     checked={shot.voiceChangerEnabled ?? true}
@@ -18784,20 +19670,84 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                 Voice Changer
                                                                             </label>
                                                                         </div>
+                                                                        <div className="grid grid-cols-2 gap-2">
+                                                                            <div>
+                                                                                <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Speaker Type</label>
+                                                                                <select
+                                                                                    value={shot.speakerType || ''}
+                                                                                    onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? {
+                                                                                        ...s,
+                                                                                        speakerType: e.target.value === '' ? undefined : e.target.value as typeof s.speakerType,
+                                                                                    } : s))}
+                                                                                    className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
+                                                                                >
+                                                                                    <option value="">Unset</option>
+                                                                                    <option value="narrator">Narrator</option>
+                                                                                    <option value="character">Character</option>
+                                                                                </select>
+                                                                            </div>
+                                                                            <div className="col-span-2">
+                                                                                <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Voice Source</label>
+                                                                                <select
+                                                                                    aria-label={`Voice source for shot ${shot.shot}`}
+                                                                                    value={shot.voiceSource || ''}
+                                                                                    onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? {
+                                                                                        ...s,
+                                                                                        voiceSource: e.target.value === '' ? undefined : e.target.value as VoiceSource,
+                                                                                    } : s))}
+                                                                                    className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
+                                                                                >
+                                                                                    <option value="">Project setting ({VOICE_SOURCE_LABELS[resolveVoiceSource(undefined, storyBible.voiceSource)]})</option>
+                                                                                    {VOICE_SOURCES.map((source) => <option key={source} value={source}>{VOICE_SOURCE_LABELS[source]}</option>)}
+                                                                                </select>
+                                                                                {shot.videoUrl && projectPath && (
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        className="app-button app-secondary text-xs mt-1"
+                                                                                        title={shot.audioRemoved ? 'The sound is already removed. The original is kept next to the clip as .with-audio.' : 'Remove the sound from this clip file (the picture is not re-encoded; the original is kept as .with-audio)'}
+                                                                                        disabled={Boolean(shot.audioRemoved)}
+                                                                                        onClick={async () => {
+                                                                                            const result = await stripClipAudio(projectPath, shot.videoUrl);
+                                                                                            if (result.ok) {
+                                                                                                setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, audioRemoved: true, qa: clearAudioFlags(s.qa) } : s));
+                                                                                                notify(`Shot ${shot.shot}: sound removed. Reload the clip if it still plays with sound.`, { tone: 'success' });
+                                                                                            } else notify(`Shot ${shot.shot}: ${result.error}`, { tone: 'warning' });
+                                                                                        }}
+                                                                                    >
+                                                                                        {shot.audioRemoved ? 'Sound removed' : 'Remove sound from this clip'}
+                                                                                    </button>
+                                                                                )}
+                                                                            </div>
+                                                                            <div>
+                                                                                <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Voiceover Duration (s)</label>
+                                                                                <input
+                                                                                    type="number"
+                                                                                    min={0}
+                                                                                    step={0.1}
+                                                                                    value={shot.voiceoverDurationSeconds ?? ''}
+                                                                                    onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? {
+                                                                                        ...s,
+                                                                                        voiceoverDurationSeconds: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value)),
+                                                                                    } : s))}
+                                                                                    placeholder="Planned length"
+                                                                                    className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
+                                                                                />
+                                                                            </div>
+                                                                        </div>
                                                                         {hasVoiceConflict && (
-                                                                            <p className="text-[10px] text-amber-300">Multiple cast matches: {voiceMatches.map(match => match.name).join(', ')}. Select a voice.</p>
+                                                                            <p className="text-[10px] text-warn">Multiple cast matches: {voiceMatches.map(match => match.name).join(', ')}. Select a voice.</p>
                                                                         )}
                                                                         {hasVoiceOverrideMismatch && (
-                                                                            <p className="text-[10px] text-amber-300">Selected voice is not in this shot’s cast.</p>
+                                                                            <p className="text-[10px] text-warn">Selected voice is not in this shot’s cast.</p>
                                                                         )}
                                                                         {!shot.voiceCharacterId && voiceMatches.length === 0 && (shot.voiceChangerEnabled ?? true) && (
-                                                                            <p className="text-[10px] text-gray-500">No cast match — using default ElevenLabs voice.</p>
+                                                                            <p className="text-[10px] text-fg-subtle">No cast match — using default ElevenLabs voice.</p>
                                                                         )}
                                                                         {canGenerateStoryboard && (
                                                                             <button
                                                                                 onClick={() => handleGenerateShotVoiceover(shot.shot)}
                                                                                 disabled={!shot.voiceoverText?.trim() || shot.voiceoverIsGenerating}
-                                                                                className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 text-white font-bold py-2 rounded-lg text-xs"
+                                                                                className="w-full bg-action hover:brightness-110 disabled:bg-raised text-white font-bold py-2 rounded-lg text-xs"
                                                                             >
                                                                                 {shot.voiceoverIsGenerating ? 'Generating Voice...' : 'Generate Voiceover'}
                                                                             </button>
@@ -18806,9 +19756,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             <audio controls src={shot.voiceoverUrl} className="w-full" />
                                                                         )}
                                                                     </div>
-                                                                    <div className="pt-2 border-t border-gray-700/60">
+                                                                    <div className="pt-2 border-t border-line/60">
                                                                         <div className="flex items-center justify-between mb-2">
-                                                                            <span className="text-[10px] uppercase tracking-wide text-gray-500">Context References</span>
+                                                                            <span className="text-[10px] uppercase tracking-wide text-fg-subtle">Context References</span>
                                                                             <div className="flex items-center gap-3">
                                                                                 <button
                                                                                     type="button"
@@ -18827,7 +19777,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                         }
                                                                                     }}
                                                                                     disabled={geminiContextShotId === shot.shot || !isGeminiEmbedding2Configured()}
-                                                                                    className="text-[10px] text-cyan-300 hover:text-cyan-200 font-semibold disabled:text-gray-600"
+                                                                                    className="text-[10px] text-accent hover:text-accent font-semibold disabled:text-fg-subtle"
                                                                                 >
                                                                                     {geminiContextShotId === shot.shot ? 'Matching...' : 'Gemini Context'}
                                                                                 </button>
@@ -18839,19 +19789,19 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                             { id: `ctx-${Date.now()}`, name: '', purpose: '', tag: 'other', imageUrl: undefined }
                                                                                         ]
                                                                                     } : s))}
-                                                                                    className="text-[10px] text-indigo-300 hover:text-indigo-200 font-semibold"
+                                                                                    className="text-[10px] text-accent hover:text-accent font-semibold"
                                                                                 >
                                                                                     + Add
                                                                                 </button>
                                                                             </div>
                                                                         </div>
                                                                         {geminiContextNote && (
-                                                                            <div className="mb-2 rounded-md border border-cyan-500/20 bg-cyan-500/10 px-2 py-1 text-[10px] text-cyan-100">
+                                                                            <div className="mb-2 rounded-md border border-accent/20 bg-accent/10 px-2 py-1 text-[10px] text-accent">
                                                                                 {geminiContextNote}
                                                                             </div>
                                                                         )}
                                                                         {continuityAutoRefineNote && (
-                                                                            <div className="mb-2 rounded-md border border-fuchsia-500/20 bg-fuchsia-500/10 px-2 py-1 text-[10px] text-fuchsia-100">
+                                                                            <div className="mb-2 rounded-md border border-accent/20 bg-accent/10 px-2 py-1 text-[10px] text-accent">
                                                                                 {continuityAutoRefineNote}
                                                                             </div>
                                                                         )}
@@ -18863,7 +19813,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     if (id) handleAddConceptReferenceToShot(shot.shot, id, 'auto');
                                                                                     e.currentTarget.value = '';
                                                                                 }}
-                                                                                className="w-full bg-gray-900 text-white text-[10px] p-1.5 rounded border border-gray-700 focus:border-indigo-500"
+                                                                                className="w-full bg-panel text-fg text-[10px] p-1.5 rounded border border-line focus:border-accent"
                                                                             >
                                                                                 <option value="">+ Character</option>
                                                                                 {quickCharacterRefs.map(ref => (
@@ -18880,7 +19830,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     }
                                                                                     e.currentTarget.value = '';
                                                                                 }}
-                                                                                className="w-full bg-gray-900 text-white text-[10px] p-1.5 rounded border border-gray-700 focus:border-teal-500"
+                                                                                className="w-full bg-panel text-fg text-[10px] p-1.5 rounded border border-line focus:border-accent"
                                                                             >
                                                                                 <option value="">+ Environment / World</option>
                                                                                 {quickEnvironmentRefs.map(ref => (
@@ -18896,7 +19846,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     if (id) handleAddConceptReferenceToShot(shot.shot, id, 'auto');
                                                                                     e.currentTarget.value = '';
                                                                                 }}
-                                                                                className="w-full bg-gray-900 text-white text-[10px] p-1.5 rounded border border-gray-700 focus:border-amber-500"
+                                                                                className="w-full bg-panel text-fg text-[10px] p-1.5 rounded border border-line focus:border-warn"
                                                                             >
                                                                                 <option value="">+ Prop / Product</option>
                                                                                 {quickObjectRefs.map(ref => (
@@ -18908,7 +19858,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             {contextReferences.map((ref, index) => {
                                                                                 const refUploadId = `ctx-upload-${shot.shot}-${ref.id}`;
                                                                                 return (
-                                                                                    <div key={ref.id} className="flex gap-2 bg-gray-900/60 border border-gray-700 rounded-lg p-2">
+                                                                                    <div key={ref.id} className="flex gap-2 bg-panel/60 border border-line rounded-lg p-2">
                                                                                         <input
                                                                                             id={refUploadId}
                                                                                             type="file"
@@ -18929,7 +19879,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                                 if (e.currentTarget) e.currentTarget.value = '';
                                                                                             }}
                                                                                         />
-                                                                                        <div className="w-16 h-16 bg-gray-800 rounded-md overflow-hidden flex items-center justify-center text-gray-500 text-[10px]">
+                                                                                        <div className="w-16 h-16 bg-card rounded-md overflow-hidden flex items-center justify-center text-fg-subtle text-[10px]">
                                                                                             {ref.imageUrl ? (
                                                                                                 <img src={ref.imageUrl} className="w-full h-full object-cover" alt={ref.name || `Context ${index + 1}`} />
                                                                                             ) : (
@@ -18937,6 +19887,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                             )}
                                                                                         </div>
                                                                                         <div className="flex-1 space-y-1">
+                                                                                            {ref.matchedBy === 'text' && (
+                                                                                                <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-warn/15 text-warn border border-warn/30" title="Nothing was listed on this shot for this slot, so it was attached because this name appears in the shot's text - double-check it's actually needed here.">
+                                                                                                    Auto-matched by text
+                                                                                                </span>
+                                                                                            )}
                                                                                             <input
                                                                                                 value={ref.name}
                                                                                                 onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? {
@@ -18944,7 +19899,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                                     contextReferences: (s.contextReferences || []).map(ctx => ctx.id === ref.id ? { ...ctx, name: e.target.value } : ctx)
                                                                                                 } : s))}
                                                                                                 placeholder="Name (e.g., Wardrobe)"
-                                                                                                className="w-full bg-gray-800 text-white text-xs p-1.5 rounded border border-gray-600 focus:border-indigo-500"
+                                                                                                className="w-full bg-card text-fg text-xs p-1.5 rounded border border-line-strong focus:border-accent"
                                                                                             />
                                                                                             <input
                                                                                                 value={ref.purpose}
@@ -18953,7 +19908,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                                     contextReferences: (s.contextReferences || []).map(ctx => ctx.id === ref.id ? { ...ctx, purpose: e.target.value } : ctx)
                                                                                                 } : s))}
                                                                                                 placeholder="Purpose (e.g., match lighting)"
-                                                                                                className="w-full bg-gray-800 text-white text-xs p-1.5 rounded border border-gray-600 focus:border-indigo-500"
+                                                                                                className="w-full bg-card text-fg text-xs p-1.5 rounded border border-line-strong focus:border-accent"
                                                                                             />
                                                                                             <select
                                                                                                 value={ref.tag || 'other'}
@@ -18961,7 +19916,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                                     ...s,
                                                                                                     contextReferences: (s.contextReferences || []).map(ctx => ctx.id === ref.id ? { ...ctx, tag: e.target.value as any } : ctx)
                                                                                                 } : s))}
-                                                                                                className="w-full bg-gray-800 text-white text-xs p-1.5 rounded border border-gray-600 focus:border-indigo-500"
+                                                                                                className="w-full bg-card text-fg text-xs p-1.5 rounded border border-line-strong focus:border-accent"
                                                                                             >
                                                                                                 {CONTEXT_TAG_OPTIONS.map(option => (
                                                                                                     <option key={option.value} value={option.value}>{option.label}</option>
@@ -18970,7 +19925,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                             <div className="flex flex-wrap gap-2">
                                                                                                 <button
                                                                                                     onClick={() => document.getElementById(refUploadId)?.click()}
-                                                                                                    className="text-[10px] px-2 py-1 rounded bg-gray-700 text-white hover:bg-gray-600"
+                                                                                                    className="text-[10px] px-2 py-1 rounded bg-raised text-fg hover:bg-raised-2"
                                                                                                 >
                                                                                                     Upload
                                                                                                 </button>
@@ -18980,7 +19935,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                                             ...s,
                                                                                                             contextReferences: (s.contextReferences || []).map(ctx => ctx.id === ref.id ? { ...ctx, imageUrl: undefined } : ctx)
                                                                                                         } : s))}
-                                                                                                        className="text-[10px] px-2 py-1 rounded bg-gray-700 text-white hover:bg-gray-600"
+                                                                                                        className="text-[10px] px-2 py-1 rounded bg-raised text-fg hover:bg-raised-2"
                                                                                                     >
                                                                                                         Clear
                                                                                                     </button>
@@ -18990,7 +19945,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                                         ...s,
                                                                                                         contextReferences: (s.contextReferences || []).filter(ctx => ctx.id !== ref.id)
                                                                                                     } : s))}
-                                                                                                    className="text-[10px] px-2 py-1 rounded bg-red-900/60 text-red-200 hover:bg-red-700"
+                                                                                                    className="text-[10px] px-2 py-1 rounded bg-danger-fill/60 text-danger hover:bg-red-700"
                                                                                                 >
                                                                                                     Remove
                                                                                                 </button>
@@ -19001,23 +19956,23 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             })}
                                                                         </div>
                                                                     </div>
-                                                                    <div className="pt-2 border-t border-gray-700/60 space-y-2">
+                                                                    <div className="pt-2 border-t border-line/60 space-y-2">
                                                                         <div className="flex items-center justify-between">
-                                                                            <span className="text-[10px] uppercase tracking-wide text-gray-500">OpenPose Composition</span>
+                                                                            <span className="text-[10px] uppercase tracking-wide text-fg-subtle">OpenPose Composition</span>
                                                                             {shot.openPoseReferenceUrl && (
                                                                                 <button
                                                                                     onClick={() => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, openPoseReferenceUrl: undefined } : s))}
-                                                                                    className="text-[10px] text-gray-400 hover:text-gray-200"
+                                                                                    className="text-[10px] text-fg-muted hover:text-fg"
                                                                                 >
                                                                                     Clear Pose
                                                                                 </button>
                                                                             )}
                                                                         </div>
-                                                                        <p className="text-[10px] text-gray-500">Lock character position with a pose map. Upload a frame or pick a preset.</p>
+                                                                        <p className="text-[10px] text-fg-subtle">Lock character position with a pose map. Upload a frame or pick a preset.</p>
                                                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                                                            <div className="bg-gray-900/60 border border-gray-700 rounded-lg p-2 space-y-2">
+                                                                            <div className="bg-panel/60 border border-line rounded-lg p-2 space-y-2">
                                                                                 <div className="flex items-center justify-between">
-                                                                                    <span className="text-[10px] uppercase tracking-wide text-gray-500">Pose Source</span>
+                                                                                    <span className="text-[10px] uppercase tracking-wide text-fg-subtle">Pose Source</span>
                                                                                     <div className="flex items-center gap-2">
                                                                                         <input
                                                                                             id={poseSourceUploadId}
@@ -19039,7 +19994,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                         />
                                                                                         <button
                                                                                             onClick={() => document.getElementById(poseSourceUploadId)?.click()}
-                                                                                            className="text-[10px] text-indigo-300 hover:text-indigo-200 font-semibold"
+                                                                                            className="text-[10px] text-accent hover:text-accent font-semibold"
                                                                                         >
                                                                                             {shot.openPoseSourceUrl ? 'Replace' : 'Upload'}
                                                                                         </button>
@@ -19049,7 +20004,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                                     ...s,
                                                                                                     openPoseSourceUrl: undefined
                                                                                                 } : s))}
-                                                                                                className="text-[10px] text-gray-400 hover:text-gray-200"
+                                                                                                className="text-[10px] text-fg-muted hover:text-fg"
                                                                                             >
                                                                                                 Clear
                                                                                             </button>
@@ -19057,9 +20012,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     </div>
                                                                                 </div>
                                                                                 {shot.openPoseSourceUrl ? (
-                                                                                    <img src={shot.openPoseSourceUrl} className="w-full h-24 object-cover rounded border border-gray-700" alt={`Shot ${shot.shot} pose source`} />
+                                                                                    <img src={shot.openPoseSourceUrl} className="w-full h-24 object-cover rounded border border-line" alt={`Shot ${shot.shot} pose source`} />
                                                                                 ) : (
-                                                                                    <div className="w-full h-24 rounded border border-dashed border-gray-700 flex items-center justify-center text-[10px] text-gray-500">
+                                                                                    <div className="w-full h-24 rounded border border-dashed border-line flex items-center justify-center text-[10px] text-fg-subtle">
                                                                                         Upload a pose source image
                                                                                     </div>
                                                                                 )}
@@ -19067,15 +20022,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     <button
                                                                                         onClick={() => handleGenerateOpenPose(shot.shot)}
                                                                                         disabled={!shot.openPoseSourceUrl || shot.openPoseIsGenerating}
-                                                                                        className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 text-white text-[10px] font-bold py-1.5 rounded"
+                                                                                        className="w-full bg-action hover:brightness-110 disabled:bg-raised text-white text-[10px] font-bold py-1.5 rounded"
                                                                                     >
                                                                                         {shot.openPoseIsGenerating ? 'Generating OpenPose...' : 'Generate OpenPose'}
                                                                                     </button>
                                                                                 )}
                                                                             </div>
-                                                                            <div className="bg-gray-900/60 border border-gray-700 rounded-lg p-2 space-y-2">
+                                                                            <div className="bg-panel/60 border border-line rounded-lg p-2 space-y-2">
                                                                                 <div className="flex items-center justify-between">
-                                                                                    <span className="text-[10px] uppercase tracking-wide text-gray-500">Pose Map (OpenPose)</span>
+                                                                                    <span className="text-[10px] uppercase tracking-wide text-fg-subtle">Pose Map (OpenPose)</span>
                                                                                     <div className="flex items-center gap-2">
                                                                                         <input
                                                                                             id={poseMapUploadId}
@@ -19096,7 +20051,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                         />
                                                                                         <button
                                                                                             onClick={() => document.getElementById(poseMapUploadId)?.click()}
-                                                                                            className="text-[10px] text-indigo-300 hover:text-indigo-200 font-semibold"
+                                                                                            className="text-[10px] text-accent hover:text-accent font-semibold"
                                                                                         >
                                                                                             {shot.openPoseReferenceUrl ? 'Replace' : 'Upload'}
                                                                                         </button>
@@ -19106,7 +20061,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                                     ...s,
                                                                                                     openPoseReferenceUrl: undefined
                                                                                                 } : s))}
-                                                                                                className="text-[10px] text-gray-400 hover:text-gray-200"
+                                                                                                className="text-[10px] text-fg-muted hover:text-fg"
                                                                                             >
                                                                                                 Clear
                                                                                             </button>
@@ -19114,16 +20069,16 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     </div>
                                                                                 </div>
                                                                                 {shot.openPoseReferenceUrl ? (
-                                                                                    <img src={shot.openPoseReferenceUrl} className="w-full h-24 object-cover rounded border border-gray-700" alt={`Shot ${shot.shot} pose map`} />
+                                                                                    <img src={shot.openPoseReferenceUrl} className="w-full h-24 object-cover rounded border border-line" alt={`Shot ${shot.shot} pose map`} />
                                                                                 ) : (
-                                                                                    <div className="w-full h-24 rounded border border-dashed border-gray-700 flex items-center justify-center text-[10px] text-gray-500">
+                                                                                    <div className="w-full h-24 rounded border border-dashed border-line flex items-center justify-center text-[10px] text-fg-subtle">
                                                                                         Upload a pose map or pick a preset
                                                                                     </div>
                                                                                 )}
                                                                                 {shot.openPoseReferenceUrl && (
                                                                                     <button
                                                                                         onClick={() => setFullResView({ url: shot.openPoseReferenceUrl!, title: `Shot ${shot.shot} Pose Map` })}
-                                                                                        className="text-[10px] text-gray-400 hover:text-gray-200"
+                                                                                        className="text-[10px] text-fg-muted hover:text-fg"
                                                                                     >
                                                                                         View Full
                                                                                     </button>
@@ -19143,7 +20098,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                             openPoseIsGenerating: false
                                                                                         } : s));
                                                                                     }}
-                                                                                    className="text-[10px] px-2 py-1 rounded bg-gray-700 text-white hover:bg-gray-600"
+                                                                                    className="text-[10px] px-2 py-1 rounded bg-raised text-fg hover:bg-raised-2"
                                                                                 >
                                                                                     {preset.label}
                                                                                 </button>
@@ -19153,26 +20108,26 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                 </div>
                                                             ) : (
                                                                 <div className="space-y-2">
-                                                                    <p className="text-gray-300 text-sm leading-snug line-clamp-3">{shot.description}</p>
-                                                                    <div className="mt-auto pt-3 border-t border-gray-700/50">
-                                                                        <p className="text-gray-500 text--[10px] uppercase tracking-wider font-bold mb-1">Prompt</p>
-                                                                        <p className="text-indigo-300/70 text-xs font-mono line-clamp-2">{shot.prompt}</p>
+                                                                    <p className="text-fg-muted text-sm leading-snug line-clamp-3">{shot.description}</p>
+                                                                    <div className="mt-auto pt-3 border-t border-line/50">
+                                                                        <p className="text-fg-subtle text--[10px] uppercase tracking-wider font-bold mb-1">Prompt</p>
+                                                                        <p className="text-accent text-xs font-mono line-clamp-2">{shot.prompt}</p>
                                                                     </div>
-                                                                    <div className="text-[10px] text-gray-500 uppercase tracking-wider font-bold">
-                                                                        Camera: <span className="text-gray-300 font-semibold">{cameraLabel}</span> · Lens: <span className="text-gray-300 font-semibold">{lensLabel}</span>
+                                                                    <div className="text-[10px] text-fg-subtle uppercase tracking-wider font-bold">
+                                                                        Camera: <span className="text-fg-muted font-semibold">{cameraLabel}</span> · Lens: <span className="text-fg-muted font-semibold">{lensLabel}</span>
                                                                     </div>
                                                                     {shot.usePreviousShotContext && (
-                                                                        <div className="text-[10px] text-emerald-300 uppercase tracking-wider font-bold" title={shot.previousShotContextReason || ''}>
+                                                                        <div className="text-[10px] text-success uppercase tracking-wider font-bold" title={shot.previousShotContextReason || ''}>
                                                                             Continuity: Using previous shot
                                                                         </div>
                                                                     )}
                                                                     {geminiContextNote && (
-                                                                        <div className="text-[10px] text-cyan-300 uppercase tracking-wider font-bold" title={geminiContextNote}>
+                                                                        <div className="text-[10px] text-accent uppercase tracking-wider font-bold" title={geminiContextNote}>
                                                                             Context: Gemini matched refs
                                                                         </div>
                                                                     )}
                                                                     {shot.voiceoverUrl && (
-                                                                        <div className="text-[10px] text-amber-300 uppercase tracking-wider font-bold">
+                                                                        <div className="text-[10px] text-warn uppercase tracking-wider font-bold">
                                                                             Voice: {voiceCharacter?.name || 'ElevenLabs'}
                                                                         </div>
                                                                     )}
@@ -19185,14 +20140,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                 if (previewRefs.length === 0) return null;
                                                                 return (
                                                                     <div className="mt-3 flex items-center gap-1.5 flex-wrap" title="Concept references sent with this shot, most important first">
-                                                                        <span className="text-[10px] uppercase tracking-wider text-gray-500 mr-0.5">Refs</span>
+                                                                        <span className="text-[10px] uppercase tracking-wider text-fg-subtle mr-0.5">Refs</span>
                                                                         {previewRefs.map((item, index) => (
                                                                             <img
                                                                                 key={item.url}
                                                                                 src={item.url}
                                                                                 alt={item.label}
                                                                                 title={`${index + 1}. ${item.label}`}
-                                                                                className="w-8 h-8 rounded object-cover border border-gray-700"
+                                                                                className="w-8 h-8 rounded object-cover border border-line"
                                                                                 loading="lazy"
                                                                             />
                                                                         ))}
@@ -19201,18 +20156,18 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             })()}
                                                             <div className="mt-3 pt-2 flex flex-wrap gap-1">
                                                                 {shot.characters.map((char, i) => (
-                                                                    <span key={i} className="text-[10px] px-1.5 py-0.5 bg-purple-500/10 text-purple-300 rounded border border-purple-500/20">{char}</span>
+                                                                    <span key={i} className="text-[10px] px-1.5 py-0.5 bg-accent/10 text-accent rounded border border-accent/20">{char}</span>
                                                                 ))}
                                                                 {shot.environment && (
-                                                                    <span className="text-[10px] px-1.5 py-0.5 bg-teal-500/10 text-teal-300 rounded border border-teal-500/20">{shot.environment}</span>
+                                                                    <span className="text-[10px] px-1.5 py-0.5 bg-accent/10 text-accent rounded border border-accent/20">{shot.environment}</span>
                                                                 )}
                                                                 {shot.products && shot.products.map((prod, i) => (
-                                                                    <span key={i} className="text-[10px] px-1.5 py-0.5 bg-pink-500/10 text-pink-300 rounded border border-pink-500/20">{prod}</span>
+                                                                    <span key={i} className="text-[10px] px-1.5 py-0.5 bg-danger/10 text-danger rounded border border-danger/20">{prod}</span>
                                                                 ))}
                                                             </div>
                                                             {wardrobeCandidates.length > 0 && (
-                                                                <div className="mt-2 p-2 bg-gray-900/60 border border-gray-700 rounded space-y-2">
-                                                                    <div className="text-[10px] text-amber-300 uppercase tracking-wider font-bold">
+                                                                <div className="mt-2 p-2 bg-panel/60 border border-line rounded space-y-2">
+                                                                    <div className="text-[10px] text-warn uppercase tracking-wider font-bold">
                                                                         Wardrobe Override (Optional)
                                                                     </div>
                                                                     <div className="space-y-1.5">
@@ -19221,7 +20176,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             return (
                                                                                 <div key={`${shot.shot}-wardrobe-${character.id}`} className="space-y-1">
                                                                                     <div className="flex items-center gap-2">
-                                                                                        <span className="text-[10px] text-gray-300 min-w-[72px]">{character.name}</span>
+                                                                                        <span className="text-[10px] text-fg-muted min-w-[72px]">{character.name}</span>
                                                                                         <select
                                                                                             value={selectedOutfitId || '__auto__'}
                                                                                             onChange={(event) => {
@@ -19232,7 +20187,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                                     value === '__auto__' ? undefined : value
                                                                                                 );
                                                                                             }}
-                                                                                            className="flex-1 bg-gray-800 text-white text-[10px] p-1.5 rounded border border-gray-600 focus:border-amber-500"
+                                                                                            className="flex-1 bg-card text-fg text-[10px] p-1.5 rounded border border-line-strong focus:border-warn"
                                                                                         >
                                                                                             <option value="__auto__">
                                                                                                 {effectiveAuto ? `Auto (${effectiveAuto.name})` : 'Auto'}
@@ -19245,7 +20200,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                         </select>
                                                                                     </div>
                                                                                     {!selectedOutfitId && autoReason && (
-                                                                                        <div className="pl-[80px] text-[9px] text-amber-200/90">
+                                                                                        <div className="pl-[80px] text-[9px] text-warn">
                                                                                             {autoReason}
                                                                                         </div>
                                                                                     )}
@@ -19256,20 +20211,20 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                 </div>
                                                             )}
                                                             {outfitLabels.length > 0 && (
-                                                                <div className="mt-2 text-[10px] text-amber-300 uppercase tracking-wider font-bold">
-                                                                    Wardrobe: <span className="text-gray-200 font-semibold normal-case tracking-normal">{outfitLabels.join(' · ')}</span>
+                                                                <div className="mt-2 text-[10px] text-warn uppercase tracking-wider font-bold">
+                                                                    Wardrobe: <span className="text-fg font-semibold normal-case tracking-normal">{outfitLabels.join(' · ')}</span>
                                                                 </div>
                                                             )}
 
                                                             {/* Cinematography Score Badge */}
                                                             {shot.cinematographyCritique && (
-                                                                <div className="mt-3 p-2 bg-gray-900 rounded border border-gray-700">
+                                                                <div className="mt-3 p-2 bg-panel rounded border border-line">
                                                                     <div className="flex items-center gap-2 mb-1">
-                                                                        <ApertureIcon className="w-3 h-3 text-indigo-400" />
-                                                                        <span className="text-[10px] font-bold text-gray-300 uppercase">Cinematography Score</span>
+                                                                        <ApertureIcon className="w-3 h-3 text-accent" />
+                                                                        <span className="text-[10px] font-bold text-fg-muted uppercase">Cinematography Score</span>
                                                                     </div>
-                                                                    <div className="flex gap-1 h-1 bg-gray-700 rounded-full overflow-hidden">
-                                                                        <div className="bg-indigo-500 h-full" style={{ width: `${(shot.cinematographyCritique.lightingScore * 10)}%` }} title="Lighting"></div>
+                                                                    <div className="flex gap-1 h-1 bg-raised rounded-full overflow-hidden">
+                                                                        <div className="bg-action h-full" style={{ width: `${(shot.cinematographyCritique.lightingScore * 10)}%` }} title="Lighting"></div>
                                                                         <div className="bg-teal-500 h-full" style={{ width: `${(shot.cinematographyCritique.compositionScore * 10)}%` }} title="Composition"></div>
                                                                     </div>
                                                                 </div>
@@ -19281,7 +20236,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             </aside>
                                         </div>
                                     ) : (
-                                        <div className="flex flex-col items-center justify-center py-24 text-gray-600">
+                                        <div className="flex flex-col items-center justify-center py-24 text-fg-subtle">
                                             <GridIcon className="w-24 h-24 mb-4 opacity-20" />
                                             <p className="text-lg">
                                                 {storyboardSceneHasNoLinkedShots
@@ -19296,7 +20251,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         </div>
                                     )
                                 ) : (
-                                    <div className="flex flex-col items-center justify-center py-24 text-gray-600">
+                                    <div className="flex flex-col items-center justify-center py-24 text-fg-subtle">
                                         <FilmIcon className="w-24 h-24 mb-4 opacity-20" />
                                         <p className="text-lg">No storyboard shots available.</p>
                                         <p className="text-sm">Complete the storyboard phase first.</p>
@@ -19311,16 +20266,16 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 <div className="phase-bar phase-bar--stack">
                                     <div className="phase-bar__row">
                                     <div className="phase-bar__title">
-                                        <h2 className="text-2xl font-bold text-white">Principal Photography</h2>
-                                        <p className="text-gray-400 text-sm mt-1">Turn your storyboard visuals into high-quality video clips using Veo, Grok (text), Seedance, Wan, Kling, or LTX.</p>
-                                        <div className="mt-2 flex items-center gap-2 text-[10px] text-gray-500 uppercase tracking-wider">
+                                        <h2 className="text-2xl font-bold text-fg">Principal Photography</h2>
+                                        <p className="text-fg-muted text-sm mt-1">Turn your storyboard visuals into high-quality video clips using Veo, Grok (text), Seedance, Wan, Kling, or LTX.</p>
+                                        <div className="mt-2 flex items-center gap-2 text-[10px] text-fg-subtle uppercase tracking-wider">
                                             <span>Director</span>
-                                            <span className="text-xs font-bold text-indigo-300 bg-gray-800/80 px-2 py-1 rounded normal-case tracking-normal">
+                                            <span className="text-xs font-bold text-accent bg-card/80 px-2 py-1 rounded normal-case tracking-normal">
                                                 {directorPersonaMeta.label}
                                             </span>
                                             <button
                                                 onClick={() => setActivePhase('director')}
-                                                className="text-[10px] text-indigo-300 hover:text-white normal-case tracking-normal"
+                                                className="text-[10px] text-accent hover:text-fg normal-case tracking-normal"
                                             >
                                                 Edit
                                             </button>
@@ -19328,22 +20283,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     </div>
                                         <div className="phase-bar__actions">
                                         {canGenerateFilming && (
-                                            <button
-                                                onClick={() => handleGenerateAllVideos(filmingVisibleShots)}
-                                                disabled={filmingVisibleShots.filter(s => {
-                                                    const hasAudio = !requiresShotAudio || Boolean(s.voiceoverUrl);
-                                                    const hasMotionRef = videoModel !== 'kling-v2.6-motion-control'
-                                                        && !(videoModel === 'kling-o3-pro-fal' && klingUseReferenceVideoForO3)
-                                                        ? true
-                                                        : Boolean(s.motionReferenceUrl) || canAutoResolveFilmingMotionReference(s);
-                                                    return isTextOnlyVideoModel
-                                                        ? !s.videoUrl && hasAudio && hasMotionRef
-                                                        : (s.imageUrl || s.startFrameUrl) && !s.videoUrl && hasAudio && hasMotionRef;
-                                                }).length === 0}
-                                                className="app-button app-primary"
-                                            >
-                                                <CameraIcon className="w-5 h-5" /> {effectiveSceneNumber !== null ? `Film scene ${effectiveSceneNumber}` : 'Film All Remaining'}
-                                            </button>
+                                            <>
+                                                <BatchControls batch={filmingBatch} items={filmingBatchItems} verb="Film" scope={batchSceneScope} />
+                                                <ShotReviewButton shots={shotPrompts} mode="clips" snapshot={filmingBatch.snapshot} title="Filming review" onRemoveSound={(shot) => { void removeShotClipSound(shot); }} onRetry={(shot) => { void filmingBatch.start('selected', { selectedIds: [String(shot)] }); }} />
+                                                <CuePlanPanel shots={shotPrompts} context={studioContext} projectPath={projectPath} setShotPrompts={setShotPrompts} />
+                                                <QaPanel shots={shotPrompts} references={references} projectPath={projectPath} setShotPrompts={setShotPrompts} />
+                                                <NarratorPanel shots={shotPrompts} storyBible={storyBible} setStoryBible={setStoryBible} setShotPrompts={setShotPrompts} setMediaItems={setMediaItems} context={studioContext} />
+                                            </>
                                         )}
                                         <button
                                             onClick={() => setActivePhase('review')}
@@ -19354,55 +20300,58 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         </div>
                                     </div>
                                     <div className="phase-bar__tools">
-                                        <div className="flex items-center gap-2 bg-gray-800 p-1 rounded-lg border border-gray-700">
-                                            <span className="text-xs font-bold text-gray-400 px-2">Video Model:</span>
+                                        <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line">
+                                            <span className="text-xs font-bold text-fg-muted px-2">Video Model:</span>
                                             <div className="relative z-10 w-full min-w-[260px]">
                                                 <div
-                                                    className="app-input cursor-pointer flex items-center justify-between bg-gray-900 border-gray-700 hover:border-indigo-500/50 py-1.5 px-2 rounded"
+                                                    className="app-input cursor-pointer flex items-center justify-between bg-panel border-line hover:border-accent/50 py-1.5 px-2 rounded"
                                                     onClick={() => setIsFilmingModelDropdownOpen(!isFilmingModelDropdownOpen)}
                                                 >
                                                     <div className="flex items-center gap-2">
                                                         {FILMING_VIDEO_MODEL_OPTIONS.find(o => o.id === videoModel)?.icon ? (
-                                                            <img src={FILMING_VIDEO_MODEL_OPTIONS.find(o => o.id === videoModel)?.icon} className="w-4 h-4 rounded object-contain bg-black/40" alt="" />
+                                                            <img src={FILMING_VIDEO_MODEL_OPTIONS.find(o => o.id === videoModel)?.icon} className="w-4 h-4 rounded object-contain bg-inset" alt="" />
                                                         ) : (
-                                                            <div className="w-4 h-4 rounded bg-gray-800 flex items-center justify-center border border-gray-700">
-                                                                <span className="text-[9px] uppercase font-bold text-gray-400">{FILMING_VIDEO_MODEL_OPTIONS.find(o => o.id === videoModel)?.provider[0]}</span>
+                                                            <div className="w-4 h-4 rounded bg-card flex items-center justify-center border border-line">
+                                                                <span className="text-[9px] uppercase font-bold text-fg-muted">{FILMING_VIDEO_MODEL_OPTIONS.find(o => o.id === videoModel)?.provider[0]}</span>
                                                             </div>
                                                         )}
-                                                        <span className="text-gray-200 text-xs font-bold">{FILMING_VIDEO_MODEL_OPTIONS.find(o => o.id === videoModel)?.label}</span>
+                                                        <span className="text-fg text-xs font-bold">{FILMING_VIDEO_MODEL_OPTIONS.find(o => o.id === videoModel)?.label}</span>
+                                                        {findModelCapability(videoModel, 'project-hub') && (
+                                                            <span className="model-capability-status">{describeModelStatus(findModelCapability(videoModel, 'project-hub')!)}</span>
+                                                        )}
                                                     </div>
-                                                    <span className="text-gray-500 text-[10px] text-opacity-70 ml-2">▼</span>
+                                                    <span className="text-fg-subtle text-[10px] text-opacity-70 ml-2">▼</span>
                                                 </div>
                                                 {isFilmingModelDropdownOpen && (
-                                                    <div className="absolute top-full left-0 mt-1 w-[340px] max-h-[340px] overflow-y-auto bg-gray-900 border border-indigo-500/30 rounded shadow-2xl shadow-indigo-900/10">
+                                                    <div className="absolute top-full left-0 mt-1 w-[340px] max-h-[340px] overflow-y-auto bg-panel border border-accent/30 rounded shadow-2xl shadow-indigo-900/10">
                                                         {FILMING_VIDEO_MODEL_OPTIONS.map((option) => (
                                                             <div
                                                                 key={option.id}
-                                                                className={`p-2 cursor-pointer hover:bg-indigo-900/40 border-b border-gray-800/80 last:border-0 flex items-start gap-2 transition-colors ${videoModel === option.id ? 'bg-indigo-950/40' : ''}`}
+                                                                className={`p-2 cursor-pointer hover:bg-accent/40 border-b border-line/80 last:border-0 flex items-start gap-2 transition-colors ${videoModel === option.id ? 'bg-accent-fill/40' : ''}`}
                                                                 onClick={() => {
                                                                     setVideoModel(option.id);
                                                                     setIsFilmingModelDropdownOpen(false);
                                                                 }}
                                                             >
                                                                 {option.icon ? (
-                                                                    <img src={option.icon} className="w-8 h-8 rounded mt-0.5 object-cover bg-black/40 shadow-sm border border-gray-800" alt="" />
+                                                                    <img src={option.icon} className="w-8 h-8 rounded mt-0.5 object-cover bg-inset shadow-sm border border-line" alt="" />
                                                                 ) : (
-                                                                    <div className="w-8 h-8 rounded mt-0.5 bg-gray-800 flex items-center justify-center flex-shrink-0 shadow-sm border border-gray-700">
-                                                                        <span className="text-xs text-gray-400 font-bold uppercase">{option.provider[0]}</span>
+                                                                    <div className="w-8 h-8 rounded mt-0.5 bg-card flex items-center justify-center flex-shrink-0 shadow-sm border border-line">
+                                                                        <span className="text-xs text-fg-muted font-bold uppercase">{option.provider[0]}</span>
                                                                     </div>
                                                                 )}
                                                                 <div className="flex flex-col flex-1">
                                                                     <div className="flex items-center justify-between gap-2">
-                                                                        <span className={`text-[11px] font-bold ${videoModel === option.id ? 'text-indigo-300' : 'text-gray-200'}`}>{option.label}</span>
+                                                                        <span className={`text-[11px] font-bold ${videoModel === option.id ? 'text-accent' : 'text-fg'}`}>{option.label}</span>
                                                                         <div className="flex items-center gap-1">
                                                                             {option.badge && (
-                                                                                <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-full ${option.badge.includes('Recommended') ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : option.badge.includes('Cheapest') ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-sky-500/20 text-sky-300 border border-sky-500/30'}`}>{option.badge}</span>
+                                                                                <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-full ${option.badge.includes('Recommended') ? 'bg-warn/20 text-warn border border-warn/30' : option.badge.includes('Cheapest') ? 'bg-success/20 text-success border border-success/30' : 'bg-accent/20 text-accent border border-accent/30'}`}>{option.badge}</span>
                                                                             )}
-                                                                            <span className="text-[8px] uppercase tracking-wider text-gray-400 px-1 py-0.5 bg-gray-950/80 rounded border border-gray-800">{option.provider}</span>
+                                                                            <span className="text-[8px] uppercase tracking-wider text-fg-muted px-1 py-0.5 bg-surface/80 rounded border border-line">{option.provider}</span>
                                                                         </div>
                                                                     </div>
                                                                     {option.goodFor && (
-                                                                        <span className="text-[10px] text-indigo-200/60 mt-0.5 leading-snug break-words pr-1">{option.goodFor}</span>
+                                                                        <span className="text-[10px] mt-0.5 leading-snug break-words pr-1" style={{ color: 'var(--app-muted)' }}>{option.goodFor}</span>
                                                                     )}
                                                                 </div>
                                                             </div>
@@ -19411,48 +20360,60 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 )}
                                             </div>
                                             {videoModel === 'kling-v2.6-motion-control' && (
-                                                <span className="text-[10px] text-amber-300 font-semibold px-2">Motion ref required</span>
+                                                <span className="text-[10px] text-warn font-semibold px-2">Motion ref required</span>
                                             )}
                                             {videoModel === 'kling-o3-pro-fal' && klingUseReferenceVideoForO3 && (
-                                                <span className="text-[10px] text-amber-300 font-semibold px-2">O3 ref video enabled</span>
+                                                <span className="text-[10px] text-warn font-semibold px-2">O3 ref video enabled</span>
                                             )}
                                             {videoModel === 'aurora-fal' && (
-                                                <span className="text-[10px] text-amber-300 font-semibold px-2">Voiceover required</span>
+                                                <span className="text-[10px] text-warn font-semibold px-2">Voiceover required</span>
                                             )}
                                             {videoModel === 'ltx-audio-to-video' && (
-                                                <span className="text-[10px] text-amber-300 font-semibold px-2">Voiceover required</span>
+                                                <span className="text-[10px] text-warn font-semibold px-2">Voiceover required</span>
                                             )}
                                         {(videoModel === 'p-video' || videoModel === 'wan-2.7-t2v-fal' || videoModel === 'wan-2.7-i2v-fal' || (videoModel === 'seedance-2.0-omni-fal' || videoModel === 'seedance-2.5-omni-fal')) && (
-                                                <span className="text-[10px] text-cyan-300 font-semibold px-2">Audio optional</span>
+                                                <span className="text-[10px] text-accent font-semibold px-2">Audio optional</span>
                                             )}
                                         </div>
-                                        <div className="flex items-center gap-2 bg-gray-800 p-1 rounded-lg border border-gray-700 mr-2">
-                                            <span className="text-xs font-bold text-gray-400 px-2">Seconds:</span>
+                                        <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line mr-2">
+                                            <span className="text-xs font-bold text-fg-muted px-2">Seconds:</span>
                                             <select
                                                 value={resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5)}
                                                 onChange={(e) => setVideoDurationSeconds(Number(e.target.value) || 5)}
                                                 disabled={!getVideoDurationConfig(videoModel).supported}
-                                                className="bg-gray-700 text-white text-xs font-bold py-1 px-2 rounded focus:outline-none disabled:opacity-60"
+                                                className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none disabled:opacity-60"
                                             >
                                                 {getVideoDurationConfig(videoModel).options.map((seconds) => (
                                                     <option key={seconds} value={seconds}>{seconds}s</option>
                                                 ))}
                                             </select>
                                             {!getVideoDurationConfig(videoModel).supported && (
-                                                <span className="text-[10px] text-gray-500 px-1">fixed</span>
+                                                <span className="text-[10px] text-fg-subtle px-1">fixed</span>
                                             )}
                                         </div>
+                                        <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line mr-2" title={VOICE_SOURCE_HINTS[resolveVoiceSource(undefined, storyBible.voiceSource)]}>
+                                            <span className="text-xs font-bold text-fg-muted px-2">Voice:</span>
+                                            <select
+                                                aria-label="Voice source for this project"
+                                                value={resolveVoiceSource(undefined, storyBible.voiceSource)}
+                                                onChange={(e) => updateBible({ voiceSource: e.target.value as VoiceSource })}
+                                                className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
+                                            >
+                                                {VOICE_SOURCES.map((source) => <option key={source} value={source}>{VOICE_SOURCE_LABELS[source]}</option>)}
+                                            </select>
+                                        </div>
                                     </div>
+                                    <p className="text-[11px] text-fg-subtle -mt-1">Voice: {VOICE_SOURCE_HINTS[resolveVoiceSource(undefined, storyBible.voiceSource)]} A shot can choose its own under its voiceover text.</p>
                                     {renderSceneStrip('filming')}
                                     <details className="phase-settings">
                                         <summary>Model options<small>{FILMING_VIDEO_MODEL_OPTIONS.find(o => o.id === videoModel)?.label}{shotPersonaFilter !== "all" ? " · persona filter" : ""}</small></summary>
                                         <div className="phase-settings__body">
-                                        <div className="flex items-center gap-2 bg-gray-800 p-1 rounded-lg border border-gray-700">
-                                            <span className="text-xs font-bold text-gray-400 px-2">Persona:</span>
+                                        <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line">
+                                            <span className="text-xs font-bold text-fg-muted px-2">Persona:</span>
                                             <select
                                                 value={shotPersonaFilter}
                                                 onChange={(e) => setShotPersonaFilter(e.target.value)}
-                                                className="bg-gray-700 text-white text-xs font-bold py-1 px-2 rounded focus:outline-none"
+                                                className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
                                             >
                                                 <option value="all">All Personas</option>
                                                 {directorPersonas.map((persona) => (
@@ -19461,12 +20422,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             </select>
                                         </div>
                                         {isKlingFalVideoModel && (
-                                            <div className="flex flex-wrap items-center gap-2 bg-gray-800 p-2 rounded-lg border border-gray-700 mr-2">
-                                                <span className="text-[10px] uppercase tracking-wider text-gray-400">Kling</span>
+                                            <div className="flex flex-wrap items-center gap-2 bg-card p-2 rounded-lg border border-line mr-2">
+                                                <span className="text-[10px] uppercase tracking-wider text-fg-muted">Kling</span>
                                                 <select
                                                     value={klingAspectRatio}
                                                     onChange={(e) => setKlingAspectRatio(e.target.value as '16:9' | '9:16' | '1:1')}
-                                                    className="bg-gray-700 text-white text-xs font-bold py-1 px-2 rounded focus:outline-none"
+                                                    className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
                                                 >
                                                     <option value="16:9">16:9</option>
                                                     <option value="9:16">9:16</option>
@@ -19475,14 +20436,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 <select
                                                     value={klingShotType}
                                                     onChange={(e) => setKlingShotType(e.target.value as 'static' | 'dynamic' | 'customize' | 'intelligent')}
-                                                    className="bg-gray-700 text-white text-xs font-bold py-1 px-2 rounded focus:outline-none"
+                                                    className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
                                                 >
                                                     <option value="dynamic">dynamic</option>
                                                     <option value="static">static</option>
                                                     <option value="customize">customize</option>
                                                     <option value="intelligent">intelligent</option>
                                                 </select>
-                                                <label className="text-[10px] text-gray-300 flex items-center gap-1 px-1">
+                                                <label className="text-[10px] text-fg-muted flex items-center gap-1 px-1">
                                                     <input
                                                         type="checkbox"
                                                         checked={klingGenerateAudio}
@@ -19490,7 +20451,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     />
                                                     Audio
                                                 </label>
-                                                <label className="text-[10px] text-gray-300 flex items-center gap-1 px-1">
+                                                <label className="text-[10px] text-fg-muted flex items-center gap-1 px-1">
                                                     <input
                                                         type="checkbox"
                                                         checked={klingBindConceptElements}
@@ -19499,7 +20460,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     Bind Elements
                                                 </label>
                                                 {videoModel === 'kling-o3-pro-fal' && (
-                                                    <label className="text-[10px] text-gray-300 flex items-center gap-1 px-1">
+                                                    <label className="text-[10px] text-fg-muted flex items-center gap-1 px-1">
                                                         <input
                                                             type="checkbox"
                                                             checked={klingUseReferenceVideoForO3}
@@ -19512,7 +20473,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     value={klingMultiPromptText}
                                                     onChange={(e) => setKlingMultiPromptText(e.target.value)}
                                                     placeholder="Multi-shot: one line per segment (optional), e.g. 2|Close-up tracking left"
-                                                    className="w-full bg-gray-900 text-gray-200 text-[10px] p-2 rounded border border-gray-700 focus:outline-none focus:border-indigo-500"
+                                                    className="w-full bg-panel text-fg text-[10px] p-2 rounded border border-line focus:outline-none focus:border-accent"
                                                     rows={2}
                                                 />
                                                 {isKlingFalV3Model && (
@@ -19521,7 +20482,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             value={klingNegativePrompt}
                                                             onChange={(e) => setKlingNegativePrompt(e.target.value)}
                                                             placeholder="Negative prompt (V3)"
-                                                            className="bg-gray-900 text-gray-200 text-[10px] p-2 rounded border border-gray-700 focus:outline-none focus:border-indigo-500 min-w-[180px]"
+                                                            className="bg-panel text-fg text-[10px] p-2 rounded border border-line focus:outline-none focus:border-accent min-w-[180px]"
                                                         />
                                                         <input
                                                             type="number"
@@ -19530,26 +20491,26 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             step={0.05}
                                                             value={klingCfgScale}
                                                             onChange={(e) => setKlingCfgScale(Number(e.target.value))}
-                                                            className="bg-gray-900 text-gray-200 text-[10px] p-2 rounded border border-gray-700 focus:outline-none focus:border-indigo-500 w-24"
+                                                            className="bg-panel text-fg text-[10px] p-2 rounded border border-line focus:outline-none focus:border-accent w-24"
                                                             title="CFG scale (V3)"
                                                         />
                                                         <input
                                                             value={klingVoiceIdsText}
                                                             onChange={(e) => setKlingVoiceIdsText(e.target.value)}
                                                             placeholder="Voice IDs (comma-separated, V3 optional)"
-                                                            className="bg-gray-900 text-gray-200 text-[10px] p-2 rounded border border-gray-700 focus:outline-none focus:border-indigo-500 min-w-[220px]"
+                                                            className="bg-panel text-fg text-[10px] p-2 rounded border border-line focus:outline-none focus:border-accent min-w-[220px]"
                                                         />
                                                     </>
                                                 )}
                                             </div>
                                         )}
                                         {(videoModel === 'ltx-2.3-fast' || videoModel === 'ltx-2.3-pro') && (
-                                            <div className="flex flex-wrap items-center gap-2 bg-gray-800 p-2 rounded-lg border border-gray-700 mr-2">
-                                                <span className="text-[10px] uppercase tracking-wider text-gray-400">LTX 2.3</span>
+                                            <div className="flex flex-wrap items-center gap-2 bg-card p-2 rounded-lg border border-line mr-2">
+                                                <span className="text-[10px] uppercase tracking-wider text-fg-muted">LTX 2.3</span>
                                                 <select
                                                     value={ltxAspectRatio}
                                                     onChange={(e) => setLtxAspectRatio(e.target.value as '16:9' | '9:16')}
-                                                    className="bg-gray-700 text-white text-xs font-bold py-1 px-2 rounded focus:outline-none"
+                                                    className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
                                                 >
                                                     <option value="16:9">16:9</option>
                                                     <option value="9:16">9:16</option>
@@ -19557,7 +20518,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 <select
                                                     value={ltxResolution}
                                                     onChange={(e) => setLtxResolution(e.target.value as '1080p' | '2k' | '4k')}
-                                                    className="bg-gray-700 text-white text-xs font-bold py-1 px-2 rounded focus:outline-none"
+                                                    className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
                                                 >
                                                     <option value="1080p">1080p</option>
                                                     <option value="2k">2K</option>
@@ -19566,7 +20527,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 <select
                                                     value={ltxFps}
                                                     onChange={(e) => setLtxFps(Number(e.target.value) as 24 | 25 | 48 | 50)}
-                                                    className="bg-gray-700 text-white text-xs font-bold py-1 px-2 rounded focus:outline-none"
+                                                    className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
                                                 >
                                                     <option value={24}>24fps</option>
                                                     <option value={25}>25fps</option>
@@ -19578,14 +20539,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         <select
                                                             value={ltxCameraMotion}
                                                             onChange={(e) => setLtxCameraMotion(e.target.value as 'none' | 'low' | 'medium' | 'high')}
-                                                            className="bg-gray-700 text-white text-xs font-bold py-1 px-2 rounded focus:outline-none"
+                                                            className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
                                                         >
                                                             <option value="none">No camera motion</option>
                                                             <option value="low">Low motion</option>
                                                             <option value="medium">Medium motion</option>
                                                             <option value="high">High motion</option>
                                                         </select>
-                                                        <label className="text-[10px] text-gray-300 flex items-center gap-1 px-1">
+                                                        <label className="text-[10px] text-fg-muted flex items-center gap-1 px-1">
                                                             <input
                                                                 type="checkbox"
                                                                 checked={ltxGenerateAudio}
@@ -19598,12 +20559,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             </div>
                                         )}
                                         {videoModel === 'ltx-audio-to-video' && (
-                                            <div className="flex flex-wrap items-center gap-2 bg-gray-800 p-2 rounded-lg border border-gray-700 mr-2">
-                                                <span className="text-[10px] uppercase tracking-wider text-gray-400">LTX Audio</span>
+                                            <div className="flex flex-wrap items-center gap-2 bg-card p-2 rounded-lg border border-line mr-2">
+                                                <span className="text-[10px] uppercase tracking-wider text-fg-muted">LTX Audio</span>
                                                 <select
                                                     value={ltxAudioResolution}
                                                     onChange={(e) => setLtxAudioResolution(e.target.value as '720p' | '1080p' | '1440p' | '2160p')}
-                                                    className="bg-gray-700 text-white text-xs font-bold py-1 px-2 rounded focus:outline-none"
+                                                    className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
                                                 >
                                                     <option value="720p">720p</option>
                                                     <option value="1080p">1080p</option>
@@ -19613,12 +20574,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             </div>
                                         )}
                                         {videoModel === 'p-video' && (
-                                            <div className="flex flex-wrap items-center gap-2 bg-gray-800 p-2 rounded-lg border border-gray-700 mr-2">
-                                                <span className="text-[10px] uppercase tracking-wider text-gray-400">P-Video</span>
+                                            <div className="flex flex-wrap items-center gap-2 bg-card p-2 rounded-lg border border-line mr-2">
+                                                <span className="text-[10px] uppercase tracking-wider text-fg-muted">P-Video</span>
                                                 <select
                                                     value={pVideoAspectRatio}
                                                     onChange={(e) => setPVideoAspectRatio(e.target.value as '16:9' | '9:16' | '4:3' | '3:4' | '3:2' | '2:3' | '1:1')}
-                                                    className="bg-gray-700 text-white text-xs font-bold py-1 px-2 rounded focus:outline-none"
+                                                    className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
                                                 >
                                                     <option value="16:9">16:9</option>
                                                     <option value="9:16">9:16</option>
@@ -19631,7 +20592,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 <select
                                                     value={pVideoResolution}
                                                     onChange={(e) => setPVideoResolution(e.target.value as '720p' | '1080p')}
-                                                    className="bg-gray-700 text-white text-xs font-bold py-1 px-2 rounded focus:outline-none"
+                                                    className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
                                                 >
                                                     <option value="720p">720p</option>
                                                     <option value="1080p">1080p</option>
@@ -19639,12 +20600,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 <select
                                                     value={pVideoFps}
                                                     onChange={(e) => setPVideoFps(Number(e.target.value) as 24 | 48)}
-                                                    className="bg-gray-700 text-white text-xs font-bold py-1 px-2 rounded focus:outline-none"
+                                                    className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
                                                 >
                                                     <option value={24}>24fps</option>
                                                     <option value={48}>48fps</option>
                                                 </select>
-                                                <label className="text-[10px] text-gray-300 flex items-center gap-1 px-1">
+                                                <label className="text-[10px] text-fg-muted flex items-center gap-1 px-1">
                                                     <input
                                                         type="checkbox"
                                                         checked={pVideoDraftMode}
@@ -19652,7 +20613,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     />
                                                     Draft
                                                 </label>
-                                                <label className="text-[10px] text-gray-300 flex items-center gap-1 px-1">
+                                                <label className="text-[10px] text-fg-muted flex items-center gap-1 px-1">
                                                     <input
                                                         type="checkbox"
                                                         checked={pVideoPromptUpsampling}
@@ -19663,9 +20624,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             </div>
                                         )}
                                         {videoModel.startsWith('veo-') && (
-                                            <div className="flex flex-wrap items-center gap-2 bg-gray-800 p-2 rounded-lg border border-gray-700 mr-2">
-                                                <span className="text-[10px] uppercase tracking-wider text-gray-400">Veo Elements</span>
-                                                <label className="text-[10px] text-gray-300 flex items-center gap-1 px-1">
+                                            <div className="flex flex-wrap items-center gap-2 bg-card p-2 rounded-lg border border-line mr-2">
+                                                <span className="text-[10px] uppercase tracking-wider text-fg-muted">Veo Elements</span>
+                                                <label className="text-[10px] text-fg-muted flex items-center gap-1 px-1">
                                                     <input
                                                         type="checkbox"
                                                         checked={veoBindConceptElements}
@@ -19677,7 +20638,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     value={veoElementsText}
                                                     onChange={(e) => setVeoElementsText(e.target.value)}
                                                     placeholder="Elements: one per line or comma-separated (e.g. red umbrella, neon sign, wet asphalt)"
-                                                    className="w-full bg-gray-900 text-gray-200 text-[10px] p-2 rounded border border-gray-700 focus:outline-none focus:border-indigo-500"
+                                                    className="w-full bg-panel text-fg text-[10px] p-2 rounded border border-line focus:outline-none focus:border-accent"
                                                     rows={2}
                                                 />
                                             </div>
@@ -19687,32 +20648,32 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     <details className="phase-settings">
                                         <summary>Continuity &amp; context memory<small>{useGeminiContextMemory && isGeminiEmbedding2Configured() ? "on" : "off"}</small></summary>
                                         <div className="phase-settings__body">
-                                        <div className="flex items-center gap-3 bg-gray-800 p-1.5 rounded-lg border border-gray-700">
+                                        <div className="flex items-center gap-3 bg-card p-1.5 rounded-lg border border-line">
                                             <div className="flex items-center gap-2 pl-1">
-                                                <BrainIcon className="w-4 h-4 text-cyan-300" />
-                                                <span className="text-xs font-bold text-gray-200">Gemini Context Memory</span>
+                                                <BrainIcon className="w-4 h-4 text-accent" />
+                                                <span className="text-xs font-bold text-fg">Gemini Context Memory</span>
                                             </div>
-                                            <label className={`inline-flex items-center gap-2 rounded-md border px-3 py-1 text-xs font-semibold ${isGeminiEmbedding2Configured() ? 'border-cyan-500/30 bg-cyan-500/10 text-cyan-100' : 'border-gray-700 bg-gray-900 text-gray-500'}`}>
+                                            <label className={`inline-flex items-center gap-2 rounded-md border px-3 py-1 text-xs font-semibold ${isGeminiEmbedding2Configured() ? 'border-accent/30 bg-accent/10 text-accent' : 'border-line bg-panel text-fg-subtle'}`}>
                                                 <input
                                                     type="checkbox"
                                                     checked={useGeminiContextMemory}
                                                     onChange={(e) => setUseGeminiContextMemory(e.target.checked)}
                                                     disabled={!isGeminiEmbedding2Configured()}
-                                                    className="h-3.5 w-3.5 rounded border-gray-600 bg-gray-900"
+                                                    className="h-3.5 w-3.5 rounded border-line-strong bg-panel"
                                                 />
                                                 Auto-rank filming refs
                                             </label>
-                                            <label className={`inline-flex items-center gap-2 rounded-md border px-3 py-1 text-xs font-semibold ${isGeminiEmbedding2Configured() && useGeminiContextMemory ? 'border-fuchsia-500/30 bg-fuchsia-500/10 text-fuchsia-100' : 'border-gray-700 bg-gray-900 text-gray-500'}`}>
+                                            <label className={`inline-flex items-center gap-2 rounded-md border px-3 py-1 text-xs font-semibold ${isGeminiEmbedding2Configured() && useGeminiContextMemory ? 'border-accent/30 bg-accent/10 text-accent' : 'border-line bg-panel text-fg-subtle'}`}>
                                                 <input
                                                     type="checkbox"
                                                     checked={useFilmingContinuityAutoRefine}
                                                     onChange={(e) => setUseFilmingContinuityAutoRefine(e.target.checked)}
                                                     disabled={!isGeminiEmbedding2Configured() || !useGeminiContextMemory}
-                                                    className="h-3.5 w-3.5 rounded border-gray-600 bg-gray-900"
+                                                    className="h-3.5 w-3.5 rounded border-line-strong bg-panel"
                                                 />
                                                 Self-refine filmed continuity
                                             </label>
-                                            <span className="text-[10px] text-gray-400">
+                                            <span className="text-[10px] text-fg-muted">
                                                 {isGeminiEmbedding2Configured()
                                                     ? 'Ranks start frame, prior shots, motion refs, research and moodboard before render. Optional self-refine retries drifted renders up to two extra passes and keeps the best take.'
                                                     : 'Add a Gemini API key in Settings to enable multimodal filming context.'}
@@ -19720,7 +20681,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         </div>
                                             <div className="pk-actions">
                                         <button
-                                            onClick={() => handleRunGeminiContinuityReview(filmingVisibleShots.map((shot) => shot.shot))}
+                                            onClick={() => { void handleRunGeminiContinuityReview(filmingVisibleShots.map((shot) => shot.shot)).catch((error) => setError(error instanceof Error ? error.message : 'Continuity review failed.')); }}
                                             disabled={geminiContinuityReviewRunning || filmingVisibleShots.every((shot) => !shot.videoUrl && !shot.imageUrl && !shot.startFrameUrl)}
                                             className="app-button app-secondary"
                                         >
@@ -19788,13 +20749,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 const normalizedMultiFrameShotNumbers = normalizeKlingMultiFrameShotNumbers(shot.multiFrameShotNumbers);
                                                 const isBuildingKlingPanel = buildingKlingPanelShotIds.includes(shot.shot);
                                                 return (
-                                                    <div key={shot.shot} className="bg-gray-800 rounded-xl overflow-hidden border border-gray-700 shadow-lg flex flex-col md:flex-row h-auto md:min-h-[16rem] transition-all hover:border-indigo-500/30">
+                                                    <div key={shot.shot} className="bg-card rounded-xl overflow-hidden border border-line shadow-lg flex flex-col md:flex-row h-auto md:min-h-[16rem] transition-all hover:border-accent/30">
                                                         {/* Storyboard Reference (Left) */}
-                                                        <div className="w-full md:w-1/3 bg-black relative flex-shrink-0 border-r border-gray-700">
+                                                        <div className="w-full md:w-1/3 bg-black relative flex-shrink-0 border-r border-line">
                                                             {storyboardReference ? (
                                                                 <img src={storyboardReference} className="w-full h-full object-cover opacity-80" alt={`Storyboard Shot ${formatShotLabel(shot)}`} />
                                                             ) : (
-                                                                <div className="w-full h-full flex items-center justify-center text-gray-600 bg-gray-900">
+                                                                <div className="w-full h-full flex items-center justify-center text-fg-subtle bg-panel">
                                                                     <GridIcon className="w-12 h-12 opacity-20" />
                                                                 </div>
                                                             )}
@@ -19806,18 +20767,18 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         {/* Action/Video Area (Middle/Right) */}
                                                         <div className="flex-grow flex flex-col md:flex-row">
                                                             {/* Shot Details */}
-                                                            <div className="p-4 flex-grow flex flex-col justify-between border-r border-gray-700 min-w-[200px]">
+                                                            <div className="p-4 flex-grow flex flex-col justify-between border-r border-line min-w-[200px]">
                                                                 <div>
-                                                                    <h4 className="font-bold text-white mb-2">Shot {formatShotLabel(shot)}</h4>
+                                                                    <h4 className="font-bold text-fg mb-2">Shot {formatShotLabel(shot)}</h4>
                                                                     <div className="mb-2">
-                                                                        <label className="text-[10px] uppercase tracking-wider text-gray-500">Director Persona</label>
+                                                                        <label className="text-[10px] uppercase tracking-wider text-fg-subtle">Director Persona</label>
                                                                         <select
                                                                             value={shot.directorPersonaOverride || ''}
                                                                             onChange={(e) => {
                                                                                 const value = e.target.value || undefined;
                                                                                 setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, directorPersonaOverride: value } : s));
                                                                             }}
-                                                                            className="mt-1 w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-700 focus:border-indigo-500"
+                                                                            className="mt-1 w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                                                         >
                                                                             <option value="">Project Default ({directorPersonaMeta.label})</option>
                                                                             {directorPersonas.map((persona) => (
@@ -19825,14 +20786,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             ))}
                                                                         </select>
                                                                     </div>
-                                                                    <p className="text-gray-400 text-xs line-clamp-3 mb-3">{shot.description}</p>
+                                                                    <p className="text-fg-muted text-xs line-clamp-3 mb-3">{shot.description}</p>
                                                                     {geminiFilmingContextNote && (
-                                                                        <div className="mb-3 rounded-md border border-cyan-500/20 bg-cyan-500/10 px-2 py-1 text-[10px] text-cyan-100">
+                                                                        <div className="mb-3 rounded-md border border-accent/20 bg-accent/10 px-2 py-1 text-[10px] text-accent">
                                                                             {geminiFilmingContextNote}
                                                                         </div>
                                                                     )}
                                                                     {filmingContinuityAutoRefineNote && (
-                                                                        <div className="mb-3 rounded-md border border-fuchsia-500/20 bg-fuchsia-500/10 px-2 py-1 text-[10px] text-fuchsia-100">
+                                                                        <div className="mb-3 rounded-md border border-accent/20 bg-accent/10 px-2 py-1 text-[10px] text-accent">
                                                                             {filmingContinuityAutoRefineNote}
                                                                         </div>
                                                                     )}
@@ -19850,9 +20811,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             )}
                                                                         </div>
                                                                     )}
-                                                                    <div className="bg-gray-900/60 border border-gray-700/60 rounded-lg p-3 space-y-3">
+                                                                    <div className="bg-panel/60 border border-line/60 rounded-lg p-3 space-y-3">
                                                                         <div className="space-y-1">
-                                                                            <span className="text-[10px] uppercase tracking-wider text-gray-500">Prompt</span>
+                                                                            <span className="text-[10px] uppercase tracking-wider text-fg-subtle">Prompt</span>
                                                                             <textarea
                                                                                 value={shot.prompt}
                                                                                 onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? {
@@ -19864,17 +20825,17 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     continuityReview: undefined,
                                                                                 } : s))}
                                                                                 rows={2}
-                                                                                className="w-full bg-gray-900 text-indigo-200 text-xs font-mono p-2 rounded border border-indigo-500/20 focus:border-indigo-500"
+                                                                                className="w-full bg-panel text-accent text-xs font-mono p-2 rounded border border-accent/20 focus:border-accent"
                                                                             />
                                                                         </div>
                                                                         <div className="space-y-2">
                                                                             <div className="flex items-center justify-between">
-                                                                                <span className="text-[10px] uppercase tracking-wider text-gray-500">Motion Prompt</span>
+                                                                                <span className="text-[10px] uppercase tracking-wider text-fg-subtle">Motion Prompt</span>
                                                                                 {canGenerateFilming && (
                                                                                     <button
                                                                                         onClick={() => handleGenerateMotionPrompt(shot.shot)}
                                                                                         disabled={shot.motionPromptIsGenerating}
-                                                                                        className="text-[10px] text-indigo-300 hover:text-indigo-200 font-semibold disabled:text-gray-500"
+                                                                                        className="text-[10px] text-accent hover:text-accent font-semibold disabled:text-fg-subtle"
                                                                                     >
                                                                                         {shot.motionPrompt ? 'Regenerate' : 'Generate'}
                                                                                     </button>
@@ -19892,15 +20853,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                 } : s))}
                                                                                 placeholder="Edit or generate a motion prompt..."
                                                                                 rows={2}
-                                                                                className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-700 focus:border-indigo-500"
+                                                                                className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                                                             />
                                                                                 <PromptPreview modelId={videoModel} modelLabel={FILMING_VIDEO_MODEL_OPTIONS.find((option) => option.id === videoModel)?.label} prompt={shot.filmingContinuityRefinedPrompt || shot.motionPrompt || ''} kind="video" aspectRatio={referenceAspectRatio} hasReferences={Boolean(shot.imageUrl || shot.startFrameUrl)} durationSeconds={videoDurationSeconds} emptyHint="The motion prompt is written automatically when you film this shot; Generate above writes it now." />
                                                                             {shot.motionPromptIsGenerating && (
-                                                                                <div className="text-[10px] text-amber-300">Generating motion prompt...</div>
+                                                                                <div className="text-[10px] text-warn">Generating motion prompt...</div>
                                                                             )}
                                                                         </div>
                                                                         <div className="space-y-1">
-                                                                            <span className="text-[10px] uppercase tracking-wider text-gray-500">Camera Movement Preset</span>
+                                                                            <span className="text-[10px] uppercase tracking-wider text-fg-subtle">Camera Movement Preset</span>
                                                                             <select
                                                                                 value={shot.cameraMovementPreset || 'none'}
                                                                                 onChange={(e) => {
@@ -19922,7 +20883,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                         };
                                                                                     }));
                                                                                 }}
-                                                                                className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-700 focus:border-indigo-500"
+                                                                                className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                                                             >
                                                                                 {CAMERA_MOVEMENT_PRESETS.map(preset => (
                                                                                     <option key={preset.id} value={preset.id}>{preset.label}</option>
@@ -19931,15 +20892,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                         </div>
                                                                         <div className="space-y-2">
                                                                             <div className="flex items-center justify-between">
-                                                                                <span className="text-[10px] uppercase tracking-wider text-gray-500">Frame Guides</span>
+                                                                                <span className="text-[10px] uppercase tracking-wider text-fg-subtle">Frame Guides</span>
                                                                                 {!supportsFrameGuides && (
-                                                                                    <span className="text-[10px] text-gray-500">Not used by this model</span>
+                                                                                    <span className="text-[10px] text-fg-subtle">Not used by this model</span>
                                                                                 )}
                                                                             </div>
                                                                             <div className="grid grid-cols-2 gap-2">
                                                                                 <div className="space-y-1">
                                                                                     <div className="flex items-center justify-between">
-                                                                                        <span className="text-[10px] text-gray-500">Start Frame</span>
+                                                                                        <span className="text-[10px] text-fg-subtle">Start Frame</span>
                                                                                         <div className="flex items-center gap-2">
                                                                                             <input
                                                                                                 id={startFrameUploadId}
@@ -19956,14 +20917,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                             />
                                                                                             <button
                                                                                                 onClick={() => document.getElementById(startFrameUploadId)?.click()}
-                                                                                                className="text-[10px] text-indigo-300 hover:text-indigo-200 font-semibold"
+                                                                                                className="text-[10px] text-accent hover:text-accent font-semibold"
                                                                                             >
                                                                                                 {shot.startFrameUrl ? 'Replace' : 'Upload'}
                                                                                             </button>
                                                                                             {shot.startFrameUrl && (
                                                                                                 <button
                                                                                                     onClick={() => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, startFrameUrl: undefined } : s))}
-                                                                                                    className="text-[10px] text-gray-400 hover:text-gray-200"
+                                                                                                    className="text-[10px] text-fg-muted hover:text-fg"
                                                                                                 >
                                                                                                     Clear
                                                                                                 </button>
@@ -19973,19 +20934,19 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     {shot.startFrameUrl ? (
                                                                                         <img
                                                                                             src={shot.startFrameUrl}
-                                                                                            className="h-16 w-full rounded border border-gray-700 object-cover"
+                                                                                            className="h-16 w-full rounded border border-line object-cover"
                                                                                             alt={`Shot ${formatShotLabel(shot)} start frame`}
                                                                                             onDoubleClick={() => setFullResView({ url: shot.startFrameUrl!, title: `Shot ${formatShotLabel(shot)} Start Frame` })}
                                                                                         />
                                                                                     ) : (
-                                                                                        <div className="h-16 w-full rounded border border-dashed border-gray-700 text-[10px] text-gray-500 flex items-center justify-center">
+                                                                                        <div className="h-16 w-full rounded border border-dashed border-line text-[10px] text-fg-subtle flex items-center justify-center">
                                                                                             Optional start frame
                                                                                         </div>
                                                                                     )}
                                                                                 </div>
                                                                                 <div className="space-y-1">
                                                                                     <div className="flex items-center justify-between">
-                                                                                        <span className="text-[10px] text-gray-500">End Frame</span>
+                                                                                        <span className="text-[10px] text-fg-subtle">End Frame</span>
                                                                                         <div className="flex items-center gap-2">
                                                                                             <input
                                                                                                 id={endFrameUploadId}
@@ -20002,14 +20963,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                             />
                                                                                             <button
                                                                                                 onClick={() => document.getElementById(endFrameUploadId)?.click()}
-                                                                                                className="text-[10px] text-indigo-300 hover:text-indigo-200 font-semibold"
+                                                                                                className="text-[10px] text-accent hover:text-accent font-semibold"
                                                                                             >
                                                                                                 {shot.endFrameUrl ? 'Replace' : 'Upload'}
                                                                                             </button>
                                                                                             {shot.endFrameUrl && (
                                                                                                 <button
                                                                                                     onClick={() => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, endFrameUrl: undefined } : s))}
-                                                                                                    className="text-[10px] text-gray-400 hover:text-gray-200"
+                                                                                                    className="text-[10px] text-fg-muted hover:text-fg"
                                                                                                 >
                                                                                                     Clear
                                                                                                 </button>
@@ -20019,33 +20980,33 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     {shot.endFrameUrl ? (
                                                                                         <img
                                                                                             src={shot.endFrameUrl}
-                                                                                            className="h-16 w-full rounded border border-gray-700 object-cover"
+                                                                                            className="h-16 w-full rounded border border-line object-cover"
                                                                                             alt={`Shot ${formatShotLabel(shot)} end frame`}
                                                                                             onDoubleClick={() => setFullResView({ url: shot.endFrameUrl!, title: `Shot ${formatShotLabel(shot)} End Frame` })}
                                                                                         />
                                                                                     ) : (
-                                                                                        <div className="h-16 w-full rounded border border-dashed border-gray-700 text-[10px] text-gray-500 flex items-center justify-center">
+                                                                                        <div className="h-16 w-full rounded border border-dashed border-line text-[10px] text-fg-subtle flex items-center justify-center">
                                                                                             Optional end frame
                                                                                         </div>
                                                                                     )}
                                                                                 </div>
                                                                             </div>
-                                                                            <p className="text-[10px] text-gray-500">
+                                                                            <p className="text-[10px] text-fg-subtle">
                                                                                 Start frame is used as the base image. End frame is stored for review and applied when supported.
                                                                             </p>
                                                                             {supportsStoryboardMultiFramePanel && (
-                                                                                <div className="rounded-lg border border-indigo-500/20 bg-indigo-500/5 p-3 space-y-3">
+                                                                                <div className="rounded-lg border border-accent/20 bg-accent/5 p-3 space-y-3">
                                                                                     <div className="flex items-center justify-between gap-3">
                                                                                         <div>
-                                                                                            <div className="text-[10px] uppercase tracking-wider text-indigo-300 font-bold">{multiFramePanelLabel}</div>
-                                                                                            <p className="text-[10px] text-gray-400 mt-1">
+                                                                                            <div className="text-[10px] uppercase tracking-wider text-accent font-bold">{multiFramePanelLabel}</div>
+                                                                                            <p className="text-[10px] text-fg-muted mt-1">
                                                                                                 {multiFramePanelDescription}
                                                                                             </p>
                                                                                         </div>
                                                                                         <button
                                                                                             type="button"
                                                                                             onClick={() => handleOpenKlingMultiFramePanel(shot.shot)}
-                                                                                            className="text-[10px] px-2.5 py-1 rounded bg-gray-800 text-white hover:bg-gray-700"
+                                                                                            className="text-[10px] px-2.5 py-1 rounded bg-card text-fg hover:bg-raised"
                                                                                         >
                                                                                             {isKlingPanelBuilderOpen ? 'Hide Builder' : 'Open Builder'}
                                                                                         </button>
@@ -20061,21 +21022,21 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                                         const slotUrl = getShotFrameGuideSourceUrl(slotShot);
                                                                                                         const slotName = ['Top Left', 'Top Right', 'Bottom Left', 'Bottom Right'][slotIndex] || `Slot ${slotIndex + 1}`;
                                                                                                         return (
-                                                                                                            <div key={`${shot.shot}-kling-panel-slot-${slotIndex}`} className="rounded-lg border border-gray-700 bg-gray-950/50 p-2 space-y-2">
+                                                                                                            <div key={`${shot.shot}-kling-panel-slot-${slotIndex}`} className="rounded-lg border border-line bg-surface/50 p-2 space-y-2">
                                                                                                                 <div className="flex items-center justify-between">
-                                                                                                                    <span className="text-[10px] uppercase tracking-wider text-gray-500">{slotName}</span>
+                                                                                                                    <span className="text-[10px] uppercase tracking-wider text-fg-subtle">{slotName}</span>
                                                                                                                     {slotShot && (
-                                                                                                                        <span className="text-[10px] text-gray-400">Shot {formatShotLabel(slotShot)}</span>
+                                                                                                                        <span className="text-[10px] text-fg-muted">Shot {formatShotLabel(slotShot)}</span>
                                                                                                                     )}
                                                                                                                 </div>
                                                                                                                 {slotUrl ? (
                                                                                                                     <img
                                                                                                                         src={slotUrl}
-                                                                                                                        className="h-20 w-full rounded border border-gray-700 object-cover"
+                                                                                                                        className="h-20 w-full rounded border border-line object-cover"
                                                                                                                         alt={`${slotName} source`}
                                                                                                                     />
                                                                                                                 ) : (
-                                                                                                                    <div className="h-20 w-full rounded border border-dashed border-gray-700 flex items-center justify-center text-[10px] text-gray-500">
+                                                                                                                    <div className="h-20 w-full rounded border border-dashed border-line flex items-center justify-center text-[10px] text-fg-subtle">
                                                                                                                         Select a shot source
                                                                                                                     </div>
                                                                                                                 )}
@@ -20089,7 +21050,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                                                             typeof nextValue === 'number' && Number.isFinite(nextValue) ? nextValue : null
                                                                                                                         );
                                                                                                                     }}
-                                                                                                                    className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-700 focus:border-indigo-500"
+                                                                                                                    className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                                                                                                 >
                                                                                                                     <option value="">Select shot...</option>
                                                                                                                     {klingMultiFrameSourceShots.map((candidate) => (
@@ -20106,7 +21067,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                                     <button
                                                                                                         type="button"
                                                                                                         onClick={() => handleAutofillKlingMultiFramePanel(shot.shot)}
-                                                                                                        className="text-[10px] px-2.5 py-1 rounded bg-gray-800 text-white hover:bg-gray-700"
+                                                                                                        className="text-[10px] px-2.5 py-1 rounded bg-card text-fg hover:bg-raised"
                                                                                                     >
                                                                                                         Current + Nearby
                                                                                                     </button>
@@ -20114,7 +21075,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                                         type="button"
                                                                                                         onClick={() => handleBuildKlingMultiFramePanel(shot.shot)}
                                                                                                         disabled={isBuildingKlingPanel}
-                                                                                                        className="text-[10px] px-2.5 py-1 rounded bg-indigo-600 text-white hover:bg-indigo-500 disabled:bg-gray-700"
+                                                                                                        className="text-[10px] px-2.5 py-1 rounded bg-action text-white hover:brightness-110 disabled:bg-raised"
                                                                                                     >
                                                                                                         {isBuildingKlingPanel ? 'Building Panel...' : 'Build 2x2 Panel'}
                                                                                                     </button>
@@ -20125,17 +21086,17 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                                                 ? { ...entry, multiFrameShotNumbers: normalizeKlingMultiFrameShotNumbers() }
                                                                                                                 : entry
                                                                                                         )))}
-                                                                                                        className="text-[10px] px-2.5 py-1 rounded bg-gray-900 text-gray-300 hover:bg-gray-800"
+                                                                                                        className="text-[10px] px-2.5 py-1 rounded bg-panel text-fg-muted hover:bg-card"
                                                                                                     >
                                                                                                         Clear Slots
                                                                                                     </button>
                                                                                                 </div>
-                                                                                                <p className="text-[10px] text-gray-500">
+                                                                                                <p className="text-[10px] text-fg-subtle">
                                                                                                     Panel order is top-left, top-right, bottom-left, bottom-right. Building the panel overwrites the Start Frame above.
                                                                                                 </p>
                                                                                             </>
                                                                                         ) : (
-                                                                                            <div className="text-[10px] text-gray-500">
+                                                                                            <div className="text-[10px] text-fg-subtle">
                                                                                                 Generate or upload storyboard frames first. The builder only lists shots that already have an image, start frame, or sketch.
                                                                                             </div>
                                                                                         )
@@ -20146,7 +21107,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                         {(videoModel === 'kling-v2.6-motion-control' || videoModel === 'kling-o3-pro-fal' || (videoModel === 'seedance-2.0-omni-fal' || videoModel === 'seedance-2.5-omni-fal')) && (
                                                                             <div className="space-y-2">
                                                                                 <div className="flex items-center justify-between">
-                                                                                    <span className="text-[10px] uppercase tracking-wider text-gray-500">
+                                                                                    <span className="text-[10px] uppercase tracking-wider text-fg-subtle">
                                                                                         {(videoModel === 'seedance-2.0-omni-fal' || videoModel === 'seedance-2.5-omni-fal') ? 'Reference Video' : 'Motion Reference Video'}
                                                                                     </span>
                                                                                     <div className="flex items-center gap-2">
@@ -20167,7 +21128,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                                 }
                                                                                             }}
                                                                                             disabled={geminiFilmingContextShotId === shot.shot || !isGeminiEmbedding2Configured()}
-                                                                                            className="text-[10px] text-cyan-300 hover:text-cyan-200 font-semibold disabled:text-gray-600"
+                                                                                            className="text-[10px] text-accent hover:text-accent font-semibold disabled:text-fg-subtle"
                                                                                         >
                                                                                             {geminiFilmingContextShotId === shot.shot ? 'Matching...' : 'Gemini Context'}
                                                                                         </button>
@@ -20186,14 +21147,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                         />
                                                                                         <button
                                                                                             onClick={() => document.getElementById(motionRefUploadId)?.click()}
-                                                                                            className="text-[10px] text-indigo-300 hover:text-indigo-200 font-semibold"
+                                                                                            className="text-[10px] text-accent hover:text-accent font-semibold"
                                                                                         >
                                                                                             {shot.motionReferenceUrl ? 'Replace' : 'Upload'}
                                                                                         </button>
                                                                                         {shot.motionReferenceUrl && (
                                                                                             <button
                                                                                                 onClick={() => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, motionReferenceUrl: undefined } : s))}
-                                                                                                className="text-[10px] text-gray-400 hover:text-gray-200"
+                                                                                                className="text-[10px] text-fg-muted hover:text-fg"
                                                                                             >
                                                                                                 Clear
                                                                                             </button>
@@ -20201,9 +21162,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     </div>
                                                                                 </div>
                                                                                 {shot.motionReferenceUrl ? (
-                                                                                    <video src={shot.motionReferenceUrl} controls className="w-full h-20 rounded border border-gray-700 object-cover" />
+                                                                                    <video src={shot.motionReferenceUrl} controls className="w-full h-20 rounded border border-line object-cover" />
                                                                                 ) : (
-                                                                                    <div className="w-full h-20 rounded border border-dashed border-gray-700 flex items-center justify-center text-[10px] text-gray-500">
+                                                                                    <div className="w-full h-20 rounded border border-dashed border-line flex items-center justify-center text-[10px] text-fg-subtle">
                                                                                         {videoModel === 'kling-v2.6-motion-control'
                                                                                             ? 'Reference video required for motion control'
                                                                                             : (videoModel === 'seedance-2.0-omni-fal' || videoModel === 'seedance-2.5-omni-fal')
@@ -20212,7 +21173,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     </div>
                                                                                 )}
                                                                                 {!shot.motionReferenceUrl && hasImplicitMotionRef && (
-                                                                                    <div className="rounded-md border border-cyan-500/20 bg-cyan-500/10 px-2 py-1 text-[10px] text-cyan-100">
+                                                                                    <div className="rounded-md border border-accent/20 bg-accent/10 px-2 py-1 text-[10px] text-accent">
                                                                                         Gemini can auto-supply a ranked prior-shot video reference for this render.
                                                                                     </div>
                                                                                 )}
@@ -20220,29 +21181,29 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     <>
                                                                                         <div className="grid grid-cols-2 gap-2">
                                                                                             <div>
-                                                                                                <span className="text-[10px] uppercase tracking-wider text-gray-500">Mode</span>
+                                                                                                <span className="text-[10px] uppercase tracking-wider text-fg-subtle">Mode</span>
                                                                                                 <select
                                                                                                     value={shot.motionControlMode || 'std'}
                                                                                                     onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, motionControlMode: e.target.value as 'std' | 'pro' } : s))}
-                                                                                                    className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-700 focus:border-indigo-500"
+                                                                                                    className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                                                                                 >
                                                                                                     <option value="std">Standard</option>
                                                                                                     <option value="pro">Pro</option>
                                                                                                 </select>
                                                                                             </div>
                                                                                             <div>
-                                                                                                <span className="text-[10px] uppercase tracking-wider text-gray-500">Character Orientation</span>
+                                                                                                <span className="text-[10px] uppercase tracking-wider text-fg-subtle">Character Orientation</span>
                                                                                                 <select
                                                                                                     value={shot.motionControlOrientation || 'image'}
                                                                                                     onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, motionControlOrientation: e.target.value as 'image' | 'video' } : s))}
-                                                                                                    className="w-full bg-gray-900 text-white text-xs p-2 rounded border border-gray-700 focus:border-indigo-500"
+                                                                                                    className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                                                                                 >
                                                                                                     <option value="image">Match Image</option>
                                                                                                     <option value="video">Match Video</option>
                                                                                                 </select>
                                                                                             </div>
                                                                                         </div>
-                                                                                        <label className="flex items-center gap-2 text-[10px] uppercase tracking-wider text-gray-500">
+                                                                                        <label className="flex items-center gap-2 text-[10px] uppercase tracking-wider text-fg-subtle">
                                                                                             <input
                                                                                                 type="checkbox"
                                                                                                 checked={shot.motionControlKeepSound ?? false}
@@ -20258,26 +21219,47 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                 </div>
                                                                 <div className="mt-4">
                                                                     {shot.isFilming ? (
-                                                                        <div className="flex items-center gap-2 text-yellow-400 text-xs font-bold animate-pulse">
+                                                                        <div className="flex items-center gap-2 text-warn text-xs font-bold animate-pulse">
                                                                             <div className="w-2 h-2 bg-yellow-400 rounded-full"></div>
                                                                             Filming in progress...
                                                                         </div>
                                                                     ) : shot.videoUrl ? (
-                                                                        <div className="flex items-center gap-2 text-green-400 text-xs font-bold">
+                                                                        <div className="flex items-center gap-2 text-success text-xs font-bold">
                                                                             <div className="w-2 h-2 bg-green-400 rounded-full"></div>
                                                                             Filming Complete
                                                                         </div>
                                                                     ) : !isReadyToFilm ? (
-                                                                        <div className="flex items-center gap-2 text-gray-500 text-xs font-bold">
-                                                                            <div className="w-2 h-2 bg-gray-500 rounded-full"></div>
+                                                                        <div className="flex items-center gap-2 text-fg-subtle text-xs font-bold">
+                                                                            <div className="w-2 h-2 bg-line-strong rounded-full"></div>
                                                                             Missing required inputs
                                                                         </div>
                                                                     ) : (
-                                                                        <div className="flex items-center gap-2 text-gray-500 text-xs font-bold">
-                                                                            <div className="w-2 h-2 bg-gray-500 rounded-full"></div>
+                                                                        <div className="flex items-center gap-2 text-fg-subtle text-xs font-bold">
+                                                                            <div className="w-2 h-2 bg-line-strong rounded-full"></div>
                                                                             Ready to Film
                                                                         </div>
                                                                     )}
+                                                                    <div className="mt-2 flex items-center gap-2">
+                                                                        <input
+                                                                            id={`attach-existing-clip-${shot.shot}`}
+                                                                            type="file"
+                                                                            accept="video/*"
+                                                                            className="hidden"
+                                                                            onChange={(event) => {
+                                                                                const file = event.target.files?.[0];
+                                                                                event.currentTarget.value = '';
+                                                                                if (file) void handleAttachExistingClip(shot.shot, file);
+                                                                            }}
+                                                                        />
+                                                                        <button
+                                                                            type="button"
+                                                                            className="text-[10px] text-accent hover:text-accent font-semibold"
+                                                                            onClick={() => document.getElementById(`attach-existing-clip-${shot.shot}`)?.click()}
+                                                                        >
+                                                                            {shot.videoUrl ? 'Attach another existing clip' : 'Attach existing clip'}
+                                                                        </button>
+                                                                        <span className="text-[10px] text-fg-subtle">Copies into the project; no generation or approval change.</span>
+                                                                    </div>
                                                                 </div>
                                                             </div>
 
@@ -20288,7 +21270,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                         <video src={shot.videoUrl} controls className="w-full h-full object-cover" />
                                                                         <div className="absolute top-2 right-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded animate-pulse pointer-events-none">REC</div>
                                                                         {(shot.videoVersions?.length ?? 0) > 1 && (
-                                                                            <div className="absolute top-2 left-2 flex items-center gap-1 bg-black/60 backdrop-blur-md rounded-md border border-white/10 p-0.5 z-10">
+                                                                            <div className="absolute top-2 left-2 flex items-center gap-1 bg-black/60 backdrop-blur-md rounded-md border border-fg/10 p-0.5 z-10">
                                                                                 <button
                                                                                     onClick={() => setShotPrompts(prev => prev.map(s => {
                                                                                         if (s.shot !== shot.shot) return s;
@@ -20298,11 +21280,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                         return { ...s, selectedVideoIndex: newIdx, videoUrl: versions[newIdx] };
                                                                                     }))}
                                                                                     disabled={(shot.selectedVideoIndex ?? (shot.videoVersions!.length - 1)) === 0}
-                                                                                    className="p-1 hover:text-white text-gray-400 disabled:opacity-30"
+                                                                                    className="p-1 hover:text-fg text-fg-muted disabled:opacity-30"
                                                                                 >
                                                                                     <ChevronLeftIcon className="w-3 h-3" />
                                                                                 </button>
-                                                                                <span className="text-[9px] font-bold text-gray-300 min-w-[20px] text-center">
+                                                                                <span className="text-[9px] font-bold text-fg-muted min-w-[20px] text-center">
                                                                                     v{(shot.selectedVideoIndex ?? (shot.videoVersions!.length - 1)) + 1}
                                                                                 </span>
                                                                                 <button
@@ -20314,7 +21296,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                         return { ...s, selectedVideoIndex: newIdx, videoUrl: versions[newIdx] };
                                                                                     }))}
                                                                                     disabled={(shot.selectedVideoIndex ?? (shot.videoVersions!.length - 1)) === shot.videoVersions!.length - 1}
-                                                                                    className="p-1 hover:text-white text-gray-400 disabled:opacity-30"
+                                                                                    className="p-1 hover:text-fg text-fg-muted disabled:opacity-30"
                                                                                 >
                                                                                     <ChevronRightIcon className="w-3 h-3" />
                                                                                 </button>
@@ -20324,27 +21306,27 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             <button
                                                                                 onClick={() => handleGenerateShotVideo(shot.shot)}
                                                                                 disabled={!isReadyToFilm}
-                                                                                className="absolute bottom-2 right-2 bg-gray-800/80 hover:bg-indigo-600 disabled:bg-gray-800/80 text-white text-xs px-3 py-1 rounded backdrop-blur opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+                                                                                className="absolute bottom-2 right-2 bg-card/80 hover:brightness-110 disabled:bg-card/80 text-fg text-xs px-3 py-1 rounded backdrop-blur opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
                                                                             >
                                                                                 Re-Film
                                                                             </button>
                                                                         )}
                                                                     </div>
                                                                 ) : (
-                                                                    <div className="w-full h-full flex flex-col items-center justify-center bg-gray-900/50 p-6">
+                                                                    <div className="w-full h-full flex flex-col items-center justify-center bg-panel/50 p-6">
                                                                         {shot.isFilming ? (
                                                                             <div className="flex flex-col items-center">
-                                                                                <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-indigo-500 mb-2"></div>
-                                                                                <span className="text-xs text-indigo-400 font-mono">Generative Video Rendering...</span>
+                                                                                <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-accent mb-2"></div>
+                                                                                <span className="text-xs text-accent font-mono">Generative Video Rendering...</span>
                                                                             </div>
                                                                         ) : (
                                                                             canGenerateFilming ? (
                                                                                 <button
                                                                                     onClick={() => handleGenerateShotVideo(shot.shot)}
                                                                                     disabled={!isReadyToFilm}
-                                                                                    className="group flex flex-col items-center gap-2 text-gray-500 hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                                                                    className="group flex flex-col items-center gap-2 text-fg-subtle hover:text-fg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                                                                 >
-                                                                                    <div className="w-16 h-16 rounded-full border-2 border-gray-600 group-hover:border-indigo-500 flex items-center justify-center transition-all group-hover:scale-110 group-hover:shadow-lg group-hover:shadow-indigo-500/20">
+                                                                                    <div className="w-16 h-16 rounded-full border-2 border-line-strong group-hover:border-accent flex items-center justify-center transition-all group-hover:scale-110 group-hover:shadow-lg group-hover:shadow-indigo-500/20">
                                                                                         <CameraIcon className="w-8 h-8" />
                                                                                     </div>
                                                                                     <span className="text-sm font-bold">Film Shot</span>
@@ -20361,14 +21343,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             </aside>
                                             </>
                                         ) : (
-                                            <div className="col-span-full flex flex-col items-center justify-center py-24 text-gray-600">
+                                            <div className="col-span-full flex flex-col items-center justify-center py-24 text-fg-subtle">
                                                 <FilmIcon className="w-24 h-24 mb-4 opacity-20" />
                                                 <p className="text-lg">No shots match this persona filter.</p>
                                                 <p className="text-sm">Switch to "All Personas" to see the full list.</p>
                                             </div>
                                         )
                                     ) : (
-                                        <div className="col-span-full flex flex-col items-center justify-center py-24 text-gray-600">
+                                        <div className="col-span-full flex flex-col items-center justify-center py-24 text-fg-subtle">
                                             <FilmIcon className="w-24 h-24 mb-4 opacity-20" />
                                             <p className="text-lg">No storyboard shots available.</p>
                                             <p className="text-sm">Complete the storyboard phase first.</p>
@@ -20382,19 +21364,25 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
                         {activePhase === 'marketing' && (
                             <div className="h-full overflow-y-auto">
+                                <PublishPanel
+                                    storyBible={storyBible}
+                                    setStoryBible={setStoryBible}
+                                    shots={shotPrompts}
+                                    chapters={(sceneWallState?.reels || []).map((reel) => ({ name: reel.name.replace(/^chapter\s*\d+\s*[:.\-\u2013\u2014]\s*/i, ''), sceneStart: reel.sceneRange.start }))}
+                                />
                                 <div className="pk-card mb-4">
                                     <div className="flex flex-wrap items-center justify-between gap-4">
                                         <div>
-                                            <h3 className="text-lg font-semibold text-white">Marketing Image Models</h3>
-                                            <p className="text-xs text-gray-400">Choose the generator for posters, thumbnails, and promo creatives.</p>
+                                            <h3 className="text-lg font-semibold text-fg">Marketing Image Models</h3>
+                                            <p className="text-xs text-fg-muted">Choose the generator for posters, thumbnails, and promo creatives.</p>
                                         </div>
                                         {(marketingImageModel === 'gemini-pro' || marketingImageModel === 'seedream' || marketingImageModel === 'nano-21' || marketingImageModel === 'nano-banana-2-fal' || marketingImageModel === 'nano-banana-21-fal' || marketingImageModel === 'wan-2.7-image-pro' || marketingImageModel === 'qwen-image-21-fal' || marketingImageModel === 'machgen-flux2-dev' || marketingImageModel === 'machgen-hidream-o1') && (
                                             <div className="flex items-center gap-2">
-                                                <span className="text-[11px] text-gray-400">Output Size</span>
+                                                <span className="text-[11px] text-fg-muted">Output Size</span>
                                                 <select
                                                     value={imageSize}
                                                     onChange={(e) => setImageSize(e.target.value as any)}
-                                                    className="bg-gray-900 text-white text-xs font-semibold py-1 px-2 rounded-md border border-gray-700 focus:outline-none"
+                                                    className="bg-panel text-fg text-xs font-semibold py-1 px-2 rounded-md border border-line focus:outline-none"
                                                 >
                                                     {marketingImageModel === 'seedream' ? (
                                                         <>
@@ -20415,6 +21403,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     <div className="mt-3 flex flex-wrap gap-1.5 max-h-[80px] overflow-y-auto scrollbar-none">
                                         {(
                                             [
+                                                'veo-studio-image',
                                                 'nano-banana-pro',
                                                 'nano-21',
                                                 'nano-banana-21-fal',
@@ -20446,20 +21435,20 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 key={model}
                                                 onClick={() => setMarketingImageModel(model)}
                                                 className={`px-2.5 py-0.5 rounded-full border text-[10px] font-semibold transition-colors ${marketingImageModel === model
-                                                    ? 'bg-indigo-600 border-indigo-500 text-white shadow-[0_0_0_1px_rgba(99,102,241,0.4)]'
-                                                    : 'border-gray-800 text-gray-400 hover:text-white hover:border-gray-600'}`}
+                                                    ? 'bg-action border-accent text-white shadow-[0_0_0_1px_rgba(99,102,241,0.4)]'
+                                                    : 'border-line text-fg-muted hover:text-white hover:border-line-strong'}`}
                                             >
                                                 {MARKETING_MODEL_LABELS[model]}
                                             </button>
                                         ))}
                                     </div>
                                     {(!apiKeyReady && !isReplicateGoogleProvider() && (marketingImageModel === 'gemini-pro' || marketingImageModel === 'imagen' || marketingImageModel === 'nano')) && (
-                                        <div className="mt-2 text-[11px] text-amber-400">
+                                        <div className="mt-2 text-[11px] text-warn">
                                             Gemini API key required for Google-hosted models.
                                         </div>
                                     )}
                                     {(marketingImageModel === 'qwen' || marketingImageModel === 'qwen-multiangle' || marketingImageModel === 'qwen-multiangle-fal') && (
-                                        <div className="mt-2 text-[11px] text-gray-400">
+                                        <div className="mt-2 text-[11px] text-fg-muted">
                                             Tip: Upload a base image first to unlock edit/multi-angle models.
                                         </div>
                                     )}
@@ -20470,13 +21459,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     references={references}
                                     shotPrompts={shotPrompts}
                                     storyTitle={storyBible.title}
-                                    apiKeyReady={apiKeyReady || isReplicateGoogleProvider() || marketingImageModel === 'nano-banana-pro'}
+                                    apiKeyReady={marketingImageModel === 'veo-studio-image' || apiKeyReady || isReplicateGoogleProvider() || marketingImageModel === 'nano-banana-pro'}
                                     onGenerateAsset={async (asset) => {
                                         try {
                                             const mediaItem = await generateMarketingImage(asset);
                                             return mediaItem.url;
                                         } catch (error) {
                                             console.error('Failed to generate asset:', error);
+                                            handleError(error);
                                             return null;
                                         }
                                     }}
@@ -20487,12 +21477,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             <div className="space-y-6">
                                 <div className="phase-bar flex justify-between items-center">
                                     <div>
-                                        <h2 className="text-2xl font-bold text-white">Project Review & Analysis</h2>
-                                        <p className="text-gray-400 text-sm mt-1">AI-powered continuity checks and quality assurance.</p>
+                                        <h2 className="text-2xl font-bold text-fg">Project Review & Analysis</h2>
+                                        <p className="text-fg-muted text-sm mt-1">AI-powered continuity checks and quality assurance.</p>
                                     </div>
                                     <div className="flex gap-3">
                                         <button
-                                            onClick={() => handleRunGeminiContinuityReview()}
+                                            onClick={() => { void handleRunGeminiContinuityReview().catch((error) => setError(error instanceof Error ? error.message : 'Continuity review failed.')); }}
                                             disabled={geminiContinuityReviewRunning || shotPrompts.every((shot) => !shot.videoUrl && !shot.imageUrl && !shot.startFrameUrl)}
                                             className="app-button app-secondary"
                                         >
@@ -20542,55 +21532,55 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 <div className="pk-card pk-card--accent mb-6">
                                     <div className="flex flex-wrap items-start justify-between gap-4">
                                         <div className="max-w-2xl">
-                                            <div className="flex items-center gap-2 text-cyan-100">
-                                                <BrainIcon className="w-5 h-5 text-cyan-300" />
+                                            <div className="flex items-center gap-2 text-accent">
+                                                <BrainIcon className="w-5 h-5 text-accent" />
                                                 <h3 className="text-lg font-bold">Gemini Continuity Review</h3>
                                             </div>
-                                            <p className="mt-2 text-sm text-gray-300">
+                                            <p className="mt-2 text-sm text-fg-muted">
                                                 Uses Gemini Embedding 2 after render to compare each filmed shot against start frames, prior shots, motion refs, concept anchors, moodboard and research context.
                                             </p>
                                             {continuityReviewedShots.length > 0 ? (
-                                                <p className="mt-2 text-xs text-cyan-100/80">
+                                                <p className="mt-2 text-xs text-accent">
                                                     Reviewed {continuityReviewedShots.length} shots.
                                                     {continuityReviewStats.latestReviewedAt ? ` Last pass: ${new Date(continuityReviewStats.latestReviewedAt).toLocaleString()}.` : ''}
                                                 </p>
                                             ) : (
-                                                <p className="mt-2 text-xs text-gray-400">
+                                                <p className="mt-2 text-xs text-fg-muted">
                                                     Run the continuity review once you have rendered shots to surface drift and create a re-film priority queue.
                                                 </p>
                                             )}
                                         </div>
                                         <div className="flex flex-wrap gap-2">
-                                            <div className="rounded-xl border border-gray-700/60 bg-gray-900/70 px-4 py-3 text-center min-w-[88px]">
-                                                <div className="text-[10px] uppercase tracking-wide text-gray-500">Average</div>
-                                                <div className="mt-1 text-xl font-black text-white">{continuityReviewStats.averageScore ?? '--'}</div>
+                                            <div className="rounded-xl border border-line/60 bg-panel/70 px-4 py-3 text-center min-w-[88px]">
+                                                <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Average</div>
+                                                <div className="mt-1 text-xl font-black text-fg">{continuityReviewStats.averageScore ?? '--'}</div>
                                             </div>
-                                            <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-center min-w-[88px]">
-                                                <div className="text-[10px] uppercase tracking-wide text-emerald-200/70">Aligned</div>
-                                                <div className="mt-1 text-xl font-black text-emerald-100">{continuityReviewStats.aligned}</div>
+                                            <div className="rounded-xl border border-success/20 bg-success/10 px-4 py-3 text-center min-w-[88px]">
+                                                <div className="text-[10px] uppercase tracking-wide text-success">Aligned</div>
+                                                <div className="mt-1 text-xl font-black text-success">{continuityReviewStats.aligned}</div>
                                             </div>
-                                            <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-center min-w-[88px]">
-                                                <div className="text-[10px] uppercase tracking-wide text-amber-200/70">Watch</div>
-                                                <div className="mt-1 text-xl font-black text-amber-100">{continuityReviewStats.watch}</div>
+                                            <div className="rounded-xl border border-warn/20 bg-warn/10 px-4 py-3 text-center min-w-[88px]">
+                                                <div className="text-[10px] uppercase tracking-wide text-warn">Watch</div>
+                                                <div className="mt-1 text-xl font-black text-warn">{continuityReviewStats.watch}</div>
                                             </div>
-                                            <div className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-center min-w-[88px]">
-                                                <div className="text-[10px] uppercase tracking-wide text-red-200/70">Drift</div>
-                                                <div className="mt-1 text-xl font-black text-red-100">{continuityReviewStats.drift}</div>
+                                            <div className="rounded-xl border border-danger/20 bg-danger/10 px-4 py-3 text-center min-w-[88px]">
+                                                <div className="text-[10px] uppercase tracking-wide text-danger">Drift</div>
+                                                <div className="mt-1 text-xl font-black text-danger">{continuityReviewStats.drift}</div>
                                             </div>
                                         </div>
                                     </div>
                                     {continuityPriorityQueue.length > 0 && (
                                         <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
                                             {continuityPriorityQueue.slice(0, 3).map((shot) => (
-                                                <div key={`continuity-priority-${shot.shot}`} className="rounded-xl border border-amber-500/20 bg-gray-900/70 px-4 py-3">
+                                                <div key={`continuity-priority-${shot.shot}`} className="rounded-xl border border-warn/20 bg-panel/70 px-4 py-3">
                                                     <div className="flex items-center justify-between gap-2">
-                                                        <span className="text-sm font-bold text-white">Shot {formatShotLabel(shot)}</span>
-                                                        <span className="text-[10px] font-bold uppercase text-amber-300">Priority #{continuityPriorityRankMap.get(shot.shot)}</span>
+                                                        <span className="text-sm font-bold text-fg">Shot {formatShotLabel(shot)}</span>
+                                                        <span className="text-[10px] font-bold uppercase text-warn">Priority #{continuityPriorityRankMap.get(shot.shot)}</span>
                                                     </div>
-                                                    <div className="mt-2 text-xs text-amber-100">
+                                                    <div className="mt-2 text-xs text-warn">
                                                         {shot.continuityReview?.summary}
                                                     </div>
-                                                    <div className="mt-2 text-[10px] text-gray-400">
+                                                    <div className="mt-2 text-[10px] text-fg-muted">
                                                         Score {shot.continuityReview?.score ?? '--'}% · Queue {shot.continuityReview?.priority ?? '--'}
                                                     </div>
                                                 </div>
@@ -20603,38 +21593,38 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-fadeIn">
                                         {/* Score Card */}
                                         <div className="lg:col-span-1 space-y-6">
-                                            <div className="bg-gray-800 p-6 rounded-xl border border-gray-700 shadow-lg text-center">
-                                                <h3 className="text-gray-400 font-bold uppercase text-xs mb-2">Overall Quality Score</h3>
+                                            <div className="bg-card p-6 rounded-xl border border-line shadow-lg text-center">
+                                                <h3 className="text-fg-muted font-bold uppercase text-xs mb-2">Overall Quality Score</h3>
                                                 <div className="relative inline-flex items-center justify-center">
                                                     <svg className="w-32 h-32 transform -rotate-90">
-                                                        <circle className="text-gray-700" strokeWidth="8" stroke="currentColor" fill="transparent" r="58" cx="64" cy="64" />
-                                                        <circle className={`${reviewFeedback.overallScore > 7 ? 'text-green-500' : reviewFeedback.overallScore > 4 ? 'text-yellow-500' : 'text-red-500'} transition-all duration-1000 ease-out`} strokeWidth="8" strokeDasharray={365} strokeDashoffset={365 - (365 * reviewFeedback.overallScore) / 10} strokeLinecap="round" stroke="currentColor" fill="transparent" r="58" cx="64" cy="64" />
+                                                        <circle className="text-line-strong" strokeWidth="8" stroke="currentColor" fill="transparent" r="58" cx="64" cy="64" />
+                                                        <circle className={`${reviewFeedback.overallScore > 7 ? 'text-success' : reviewFeedback.overallScore > 4 ? 'text-warn' : 'text-danger'} transition-all duration-1000 ease-out`} strokeWidth="8" strokeDasharray={365} strokeDashoffset={365 - (365 * reviewFeedback.overallScore) / 10} strokeLinecap="round" stroke="currentColor" fill="transparent" r="58" cx="64" cy="64" />
                                                     </svg>
-                                                    <span className="absolute text-4xl font-black text-white">{reviewFeedback.overallScore}</span>
+                                                    <span className="absolute text-4xl font-black text-fg">{reviewFeedback.overallScore}</span>
                                                 </div>
-                                                <p className="mt-4 text-sm text-gray-300 italic">"{reviewFeedback.summary}"</p>
+                                                <p className="mt-4 text-sm text-fg-muted italic">"{reviewFeedback.summary}"</p>
                                             </div>
 
-                                            <div className="bg-gray-800 p-6 rounded-xl border border-gray-700 shadow-lg">
-                                                <h4 className="font-bold text-white mb-3 flex items-center gap-2"><ClipboardCheckIcon className="w-4 h-4 text-indigo-400" /> Critical Feedback</h4>
+                                            <div className="bg-card p-6 rounded-xl border border-line shadow-lg">
+                                                <h4 className="font-bold text-fg mb-3 flex items-center gap-2"><ClipboardCheckIcon className="w-4 h-4 text-accent" /> Critical Feedback</h4>
 
                                                 <div className="space-y-4">
                                                     <div>
-                                                        <span className="text-green-400 text-xs font-bold uppercase">Strengths</span>
-                                                        <ul className="list-disc list-inside text-sm text-gray-300 mt-1 space-y-1">
+                                                        <span className="text-success text-xs font-bold uppercase">Strengths</span>
+                                                        <ul className="list-disc list-inside text-sm text-fg-muted mt-1 space-y-1">
                                                             {reviewFeedback.strengths.map((s, i) => <li key={i}>{s}</li>)}
                                                         </ul>
                                                     </div>
                                                     <div>
-                                                        <span className="text-red-400 text-xs font-bold uppercase">Weaknesses</span>
-                                                        <ul className="list-disc list-inside text-sm text-gray-300 mt-1 space-y-1">
+                                                        <span className="text-danger text-xs font-bold uppercase">Weaknesses</span>
+                                                        <ul className="list-disc list-inside text-sm text-fg-muted mt-1 space-y-1">
                                                             {reviewFeedback.weaknesses.map((w, i) => <li key={i}>{w}</li>)}
                                                         </ul>
                                                     </div>
                                                     <div>
-                                                        <span className="text-yellow-400 text-xs font-bold uppercase">Continuity Issues</span>
-                                                        <ul className="list-disc list-inside text-sm text-gray-300 mt-1 space-y-1">
-                                                            {reviewFeedback.continuityIssues.length > 0 ? reviewFeedback.continuityIssues.map((c, i) => <li key={i}>{c}</li>) : <li className="text-gray-500 italic">None detected.</li>}
+                                                        <span className="text-warn text-xs font-bold uppercase">Continuity Issues</span>
+                                                        <ul className="list-disc list-inside text-sm text-fg-muted mt-1 space-y-1">
+                                                            {reviewFeedback.continuityIssues.length > 0 ? reviewFeedback.continuityIssues.map((c, i) => <li key={i}>{c}</li>) : <li className="text-fg-subtle italic">None detected.</li>}
                                                         </ul>
                                                     </div>
                                                 </div>
@@ -20642,9 +21632,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         </div>
 
                                         {/* Detailed Breakdown */}
-                                        <div className="lg:col-span-2 bg-gray-800 rounded-xl border border-gray-700 shadow-lg overflow-hidden">
-                                            <div className="p-4 border-b border-gray-700 bg-gray-900/50">
-                                                <h3 className="font-bold text-white">Shot-by-Shot Analysis</h3>
+                                        <div className="lg:col-span-2 bg-card rounded-xl border border-line shadow-lg overflow-hidden">
+                                            <div className="p-4 border-b border-line bg-panel/50">
+                                                <h3 className="font-bold text-fg">Shot-by-Shot Analysis</h3>
                                             </div>
                                             <div className="overflow-y-auto max-h-[600px] p-4 space-y-4 custom-scrollbar">
                                                 {shotPrompts.map(shot => {
@@ -20652,31 +21642,31 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     const continuityReview = shot.continuityReview;
                                                     const continuityTone = getContinuityReviewTone(continuityReview?.status);
                                                     return (
-                                                        <div key={shot.shot} className="flex gap-4 p-4 bg-gray-900/50 rounded-lg border border-gray-700/50 hover:border-gray-600 transition-colors">
+                                                        <div key={shot.shot} className="flex gap-4 p-4 bg-panel/50 rounded-lg border border-line/50 hover:border-line-strong transition-colors">
                                                             <div className="w-32 h-20 bg-black rounded flex-shrink-0 overflow-hidden relative group">
-                                                                {shot.imageUrl ? <img src={shot.imageUrl} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-gray-700 font-bold text-xs">NO IMG</div>}
+                                                                {shot.imageUrl ? <img src={shot.imageUrl} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-fg-subtle font-bold text-xs">NO IMG</div>}
                                                                 {shot.videoUrl && <div className="absolute top-1 right-1 w-2 h-2 bg-green-500 rounded-full"></div>}
                                                             </div>
                                                             <div className="flex-grow">
                                                                 <div className="flex justify-between mb-1">
-                                                                    <h4 className="font-bold text-white text-sm">Shot {formatShotLabel(shot)}</h4>
+                                                                    <h4 className="font-bold text-fg text-sm">Shot {formatShotLabel(shot)}</h4>
                                                                     {continuityReview && (
                                                                         <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${continuityTone.pill}`}>
                                                                             {formatContinuityStatusLabel(continuityReview.status)} {continuityReview.score}%
                                                                         </span>
                                                                     )}
                                                                 </div>
-                                                                <p className="text-gray-400 text-xs mb-2 line-clamp-2">{shot.description}</p>
+                                                                <p className="text-fg-muted text-xs mb-2 line-clamp-2">{shot.description}</p>
                                                                 {continuityReview && (
                                                                     <div className={`mb-2 rounded-md border px-2 py-1 text-[10px] ${continuityTone.pill}`}>
                                                                         {continuityReview.summary}
                                                                     </div>
                                                                 )}
                                                                 {feedbackItem ? (
-                                                                    <div className="text-xs bg-indigo-900/30 text-indigo-200 p-2 rounded border-l-2 border-indigo-500">
+                                                                    <div className="text-xs bg-accent/30 text-accent p-2 rounded border-l-2 border-accent">
                                                                         <span className="font-bold">AI Critique:</span> {feedbackItem.feedback}
                                                                     </div>
-                                                                ) : <span className="text-xs text-gray-600 italic">No specific feedback.</span>}
+                                                                ) : <span className="text-xs text-fg-subtle italic">No specific feedback.</span>}
                                                             </div>
                                                         </div>
                                                     );
@@ -20685,20 +21675,20 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         </div>
                                     </div>
                                 ) : (
-                                    <div className="flex flex-col items-center justify-center py-16 border border-dashed border-gray-700/60 rounded-2xl bg-gradient-to-b from-gray-800/20 to-gray-900/40">
+                                    <div className="flex flex-col items-center justify-center py-16 border border-dashed border-line/60 rounded-2xl bg-gradient-to-b from-card/20 to-panel/40">
                                         <div className="pk-card pk-card--accent mb-5">
-                                            <MagicWandIcon className="w-10 h-10 text-indigo-400/60" />
+                                            <MagicWandIcon className="w-10 h-10 text-accent" />
                                         </div>
-                                        <h3 className="text-xl font-bold text-white mb-2">Ready for Review</h3>
-                                        <p className="text-gray-400 max-w-md text-center text-sm mb-2">Let the AI Producer analyze your project draft for continuity, pacing, and visual consistency before export.</p>
-                                        <div className="flex flex-wrap gap-2 text-[10px] text-gray-500 mb-6">
-                                            <span className="px-2 py-1 rounded-full bg-gray-800/60 border border-gray-700/50">Continuity Check</span>
-                                            <span className="px-2 py-1 rounded-full bg-gray-800/60 border border-gray-700/50">Pacing Analysis</span>
-                                            <span className="px-2 py-1 rounded-full bg-gray-800/60 border border-gray-700/50">Visual Consistency</span>
-                                            <span className="px-2 py-1 rounded-full bg-gray-800/60 border border-gray-700/50">Shot-by-Shot Feedback</span>
+                                        <h3 className="text-xl font-bold text-fg mb-2">Ready for Review</h3>
+                                        <p className="text-fg-muted max-w-md text-center text-sm mb-2">Let the AI Producer analyze your project draft for continuity, pacing, and visual consistency before export.</p>
+                                        <div className="flex flex-wrap gap-2 text-[10px] text-fg-subtle mb-6">
+                                            <span className="px-2 py-1 rounded-full bg-card/60 border border-line/50">Continuity Check</span>
+                                            <span className="px-2 py-1 rounded-full bg-card/60 border border-line/50">Pacing Analysis</span>
+                                            <span className="px-2 py-1 rounded-full bg-card/60 border border-line/50">Visual Consistency</span>
+                                            <span className="px-2 py-1 rounded-full bg-card/60 border border-line/50">Shot-by-Shot Feedback</span>
                                         </div>
                                         {canAnalyzeReview && (
-                                            <button onClick={handleAnalyzeDraft} className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 px-8 rounded-lg shadow-lg shadow-indigo-500/20 transition-all hover:shadow-indigo-500/30 hover:scale-[1.02]">
+                                            <button onClick={handleAnalyzeDraft} className="bg-action hover:brightness-110 text-white font-bold py-2.5 px-8 rounded-lg shadow-lg shadow-indigo-500/20 transition-all hover:shadow-indigo-500/30 hover:scale-[1.02]">
                                                 Run Analysis
                                             </button>
                                         )}
@@ -20709,6 +21699,51 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     </div>
                 </div>
             </div>
+            {pendingDirectorApply && (
+                <div className="fixed inset-0 z-[80] bg-black/70 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="director-plan-preview-title">
+                    <div className="app-dialog w-full max-w-4xl max-h-[min(46rem,calc(100vh-2rem))] flex flex-col overflow-hidden">
+                        <div className="app-dialog__header">
+                            <div>
+                                <h3 id="director-plan-preview-title">Review shot-plan changes</h3>
+                                <p>Nothing changes until you apply this validated preview.</p>
+                            </div>
+                            <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => setPendingDirectorApply(null)}>Close</button>
+                        </div>
+                        <div className="app-dialog__body overflow-y-auto">
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
+                                <div className="project-stat"><strong>{pendingDirectorApply.shots.length}</strong><span>proposed shots</span></div>
+                                <div className="project-stat"><strong>{pendingDirectorApply.replacedCount}</strong><span>existing affected</span></div>
+                                <div className="project-stat"><strong>{pendingDirectorApply.preservedCount}</strong><span>media records preserved</span></div>
+                                <div className="project-stat"><strong>{pendingDirectorApply.treatmentScenes.length || 'All'}</strong><span>scene coverage</span></div>
+                            </div>
+                            {pendingDirectorApply.replacedWithMedia > 0 && (
+                                <div className="pk-alert pk-alert--info mb-3">{pendingDirectorApply.replacedWithMedia} affected existing shot{pendingDirectorApply.replacedWithMedia === 1 ? '' : 's'} contain frames or videos. Matching stable scene/shot slots keep their production media; unmatched items remain unchanged outside this coverage.</div>
+                            )}
+                            <div className="space-y-2">
+                                {pendingDirectorApply.shots.map((shot) => (
+                                    <article key={`${shot.sceneNumber || 0}:${shot.sceneShotNumber || shot.shot}`} className="settings-provider">
+                                        <div className="settings-provider__head">
+                                            <div className="settings-provider__name"><strong>{shot.shotLabel || `Shot ${shot.shot}`}</strong><span className="pk-chip">{shot.shotTypePresetId || 'shot'}</span></div>
+                                        </div>
+                                        <p>{shot.description}</p>
+                                        <p className="pk-hint">{shot.prompt}</p>
+                                        {(shot.imageUrl || shot.videoUrl) && <span className="model-capability-status">Existing {shot.videoUrl ? 'video' : 'frame'} retained</span>}
+                                    </article>
+                                ))}
+                            </div>
+                        </div>
+                        <div className="app-dialog__footer">
+                            <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => setPendingDirectorApply(null)}>Keep current plan</button>
+                            <button type="button" className="app-button app-primary" onClick={() => {
+                                setShotPrompts(pendingDirectorApply.merged);
+                                if (pendingDirectorApply.scoped && pendingDirectorApply.treatmentScenes.length > 0) selectScene(pendingDirectorApply.treatmentScenes[0]);
+                                setPendingDirectorApply(null);
+                                setActivePhase('storyboard');
+                            }}>Apply validated plan</button>
+                        </div>
+                    </div>
+                </div>
+            )}
             <ShotInpaintModal
                 shot={activeInpaintShot}
                 onClose={() => setActiveInpaintShotId(null)}
@@ -20746,12 +21781,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 />
             )}
             {compareState && compareShot && compareVersions.length > 1 && (
-                <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-6">
-                    <div className="w-full max-w-6xl bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl overflow-hidden">
-                        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-700">
+                <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6">
+                    <div className="w-full max-w-6xl bg-panel border border-line-strong rounded-2xl shadow-2xl overflow-hidden">
+                        <div className="flex items-center justify-between px-4 py-3 border-b border-line">
                             <div>
-                                <h3 className="text-lg font-bold text-white">Compare Versions — Shot {compareShot.shot}</h3>
-                                <p className="text-xs text-gray-400">Pick two versions to compare side by side.</p>
+                                <h3 className="text-lg font-bold text-fg">Compare Versions — Shot {compareShot.shot}</h3>
+                                <p className="text-xs text-fg-muted">Pick two versions to compare side by side.</p>
                             </div>
                             <div className="flex items-center gap-2">
                                 <button
@@ -20760,25 +21795,25 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         leftIndex: prev.rightIndex,
                                         rightIndex: prev.leftIndex,
                                     } : prev)}
-                                    className="text-xs text-gray-200 bg-gray-800 hover:bg-gray-700 px-3 py-1 rounded"
+                                    className="text-xs text-fg bg-card hover:bg-raised px-3 py-1 rounded"
                                 >
                                     Swap
                                 </button>
                                 <button
                                     onClick={() => setCompareState(null)}
-                                    className="text-xl text-gray-400 hover:text-white"
+                                    className="text-xl text-fg-muted hover:text-fg"
                                 >
                                     &times;
                                 </button>
                             </div>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-0">
-                            <div className="p-4 border-b md:border-b-0 md:border-r border-gray-800 space-y-3">
+                            <div className="p-4 border-b md:border-b-0 md:border-r border-line space-y-3">
                                 <div className="flex items-center justify-between">
                                     <select
                                         value={compareLeftIndex}
                                         onChange={(e) => setCompareState(prev => prev ? { ...prev, leftIndex: Number(e.target.value) } : prev)}
-                                        className="bg-gray-800 text-white text-xs font-semibold py-1 px-2 rounded"
+                                        className="bg-card text-fg text-xs font-semibold py-1 px-2 rounded"
                                     >
                                         {compareVersions.map((_, index) => (
                                             <option key={`left-${index}`} value={index}>
@@ -20795,25 +21830,25 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     ...applyShotVersion(s, compareLeftUrl),
                                                 } : s));
                                             }}
-                                            className="text-[10px] text-emerald-300 hover:text-emerald-200 font-semibold"
+                                            className="text-[10px] text-success hover:text-success font-semibold"
                                         >
                                             Set Current
                                         </button>
                                         {compareLeftUrl && (
                                             <button
                                                 onClick={() => setFullResView({ url: compareLeftUrl, title: `Shot ${compareShot.shot} v${compareLeftIndex + 1}` })}
-                                                className="text-[10px] text-indigo-300 hover:text-indigo-200 font-semibold"
+                                                className="text-[10px] text-accent hover:text-accent font-semibold"
                                             >
                                                 Full View
                                             </button>
                                         )}
                                     </div>
                                 </div>
-                                <div className="bg-black rounded-lg overflow-hidden border border-gray-800">
+                                <div className="bg-black rounded-lg overflow-hidden border border-line">
                                     {compareLeftUrl ? (
                                         <img src={compareLeftUrl} className="w-full h-full object-contain" />
                                     ) : (
-                                        <div className="h-64 flex items-center justify-center text-gray-600">No image</div>
+                                        <div className="h-64 flex items-center justify-center text-fg-subtle">No image</div>
                                     )}
                                 </div>
                             </div>
@@ -20822,7 +21857,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     <select
                                         value={compareRightIndex}
                                         onChange={(e) => setCompareState(prev => prev ? { ...prev, rightIndex: Number(e.target.value) } : prev)}
-                                        className="bg-gray-800 text-white text-xs font-semibold py-1 px-2 rounded"
+                                        className="bg-card text-fg text-xs font-semibold py-1 px-2 rounded"
                                     >
                                         {compareVersions.map((_, index) => (
                                             <option key={`right-${index}`} value={index}>
@@ -20839,25 +21874,25 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     ...applyShotVersion(s, compareRightUrl),
                                                 } : s));
                                             }}
-                                            className="text-[10px] text-emerald-300 hover:text-emerald-200 font-semibold"
+                                            className="text-[10px] text-success hover:text-success font-semibold"
                                         >
                                             Set Current
                                         </button>
                                         {compareRightUrl && (
                                             <button
                                                 onClick={() => setFullResView({ url: compareRightUrl, title: `Shot ${compareShot.shot} v${compareRightIndex + 1}` })}
-                                                className="text-[10px] text-indigo-300 hover:text-indigo-200 font-semibold"
+                                                className="text-[10px] text-accent hover:text-accent font-semibold"
                                             >
                                                 Full View
                                             </button>
                                         )}
                                     </div>
                                 </div>
-                                <div className="bg-black rounded-lg overflow-hidden border border-gray-800">
+                                <div className="bg-black rounded-lg overflow-hidden border border-line">
                                     {compareRightUrl ? (
                                         <img src={compareRightUrl} className="w-full h-full object-contain" />
                                     ) : (
-                                        <div className="h-64 flex items-center justify-center text-gray-600">No image</div>
+                                        <div className="h-64 flex items-center justify-center text-fg-subtle">No image</div>
                                     )}
                                 </div>
                             </div>
@@ -20869,7 +21904,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 <CharacterSheetModal
                     character={activeCharacter}
                     onClose={() => setActiveCharacterSheetId(null)}
-                    onUpdate={(id, updates) => setReferences(prev => prev.map(ref => ref.id === id ? { ...ref, ...updates } : ref))}
+                    onUpdate={updateReferenceFields}
                     onUpdateOutfit={updateCharacterOutfit}
                     onGenerateOutfits={handleGenerateCharacterOutfits}
                     onGenerateSwimsuitBase={handleGenerateCharacterSwimsuitBase}

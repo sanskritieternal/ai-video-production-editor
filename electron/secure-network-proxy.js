@@ -1,0 +1,189 @@
+const http = require('node:http');
+const { randomBytes } = require('node:crypto');
+const { lookup } = require('node:dns').promises;
+const { isIP } = require('node:net');
+const ipaddr = require('ipaddr.js');
+const { Agent, fetch: undiciFetch } = require('undici');
+const { Readable } = require('node:stream');
+const { pipeline } = require('node:stream/promises');
+const fs = require('node:fs');
+const fsp = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+
+const EXACT_HOSTS = new Set([
+  'api.replicate.com', 'replicate.com', 'fal.run', 'queue.fal.run',
+  'api.elevenlabs.io', 'api.higgsfield.ai', 'api.machgen.ai',
+  'api.sonauto.ai', 'api.sonilo.com', 'api.ltx.video',
+  'api.dev.runwayml.com', 'api.sketchfab.com', 'api.search.brave.com',
+  'api.worldlabs.ai', 'api.x.ai', 'api.unsplash.com',
+  'api.dropboxapi.com', 'content.dropboxapi.com', 'oauth2.googleapis.com',
+  'generativelanguage.googleapis.com', 'www.googleapis.com',
+  'commons.wikimedia.org', 'upload.wikimedia.org',
+  'api.github.com', 'raw.githubusercontent.com', 'github.com',
+  'storage.googleapis.com', 'flow-content.google',
+  'dl.polyhaven.org',
+]);
+const HOST_SUFFIXES = [
+  '.replicate.delivery', '.fal.media', '.googleapis.com',
+  '.googleusercontent.com', '.googlevideo.com', '.amazonaws.com',
+  '.cloudfront.net', '.cloudflarestorage.com', '.githubusercontent.com',
+  '.dropboxusercontent.com', '.higgsfield.ai', '.worldlabs.ai',
+  '.ltx.video', '.runwayml.com', '.sonauto.ai', '.sonilo.com',
+  '.elevenlabs.io', '.machgen.ai', '.sketchfab.com', '.unsplash.com',
+  '.x.ai', '.fal.ai', '.replicate.com',
+];
+
+const isAllowedHost = (host) => EXACT_HOSTS.has(host) || HOST_SUFFIXES.some((suffix) => host.endsWith(suffix));
+const isPublicAddress = (address) => {
+  if (!address || !isIP(address)) return false;
+  const parsed = ipaddr.parse(address);
+  const normalized = parsed.kind() === 'ipv6' && parsed.isIPv4MappedAddress()
+    ? parsed.toIPv4Address()
+    : parsed;
+  if (normalized.range() !== 'unicast') return false;
+  // RFC 2544 benchmarking addresses are not globally reachable, but ipaddr.js
+  // classifies them as unicast.
+  return normalized.kind() !== 'ipv4' || !normalized.match(ipaddr.parse('198.18.0.0'), 15);
+};
+
+// Validate the address used by the actual TLS connection. A separate DNS check
+// before fetch is insufficient because DNS can change between the two lookups.
+const createPublicLookup = (lookupHost = lookup) => (hostname, options, callback) => {
+  lookupHost(hostname, { all: true }).then((addresses) => {
+    if (!addresses.length || addresses.some(({ address }) => !isPublicAddress(address))) {
+      callback(new Error('Remote host did not resolve to public addresses.'));
+      return;
+    }
+    callback(null, options?.all ? addresses : addresses[0].address, options?.all ? undefined : addresses[0].family);
+  }, callback);
+};
+const publicLookup = createPublicLookup();
+const publicDispatcher = new Agent({ connect: { lookup: publicLookup } });
+const fetchWithPublicDns = (url, options) => undiciFetch(url, { ...options, dispatcher: publicDispatcher });
+
+const validateTarget = async (rawUrl, lookupHost = lookup) => {
+  const url = new URL(rawUrl);
+  if (url.protocol !== 'https:' || url.username || url.password || url.port || !isAllowedHost(url.hostname)) {
+    throw new Error('Remote host is not allowed by the desktop request bridge.');
+  }
+  const addresses = await lookupHost(url.hostname, { all: true });
+  if (!addresses.length || addresses.some(({ address }) => !isPublicAddress(address))) {
+    throw new Error('Remote host did not resolve to public addresses.');
+  }
+  return url;
+};
+
+const stripHopHeaders = (headers) => {
+  const copy = new Headers(headers);
+  for (const name of [
+    'host', 'origin', 'referer', 'connection', 'proxy-connection', 'transfer-encoding',
+    'content-length', 'x-studio-proxy-token', 'x-studio-target',
+  ]) copy.delete(name);
+  return copy;
+};
+
+const handleRemoteRequest = async (request, response, token, fetchRemote = fetchWithPublicDns, validate = validateTarget) => {
+  response.setHeader('Access-Control-Allow-Origin', '*');
+  response.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS');
+  response.setHeader('Access-Control-Allow-Headers', '*');
+  response.setHeader('Access-Control-Expose-Headers', '*');
+  response.setHeader('Access-Control-Allow-Private-Network', 'true');
+  response.setHeader('Cache-Control', 'no-store');
+  if (request.url !== '/fetch') {
+    response.writeHead(403).end('Request bridge access denied.');
+    return;
+  }
+  if (request.method === 'OPTIONS') {
+    response.writeHead(204).end();
+    return;
+  }
+  if (request.headers['x-studio-proxy-token'] !== token) {
+    response.writeHead(403).end('Request bridge access denied.');
+    return;
+  }
+
+  const abort = new AbortController();
+  request.on('aborted', () => abort.abort());
+  let uploadDir = null;
+  try {
+    let target = await validate(request.headers['x-studio-target']);
+    let method = request.method;
+    let headers = stripHopHeaders(request.headers);
+    let uploadPath = null;
+    if (method !== 'GET' && method !== 'HEAD') {
+      uploadDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'studio-upload-'));
+      uploadPath = path.join(uploadDir, 'body');
+      await pipeline(request, fs.createWriteStream(uploadPath));
+      headers.set('content-length', String((await fsp.stat(uploadPath)).size));
+    }
+    let upstream;
+    for (let redirects = 0; redirects <= 5; redirects += 1) {
+      const body = uploadPath && method !== 'GET' && method !== 'HEAD' ? fs.createReadStream(uploadPath) : undefined;
+      upstream = await fetchRemote(target.toString(), {
+        method, headers, body, duplex: body ? 'half' : undefined,
+        redirect: 'manual', signal: abort.signal,
+      });
+      if (![301, 302, 303, 307, 308].includes(upstream.status)) break;
+      if (redirects === 5) throw new Error('Too many provider redirects.');
+      const location = upstream.headers.get('location');
+      if (!location) throw new Error('Provider redirect is missing a location.');
+      const nextTarget = await validate(new URL(location, target).toString());
+      if (nextTarget.origin !== target.origin && method !== 'GET' && method !== 'HEAD'
+        && (upstream.status === 307 || upstream.status === 308)) {
+        throw new Error('Cross-origin upload redirects are not allowed.');
+      }
+      if (nextTarget.origin !== target.origin) {
+        for (const name of [...headers.keys()]) {
+          if (/(?:authorization|api.key|token|cookie|secret)/i.test(name)) headers.delete(name);
+        }
+      }
+      target = nextTarget;
+      if (upstream.body) await upstream.body.cancel();
+      if (upstream.status === 303 || ((upstream.status === 301 || upstream.status === 302) && method === 'POST')) {
+        method = 'GET'; headers.delete('content-type'); headers.delete('content-length');
+      }
+    }
+
+    for (const [name, value] of upstream.headers) {
+      if (!['content-length', 'content-encoding', 'transfer-encoding', 'connection', 'access-control-allow-origin', 'cache-control', 'expires', 'pragma'].includes(name.toLowerCase())) {
+        response.setHeader(name, value);
+      }
+    }
+    // Every remote target shares the local /fetch URL. Caching by that URL can
+    // return one provider's response for a different X-Studio-Target request.
+    response.setHeader('Cache-Control', 'no-store');
+    response.setHeader('Pragma', 'no-cache');
+    response.statusCode = upstream.status;
+    if (upstream.body) {
+      Readable.fromWeb(upstream.body).on('error', () => response.destroy()).pipe(response);
+    } else response.end();
+  } catch (error) {
+    if (response.headersSent) { response.destroy(); return; }
+    response.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' });
+    response.end(error instanceof Error ? error.message : 'Desktop request bridge failed.');
+  } finally {
+    if (uploadDir) {
+      await fsp.unlink(path.join(uploadDir, 'body')).catch(() => undefined);
+      await fsp.rmdir(uploadDir).catch(() => undefined);
+    }
+  }
+};
+
+const startSecureNetworkProxy = async () => {
+  const token = randomBytes(32).toString('hex');
+  const server = http.createServer((request, response) => {
+    void handleRemoteRequest(request, response, token);
+  });
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  return {
+    origin: `http://127.0.0.1:${server.address().port}`,
+    token,
+    close: () => new Promise((resolve) => server.close(resolve)),
+  };
+};
+
+module.exports = { startSecureNetworkProxy, handleRemoteRequest, validateTarget, isAllowedHost, isPublicAddress, createPublicLookup };

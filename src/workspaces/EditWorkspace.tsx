@@ -39,6 +39,7 @@ import MusicAssistantPanel from '../components/MusicAssistantPanel';
 import { VideoSegment } from '../services/autoCutService';
 import { useLibraryAssets, type LibraryAsset } from '../hooks/useLibraryAssets';
 import { ArrowDownToLine, ArrowRightToLine, ArrowUpFromLine, FoldHorizontal, Frame, Maximize } from 'lucide-react';
+import { promptText } from '../services/appDialogs';
 import { createFxInstance } from '../fx/registry';
 import ProDock from './edit-pro/ProDock';
 import {
@@ -74,6 +75,7 @@ import ModeBar from './edit-pro/ModeBar';
 import SequenceMarkersPanel from './edit-pro/SequenceMarkersPanel';
 import TimecodeField from './edit-pro/TimecodeField';
 import { PlaybackResolutionContext } from './edit-pro/PlaybackResolutionContext';
+import { LINKED_SELECTION_STORAGE_KEY } from './edit-pro/linkedSelection';
 import {
     fxMaxDimensionFor,
     isPlaybackResolution,
@@ -469,18 +471,18 @@ const SHORTCUT_SECTIONS: Array<{ title: string; shortcuts: Array<{ keys: string;
         ],
     },
     {
-        title: 'Profi-Layout: Marken, Schnitt, Shuttle',
+        title: 'Pro layout: markers, editing, shuttle',
         shortcuts: EDIT_SHORTCUT_DOCS,
     },
     {
-        title: 'Profi-Layout (Schnitt/Farbe/Effekte/Audio)',
+        title: 'Pro layout (Edit/Color/Effects/Audio)',
         shortcuts: [
-            { keys: 'V / A / B / C', desc: 'Auswahl / Spur vorwärts / Ripple / Rasierklinge' },
+            { keys: 'V / A / B / C', desc: 'Selection / Track Select Forward / Ripple / Razor' },
             { keys: 'Y / H / T', desc: 'Slip / Hand / Text' },
-            { keys: 'Cmd/Ctrl+K', desc: 'Clip an der Abspielposition teilen' },
-            { keys: 'I / O', desc: 'In/Out (Quelle, wenn Quellmonitor fokussiert)' },
-            { keys: 'Space', desc: 'Abspielen (fokussierter Monitor)' },
-            { keys: '`', desc: 'Panel maximieren' },
+            { keys: 'Cmd/Ctrl+K', desc: 'Split clip at playhead' },
+            { keys: 'I / O', desc: 'In/Out (source when Source Monitor is focused)' },
+            { keys: 'Space', desc: 'Play (focused monitor)' },
+            { keys: '`', desc: 'Maximize panel' },
         ],
     },
     {
@@ -680,11 +682,11 @@ const isTypingTarget = (target: EventTarget | null) => {
     return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
 };
 
-const LINKED_SELECTION_KEY = 'edit_pro_linked_selection_v1';
+const LINKED_SELECTION_KEY = LINKED_SELECTION_STORAGE_KEY;
 const PLAYBACK_RES_KEY = 'edit_pro_playback_resolution_v1';
 
 const MONITOR_ZOOM_OPTIONS: Array<{ value: MonitorZoom; label: string }> = [
-    { value: 'fit', label: 'Einpassen' },
+    { value: 'fit', label: 'Fit' },
     { value: 25, label: '25 %' },
     { value: 50, label: '50 %' },
     { value: 75, label: '75 %' },
@@ -763,8 +765,8 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
         window.localStorage?.setItem(ACTIVE_LAYOUT_KEY, layout.name);
     }, []);
 
-    const saveCurrentLayout = useCallback(() => {
-        const name = window.prompt('Layout name:');
+    const saveCurrentLayout = useCallback(async () => {
+        const name = await promptText('Name for this layout:', { title: 'Save layout', confirmLabel: 'Save' });
         if (!name?.trim()) return;
         const layout: LayoutPreset = { name: name.trim(), panelWidths, collapsed, tlHeight };
         const existing = savedLayouts.filter(l => l.name !== layout.name);
@@ -905,7 +907,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
     const do3PE = (mode: 'insert' | 'overwrite', options: { silent?: boolean } = {}): { ok: boolean; message: string } => {
         // Non-blocking: a toast instead of window.alert (dialogs freeze the tab / automation).
         const fail = (message: string) => { if (!options.silent) setProNotice(message); return { ok: false, message }; };
-        if (!srcSource) return fail('Erst ein Medium in den Quellmonitor laden.');
+        if (!srcSource) return fail('Load media into the Source monitor first.');
         if (srcSource.kind === 'library') {
             void props.onImportLibraryAsset(externalSourceAsset!, {
                 collectToProject: true,
@@ -1184,7 +1186,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
         });
 
         if (!best || best.score < 3) {
-            setProNotice('Kein passender Clip für die Lücke gefunden – im Projekt-Panel manuell wählen.');
+            setProNotice('No suitable clip was found for the gap — select one manually in the Project panel.');
             return;
         }
 
@@ -1493,7 +1495,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
     const liftOrExtract = useCallback((mode: 'lift' | 'extract') => {
         const sequenceEnd = timelineClipsRef.current.reduce((max, clip) => Math.max(max, clip.end), 0);
         if (pgmIn === null && pgmOut === null) {
-            setProNotice('Erst In (I) und Out (O) im Programm setzen');
+            setProNotice('Set In (I) and Out (O) in the Program monitor first');
             return;
         }
         const start = pgmIn ?? 0;
@@ -1504,7 +1506,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
         const op = mode === 'lift' ? liftRange : extractRange;
         const result = op(timelineClipsRef.current, trackIds, start, end, { makeId, minLength: 1 / DEFAULT_TIMELINE_FPS });
         if (!result.changed) {
-            setProNotice('Im In/Out-Bereich liegt nichts auf den Zielspuren');
+            setProNotice('The In/Out range contains no media on the target tracks');
             return;
         }
         props.onBatchUpdateClips(result.clips);
@@ -1513,7 +1515,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
         setPgmIn(null);
         setPgmOut(null);
         props.onPlayheadUpdate(start);
-        setProNotice(mode === 'lift' ? 'Herausgehoben (Lücke bleibt)' : 'Extrahiert (Lücke geschlossen)');
+        setProNotice(mode === 'lift' ? 'Lifted (gap remains)' : 'Extracted (gap closed)');
     }, [pgmIn, pgmOut, timelineTracks, props.onBatchUpdateClips, props.onPlayheadUpdate, props.onSelectClip, props.selectedClipId, setMarkers]);
 
     // J/K/L shuttle: 1× uses the app's normal playback (with audio); 2×/4× and reverse scrub the playhead.
@@ -1613,8 +1615,8 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
                 if (isPlaybackResolution(value)) setPlaybackRes((prev) => ({ ...prev, [target]: value }));
             }}
             title={target === 'program'
-                ? 'Wiedergabeauflösung: GPU-Effektvorschau in voller, halber oder Viertel-Auflösung (Export immer voll)'
-                : 'Wiedergabeauflösung der Quelle (für die Effektvorschau; Export immer voll)'}
+                ? 'Playback resolution: preview GPU effects at full, half, or quarter resolution (export always uses full resolution)'
+                : 'Source playback resolution for the effect preview (export always uses full resolution)'}
             data-automation-id={`pp.${target}.resolution`}
         >
             {PLAYBACK_RESOLUTIONS.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
@@ -1788,7 +1790,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
         event.stopPropagation();
         const rect = event.currentTarget.getBoundingClientRect();
         props.onCreateTextClip({
-            content: 'Neuer Text',
+            content: 'New Text',
             position: textPositionForPoint((event.clientX - rect.left) / Math.max(1, rect.width), (event.clientY - rect.top) / Math.max(1, rect.height)),
             startTime: props.playheadPosition,
         });
@@ -2018,7 +2020,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
                 ref={proStageRef}
                 className={`ppx-monitor__stage ${pro.monitorZoom !== 'fit' ? 'ppx-monitor__stage--zoomed' : ''}`}
                 onDoubleClick={() => { if (pro.tool !== 'type') setIsFullscreen(true); }}
-                title={pro.tool === 'type' ? 'Klicken: Textclip an der Abspielposition anlegen' : 'Doppelklick: Vollbild'}
+                title={pro.tool === 'type' ? 'Click to add a text clip at the playhead' : 'Double-click for full screen'}
             >
                 <div
                     className="ppx-monitor__canvas"
@@ -2067,12 +2069,12 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
                 </div>
                 {timelineClips.length === 0 && (
                     <div className="edit-monitor-empty">
-                        <strong>Die Sequenz ist leer</strong>
-                        <span>Medien aus dem Projekt-Panel auf eine Spur ziehen oder im Quellmonitor In/Out setzen und „Insert“ drücken.</span>
+                        <strong>Your sequence is empty</strong>
+                        <span>Drag media from the Project panel onto a track, or set In/Out in the Source monitor and press Insert.</span>
                     </div>
                 )}
                 {props.selectedMedia?.type === 'image' && (
-                    <button onClick={(e) => { e.stopPropagation(); setImageEditorOpen(true); }} className="edit-monitor-panel__overlay-btn" title="Bildeditor öffnen" data-automation-id="pp.program.image-editor">
+                    <button onClick={(e) => { e.stopPropagation(); setImageEditorOpen(true); }} className="edit-monitor-panel__overlay-btn" title="Open image editor" data-automation-id="pp.program.image-editor">
                         <BrushIcon className="w-4 h-4" />
                     </button>
                 )}
@@ -2100,30 +2102,30 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
                     className={`ppx-icon ${pro.safeMargins ? 'ppx-icon--on' : ''}`}
                     onClick={() => dispatchPro({ type: 'setSafeMargins', value: !pro.safeMargins })}
                     aria-pressed={pro.safeMargins}
-                    title="Sicherheitsränder ein/aus"
+                    title="Toggle safe margins"
                     data-automation-id="pp.program.safe-margins"
                 >
                     <Frame size={13} />
                 </button>
                 <select value={guides} onChange={(e) => setGuides(e.target.value as typeof guides)} className="ppx-select" title="Hilfslinien" data-automation-id="pp.program.guides">
-                    <option value="off">Keine Hilfslinien</option>
+                    <option value="off">No guides</option>
                     <option value="thirds">Drittel</option>
                     <option value="safe">Sicherheitsbereiche</option>
                     <option value="both">Drittel + Sicherheit</option>
                 </select>
-                <select value={mask} onChange={(e) => setMask(e.target.value)} className="ppx-select" title="Seitenverhältnis-Maske" data-automation-id="pp.program.mask">
-                    {MASK_PRESETS.map((preset) => <option key={preset.id} value={preset.id}>{preset.id === 'none' ? 'Keine Maske' : preset.label}</option>)}
+                <select value={mask} onChange={(e) => setMask(e.target.value)} className="ppx-select" title="Aspect-ratio mask" data-automation-id="pp.program.mask">
+                    {MASK_PRESETS.map((preset) => <option key={preset.id} value={preset.id}>{preset.id === 'none' ? 'No mask' : preset.label}</option>)}
                 </select>
                 <span className="ppx-monitor__spacer" />
-                <span className="ppx-monitor__name">{props.projectName || 'Unbenannte Sequenz'}</span>
-                <button type="button" className="ppx-icon" onClick={() => setIsFullscreen(true)} title="Vollbild (F11)" data-automation-id="pp.program.fullscreen">
+                <span className="ppx-monitor__name">{props.projectName || 'Untitled Sequence'}</span>
+                <button type="button" className="ppx-icon" onClick={() => setIsFullscreen(true)} title="Full screen (F11)" data-automation-id="pp.program.fullscreen">
                     <Maximize size={13} />
                 </button>
-                <span className="ppx-monitor__dur" title="Sequenzdauer">{formatTimecode(sequenceDuration)}</span>
+                <span className="ppx-monitor__dur" title="Sequence duration">{formatTimecode(sequenceDuration)}</span>
             </div>
             <div className="ppx-transport-wrap">
             {markers.length > 0 && sequenceDuration > 0 && (
-                <div className="ppx-scrub-markers" aria-label="Sequenzmarken" data-automation-id="pp.program.markers">
+                <div className="ppx-scrub-markers" aria-label="Sequence markers" data-automation-id="pp.program.markers">
                     {markers.map((marker, index) => (
                         <button
                             key={marker.id}
@@ -2153,10 +2155,10 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
                 onClearMarks={() => { setPgmIn(null); setPgmOut(null); }}
                 trailing={(
                     <div className="edit-transport__actions">
-                        <button onClick={() => liftOrExtract('lift')} className="edit-icon-btn" disabled={pgmIn === null && pgmOut === null} title="Herausheben: In/Out-Bereich der Zielspuren entfernen, Lücke bleibt (;)" data-automation-id="pp.program.lift"><ArrowUpFromLine className="w-4 h-4" /></button>
-                        <button onClick={() => liftOrExtract('extract')} className="edit-icon-btn" disabled={pgmIn === null && pgmOut === null} title="Extrahieren: In/Out-Bereich entfernen und Lücke schließen (')" data-automation-id="pp.program.extract"><FoldHorizontal className="w-4 h-4" /></button>
-                        {srcSource && <button onClick={() => do3PE('insert')} className="edit-icon-btn" title="Einfügen: Quellbereich an der Abspielposition einfügen (,)" data-automation-id="pp.program.insert"><ArrowRightToLine className="w-4 h-4" /></button>}
-                        {srcSource && <button onClick={() => do3PE('overwrite')} className="edit-icon-btn" title="Überschreiben: Quellbereich an der Abspielposition überschreiben (.)" data-automation-id="pp.program.overwrite"><ArrowDownToLine className="w-4 h-4" /></button>}
+                        <button onClick={() => liftOrExtract('lift')} className="edit-icon-btn" disabled={pgmIn === null && pgmOut === null} title="Lift: remove the target-track In/Out range and leave a gap (;)" data-automation-id="pp.program.lift"><ArrowUpFromLine className="w-4 h-4" /></button>
+                        <button onClick={() => liftOrExtract('extract')} className="edit-icon-btn" disabled={pgmIn === null && pgmOut === null} title="Extract: remove the In/Out range and close the gap (')" data-automation-id="pp.program.extract"><FoldHorizontal className="w-4 h-4" /></button>
+                        {srcSource && <button onClick={() => do3PE('insert')} className="edit-icon-btn" title="Insert: place the source range at the playhead (,)" data-automation-id="pp.program.insert"><ArrowRightToLine className="w-4 h-4" /></button>}
+                        {srcSource && <button onClick={() => do3PE('overwrite')} className="edit-icon-btn" title="Overwrite: replace at the playhead with the source range (.)" data-automation-id="pp.program.overwrite"><ArrowDownToLine className="w-4 h-4" /></button>}
                     </div>
                 )}
             />
@@ -2310,17 +2312,17 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
 
     const proBarTrailing = (
         <>
-            <select value={preview.presetId} onChange={handlePresetChange} className="edit-select" title="Seitenverhältnis der Sequenz" data-automation-id="pp.sequence.aspect">
+            <select value={preview.presetId} onChange={handlePresetChange} className="edit-select" title="Sequence aspect ratio" data-automation-id="pp.sequence.aspect">
                 {PREVIEW_PRESETS.map(p => <option key={p.id} value={p.id}>{p.label === 'Custom' ? 'Eigenes…' : p.label}</option>)}
             </select>
             {preview.presetId === 'custom' && (
                 <>
-                    <input type="number" min="1" value={preview.width} onChange={e => handleDimChange('width', Number(e.target.value))} className="edit-input w-[4.4rem]" title="Breite" data-automation-id="pp.sequence.width" />
+                    <input type="number" min="1" value={preview.width} onChange={e => handleDimChange('width', Number(e.target.value))} className="edit-input w-[4.4rem]" title="Width" data-automation-id="pp.sequence.width" />
                     <span className="edit-toolbar__hint">×</span>
-                    <input type="number" min="1" value={preview.height} onChange={e => handleDimChange('height', Number(e.target.value))} className="edit-input w-[4.4rem]" title="Höhe" data-automation-id="pp.sequence.height" />
+                    <input type="number" min="1" value={preview.height} onChange={e => handleDimChange('height', Number(e.target.value))} className="edit-input w-[4.4rem]" title="Height" data-automation-id="pp.sequence.height" />
                 </>
             )}
-            <button onClick={() => setShowShortcuts(true)} className="ppx-icon" title="Tastaturkürzel (?)" data-automation-id="pp.shortcuts">
+            <button onClick={() => setShowShortcuts(true)} className="ppx-icon" title="Keyboard shortcuts (?)" data-automation-id="pp.shortcuts">
                 <KeyboardIcon className="w-4 h-4" />
             </button>
         </>

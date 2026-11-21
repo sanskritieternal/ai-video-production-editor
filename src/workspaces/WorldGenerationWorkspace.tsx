@@ -22,6 +22,8 @@ import {
 } from '../services/worldModelProviderRegistry';
 import { addWorldEntry, buildWorldEntry, worldMeshToSetDesignAsset } from '../services/worldHistory';
 import { MagicWandIcon, MapIcon, UploadIcon } from '../components/icons';
+import { defineModelCatalog } from '../services/modelCapabilityRegistry';
+import { triggerDownload } from '../utils/helpers';
 
 type WorldMode = 'text' | 'image' | 'video';
 
@@ -33,6 +35,12 @@ type WorldGenerationWorkspaceProps = {
 };
 
 const DEFAULT_WORLD_STATE: WorldGenerationState = { history: [] };
+const WORLD_MODEL_OPTIONS = defineModelCatalog(['world-workspace', 'project-hub', 'assistant'], 'world', getWorldModelOptionsForProvider('worldlabs'), () => ({
+  tasks: ['world-generation'],
+  inputs: { prompt: true, image: 'optional', video: 'optional' },
+  availability: { kind: 'provider-configuration', providerSetting: 'worldlabs' },
+  notes: 'World Labs output remains live-output unverified until a real returned world and its viewer assets pass persistence checks.',
+}));
 
 const buildId = () => {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
@@ -70,7 +78,7 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
   const [hasKey, setHasKey] = useState(() => hasWorldLabsApiKey());
   const [viewerUrl, setViewerUrl] = useState<string | null>(null);
   const [viewerTitle, setViewerTitle] = useState<string>('Splat Viewer');
-  const worldModelOptions = useMemo(() => getWorldModelOptionsForProvider('worldlabs'), []);
+  const worldModelOptions = useMemo(() => WORLD_MODEL_OPTIONS, []);
 
   const emitChange = useCallback((next: WorldGenerationState) => {
     setWorldState(next);
@@ -246,13 +254,13 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="text-2xl font-bold">World Generation</h2>
-            <p className="text-gray-400">Generate explorable environments with World Model providers, manage results, and save assets.</p>
+            <p className="text-fg-muted">Generate explorable environments with World Model providers, manage results, and save assets.</p>
           </div>
-          <MapIcon className="w-8 h-8 text-indigo-300" />
+          <MapIcon className="w-8 h-8 text-accent" />
         </div>
 
         {!hasKey && (
-          <div className="app-panel p-3 text-sm text-amber-200 border border-amber-400/40 bg-amber-400/10">
+          <div className="app-panel p-3 text-sm text-warn border border-warn/40 bg-warn/10">
             Add your World Labs API key in Settings to generate worlds.
           </div>
         )}
@@ -273,7 +281,7 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
 
             <div className="grid gap-4 md:grid-cols-2">
               <div>
-                <label className="text-xs uppercase tracking-[0.2em] text-gray-400">World Name</label>
+                <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">World Name</label>
                 <input
                   className="app-input mt-2"
                   value={worldName}
@@ -281,7 +289,7 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
                 />
               </div>
               <div>
-                <label className="text-xs uppercase tracking-[0.2em] text-gray-400">World Model</label>
+                <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">World Model</label>
                 <select
                   className="app-select mt-2"
                   value={model}
@@ -297,7 +305,7 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
             </div>
 
             <div>
-              <label className="text-xs uppercase tracking-[0.2em] text-gray-400">Prompt</label>
+              <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Prompt</label>
               <textarea
                 className="app-textarea mt-2 h-28"
                 value={prompt}
@@ -308,12 +316,12 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
 
             {mode === 'image' && (
               <div className="grid gap-4 md:grid-cols-2">
-                <div className="app-panel p-4 border border-dashed border-gray-600 space-y-3">
-                  <label className="text-xs uppercase tracking-[0.2em] text-gray-400">Image Input</label>
+                <div className="app-panel p-4 border border-dashed border-line-strong space-y-3">
+                  <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Image Input</label>
                   {imagePreviewUrl ? (
                     <img src={imagePreviewUrl} alt="World input" className="w-full rounded-lg object-cover" />
                   ) : (
-                    <p className="text-xs text-gray-500">Upload an image or paste a URL.</p>
+                    <p className="text-xs text-fg-subtle">Upload an image or paste a URL.</p>
                   )}
                   <label className="app-button app-secondary text-xs cursor-pointer inline-flex items-center gap-2">
                     <UploadIcon className="w-4 h-4" />
@@ -339,7 +347,7 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
                     }}
                     placeholder="https://..."
                   />
-                  <label className="flex items-center gap-2 text-xs text-gray-300">
+                  <label className="flex items-center gap-2 text-xs text-fg-muted">
                     <input
                       type="checkbox"
                       checked={isPano}
@@ -352,15 +360,15 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
             )}
 
             {mode === 'video' && (
-              <div className="app-panel p-4 border border-dashed border-gray-600 space-y-2">
-                <label className="text-xs uppercase tracking-[0.2em] text-gray-400">Video URL</label>
+              <div className="app-panel p-4 border border-dashed border-line-strong space-y-2">
+                <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Video URL</label>
                 <input
                   className="app-input"
                   value={videoUrl}
                   onChange={(event) => setVideoUrl(event.target.value)}
                   placeholder="https://..."
                 />
-                <p className="text-[10px] text-gray-500">Video uploads are not supported yet, use a URL.</p>
+                <p className="text-[10px] text-fg-subtle">Video uploads are not supported yet, use a URL.</p>
               </div>
             )}
 
@@ -373,20 +381,20 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
               {isGenerating ? 'Generating World...' : 'Generate World'}
             </button>
 
-            {status && <p className="text-xs text-gray-400">{status}</p>}
+            {status && <p className="text-xs text-fg-muted">{status}</p>}
           </section>
 
           <aside className="space-y-4">
             <section className="app-panel p-4 space-y-3">
-              <div className="text-xs uppercase tracking-[0.2em] text-gray-400">World History</div>
+              <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">World History</div>
               {worldState.history.length === 0 && (
-                <p className="text-xs text-gray-500">No worlds generated yet.</p>
+                <p className="text-xs text-fg-subtle">No worlds generated yet.</p>
               )}
               <div className="space-y-2 max-h-[320px] overflow-auto pr-1">
                 {worldState.history.map((entry) => (
                   <button
                     key={entry.id}
-                    className={`w-full flex items-center gap-3 text-left p-3 rounded-lg border ${entry.id === selectedId ? 'border-indigo-400 bg-indigo-900/30' : 'border-gray-700 bg-gray-800/60'}`}
+                    className={`w-full flex items-center gap-3 text-left p-3 rounded-lg border ${entry.id === selectedId ? 'border-accent bg-accent/30' : 'border-line bg-card/60'}`}
                     onClick={() => setSelectedId(entry.id)}
                   >
                     {entry.assets.thumbnailUrl ? (
@@ -396,12 +404,12 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
                         className="w-12 h-12 rounded-md object-cover"
                       />
                     ) : (
-                      <div className="w-12 h-12 rounded-md bg-gray-700" />
+                      <div className="w-12 h-12 rounded-md bg-raised" />
                     )}
                     <div className="min-w-0">
-                      <p className="text-xs text-gray-100 truncate">{entry.name}</p>
-                      <p className="text-[10px] text-gray-500">{getWorldModelLabel(entry.model)}</p>
-                      <p className="text-[10px] text-gray-500">{toDisplayDate(entry.createdAt)}</p>
+                      <p className="text-xs text-fg truncate">{entry.name}</p>
+                      <p className="text-[10px] text-fg-subtle">{getWorldModelLabel(entry.model)}</p>
+                      <p className="text-[10px] text-fg-subtle">{toDisplayDate(entry.createdAt)}</p>
                     </div>
                   </button>
                 ))}
@@ -409,13 +417,13 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
             </section>
 
             <section className="app-panel p-4 space-y-3">
-              <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Selected World</div>
-              {!selectedWorld && <p className="text-xs text-gray-500">Select a world to manage assets.</p>}
+              <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Selected World</div>
+              {!selectedWorld && <p className="text-xs text-fg-subtle">Select a world to manage assets.</p>}
               {selectedWorld && (
                 <div className="space-y-3">
                   <div>
-                    <p className="text-sm text-gray-100">{selectedWorld.name}</p>
-                    <p className="text-[10px] text-gray-500">{getWorldModelLabel(selectedWorld.model)}</p>
+                    <p className="text-sm text-fg">{selectedWorld.name}</p>
+                    <p className="text-[10px] text-fg-subtle">{getWorldModelLabel(selectedWorld.model)}</p>
                   </div>
                   {selectedWorld.assets.thumbnailUrl && (
                     <img
@@ -444,7 +452,7 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
                     className="app-button app-secondary text-xs w-full"
                     onClick={() => {
                       if (selectedWorld.assets.viewUrl) {
-                        window.open(selectedWorld.assets.viewUrl, '_blank');
+                        window.open(selectedWorld.assets.viewUrl, '_blank', 'noopener,noreferrer');
                       }
                     }}
                     disabled={!selectedWorld.assets.viewUrl}
@@ -468,9 +476,10 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
                     <button
                       className="app-button app-tertiary text-xs w-full"
                       onClick={() => {
-                        if (selectedWorld.assets.meshUrl) {
-                          window.open(selectedWorld.assets.meshUrl, '_blank');
-                        }
+                        // window.open just hands this to the system browser (invisible to the
+                        // app, no file anywhere it can see) — a real download link instead
+                        // goes through Electron's own download manager.
+                        if (selectedWorld.assets.meshUrl) triggerDownload(selectedWorld.assets.meshUrl, `${selectedWorld.name}_mesh.glb`);
                       }}
                       disabled={!selectedWorld.assets.meshUrl}
                     >
@@ -486,9 +495,7 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
                     <button
                       className="app-button app-tertiary text-xs w-full"
                       onClick={() => {
-                        if (selectedWorld.assets.splatFullResUrl) {
-                          window.open(selectedWorld.assets.splatFullResUrl, '_blank');
-                        }
+                        if (selectedWorld.assets.splatFullResUrl) triggerDownload(selectedWorld.assets.splatFullResUrl, `${selectedWorld.name}_splat_full.spz`);
                       }}
                       disabled={!selectedWorld.assets.splatFullResUrl}
                     >
@@ -508,14 +515,14 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
                     </button>
                   </div>
                   {!selectedWorld.assets.meshUrl && selectedWorld.assets.splatFullResUrl && (
-                    <div className="app-panel p-3 border border-gray-700/60 text-[10px] text-gray-400 space-y-2">
+                    <div className="app-panel p-3 border border-line/60 text-[10px] text-fg-muted space-y-2">
                       <p>Mesh conversion is not available in the World Labs API yet.</p>
                       <button className="app-button app-tertiary text-[10px] w-full" disabled>
                         Convert Splat → Mesh (Coming soon)
                       </button>
                     </div>
                   )}
-                  <div className="text-[10px] text-gray-500 space-y-1">
+                  <div className="text-[10px] text-fg-subtle space-y-1">
                     {selectedWorld.assets.splatFullResUrl && (
                       <p className="truncate">Splat full: {selectedWorld.assets.splatFullResUrl}</p>
                     )}
@@ -535,18 +542,18 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
 
       {viewerUrl && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-6">
-          <div className="bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
-            <div className="p-4 border-b border-gray-800 flex items-center justify-between">
-              <div className="text-sm font-semibold text-white">{viewerTitle}</div>
-              <button onClick={() => setViewerUrl(null)} className="text-gray-400 hover:text-white text-xl font-bold">&times;</button>
+          <div className="bg-panel border border-line rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
+            <div className="p-4 border-b border-line flex items-center justify-between">
+              <div className="text-sm font-semibold text-fg">{viewerTitle}</div>
+              <button onClick={() => setViewerUrl(null)} className="text-fg-muted hover:text-fg text-xl font-bold">&times;</button>
             </div>
             <div className="p-4 flex-1 overflow-auto bg-black/70">
               <iframe
                 title={viewerTitle}
                 src={viewerUrl}
-                className="w-full h-[70vh] rounded-lg border border-gray-800"
+                className="w-full h-[70vh] rounded-lg border border-line"
               />
-              <p className="text-[10px] text-gray-500 mt-3">
+              <p className="text-[10px] text-fg-subtle mt-3">
                 If the viewer blocks embedding, use "Open Viewer (New Tab)".
               </p>
             </div>

@@ -6,11 +6,11 @@
   --mpx-panel: #1e1e20;
   --mpx-well: #161617;
   --mpx-head: #252527;
-  --mpx-line: rgb(255 255 255 / 0.07);
-  --mpx-line-strong: rgb(255 255 255 / 0.14);
+  --mpx-line: rgb(var(--wash) / 0.07);
+  --mpx-line-strong: rgb(var(--wash) / 0.14);
   --mpx-text: #d6d6d9;
   --mpx-dim: #8d8d93;
-  --mpx-hover: rgb(255 255 255 / 0.06);
+  --mpx-hover: rgb(var(--wash) / 0.06);
   --mpx-accent: var(--app-accent, #7c8cff);
   --mpx-accent-rgb: var(--app-accent-rgb, 124 140 255);
   --app-bg: #121213;
@@ -24,7 +24,7 @@
   --app-panel-rgb: 30 30 32;
   --app-card-rgb: 41 41 43;
   --app-muted-rgb: 154 154 160;
-  --edit-hairline: rgb(255 255 255 / 0.08);
+  --edit-hairline: rgb(var(--wash) / 0.08);
   --edit-surface: #1e1e20;
   --edit-radius: 3px;
   display: grid;
@@ -70,13 +70,13 @@
 .mpx-drop--over { border-color: var(--mpx-accent); background: rgb(var(--mpx-accent-rgb) / 0.12); color: var(--mpx-text); }
 
 /* buttons & controls */
-.mpx-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; height: 26px; padding: 0 0.7rem; border-radius: 3px; border: 1px solid var(--mpx-line-strong); background: rgb(255 255 255 / 0.05); color: var(--mpx-text); font-size: 12px; cursor: pointer; white-space: nowrap; }
-.mpx-btn:hover:not(:disabled) { background: rgb(255 255 255 / 0.1); }
+.mpx-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; height: 26px; padding: 0 0.7rem; border-radius: 3px; border: 1px solid var(--mpx-line-strong); background: rgb(var(--wash) / 0.05); color: var(--mpx-text); font-size: 12px; cursor: pointer; white-space: nowrap; }
+.mpx-btn:hover:not(:disabled) { background: rgb(var(--wash) / 0.1); }
 .mpx-btn:disabled { opacity: 0.45; cursor: default; }
 .mpx-btn--block { width: 100%; }
 .mpx-btn--ghost { border-color: transparent; background: none; }
-.mpx-btn--primary { background: var(--mpx-accent); border-color: transparent; color: #fff; font-weight: 600; }
-.mpx-btn--primary:hover:not(:disabled) { background: var(--mpx-accent); filter: brightness(1.12); }
+.mpx-btn--primary { background: var(--app-action-bg, #4f46e5); border-color: transparent; color: #fff; font-weight: 600; }
+.mpx-btn--primary:hover:not(:disabled) { background: var(--app-action-hover, #4338ca); filter: none; }
 .mpx-btn--import { height: 32px; min-width: 9rem; font-size: 13px; }
 .mpx-link { background: none; border: 0; color: var(--mpx-accent); cursor: pointer; font-size: 11px; padding: 0; }
 .mpx-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 3px; border: 0; background: none; color: var(--mpx-dim); cursor: pointer; flex: none; }
@@ -88,7 +88,7 @@
 .mpx-seg__item:last-child { border-right: 0; }
 .mpx-seg__item small { font-size: 10px; opacity: 0.7; font-variant-numeric: tabular-nums; }
 .mpx-seg__item:hover { color: var(--mpx-text); background: var(--mpx-hover); }
-.mpx-seg__item--on { background: rgb(255 255 255 / 0.12); color: #fff; }
+.mpx-seg__item--on { background: rgb(var(--wash) / 0.12); color: #fff; }
 .mpx-places .mpx-seg { width: 100%; margin-bottom: 0.35rem; }
 .mpx-places .mpx-seg__item { flex: 1; justify-content: center; }
 .mpx-root .mpx-select, .mpx-root .mpx-input { height: 26px; border-radius: 3px; border: 1px solid var(--mpx-line-strong); background: var(--mpx-well); color: var(--mpx-text); font-size: 12px; padding: 0 0.45rem; }
@@ -137,10 +137,10 @@
 .mpx-thumb__wave { width: 84%; height: 56%; fill: #5fd3a6; }
 .mpx-thumb__scrub { position: absolute; top: 0; bottom: 0; width: 1px; background: #ff5b5b; box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.5); pointer-events: none; }
 
-.mpx-check { position: absolute; top: 5px; left: 5px; width: 17px; height: 17px; display: grid; place-items: center; border-radius: 3px; border: 1.5px solid rgb(255 255 255 / 0.75); background: rgb(0 0 0 / 0.45); color: #fff; cursor: pointer; opacity: 0; padding: 0; transition: opacity 80ms; }
+.mpx-check { position: absolute; top: 5px; left: 5px; width: 17px; height: 17px; display: grid; place-items: center; border-radius: 3px; border: 1.5px solid rgb(var(--wash) / 0.75); background: rgb(0 0 0 / 0.45); color: #fff; cursor: pointer; opacity: 0; padding: 0; transition: opacity 80ms; }
 .mpx-card:hover .mpx-check, .mpx-card--selected .mpx-check, .mpx-card--focused .mpx-check { opacity: 1; }
 .mpx-check--on { background: var(--mpx-accent); border-color: var(--mpx-accent); opacity: 1; }
-.mpx-check--inline { position: static; opacity: 1; border-color: rgb(255 255 255 / 0.45); background: transparent; }
+.mpx-check--inline { position: static; opacity: 1; border-color: rgb(var(--wash) / 0.45); background: transparent; }
 .mpx-check--inline.mpx-check--on { background: var(--mpx-accent); border-color: var(--mpx-accent); }
 
 .mpx-row { display: grid; grid-template-columns: 28px 44px minmax(0, 1fr) 4.5rem 4.5rem 6.5rem 5rem 6rem; align-items: center; gap: 0.5rem; min-height: 32px; padding: 0 0.75rem; border-bottom: 1px solid var(--mpx-line); cursor: default; user-select: none; }
@@ -168,7 +168,7 @@
 .mpx-setting__row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; cursor: pointer; }
 .mpx-setting__label { font-size: 12px; }
 .mpx-setting__hint { margin: 0.2rem 0 0; font-size: 10.5px; line-height: 1.4; color: var(--mpx-dim); }
-.mpx-switch { position: relative; flex: none; width: 28px; height: 16px; border-radius: 8px; border: 0; background: #48484d; cursor: pointer; padding: 0; }
+.mpx-switch { position: relative; flex: none; width: 28px; height: 16px; border-radius: 8px; border: 0; background: var(--mpx-head); cursor: pointer; padding: 0; }
 .mpx-switch span { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #d8d8dc; transition: transform 100ms; }
 .mpx-switch--on { background: var(--mpx-accent); }
 .mpx-switch--on span { transform: translateX(12px); background: #fff; }
@@ -195,7 +195,7 @@
 .mpx-tray__count .mpx-link { align-self: flex-start; margin-top: 0.1rem; }
 .mpx-tray__strip { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; overflow-x: auto; padding: 4px 0; }
 .mpx-tray__hint { color: var(--mpx-dim); font-size: 11px; }
-.mpx-chip { position: relative; flex: none; width: 76px; height: 43px; border-radius: 3px; overflow: hidden; background: #0b0b0c; border: 1px solid var(--mpx-line-strong); cursor: pointer; }
+.mpx-chip { position: relative; flex: none; width: 76px; height: 43px; border-radius: 3px; overflow: hidden; background: var(--mpx-well); border: 1px solid var(--mpx-line-strong); cursor: pointer; }
 .mpx-chip--focused { border-color: var(--mpx-accent); }
 .mpx-chip__thumb { position: absolute; inset: 0; }
 .mpx-chip__n { position: absolute; z-index: 1; left: 3px; top: 2px; font-size: 9.5px; padding: 0 3px; border-radius: 2px; background: rgb(0 0 0 / 0.7); color: #fff; font-variant-numeric: tabular-nums; }
@@ -226,3 +226,39 @@ body .mpx-root .mpx-search input {
   color: var(--mpx-text) !important;
   box-shadow: none !important;
 }
+
+/* BEGIN light-theme (generated by scripts/gen-pro-light-themes.py) */
+body[data-theme="light"] .mpx-root {
+  color-scheme: light;
+  --mpx-gap: #e4e8ee;
+  --mpx-panel: #f6f7f9;
+  --mpx-well: #eceff3;
+  --mpx-head: #eef1f5;
+  --mpx-line: rgb(15 23 42 / 0.10);
+  --mpx-line-strong: rgb(15 23 42 / 0.20);
+  --mpx-text: #1a1f29;
+  --mpx-dim: #586373;
+  --mpx-hover: rgb(15 23 42 / 0.06);
+  --app-bg: #f6f7f9;
+  --app-panel: #ffffff;
+  --app-card: #f1f3f6;
+  --app-border: #dfe3e9;
+  --app-border-strong: #c3cad4;
+  --app-text: #1a1f29;
+  --app-muted: #586373;
+  --app-bg-rgb: 246 247 249;
+  --app-panel-rgb: 255 255 255;
+  --app-card-rgb: 241 243 246;
+  --app-muted-rgb: 88 99 115;
+  --edit-hairline: rgb(15 23 42 / 0.10);
+  --edit-surface: #f6f7f9;
+  --edit-hairline-strong: rgb(15 23 42 / 0.18);
+  --edit-surface-soft: #f0f2f5;
+  --edit-control-bg: rgb(15 23 42 / 0.05);
+  --edit-control-hover: rgb(15 23 42 / 0.09);
+}
+body[data-theme="light"] .mpx-place--active .mpx-place__btn,
+body[data-theme="light"] .mpx-seg__item--on,
+body[data-theme="light"] .mpx-browser--drag::after { color: var(--mpx-text) !important; }
+body[data-theme="light"] .mpx-btn--primary { color: #fff !important; }
+/* END light-theme */

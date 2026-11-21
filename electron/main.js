@@ -1,11 +1,79 @@
 
-const { app, BrowserWindow, shell, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, dialog, powerSaveBlocker } = require('electron');
+// Windows' native window-occlusion tracking has a known Chromium/Electron bug
+// where it can wrongly decide this window is occluded (e.g. after a
+// minimize/restore or GPU process hiccup) and the renderer stops submitting
+// frames to the compositor: the window stays solid black and unresponsive to
+// repaint even though its renderer process is alive and responsive. Must be
+// set before app is ready.
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+// A minimized window must keep running timers and network calls: long render batches depend on it.
+app.commandLine.appendSwitch('disable-renderer-backgrounding');
+app.commandLine.appendSwitch('disable-background-timer-throttling');
+app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
+// Isolated profiles keep packaged recovery/release checks away from a user's live Studio data.
+if (process.env.STUDIO_USER_DATA_DIR) {
+  app.setPath('userData', require('path').resolve(process.env.STUDIO_USER_DATA_DIR));
+}
+// A second main process cannot safely share Chromium's settings database.
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+  process.exit(0);
+}
+let studioWindow = null;
+// Every renderer-facing IPC handler, including handlers registered by modules,
+// must originate from the Studio main frame. Helper and provider windows are untrusted.
+require('./ipc-sender-guard').installIpcSenderGuard(ipcMain, () => studioWindow?.webContents);
+app.on('second-instance', () => {
+  if (!studioWindow || studioWindow.isDestroyed()) return createWindow();
+  if (studioWindow.isMinimized()) studioWindow.restore();
+  studioWindow.show();
+  studioWindow.focus();
+});
 const path = require('path');
 const fs = require('fs/promises');
 const fsSync = require('fs');
+
+// Lightweight, always-on diagnostics log so a renderer crash/hang is
+// diagnosable after the fact even when the app was launched by double-click
+// (no attached console to read console.error from).
+const diagnosticsLogPath = path.join(app.getPath('userData'), 'diagnostics.log');
+const writeDiagnostics = (line) => {
+  try {
+    fsSync.appendFileSync(diagnosticsLogPath, `[${new Date().toISOString()}] ${line}\n`);
+  } catch {
+    // Best-effort only; never let logging itself crash the app.
+  }
+};
+const logProcessMetrics = (tag) => {
+  try {
+    const metrics = app.getAppMetrics().map((m) => {
+      const mb = (bytes) => (typeof bytes === 'number' ? `${Math.round(bytes / 1024 / 1024)}MB` : 'n/a');
+      return `pid=${m.pid} type=${m.type} cpu=${m.cpu?.percentCPUUsage?.toFixed(1) ?? 'n/a'}% workingSet=${mb(m.memory?.workingSetSize ? m.memory.workingSetSize * 1024 : undefined)} privateBytes=${mb(m.memory?.privateBytes ? m.memory.privateBytes * 1024 : undefined)}`;
+    });
+    writeDiagnostics(`${tag} metrics:\n  ${metrics.join('\n  ')}`);
+  } catch (err) {
+    writeDiagnostics(`${tag} metrics: failed to collect (${err?.message || err})`);
+  }
+};
 const { pathToFileURL } = require('url');
+const { writeProjectAssetIfChanged } = require('./project-asset-writer');
+const {
+  PROJECT_FILE_NAME,
+  parseProjectJsonAsync,
+  projectFilePath,
+  projectBackupFilePath,
+  writeProjectJsonAtomic,
+  loadProjectJsonWithRecovery,
+} = require('./project-file-recovery');
+const { shutdownJsonWorker } = require('./json-worker-pool');
+const { resolveProjectPath, toFileUrl } = require('./projectPaths');
+const { createQuitCoordinator } = require('./quitCoordinator');
+const { unsafeToTrashReason } = require('./trash-guard');
+const { redactSecrets } = require('./redactSecrets');
 const { spawn } = require('child_process');
 const { renderTimeline, prepareVideoProxy, resolveSourcePath, ffmpegBinaryPath } = require('./ffmpeg-handler');
+const { finishNodeVideos, cancelNodeFinish } = require('./nodes-finishing');
 const { registerFxBakeIpc } = require('./fx-bake');
 const { registerOfxIpc } = require('./ofx/registerOfxIpc');
 const { registerMediaBrowseIpc } = require('./media-browse');
@@ -35,6 +103,9 @@ const localAgents = require('./local-agents');
 const studioMcp = require('./studio-mcp-server');
 const agentConnect = require('./agent-connect');
 const localAi = require('./local-ai');
+const { startSecureNetworkProxy } = require('./secure-network-proxy');
+const { safeExternalUrl, isStudioNavigation } = require('./navigation-guard');
+let secureNetworkProxy = null;
 
 process.on('uncaughtException', (error) => {
   console.error('Uncaught exception:', error);
@@ -62,54 +133,6 @@ const ensureProjectFolders = async (rootPath) => {
   );
 };
 
-const PROJECT_FILE_NAME = 'project.json';
-const PROJECT_FILE_BACKUP_NAME = 'project.backup.json';
-const PROJECT_FILE_TEMP_NAME = 'project.json.tmp';
-
-const projectFilePath = (rootPath) => path.join(rootPath, PROJECT_FILE_NAME);
-const projectBackupFilePath = (rootPath) => path.join(rootPath, PROJECT_FILE_BACKUP_NAME);
-const projectTempFilePath = (rootPath) => path.join(rootPath, PROJECT_FILE_TEMP_NAME);
-
-const stripBom = (value) => (value && value.charCodeAt(0) === 0xfeff ? value.slice(1) : value);
-
-const parseProjectJson = (raw, sourceLabel = PROJECT_FILE_NAME) => {
-  try {
-    return JSON.parse(stripBom(raw));
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`Invalid JSON in ${sourceLabel}: ${reason}`);
-  }
-};
-
-const safeUnlink = async (targetPath) => {
-  try {
-    await fs.unlink(targetPath);
-  } catch (error) {
-    if (!error || error.code !== 'ENOENT') {
-      throw error;
-    }
-  }
-};
-
-const writeProjectJsonAtomic = async (rootPath, project) => {
-  const payload = JSON.stringify(project, null, 2);
-  const tempPath = projectTempFilePath(rootPath);
-  const primaryPath = projectFilePath(rootPath);
-  const backupPath = projectBackupFilePath(rootPath);
-  try {
-    await fs.writeFile(tempPath, payload, 'utf8');
-    await fs.rename(tempPath, primaryPath);
-  } finally {
-    await safeUnlink(tempPath).catch(() => undefined);
-  }
-  await fs.writeFile(backupPath, payload, 'utf8');
-  return payload;
-};
-
-const toFileUrl = (rootPath, relativePath) => {
-  return pathToFileURL(path.join(rootPath, relativePath)).toString();
-};
-
 function createWindow() {
   const win = new BrowserWindow({
     width: 1400,
@@ -122,17 +145,132 @@ function createWindow() {
       ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 18, y: 18 } }
       : {}),
     // Window/taskbar icon (Windows/Linux; macOS uses the bundle icon). public/ is copied to dist/ by Vite.
-    icon: path.join(__dirname, app.isPackaged ? '../dist/app-icon.png' : '../public/app-icon.png'),
+    // Windows draws the taskbar button from this: a multi-size .ico is the format it handles reliably.
+    icon: path.join(__dirname, app.isPackaged ? '../dist' : '../public', process.platform === 'win32' ? 'app-icon.ico' : 'app-icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
       contextIsolation: true,
-      webSecurity: false, // Disabled to allow direct calls to Replicate API from localhost/file protocol
+      webSecurity: true,
+      // Agents (Claude Code, Codex) drive the editor while it sits minimized behind their own
+      // window. With throttling on, a minimized editor stopped answering tool calls altogether:
+      // every call sat until the 15-minute timeout, and resumed the moment the window was restored.
+      backgroundThrottling: false,
     },
   });
 
   // Remove the default menu bar for a cinematic look
+  studioWindow = win;
+
+  // Ask the renderer to save before the window actually closes; see quitCoordinator.js.
+  const quitCoordinator = createQuitCoordinator({
+    requestSave: () => win.webContents.send('app:beforeClose'),
+    performClose: () => { if (!win.isDestroyed()) win.close(); },
+  });
+  ipcMain.removeAllListeners('app:readyToClose');
+  ipcMain.on('app:readyToClose', () => quitCoordinator.confirmReady());
+  win.on('close', (event) => {
+    if (!quitCoordinator.requestClose()) event.preventDefault();
+  });
+
+  win.on('closed', () => {
+    studioWindow = null;
+    // Hidden helper windows must not keep the Windows/Linux app and its
+    // settings database alive after the studio window is closed.
+    if (process.platform !== 'darwin') app.quit();
+  });
   win.setMenuBarVisibility(false);
+
+  // If the renderer process dies (crash, OOM-kill, etc.) Electron leaves the
+  // BrowserWindow on screen with no content process feeding it frames, which
+  // looks like a solid black, totally unresponsive window. Detect that and
+  // recover instead of leaving the user with a dead window (project state is
+  // autosaved to disk, so a reload is safe).
+  let crashDialogOpen = false;
+  win.webContents.on('render-process-gone', (_event, details) => {
+    console.error(`Renderer process gone (reason: ${details.reason}, exitCode: ${details.exitCode}).`);
+    writeDiagnostics(`render-process-gone reason=${details.reason} exitCode=${details.exitCode}`);
+    logProcessMetrics('render-process-gone (post-crash)');
+    if (win.isDestroyed()) return;
+    // A renderer that crashes again right after a reload (a crash loop) must
+    // not stack a second native dialog on top of the first - that left the
+    // window in a broken, frameless, fully black state with no way to
+    // recover short of killing the process.
+    if (crashDialogOpen) return;
+    crashDialogOpen = true;
+    dialog
+      .showMessageBox(win, {
+        type: 'error',
+        title: 'AI Video Production Editor',
+        message: 'The editor stopped responding and had to recover.',
+        detail: `Reason: ${details.reason}. Your project autosaves to disk, so recent work should be safe. Reload the editor now?`,
+        buttons: ['Reload', 'Quit'],
+        defaultId: 0,
+        cancelId: 0,
+      })
+      .then(({ response }) => {
+        crashDialogOpen = false;
+        if (win.isDestroyed()) return;
+        if (response === 1) {
+          app.quit();
+          return;
+        }
+        win.reload();
+      })
+      .catch(() => {
+        crashDialogOpen = false;
+      });
+  });
+
+  let unresponsiveDialogOpen = false;
+  win.on('unresponsive', () => {
+    writeDiagnostics('window unresponsive');
+    logProcessMetrics('unresponsive');
+    if (unresponsiveDialogOpen || win.isDestroyed()) return;
+    unresponsiveDialogOpen = true;
+    dialog
+      .showMessageBox(win, {
+        type: 'warning',
+        title: 'AI Video Production Editor',
+        message: 'The editor is not responding.',
+        detail: 'It may still recover on its own. You can keep waiting or reload now; your project autosaves to disk.',
+        buttons: ['Keep waiting', 'Reload'],
+        defaultId: 0,
+        cancelId: 0,
+      })
+      .then(({ response }) => {
+        unresponsiveDialogOpen = false;
+        if (response === 1 && !win.isDestroyed()) win.reload();
+      })
+      .catch(() => {
+        unresponsiveDialogOpen = false;
+      });
+  });
+  win.on('responsive', () => {
+    unresponsiveDialogOpen = false;
+  });
+
+  // Renderer console warnings/errors in the moments before a crash (e.g. an
+  // uncaught exception or an OOM warning from Chromium) are otherwise lost
+  // with the dead renderer. Keep a rolling tail of them on disk.
+  const LEVEL_NAMES = ['verbose', 'info', 'warning', 'error'];
+  win.webContents.on('console-message', (_event, level, message, line, sourceId) => {
+    if (level < 2) return; // only warnings (2) and errors (3)
+    writeDiagnostics(`renderer console ${LEVEL_NAMES[level] || level}: ${redactSecrets(message)} (${sourceId}:${line})`);
+  });
+
+  // Sample process memory periodically so a crash can be correlated against
+  // a memory climb (e.g. during heavy generation/autosave) rather than only
+  // seeing the single data point at the moment of death.
+  const metricsInterval = setInterval(() => logProcessMetrics('periodic'), 60_000);
+  win.on('closed', () => clearInterval(metricsInterval));
+
+  win.webContents.session.setPermissionRequestHandler((contents, permission, callback, details) => {
+    const fromStudio = contents === win.webContents;
+    const audioOnly = permission === 'media' && Array.isArray(details.mediaTypes)
+      && details.mediaTypes.length > 0 && details.mediaTypes.every((type) => type === 'audio');
+    callback(fromStudio && (audioOnly || permission === 'clipboard-sanitized-write'));
+  });
 
   const resetZoom = () => {
     if (win.isDestroyed()) return;
@@ -162,7 +300,7 @@ function createWindow() {
 
   // In production, load the built index.html
   // In development, load the Vite dev server
-  const isDev = !app.isPackaged;
+  const isDev = !app.isPackaged && process.env.STUDIO_PACKAGED_TEST !== '1';
 
   const devServerCandidates = [
     process.env.ELECTRON_START_URL,
@@ -219,17 +357,30 @@ function createWindow() {
   win.webContents.on('did-finish-load', resetZoom);
   win.on('focus', resetZoom);
 
-  // Open external links (like Gumroad) in the default browser, not the app window
+  win.webContents.on('will-navigate', (event, url) => {
+    if (isStudioNavigation(url, win.webContents.getURL())) return;
+    event.preventDefault();
+    const external = safeExternalUrl(url);
+    if (external) void shell.openExternal(external);
+  });
+
+  // External links belong in the system browser; never create a second privileged window.
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('https:')) {
-      shell.openExternal(url);
-      return { action: 'deny' };
-    }
-    return { action: 'allow' };
+    const external = safeExternalUrl(url);
+    if (external) void shell.openExternal(external);
+    return { action: 'deny' };
   });
 }
 
+// A new project created without an explicit folder (e.g. by the agent) had nowhere to
+// autosave to until the user picked one, so a crash before that pick lost all of its
+// work. This gives it a real folder on disk right away.
+ipcMain.handle('project:defaultProjectsRoot', async () => path.join(app.getPath('documents'), 'AI Video Projects'));
+
 ipcMain.handle('project:selectFolder', async () => {
+  if (process.env.STUDIO_PACKAGED_TEST === '1' && process.env.STUDIO_TEST_PROJECT_FOLDER) {
+    return path.resolve(process.env.STUDIO_TEST_PROJECT_FOLDER);
+  }
   const result = await dialog.showOpenDialog({
     properties: ['openDirectory', 'createDirectory'],
   });
@@ -268,13 +419,8 @@ ipcMain.handle('project:save', async (_event, { folderPath, project, assets }) =
 
   if (Array.isArray(assets)) {
     for (const asset of assets) {
-      const targetPath = path.join(folderPath, asset.relativePath);
-      await fs.mkdir(path.dirname(targetPath), { recursive: true });
-      if (typeof asset.data === 'string') {
-        await fs.writeFile(targetPath, asset.data, asset.encoding || 'utf8');
-      } else {
-        await fs.writeFile(targetPath, Buffer.from(asset.data));
-      }
+      const targetPath = resolveProjectPath(folderPath, asset.relativePath);
+      await writeProjectAssetIfChanged(targetPath, asset.data, asset.encoding || 'utf8');
     }
   }
 
@@ -283,25 +429,7 @@ ipcMain.handle('project:save', async (_event, { folderPath, project, assets }) =
 });
 
 ipcMain.handle('project:load', async (_event, { folderPath }) => {
-  const primaryPath = projectFilePath(folderPath);
-  const backupPath = projectBackupFilePath(folderPath);
-  let project;
-  let recoveredFromBackup = false;
-  try {
-    const raw = await fs.readFile(primaryPath, 'utf8');
-    project = parseProjectJson(raw, PROJECT_FILE_NAME);
-  } catch (primaryError) {
-    try {
-      const backupRaw = await fs.readFile(backupPath, 'utf8');
-      project = parseProjectJson(backupRaw, PROJECT_FILE_BACKUP_NAME);
-      recoveredFromBackup = true;
-      await writeProjectJsonAtomic(folderPath, project).catch(() => undefined);
-    } catch (backupError) {
-      const primaryReason = primaryError instanceof Error ? primaryError.message : String(primaryError);
-      const backupReason = backupError instanceof Error ? backupError.message : String(backupError);
-      throw new Error(`Failed to load project JSON. Primary: ${primaryReason}. Backup: ${backupReason}.`);
-    }
-  }
+  const { project, recovery } = await loadProjectJsonWithRecovery(folderPath);
 
   const mediaItems = (project.mediaItems || []).map((item) => ({
     ...item,
@@ -329,7 +457,8 @@ ipcMain.handle('project:load', async (_event, { folderPath }) => {
       mediaItems,
       references,
     },
-    recoveredFromBackup,
+    recoveredFromBackup: Boolean(recovery),
+    recovery,
   };
 });
 
@@ -346,7 +475,7 @@ ipcMain.handle('project:stat', async (_event, { folderPath }) => {
 });
 
 ipcMain.handle('project:readProjectFile', async (_event, { folderPath, relativePath }) => {
-  const targetPath = path.join(folderPath, relativePath);
+  const targetPath = resolveProjectPath(folderPath, relativePath);
   try {
     const data = await fs.readFile(targetPath);
     return data;
@@ -359,11 +488,11 @@ ipcMain.handle('project:readProjectFile', async (_event, { folderPath, relativeP
 });
 
 ipcMain.handle('project:writeProjectFile', async (_event, { folderPath, relativePath, data, encoding }) => {
-  const targetPath = path.join(folderPath, relativePath);
+  const targetPath = resolveProjectPath(folderPath, relativePath);
   const normalizedRelativePath = String(relativePath || '').replace(/\\/g, '/').replace(/^\/+/, '');
   const resolvedEncoding = encoding || 'utf8';
   if (normalizedRelativePath === PROJECT_FILE_NAME && resolvedEncoding === 'utf8' && typeof data === 'string') {
-    const parsedProject = parseProjectJson(data, PROJECT_FILE_NAME);
+    const parsedProject = await parseProjectJsonAsync(data, PROJECT_FILE_NAME);
     await writeProjectJsonAtomic(folderPath, parsedProject);
     return { ok: true };
   }
@@ -373,7 +502,7 @@ ipcMain.handle('project:writeProjectFile', async (_event, { folderPath, relative
 });
 
 ipcMain.handle('project:deleteProjectFile', async (_event, { folderPath, relativePath }) => {
-  const targetPath = path.join(folderPath, relativePath);
+  const targetPath = resolveProjectPath(folderPath, relativePath);
   try {
     await fs.unlink(targetPath);
   } catch (error) {
@@ -385,8 +514,122 @@ ipcMain.handle('project:deleteProjectFile', async (_event, { folderPath, relativ
   return { ok: true };
 });
 
+ipcMain.handle('project:trashFolder', async (_event, { folderPath }) => {
+  if (!folderPath || typeof folderPath !== 'string') {
+    throw new Error('A project folder path is required.');
+  }
+  // A remembered project folder that is simply gone already (moved/deleted
+  // outside the app) isn't an error - there's nothing to trash, so say so
+  // distinctly and let the caller drop the stale entry instead of refusing.
+  try {
+    await fs.access(folderPath);
+  } catch {
+    return { ok: true, alreadyGone: true };
+  }
+  // A project can sit in a broad folder (a drive, the home folder, the folder the editor is
+  // installed in). Removing that "project" would take everything else in it along.
+  const unsafe = unsafeToTrashReason(folderPath, [
+    { path: process.execPath, label: 'the editor itself' },
+    { path: app.getAppPath(), label: 'the editor itself' },
+    { path: app.getPath('userData'), label: "the editor's own data" },
+    { path: app.getPath('home'), label: 'your user folder' },
+  ]);
+  if (unsafe) throw new Error(unsafe);
+  // Sanity-check it's actually a project folder before trashing it - this is
+  // a destructive action triggered from a list of remembered paths, so a
+  // stale/corrupted entry must never end up deleting an unrelated directory.
+  try {
+    await fs.access(path.join(folderPath, PROJECT_FILE_NAME));
+  } catch {
+    throw new Error('That folder does not look like a project (no project.json found).');
+  }
+  // shell.trashItem() is documented to use the OS recycle bin, but verified
+  // (2026-11-16) to sometimes delete the folder outright on this platform
+  // without erroring - the item never showed up in the Recycle Bin afterward.
+  // Move it into our own recovery folder instead, which we fully control and
+  // can guarantee is recoverable regardless of OS/shell trash quirks.
+  const trashRoot = path.join(app.getPath('userData'), 'DeletedProjects');
+  await fs.mkdir(trashRoot, { recursive: true });
+  const baseName = path.basename(folderPath.replace(/[/\\]+$/, ''));
+  const destination = path.join(trashRoot, `${baseName}-${Date.now()}`);
+  try {
+    await fs.rename(folderPath, destination);
+  } catch (error) {
+    if (error && error.code === 'EXDEV') {
+      // Cross-device (different drive) - rename can't move it atomically.
+      await fs.cp(folderPath, destination, { recursive: true });
+      await fs.rm(folderPath, { recursive: true, force: true });
+    } else {
+      throw error;
+    }
+  }
+  return { ok: true, movedTo: destination };
+});
+
+// A fast, read-only summary of a project's progress for list/table views that
+// show several projects at once - reads project.json directly and checks the
+// raw imagePath/videoPath fields rather than going through the full
+// loadProjectFromFolder path (which resolves every asset to a file:// URL and
+// builds media maps - unnecessary work when all a table row needs is counts).
+ipcMain.handle('project:statSummary', async (_event, { folderPath }) => {
+  let raw;
+  try {
+    raw = await fs.readFile(path.join(folderPath, PROJECT_FILE_NAME), 'utf8');
+  } catch {
+    return null;
+  }
+  let data;
+  try {
+    data = await parseProjectJsonAsync(raw, PROJECT_FILE_NAME);
+  } catch {
+    return null;
+  }
+  const hasValue = (value) => typeof value === 'string' && value.trim().length > 0;
+  const shots = (data.projectHub && Array.isArray(data.projectHub.shotPrompts)) ? data.projectHub.shotPrompts : [];
+  const shotsFramed = shots.filter((shot) => hasValue(shot && shot.imagePath)).length;
+  const shotsFilmed = shots.filter((shot) => hasValue(shot && shot.videoPath)).length;
+  const references = Array.isArray(data.references) ? data.references : [];
+  const referencesWithImage = references.filter((reference) => hasValue(reference && reference.imagePath)).length;
+  const timelineClipsCount = Array.isArray(data.timelineClips) ? data.timelineClips.length : 0;
+  return {
+    shotsTotal: shots.length,
+    shotsFramed,
+    shotsFilmed,
+    referencesTotal: references.length,
+    referencesWithImage,
+    timelineClipsCount,
+    savedAt: data.savedAt || null,
+  };
+});
+
+// Renames a project that isn't necessarily the one currently open (e.g. from
+// a projects list) by patching its stored title directly on disk, so the new
+// name survives the next time it's opened - a rename that only touched the
+// renderer's recent-projects cache would get silently overwritten the next
+// time that project loads and re-derives its display name from this file.
+ipcMain.handle('project:renameProject', async (_event, { folderPath, name }) => {
+  const trimmedName = String(name || '').trim();
+  if (!trimmedName) {
+    throw new Error('A project name is required.');
+  }
+  const targetPath = path.join(folderPath, PROJECT_FILE_NAME);
+  let raw;
+  try {
+    raw = await fs.readFile(targetPath, 'utf8');
+  } catch {
+    throw new Error('That project could not be found on disk.');
+  }
+  const data = await parseProjectJsonAsync(raw, PROJECT_FILE_NAME);
+  data.name = trimmedName;
+  if (data.storyBible && typeof data.storyBible === 'object') {
+    data.storyBible.title = trimmedName;
+  }
+  await writeProjectJsonAtomic(folderPath, data);
+  return { ok: true };
+});
+
 ipcMain.handle('project:statPath', async (_event, { folderPath, relativePath }) => {
-  const targetPath = path.join(folderPath, relativePath);
+  const targetPath = resolveProjectPath(folderPath, relativePath);
   try {
     const stats = await fs.stat(targetPath);
     return { exists: true, mtimeMs: stats.mtimeMs, size: stats.size };
@@ -423,6 +666,22 @@ ipcMain.handle('project:prepareVideoForEditing', async (_event, { filePath, file
   };
 });
 
+const batchGuard = require('./batch-guard').createBatchGuard({ powerSaveBlocker });
+const { stripAudioFromProjectFile } = require('./strip-audio');
+ipcMain.handle('media:stripAudio', async (_event, { folderPath, relativePath } = {}) => {
+  try { return await stripAudioFromProjectFile({ folderPath, relativePath, ffmpegPath: ffmpegBinaryPath }); }
+  catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; }
+});
+const { audioStatsForProjectFile } = require('./audio-stats');
+ipcMain.handle('media:audioStats', async (_event, { folderPath, relativePath } = {}) => {
+  try { return await audioStatsForProjectFile({ folderPath, relativePath, ffmpegPath: ffmpegBinaryPath }); }
+  catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; }
+});
+ipcMain.handle('batch:begin', async () => batchGuard.acquire());
+ipcMain.handle('batch:end', async () => batchGuard.release());
+ipcMain.handle('batch:freeSpace', async (_event, { folderPath } = {}) => batchGuard.freeSpace(folderPath));
+app.on('before-quit', () => batchGuard.releaseAll());
+
 ipcMain.handle('project:openFolder', async (_event, { folderPath }) => {
   const result = await shell.openPath(folderPath);
   return { ok: !result, error: result || null };
@@ -439,6 +698,9 @@ ipcMain.handle('project:listSystemFonts', async () => {
 });
 
 registerFxBakeIpc(ipcMain, { getFfmpegPath: () => ffmpegBinaryPath, resolveSourcePath });
+require('./edge-tts').registerEdgeTtsIpc(ipcMain);
+require('./azure-tts').registerAzureTtsIpc(ipcMain);
+require('./windows-tts').registerWindowsTtsIpc(ipcMain);
 // Native OpenFX host sidecar (native/ofx-host): scan, proxy renders and bakes.
 const ofxIpc = registerOfxIpc(ipcMain, { getFfmpegPath: () => ffmpegBinaryPath });
 app.on('will-quit', () => ofxIpc.dispose());
@@ -457,6 +719,12 @@ ipcMain.handle('project:exportVideo', async (event, { folderPath, project, setti
     return { ok: false, error: reason };
   }
 });
+
+ipcMain.handle('nodes:finishVideos', async (event, payload) => finishNodeVideos(payload, {
+  ffmpegPath: ffmpegBinaryPath,
+  onProgress: (progress) => event.sender.send('nodes:finishProgress', progress),
+}));
+ipcMain.handle('nodes:cancelFinish', async (_event, { jobId }) => cancelNodeFinish(jobId));
 
 ipcMain.handle('project:exportStoryboardPdf', async (_event, { folderPath, defaultFileName, html }) => {
   let tempHtmlPath = null;
@@ -487,8 +755,12 @@ ipcMain.handle('project:exportStoryboardPdf', async (_event, { folderPath, defau
       return { ok: false, canceled: true };
     }
 
+    const pdfCsp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob: file: https:; style-src 'unsafe-inline'; font-src data: file: https:; script-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'">`;
+    const isolatedHtml = /<head(?:\s[^>]*)?>/i.test(html)
+      ? html.replace(/<head(?:\s[^>]*)?>/i, (head) => `${head}${pdfCsp}`)
+      : html.replace(/<html(?:\s[^>]*)?>/i, (root) => `${root}<head>${pdfCsp}</head>`);
     tempHtmlPath = path.join(app.getPath('temp'), `storyboard-export-${Date.now()}.html`);
-    await fs.writeFile(tempHtmlPath, html, 'utf8');
+    await fs.writeFile(tempHtmlPath, isolatedHtml, 'utf8');
 
     pdfWindow = new BrowserWindow({
       show: false,
@@ -496,11 +768,16 @@ ipcMain.handle('project:exportStoryboardPdf', async (_event, { folderPath, defau
       height: 1024,
       backgroundColor: '#ffffff',
       webPreferences: {
-        sandbox: false,
+        sandbox: true,
         contextIsolation: true,
-        webSecurity: false,
+        webSecurity: true,
+        partition: 'pdf-export',
       },
     });
+
+    pdfWindow.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+    pdfWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    pdfWindow.webContents.on('will-navigate', (event) => event.preventDefault());
 
     await pdfWindow.loadFile(tempHtmlPath);
     await pdfWindow.webContents.executeJavaScript(`
@@ -580,6 +857,14 @@ ipcMain.handle('corridorKey:process', async (_event, payload) => {
 // Local coding agents over ACP (see local-agents.js); the editor's tools reach them through studio-mcp-server.js
 localAi.register(ipcMain);
 ipcMain.handle('localAgents:list', async () => localAgents.list());
+// Text-only requests go to the CLI named in the payload (Codex unless it says Gemini CLI or Claude Code).
+const textAgent = (payload) => (payload && payload.agent === 'gemini-cli' ? require('./gemini-text') : payload && payload.agent === 'claude-code' ? require('./claude-text') : require('./codex-text'));
+ipcMain.handle('localAgents:generateText', async (_event, payload) => textAgent(payload).generate(payload));
+// A cancel names only the request, so try both CLIs; the one that owns it stops.
+ipcMain.handle('localAgents:cancelText', async (_event, payload) => {
+  const results = [require('./codex-text').cancel(payload), require('./gemini-text').cancel(payload), require('./claude-text').cancel(payload)];
+  return { ok: results.some((result) => result && result.ok) };
+});
 ipcMain.handle('localAgents:prompt', async (_event, payload) => localAgents.prompt(payload));
 ipcMain.handle('localAgents:cancel', async (_event, payload) => localAgents.cancel(payload));
 ipcMain.handle('localAgents:stop', async (_event, payload) => localAgents.stop(payload));
@@ -587,6 +872,8 @@ ipcMain.handle('localAgents:answerPermission', async (_event, payload) => localA
 ipcMain.handle('localAgents:openLogin', async (_event, payload) => localAgents.openLogin(payload));
 // External agents (Claude Code, Codex, Claude Desktop, scripts) reach the same tools over MCP / REST.
 agentConnect.register(ipcMain);
+require('./look-library').register({ ipcMain, app });
+require('./brand-kits').register({ ipcMain, app, dialog, BrowserWindow });
 
 // Jeff: the Midjourney browser agent (see midjourney-agent.js)
 ipcMain.handle('midjourney:status', async (_event, payload) => midjourneyAgent.status(payload || {}));
@@ -701,9 +988,14 @@ ipcMain.handle('comfyui:start', async (_event, { command, args, cwd }) => {
     return { error: 'Missing ComfyUI command.' };
   }
   try {
+    // command/args/cwd are the user's own ComfyUI launch settings, but they can also arrive via
+    // image_gen_set (an MCP tool) or from a shared/opened project's saved settings — shell: true
+    // would hand them to cmd.exe/sh, so any of the three containing a shell metacharacter
+    // (&&, |, ;, backticks, $(...)) runs as an arbitrary extra command, not just launches
+    // ComfyUI. spawn() without a shell still resolves a bare command name via PATH, so this
+    // does not change the legitimate "run python main.py" use.
     comfyProcess = spawn(command, args || [], {
       cwd: cwd || undefined,
-      shell: true,
       windowsHide: true,
     });
     comfyLastStart = { command, args, cwd };
@@ -759,7 +1051,16 @@ ipcMain.handle('comfyui:clearLogs', async () => {
   return { ok: true };
 });
 
-app.whenReady().then(() => {
+ipcMain.handle('networkProxy:config', (event) => {
+  if (!studioWindow || event.sender !== studioWindow.webContents || event.senderFrame !== studioWindow.webContents.mainFrame || !secureNetworkProxy) {
+    throw new Error('Desktop request bridge is unavailable to this frame.');
+  }
+  return { origin: secureNetworkProxy.origin, token: secureNetworkProxy.token };
+});
+
+app.whenReady().then(async () => {
+  writeDiagnostics(`app ready (version ${app.getVersion()}, electron ${process.versions.electron}, platform ${process.platform})`);
+  secureNetworkProxy = await startSecureNetworkProxy();
   createWindow();
   studioMcp.start().catch((error) => console.warn('[studio-mcp] could not start', error));
 
@@ -784,6 +1085,7 @@ app.on('before-quit', () => {
 });
 
 app.on('will-quit', () => {
+  if (secureNetworkProxy) void secureNetworkProxy.close();
   if (mcpClient) {
     mcpClient.stop();
   }
@@ -791,4 +1093,5 @@ app.on('will-quit', () => {
     comfyProcess.kill('SIGTERM');
     comfyProcess = null;
   }
+  shutdownJsonWorker();
 });

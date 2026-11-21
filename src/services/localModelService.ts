@@ -2,6 +2,7 @@ import type { MediaItem } from '../types';
 import { LOCAL_MODEL_CATALOG, type LocalModelEntry, type LocalWorkflowKind } from '../data/localModelCatalog';
 import { uploadComfyImage } from './comfyUiService';
 import { fillWorkflow, type LocalRunOptions } from './localWorkflowFill';
+import { trackTask } from './taskCenter';
 
 export { sizeForAspect, type LocalRunOptions } from './localWorkflowFill';
 
@@ -237,11 +238,12 @@ const collectOutputs = (history: any) => {
  * Run a catalog model in ComfyUI. Model loading on the first run can take minutes, so
  * the wait is long; `onStatus` reports queue position and progress.
  */
-export const runLocalModel = async (
+const runLocalModelInner = async (
   modelId: string,
   kind: LocalWorkflowKind,
   options: LocalRunOptions,
   onStatus?: (status: string) => void,
+  isCancelled?: () => boolean,
 ): Promise<MediaItem> => {
   const model = getLocalModel(modelId);
   if (!model) throw new Error(`Unknown local model: ${modelId}`);
@@ -288,6 +290,7 @@ export const runLocalModel = async (
   const started = Date.now();
   const timeoutMs = model.kind === 'video' ? 60 * 60 * 1000 : 20 * 60 * 1000;
   while (Date.now() - started < timeoutMs) {
+    if (isCancelled?.()) throw new Error('Cancelled.');
     await new Promise((resolve) => setTimeout(resolve, 1500));
     const history = await comfyJson(baseUrl, `/history/${encodeURIComponent(promptId)}`).catch(() => null);
     const entry = history?.[promptId];
@@ -321,4 +324,25 @@ export const runLocalModel = async (
     onStatus?.(running ? `Generating locally… ${elapsed}s (the first run loads the model)` : pendingIndex >= 0 ? `Waiting in the ComfyUI queue (position ${pendingIndex + 1})…` : `Working… ${elapsed}s`);
   }
   throw new Error('The local generation took too long. Check ComfyUI.');
+};
+
+export const runLocalModel = async (
+  modelId: string,
+  kind: LocalWorkflowKind,
+  options: LocalRunOptions,
+  onStatus?: (status: string) => void,
+): Promise<MediaItem> => {
+  const model = getLocalModel(modelId);
+  let cancelled = false;
+  return trackTask({
+    label: model ? `${model.label} · local generation` : `${modelId} · local generation`,
+    kind: model?.kind === 'video' ? 'video' : 'image',
+    provider: 'local-comfyui',
+    estimatedMs: model?.kind === 'video' ? 10 * 60_000 : 3 * 60_000,
+    message: 'Checking ComfyUI…',
+    cancel: () => { cancelled = true; },
+  }, (task) => runLocalModelInner(modelId, kind, options, (message) => {
+    task.update({ message });
+    onStatus?.(message);
+  }, () => cancelled));
 };

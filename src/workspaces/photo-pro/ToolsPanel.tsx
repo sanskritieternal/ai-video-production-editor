@@ -63,7 +63,7 @@ const ToolsPanel: React.FC<Props> = ({ tool, lastUsed, onSelect, fg, bg, onFg, o
   };
 
   return (
-    <div className="psx-tools" role="toolbar" aria-label="Werkzeuge" aria-orientation="vertical" data-automation-id="photo.tools">
+    <div className="psx-tools" role="toolbar" aria-label="Tools" aria-orientation="vertical" data-automation-id="photo.tools">
       {TOOL_GROUPS.map((group) => {
         const shown = group.tools.includes(tool) ? tool : (lastUsed[group.id] ?? group.tools[0]);
         const Icon = TOOL_ICONS[shown];
@@ -100,7 +100,7 @@ const ToolsPanel: React.FC<Props> = ({ tool, lastUsed, onSelect, fg, bg, onFg, o
         <label className="psx-swatch psx-swatch--bg" style={{ background: bg }} title="Hintergrundfarbe festlegen">
           <input type="color" value={bg} onChange={(e) => onBg(e.target.value)} data-automation-id="photo.color.bg" />
         </label>
-        <button type="button" className="psx-tools__mini" style={{ right: -2, top: 0 }} title="Vorder- und Hintergrundfarbe vertauschen (X)" onClick={onSwap} data-automation-id="photo.color.swap">
+        <button type="button" className="psx-tools__mini" style={{ right: -2, top: 0 }} title="Swap foreground and background color (X)" onClick={onSwap} data-automation-id="photo.color.swap">
           <ArrowLeftRight size={9} />
         </button>
         <button type="button" className="psx-tools__mini" style={{ left: 0, bottom: -2 }} title="Standardfarben (D)" onClick={onReset} data-automation-id="photo.color.default">
@@ -112,7 +112,7 @@ const ToolsPanel: React.FC<Props> = ({ tool, lastUsed, onSelect, fg, bg, onFg, o
         className="psx-tools__btn"
         style={{ marginTop: 6 }}
         aria-pressed={quickMask}
-        title="Im Maskierungsmodus bearbeiten (Q)"
+        title="Edit in Quick Mask mode (Q)"
         onClick={onToggleQuickMask}
         data-automation-id="photo.quickmask"
       >

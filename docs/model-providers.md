@@ -42,6 +42,39 @@ To check default selection in the UI, run `npm run test:provider-defaults:ui`
 (requires Google Chrome). The smoke test verifies live default changes,
 project overrides in Image, Video, Project Hub, and Sound, and custom-video selection.
 
+### VEO Studio local API
+
+In the desktop editor, open **Settings → AI providers → Custom self-hosted video API**
+and select **API type → VEO Studio**. Copy the base URL from VEO Studio's API page,
+including `/v1` (for example `http://127.0.0.1:51008/v1`), and enter its API key locally.
+Start VEO Studio's API Engine on the same computer. Select **Custom self-hosted video**
+as the default video provider or choose it manually in Video Generation or Project Hub.
+
+The VEO profile submits a single clip to `POST video/text`, or `POST video/image` when
+a starting image is supplied as a PNG/JPEG/WEBP data URI. It supports 4, 6 and 8 second
+clips, 16:9 or 9:16, and 720p or 1080p. VEO Studio manages the video model automatically.
+The VEO preset starts at 1080p, and both video workspaces start at 8 seconds when
+VEO is selected. You can still choose 4 or 6 seconds or change the saved quality.
+It polls `GET jobs/{job_id}` every 15 seconds by default, waits for `done: true`, and
+requires `success: true` before downloading. Failures and polling limits are reported
+without automatically resubmitting a potentially chargeable generation.
+
+Authenticated API calls remain on the configured loopback origin. VEO's signed
+`download_url` is downloaded by a separate desktop bridge with **no API key or cookies**.
+It permits the observed Google Flow media host `flow-content.google` (exact host),
+plus HTTPS Google media hosts (`storage.googleapis.com`, `googleusercontent.com`,
+`googlevideo.com` and their subdomains), rechecks every redirect, limits redirects to
+five, and limits each download to 256 MB and five minutes. Other hosts are rejected.
+The generic JSON adapter retains its original same-origin download policy.
+
+Browser-only generation is not supported by the VEO profile. First/last-frame,
+ingredients, batch generation and VEO image-generation endpoints are not exposed by
+this video integration. Verify generation, playback and saving in an actual project
+before treating a new VEO server/version as validated.
+If polling or downloading fails after a job was submitted, use **Resume an existing
+VEO job** in Video Generation with the displayed job ID to retry without submitting
+another generation. Keep the original prompt and duration for the recovered clip's metadata.
+
 ## The video catalog (`src/services/falVideoCatalog.ts`)
 
 Vendor-namespaced fal endpoints share one request shape (`prompt`, a start-image field,

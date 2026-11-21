@@ -13,15 +13,15 @@ const AboutModal: React.FC<AboutModalProps> = ({ user, onClose }) => {
       <div className="app-modal w-full max-w-md flex flex-col overflow-hidden">
         <header className="flex justify-between items-center p-6 app-modal-header">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-sky-500/20 rounded-lg">
-              <InfoIcon className="w-6 h-6 text-sky-300" />
+            <div className="p-2 bg-accent/20 rounded-lg">
+              <InfoIcon className="w-6 h-6 text-accent" />
             </div>
             <div>
               <h2 className="text-xl font-bold">About Software</h2>
               <p className="text-xs app-muted">AI Video Production Editor</p>
             </div>
           </div>
-          <button onClick={onClose} className="app-muted hover:text-white">
+          <button onClick={onClose} className="app-muted hover:text-fg">
             &times;
           </button>
         </header>
@@ -30,19 +30,19 @@ const AboutModal: React.FC<AboutModalProps> = ({ user, onClose }) => {
           <div className="app-card p-4">
             <div className="flex justify-between items-center mb-2">
               <span className="text-sm font-bold app-muted uppercase">Version</span>
-              <span className="text-sm font-mono bg-black/20 px-2 py-1 rounded">v1.0.0 (Retail)</span>
+              <span className="text-sm font-mono bg-inset px-2 py-1 rounded">v1.0.0 (Retail)</span>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-sm font-bold app-muted uppercase">License</span>
-              <span className="text-sm text-emerald-300 font-bold flex items-center gap-1">
+              <span className="text-sm text-success font-bold flex items-center gap-1">
                 <CheckCircleIcon className="w-4 h-4" /> Activated
               </span>
             </div>
           </div>
 
-          <div className="bg-sky-500/10 rounded-lg p-4 border border-sky-400/30">
+          <div className="bg-accent/10 rounded-lg p-4 border border-accent/30">
             <h3 className="text-sm font-bold mb-2 flex items-center gap-2">
-              <DownloadIcon className="w-4 h-4 text-sky-300" /> Updates
+              <DownloadIcon className="w-4 h-4 text-accent" /> Updates
             </h3>
             <p className="text-xs app-muted mb-4">
               Check for the latest features and bug fixes on the official product page.
@@ -58,7 +58,7 @@ const AboutModal: React.FC<AboutModalProps> = ({ user, onClose }) => {
           </div>
 
           <div className="flex items-center gap-3 pt-4 border-t app-divider">
-            <UserCircleIcon className="w-8 h-8 text-gray-500" />
+            <UserCircleIcon className="w-8 h-8 text-fg-subtle" />
             <div>
               <p className="text-sm font-bold">Registered to</p>
               <p className="text-xs app-muted">
@@ -68,7 +68,7 @@ const AboutModal: React.FC<AboutModalProps> = ({ user, onClose }) => {
           </div>
         </div>
 
-        <div className="bg-black/20 p-4 text-center text-[10px] app-muted">
+        <div className="bg-inset p-4 text-center text-[10px] app-muted">
           &copy; 2025 AI Video Production Editor. All rights reserved.
         </div>
       </div>

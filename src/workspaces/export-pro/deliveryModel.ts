@@ -21,12 +21,12 @@ export type ExportEngine = 'ffmpeg' | 'browser';
 
 export const DESTINATION_KINDS: DestinationKind[] = ['media', 'interchange', 'still', 'sequence', 'audio'];
 export const INTERCHANGE_FORMATS: { id: InterchangeFormat; label: string; ext: string }[] = [
-    { id: 'fcpxml', label: 'FCPXML (Premiere, Resolve, Final Cut)', ext: 'fcpxml' },
+    { id: 'fcpxml', label: 'FCPXML 1.10 (Final Cut Pro, Resolve)', ext: 'fcpxml' },
     { id: 'otio', label: 'OpenTimelineIO', ext: 'otio' },
-    { id: 'nuke', label: 'Nuke-Skript', ext: 'nk' },
-    { id: 'natron', label: 'Natron-Python-Skript', ext: 'natron.py' },
-    { id: 'vfx-manifest', label: 'VFX-Übergabe-Manifest', ext: 'vfx-handoff.json' },
-    { id: 'ocio-manifest', label: 'OCIO-/ACES-Manifest', ext: 'ocio.json' },
+    { id: 'nuke', label: 'Nuke script', ext: 'nk' },
+    { id: 'natron', label: 'Natron Python script', ext: 'natron.py' },
+    { id: 'vfx-manifest', label: 'VFX handoff manifest', ext: 'vfx-handoff.json' },
+    { id: 'ocio-manifest', label: 'OCIO / ACES manifest', ext: 'ocio.json' },
 ];
 
 export type VideoSettings = {
@@ -55,11 +55,15 @@ export type AudioSettings = {
     bitrateKbps: number;
     /** Use the Sound workspace mixdown (electron/sound/mixdown.js) when it is installed. */
     fromMixer: boolean;
+    /** Peak limiter on the mix so loud clips do not clip. On unless turned off. */
+    limiter?: boolean;
 };
 
 export type TextBurnIn = { enabled: boolean; position: OverlayPosition; sizePercent: number; opacity: number };
 
 export type EffectsSettings = {
+    /** Burn in the logos of the project's brand kit. Missing in older saved settings, which counts as on. */
+    brandKit?: { enabled: boolean };
     imageOverlay: { enabled: boolean; path: string; position: OverlayPosition; scalePercent: number; opacity: number };
     timecode: TextBurnIn;
     name: TextBurnIn & { text: string };
@@ -87,7 +91,7 @@ export type DeliverySettings = {
 export type SourceInfo = { width: number; height: number; fps?: number } | null;
 
 export const DEFAULT_DELIVERY_SETTINGS: DeliverySettings = {
-    filename: 'sequenz-01',
+    filename: 'sequence-01',
     outputDirectory: null,
     presetId: 'hq-1080-h264',
     engine: 'ffmpeg',
@@ -108,8 +112,9 @@ export const DEFAULT_DELIVERY_SETTINGS: DeliverySettings = {
         colorProfile: 'rec709',
         gpuAcceleration: 'auto',
     },
-    audio: { enabled: true, codec: 'aac', sampleRate: 48000, channels: 2, bitrateKbps: 320, fromMixer: false },
+    audio: { enabled: true, codec: 'aac', sampleRate: 48000, channels: 2, bitrateKbps: 320, fromMixer: false, limiter: true },
     effects: {
+        brandKit: { enabled: true },
         imageOverlay: { enabled: false, path: '', position: 'top-right', scalePercent: 12, opacity: 1 },
         timecode: { enabled: false, position: 'bottom-center', sizePercent: 4, opacity: 0.6 },
         name: { enabled: false, text: '', position: 'top-left', sizePercent: 3.5, opacity: 0.6 },
@@ -142,14 +147,14 @@ export type DeliveryPreset = {
 
 export const DELIVERY_PRESETS: DeliveryPreset[] = [
     {
-        id: 'hq-1080-h264', label: 'Hohe Qualität 1080p (H.264)', tile: 'H.264 Master', kind: 'media', engine: 'ffmpeg',
+        id: 'hq-1080-h264', label: 'High Quality 1080p (H.264)', tile: 'H.264 Master', kind: 'media', engine: 'ffmpeg',
         description: 'H.264 High, 1920×1080, VBR 20 Mbit/s, AAC 320 kbit/s',
         video: { codec: 'h264', container: 'mp4', width: 1920, height: 1080, bitrateMode: 'vbr', bitrateKbps: 20000, maxBitrateKbps: 24000, bitDepth: 8, profile: 'high', level: '4.2', scaleMode: 'fit' },
         audio: { enabled: true, codec: 'aac', sampleRate: 48000, channels: 2, bitrateKbps: 320 },
     },
     {
-        id: 'match-source-high', label: 'Quelle anpassen – hohe Bitrate', tile: 'Quelle (hoch)', kind: 'media', engine: 'ffmpeg',
-        description: 'H.264 in Quellauflösung, VBR 40 Mbit/s',
+        id: 'match-source-high', label: 'Match Source — High Bitrate', tile: 'Source (high)', kind: 'media', engine: 'ffmpeg',
+        description: 'H.264 at source resolution, VBR 40 Mbps',
         video: { matchSource: true, codec: 'h264', container: 'mp4', bitrateMode: 'vbr', bitrateKbps: 40000, maxBitrateKbps: 48000, bitDepth: 8, profile: 'high', level: '5.1', scaleMode: 'fit' },
         audio: { enabled: true, codec: 'aac', sampleRate: 48000, channels: 2, bitrateKbps: 320 },
     },
@@ -167,7 +172,7 @@ export const DELIVERY_PRESETS: DeliveryPreset[] = [
     },
     {
         id: 'h265-10bit', label: 'H.265 10-bit', tile: 'H.265 Master', kind: 'media', engine: 'ffmpeg',
-        description: 'HEVC Main10 in Quellauflösung, VBR 25 Mbit/s',
+        description: 'HEVC Main10 at source resolution, VBR 25 Mbps',
         video: { matchSource: true, codec: 'hevc', container: 'mp4', bitDepth: 10, profile: 'main10', bitrateMode: 'vbr', bitrateKbps: 25000, maxBitrateKbps: 32000, scaleMode: 'fit' },
         audio: { enabled: true, codec: 'aac', sampleRate: 48000, channels: 2, bitrateKbps: 320 },
     },
@@ -184,31 +189,31 @@ export const DELIVERY_PRESETS: DeliveryPreset[] = [
         audio: { enabled: true, codec: 'aac', sampleRate: 48000, channels: 2, bitrateKbps: 320 },
     },
     {
-        id: 'instagram-916', label: 'Instagram 9:16 (1080×1920)', tile: 'Hochformat 9:16', kind: 'media', engine: 'ffmpeg',
-        description: 'H.264 1080×1920, Füllen, VBR 10 Mbit/s',
+        id: 'instagram-916', label: 'Instagram 9:16 (1080×1920)', tile: 'Portrait 9:16', kind: 'media', engine: 'ffmpeg',
+        description: 'H.264 1080×1920, Fill, VBR 10 Mbps',
         video: { codec: 'h264', container: 'mp4', width: 1080, height: 1920, bitrateMode: 'vbr', bitrateKbps: 10000, maxBitrateKbps: 12000, bitDepth: 8, profile: 'high', level: '4.2', scaleMode: 'fill' },
         audio: { enabled: true, codec: 'aac', sampleRate: 48000, channels: 2, bitrateKbps: 256 },
     },
     {
-        id: 'draft-720', label: 'Entwurf 720p', tile: 'Entwurf 720p', kind: 'media', engine: 'ffmpeg',
+        id: 'draft-720', label: 'Draft 720p', tile: 'Draft 720p', kind: 'media', engine: 'ffmpeg',
         description: 'H.264 1280×720, VBR 5 Mbit/s, AAC 128 kbit/s',
         video: { codec: 'h264', container: 'mp4', width: 1280, height: 720, bitrateMode: 'vbr', bitrateKbps: 5000, maxBitrateKbps: 6500, bitDepth: 8, profile: 'main', level: '4.0', scaleMode: 'fit' },
         audio: { enabled: true, codec: 'aac', sampleRate: 48000, channels: 2, bitrateKbps: 128 },
     },
     {
-        id: 'quick-browser', label: 'Schnell (Browser, WebM)', tile: 'Schnell (Browser)', kind: 'media', engine: 'browser',
-        description: 'Echtzeit-Aufnahme des Vorschau-Canvas als WebM, ohne Ton',
+        id: 'quick-browser', label: 'Fast (Browser, WebM)', tile: 'Fast (Browser)', kind: 'media', engine: 'browser',
+        description: 'Real-time WebM capture of the preview canvas without audio',
         video: { bitrateKbps: 8000 },
         audio: { enabled: false },
     },
     {
-        id: 'audio-only', label: 'Nur Audio (WAV 24-bit)', tile: 'Nur Audio', kind: 'audio', engine: 'ffmpeg',
-        description: 'Mixdown als WAV PCM 24-bit, 48 kHz Stereo',
+        id: 'audio-only', label: 'Audio only (WAV 24-bit)', tile: 'Audio only', kind: 'audio', engine: 'ffmpeg',
+        description: 'Mixdown as WAV PCM 24-bit, 48 kHz stereo',
         audio: { codec: 'pcm_s24le', sampleRate: 48000, channels: 2 },
     },
     {
-        id: 'image-sequence', label: 'Einzelbilder (PNG-Sequenz)', tile: 'Einzelbilder', kind: 'sequence', engine: 'ffmpeg',
-        description: 'Jedes Bild als PNG in einem Unterordner',
+        id: 'image-sequence', label: 'Image sequence (PNG)', tile: 'Image sequence', kind: 'sequence', engine: 'ffmpeg',
+        description: 'Every frame as a PNG in a separate folder',
         image: 'png',
     },
 ];
@@ -390,7 +395,12 @@ export const outputFileName = (kind: DestinationKind, settings: DeliverySettings
  * Settings object sent to `project:exportVideo` (renderTimeline). The top-level keys are the
  * classic HQ fields; `delivery` switches ffmpeg-handler.js to the Export-page pipeline.
  */
-export const buildRenderPayload = (kind: RenderKind, settings: DeliverySettings, range: ResolvedRange, jobId: string, stillTime?: number) => {
+export type RenderBrandLogo = { path: string; corner: string; scalePercent: number; marginFraction: number; opacity: number };
+/** What the project's brand kit adds to an export. */
+export type RenderBrand = { logos: RenderBrandLogo[]; introPath: string | null; outroPath: string | null };
+const NO_BRAND: RenderBrand = { logos: [], introPath: null, outroPath: null };
+
+export const buildRenderPayload = (kind: RenderKind, settings: DeliverySettings, range: ResolvedRange, jobId: string, stillTime?: number, brand: RenderBrand = NO_BRAND) => {
     const video = constrainVideo(settings.video);
     const effects = settings.effects;
     const isStill = kind === 'still';
@@ -425,7 +435,10 @@ export const buildRenderPayload = (kind: RenderKind, settings: DeliverySettings,
                 timecode: effects.timecode,
                 name: effects.name,
                 image: { ...effects.imageOverlay },
+                brandLogos: kind !== 'audio' && effects.brandKit?.enabled !== false ? brand.logos : [],
             },
+            // The opening and closing clips belong to a finished film, not to a still, a sequence or a sound file.
+            bumpers: kind === 'media' && effects.brandKit?.enabled !== false ? { intro: brand.introPath, outro: brand.outroPath } : { intro: null, outro: null },
             outputLut: effects.outputLut,
             metadata: settings.metadata,
             outputDirectory: settings.outputDirectory,
@@ -438,11 +451,12 @@ export const buildRenderPayload = (kind: RenderKind, settings: DeliverySettings,
 export type EffectCapability = { id: string; label: string; supported: boolean; reason?: string };
 
 export const EFFECT_CAPABILITIES: EffectCapability[] = [
-    { id: 'imageOverlay', label: 'Bildüberlagerung', supported: true },
-    { id: 'timecode', label: 'Timecode-Einblendung', supported: true },
-    { id: 'name', label: 'Namenseinblendung', supported: true },
-    { id: 'outputLut', label: 'Ausgabe-LUT (.cube)', supported: true },
-    { id: 'hdr', label: 'HDR-zu-SDR-Konvertierung', supported: false, reason: 'Kein Tonemapping im Render-Pfad – Farbtags unter „Video“ setzen.' },
-    { id: 'loudness', label: 'Lautheitsnormalisierung', supported: false, reason: 'Kommt mit dem Sound-Mixdown (project.soundMix).' },
-    { id: 'captions', label: 'Untertitel einbrennen', supported: false, reason: 'Text-Clips werden im HQ-Export noch nicht gerendert.' },
+    { id: 'brandKit', label: 'Brand kit (logos, opening and closing clips)', supported: true },
+    { id: 'imageOverlay', label: 'Image overlay', supported: true },
+    { id: 'timecode', label: 'Timecode burn-in', supported: true },
+    { id: 'name', label: 'Name burn-in', supported: true },
+    { id: 'outputLut', label: 'Output LUT (.cube)', supported: true },
+    { id: 'hdr', label: 'HDR-to-SDR conversion', supported: false, reason: 'No tonemapping in the render path – set color tags under "Video".' },
+    { id: 'loudness', label: 'Loudness normalization', supported: false, reason: "Comes with the sound mixdown (project.soundMix)." },
+    { id: 'captions', label: 'Burn in subtitles', supported: false, reason: 'Text clips are not yet rendered in the HQ export.' },
 ];

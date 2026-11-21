@@ -1,0 +1,39 @@
+{
+  "version": 4,
+  "pages": 28,
+  "views": 159,
+  "toolRules": 401,
+  "productionFilesChecked": 464,
+  "productionUnchanged": true,
+  "previousPreviewsPreserved": true,
+  "semanticRoles": [
+    "primary",
+    "secondary",
+    "selected",
+    "accent",
+    "warning",
+    "danger",
+    "success",
+    "disabled"
+  ],
+  "htmlBytes": 43486445,
+  "visualChecks": [],
+  "artifactChecks": {
+    "viewsConstructed": 159,
+    "embeddedScriptsParse": true,
+    "assistantMarkupValid": true,
+    "currentModeIsolated": true
+  },
+  "paletteContrastRatios": {
+    "body": 13.41,
+    "secondary": 6.34,
+    "primary": 7.27,
+    "primaryHover": 9.89,
+    "selected": 9.01,
+    "teal": 6.17,
+    "warning": 7.28,
+    "danger": 6.5,
+    "success": 6.56,
+    "disabled": 4.82
+  }
+}

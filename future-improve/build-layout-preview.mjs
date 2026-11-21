@@ -1,0 +1,12 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+const root = new URL('./', import.meta.url);
+const htmlPath = new URL('layout-review-preview.html', root);
+const html = readFileSync(htmlPath, 'utf8');
+const css = readFileSync(new URL('layout-preview-frame.css', root), 'utf8');
+const source = readFileSync(new URL('layout-preview-source.js', root), 'utf8');
+const script = source.replace('/* FRAME_CSS */', `const frameCSS = ${JSON.stringify(css)};`);
+const start = html.indexOf('<script>');
+const end = html.lastIndexOf('</script>');
+if (start < 0 || end < start) throw new Error('Preview script boundaries missing.');
+writeFileSync(htmlPath, html.slice(0, start + 8) + '\n' + script + '\n' + html.slice(end), 'utf8');
+console.log('Built self-contained review HTML. No production files changed.');

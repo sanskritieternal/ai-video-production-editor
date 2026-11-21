@@ -253,6 +253,7 @@ export const StoryProjectPage: React.FC<StoryProjectPageProps> = ({
       onPushToCloud={onPushToCloud ?? noop}
       onPullFromCloud={onPullFromCloud ?? noop}
       shotPrompts={shotPromptsState.value}
+      timelineClipCount={0}
       setShotPrompts={shotPromptsState.setValue}
       onRoughCutReady={handleRoughCutReady}
       apiKeyReady={apiKeyReady}
@@ -261,7 +262,6 @@ export const StoryProjectPage: React.FC<StoryProjectPageProps> = ({
       references={referencesState.value}
       setReferences={referencesState.setValue}
       recentProjects={recentProjectsState.value}
-      onOpenRecentProject={onOpenRecentProject ?? noop}
       onOpenProjectPicker={onOpenProjectPicker ?? noop}
     />
   );

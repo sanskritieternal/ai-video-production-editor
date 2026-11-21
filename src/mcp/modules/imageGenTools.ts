@@ -39,7 +39,11 @@ export const IMAGE_GEN_TOOL_MODULE = createLivePageModule({
     { name: 'clear_completed_jobs', description: 'Clear finished jobs from the job list.' },
     { name: 'animate_in_video_gen', description: 'Send an image to Create › Video as start frame ("Animate in Video Gen").', parameters: { mediaId: { type: 'string' } }, required: ['mediaId'] },
     { name: 'comfy_connect', description: 'ComfyUI: connect to comfyUrl and load its models.' },
-    { name: 'comfy_start', description: 'ComfyUI: start the local ComfyUI process (comfyLaunchCommand/Args/Cwd).' },
+    {
+      name: 'comfy_start',
+      description: 'ComfyUI: start the local ComfyUI process (comfyLaunchCommand/Args/Cwd). Runs a local command: tell the user what comfyLaunchCommand/Args/Cwd are set to first, then call again with confirm: true.',
+      required: ['confirm'],
+    },
     { name: 'comfy_stop', description: 'ComfyUI: stop the local ComfyUI process.', destructive: true },
     { name: 'comfy_refresh_status', description: 'ComfyUI: refresh the process status.', writes: false },
     { name: 'comfy_health_check', description: 'ComfyUI: health check (GPU, queue).', writes: false },

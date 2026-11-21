@@ -274,7 +274,7 @@ const NukeView: React.FC<FusionViewProps> = (props) => {
           checker={checker}
           wipe={wipe && viewerB ? { nodeId: viewerB, position: wipePos, onPosition: setWipePos } : null}
           automationId="nuke-viewer-stage"
-          emptyHint="Knoten wählen und 1 drücken"
+          emptyHint="Select a node and press 1"
         />
         <div className="nk-viewer__foot">
           <span>{getNode(comp, viewerA)?.name ?? '—'}{wipe && viewerB ? ` | ${getNode(comp, viewerB)?.name ?? ''}` : ''}</span>
@@ -286,7 +286,7 @@ const NukeView: React.FC<FusionViewProps> = (props) => {
       <div className="nk-dag">
         <div className="nk-dag__bar">
           <span className="nk-tag">Node Graph</span>
-          <button type="button" className="nk-btn" onClick={() => setMenu({ query: '', index: 0 })} title="Knoten erstellen (Tab)" data-automation-id="nuke-tab-menu-open">
+          <button type="button" className="nk-btn" onClick={() => setMenu({ query: '', index: 0 })} title="Create node (Tab)" data-automation-id="nuke-tab-menu-open">
             Tab …
           </button>
           {NUKE_TOOLS.filter((def) => ['Read', 'Merge', 'Transform', 'Grade', 'Blur', 'Dot'].includes(def.id)).map((def) => (
@@ -295,10 +295,10 @@ const NukeView: React.FC<FusionViewProps> = (props) => {
             </button>
           ))}
           <span className="nk-spacer" />
-          <button type="button" className="nk-btn" onClick={swapAB} disabled={active?.type !== 'merge'} title="A/B tauschen (Shift+X)" data-automation-id="nuke-swap-ab">A↔B</button>
-          <button type="button" className="nk-btn" onClick={disable} disabled={!selectedNodeIds.length} title="Deaktivieren (D)" data-automation-id="nuke-disable">D</button>
-          <button type="button" className="nk-btn" onClick={arrange} title="Automatisch anordnen" data-automation-id="nuke-arrange">Anordnen</button>
-          <button type="button" className="nk-btn" onClick={() => graphRef.current?.fit()} title="Einpassen (F)" data-automation-id="nuke-fit">
+          <button type="button" className="nk-btn" onClick={swapAB} disabled={active?.type !== 'merge'} title="Swap A/B (Shift+X)" data-automation-id="nuke-swap-ab">A↔B</button>
+          <button type="button" className="nk-btn" onClick={disable} disabled={!selectedNodeIds.length} title="Disable (D)" data-automation-id="nuke-disable">D</button>
+          <button type="button" className="nk-btn" onClick={arrange} title="Auto-arrange" data-automation-id="nuke-arrange">Arrange</button>
+          <button type="button" className="nk-btn" onClick={() => graphRef.current?.fit()} title="Fit (F)" data-automation-id="nuke-fit">
             <Maximize2 size={12} />
           </button>
         </div>
@@ -328,10 +328,10 @@ const NukeView: React.FC<FusionViewProps> = (props) => {
               </div>
             }
             automationId="nuke-dag"
-            emptyHint="Tab drücken, um einen Knoten zu erstellen"
+            emptyHint="Press Tab to create a node"
           />
           {menu && (
-            <div className="nk-menu" role="dialog" aria-label="Knoten erstellen" data-automation-id="nuke-tab-menu">
+            <div className="nk-menu" role="dialog" aria-label="Create node" data-automation-id="nuke-tab-menu">
               <input
                 autoFocus
                 className="nk-menu__input"
@@ -378,12 +378,12 @@ const NukeView: React.FC<FusionViewProps> = (props) => {
           <span className="nk-tag">Properties</span>
           <span className="nk-spacer" />
           <span className="nk-bin__count" title="Maximal offene Panels">{panels.length}/{MAX_PANELS}</span>
-          <button type="button" className="nk-btn" onClick={() => setPanels([])} title="Alle Panels schließen" data-automation-id="nuke-properties-clear">
+          <button type="button" className="nk-btn" onClick={() => setPanels([])} title="Close all panels" data-automation-id="nuke-properties-clear">
             <X size={12} />
           </button>
         </div>
         <div className="nk-bin__body">
-          {panels.length === 0 && <p className="pe-hint">Knoten doppelklicken oder auswählen, um seine Eigenschaften zu öffnen.</p>}
+          {panels.length === 0 && <p className="pe-hint">Double-click or select a node to open its properties.</p>}
           {panels.map((id) => {
             const node = getNode(comp, id);
             if (!node) return null;
@@ -402,7 +402,7 @@ const NukeView: React.FC<FusionViewProps> = (props) => {
                       disable
                     </label>
                   )}
-                  <button type="button" className="nk-panel__close" onClick={() => setPanels((prev) => prev.filter((entry) => entry !== id))} title="Panel schließen" data-automation-id={`nuke-panel-${node.name}-close`}>
+                  <button type="button" className="nk-panel__close" onClick={() => setPanels((prev) => prev.filter((entry) => entry !== id))} title="Close panel" data-automation-id={`nuke-panel-${node.name}-close`}>
                     <X size={11} />
                   </button>
                 </header>
@@ -411,7 +411,7 @@ const NukeView: React.FC<FusionViewProps> = (props) => {
                     <ParamEditor comp={comp} node={node} time={time} mediaItems={mediaItems} variant="nuke" onNodeChange={(next) => onChange({ ...comp, nodes: comp.nodes.map((entry) => (entry.id === next.id ? next : entry)) })} onCompChange={onChange} onTimeChange={onTimeChange} automationId="nuke-panel" />
                     {node.type === 'output' && props.onRenderToMedia && (
                       <button type="button" className="nk-btn nk-btn--render" onClick={props.onRenderToMedia} data-automation-id="nuke-write-render">
-                        Render (Frame-Range → Medien)
+                        Render (frame range → media)
                       </button>
                     )}
                   </div>

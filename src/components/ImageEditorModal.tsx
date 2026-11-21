@@ -67,6 +67,13 @@ const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
   } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Each reference upload replaces this with a fresh blob: URL; without this, the previous one
+  // (on re-upload, on Clear, on closing the modal) was never revoked and leaked for the session.
+  useEffect(() => {
+    if (!referenceImage) return;
+    return () => URL.revokeObjectURL(referenceImage.url);
+  }, [referenceImage]);
+
   useEffect(() => {
     if (!isOpen) return;
     setTool('edit');
@@ -164,25 +171,25 @@ const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 backdrop-blur-md">
-      <div className="flex h-[84vh] w-full max-w-6xl overflow-hidden rounded-2xl border border-gray-700 bg-gray-900 shadow-2xl">
+      <div className="flex h-[84vh] w-full max-w-6xl overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl">
         <div className="relative flex flex-1 items-center justify-center bg-black p-5">
           <img
             src={mediaItem.url}
             alt="Edit target"
             className="max-h-full max-w-full rounded-xl object-contain shadow-2xl"
           />
-          <div className="absolute left-4 top-4 rounded-lg border border-white/10 bg-gray-900/85 px-3 py-2 text-xs text-white">
+          <div className="absolute left-4 top-4 rounded-lg border border-fg/10 bg-panel/85 px-3 py-2 text-xs text-fg">
             <div className="font-semibold">{mediaItem.name}</div>
-            <div className="mt-1 text-[11px] text-gray-400">
+            <div className="mt-1 text-[11px] text-fg-muted">
               {toolMeta.label} · {provider}
             </div>
           </div>
         </div>
 
-        <div className="flex w-[360px] flex-col gap-5 border-l border-gray-700 bg-gray-800 p-6">
+        <div className="flex w-[360px] flex-col gap-5 border-l border-line bg-card p-6">
           <div>
-            <h3 className="text-xl font-bold text-white">Look Agent</h3>
-            <p className="text-sm text-gray-400">
+            <h3 className="text-xl font-bold text-fg">Look Agent</h3>
+            <p className="text-sm text-fg-muted">
               Controlled edit, relight and critique tools.
             </p>
           </div>
@@ -196,12 +203,12 @@ const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
                 data-studio-action={`look-agent:${entry.id}`}
                 className={`rounded-xl border px-3 py-2 text-left transition ${
                   tool === entry.id
-                    ? 'border-indigo-400 bg-indigo-500/15 text-white'
-                    : 'border-gray-700 bg-gray-900/40 text-gray-300 hover:border-gray-500'
+                    ? 'border-accent bg-accent/15 text-fg'
+                    : 'border-line bg-panel/40 text-fg-muted hover:border-line-strong'
                 }`}
               >
                 <div className="text-sm font-semibold">{entry.label}</div>
-                <div className="mt-1 text-[11px] text-gray-400">
+                <div className="mt-1 text-[11px] text-fg-muted">
                   {entry.subtitle}
                 </div>
               </button>
@@ -210,10 +217,10 @@ const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
 
           {canChooseProvider && (
             <div>
-              <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.18em] text-gray-400">
+              <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.18em] text-fg-muted">
                 Provider
               </label>
-              <div className="flex gap-2 rounded-xl bg-gray-900/60 p-1">
+              <div className="flex gap-2 rounded-xl bg-panel/60 p-1">
                 {PROVIDER_OPTIONS.map((option) => (
                   <button
                     key={option.id}
@@ -221,8 +228,8 @@ const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
                     onClick={() => setProvider(option.id)}
                     className={`flex-1 rounded-lg px-3 py-2 text-sm font-medium ${
                       provider === option.id
-                        ? 'bg-indigo-600 text-white'
-                        : 'text-gray-400 hover:text-white'
+                        ? 'bg-action text-white'
+                        : 'text-fg-muted hover:text-white'
                     }`}
                   >
                     {option.label}
@@ -233,7 +240,7 @@ const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
           )}
 
           <div>
-            <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.18em] text-gray-400">
+            <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.18em] text-fg-muted">
               Instruction
             </label>
             <textarea
@@ -241,18 +248,18 @@ const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
               onChange={(event) => setPrompt(event.target.value)}
               placeholder={PLACEHOLDER_BY_TOOL[tool]}
               rows={tool === 'analyze' ? 5 : 7}
-              className="w-full resize-none rounded-xl border border-gray-700 bg-gray-900 px-3 py-3 text-sm text-white focus:border-indigo-500 focus:outline-none"
+              className="w-full resize-none rounded-xl border border-line bg-panel px-3 py-3 text-sm text-fg focus:border-accent focus:outline-none"
             />
           </div>
 
           {canUseReference && (
             <div>
-              <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.18em] text-gray-400">
+              <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.18em] text-fg-muted">
                 Reference
               </label>
               <div
                 onClick={() => fileInputRef.current?.click()}
-                className="flex h-32 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-gray-600 bg-gray-900/50 transition hover:border-indigo-500 hover:bg-gray-700/30"
+                className="flex h-32 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-line-strong bg-panel/50 transition hover:border-accent hover:bg-raised/30"
               >
                 {referenceImage ? (
                   <img
@@ -262,8 +269,8 @@ const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
                   />
                 ) : (
                   <>
-                    <UploadIcon className="mb-2 h-8 w-8 text-gray-500" />
-                    <span className="text-xs text-gray-500">
+                    <UploadIcon className="mb-2 h-8 w-8 text-fg-subtle" />
+                    <span className="text-xs text-fg-subtle">
                       Upload style or content reference
                     </span>
                   </>
@@ -280,7 +287,7 @@ const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setReferenceImage(null)}
-                  className="mt-2 text-xs text-rose-300 hover:text-white"
+                  className="mt-2 text-xs text-danger hover:text-fg"
                 >
                   Remove reference
                 </button>
@@ -290,17 +297,17 @@ const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
 
           {analysis && (
             <div className="min-h-0 flex-1 overflow-hidden">
-              <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.18em] text-gray-400">
+              <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.18em] text-fg-muted">
                 Critique
               </label>
-              <div className="h-full overflow-y-auto rounded-xl border border-gray-700 bg-gray-900 px-3 py-3 text-sm leading-6 text-gray-200">
+              <div className="h-full overflow-y-auto rounded-xl border border-line bg-panel px-3 py-3 text-sm leading-6 text-fg">
                 {analysis}
               </div>
             </div>
           )}
 
           {status && (
-            <div className="rounded-xl border border-gray-700 bg-gray-900/70 px-3 py-2 text-xs text-gray-300">
+            <div className="rounded-xl border border-line bg-panel/70 px-3 py-2 text-xs text-fg-muted">
               {status}
             </div>
           )}
@@ -309,7 +316,7 @@ const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 rounded-xl bg-gray-700 py-3 font-semibold text-white hover:bg-gray-600"
+              className="flex-1 rounded-xl bg-raised py-3 font-semibold text-fg hover:bg-raised-2"
             >
               Cancel
             </button>
@@ -318,7 +325,7 @@ const ImageEditorModal: React.FC<ImageEditorModalProps> = ({
               onClick={handleRun}
               disabled={isProcessing || (tool !== 'analyze' && !prompt.trim())}
               data-studio-action="look-agent:run"
-              className="flex-[1.4] rounded-xl bg-indigo-600 py-3 font-semibold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex-[1.4] rounded-xl bg-action py-3 font-semibold text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isProcessing ? (
                 <span className="inline-flex items-center gap-2">

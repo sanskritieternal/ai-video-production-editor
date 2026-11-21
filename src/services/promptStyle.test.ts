@@ -66,6 +66,39 @@ test('gemini image: prose, no aspect wording, negatives as an Avoid sentence', (
   assert.ok(out.indexOf('Ava Stone') < out.indexOf('Medium shot'));
 });
 
+test('a comma list ending in "no people, no text" keeps its description and avoids only the "no" clauses', () => {
+  const prompt = 'empty herb garden at dawn, rows of green plants, soft mist low to the ground, muted sage and earth palette, gentle golden backlight breaking through fog, calm botanical documentary realism, no people, no text';
+  const out = adaptPromptForModel('nano', prompt, { kind: 'image', aspectRatio: '16:9' });
+  assert.match(out, /^empty herb garden at dawn/);
+  assert.match(out, /Avoid: people, text\.$/);
+  assert.ok(!/Avoid:[^.]*herb garden/.test(out), 'the description is not an avoid list');
+  const jar = adaptPromptForModel('nano', 'plain glass jar of dried mixed herbs, no label, no text, sitting on a wooden sill, soft natural light', { kind: 'image', aspectRatio: '16:9' });
+  assert.ok(/plain glass jar/.test(jar.split('Avoid:')[0]), 'the jar stays in the description');
+  assert.match(jar, /Avoid: label, text\.$/);
+});
+
+test('a sentence that starts with a negative is still all negative', () => {
+  assert.equal(classifyChunk('no text, no watermark'), 'negative');
+  const out = adaptPromptForModel('nano', 'A calm garden at dawn. Avoid crowds, neon signs.', { kind: 'image', aspectRatio: '16:9' });
+  assert.match(out, /^A calm garden at dawn\./);
+  assert.match(out, /Avoid: crowds, neon signs\.$/);
+});
+
+test('a banner with exact words says those words are the only text and avoids extra labels', () => {
+  const banner = 'chapter banner, the words "Living in Rhythm" in large clear lettering, centred, over open-air courtyard at sunrise, golden earth palette';
+  const out = adaptPromptForModel('nano', banner, { kind: 'image', aspectRatio: '16:9' });
+  assert.match(out, /The only text shown is exactly "Living in Rhythm"/);
+  assert.match(out, /Avoid:[^.]*any other text[^.]*chapter numbers/);
+  // Running it again must not stack a second sentence.
+  const again = adaptPromptForModel('nano', out, { kind: 'image', aspectRatio: '16:9' });
+  assert.equal((again.match(/The only text shown is/g) || []).length, 1);
+  // Models that ignore negatives still get the positive sentence.
+  assert.match(adaptPromptForModel('flux', banner, { kind: 'image', aspectRatio: '16:9' }), /The only text shown is exactly "Living in Rhythm"/);
+  // A prompt with no quoted words is untouched, and video prompts are left alone.
+  assert.doesNotMatch(adaptPromptForModel('nano', 'empty garden at dawn, no text', { kind: 'image', aspectRatio: '16:9' }), /only text shown/);
+  assert.doesNotMatch(adaptPromptForModel('veo-3.1-generate-preview', 'Ava says: "We go now." Slow push-in.', { kind: 'video', aspectRatio: '16:9' }), /only text shown/);
+});
+
 test('flux drops negatives entirely', () => {
   const out = adaptPromptForModel('flux', STORYBOARD, { kind: 'image', aspectRatio: '16:9' });
   assert.ok(!/watermark|Avoid/.test(out));

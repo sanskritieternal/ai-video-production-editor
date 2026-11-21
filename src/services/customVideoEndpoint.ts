@@ -43,13 +43,14 @@ export const readCustomVideoField = (value: unknown, path: string): unknown => {
 export const waitForCustomVideoJob = async (
   initial: CustomVideoJobState,
   poll: (id: string) => Promise<CustomVideoJobState>,
-  options: { maxPolls?: number; intervalMs?: number; sleep?: (ms: number) => Promise<void>; onProgress?: (message: string) => void } = {},
+  options: { maxPolls?: number; intervalMs?: number; sleep?: (ms: number) => Promise<void>; onProgress?: (message: string) => void; isCancelled?: () => boolean } = {},
 ): Promise<CustomVideoJobState> => {
   const maxPolls = options.maxPolls ?? 120;
   const intervalMs = options.intervalMs ?? 3000;
   const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   let current = initial;
   for (let attempt = 0; current.status === 'pending' && attempt < maxPolls; attempt++) {
+    if (options.isCancelled?.()) throw new Error('Cancelled.');
     if (!current.id) throw new Error('The custom video server returned a pending job without an ID.');
     options.onProgress?.(current.message || `Rendering video (${attempt + 1}/${maxPolls})...`);
     await sleep(intervalMs);

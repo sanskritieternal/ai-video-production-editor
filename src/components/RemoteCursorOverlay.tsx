@@ -58,10 +58,10 @@ const RemoteCursorOverlay: React.FC<RemoteCursorOverlayProps> = ({
             style={{ left, top, transform: 'translate(-10px, -10px)' }}
           >
             <div
-              className="h-4 w-4 rotate-45 rounded-[2px] border border-white/50 shadow-[0_0_18px_rgba(0,0,0,0.35)]"
+              className="h-4 w-4 rotate-45 rounded-[2px] border border-fg/50 shadow-[0_0_18px_rgba(0,0,0,0.35)]"
               style={{ backgroundColor: color }}
             />
-            <div className="mt-2 rounded-full border border-white/10 bg-slate-950/90 px-2 py-1 text-[10px] font-medium text-white shadow-xl backdrop-blur">
+            <div className="mt-2 rounded-full border border-fg/10 bg-surface/90 px-2 py-1 text-[10px] font-medium text-fg shadow-xl backdrop-blur">
               {entry.collaboratorName} • {formatActivity(entry)}
             </div>
           </div>

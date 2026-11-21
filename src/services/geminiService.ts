@@ -1,6 +1,6 @@
 import { GoogleGenAI, Modality, Type, GenerateContentResponse, Chat, FunctionDeclaration, GenerateImagesResponse } from "@google/genai";
 import { withModelFallback } from './geminiModelFallback';
-import { isLocalLlmReady, withLocalLlm } from './localLlmService';
+import { generateContentWithLocalLlm, getLocalLlmConfig, isLocalLlmReady, withLocalLlm } from './localLlmService';
 import { MediaItem, ScriptAnalysisResult, StoryBible, ChatMessage, ShotPrompt, ReviewFeedback, ScriptLength, CinematographyCritique, AudioScoreRequest, TimelineClip, ReferenceItem, AudioCue, ScriptQualityReport, ScriptDoctorImprovement, NeurocinematicsAnalysisResult, AudioPsychoacousticsResult, DirectorShot, DirectorTreatment, SubtitleWordTiming, ShotContinuityReview } from '../types';
 import { getVideoDuration, fileToBase64, decode } from "../utils/helpers";
 import { recordUsage } from '../utils/usageTracker';
@@ -8,8 +8,12 @@ import { batchDirectorChunks, orderDirectorShots, splitScenesForDirector, splitS
 import type { DirectorSceneChunk } from '../utils/directorScenes';
 import { DIRECTOR_COUNT_RULE, DIRECTOR_COVERAGE_RULE, DIRECTOR_FORMAT_RULES, DIRECTOR_LIGHTING, DIRECTOR_MOVE_RULE, DIRECTOR_NAMES_RULE, DIRECTOR_PROMPT_RULE, DIRECTOR_SHOT_TYPES, DIRECTOR_TEXT_RULE } from '../utils/directorAgent';
 import { trackTask } from './taskCenter';
+import { styleLockFromBrief } from './styleLock';
 import { extractVerdictObject, parseVisualContinuityVerdict, VISUAL_CONTINUITY_SCHEMA, type VisualContinuityVerdict } from '../utils/visualContinuity';
 import { getGoogleModelProvider } from './googleModelProvider';
+import { composeMessageWithDocuments } from './assistantAttachments';
+import { isAgentTextReady, isPermanentPipelineTextError, withPipelineText } from './pipelineTextService';
+import { assertAnalysisRoute, parseNeurocinematicsResult, resolveLocalVision } from './analysisRouting';
 import { generateImageWithGemini3ProReplicate, generateTextWithGemini3ProReplicate, generateVideoWithVeoReplicate } from './replicateService';
 
 declare global {
@@ -36,7 +40,7 @@ const withRetry = async <T>(
             const isPermissionError = errorMessage.includes('403') || errorMessage.includes('PERMISSION_DENIED') || errorMessage.includes('The caller does not have permission');
             const isQuotaError = errorMessage.includes('429') || errorMessage.includes('RESOURCE_EXHAUSTED') || errorMessage.includes('quota');
 
-            if (isPermissionError) {
+            if (isPermissionError || isPermanentPipelineTextError(error)) {
                 throw error;
             }
 
@@ -132,11 +136,11 @@ const getAiClient = () => {
 
     const apiKey = envKey || storageKey;
 
-    if (!apiKey && !isLocalLlmReady()) {
+    if (!apiKey && !isLocalLlmReady() && !isAgentTextReady()) {
         throw new Error("API Key is missing. Please enter your Google Gemini API Key in the settings, or choose a local model in Local AI.");
     }
     // Without a key, text requests go to the local model and the rest explain what is missing.
-    return withLocalLlm(withModelFallback(new GoogleGenAI({ apiKey: apiKey || 'local-llm' })), Boolean(apiKey));
+    return withPipelineText(withLocalLlm(withModelFallback(new GoogleGenAI({ apiKey: apiKey || 'local-llm' })), Boolean(apiKey)));
 };
 
 const shouldUseReplicateForGoogleModels = () => getGoogleModelProvider() === 'replicate';
@@ -549,11 +553,19 @@ export const generateVideoWithVeo = (
     aspectRatio: '16:9' | '9:16',
     referenceImage?: { base64: string; mimeType: string; },
     model: string = 'gemini-omni-1.1-flash'
-): Promise<MediaItem> =>
-    trackTask({ label: model === 'gemini-omni-1.1-flash' ? 'Gemini Omni Flash' : model.includes('fast') ? 'Veo 3.1 Fast (Replicate)' : 'Veo 3.1 (Replicate)', kind: 'video', provider: model === 'gemini-omni-1.1-flash' ? 'gemini' : 'replicate', estimatedMs: 150_000, message: 'Generating…' }, (task) =>
+): Promise<MediaItem> => {
+    // The Veo-via-Replicate path (generateVideoWithVeoReplicate) already opens its own,
+    // cancellable Task Center entry; wrapping it here too used to show a second, uncancellable
+    // card for the same job. Only Gemini Omni Flash (a single request, no task of its own) needs
+    // this wrapper.
+    if (model !== 'gemini-omni-1.1-flash') {
+        return generateVideoWithVeoInner(prompt, onProgress, aspectRatio, referenceImage, model);
+    }
+    return trackTask({ label: 'Gemini Omni Flash', kind: 'video', provider: 'gemini', estimatedMs: 150_000, message: 'Generating…' }, (task) =>
         generateVideoWithVeoInner(prompt, (message) => { task.update({ message }); onProgress(message); }, aspectRatio, referenceImage, model));
+};
 
-export const generateImageWithNano = async (
+const generateImageWithNanoInner = async (
     prompt: string,
     config?: { aspectRatio?: string; imageSize?: string; model?: typeof GEMINI_NANO_BANANA_2_IMAGE_MODEL | typeof GEMINI_NANO_BANANA_21_IMAGE_MODEL }
 ): Promise<MediaItem> => {
@@ -610,7 +622,15 @@ export const generateImageWithNano = async (
     throw new Error("Image generation failed.");
 };
 
-export const generateImageWithGemini3Pro = async (prompt: string, aspectRatio: string, imageSize: string): Promise<MediaItem> => {
+export const generateImageWithNano = (
+    prompt: string,
+    config?: { aspectRatio?: string; imageSize?: string; model?: typeof GEMINI_NANO_BANANA_2_IMAGE_MODEL | typeof GEMINI_NANO_BANANA_21_IMAGE_MODEL }
+): Promise<MediaItem> => trackTask(
+    { label: config?.model === GEMINI_NANO_BANANA_21_IMAGE_MODEL ? 'Nano Banana 2.1' : 'Nano Banana 2', kind: 'image', provider: 'gemini', estimatedMs: 45_000, message: 'Generating…' },
+    () => generateImageWithNanoInner(prompt, config),
+);
+
+const generateImageWithGemini3ProInner = async (prompt: string, aspectRatio: string, imageSize: string): Promise<MediaItem> => {
     if (shouldUseReplicateForGoogleModels()) {
         return generateImageWithGemini3ProReplicate(prompt, aspectRatio, imageSize);
     }
@@ -659,7 +679,11 @@ export const generateImageWithGemini3Pro = async (prompt: string, aspectRatio: s
     throw new Error("Image generation failed.");
 };
 
-export const generateImageWithImagen = async (prompt: string, aspectRatio: '1:1' | '16:9' | '9:16' | '4:3' | '3:4'): Promise<MediaItem> => {
+export const generateImageWithGemini3Pro = (prompt: string, aspectRatio: string, imageSize: string): Promise<MediaItem> =>
+    trackTask({ label: 'Gemini 3 Pro Image', kind: 'image', provider: 'gemini', estimatedMs: 60_000, message: 'Generating…' }, () =>
+        generateImageWithGemini3ProInner(prompt, aspectRatio, imageSize));
+
+const generateImageWithImagenInner = async (prompt: string, aspectRatio: '1:1' | '16:9' | '9:16' | '4:3' | '3:4'): Promise<MediaItem> => {
     if (shouldUseReplicateForGoogleModels()) {
         throw new Error('Imagen is only available via Gemini. Switch Google models to Gemini in settings.');
     }
@@ -696,6 +720,10 @@ export const generateImageWithImagen = async (prompt: string, aspectRatio: '1:1'
     });
     return item;
 };
+
+export const generateImageWithImagen = (prompt: string, aspectRatio: '1:1' | '16:9' | '9:16' | '4:3' | '3:4'): Promise<MediaItem> =>
+    trackTask({ label: 'Imagen 4', kind: 'image', provider: 'gemini', estimatedMs: 45_000, message: 'Generating…' }, () =>
+        generateImageWithImagenInner(prompt, aspectRatio));
 
 const getApiKey = () => {
     const envKey = process.env.API_KEY;
@@ -861,6 +889,9 @@ export const analyzeFramesWithNeurocinematics = async (
     if (frames.length === 0) {
         throw new Error("No frames provided for analysis.");
     }
+    // Stop before any request when no connected model can read images.
+    await resolveLocalVision();
+    assertAnalysisRoute('quick', modelId);
     const ai = getAiClient();
 
     const prompt = `
@@ -980,11 +1011,8 @@ export const analyzeFramesWithNeurocinematics = async (
         }
     })), VIDEO_ANALYSIS_TIMEOUT_MS, 'Frame analysis');
 
-    try {
-        return JSON.parse(result.text.trim());
-    } catch (e) {
-        throw new Error("Failed to parse neurocinematics analysis.");
-    }
+    // Local models often leave fields out; keep what did come back.
+    return parseNeurocinematicsResult(result.text || '');
 };
 
 export const analyzeAudioPsychoacoustics = async (
@@ -992,6 +1020,7 @@ export const analyzeAudioPsychoacoustics = async (
     scriptText?: string,
     modelId: string = GEMINI_TEXT_MODEL_FLASH
 ): Promise<AudioPsychoacousticsResult> => {
+    assertAnalysisRoute('audio', modelId);
     const ai = getAiClient();
     const prompt = `
     You are a sound designer and psychoacoustics analyst.
@@ -1069,6 +1098,8 @@ export const analyzeVideoWithNeurocinematics = async (
     focusRange?: string,
     modelId: string = GEMINI_TEXT_MODEL_FLASH
 ): Promise<NeurocinematicsAnalysisResult> => {
+    // Checked before the upload, so a missing key does not cost a long wait.
+    assertAnalysisRoute('deep', modelId);
     const ai = getAiClient();
     const { fileUri, mimeType } = await prepareVideoFileDataForGemini(video);
 
@@ -1185,11 +1216,7 @@ export const analyzeVideoWithNeurocinematics = async (
         }
     })), VIDEO_ANALYSIS_TIMEOUT_MS, 'Video analysis');
 
-    try {
-        return JSON.parse(result.text.trim());
-    } catch (e) {
-        throw new Error("Failed to parse neurocinematics analysis.");
-    }
+    return parseNeurocinematicsResult(result.text || '');
 };
 
 export const editImage = async (prompt: string, image: { base64: string; mimeType: string }, referenceImage?: { base64: string; mimeType: string }): Promise<MediaItem> => {
@@ -1496,8 +1523,12 @@ export const runChat = async (
     mode: 'chat' | 'search' | 'maps' | 'thinking',
     tools?: FunctionDeclaration[],
     systemInstruction?: string,
+    /** `backend: 'local'` answers with the local model; a `model` with the Gemini backend forces that Gemini model. */
+    options?: { backend?: 'gemini' | 'local'; model?: string },
 ): Promise<GenerateContentResponse> => {
-    const ai = getAiClient();
+    const useLocal = options?.backend === 'local';
+    if (useLocal && !isLocalLlmReady()) throw new Error('No local model is set up. Choose one in Local AI, or pick another provider.');
+    const ai = useLocal ? null : getAiClient();
     const normalizeToolResponseParts = (toolResponses: any[] | undefined) => {
         if (!Array.isArray(toolResponses)) return [];
         return toolResponses
@@ -1564,8 +1595,10 @@ export const runChat = async (
                 const parts = normalizeToolCallParts(h.toolCalls);
                 return parts.length > 0 ? { role: 'model', parts } : null;
             }
-            if (typeof h.text === 'string' && h.text.trim().length > 0) {
-                return { role: h.role, parts: [{ text: h.text }] };
+            // Attached documents are not part of the visible text; they are added here for the model.
+            const text = h.role === 'user' ? composeMessageWithDocuments(typeof h.text === 'string' ? h.text : '', h.attachments) : h.text;
+            if (typeof text === 'string' && text.trim().length > 0) {
+                return { role: h.role, parts: [{ text }] };
             }
             return null;
         })
@@ -1589,7 +1622,19 @@ export const runChat = async (
             break;
     }
 
-    const response = await withRetry(() => ai.models.generateContent({ model, contents, config }));
+    if (useLocal) {
+        // Search and Maps grounding are Gemini features; a local model gets the Studio tools only.
+        config.tools = functionTool.length > 0 ? functionTool : undefined;
+        delete config.thinkingConfig;
+        const local = getLocalLlmConfig();
+        return await generateContentWithLocalLlm({ model, contents, config }, { ...local, textProvider: 'local', ...(options?.model ? { model: options.model } : {}) }) as GenerateContentResponse;
+    }
+    if (options?.model) {
+        // A model the user picked is an explicit request for Gemini: do not reroute it to another text provider.
+        model = options.model;
+        config.__pipelineTextProvider = 'gemini-api';
+    }
+    const response = await withRetry(() => ai!.models.generateContent({ model, contents, config }));
     return response;
 };
 
@@ -1608,7 +1653,7 @@ export const analyzeScriptQuality = async (script: string): Promise<ScriptQualit
 
         **Script:**
         ---
-        ${script.substring(0, 15000)}
+        ${script}
         ---
         `;
 
@@ -1682,7 +1727,7 @@ ${JSON.stringify(report)}
 
 Script:
 ---
-${script.substring(0, 15000)}
+${script}
 ---
 
 Output JSON schema:
@@ -1808,7 +1853,7 @@ export const analyzeAudioRequirements = async (
 };
 
 export const analyzeScriptForReferences = async (script: string): Promise<ScriptAnalysisResult> => {
-    const scriptExcerpt = script.substring(0, 10000);
+    const scriptExcerpt = script;
     const content = `You are a film director's assistant. Analyze the script below to extract Characters, Environments, and Products (if it is a commercial).
 
         **Crucial Requirement: Character Identity First**
@@ -1836,7 +1881,7 @@ export const analyzeScriptForReferences = async (script: string): Promise<Script
             console.error("Script analysis raw response (replicate):", text);
         }
 
-        const retryExcerpt = script.substring(0, 6000);
+        const retryExcerpt = script;
         const retryContent = content.replace(scriptExcerpt, retryExcerpt);
         const retryText = await generateTextWithGemini3ProReplicate(retryContent, {
             systemPrompt: 'Return only valid JSON. No markdown, no commentary. Output minified JSON only.',
@@ -2049,6 +2094,11 @@ const getScriptLengthInstruction = (length: ScriptLength): string => {
         case 'commercial': return "Write a compelling 15-60 second TV Commercial / Ad script. Focus on: 1. The Hook (Grab attention immediately), 2. The Value Proposition (Solve a problem), 3. The Call to Action (CTA). Keep dialogue snappy. Mention specific products/logos visually.";
         case 'micro-drama': return "Write a compact vertical micro-drama script for 45-120 seconds (ReelShort style). Start with a hook in the first 3 seconds, include a sharp emotional twist, and end with a cliffhanger.";
         case 'reelshort': return "Write an episodic ReelShort-style script (2-4 minutes). Use fast pacing, high emotional stakes, short punchy dialogue beats, and 2-3 cliffhanger moments.";
+        case 'explainer': return "Write a 2-5 minute explainer/educational script. Structure it as one clear idea per beat, narration-led, with a short hook, a logical build-up of concepts, and a concise takeaway. Keep sentences simple and visual.";
+        case 'documentary-treatment': return "Write a 5-20 minute documentary treatment and opening segment. Outline the major observational beats and interview/b-roll structure first, then write the opening segment in standard format.";
+        case 'audiobook': return "Write a long-form narrated story script (audiobook style). Favor continuous narration over scene-broken dialogue; visuals should illustrate the narration rather than drive separate scenes. Maintain a consistent narrative voice throughout.";
+        case 'series-pilot': return "Write a detailed episodic series pilot treatment and opening scene. Outline the series' ongoing premise and the pilot episode's major beats first, then write the opening scene in standard screenplay format.";
+        case 'social-short': return "Write a 15-60 second social/Reels-style script. Open with an unmissable hook in the first 2 seconds, keep a single clear idea or punchline, and write for vertical, sound-off-friendly viewing.";
         default: return "Write a cinematic script with clear scene structure and visual storytelling.";
     }
 };
@@ -2327,7 +2377,9 @@ export const generateReferenceDetails = async (
         1. Analyze the script to understand the ${type}'s role, appearance details mentioned (clothing, features, lighting), and mood.
         2. Combine the "Base Description" with the script context.
         3. Apply the "Visual Style" strictly.
-        4. ${type === 'product' ? 'Focus on high-end Product Photography: Sharp focus, studio lighting, clean background or contextual lifestyle setting as per script, reflections, and premium material rendering.' : ''}
+        4. ${type !== 'product' ? '' : styleLockFromBrief(style)
+            ? 'Focus on a clear hero view of the product in the Visual Style: readable shape, clean background or contextual setting as per script, and premium material rendering.'
+            : 'Focus on high-end Product Photography: Sharp focus, studio lighting, clean background or contextual lifestyle setting as per script, reflections, and premium material rendering.'}
         5. ${type === 'prop' ? 'Focus on clear, production-ready prop design: readable silhouette, material detail, and context of use in-scene.' : ''}
         6. Output a single, cohesive, detailed prompt suitable for a text-to-image model (like Midjourney or Imagen).
         7. Also extract 5 relevant tags.
@@ -2629,14 +2681,17 @@ export const generateShotImagePrompts = async (
         - Apply this style consistently in every prompt.
         - Do not mention photorealism unless it appears in the visual style.`
         : `**Visual Style:** Cinematic, photorealistic`;
+    const styleLock = styleLockFromBrief(resolvedStyle);
     const aspectRatioBlock = buildStoryboardAspectRatioGuidance(aspectRatio);
-    const scriptExcerpt = script.substring(0, 14000);
+    const scriptExcerpt = script;
     const guidelinesExcerpt = productionGuidelines.substring(0, 6000);
     const content = `You are a world-class Director of Photography (DoP) and Storyboard Artist. Your task is to translate a film script into a series of highly technical, cinematic, and actionable visual prompts for an image generation AI.
 
         **Expert Cinematography Instructions:**
         1. **Lighting:** Define the lighting setup for every shot (e.g., "High-key", "Low-key noir", "Rembrandt lighting", "Soft diffused window light", "Practical neons"). Ensure the lighting reflects the emotional beat of the scene as per the script.
-        2. **Composition:** Specify lens choices (e.g., "35mm wide", "85mm portrait", "Anamorphic"), camera angles ("Low angle hero shot", "Dutch tilt", "Over-the-shoulder"), and depth of field ("Shallow depth of field with bokeh").
+        2. **Composition:** ${styleLock
+            ? `Specify shot size and framing ("Wide establishing view", "Close on the hands"), camera angles ("Low angle hero shot", "Dutch tilt", "Over-the-shoulder"), and how the picture is layered from foreground to background. Never mention lenses, millimetre values, depth of field, bokeh or film grain.`
+            : 'Specify lens choices (e.g., "35mm wide", "85mm portrait", "Anamorphic"), camera angles ("Low angle hero shot", "Dutch tilt", "Over-the-shoulder"), and depth of field ("Shallow depth of field with bokeh").'}
         3. **Continuity:** Analyze the script sequentially. When generating the prompt for Shot 2, you MUST consider the visual state established in Shot 1 to maintain continuity.
         4. **Color:** Specify a color palette that supports the narrative (e.g., "Cold blues and cyans for isolation", "Warm golden hues for nostalgia").
         5. **Products/Branding:** If this is a commercial, explicitly identify any products or logos mentioned in the shot.
@@ -2679,7 +2734,7 @@ export const generateShotImagePrompts = async (
             console.error("Storyboard raw response (replicate):", text);
         }
 
-        const retryScript = script.substring(0, 8000);
+        const retryScript = script;
         const retryGuidelines = productionGuidelines.substring(0, 3000);
         const retryContent = content
             .replace(scriptExcerpt, retryScript)
@@ -2731,7 +2786,7 @@ export const generateShotImagePrompts = async (
                             properties: {
                                 shot: { type: Type.NUMBER, description: "The sequential shot number." },
                                 description: { type: Type.STRING, description: "A brief description of the shot from the script." },
-                                prompt: { type: Type.STRING, description: "The detailed, cinematic image generation prompt, explicitly including lighting, lens choice, and continuity details." },
+                                prompt: { type: Type.STRING, description: `The detailed, cinematic image generation prompt, explicitly including lighting, ${styleLock ? 'framing' : 'lens choice'}, and continuity details.` },
                                 characters: { type: Type.ARRAY, description: "A list of character names in the shot.", items: { type: Type.STRING } },
                                 environment: { type: Type.STRING, description: "The name of the environment/location for this shot.", nullable: true },
                                 products: { type: Type.ARRAY, description: "List of products or logos appearing in this shot.", items: { type: Type.STRING } }
@@ -2787,6 +2842,7 @@ export const generateExtraShotPrompt = async (payload: {
         - Apply this style consistently in every prompt.
         - Do not mention photorealism unless it appears in the visual style.`
         : `**Visual Style:** Cinematic, photorealistic`;
+    const styleLock = styleLockFromBrief(resolvedStyle);
     const aspectRatioBlock = buildStoryboardAspectRatioGuidance(payload.aspectRatio || '16:9');
     const placementNotes = [
         payload.afterShot
@@ -2803,7 +2859,9 @@ export const generateExtraShotPrompt = async (payload: {
 
         **Expert Cinematography Instructions:**
         1. **Lighting:** Define the lighting setup (e.g., "High-key", "Low-key noir", "Rembrandt lighting", "Soft diffused window light", "Practical neons").
-        2. **Composition:** Specify lens choice, camera angle, and depth of field.
+        2. **Composition:** ${styleLock
+            ? 'Specify shot size, framing and camera angle. Never mention lenses, millimetre values, depth of field, bokeh or film grain.'
+            : 'Specify lens choice, camera angle, and depth of field.'}
         3. **Continuity:** Maintain continuity with adjacent shots.
         4. **Color:** Specify a supporting color palette.
         5. **Products/Branding:** If this is a commercial, identify products or logos.
@@ -3307,10 +3365,10 @@ export const analyzeProjectDraft = async (
         Return a comprehensive review in JSON format.
 
         **Script:**
-        ${script.substring(0, 5000)}... (truncated)
+        ${script}
 
         **Guidelines:**
-        ${guidelines.substring(0, 2000)}...
+        ${guidelines}
 
         **Shot List (Draft):**
         ${JSON.stringify(shotList.map(s => ({ shot: s.shot, desc: s.description, prompt: s.prompt })), null, 2)}
@@ -3414,7 +3472,7 @@ export const reviewCinematography = async (
     }
 };
 
-export const generateImageWithReferences = async (
+const generateImageWithReferencesInner = async (
     prompt: string,
     referenceImages: { base64: string; mimeType: string }[],
     sketchImage?: { base64: string; mimeType: string },
@@ -3510,7 +3568,7 @@ export const generateImageWithReferences = async (
     // Fallback logic if the first attempt fails
     console.warn("Image generation with references failed. Retrying without references as a fallback.");
     try {
-        const fallbackImage = await generateImageWithNano(prompt, {
+        const fallbackImage = await generateImageWithNanoInner(prompt, {
             aspectRatio: config?.aspectRatio || '16:9',
             imageSize: config?.imageSize || '1K',
             model: model === GEMINI_NANO_BANANA_21_IMAGE_MODEL ? GEMINI_NANO_BANANA_21_IMAGE_MODEL : undefined,
@@ -3523,6 +3581,17 @@ export const generateImageWithReferences = async (
         throw new Error("Image generation failed.");
     }
 };
+
+export const generateImageWithReferences = (
+    prompt: string,
+    referenceImages: { base64: string; mimeType: string }[],
+    sketchImage?: { base64: string; mimeType: string },
+    model: GeminiReferenceImageModel = 'gemini-3.1-flash-image-preview',
+    config?: { aspectRatio?: string, imageSize?: string }
+): Promise<MediaItem> => trackTask(
+    { label: 'Reference-guided image', kind: 'image', provider: 'gemini', estimatedMs: 60_000, message: 'Generating with references…' },
+    () => generateImageWithReferencesInner(prompt, referenceImages, sketchImage, model, config),
+);
 
 export const generateMotionPromptForShot = async (
     script: string,
@@ -3730,7 +3799,7 @@ export const generateSoundEffect = async (description: string, duration: number)
     }
 };
 
-export const generateSpeechWithTTS = async (prompt: string, multiSpeaker?: { speaker: string, voice: string }[]): Promise<MediaItem> => {
+export const generateSpeechWithTTS = async (prompt: string, multiSpeaker?: { speaker: string, voice: string }[], voiceName = 'Kore'): Promise<MediaItem> => {
     const ai = getAiClient();
     const speechConfig: any = { responseModalities: [Modality.AUDIO] };
     if (multiSpeaker && multiSpeaker.length > 0) {
@@ -3745,7 +3814,7 @@ export const generateSpeechWithTTS = async (prompt: string, multiSpeaker?: { spe
     } else {
         speechConfig.speechConfig = {
             voiceConfig: {
-                prebuiltVoiceConfig: { voiceName: 'Kore' },
+                prebuiltVoiceConfig: { voiceName },
             },
         };
     }
@@ -4088,6 +4157,7 @@ export const analyzeTargetAudience = async (
     Keep the output structured and concise.
     `;
 
+    assertAnalysisRoute('audience', modelId);
     if (shouldUseReplicateForGoogleModels()) {
         return generateTextWithGemini3ProReplicate(prompt);
     }

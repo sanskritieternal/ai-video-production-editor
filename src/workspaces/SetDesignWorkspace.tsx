@@ -2177,8 +2177,8 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
       <div className="max-w-7xl mx-auto space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-2xl font-bold text-white">Set Design</h2>
-            <p className="text-gray-400">Build 3D scenes, place assets, and capture snapshots for storyboards.</p>
+            <h2 className="text-2xl font-bold text-fg">Set Design</h2>
+            <p className="text-fg-muted">Build 3D scenes, place assets, and capture snapshots for storyboards.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button className="app-button app-primary text-xs" onClick={openModelImporter}>
@@ -2189,15 +2189,15 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
               <CameraIcon className="w-4 h-4" />
               Capture Snapshot
             </button>
-            {snapshotStatus && <span className="text-xs text-gray-400">{snapshotStatus}</span>}
+            {snapshotStatus && <span className="text-xs text-fg-muted">{snapshotStatus}</span>}
           </div>
         </div>
 
         {/* AI Director Panel */}
-        <div className="app-panel p-4 bg-indigo-900/20 border-indigo-500/30">
+        <div className="app-panel p-4 bg-accent/20 border-accent/30">
           <div className="flex items-center gap-2 mb-2">
-            <MagicWandIcon className="w-5 h-5 text-indigo-400" />
-            <h3 className="text-sm font-bold text-indigo-300 uppercase tracking-widest">AI Director (Copilot)</h3>
+            <MagicWandIcon className="w-5 h-5 text-accent" />
+            <h3 className="text-sm font-bold text-accent uppercase tracking-widest">AI Director (Copilot)</h3>
           </div>
           <div className="flex gap-2">
             <input
@@ -2218,25 +2218,25 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
           </div>
           <div className="mt-3 space-y-2 max-h-[240px] overflow-auto pr-1">
             {aiMessages.length === 0 && (
-              <p className="text-xs text-gray-500">The director will reply with what changed and ask for clarifications.</p>
+              <p className="text-xs text-fg-subtle">The director will reply with what changed and ask for clarifications.</p>
             )}
             {aiMessages.map(message => (
               <div
                 key={message.id}
-                className={`text-xs rounded-lg px-3 py-2 ${message.role === 'user' ? 'bg-indigo-600/30 text-indigo-100' : 'bg-gray-800 text-gray-200'}`}
+                className={`text-xs rounded-lg px-3 py-2 ${message.role === 'user' ? 'bg-accent/30 text-accent' : 'bg-card text-fg'}`}
               >
-                <span className="uppercase text-[10px] text-gray-400 mr-2">{message.role}</span>
+                <span className="uppercase text-[10px] text-fg-muted mr-2">{message.role}</span>
                 {message.text}
               </div>
             ))}
           </div>
-          {aiStatus && <p className="text-xs text-gray-400 mt-2 italic">{aiStatus}</p>}
+          {aiStatus && <p className="text-xs text-fg-muted mt-2 italic">{aiStatus}</p>}
         </div>
 
         <div className="grid grid-cols-1 xl:grid-cols-[320px_1fr_320px] gap-4">
           <aside className="space-y-4">
             <section className="app-panel p-4 space-y-3">
-              <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Import Assets</div>
+              <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Import Assets</div>
               <label className="app-button app-primary text-xs cursor-pointer w-full justify-center">
                 <UploadIcon className="w-4 h-4" />
                 Upload GLB/OBJ/FBX
@@ -2273,16 +2273,16 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
             </section>
 
             <section className="app-panel p-4 space-y-3">
-              <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Library 3D Assets</div>
+              <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Library 3D Assets</div>
               {modelLibraryAssets.length === 0 && (
-                <p className="text-xs text-gray-500">No 3D assets found in library yet.</p>
+                <p className="text-xs text-fg-subtle">No 3D assets found in library yet.</p>
               )}
               <div className="space-y-2 max-h-[280px] overflow-auto pr-1">
                 {modelLibraryAssets.map((asset) => (
-                  <div key={asset.id} className="flex items-center justify-between gap-2 bg-gray-800/70 border border-gray-700 rounded-lg px-3 py-2">
+                  <div key={asset.id} className="flex items-center justify-between gap-2 bg-card/70 border border-line rounded-lg px-3 py-2">
                     <div className="min-w-0">
-                      <p className="text-xs text-gray-200 truncate">{asset.name}</p>
-                      <p className="text-[10px] text-gray-500 truncate">{asset.projectName}</p>
+                      <p className="text-xs text-fg truncate">{asset.name}</p>
+                      <p className="text-[10px] text-fg-subtle truncate">{asset.projectName}</p>
                     </div>
                     <button className="app-button app-secondary text-[10px]" onClick={() => handleAddLibraryAsset(asset)}>
                       Add
@@ -2294,8 +2294,8 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
 
             <section className="app-panel p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <div className="text-xs uppercase tracking-[0.2em] text-gray-400">3D Blockout from Reference</div>
-                <span className="text-[10px] text-gray-500">Image → mesh</span>
+                <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">3D Blockout from Reference</div>
+                <span className="text-[10px] text-fg-subtle">Image → mesh</span>
               </div>
               <div className="grid grid-cols-2 gap-1.5">
                 {BLOCKOUT_ENGINES.map((engine) => (
@@ -2304,27 +2304,27 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                     type="button"
                     onClick={() => setBlockoutEngine(engine.id)}
                     title={engine.hint}
-                    className={`rounded-md border px-2 py-1.5 text-left text-[11px] transition ${blockoutEngine === engine.id ? 'border-indigo-400/60 bg-indigo-500/15 text-white' : 'border-gray-700 bg-gray-900/40 text-gray-300 hover:border-gray-500'}`}
+                    className={`rounded-md border px-2 py-1.5 text-left text-[11px] transition ${blockoutEngine === engine.id ? 'border-accent/60 bg-accent/15 text-fg' : 'border-line bg-panel/40 text-fg-muted hover:border-line-strong'}`}
                   >
                     <div className="font-semibold">{engine.label}</div>
-                    <div className="text-[10px] text-gray-500">{engine.provider === 'fal' ? 'via fal.ai' : 'via Replicate'}</div>
+                    <div className="text-[10px] text-fg-subtle">{engine.provider === 'fal' ? 'via fal.ai' : 'via Replicate'}</div>
                   </button>
                 ))}
               </div>
-              <p className="text-[10px] text-gray-500">{BLOCKOUT_ENGINES.find((engine) => engine.id === blockoutEngine)?.hint}</p>
+              <p className="text-[10px] text-fg-subtle">{BLOCKOUT_ENGINES.find((engine) => engine.id === blockoutEngine)?.hint}</p>
               {rodinImageUrl ? (
-                <div className="relative overflow-hidden rounded-md border border-gray-700 bg-black/40">
+                <div className="relative overflow-hidden rounded-md border border-line bg-inset">
                   <img src={rodinImageUrl} alt="Blockout reference" className="h-32 w-full object-contain" />
                   <button
                     type="button"
-                    className="absolute right-1.5 top-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-gray-200 hover:bg-black/80"
+                    className="absolute right-1.5 top-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-white hover:bg-black/80"
                     onClick={() => setRodinImageUrl('')}
                   >
                     Clear
                   </button>
                 </div>
               ) : (
-                <label className="flex h-24 cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-gray-600 bg-gray-900/40 text-[11px] text-gray-400 hover:border-indigo-400/60 hover:text-gray-200">
+                <label className="flex h-24 cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-line-strong bg-panel/40 text-[11px] text-fg-muted hover:border-accent/60 hover:text-fg">
                   <UploadIcon className="mb-1 h-4 w-4" />
                   Drop or upload a reference image
                   <input
@@ -2350,7 +2350,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
               />
               {projectImageCandidates.length > 0 && (
                 <div>
-                  <div className="mb-1 text-[10px] text-gray-500">From this project</div>
+                  <div className="mb-1 text-[10px] text-fg-subtle">From this project</div>
                   <div className="flex gap-1.5 overflow-x-auto pb-1">
                     {projectImageCandidates.map((candidate) => (
                       <button
@@ -2358,7 +2358,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                         type="button"
                         title={candidate.label}
                         onClick={() => handlePickReferenceImage(candidate.url)}
-                        className={`h-12 w-12 shrink-0 overflow-hidden rounded border ${rodinImageUrl === candidate.url ? 'border-indigo-400' : 'border-gray-700 hover:border-gray-500'}`}
+                        className={`h-12 w-12 shrink-0 overflow-hidden rounded border ${rodinImageUrl === candidate.url ? 'border-accent' : 'border-line hover:border-line-strong'}`}
                       >
                         <img src={candidate.url} alt="" className="h-full w-full object-cover" />
                       </button>
@@ -2373,7 +2373,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                 className="app-input text-xs"
               />
               {blockoutEngine === 'hunyuan3d-v3' && (
-                <label className="flex items-center gap-2 text-[11px] text-gray-300">
+                <label className="flex items-center gap-2 text-[11px] text-fg-muted">
                   <input type="checkbox" checked={blockoutLowPoly} onChange={(event) => setBlockoutLowPoly(event.target.checked)} />
                   Low-poly blockout (faster, cleaner silhouettes)
                 </label>
@@ -2386,13 +2386,13 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                 <MagicWandIcon className="w-4 h-4" />
                 {isGenerating3d ? 'Building blockout…' : 'Build 3D Blockout'}
               </button>
-              {status && <p className="text-xs text-gray-400">{status}</p>}
+              {status && <p className="text-xs text-fg-muted">{status}</p>}
             </section>
 
             <section className="app-panel p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Camera Move</div>
-                <span className="text-[10px] text-gray-500">{sortedKeyframes.length} keyframes</span>
+                <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Camera Move</div>
+                <span className="text-[10px] text-fg-subtle">{sortedKeyframes.length} keyframes</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {CAMERA_MOVE_PRESETS.map((preset) => (
@@ -2414,8 +2414,8 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
               {sortedKeyframes.length > 0 && (
                 <div className="space-y-1.5 max-h-[220px] overflow-auto pr-1">
                   {sortedKeyframes.map((kf, index) => (
-                    <div key={kf.id} className="flex items-center gap-1.5 rounded-md border border-gray-700 bg-gray-900/50 px-2 py-1.5">
-                      <span className="w-5 text-center text-[10px] font-semibold text-gray-400">{index + 1}</span>
+                    <div key={kf.id} className="flex items-center gap-1.5 rounded-md border border-line bg-panel/50 px-2 py-1.5">
+                      <span className="w-5 text-center text-[10px] font-semibold text-fg-muted">{index + 1}</span>
                       <input
                         type="number"
                         min={0}
@@ -2425,7 +2425,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                         className="app-input w-16 px-1.5 py-0.5 text-[11px]"
                         title="Time (seconds)"
                       />
-                      <span className="text-[10px] text-gray-500">s</span>
+                      <span className="text-[10px] text-fg-subtle">s</span>
                       <div className="ml-auto flex items-center gap-1">
                         <button type="button" className="app-button app-tertiary text-[10px] px-1.5 py-0.5" onClick={() => handleSeekCamera(kf.time)} title="Jump to this keyframe">
                           View
@@ -2433,7 +2433,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                         <button type="button" className="app-button app-tertiary text-[10px] px-1.5 py-0.5" onClick={() => handleUpdateKeyframe(kf.id, { camera: readLiveCamera() })} title="Overwrite with the current view">
                           Set
                         </button>
-                        <button type="button" className="app-button app-tertiary text-[10px] px-1.5 py-0.5 text-rose-300" onClick={() => handleRemoveKeyframe(kf.id)} title="Delete keyframe">
+                        <button type="button" className="app-button app-tertiary text-[10px] px-1.5 py-0.5 text-danger" onClick={() => handleRemoveKeyframe(kf.id)} title="Delete keyframe">
                           <TrashIcon className="h-3 w-3" />
                         </button>
                       </div>
@@ -2442,7 +2442,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                 </div>
               )}
               <div className="grid grid-cols-3 gap-2 text-[11px]">
-                <label className="text-gray-400">
+                <label className="text-fg-muted">
                   Duration
                   <input
                     type="number"
@@ -2453,7 +2453,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                     className="app-input mt-1 px-1.5 py-0.5 text-[11px]"
                   />
                 </label>
-                <label className="text-gray-400">
+                <label className="text-fg-muted">
                   FPS
                   <select
                     value={cameraPath.fps}
@@ -2465,7 +2465,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                     <option value={30}>30</option>
                   </select>
                 </label>
-                <label className="text-gray-400">
+                <label className="text-fg-muted">
                   Easing
                   <select
                     value={cameraPath.easing || 'smooth'}
@@ -2499,9 +2499,9 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                   className="flex-1"
                   disabled={cameraRecording}
                 />
-                <span className="w-12 text-right text-[10px] tabular-nums text-gray-400">{cameraTime.toFixed(1)}s</span>
+                <span className="w-12 text-right text-[10px] tabular-nums text-fg-muted">{cameraTime.toFixed(1)}s</span>
               </div>
-              <label className="flex items-center gap-2 text-[11px] text-gray-300">
+              <label className="flex items-center gap-2 text-[11px] text-fg-muted">
                 <input type="checkbox" checked={Boolean(cameraPath.loop)} onChange={(event) => updateCameraPath({ loop: event.target.checked })} />
                 Loop playback
               </label>
@@ -2518,15 +2518,15 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                   Copy path JSON
                 </button>
               </div>
-              <p className="text-[10px] text-gray-500">
+              <p className="text-[10px] text-fg-subtle">
                 Rendered moves land in the Library as video and can drive Seedance Omni or Kling O3 as a motion reference.
               </p>
-              {cameraStatus && <p className="text-xs text-gray-400">{cameraStatus}</p>}
+              {cameraStatus && <p className="text-xs text-fg-muted">{cameraStatus}</p>}
             </section>
 
             <section className="app-panel p-4 space-y-3">
-              <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Blender Bridge</div>
-              <p className="text-[10px] text-gray-500">
+              <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Blender Bridge</div>
+              <p className="text-[10px] text-fg-subtle">
                 Export a Python script that imports current 3D scene assets into Blender with transforms.
               </p>
               <button className="app-button app-secondary text-xs w-full" onClick={handleCopyBlenderScript}>
@@ -2538,9 +2538,9 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
             </section>
 
             <section className="app-panel p-4 space-y-3">
-              <div className="text-xs uppercase tracking-[0.2em] text-gray-400">World Model Provider</div>
+              <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">World Model Provider</div>
               {!hasWorldKey && (
-                <p className="text-[10px] text-amber-300">Add your World Labs API key in Settings.</p>
+                <p className="text-[10px] text-warn">Add your World Labs API key in Settings.</p>
               )}
               <input
                 value={worldName}
@@ -2556,7 +2556,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
               />
               <div className="grid grid-cols-2 gap-2 text-[10px]">
                 <div>
-                  <label className="text-[10px] uppercase text-gray-500">Model</label>
+                  <label className="text-[10px] uppercase text-fg-subtle">Model</label>
                   <select
                     value={worldModel}
                     onChange={(event) => setWorldModel(event.target.value as MarbleModel)}
@@ -2569,7 +2569,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                     ))}
                   </select>
                 </div>
-                <label className="flex items-center gap-2 text-[10px] text-gray-300">
+                <label className="flex items-center gap-2 text-[10px] text-fg-muted">
                   <input
                     type="checkbox"
                     checked={worldIsPano}
@@ -2612,11 +2612,11 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                 <MagicWandIcon className="w-4 h-4" />
                 {isWorldGenerating ? 'Generating World...' : 'Generate World'}
               </button>
-              {worldStatus && <p className="text-xs text-gray-400">{worldStatus}</p>}
+              {worldStatus && <p className="text-xs text-fg-muted">{worldStatus}</p>}
               {worldViewUrl && (
                 <button
                   className="app-button app-tertiary text-xs w-full"
-                  onClick={() => window.open(worldViewUrl, '_blank')}
+                  onClick={() => window.open(worldViewUrl, '_blank', 'noopener,noreferrer')}
                 >
                   Open World Viewer
                 </button>
@@ -2624,9 +2624,9 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
             </section>
 
             <section className="app-panel p-4 space-y-3">
-              <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Sketchfab Integration</div>
+              <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Sketchfab Integration</div>
               <div className="space-y-2">
-                <label className="text-[10px] text-gray-400">API Token</label>
+                <label className="text-[10px] text-fg-muted">API Token</label>
                 <input
                   type="password"
                   value={sketchfabToken}
@@ -2634,7 +2634,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                   placeholder="Sketchfab API Token"
                   className="app-input"
                 />
-                <p className="text-[10px] text-gray-500">
+                <p className="text-[10px] text-fg-subtle">
                   Required for AI Director to search and download 3D models.
                 </p>
               </div>
@@ -2667,12 +2667,12 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                 Snap {sceneState.grid.snapEnabled ? 'On' : 'Off'}
               </button>
             </div>
-            <div ref={containerRef} className="w-full h-[640px] rounded-xl overflow-hidden border border-gray-700" />
+            <div ref={containerRef} className="w-full h-[640px] rounded-xl overflow-hidden border border-line" />
           </section>
 
           <aside className="space-y-4">
             <section className="app-panel p-4 space-y-3">
-              <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Storyboard Camera</div>
+              <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Storyboard Camera</div>
               <select
                 value={selectedShotId ?? ''}
                 onChange={(event) => setSelectedShotId(event.target.value ? Number(event.target.value) : null)}
@@ -2689,7 +2689,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                 Apply Camera Preset
               </button>
               <div className="space-y-1">
-                <div className="flex items-center justify-between text-[10px] text-gray-500">
+                <div className="flex items-center justify-between text-[10px] text-fg-subtle">
                   <span>Free Camera FOV</span>
                   <span>{Math.round(sceneState.camera.fov || 45)} deg</span>
                 </div>
@@ -2719,16 +2719,16 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
               >
                 Capture as Shot Ref
               </button>
-              <p className="text-[10px] text-gray-500">
+              <p className="text-[10px] text-fg-subtle">
                 Use the free 3D camera, then generate the shot with GPT Image, Nano Banana, or the selected storyboard model.
               </p>
             </section>
 
             <section className="app-panel p-4 space-y-3">
-              <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Render Engine</div>
+              <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Render Engine</div>
               <div className="space-y-2">
                 <div>
-                  <label className="text-[10px] uppercase text-gray-500">Quality</label>
+                  <label className="text-[10px] uppercase text-fg-subtle">Quality</label>
                   <select
                     value={renderQuality}
                     onChange={(event) => setRenderQuality(event.target.value as RenderQuality)}
@@ -2740,7 +2740,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                   </select>
                 </div>
                 <div className="flex items-center gap-2">
-                  <label className="text-[10px] text-gray-400 w-20">Exposure</label>
+                  <label className="text-[10px] text-fg-muted w-20">Exposure</label>
                   <input
                     type="range"
                     min="0.1"
@@ -2748,11 +2748,11 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                     step="0.05"
                     value={renderExposure}
                     onChange={(event) => setRenderExposure(Number(event.target.value))}
-                    className="flex-1 accent-indigo-500 h-1 bg-gray-700 rounded-lg appearance-none cursor-pointer"
+                    className="flex-1 accent-indigo-500 h-1 bg-raised rounded-lg appearance-none cursor-pointer"
                   />
-                  <span className="text-[10px] text-gray-500 w-8 text-right">{renderExposure.toFixed(2)}</span>
+                  <span className="text-[10px] text-fg-subtle w-8 text-right">{renderExposure.toFixed(2)}</span>
                 </div>
-                <label className="flex items-center gap-2 text-[10px] text-gray-300">
+                <label className="flex items-center gap-2 text-[10px] text-fg-muted">
                   <input
                     type="checkbox"
                     checked={skyEnabled}
@@ -2760,7 +2760,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                   />
                   Procedural sky
                 </label>
-                <label className="flex items-center gap-2 text-[10px] text-gray-300">
+                <label className="flex items-center gap-2 text-[10px] text-fg-muted">
                   <input
                     type="checkbox"
                     checked={sunEnabled}
@@ -2770,7 +2770,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                 </label>
                 <div className="grid grid-cols-2 gap-2 text-[10px]">
                   <div>
-                    <label className="text-[10px] uppercase text-gray-500">Azimuth</label>
+                    <label className="text-[10px] uppercase text-fg-subtle">Azimuth</label>
                     <input
                       type="number"
                       value={sunAzimuth}
@@ -2779,7 +2779,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] uppercase text-gray-500">Elevation</label>
+                    <label className="text-[10px] uppercase text-fg-subtle">Elevation</label>
                     <input
                       type="number"
                       value={sunElevation}
@@ -2789,7 +2789,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <label className="text-[10px] text-gray-400 w-20">Sun power</label>
+                  <label className="text-[10px] text-fg-muted w-20">Sun power</label>
                   <input
                     type="range"
                     min="0"
@@ -2797,9 +2797,9 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                     step="0.1"
                     value={sunIntensity}
                     onChange={(event) => setSunIntensity(Number(event.target.value))}
-                    className="flex-1 accent-indigo-500 h-1 bg-gray-700 rounded-lg appearance-none cursor-pointer"
+                    className="flex-1 accent-indigo-500 h-1 bg-raised rounded-lg appearance-none cursor-pointer"
                   />
-                  <span className="text-[10px] text-gray-500 w-8 text-right">{sunIntensity.toFixed(1)}</span>
+                  <span className="text-[10px] text-fg-subtle w-8 text-right">{sunIntensity.toFixed(1)}</span>
                 </div>
                 <input
                   value={hdrUrlInput}
@@ -2825,7 +2825,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                     Clear HDRI
                   </button>
                 </div>
-                <label className="flex items-center gap-2 text-[10px] text-gray-300">
+                <label className="flex items-center gap-2 text-[10px] text-fg-muted">
                   <input
                     type="checkbox"
                     checked={useHdriBackground}
@@ -2834,13 +2834,13 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                   />
                   Show HDRI background
                 </label>
-                <div className="border-t border-gray-800 pt-3 space-y-3">
+                <div className="border-t border-line pt-3 space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <div className="text-[10px] uppercase tracking-[0.18em] text-gray-500">HDRI Packs</div>
-                      <div className="text-xs font-semibold text-white">{STARTER_HDRI_PACK?.label || 'Starter HDRIs'}</div>
+                      <div className="text-[10px] uppercase tracking-[0.18em] text-fg-subtle">HDRI Packs</div>
+                      <div className="text-xs font-semibold text-fg">{STARTER_HDRI_PACK?.label || 'Starter HDRIs'}</div>
                     </div>
-                    <span className="text-[10px] text-emerald-300 border border-emerald-500/30 px-2 py-1">
+                    <span className="text-[10px] text-success border border-success/30 px-2 py-1">
                       {STARTER_HDRI_PACK?.license || 'CC0'}
                     </span>
                   </div>
@@ -2858,20 +2858,20 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                       Pack Manifest
                     </button>
                   </div>
-                  <div className="max-h-72 overflow-y-auto pr-1 divide-y divide-gray-800">
+                  <div className="max-h-72 overflow-y-auto pr-1 divide-y divide-line">
                     {DEFAULT_HDRI_PACK_ASSETS.map((item) => (
                       <div key={item.id} className="py-2 grid grid-cols-[48px_1fr] gap-2">
                         {item.previewUrl && (
                           <img
                             src={item.previewUrl}
                             alt={item.label}
-                            className="h-12 w-12 object-cover border border-gray-800"
+                            className="h-12 w-12 object-cover border border-line"
                             loading="lazy"
                           />
                         )}
                         <div className="min-w-0">
-                          <div className="text-xs text-white truncate">{item.label}</div>
-                          <div className="text-[10px] text-gray-500 truncate">{item.tags.slice(0, 3).join(' / ')}</div>
+                          <div className="text-xs text-fg truncate">{item.label}</div>
+                          <div className="text-[10px] text-fg-subtle truncate">{item.tags.slice(0, 3).join(' / ')}</div>
                           <div className="grid grid-cols-3 gap-1 mt-2">
                             <button
                               className="app-button app-secondary text-[10px] px-2 py-1"
@@ -2901,12 +2901,12 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                   </div>
                 </div>
                 {(RENDER_PRESET_PACK_ASSETS.length > 0 || MATERIAL_PRESET_PACK_ASSETS.length > 0) && (
-                  <div className="border-t border-gray-800 pt-3 space-y-3">
+                  <div className="border-t border-line pt-3 space-y-3">
                     {RENDER_PRESET_PACK_ASSETS.length > 0 && (
                       <div className="space-y-2">
                         <div className="flex items-center justify-between gap-2">
-                          <div className="text-[10px] uppercase tracking-[0.18em] text-gray-500">Render Presets</div>
-                          <span className="text-[10px] text-gray-500">{RENDER_PRESET_PACK_ASSETS.length} presets</span>
+                          <div className="text-[10px] uppercase tracking-[0.18em] text-fg-subtle">Render Presets</div>
+                          <span className="text-[10px] text-fg-subtle">{RENDER_PRESET_PACK_ASSETS.length} presets</span>
                         </div>
                         <div className="grid grid-cols-1 gap-2">
                           {RENDER_PRESET_PACK_ASSETS.map((item) => (
@@ -2916,7 +2916,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                               onClick={() => handleApplyRenderPresetItem(item)}
                             >
                               <span>{item.label}</span>
-                              <span className="text-gray-500">{item.packLabel}</span>
+                              <span className="text-fg-subtle">{item.packLabel}</span>
                             </button>
                           ))}
                         </div>
@@ -2925,8 +2925,8 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                     {MATERIAL_PRESET_PACK_ASSETS.length > 0 && (
                       <div className="space-y-2">
                         <div className="flex items-center justify-between gap-2">
-                          <div className="text-[10px] uppercase tracking-[0.18em] text-gray-500">Material Presets</div>
-                          <span className="text-[10px] text-gray-500">{selectedAssetId ? 'target selected' : 'select an asset'}</span>
+                          <div className="text-[10px] uppercase tracking-[0.18em] text-fg-subtle">Material Presets</div>
+                          <span className="text-[10px] text-fg-subtle">{selectedAssetId ? 'target selected' : 'select an asset'}</span>
                         </div>
                         <div className="grid grid-cols-1 gap-2">
                           {MATERIAL_PRESET_PACK_ASSETS.map((item) => (
@@ -2937,7 +2937,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                             >
                               <span>{item.label}</span>
                               <span
-                                className="inline-block h-3 w-3 border border-gray-700"
+                                className="inline-block h-3 w-3 border border-line"
                                 style={{ backgroundColor: typeof item.metadata?.color === 'string' ? item.metadata.color : '#6b7280' }}
                               />
                             </button>
@@ -2947,15 +2947,15 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                     )}
                   </div>
                 )}
-                {renderStatus && <p className="text-xs text-gray-400">{renderStatus}</p>}
+                {renderStatus && <p className="text-xs text-fg-muted">{renderStatus}</p>}
               </div>
             </section>
 
             <section className="app-panel p-4 space-y-3">
-              <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Grid & Snap</div>
+              <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Grid & Snap</div>
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="text-[11px] uppercase text-gray-500 font-medium">Size</label>
+                  <label className="text-[11px] uppercase text-fg-subtle font-medium">Size</label>
                   <input
                     type="number"
                     value={sceneState.grid.size}
@@ -2967,7 +2967,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] uppercase text-gray-500 font-medium">Div</label>
+                  <label className="text-[11px] uppercase text-fg-subtle font-medium">Div</label>
                   <input
                     type="number"
                     value={sceneState.grid.divisions}
@@ -2979,7 +2979,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] uppercase text-gray-500 font-medium">Snap</label>
+                  <label className="text-[11px] uppercase text-fg-subtle font-medium">Snap</label>
                   <input
                     type="number"
                     value={sceneState.grid.snap}
@@ -2994,9 +2994,9 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
             </section>
 
             <section className="app-panel p-4 space-y-3">
-              <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Scene Assets</div>
+              <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Scene Assets</div>
               {sceneState.assets.length === 0 && (
-                <p className="text-xs text-gray-500">Add a model or primitive to get started.</p>
+                <p className="text-xs text-fg-subtle">Add a model or primitive to get started.</p>
               )}
               <div className="space-y-2 max-h-[200px] overflow-auto pr-1">
                 {sceneState.assets.map((asset) => {
@@ -3012,7 +3012,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                       key={asset.id}
                       role="button"
                       tabIndex={0}
-                      className={`w-full flex items-center justify-between gap-2 text-left px-3 py-2 rounded-lg border cursor-pointer ${asset.id === selectedAssetId ? 'border-indigo-400 bg-indigo-900/30' : 'border-gray-700 bg-gray-800/60'}`}
+                      className={`w-full flex items-center justify-between gap-2 text-left px-3 py-2 rounded-lg border cursor-pointer ${asset.id === selectedAssetId ? 'border-accent bg-accent/30' : 'border-line bg-card/60'}`}
                       onClick={selectAsset}
                       onKeyDown={(event) => {
                         if (event.key === 'Enter' || event.key === ' ') {
@@ -3022,8 +3022,8 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                       }}
                     >
                       <div className="min-w-0">
-                        <p className="text-xs text-gray-200 truncate">{asset.name}</p>
-                        <p className="text-[10px] text-gray-500">{asset.kind}</p>
+                        <p className="text-xs text-fg truncate">{asset.name}</p>
+                        <p className="text-[10px] text-fg-subtle">{asset.kind}</p>
                       </div>
                       <button
                         type="button"
@@ -3032,7 +3032,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                           event.stopPropagation();
                           handleRemoveAsset(asset.id);
                         }}
-                        className="text-gray-400 hover:text-red-300"
+                        className="text-fg-muted hover:text-danger"
                       >
                         <TrashIcon className="w-4 h-4" />
                       </button>
@@ -3043,8 +3043,8 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
             </section>
 
             <section className="app-panel p-4 space-y-3">
-              <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Selected Asset</div>
-              {!selectedAsset && <p className="text-xs text-gray-500">Select an asset to edit.</p>}
+              <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Selected Asset</div>
+              {!selectedAsset && <p className="text-xs text-fg-subtle">Select an asset to edit.</p>}
               {selectedAsset && (
                 <div className="space-y-3">
                   <input
@@ -3055,7 +3055,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                   <div className="grid grid-cols-3 gap-2 text-[10px]">
                     {(['x', 'y', 'z'] as const).map((axis) => (
                       <div key={`pos-${axis}`}>
-                        <label className="text-[10px] uppercase text-gray-500">Pos {axis}</label>
+                        <label className="text-[10px] uppercase text-fg-subtle">Pos {axis}</label>
                         <input
                           type="number"
                           value={selectedAsset.position[axis]}
@@ -3070,7 +3070,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                   <div className="grid grid-cols-3 gap-2 text-[10px]">
                     {(['x', 'y', 'z'] as const).map((axis) => (
                       <div key={`rot-${axis}`}>
-                        <label className="text-[10px] uppercase text-gray-500">Rot {axis}</label>
+                        <label className="text-[10px] uppercase text-fg-subtle">Rot {axis}</label>
                         <input
                           type="number"
                           value={selectedAsset.rotation[axis]}
@@ -3085,7 +3085,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                   <div className="grid grid-cols-3 gap-2 text-[10px]">
                     {(['x', 'y', 'z'] as const).map((axis) => (
                       <div key={`scale-${axis}`}>
-                        <label className="text-[10px] uppercase text-gray-500">Scale {axis}</label>
+                        <label className="text-[10px] uppercase text-fg-subtle">Scale {axis}</label>
                         <input
                           type="number"
                           value={selectedAsset.scale[axis]}
@@ -3097,21 +3097,21 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                       </div>
                     ))}
                   </div>
-                  <div className="space-y-2 pt-2 border-t border-gray-700 mt-2">
-                    <p className="text-[10px] uppercase text-gray-500 tracking-wider">Material</p>
+                  <div className="space-y-2 pt-2 border-t border-line mt-2">
+                    <p className="text-[10px] uppercase text-fg-subtle tracking-wider">Material</p>
                     <div className="flex items-center gap-2">
-                      <label className="text-[10px] text-gray-400 w-16">Color</label>
+                      <label className="text-[10px] text-fg-muted w-16">Color</label>
                       <input
                         type="color"
                         value={selectedAsset.material?.color || '#8b9dc3'}
                         onChange={(e) => applyAssetUpdate(selectedAsset.id, {
                           material: { ...selectedAsset.material, color: e.target.value }
                         })}
-                        className="h-6 w-12 rounded border border-gray-700 bg-gray-900 cursor-pointer"
+                        className="h-6 w-12 rounded border border-line bg-panel cursor-pointer"
                       />
                     </div>
                     <div className="flex items-center gap-2">
-                      <label className="text-[10px] text-gray-400 w-16">Roughness</label>
+                      <label className="text-[10px] text-fg-muted w-16">Roughness</label>
                       <input
                         type="range"
                         min="0"
@@ -3121,12 +3121,12 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                         onChange={(e) => applyAssetUpdate(selectedAsset.id, {
                           material: { ...selectedAsset.material, roughness: parseFloat(e.target.value) }
                         })}
-                        className="flex-1 accent-indigo-500 h-1 bg-gray-700 rounded-lg appearance-none cursor-pointer"
+                        className="flex-1 accent-indigo-500 h-1 bg-raised rounded-lg appearance-none cursor-pointer"
                       />
-                      <span className="text-[10px] text-gray-500 w-6 text-right">{(selectedAsset.material?.roughness ?? 0.6).toFixed(2)}</span>
+                      <span className="text-[10px] text-fg-subtle w-6 text-right">{(selectedAsset.material?.roughness ?? 0.6).toFixed(2)}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <label className="text-[10px] text-gray-400 w-16">Metalness</label>
+                      <label className="text-[10px] text-fg-muted w-16">Metalness</label>
                       <input
                         type="range"
                         min="0"
@@ -3136,12 +3136,12 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                         onChange={(e) => applyAssetUpdate(selectedAsset.id, {
                           material: { ...selectedAsset.material, metalness: parseFloat(e.target.value) }
                         })}
-                        className="flex-1 accent-indigo-500 h-1 bg-gray-700 rounded-lg appearance-none cursor-pointer"
+                        className="flex-1 accent-indigo-500 h-1 bg-raised rounded-lg appearance-none cursor-pointer"
                       />
-                      <span className="text-[10px] text-gray-500 w-6 text-right">{(selectedAsset.material?.metalness ?? 0.1).toFixed(2)}</span>
+                      <span className="text-[10px] text-fg-subtle w-6 text-right">{(selectedAsset.material?.metalness ?? 0.1).toFixed(2)}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <label className="text-[10px] text-gray-400 w-16">Opacity</label>
+                      <label className="text-[10px] text-fg-muted w-16">Opacity</label>
                       <input
                         type="range"
                         min="0"
@@ -3151,17 +3151,17 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                         onChange={(e) => applyAssetUpdate(selectedAsset.id, {
                           material: { ...selectedAsset.material, opacity: parseFloat(e.target.value) }
                         })}
-                        className="flex-1 accent-indigo-500 h-1 bg-gray-700 rounded-lg appearance-none cursor-pointer"
+                        className="flex-1 accent-indigo-500 h-1 bg-raised rounded-lg appearance-none cursor-pointer"
                       />
-                      <span className="text-[10px] text-gray-500 w-6 text-right">{(selectedAsset.material?.opacity ?? 1.0).toFixed(2)}</span>
+                      <span className="text-[10px] text-fg-subtle w-6 text-right">{(selectedAsset.material?.opacity ?? 1.0).toFixed(2)}</span>
                     </div>
                   </div>
 
 
                   {selectedAsset.attribution && (
-                    <div className="text-[10px] text-gray-500 mt-2 border-t border-gray-700 pt-2">
-                      <p className="mb-1 text-gray-400 uppercase tracking-[0.1em]">Attribution</p>
-                      <p>By <span className="text-gray-300">{selectedAsset.attribution.author}</span></p>
+                    <div className="text-[10px] text-fg-subtle mt-2 border-t border-line pt-2">
+                      <p className="mb-1 text-fg-muted uppercase tracking-[0.1em]">Attribution</p>
+                      <p>By <span className="text-fg-muted">{selectedAsset.attribution.author}</span></p>
                       <p className="opacity-70 text-[9px]">{selectedAsset.attribution.license}</p>
                     </div>
                   )}
@@ -3170,15 +3170,15 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
             </section>
 
             <section className="app-panel p-4 space-y-3">
-              <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Lights</div>
+              <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Lights</div>
               <div className="space-y-2">
                 {sceneState.lights.map((light) => (
-                  <div key={light.id} className="border border-gray-700 rounded-lg p-2 space-y-2">
+                  <div key={light.id} className="border border-line rounded-lg p-2 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] text-gray-400 uppercase">{light.type}</span>
+                      <span className="text-[10px] text-fg-muted uppercase">{light.type}</span>
                       <button
                         onClick={() => emitChange({ ...sceneState, lights: sceneState.lights.filter((item) => item.id !== light.id) })}
-                        className="text-gray-400 hover:text-red-300"
+                        className="text-fg-muted hover:text-danger"
                       >
                         <TrashIcon className="w-4 h-4" />
                       </button>
@@ -3191,7 +3191,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                           ...sceneState,
                           lights: sceneState.lights.map((item) => item.id === light.id ? { ...item, color: event.target.value } : item),
                         })}
-                        className="h-8 w-10 rounded border border-gray-700 bg-gray-900"
+                        className="h-8 w-10 rounded border border-line bg-panel"
                       />
                       <input
                         type="number"
@@ -3207,7 +3207,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                       <div className="grid grid-cols-3 gap-2 text-[10px]">
                         {(['x', 'y', 'z'] as const).map((axis) => (
                           <div key={`${light.id}-pos-${axis}`}>
-                            <label className="text-[10px] uppercase text-gray-500">{axis}</label>
+                            <label className="text-[10px] uppercase text-fg-subtle">{axis}</label>
                             <input
                               type="number"
                               value={light.position?.[axis] ?? 0}

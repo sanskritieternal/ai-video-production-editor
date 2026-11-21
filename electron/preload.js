@@ -1,8 +1,33 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('electron', {
+  app: {
+    // Fired when the window is about to close so the renderer can save the open project first
+    // (autosave is debounced; without this, closing the app shortly after an edit could lose
+    // it). Call confirmReadyToClose() when done (or immediately, if nothing needs saving) —
+    // main.js closes anyway after a short timeout if it never hears back.
+    onBeforeClose: (callback) => {
+      const handler = () => callback();
+      ipcRenderer.on('app:beforeClose', handler);
+      return () => ipcRenderer.removeListener('app:beforeClose', handler);
+    },
+    confirmReadyToClose: () => ipcRenderer.send('app:readyToClose'),
+  },
+  media: {
+    stripAudio: (payload) => ipcRenderer.invoke('media:stripAudio', payload),
+    audioStats: (payload) => ipcRenderer.invoke('media:audioStats', payload),
+  },
+  batch: {
+    begin: () => ipcRenderer.invoke('batch:begin'),
+    end: () => ipcRenderer.invoke('batch:end'),
+    freeSpace: (payload) => ipcRenderer.invoke('batch:freeSpace', payload),
+  },
+  networkProxy: {
+    config: () => ipcRenderer.invoke('networkProxy:config'),
+  },
   project: {
     selectFolder: () => ipcRenderer.invoke('project:selectFolder'),
+    defaultProjectsRoot: () => ipcRenderer.invoke('project:defaultProjectsRoot'),
     selectFile: () => ipcRenderer.invoke('project:selectFile'),
     probeFolder: (payload) => ipcRenderer.invoke('project:probe', payload),
     initFolder: (payload) => ipcRenderer.invoke('project:init', payload),
@@ -12,6 +37,9 @@ contextBridge.exposeInMainWorld('electron', {
     readProjectFile: (payload) => ipcRenderer.invoke('project:readProjectFile', payload),
     writeProjectFile: (payload) => ipcRenderer.invoke('project:writeProjectFile', payload),
     deleteProjectFile: (payload) => ipcRenderer.invoke('project:deleteProjectFile', payload),
+    trashFolder: (payload) => ipcRenderer.invoke('project:trashFolder', payload),
+    statSummary: (payload) => ipcRenderer.invoke('project:statSummary', payload),
+    renameProject: (payload) => ipcRenderer.invoke('project:renameProject', payload),
     statProjectPath: (payload) => ipcRenderer.invoke('project:statPath', payload),
     readFile: (payload) => ipcRenderer.invoke('project:readFile', payload),
     prepareVideoForEditing: (payload) => ipcRenderer.invoke('project:prepareVideoForEditing', payload),
@@ -22,6 +50,12 @@ contextBridge.exposeInMainWorld('electron', {
     onExportProgress: (callback) => ipcRenderer.on('export:progress', (_event, value) => callback(value)),
     removeExportProgressListener: () => ipcRenderer.removeAllListeners('export:progress'),
   },
+  nodes: {
+    finishVideos: (payload) => ipcRenderer.invoke('nodes:finishVideos', payload),
+    cancelFinish: (payload) => ipcRenderer.invoke('nodes:cancelFinish', payload),
+    onFinishProgress: (callback) => ipcRenderer.on('nodes:finishProgress', (_event, value) => callback(value)),
+    removeFinishProgressListener: () => ipcRenderer.removeAllListeners('nodes:finishProgress'),
+  },
   fx: {
     bakeDir: (payload) => ipcRenderer.invoke('fx:bakeDir', payload),
     resolveSource: (payload) => ipcRenderer.invoke('fx:resolveSource', payload),
@@ -29,6 +63,18 @@ contextBridge.exposeInMainWorld('electron', {
     bakeVideoBegin: (payload) => ipcRenderer.invoke('fx:bakeVideoBegin', payload),
     bakeVideoFrame: (payload) => ipcRenderer.invoke('fx:bakeVideoFrame', payload),
     bakeVideoEnd: (payload) => ipcRenderer.invoke('fx:bakeVideoEnd', payload),
+  },
+  edgeTts: {
+    listVoices: (payload) => ipcRenderer.invoke('edgeTts:listVoices', payload),
+    synthesize: (payload) => ipcRenderer.invoke('edgeTts:synthesize', payload),
+  },
+  azureTts: {
+    listVoices: (payload) => ipcRenderer.invoke('azureTts:listVoices', payload),
+    synthesize: (payload) => ipcRenderer.invoke('azureTts:synthesize', payload),
+  },
+  windowsTts: {
+    listVoices: () => ipcRenderer.invoke('windowsTts:listVoices'),
+    synthesize: (payload) => ipcRenderer.invoke('windowsTts:synthesize', payload),
   },
   mediaBrowse: {
     listDir: (dirPath) => ipcRenderer.invoke('media:listDir', dirPath),
@@ -73,6 +119,8 @@ contextBridge.exposeInMainWorld('electron', {
     process: (payload) => ipcRenderer.invoke('audioMastering:process', payload),
   },
   localAgents: {
+    generateText: (payload) => ipcRenderer.invoke('localAgents:generateText', payload),
+    cancelText: (payload) => ipcRenderer.invoke('localAgents:cancelText', payload),
     list: () => ipcRenderer.invoke('localAgents:list'),
     prompt: (payload) => ipcRenderer.invoke('localAgents:prompt', payload),
     cancel: (payload) => ipcRenderer.invoke('localAgents:cancel', payload),
@@ -86,6 +134,7 @@ contextBridge.exposeInMainWorld('electron', {
     },
   },
   localAi: {
+    downloadVeoVideo: (payload) => ipcRenderer.invoke('localAi:downloadVeoVideo', payload),
     request: (payload) => ipcRenderer.invoke('localAi:request', payload),
     stream: (payload) => ipcRenderer.invoke('localAi:stream', payload),
     cancelStream: (payload) => ipcRenderer.invoke('localAi:cancelStream', payload),
@@ -117,12 +166,24 @@ contextBridge.exposeInMainWorld('electron', {
     },
     reply: (payload) => ipcRenderer.send('studioTools:result', payload),
   },
+  lookLibrary: {
+    load: () => ipcRenderer.invoke('lookLibrary:load'),
+    save: (payload) => ipcRenderer.invoke('lookLibrary:save', payload),
+  },
+  brandKits: {
+    load: () => ipcRenderer.invoke('brandKits:load'),
+    save: (payload) => ipcRenderer.invoke('brandKits:save', payload),
+    importAsset: (payload) => ipcRenderer.invoke('brandKits:importAsset', payload),
+  },
   studioConnect: {
     status: () => ipcRenderer.invoke('studioConnect:status'),
     connect: (payload) => ipcRenderer.invoke('studioConnect:connect', payload),
     disconnect: (payload) => ipcRenderer.invoke('studioConnect:disconnect', payload),
     regenerateToken: () => ipcRenderer.invoke('studioConnect:regenerateToken'),
     activity: () => ipcRenderer.invoke('studioConnect:activity'),
+    test: () => ipcRenderer.invoke('studioConnect:test'),
+    prepareManual: () => ipcRenderer.invoke('studioConnect:prepareManual'),
+    reveal: (payload) => ipcRenderer.invoke('studioConnect:reveal', payload),
     onActivity: (callback) => {
       const handler = (_event, value) => callback(value);
       ipcRenderer.on('studioConnect:activity', handler);

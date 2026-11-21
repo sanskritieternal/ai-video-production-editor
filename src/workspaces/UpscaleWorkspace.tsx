@@ -149,6 +149,13 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
   const tasksRef = useRef(new Map<string, TaskHandle>());
   const probesRef = useRef(new Map<string, Promise<QueueInput>>());
 
+  const isActiveJobStatus = (status: UpscaleJob['status']) => status === 'queued' || status === 'running';
+  const forgetJobCaches = (id: string) => {
+    jobContextRef.current.delete(id);
+    jobResultsRef.current.delete(id);
+    jobSizesRef.current.delete(id);
+  };
+
   const { assets: libraryAssets, isLoading: libraryLoading } = useLibraryAssets({
     currentProjectName, currentProjectPath, mediaItems, references, shotPrompts, recentProjects,
   });
@@ -226,11 +233,11 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
 
   const keysMissing = apiKeyReady === false && !mock;
   const exportBlocked = !activeInput
-    ? 'Eingang wählen.'
+    ? 'Select an input.'
     : activeInput.status !== 'ready'
-      ? 'Eingang wird noch gelesen.'
+      ? 'Input is still being read.'
       : keysMissing
-        ? 'API-Keys verbinden, um zu rendern (oder Testmodus aktivieren).'
+        ? 'Connect API keys to render, or enable Test mode.'
         : null;
   const canExport = !exportBlocked && Boolean(activeEstimate && activeEstimate.plan.errors.length === 0);
   const canPreview = !exportBlocked && Boolean(previewEstimate && previewEstimate.plan.errors.length === 0);
@@ -277,7 +284,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
       objectUrlsRef.current.push(url);
       void addInput({ name: file.name, kind, url }, file);
     });
-    setNotice(skipped ? `${skipped} Datei(en) übersprungen (nur Bilder und Videos).` : null);
+    setNotice(skipped ? `Skipped ${skipped} file(s); only images and videos are supported.` : null);
   }, [addInput]);
 
   const addMediaItem = useCallback((item: MediaItem): Promise<QueueInput> => {
@@ -286,7 +293,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
       setActiveId(existing.id);
       return probesRef.current.get(existing.id) ?? Promise.resolve(existing);
     }
-    if (item.type !== 'image' && item.type !== 'video') return Promise.reject(new Error('Nur Bilder und Videos.'));
+    if (item.type !== 'image' && item.type !== 'video') return Promise.reject(new Error('Images and videos only.'));
     return addInput({ name: item.name, kind: item.type, url: item.url, mediaId: item.id, duration: item.duration });
   }, [inputs, addInput]);
 
@@ -304,7 +311,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
     }
     const assetJson = event.dataTransfer.getData('application/x-library-asset');
     if (assetJson) {
-      try { addLibraryAsset(JSON.parse(assetJson) as LibraryAsset); } catch { setNotice('Bibliotheks-Asset nicht lesbar.'); }
+      try { addLibraryAsset(JSON.parse(assetJson) as LibraryAsset); } catch { setNotice('Library asset is unreadable.'); }
       return;
     }
     const files = Array.from(event.dataTransfer.files ?? []);
@@ -362,11 +369,11 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
     const estimate = frameTime !== undefined ? previewEstimate?.cost.usd : sumPipelineCost(plan.steps, stepCost).usd;
     const label = purpose === 'export'
       ? 'Export'
-      : input.kind === 'image' ? 'Vorschau' : frameTime !== undefined ? `Einzelbild @ ${formatTimecode(frameTime, input.fps)}` : `${previewLength} s Vorschau`;
+      : input.kind === 'image' ? 'Preview' : frameTime !== undefined ? `Still @ ${formatTimecode(frameTime, input.fps)}` : `${previewLength} s preview`;
     const job: UpscaleJob = {
       id, inputId: input.id, name: `${input.name} · ${label}`, kind: input.kind, purpose,
       range: frameTime !== undefined ? { start: frameTime, end: frameTime + 1 / (input.fps || 24) } : range,
-      status: 'queued', progress: 0, stepLabel: 'Wartet', createdAt: Date.now(), estimatedUsd: estimate, mock,
+      status: 'queued', progress: 0, stepLabel: 'Waiting', createdAt: Date.now(), estimatedUsd: estimate, mock,
     };
     jobContextRef.current.set(id, { input, settings: s, plan, frameTime });
     dispatch({ type: 'add', job });
@@ -374,8 +381,8 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
   }, [planFor, stepCost, previewEstimate, previewLength, mock]);
 
   const exportInput = useCallback((input: QueueInput, s: UpscaleSettings = settingsRef.current) => {
-    if (input.status !== 'ready') throw new Error('Eingang ist noch nicht bereit.');
-    if (apiKeyReady === false && !mock) throw new Error('API-Keys fehlen.');
+    if (input.status !== 'ready') throw new Error('Input is not ready yet.');
+    if (apiKeyReady === false && !mock) throw new Error('API keys are missing.');
     const io = input.kind === 'video' ? ioFor(input) : null;
     const partial = io && !isFullRange(io, input.duration, input.fps || 24);
     return enqueue(input, 'export', partial ? io : null, s);
@@ -387,8 +394,8 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
   }, [activeInput, exportInput]);
 
   const renderPreviewFor = useCallback((input: QueueInput, length: number, at: number) => {
-    if (input.status !== 'ready') throw new Error('Eingang ist noch nicht bereit.');
-    if (apiKeyReady === false && !mock) throw new Error('API-Keys fehlen.');
+    if (input.status !== 'ready') throw new Error('Input is not ready yet.');
+    if (apiKeyReady === false && !mock) throw new Error('API keys are missing.');
     const s = settingsRef.current;
     if (input.kind === 'image') return enqueue(input, 'preview', null, s);
     const io = ioFor(input);
@@ -409,7 +416,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
   }, []);
 
   const showResult = useCallback((job: UpscaleJob, item: MediaItem, outputSize?: { width: number; height: number } | null) => {
-    if (/\.zip$/i.test(item.name)) { setNotice('EXR-Archiv: liegt im Media-Bin, keine Vorschau im Browser.'); return; }
+    if (/\.zip$/i.test(item.name)) { setNotice('EXR archive saved in the Media Bin; browser preview is unavailable.'); return; }
     const ctx = jobContextRef.current.get(job.id);
     setPreviews((prev) => ({
       ...prev,
@@ -420,7 +427,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
         url: item.url,
         range: job.range,
         frame: ctx?.frameTime !== undefined,
-        label: `${job.purpose === 'preview' ? 'Vorschau' : 'Ergebnis'}${job.mock ? ' (Testmodus)' : ''}`,
+        label: `${job.purpose === 'preview' ? 'Preview' : 'Result'}${job.mock ? ' (test mode)' : ''}`,
         sizeLabel: outputSize ? `${outputSize.width}×${outputSize.height}` : undefined,
       },
     }));
@@ -455,7 +462,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
     const job = nextRunnableJob(jobs);
     if (!job) return;
     const context = jobContextRef.current.get(job.id);
-    if (!context) { dispatch({ type: 'fail', id: job.id, error: 'Auftragsdaten fehlen.', at: Date.now() }); return; }
+    if (!context) { dispatch({ type: 'fail', id: job.id, error: 'Job data is missing.', at: Date.now() }); return; }
     dispatch({ type: 'start', id: job.id });
     const task = startTask({ label: `Upscale · ${job.name}`, kind: job.kind, provider: job.mock ? 'test' : 'replicate', message: 'Startet…', progress: 0, cancel: () => { cancelledRef.current.add(job.id); dispatch({ type: 'cancel', id: job.id, at: Date.now() }); } });
     tasksRef.current.set(job.id, task);
@@ -480,7 +487,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
         jobResultsRef.current.set(job.id, item);
         jobSizesRef.current.set(job.id, outputSize);
         dispatch({ type: 'done', id: job.id, resultUrl: item.url, resultMediaId: job.purpose === 'export' ? item.id : undefined, savedPath, at: Date.now() });
-        task.complete(notes.join(' ') || 'Fertig');
+        task.complete(notes.join(' ') || 'Done');
         if (job.purpose === 'export') {
           onAddGeneratedMedia(item);
           setInBin((prev) => new Set(prev).add(job.id));
@@ -498,20 +505,25 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
   }, [jobs, onAddGeneratedMedia, showResult]);
 
   // ---------------------------------------------------------------- keyboard
+  // React's synthetic onKeyDown doesn't stop the underlying native event from bubbling to
+  // window on its own — without stopPropagation, App.tsx's global shortcut handler also saw
+  // these same keys (most seriously '1'/'2'/'3', which it treats as "jump to a different
+  // workspace", yanking the user out of Upscale while they were only trying to change the
+  // compare view mode).
   const onKeyDown = (event: React.KeyboardEvent) => {
     const target = event.target as HTMLElement;
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName) || target.isContentEditable) return;
     if (!activeInput) return;
     const fps = activeInput.fps || 24;
-    if (event.key === ' ' && activeInput.kind === 'video') { event.preventDefault(); setPlaying((p) => !p); }
-    else if (event.key === 'ArrowLeft' && activeInput.kind === 'video') { event.preventDefault(); setPlaying(false); setTime((t) => Math.max(0, t - 1 / fps)); }
-    else if (event.key === 'ArrowRight' && activeInput.kind === 'video') { event.preventDefault(); setPlaying(false); setTime((t) => Math.min(activeInput.duration, t + 1 / fps)); }
-    else if (event.key === 'i' && activeIo) setIo(clampRange({ start: time, end: activeIo.end }, activeInput.duration, fps));
-    else if (event.key === 'o' && activeIo) setIo(clampRange({ start: activeIo.start, end: time }, activeInput.duration, fps));
-    else if (event.key === '1') setView({ mode: 'single' });
-    else if (event.key === '2') setView({ mode: 'side' });
-    else if (event.key === '3') setView({ mode: 'wipe' });
-    else if (event.key === 'z') setView(view.zoom === 'fit' ? { zoom: 1 } : { zoom: 'fit', pan: { x: 0, y: 0 } });
+    if (event.key === ' ' && activeInput.kind === 'video') { event.preventDefault(); event.stopPropagation(); setPlaying((p) => !p); }
+    else if (event.key === 'ArrowLeft' && activeInput.kind === 'video') { event.preventDefault(); event.stopPropagation(); setPlaying(false); setTime((t) => Math.max(0, t - 1 / fps)); }
+    else if (event.key === 'ArrowRight' && activeInput.kind === 'video') { event.preventDefault(); event.stopPropagation(); setPlaying(false); setTime((t) => Math.min(activeInput.duration, t + 1 / fps)); }
+    else if (event.key === 'i' && activeIo) { event.stopPropagation(); setIo(clampRange({ start: time, end: activeIo.end }, activeInput.duration, fps)); }
+    else if (event.key === 'o' && activeIo) { event.stopPropagation(); setIo(clampRange({ start: activeIo.start, end: time }, activeInput.duration, fps)); }
+    else if (event.key === '1') { event.stopPropagation(); setView({ mode: 'single' }); }
+    else if (event.key === '2') { event.stopPropagation(); setView({ mode: 'side' }); }
+    else if (event.key === '3') { event.stopPropagation(); setView({ mode: 'wipe' }); }
+    else if (event.key === 'z') { event.stopPropagation(); setView(view.zoom === 'fit' ? { zoom: 1 } : { zoom: 'fit', pan: { x: 0, y: 0 } }); }
   };
 
   // ---------------------------------------------------------------- MCP live commands
@@ -646,11 +658,23 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
     });
   }, []);
 
+  // "remove"/"clearFinished" only drop the job from the reducer's list; without this,
+  // jobContextRef/jobResultsRef/jobSizesRef kept every finished job's context, result media
+  // item and output size forever, growing unbounded over a session with many upscale runs.
+  const removeJob = useCallback((id: string) => {
+    const job = jobs.find((entry) => entry.id === id);
+    if (job && !isActiveJobStatus(job.status)) forgetJobCaches(id);
+    dispatch({ type: 'remove', id });
+  }, [jobs]);
+  const clearFinished = useCallback(() => {
+    jobs.forEach((job) => { if (!isActiveJobStatus(job.status)) forgetJobCaches(job.id); });
+    dispatch({ type: 'clearFinished' });
+  }, [jobs]);
+
   useUpscaleAiLiveCommands({
     settingsRef, updateSettings, inputs, jobs, mock, runwayKey: hasRunwayApiKey(), rubyFormats: RUNWAY_RUBY_OUTPUT_FORMATS, libraryAssets,
     addInput, addLibraryAsset, removeInput, onFps, jobResultsRef, addJobToBin, openJob, openJobFolder,
-    removeJob: (id) => dispatch({ type: 'remove', id }),
-    clearFinished: () => dispatch({ type: 'clearFinished' }),
+    removeJob, clearFinished,
   });
 
   // ---------------------------------------------------------------- render
@@ -677,7 +701,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
         <div className="ups-top-center">
           <button type="button" className="ups-icon-btn" aria-pressed={view.mode === 'single'} title="Einzelansicht (1)" onClick={() => setView({ mode: 'single' })} data-automation-id="upscale-view-single"><Square /></button>
           <button type="button" className="ups-icon-btn" aria-pressed={view.mode === 'side'} title="Nebeneinander (2)" onClick={() => setView({ mode: 'side' })} data-automation-id="upscale-view-side"><Columns2 /></button>
-          <button type="button" className="ups-icon-btn" aria-pressed={view.mode === 'wipe'} title="Geteilte Ansicht mit Teiler (3)" onClick={() => setView({ mode: 'wipe' })} data-automation-id="upscale-view-wipe"><SquareSplitHorizontal /></button>
+          <button type="button" className="ups-icon-btn" aria-pressed={view.mode === 'wipe'} title="Split view with divider (3)" onClick={() => setView({ mode: 'wipe' })} data-automation-id="upscale-view-wipe"><SquareSplitHorizontal /></button>
           {view.mode === 'single' && (
             <div className="ups-seg" style={{ marginLeft: 8 }} data-automation-id="upscale-single-toggle">
               <button type="button" aria-pressed={view.singleShows === 'before'} onClick={() => setView({ singleShows: 'before' })} data-automation-id="upscale-single-before">Original</button>
@@ -687,8 +711,8 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
         </div>
         <div className="ups-top-right">
           {notice && <span className="ups-badge is-warn" title={notice} style={{ maxWidth: 380, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} data-automation-id="upscale-notice">{notice}</span>}
-          {mock && <span className="ups-badge is-warn" data-automation-id="upscale-mock-badge"><FlaskConical size={10} /> Testmodus – keine Credits</span>}
-          {keysMissing && <span className="ups-badge is-err">API-Keys fehlen</span>}
+          {mock && <span className="ups-badge is-warn" data-automation-id="upscale-mock-badge"><FlaskConical size={10} /> Test mode — no credits</span>}
+          {keysMissing && <span className="ups-badge is-err">API keys missing</span>}
         </div>
       </header>
 
@@ -766,10 +790,10 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
         inBin={inBin}
         onCancel={cancelJob}
         onOpen={openJob}
-        onRemove={(id) => dispatch({ type: 'remove', id })}
+        onRemove={removeJob}
         onAddToBin={addJobToBin}
         onOpenFolder={openJobFolder}
-        onClearFinished={() => dispatch({ type: 'clearFinished' })}
+        onClearFinished={clearFinished}
       />
     </div>
   );

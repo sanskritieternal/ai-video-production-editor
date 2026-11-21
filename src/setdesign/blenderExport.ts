@@ -62,7 +62,7 @@ const assetLines = (asset: SetDesignAsset, index: number): string[] => {
 const cameraLines = (camera: SetDesignCameraObject, index: number, active: boolean): string[] => {
   const v = `c${index}`;
   const lines = [
-    `# Kamera ${camera.name}`,
+    `# Camera ${camera.name}`,
     `cd = bpy.data.cameras.new(${str(camera.name)})`,
     `cd.lens = ${num(camera.lensMm)}`,
     `cd.sensor_width = ${num(camera.sensorWidthMm)}`,
@@ -93,7 +93,7 @@ const lightLines = (light: SetDesignLight, index: number): string[] => {
   // Without a stored power, derive it from the three.js intensity (inverse of sceneBuilder).
   const power = light.power ?? (type === 'SUN' ? light.intensity : light.intensity * 4 * Math.PI);
   const lines = [
-    `# Licht ${light.name || type}`,
+    `# Light ${light.name || type}`,
     `ld = bpy.data.lights.new(${str(light.name || type)}, ${str(type)})`,
     `ld.color = ${color(lightColor(light))}`,
     type === 'SUN' ? `ld.energy = ${num(power)}` : `ld.energy = ${num(power)}`,

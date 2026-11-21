@@ -1,0 +1,777 @@
+# Changelog
+
+User-visible changes to AI Video Production Editor are recorded here. Keep the newest release first. This file covers **shipped application changes**; planned work belongs in [future improvements](future-improve/README.md), and page-level before/after evidence belongs with the [live UI improvement plan](docs/live-studio-ui-improvement-plan.md).
+
+## [Unreleased]
+
+### Added
+
+- Nothing recorded yet.
+
+### Changed
+
+- Nothing recorded yet.
+
+### Fixed
+
+- Nothing recorded yet.
+
+### Removed
+
+- Nothing recorded yet.
+
+## [3.2.45] - 2026-11-21
+
+Tag `v3.2.45`.
+
+### Added
+
+- **Assemble rough cut** (ScriptFlow → 4 · Use the scenes, and the Storyboard's narrator bar): one button puts a first edit on the Timeline, after what is already there. Each scene lasts as long as its narration plus a short pause. Its clip is trimmed, or slowed down (never below half speed) when it is shorter, and a clip that still falls short is reported instead of hidden. Narration goes under each scene, subtitles are timed from the script text, an optional music bed loops quietly under the whole cut, and scenes can cross-fade. Options choose what to include. In ScriptFlow, missing or outdated narration is made first with the voice chosen on the Voice page, following its backup rule.
+- Agent tool `scriptflow_assemble` (with `dryRun` to see the plan first).
+- Voice page, **several speakers in one script**: lines that start with a name of 1–3 words and a colon (`Narrator: …`, `Ravi: …`, `राधा: …`) show a **Speakers** box where each speaker gets a voice from the current engine. The first speaker defaults to the main voice; the others get female and male voices of the same language in turn where the Edge list has them. Speak makes one clip per line in order, each in its speaker's voice, without reading the name aloud; a line without a name continues the previous speaker. "Read speaker names as text" (off) turns this off for scripts that just contain a colon. Voice choices are remembered per speaker name. When the free Edge voices fail, every speaker keeps a distinct voice in the backup: the same voices with Azure, different Gemini or Windows voices where available.
+- Voice page, **pronunciation list**: a small "Write → Say as" table (for example "Ekadashi → Eka-dashi", "AI → A I"), applied as whole words, longest first, with optional "Match case", to what the voice reads with every engine. The text on the page and in the clip list stays as written. Kept on this computer, with JSON import and export.
+- Agent tools: `voice_speak` takes `applyPronunciations` (default true); new `voice_pronunciations_get` and `voice_pronunciations_set` read and change the pronunciation list.
+
+## [3.2.44] - 2026-11-21
+
+Tag `v3.2.44`.
+
+### Added
+
+- **Bulk queue** page (Create → Bulk queue): paste or import many prompts (one per line, CSV with a `prompt` column and optional `aspect_ratio`, `duration`, `type`, `model` columns, or a ScriptFlow `.txt` / numbered / `.json` / `.csv` export) into a table. Each row has its own kind (video or image), model, aspect ratio and length, a status with the error, Retry, a result preview and "Media". Video rows go through the Custom video connection (VEO Studio or a self-hosted endpoint), Gemini Omni Flash or the Video page's fal/Higgsfield catalog models; image rows through VEO Studio images, Nano Banana 2 or Imagen 4. Runs 1–6 rows at a time with Pause, Resume and Stop, asks before a batch that can use credits, names results `001_<prompt start>.mp4`, adds them to Media and can place them on the Timeline in row order. The queue is kept when the app closes; a row that was running is queued again.
+- ScriptFlow: **Send to Bulk queue** adds every written prompt as a video row with the page's clip length and aspect ratio.
+- Agent tools `bulk_queue_get`, `bulk_queue_add`, `bulk_queue_update`, `bulk_queue_remove`, `bulk_queue_set`, `bulk_queue_run` (needs `confirm: true`) and `bulk_queue_control` (pause, resume, stop).
+- Voice: **Azure neural voices**, the official paid API for the same Microsoft voices as the free Edge engine (same names, same sound). Needs an Azure Speech key and region, entered and tested on the Voice page and stored on this computer.
+- Voice: **Windows voices**, the voices built into Windows. Free and offline, plainer; other languages need that language's Windows speech pack.
+- Voice: **backup for the free Edge voices**. A status chip shows whether they work (checked once a day, every 30 minutes while they are down; click to check again). "If the free Edge voices fail" chooses Ask me (default), Use my backup automatically or Stop, and the backup engine (Azure, Windows, Gemini, ElevenLabs or MiniMax) with a backup voice per language. Azure redoes only the failed clips, because the voice is the same. Any other backup redoes the whole batch, so a narration never switches voice halfway. Storyboard recording follows the same rule, and every clip is labelled with the engine that made it.
+- `STUDIO_EDGE_TTS_SIMULATE_OUTAGE=1` makes the desktop app act as if the Edge service were refusing requests, for testing the backup.
+
+## [3.2.43] - 2026-11-21
+
+Tag `v3.2.43`.
+
+### Added
+
+- **ScriptFlow** (Create → ScriptFlow): paste or import a script, split it into scenes (scene headings, paragraphs, lines or clip-sized pieces of whole sentences), and have the chosen text model write one video prompt per scene from a style template. Nine built-in templates (documentary, explainer, mystery, minimal 3D, anime, kids cartoon, mythology & devotional, history, product ad), your own templates, and import of VEO Studio's `prompt_templates.json`. "Vary wording" rewrites prompts with editable instructions. Each scene can be filmed through the VEO Studio connection (or another custom video endpoint), several at a time, then laid on the Timeline in order. Scenes can also be sent to the Storyboard with the script text as narration, handed to the Voice page, copied, or exported as .txt, numbered .txt, .csv or .json.
+- **Voice** (Create → Voice): text to speech with free Microsoft Edge neural voices (318 voices in 140+ languages, including Hindi; desktop app only, no key), Gemini voices, ElevenLabs and MiniMax. Search, language and gender filters, favorites and sample playback; speed, pitch and volume for Edge voices; one clip per paragraph or line; play, download, add to Media, place every clip one after another on a voice track; record the narration of every storyboard shot in one voice and place it under the shots.
+- Agent tools `scriptflow_split`, `scriptflow_templates`, `voice_list_edge_voices` and `voice_speak`.
+
+## [3.2.42] - 2026-11-21
+
+Tag `v3.2.42`.
+
+### Fixed
+
+- Script Doctor, Analyze Script and the other text steps stopped with "API Key is missing" when Gemini CLI or Claude Code was the chosen text provider and no Gemini key was set; only Codex was let through. Any chosen CLI agent is now accepted.
+
+## [3.2.41] - 2026-11-21
+
+Tag `v3.2.41`.
+
+### Fixed
+
+- A text provider that is not signed in (or not installed) was still retried five times with growing waits, so the error took about 45 seconds to appear. Errors that repeating cannot fix now stop at once.
+
+## [3.2.40] - 2026-11-21
+
+Tag `v3.2.40`.
+
+### Added
+
+- Claude Code can be chosen as the text provider (Settings, and per project) for script analysis, prompts, continuity checks and marketing text. It runs with every tool off, in an empty folder, and keeps no session.
+
+### Fixed
+
+- A text provider that is installed but not signed in now fails at once with the reason and how to sign in, instead of after two or three minutes. When an error appears and the page is scrolled down, the page scrolls up to show it.
+- Autosave could leave a change unsaved for good: a save that came less than a minute after the last one gave up and never tried again, so an import, a batch or a set of transitions might never reach the project file. It now tries again when the minute is over.
+- The Export page kept the range and file name of another project (a 25-second range from one film would cut the next one). Opening a different project resets the range, the output folder and the file name.
+- Choosing "No voice" (or any voice) on the Filming page no longer leaves the "Who speaks the narration?" question to appear anyway.
+- Marketing assets: Linked concepts now lists every cast member, place and prop (it stopped at the first eight), Linked shots lists every shot (it stopped at twelve), and an imported thumbnail gets the YouTube file's thumbnail prompt as its description.
+- Character reference images are asked to show one character only, so bystanders no longer appear behind them and leak into shots.
+- Package import no longer reports "Continuity context: Auto" as lost.
+
+## [3.2.39] - 2026-11-21
+
+Tag `v3.2.39`.
+
+### Fixed
+
+- Check sound and Export to Timeline failed on clips that had just been filmed ("could not be read" / "source file is missing or offline") until the project was reopened, because a new clip is held in memory as video data rather than as its saved file. Both now use the clip's saved file. Remove clip sound on such a clip now says to wait for the save and reopen.
+
+## [3.2.38] - 2026-11-21
+
+Tag `v3.2.38`.
+
+### Fixed
+
+- A planned transition the export cannot draw (Dip to White, Whip Pan and others) no longer stops the whole export with "Export preflight failed". It is exported as a Cross Fade of the same length, and the Export page lists it as a note instead of a failure.
+
+## [3.2.37] - 2026-11-21
+
+Tag `v3.2.37`.
+
+### Changed
+
+- Place text cards now asks before drawing a card on a shot whose picture or clip was made from the prompt as written, because the title may already be in the picture and would show twice. You can skip those shots or draw all cards.
+
+## [3.2.36] - 2026-11-21
+
+Tag `v3.2.36`.
+
+### Added
+
+- The finished (FFmpeg) export now draws text clips (titles and chapter cards) for the time they sit on the Timeline, and renders Cross Fade and Fade to Black transitions without changing the length of the film or moving the sound. Before, the export stopped with "text overlays / transitions are not supported".
+
+### Changed
+
+- The Export check no longer warns about text clips, Cross Fade or Fade to Black; other transition kinds are still named in the warning.
+
+## [3.2.35] - 2026-11-21
+
+Tag `v3.2.35`.
+
+### Fixed
+
+- After a project was saved and reopened, Apply planned transitions, Place text cards and Place voiceovers found no clips on the Timeline, because the Timeline keeps its clips under copied file names. Clips are now also matched by the name of their media item.
+- Removing a clip's sound now clears its "sound" flags in the checks list.
+
+## [3.2.34] - 2026-11-21
+
+Tag `v3.2.34`.
+
+### Added
+
+- Script, Import, "Script package folder…": reads a folder of brief, research, bible, script and shots files (and the Extras YouTube sheet), shows what it will import, replace and skip, then imports it into the open project.
+- Remove clip sound (all clips) on the Filming page, and a per-clip button in the Review grid. Build soundtrack and Record narrator now warn when clips still carry the video model's own speech, ambience or music, so a soundtrack or recorded voice does not double up with it.
+
+### Fixed
+
+- The Review grid header lists no longer stretch the full width.
+
+## [3.2.33] - 2026-11-21
+
+Tag `v3.2.33`.
+
+### Fixed
+
+- Gemini CLI no longer leaves the Assistant on "Starting…" for ever when it has no saved sign-in: after 20 seconds it says how to sign in. Stopping it now also stops the second process the CLI starts on Windows.
+
+## [3.2.32] - 2026-11-20
+
+Tag `v3.2.32`.
+
+### Fixed
+
+- The Review grid and the Price per item box now open (they used the wrong overlay layout and never showed).
+- Settings no longer shows "adapter missing" on an agent that is not installed (seen on the Gemini CLI row).
+- Chapter lines built for the description no longer repeat "Chapter 1:" in front of each title.
+- The list of flagged shots scrolls instead of pushing the page down.
+
+## [3.2.31] - 2026-11-20
+
+Tag `v3.2.31`.
+
+### Added
+
+- Gemini CLI as a local agent in the Assistant and Settings, and as a text-only pipeline provider. It runs the official CLI (`gemini --acp`, or headless and read-only for text) and never reads its login.
+- A "Narrator voice" choice in the New project dialog (ask when the first clip is made, record once and film silent, or the video model speaks), and a Record narrator panel on the Filming page: one provider and voice for every line, then voiceovers placed on the Timeline.
+- Music cue, sound-effect and planned-transition fields on each shot, read from the shots file, with Build soundtrack and Apply planned transitions on the Filming page.
+- Title and chapter cards drawn by the app: the image shows only the background and the exact words are placed as a text clip for the whole shot.
+- Before a batch: the time, disk and (with a price set) cost it needs, a free-disk warning, and the computer kept awake while it runs.
+- A review grid with a thumbnail per shot, batch progress and a frame-versus-clip compare; Check sound and Check frames flags on shots; Remove sound from a clip; a Limit peaks export option.
+- Publish details on the Marketing page, imported from the YouTube metadata sheet, with chapter times rebuilt from the scenes.
+- The Moodboard notes in a bible are imported as sticky notes, and its palette, lighting and composition notes feed the look.
+- A "Concept or idea" lore type and documentary options for genre, tone, era and technology, plus a Real-World Documentary template.
+
+### Changed
+
+- A project is saved right after each reference, frame or video render instead of waiting for autosave.
+- The universe rules, technology level and short genre, tone and era labels reach image prompts; a Seeker-style character with a base age now says its age in the image prompt.
+- Every narrated clip carries one fixed voice profile for the narrator.
+- The import reports fields it has no place for and shows what it will overwrite, before and after.
+
+### Fixed
+
+- Bible values written over several lines were cut to their first line on import.
+- A false "The shots file says 1 shots" warning on import.
+- Banner cards no longer get extra text of the model's own, and a prop named in a title card's text is no longer pulled into it.
+- The Scene Wall note, the stale "rendering" list on a cancelled job and the `project_open` connection-reset message are corrected.
+
+## [3.2.30] - 2026-11-20
+
+Tag `v3.2.30`.
+
+### Fixed
+
+- A reference or shot prompt written as one comma list that ends in "no people, no text" (or "no label") was sent to the image model entirely as an "Avoid:" list, so the model drew the opposite of the description (a study came out as a jungle). Only the "no …" parts are now avoided; the rest is the description. Checked by unit tests (the herb-garden prompt from the Ayurveda script and a mid-sentence "no label"); the generated images were not re-run yet.
+
+## [3.2.29] - 2026-11-20
+
+Tag `v3.2.29`.
+
+### Fixed
+
+- A narrator spoken by the video model could come out as a man in one clip and a woman in the next, because the prompt never said who was speaking. A character now has a "Voice when the video model speaks" choice: man, woman, boy or girl. When it is not chosen it is read from the voice notes and the description, which matters most for a narrator with no image. Every clip's prompt names that voice in the same words and tells the model it is one fixed speaker, and the card says when nothing is set. Clips are still generated one at a time, so the voice can still differ slightly; a recorded voiceover is the way to get exactly the same voice.
+
+## [3.2.28] - 2026-11-20
+
+Tag `v3.2.28`.
+
+### Added
+
+
+- **Voice source.** The Filming page has a "Voice" choice for the project, and each shot can set its own under its voiceover text: Automatic (as before), Video model speaks, Recorded voiceover, or No voice. With "Recorded voiceover" and "No voice", a model that makes its own sound is told not to add speech.
+- **More video models speak the shot's line.** Besides VEO Studio and Veo, the line is now sent to Kling v3 and O3 and LTX 2.3 Pro when their audio switch is on, to Seedance 2.0 and 2.5 (image and text), Grok Imagine, Gemini Omni, and catalogue models that have an audio switch. Models that take a recorded voiceover as input are unchanged.
+- **Failed items are marked on their cards.** After a batch, each shot tile that failed shows a "Failed" chip with the reason, and each Concept reference that failed shows the reason on its card.
+- **Run autonomous from New project.** The New project dialog has a "Run autonomous" box: tick it and the new project goes straight into the autonomous list, asks for its script folder, and runs. A project added while a run is going joins the end of the list.
+- **Autonomous list.** Projects in an autonomous run appear in their own table above the projects table, with No., Status (Waiting, Running, Done, Needs you), Details, and Retry, Change script folder and Open. The projects table has its No. column back.
+- **Brand kit clips in the player.** When the project's kit has an opening or closing clip, the player shows a button for each. Pressing one plays the clip over the frame, fitted the way the export fits it.
+
+### Changed
+
+- While an autonomous run is working, the Generate, Regenerate and Retry-failed buttons on the Concept, Storyboard and Filming pages are locked (with a note saying why), so a stray click cannot start a second paid batch. A paused or finished run gives them back.
+- A failed item that now has a result, made by hand or by a later run, drops off the "N failed" list and "Retry N failed". A paused "Generate remaining" or "Retry failed" batch whose items all have a result closes itself with a notice, and the page shows "N of N done" instead of "Paused".
+- The setup checklist says how many listed references still have no image, and starting a Storyboard batch while references have no image asks first and names them.
+
+### Fixed
+
+- Nothing recorded yet.
+
+### Removed
+
+- Nothing recorded yet.
+
+Checked by unit tests (queue, lock, failed list and settled-batch logic) and a type check. The lock, the autonomous list and the self-closing paused banner were not watched in the running app.
+
+## [3.2.27] - 2026-11-19
+
+Tag `v3.2.27`.
+
+### Added
+
+- **Brand Kit.** A new Brand Kit page (left sidebar) holds one kit per channel: up to four logos, one per corner, each with its own size, margin and opacity. Kits are saved for the whole app and their files are copied into the app's data folder, so they keep working after the originals are moved.
+- **Concept → Brand Kit.** A project chooses which kit it uses, or none. New projects start with no kit. The tab shows the logos on a frame from the project.
+- **Logos in the player and in the export.** The editor's player shows the project's kit over the video. On export the logos are burned in at the same place; the Export page has a "Brand kit logos" switch to leave them off for one export. The margin is set for a 1080-pixel-high frame and scales with the export size.
+- **Opening and closing clips.** A brand kit can hold an opening and a closing video. On export the opening clip is joined before the film and the closing clip after it, each with its own sound. A clip with a different shape is fitted inside the frame with black bars, and the corner logos do not show over these clips. The Export page switch now reads "Brand kit: logos, opening and closing clips".
+
+### Changed
+
+- Concept: the "Branding" tab is now "Products". It holds real products that appear inside the shots; the channel logos stamped over the finished video are in the new Brand Kit tab.
+
+## [3.2.26] - 2026-11-19
+
+Tag `v3.2.26`.
+
+### Fixed
+
+- **No error toast for a missing last project.** After an unclean exit the editor tries to reopen the last project. If that folder has been moved or deleted it now says so once and forgets it, instead of showing a raw "Project load failed … ENOENT" error on every start. The "Recovered … after an unclean shutdown" notice appears only when the project really reopened. Not tested in the desktop app.
+- **Composite node graph and other recessed panels in the light theme.** They were a flat mid-grey (a translucent black fill over a light panel) and now use the theme's inset colour. Small labels on dark overlays (for example the Media Bin) keep white text. Checked on the Composite graph in a dev build; the other recessed panels were not all looked at.
+
+## [3.2.25] - 2026-11-19
+
+Tag `v3.2.25`.
+
+### Fixed
+
+- **Empty-state text on the Edit monitors in the light theme.** "No source loaded" and "Your sequence is empty" were dark grey on the black monitor screen and could not be read. Text and hover washes inside the always-dark viewers (Edit monitors, Color, Composite, Export, Trim and Upscale viewers, scopes and previews) now use light colours in the light theme. Checked on the Edit monitor in a dev build; the other viewers were not looked at.
+
+## [3.2.24] - 2026-11-19
+
+Tag `v3.2.24`.
+
+### Added
+
+- **Start in, when you create a project.** The New project dialog on the Projects page has a Start in choice: Project Space, Microdrama or Nodes. Microdrama also sets the project's production format to Microdrama.
+
+### Changed
+
+- **One colour scheme for dark and light.** Both themes now share one palette with a single indigo accent and a cool neutral light background. Components use theme colours instead of fixed greys, so switching theme no longer leaves dark panels in a light page or white text on a pale background. The Edit, Composite, Color, Sound, Import, Export, Photo, Upscale, Trim and Scene Map workspaces follow the theme too; their video viewers, scopes and thumbnails stay dark so footage is judged on black. Selected tabs and filled buttons use the same indigo fill with white text everywhere. About 100 old light-theme override rules were removed. Checked by measuring text contrast in every sidebar view in both themes and by looking at the main views; screens that need real project data (Storyboard, Filming and Review with generated shots, the Character Sheet) have not been checked.
+- **Microdrama labels in plain English.** The screenplay tab and checklist no longer use the Chinese term 爆点; they say "Hook Formula" and "Peak-Moment Pacing Checklist".
+
+### Fixed
+
+- **Node Space minimap** follows the theme instead of showing a white box.
+
+## [3.2.23] - 2026-11-19
+
+Tag `v3.2.23`.
+
+### Added
+
+- **Run autonomous on the Projects page.** Every project row has a checkbox (and a select-all box). Select projects and click Run autonomous: each project, one after another, imports its script folder (the folder is asked for once and remembered), makes the reference images, storyboard frames and videos, and saves the results and a `run_report.md` in an `Output` folder next to the script folder. A project that still fails after two retries is marked Needs you with the reason (Retry and Change script folder links) and the next project starts. A credit or API-key error pauses the whole queue. Pause, Resume and Stop sit above the table. Checked in a dev build with no provider keys: the checkboxes, import, the Needs you path, the pause on a missing key, Resume and Stop. Generation and the Output folder have not been checked with real provider keys.
+
+## [3.2.22] - 2026-11-19
+
+Tag `v3.2.22`.
+
+### Added
+
+- **Batches say what failed and why.** A "3 failed" button beside the batch controls lists each failed item with the reason the provider gave. The notice shown when a batch pauses itself now names the items that failed and the last reason. Before, only the count was shown.
+
+## [3.2.21] - 2026-11-19
+
+Tag `v3.2.21`.
+
+### Added
+
+- **Concept: what goes where.** Characters, Environments, Props and Branding each have a line under the heading that says what the area is for. "What goes here?" opens what to add, how the editor uses it in the frames, and when to leave the area empty (for example, Branding is only for real products and logos).
+
+## [3.2.20] - 2026-11-19
+
+Tag `v3.2.20`.
+
+### Added
+
+- **Agents can switch the Scene Wall.** New tool `project_set_scene_wall` turns the wall on or off, the same as the switch in the Storyboard step. Turning it on keeps chapters that were already imported. `project_get_overview` now reports `sceneWall` (on or off, scene count, chapter count), and `project_import_package` says when chapters are being imported while the wall is off.
+- A second editor started for testing can keep its own connection file (`STUDIO_CONNECT_FILE`), so it no longer replaces the file that open Claude or Codex sessions read.
+
+## [3.2.19] - 2026-11-19
+
+Tag `v3.2.19`.
+
+### Changed
+
+- Connecting Claude Code, Claude Desktop or Codex now registers the tool bridge with the Node installed on the computer when there is one. Updating or reinstalling the editor then no longer cuts off sessions that are open. Without Node the editor still runs the bridge itself. Press Disconnect and Connect once to rewrite an existing entry.
+- The repository has a `.mcp.json`, so a Claude Code session opened in the source folder gets the editor's tools. `docs/agent-connect.md` has step-by-step setup and a table for what to do when a session loses the tools.
+
+## [3.2.18] - 2026-11-19
+
+Tag `v3.2.18`.
+
+### Fixed
+
+- Settings → Local agents: when the text provider is Codex and Codex is not signed in, the page now says so and that text steps will fail. Codex shows "not signed in" instead of "sign-in unknown".
+- Settings → Local agents: the button read "Sign in in Terminal" even when a login was found. It now says "Sign in", or "Sign in again" when a login exists.
+
+## [3.2.17] - 2026-11-19
+
+Tag `v3.2.17`.
+
+### Added
+
+- **Batch controls on Concept, Storyboard and Filming.** The single "Generate All" / "Film All Remaining" button is now a row of controls. Start runs the remaining items, every item from the first, or from an item you pick. Pause finishes the item being made and then waits; Resume carries on. Stop ends the batch and keeps what is done. Regenerate redoes all items or the ones you tick, and the current result stays in the version list.
+- **Batch progress.** While a batch runs the page shows how many are done, which item is being made, how many failed and the time left. "Retry failed" runs only the items that failed.
+- **A batch pauses by itself after three failures in a row**, with the reason, so a provider that is down does not burn through the whole list.
+- **Resume after restart.** If the editor is closed or crashes during a batch, the page offers to continue it when the project is reopened. Results that were not saved before the close are made again.
+
+### Changed
+
+- Filming a batch no longer covers the page with a "Production in progress" overlay, so the rest of the page stays usable while it runs. A batch of 20 or more items, or one that redoes finished items, asks for confirmation first and says how many items spend credits.
+
+## [3.2.16] - 2026-11-19
+
+Tag `v3.2.16`.
+
+### Added
+
+- **Analysis without a Gemini key.** Quick Scan and Audience Fit can run on a local model (Ollama, LM Studio) as well as Gemini. The page shows which provider and model each pass will use. Deep Analysis and the Audio Pass still need Gemini, because they send video or audio, and the page says so.
+- **Analysis: partial results.** When a model leaves parts of the result out, the page shows what did come back and lists what is missing, instead of failing the whole scan.
+- **Welcome screen: "Already on this computer".** The Connect step now looks for ComfyUI, Draw Things, Ollama, LM Studio, VEO Studio and signed-in Claude Code or Codex, and lists what is ready. If you add no key, the editor starts with what it found (for example a local text model and the Local AI image and video models). The last step links to the Claude & Codex setup in Settings.
+- **Text questions inside the app.** Renaming a conversation, naming a saved Edit layout and choosing a solid colour now ask in the editor's own box instead of a system prompt.
+
+### Changed
+
+- All remaining system dialogs are replaced by in-app notices and questions (Avatar, AI Assistant, World, Microdrama, Inspector, Looks, Project Hub, Local AI, Fusion, Scene Wall, Moodboard, Grading, Pricing, Analysis). No page opens a system dialog any more, so agent tool calls no longer freeze on one.
+- Analysis: a pass that cannot run is disabled with the reason shown, and nothing is uploaded or sent. Before, Deep Analysis uploaded the video first and failed afterwards. Errors appear on the page instead of in a dialog.
+- Analysis: "Auto Upgrade to Deep" is skipped when Deep Analysis is not available, and a failed upgrade no longer replaces the Quick Scan result with an error.
+- `analysis_get` returns `routes`: for each pass, whether it can run, the provider and model it will use, and the reason when it cannot. A local Quick Scan result lists anything the model left out in `missingFields`.
+- Welcome screen: after setup with a working local setup and no key, Settings no longer opens by itself. The text says "this computer" instead of "this Mac", and Draw Things is only listed on a Mac.
+- `getStudioAgentStatus`: a pending text question is marked `expectsText` in `pendingConfirmations`.
+
+### Fixed
+
+- When Codex is the text provider but is not signed in, Storyboard and other text steps now say "Sign in to Codex first" instead of showing the CLI's raw log with the request text in it. A network failure is named as one too.
+- Videos filmed with VEO Studio or Veo had ambience and music but no voice, because the shot's voiceover line was never sent to the model. The line is now added to the prompt as an off-screen narrator (or as the named character's line), with the voice notes from the character sheet. A shot that already has a recorded voiceover is left as it was, and the saved motion prompt is not changed.
+- With VEO Studio connected, choosing a local text model or adding a voice key made new projects default to Gemini for images and video again. VEO Studio now stays the default until an image or video provider key is added.
+
+## [3.2.15] - 2026-11-19
+
+Tag `v3.2.15`.
+
+### Added
+
+- Looks you add to your Library in the app become built-in looks in the next build. The app now also keeps the Library in a file (`look-library.json` in its data folder), and `npm run bake-looks` copies every look that is not built in yet, with its thumbnail and "never show" list, into the app's source. A baked look replaces its "Yours" tile, so it is shown once.
+- **Notices and questions inside the app.** Messages that used to open a system dialog (save and load errors, "select a clip first", cost warnings, "replace the timeline?") now appear in the editor itself: notices in the bottom-right corner, questions in a small centred box. Enter confirms, Escape cancels. This covers the main window's own messages; other pages still use system dialogs for now.
+- **A clear message after an unclean shutdown.** When the editor reopens a project after it did not close normally, a notice now names the project, its last save time and its folder, with **Keep this project** and **Open a different project**. It stays until answered.
+- **Plugins: Add to Color.** Each .cube LUT in an installed pack has an **Add to Color** button, shows **In Color** once added, and can be removed again. Packs with more than 24 LUTs can now have the rest added one at a time.
+
+### Changed
+
+- Plugins: DCTL and OpenFX files are labelled as files for DaVinci Resolve or another host, with a note that this editor does not run them. The link reads "Save for DaVinci Resolve" instead of "Open".
+- Agent tool calls keep answering while one of the new in-app questions is open. `getStudioAgentStatus` lists any question that is waiting for the user under `pendingConfirmations`.
+- World → Look: the tick in the look editor now reads "Add to my Library: kept on this computer and available in every project".
+
+### Fixed
+
+- **The editor ran out of memory while generating storyboard frames** ("The editor stopped responding and had to recover. Reason: oom"). Every new frame stays in the app as embedded image data until the project is reloaded, and two things copied all of those frames again and again: the live-collaboration sync, which ran even with no collaboration server set up and rebuilt a text copy of every shot on each change, and the autosave, which decoded and re-sent every new frame on each save. Measured with 60 new frames of 0.8 MB each: the editor's script memory went from 16 MB to 1.5 GB, and to 2.7 GB after the next autosave; it now goes to 65 MB and the autosave adds nothing. The collaboration sync is now off unless a server is configured, and a save writes each new frame, reference angle, outfit image and context copy once.
+
+## [3.2.14] - 2026-11-19
+
+Tag `v3.2.14`.
+
+### Added
+
+- **Clean up missing projects** in the AI Assistant's chat list. One click finds the projects whose chats can no longer be opened (never saved to a folder, or the folder no longer holds a project), lists them with their chat counts, and deletes those chats after confirmation. A folder that cannot be checked is treated as still there. The open project is never included.
+- **Cinematic Botanical Documentary** is a new built-in look and visual style (nature-documentary photography, warm golden light, greens, turmeric gold, clay and cream).
+- AI Assistant: documents can be attached to a message, not only images. PDF, Word, Markdown, text, CSV, Excel, JSON and subtitle files are read as text and sent with the message to every provider (Claude Code, Codex, Gemini, local models). Up to five files per message; each shows as a chip that can be removed, and stays listed under the sent message. A very long file is cut to its first part, and the chat says so.
+- Concept → Characters: **Generate All Characters**, **Generate All Outfits** and **Generate All Ages** buttons on the Base Ref, Outfits and Ages tabs, beside the existing Generate All Angles. Each one only fills what is missing (characters without a base image, characters without outfits, ages without an image) and shows that count; voice-only characters are skipped.
+
+### Changed
+
+- World → Look: looks you add to the Library now appear as tiles in the Library itself, marked "Yours", in every project on the device. Clicking one copies it into the project and selects it; the × on the tile removes it from the Library. The tick in the look editor is now called "Add to the Library on this device" (it was "Keep in My looks"), and the separate "My looks" side panel is gone.
+
+### Fixed
+
+- AI Assistant inside a project and in the light theme: your own message, the active Chat / Search / Deep Think chip and the Send button had dark text on the blue background and could not be read. They are white on blue again.
+- Project pages in the light theme: active tabs such as Characters and Base Ref, and buttons such as Generate All Angles, had dark text on the blue background. Text on a solid accent fill is white again.
+
+## [3.2.13] - 2026-11-18
+
+Tag `v3.2.13`.
+
+### Added
+
+- World → Lore: each term can have a type, details, an on-screen look and an example line. A "What to add" guide lists what a complete entry answers for each of nine types, with a filled example that can be added and edited. A collapsed term shows what it is still missing.
+- World → Lore: "Suggest from script" asks the selected text model for terms the script uses but the world does not explain, and shows them as a tick list. Nothing is added until confirmed. Not yet run against a live text model.
+- World → Look: looks can be created in the project with a name, style text, a "never show" list and an optional thumbnail. They sit beside the library looks, count toward the same limit of four, and their text and avoid list are added to image prompts. "Keep in My looks" saves a look on the device for reuse in other projects.
+- Settings → Claude & Codex: a copyable server entry for any MCP client (it holds no token), the bridge script and connection file paths with Copy and Show in folder, and a Test connection button that says whether the connection file, the server or the token is at fault.
+- New projects can choose where to start: Project, Microdrama or Nodes.
+- `project_update_world` accepts `category`, `details`, `visualCue` and `usage` on lore entries, and `customLooks`, which can be selected by label in `lookStyleIds`.
+
+### Changed
+
+- Microdrama labels are in English ("Hook Formula").
+- Settings → Claude & Codex says "this computer" instead of "this Mac" and shows where each client's registration is stored.
+
+### Fixed
+
+- Connecting Claude Desktop on Windows or Linux wrote the server entry to the macOS config location, which Claude Desktop never reads there. The path now follows the platform, including the package folder used by the Windows Store install. A connection made with an earlier build shows as not connected until Connect is pressed again. Not yet confirmed with Claude Desktop itself.
+
+## [3.2.12] - 2026-11-18
+
+Tag `v3.2.12`.
+
+### Fixed
+
+- A Shots file line `cameraMovementPreset: none` is imported as the No Movement preset. Before, "none" was read as an empty field and the shot was left with no movement set; the editor showed the same thing, but the stored value did not match the file.
+
+## [3.2.11] - 2026-11-18
+
+Tag `v3.2.11`.
+
+### Changed
+
+- When an installed agent is too old for the chosen model, the assistant adds "pick another model in the Model dropdown" to the agent's own update instructions.
+
+### Fixed
+
+- A minimized editor did not answer tool calls from Claude Code, Codex or scripts: every call waited until the window was restored. The main process sent each call to "a visible window", a minimized editor is not visible, and the call then went to a hidden helper window that never answers. Calls now go to the window that registered the tools. Reproduced on the installed 3.2.10 build (20-second timeouts while minimized, about 100 ms when restored). The 8bef699 change that turned off background throttling did not fix this case.
+- An agent error was shown twice in the assistant, once from the turn event and once from the failed request. It is shown once.
+
+## [3.2.10] - 2026-11-18
+
+Tag `v3.2.10`.
+
+### Changed
+
+- Removed the explicit Windows taskbar details added in 3.2.9 (app id, icon file beside the app). They did not fix the blank taskbar button; refreshing the Windows icon cache did.
+
+### Fixed
+
+- When **Delete files too** is refused, the reason is shown on its own, without "Error invoking remote method 'project:trashFolder': Error:" in front of it.
+
+## [3.2.9] - 2026-11-18
+
+Tag `v3.2.9`.
+
+### Added
+
+- **Delete files too** now refuses a project whose folder is a whole drive, or contains the editor itself, the editor's data folder or your user folder, and says to use **Remove from list** instead. A project can be given a broad folder by mistake, and deleting its files would have taken everything else in that folder with it.
+
+### Fixed
+
+- The Windows taskbar button showed a blank page instead of the app's logo. The cause was outside the app: Windows had a stale icon cached for the installed exe's path (the window's own icon was correct, and the same build run from another folder showed the logo). Refreshing the Windows icon cache with `ie4uinit.exe -show` and restarting the editor fixed it on the affected machine. This build also set explicit taskbar details for the window; that did not change the button and is removed again in the next build.
+
+## [3.2.8] - 2026-11-18
+
+Tag `v3.2.8`.
+
+### Added
+
+- Chats can be deleted. On the AI Assistant page each chat in the list has a delete button, and each project heading has one that deletes all of that project's chats; the row of actions above a conversation has **Delete** next to Archive. Deleting asks first and cannot be undone. Only chats are removed, never a project or its files.
+- Deleting a project now asks what to remove: **Remove from list** takes it off the Projects list and Dashboard and leaves the folder on disk; **Delete files too** also moves the folder to the app's DeletedProjects recovery folder, as before.
+
+### Changed
+
+- The open project can be deleted from the Projects page. It is closed first, so nothing is saved back into a folder that is being removed. Before, its delete button was disabled.
+- On Windows the window uses the multi-size `.ico` for its taskbar button instead of a 1024-pixel PNG.
+- Claude Code and Codex are counted as providers on the Dashboard ("Providers connected" and the Provider health list) and in Settings ("N of M connected"). An agent counts when it is installed and its sign-in is found; one whose sign-in cannot be detected is listed but not counted.
+- The assistant's Provider dropdown is grouped. **Local — on this computer** holds Claude Code, Codex and the Ollama / LM Studio model (previously labelled "Local model"); **Cloud API** holds Gemini. Claude Code and Codex now count as local providers.
+
+### Fixed
+
+- When Claude Code or Codex is not signed in, the assistant now says so and gives the command to run (for Codex, `codex login`), instead of "Error invoking remote method 'localAgents:prompt': Error: Authentication required".
+
+## [3.2.7] - 2026-11-18
+
+Tag `v3.2.7`.
+
+### Fixed
+
+- The assistant's Provider dropdown listed Gemini as available whenever any provider key was saved. It now needs a Gemini key (or the AI Studio host); without one Gemini shows as "not set up", and a new conversation starts on a provider that can run.
+
+## [3.2.6] - 2026-11-18
+
+Tag `v3.2.6`.
+
+Checked in the installed build by driving the app: the chat move after choosing a folder, the folder shown under same-named projects, and the chat list width. Not checked: the message for a chat whose project folder is gone.
+
+### Changed
+
+- In the Assistant's chat list, projects that share a name show their folder underneath so they can be told apart.
+- Clicking a chat whose project folder no longer exists now says so, instead of showing a raw load error.
+
+### Fixed
+
+- Chats started before a project has a folder now really move to the project when a folder is chosen or the project is saved while the assistant is open. In 3.2.5 the open assistant panel wrote its own older copy back and left the chats behind under the unsaved entry. Found by driving the installed 3.2.5 build.
+- The chat list on the Assistant page keeps its width when a project has a long name; before, it grew and pushed the Provider and Model dropdowns onto two lines.
+
+## [3.2.5] - 2026-11-18
+
+Tag `v3.2.5`.
+
+Checked in the installed build by driving the app: a message sent through Claude Code on a chosen model and answered; the Model list replaced by the models the Claude login offers; the provider list; the AI Chat entry in a project; switching to another project from the chat list. Not checked: Codex, Gemini and a local model as providers. One defect found in this build is fixed in 3.2.6 (chats left behind when a folder is chosen).
+
+### Added
+
+- The AI Assistant has a **Provider** dropdown and a **Model** dropdown in place of the row of agent buttons. Providers: Gemini, Local model (Ollama, LM Studio or an OpenAI-compatible server), Claude Code and Codex; ones that are not set up are listed as such and cannot be picked. Each conversation remembers its own provider and model, and a new conversation starts with the last choice made. Gemini offers Default, 3.1 Pro and 3.1 Flash. Claude Code and Codex start with a short built-in list and switch to the models your login actually offers once the agent has started; asking for a model the login lacks fails with the agent's list in the message.
+- An optional **AI Chat** entry above "1 Script" in a project's step list. It opens that project's conversations in the main area in place of the current step; opening any step closes it, and Script stays step 1 of 7. While the assistant popup is open, the embedded chat steps aside.
+- The AI Assistant page has a sidebar that lists conversations grouped by project, the open project first, with search across all projects and a New chat button. Clicking a chat from another project asks first, then saves the current project and opens that one with the chat selected. Chats of a project that was never saved are listed but cannot be opened.
+
+### Changed
+
+- On the AI Assistant page the conversation search box and dropdown moved into the new sidebar. The popup and the project's AI Chat keep them.
+- Chats started before a project has a folder now move to the project as soon as a folder is chosen, not only on the first save.
+
+### Fixed
+
+- A conversation that has never had a provider picked now really starts on one that can run. The 3.2.4 change meant to do this had no effect, because every conversation was created already marked as Gemini.
+
+## [3.2.4] - 2026-11-18
+
+Tag `v3.2.4`.
+
+### Changed
+
+- A new AI Assistant conversation starts on a backend that can run: Gemini when it has a key, otherwise an installed local agent (Claude Code, Codex), signed-in ones first. Before, it always started on Gemini and the first message failed with "API Key is missing" when no key was set.
+- After choosing a new project folder the header shows "Not saved yet" until the first save or auto-save writes `project.json`. Before, it showed "Saved" straight away.
+
+### Fixed
+
+- Chapters written as reels by a package import or `project_upsert_reels` are kept when the Scene Wall is switched on or the project is reopened. Before, a wall with reels but no scenes was replaced with default "Reel 1, SC001–020" blocks.
+- A local agent's permission prompt is no longer lost when the AI Assistant is switched between the popup and the full view; the newly shown panel puts the waiting prompt back. The prompt also clears when its turn ends.
+
+## [3.2.3] - 2026-11-18
+
+Tag `v3.2.3`.
+
+### Added
+
+- `project_list_presets`, a tool for external agents that returns the id and display name of every camera, lens, camera-movement, shot-type and lighting preset. The same tables are now in [PRODUCTION_BIBLE_FORMAT.md](docs/PRODUCTION_BIBLE_FORMAT.md) §16.
+
+### Changed
+
+- `project_upsert_reference` now advertises the fields it already accepted: the character sheet fields, `consistencyLocks`, `propStatePrompt`, branding notes, `environmentTimeOfDay`, coverage zones and the ElevenLabs voice fields.
+- `project_list_shots` now returns `cameraPitch` and `sceneShotNumber`, and `cameraYaw` even when it is 0.
+- The format document no longer contradicts itself about remaining tool gaps, and its examples use real preset ids.
+
+### Fixed
+
+- Camera, lens and camera-movement presets written by their displayed name ("Dolly In", "ARRI Alexa 35", "24mm Wide") are now stored as the preset id, in both `project_upsert_shots` and the package import. Before, the name was stored as written and the editor showed "No Movement" or "Auto".
+- A preset value that matches nothing is still kept, but is now reported: in the import preview's warnings and in the result of `project_upsert_shots`, with the shots that use it and the ids that would work.
+- On Windows the Project menu now says "Show in File Explorer" and "Ctrl+S" instead of "Reveal in Finder" and "⌘S".
+
+## [3.2.2] - 2026-11-18
+
+Tag `v3.2.2`.
+
+### Added
+
+- External agents (Claude Code, Codex) can import a written project package — Brief, Research, Production Bible, Script and Shots files — with the new `project_import_package` tool, from a folder path, file paths or inline file contents. It previews by default and writes only with `apply: true`; existing references are matched by name and shots by number, so generated images survive a re-import. Reading from a path needs the desktop app. Covered by automated tests; the preview was run against the installed 3.2.2 build from a folder path and with inline files, and writing with `apply: true` was not. Format: [PRODUCTION_BIBLE_FORMAT.md](docs/PRODUCTION_BIBLE_FORMAT.md).
+
+### Fixed
+
+- The in-app AI Assistant can now choose the Explainer, Documentary treatment, Audiobook, Series pilot and Social short script types when it writes a script; its tool previously offered only the original seven.
+
+## [3.2.1] - 2026-11-18
+
+Tag `v3.2.1` (commit `d291647`). Everything between the 3.2.0 release of 2026-10-28 and this build. The entries were written while the work was done, up to 2026-11-12; entries marked *(from commit history)* were added afterwards from the commit log and were not re-tested for this changelog.
+
+### Highlights
+
+- Added a read-only P1-03 Light/Dark audit that captures identical default states for every workspace exposed to the current Pro-mode session, records unavailable pages explicitly, and avoids project/provider mutations.
+- Migrated Microdrama's Light mode from a forced dark palette to shared semantic surfaces, text and borders while preserving its original Dark mode, workflow accents, tabs and actions.
+- Updated the shared right-side AI Assistant drawer to follow Light and Dark semantic surfaces and reserved header space so Close no longer covers Clear Chat.
+- Completed the paired Light/Dark design system across every artist workspace and the director-only Review page, preserving purposeful dark viewers while making surrounding chrome, controls, borders and status text readable in either mode.
+- Added repeatable desktop, compact-window, 150%-zoom and Light/Dark feature-parity checks so theme changes cannot silently hide controls or reintroduce clipped and low-contrast UI.
+- Completed the English-first Studio migration across all 28 live workspaces and Electron-originated messages, including hidden menus, dialogs, populated states and failure feedback. Light/Dark audits report zero likely German/French UI strings with unchanged feature parity; see the [P1-04 final evidence](future-improve/p1-04-english-studio-language.md).
+- Completed responsive viewport, scrolling and panel fit across all 28 live workspaces. Desktop, minimum-window and 150%-effective Light/Dark audits now keep headers, controls, panels and actions reachable without removing features; see the [P1-05 final evidence](future-improve/p1-05-responsive-layout.md).
+- Added AI Assistant as a full left-navigation workspace immediately before Review while retaining the right quick popup. Both views share conversation history, drafts, settings, tools and project context, with direct switching, readable compact layouts and accessible popup focus behavior; see the [P1-06 final evidence](future-improve/p1-06-assistant-surfaces.md).
+- Added project-specific, persistent Assistant conversations with new, rename, search, archive and export controls. Each thread retains its own draft, provider/mode, attachment and scroll state; first save and Save As preserve the correct histories, legacy shared chat remains explicitly recoverable, and local-agent tools remain bound to their originating project/thread; see the [P1-07 final evidence](future-improve/p1-07-project-specific-assistant-conversations.md).
+- Completed Studio Agent handoff and recovery in both Assistant views. Mode, approval scope, active step and origin stay visible; manual takeover, yield, resume, stop/cancel and retry are explicit; pending approvals survive restart without auto-approval, while interrupted work fails safely and recoverably. See the [P1-08 final evidence](future-improve/p1-08-studio-agent-handoff-and-recovery.md).
+- Added a shared task-level model capability and availability record across Settings, direct generation pages, Project Hub, Auto routing, Nodes and Assistant tools. Existing IDs remain compatible, unverified provider output and setup requirements are visible, task-incompatible Auto choices are excluded, and the Video selector now exposes its full registered catalog. See the [P1-09 final evidence](future-improve/p1-09-shared-model-capability-record.md).
+- Added a shared production text-provider system with explicit Gemini API, local/OpenAI-compatible and signed-in Codex CLI routes. Global defaults and project overrides show provider, model and connection type without changing image/video providers or silently switching billing routes. Director output and imported plans are schema-validated and previewed before applying, stable shot/media data is preserved, and existing clips can be attached without marking unrelated shots complete. See the [P1-10 final evidence](future-improve/p1-10-shared-text-provider.md).
+- Added a truthful provider-output release gate across the advertised model catalog. Settings now distinguishes historical live-output evidence, fixture testing, integrated-but-unverified routes, missing provider/local setup, and unsupported routes; adding a key never upgrades verification. Unconfigured ElevenLabs, fal.ai 3D, and World Labs requests stop before billable submission without silently changing providers. See the [P1-11 evidence](future-improve/p1-11-provider-output-verification.md).
+- Corrected Scene Wall synchronization so screenplay boundaries create stable scenes independently of storyboard shot count. Duplicate and Unicode headings, uneven scenes, custom/AI parked cards, user edits, links and reels now survive synchronization and save/reopen; native drag, explicit reel selection, keyboard ordering, filters and truthful conflict status pass in packaged Light/Dark desktop and compact layouts. See the [P1-12 evidence](future-improve/p1-12-scene-wall-sync-and-grouping.md).
+- Corrected Storyboard PDF pagination with explicit A4-landscape overview, shot and labeled continuation pages. Selected-shot order, complete metadata/prompts, frame aspect ratios, Unicode and missing-frame states are preserved; every page is numbered and owned by one shot. The recorded 12-shot export is now 14 intentional pages instead of 26 sparse spill pages. See the [P1-13 evidence](future-improve/p1-13-storyboard-pdf-pagination.md).
+- Completed the Video generation workspace across all 43 existing routes. A visible request summary now reports the submitted duration, format, resolution, frame rate, audio and references; source/provider-controlled routes no longer show ignored selectors; frame inputs appear only when sent; stop/retry states are explicit; and the action area no longer covers advanced controls while scrolling. See the [P1-14 evidence](future-improve/p1-14-video-page-layout-and-controls.md).
+- Unified long-running work in the header Activity drawer without removing page-level progress. Filming and Storyboard batches, direct image/video/audio generation, exports, upscale, local model downloads, agents, analysis and provider polling now expose project/workspace origin, honest progress, success/failure/cancel/interrupted recovery, and safe source/retry/stop actions. See the [P1-15 evidence](future-improve/p1-15-unified-activity-visibility.md).
+- Made Nodes execution controls truthful without removing existing graphs, templates, routes or results. Local-only, mixed and provider-allowed modes now enforce their stated boundaries; immediate, two-step review and locked policies have real semantics; staged approval is invalidated by graph/route edits and is never persisted. Compatibility sampler values are labelled model-controlled, provider setup is checked per route without silent fallback, and the shared capability/output record is visible. See the [P1-16 evidence](future-improve/p1-16-truthful-nodes-controls.md).
+- Added durable project-scoped Nodes jobs with complete step traces, output links, safe interrupted restart recovery, graph-revision-aware retry and truthful cancel behavior. Added native cancellable multi-video finishing for 2–100 saved local clips with portrait/landscape normalization, source or 8-second timing, source-audio preservation or explicit silence, progress, cleanup and persistent project exports. See the [P1-17 evidence](future-improve/p1-17-durable-nodes-queue-and-native-finishing.md).
+- Added an opt-in app-wide preferred provider with task-level capability and visible fallback mapping. Explicit job, saved project and workflow selections retain priority; existing defaults and active jobs are not rewritten; unsupported, unconfigured, unavailable and provider-blocked routes remain distinct; and Activity history records the effective provider/model identity. See the [P1-18 evidence](future-improve/p1-18-app-wide-preferred-provider.md).
+- Completed measured large-project performance work without removing features or weakening recovery. Unchanged project assets are no longer rewritten, reducing median save by 56% and reopen by 64%; timeline media previews now mount near the viewport, reducing the 600-clip renderer working set by 67% and settled open time by 47% while retaining every clip control. See the [P2-20 evidence](future-improve/p2-20-performance-profiling-and-refactor.md).
+- Replaced the Project Hub's combined quick-start percentage with separate Setup, Production and Delivery measures. Planned-shot and rendered-shot denominators now remain visible, empty/legacy and blocked states are explicit, final delivery is scoped to the current timeline on this device, and the same summary is available to Assistant and Studio Connect/MCP. A prepared 190-shot project with one rendered video now truthfully reports 1% Production instead of appearing finished. See the [P1-21 evidence](future-improve/p1-21-truthful-project-progress.md).
+- Made NLE interchange claims and failure behavior explicit without removing any export format. FCPXML 1.10 is now identified for Final Cut Pro/Resolve—not Premiere Pro—and FCPXML/OTIO preflight blocks multi-track/overlap or clip-feature states the current serializers cannot preserve instead of silently dropping them. UI and Studio Connect/MCP expose targets, verification level and marker limitations; packaged Unicode-path exports and exact restart persistence pass. Target-app import remains unverified because no supported NLE is installed on the QA machine. See the [P1-22 evidence](future-improve/p1-22-real-nle-interchange.md).
+
+### Added
+
+- A controlled Electron request bridge for remote provider calls, with host and redirect validation, connection-time public DNS checks, streamed responses, upload handling, and no-store responses.
+- A visible project recovery mode with paused autosave and explicit **Save recovered copy** or confirmed **Repair primary file** actions.
+- Studio Agent actions now appear in the header Activity drawer as "Studio Agent · <action>" rows, with a **Stop** button while they run. Stop there does the same as **Stop run** in the Assistant: completed steps are kept and **Retry Run** continues from the first incomplete step. A provider call already in flight still finishes before the agent halts.
+- Six production formats in **My Project → Format**: Explainer / Educational, Audiobook / Narrated Story, Animated Series, Podcast / Talk Show, Corporate / Training, and Game Trailer / Cinematic.
+- Five script types in the Script step: Explainer, Documentary treatment, Audiobook, Series pilot and Social / Reels short.
+- Tools for external agents to fill in creative DNA, research sources, extra (marketing) assets and Scene Wall reels, and to read the Scene Wall.
+- Burst Frame in the Storyboard, with references and a references-only mode. *(from commit history)*
+- AI provider defaults, a custom video adapter with a self-test, and the VEO Studio video API with secure downloads and 1080p defaults. *(from commit history)*
+- A Dashboard page in the sidebar with a cross-project overview; the app now opens on it instead of the editor. *(from commit history)*
+- A Projects page of its own with a filterable table in place of the card grid, a **New Project** button, and rename and delete actions. *(from commit history)*
+- A "voice only" flag for narrators, so they are skipped for images and shot context; agents can set it and clear the saved context. *(from commit history)*
+- Renderer diagnostics logging. *(from commit history)*
+- Reference documents for the production bible and the script format rules. *(from commit history)*
+
+### Changed
+
+- The Studio and storyboard PDF windows now run with browser web security enabled; the PDF renderer is sandboxed and isolated.
+- Studio Tailwind styles are compiled into the app, so the Studio no longer runs the Tailwind CDN script.
+- The shared Studio shell now uses paired Light/Dark semantic roles for overlay and inset surfaces, separators, disabled text and focus rings; the existing two-theme selector and stored preference remain unchanged. Initial evidence is recorded in [the P1-03 shared-shell audit](docs/ui-audit/shared-shell-p1-03.md).
+- The installed Windows app now retains the chosen Light/Dark appearance after a normal close and reopen; final P1-03 evidence is recorded in the [workspace theme audit](docs/ui-audit/p1-03-workspace-theme-audit.md).
+- Integration test files that create local HTTP servers or FFmpeg processes now run serially on Windows. Final verification: 977 tests, 976 passed, zero failed, and one intentional native-host skip.
+- The Production Bible and Scene templates and [PRODUCTION_BIBLE_FORMAT.md](docs/PRODUCTION_BIBLE_FORMAT.md) were rewritten to one exact, machine-readable format.
+- Package metadata (author, repository, issues and homepage links) now points at this repository.
+- Each packaged build now gets its own version number and a matching `vX.Y.Z` tag, so the version the app reports identifies the build.
+- Opening a project from Projects lands on the project overview, and the navigation label was renamed. *(from commit history)*
+- Painted and illustrated styles are locked so generated images stop drifting towards photoreal. *(from commit history)*
+- `project.json` is parsed and written on a worker thread, so large projects no longer block the app while saving or loading. *(from commit history)*
+- Per-shot image and video generation in batches has a hard timeout, and transient connection failures are retried once. *(from commit history)*
+
+### Fixed
+
+- External navigation and IPC now reject untrusted windows and frames, and the Studio blocks injected inline scripts and direct remote connections with a content policy.
+- VEO-generated embedded image/video output and storyboard video-version history now persist as project files instead of renderer-only blob URLs. Save and full restart/reload passed in the installed Windows QA app.
+- Damaged or missing `project.json` files now open a valid backup without silently rewriting either copy; repair preserves the only known-good backup and restored media references survive reopen.
+- Project-file writes again import their recovery validation helpers correctly, preventing a development save-time `ReferenceError`.
+- Compact and zoomed post-production pages now keep Cut controls, Color scope tabs, Export transport controls and the shared post-page bar fully visible without removing tools.
+- Studio Connect project-phase navigation now waits for the requested page to become active, so a remembered project page cannot make automation report success while displaying a different phase.
+- Storyboard PDF cards no longer flow into anonymous blank-heavy browser pages or repeat identical description/prompt text; long content moves to a clearly labeled continuation without truncation.
+- A minimized editor now keeps answering tool calls from Claude Code and Codex; before, every call waited until the window was restored. *(from commit history)*
+- A failed agent render no longer replaces the editor with "Renderer error". *(from commit history)*
+- When the renderer process dies the app recovers by itself instead of leaving a dead black window; Windows window-occlusion tracking is disabled. *(from commit history)*
+- VEO Studio session stability: slow saves, batch generation hangs, stale fetches and data loss in unsaved projects. *(from commit history)*
+- Crash recovery no longer reopens a stale project, and the chat and guide panels no longer overlap. *(from commit history)*
+- The New Project dialog and other modals no longer render nearly invisible. *(from commit history)*
+- A blank screen when opening a project, caused by a stale library phase. *(from commit history)*
+- Images given as `data:` URLs: conversion no longer fails silently, shot image versions no longer leak raw data into `project.json`, and saved images and context references get the right file extension. *(from commit history)*
+- Base reference images now follow the project style, and props that are not flagged are no longer matched to shots. *(from commit history)*
+- A dependency of the development tooling was updated to close a ReDoS advisory. *(from commit history)*
+
+### Removed
+
+- Nothing recorded.
+
+## Earlier releases
+
+The sections below were reconstructed on 2026-11-18 from the commit history and the version changes in `package.json`. They were not checked against the installers that shipped, and are a summary rather than a full record.
+
+## [3.2.0] - 2026-10-28
+
+Release commit `f8e60a1`. The git tag `v3.2.0` was created later, on 2026-11-18, and sits on commit `485d53a` (the first build of that day), not on this release commit.
+
+### Added
+
+- Sound workspace with Fairlight, Pro Tools and Studio views, a sound mix engine, and agent tools for sound generation, stems, mastering and the sound library.
+- Set Design workspace in the style of Blender, fully controllable by agents.
+- Shot Designer-style camera plan in the Scene Map; Scene Map and Set Design share the selection and undo/redo.
+- GPU lens and film FX engine, a native OFX host, and a pro editing layout.
+- Burst Frame workflow in video generation.
+- 21:9 frame, and agent control over aspect ratio and character backdrop.
+- Fusion AE view, with module extras saved in the project.
+- Agent tools to create, review, use the AI panels, and list and select timeline clips; ready-made MCP prompts for Claude and Codex.
+- Brand logo, start animation and start sound.
+
+### Changed
+
+- Agent tools that spend upscale credits are marked as paid.
+- Timeline times given to agent tools as plain numbers are read as seconds.
+
+## [3.1.0] - 2026-10-24
+
+### Added
+
+- Claude Code, Codex and Claude Desktop can drive the editor over MCP and REST: per-shot generation, model selection, world, project lifecycle, director and wardrobe, live activity, background jobs for long batches, and cancelling a job between shots.
+- Local AI workspace: local LLMs, one-click model downloads, a ComfyUI runner and Draw Things; local models Z-Image Turbo, FLUX.2 Klein 4B, Wan 2.2 5B, LTX-2.3 and LTX-2.5. Onboarding finds Draw Things, ComfyUI, Ollama and LM Studio.
+- Models: FLUX.3 (image, edit, Klein, video), Krea 3, Nano Banana 2.1 and Qwen Image 2.1 via fal; MachGen as a provider with MiniMax H3 Turbo.
+- Visual continuity review in screen order, automatic reverse-angle references, and the establishing shot used as the scene's geography.
+- Environment angles with any edit model, and Build 3D blockouts.
+- A model choice for outfits and garment pieces.
+- Storyboard shows and sends each shot's matching concept references.
+- Tutorials and guides: the "First 10 minutes" video, a Node Space text-to-image guide, a BYOK provider setup guide and a beginner walkthrough.
+
+### Changed
+
+- Director: one scene splitter, coverage rules, typed cast, locations and props, per-shot wardrobe, and safe apply.
+- Local agents moved to the maintained ACP adapters and a newer Codex.
+- Concept and Marketing renders go to the selected fal models.
+- Crash recovery reopens the last auto-save without a blocking confirmation.
+
+### Fixed
+
+- Dropped prompts, mixed-up Midjourney jobs and wrong outfit prompts.
+- Continuity review no longer reads an empty model answer as a score of 0.
+- Long error banner messages wrap, and the banner clears when switching projects.
+
+## [3.0.0] - 2026-10-01
+
+### Added
+
+- Jeff, a Midjourney browser agent for Concept and Storyboard, with parallel jobs, style references, softened resubmission of moderated prompts, and cancel.
+- Local agents over ACP.
+- Team workspace as the collaboration layer next to the project.
+- Auto model choice and format-driven aspect ratio in the generation workspaces.
+- Higgsfield as a second model host, with a provider router.
+- Models via fal: GPT Image 2.5, Wan 3.0 / Prime, Kling 3.0 Std/4K, MiniMax H3, Hailuo 2.3, PixVerse 6 and LTX 2.5 Pro.
+- Activity queue showing Jeff jobs, local-agent turns and Deliver renders, with cancel for fal queue jobs.
+- Prompt preview per model, model-specific prompt shaping, and character age variants.
+- Sonilo video-to-music and video-to-SFX nodes in Node Space.
+- Onboarding accepts the four essential provider keys in step 2.
+
+### Changed
+
+- The studio shell was rebuilt as a macOS-style workspace.
+- Edit, World, Media, Fusion, Fairlight, the Inspector and Settings were rebuilt on a shared page layout; Trim, Color and Fusion follow the Edit sequence.
+- Project Hub: production order follows the data flow, work goes scene by scene, and Director and Scene Wall became Storyboard tools.
+- Storyboard and Filming use a tile grid with one sticky inspector; frames and tiles follow the chosen aspect ratio, which fixes the 9:16 layout.
+- Gemini falls back to a model the key can use when the configured one returns 404.
+
+## [2.5.0] - 2026-06-16
+
+- The full application source code was published. Before this, from 2026-05-03, the repository was a download page only.
+
+## Release entry rules
+
+1. Add a short user-facing entry under **Unreleased** when a change is implemented and verified. Remove the “Nothing recorded yet” placeholder for that category. State the affected workflow and practical result; link a detailed audit when useful.
+2. Record new features, behavior changes, fixes, removals, compatibility changes, and migrations. Never describe a proposed model or UI as shipped. For provider changes, name the provider/model and any important availability limits.
+3. For a live UI change, link or identify its feature inventory and before/after captures. A moved control should say where users now find it. A removed feature needs an explicit product decision.
+4. Before a release, verify the entries against the actual release commit and checks, then move them under `## [X.Y.Z] - YYYY-MM-DD`. Keep the package version, release tag, and release notes consistent. Leave **Unreleased** at the top for the next cycle.
+5. Write public release notes from the versioned entry. Do not include secrets, private project names, private media, machine-specific paths, or unverified provider-output claims.
+
+The current `package.json` version is **3.2.22**. Releases before 3.2.1 were reconstructed from Git history without checking the shipped artifacts; see **Earlier releases**. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current build/tag flow and its documented public-mirror limitation.

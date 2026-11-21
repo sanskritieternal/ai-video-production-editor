@@ -50,6 +50,7 @@ type LtxUpscaleInput = {
   sourceName?: string;
   pollIntervalMs?: number;
   timeoutMs?: number;
+  isCancelled?: () => boolean;
 };
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
@@ -248,13 +249,14 @@ export const createLtxVideoToVideoHdrClient = (deps: LtxClientDeps = {}) => {
 
   const waitForCompletedJob = async (
     id: string,
-    opts?: { pollIntervalMs?: number; timeoutMs?: number },
+    opts?: { pollIntervalMs?: number; timeoutMs?: number; isCancelled?: () => boolean },
   ) => {
     const pollIntervalMs = Math.max(250, opts?.pollIntervalMs ?? 5000);
     const timeoutMs = Math.max(pollIntervalMs, opts?.timeoutMs ?? 10 * 60 * 1000);
     const startedAt = now();
 
     while (true) {
+      if (opts?.isCancelled?.()) throw new Error('Cancelled.');
       const job = await getJobStatus(id);
       if (job.status === 'completed') return job;
       if (job.status === 'failed') {
@@ -272,6 +274,7 @@ export const createLtxVideoToVideoHdrClient = (deps: LtxClientDeps = {}) => {
     const job = await waitForCompletedJob(submit.id, {
       pollIntervalMs: input.pollIntervalMs,
       timeoutMs: input.timeoutMs,
+      isCancelled: input.isCancelled,
     });
     const exrFramesUrl = extractExrFramesUrl(job);
     const item = buildMediaItem({

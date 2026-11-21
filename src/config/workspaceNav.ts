@@ -2,8 +2,10 @@ import type React from 'react';
 import type { Workspace } from '../types';
 import { UIMode, getWorkspaceDisplayLabel, getWorkspaceGroupDisplayLabel } from './uiModes';
 import {
+  TagIcon,
   ScriptIcon,
   BoxIcon,
+  FolderIcon,
   UploadIcon,
   EditIcon,
   TrimIcon,
@@ -21,6 +23,7 @@ import {
   MapIcon,
   GridIcon,
   ClapperboardIcon,
+  HomeIcon,
   BrainIcon,
   WandSparklesIcon,
   LandscapeIcon,
@@ -28,6 +31,8 @@ import {
   FilmIcon,
   PaletteIcon,
   ApertureIcon,
+  MessageIcon,
+  AudioIcon,
 } from '../components/icons';
 
 export type WorkspaceNavIcon = React.FC<{ className?: string }>;
@@ -54,10 +59,13 @@ export const WORKSPACE_NAV_GROUPS: WorkspaceNavGroup[] = [
     description: 'Brief, assets, research',
     icon: ScriptIcon,
     items: [
-      { id: 'PROJECT', name: 'Project', description: 'Story, shots, production plan', icon: ClapperboardIcon },
+      { id: 'DASHBOARD', name: 'Dashboard', description: 'Overview of recent projects and activity', icon: HomeIcon },
+      { id: 'PROJECTS', name: 'Projects', description: 'Browse, open, rename or delete projects', icon: FolderIcon },
+      { id: 'PROJECT', name: 'Project work', description: 'Story, shots, production plan', icon: ClapperboardIcon },
       { id: 'MICRODRAMA', name: 'Microdrama', description: 'Mobile-first 9:16 series pipeline', icon: FilmIcon },
       { id: 'ASSET_LIBRARY', name: 'Library', description: 'Reusable media and packs', icon: BoxIcon },
       { id: 'MOODBOARD', name: 'Moodboard', description: 'Visual direction and references', icon: PaletteIcon },
+      { id: 'BRAND_KIT', name: 'Brand Kit', description: 'Channel logos stamped on the finished video', icon: TagIcon },
       { id: 'NOTEBOOKLM', name: 'Research', description: 'Source notes and context', icon: BrainIcon },
       { id: 'TEAM', name: 'Team', description: 'Collaboration, shared spaces, chat', icon: UserCircleIcon },
       { id: 'PLUGINS', name: 'Plugins', description: 'Install packs, LUTs and host plugins', icon: LayersIcon },
@@ -70,6 +78,8 @@ export const WORKSPACE_NAV_GROUPS: WorkspaceNavGroup[] = [
     description: 'Generate and import media',
     icon: SparklesIcon,
     items: [
+      { id: 'SCRIPTFLOW', name: 'ScriptFlow', description: 'Script to scenes, prompts and clips in one pass', icon: ScriptIcon },
+      { id: 'BULK_QUEUE', name: 'Bulk queue', description: 'Many prompts to many videos or images', icon: ListIcon },
       { id: 'IMPORT', name: 'Import', description: 'Bring footage and audio in', icon: UploadIcon },
       { id: 'DESIGN', name: 'Design', description: 'Compose title cards and social assets', icon: ImageIcon },
       { id: 'IMAGE_GEN', name: 'Images', description: 'Create stills and references', icon: WandSparklesIcon },
@@ -79,6 +89,7 @@ export const WORKSPACE_NAV_GROUPS: WorkspaceNavGroup[] = [
       { id: 'SCENE_MAP', name: 'Scene Map', description: 'Floor plan, blocking and camera plan', icon: GridIcon },
       { id: 'WORLD_GEN', name: 'World', description: 'Develop worlds and settings', icon: LandscapeIcon },
       { id: 'AVATAR', name: 'Avatar', description: 'Characters and presenters', icon: UserCircleIcon },
+      { id: 'VOICE', name: 'Voice', description: 'Text to speech with free and premium voices', icon: AudioIcon },
       { id: 'SOUND', name: 'Sound', description: 'Voice, music, and effects', icon: MusicNoteIcon },
     ],
   },
@@ -103,6 +114,7 @@ export const WORKSPACE_NAV_GROUPS: WorkspaceNavGroup[] = [
     icon: BrainCircuitIcon,
     items: [
       { id: 'ANALYSIS', name: 'Analysis', description: 'Find pacing and quality issues', icon: BrainCircuitIcon },
+      { id: 'AI_ASSISTANT', name: 'AI Assistant', description: 'Plan and act with your production copilot', icon: MessageIcon },
       { id: 'REVIEW', name: 'Director', description: 'Approve and annotate work', icon: ClipboardCheckIcon },
       { id: 'REQUESTS', name: 'Requests', description: 'Handle change requests', icon: ListIcon },
     ],

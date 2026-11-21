@@ -1,6 +1,7 @@
 import { MediaItem } from '../types';
 import { getVideoDuration } from '../utils/helpers';
 import { recordUsage } from '../utils/usageTracker';
+import { trackTask } from './taskCenter';
 
 const SONAUTO_API_BASE = 'https://api.sonauto.ai/v1';
 const DEFAULT_MODEL_VERSION = 'v3-preview';
@@ -28,6 +29,7 @@ export type SonautoGenerateMusicOptions = {
   lyrics?: string;
   tags?: string[];
   onStatus?: (message: string) => void;
+  isCancelled?: () => boolean;
 };
 
 const getSonautoKeyOptional = () => {
@@ -148,7 +150,7 @@ const downloadSongUrl = async (songUrl: string) => {
   return URL.createObjectURL(blob);
 };
 
-export const generateMusicWithSonauto = async (
+const generateMusicWithSonautoInner = async (
   prompt: string,
   opts: SonautoGenerateMusicOptions = {},
 ): Promise<MediaItem> => {
@@ -158,6 +160,7 @@ export const generateMusicWithSonauto = async (
   let finalStatus: SonautoGenerationStatus | null = null;
 
   while (Date.now() - startedAt < DEFAULT_TIMEOUT_MS) {
+    if (opts.isCancelled?.()) throw new Error('Cancelled.');
     const statusPayload = await fetchGenerationStatus(taskId);
     const status = statusPayload.status || '';
 
@@ -224,4 +227,22 @@ export const generateMusicWithSonauto = async (
     prompt,
     duration,
   };
+};
+
+export const generateMusicWithSonauto = async (
+  prompt: string,
+  opts: SonautoGenerateMusicOptions = {},
+): Promise<MediaItem> => {
+  let cancelled = false;
+  return trackTask({
+    label: 'Sonauto music', kind: 'audio', provider: 'sonauto', estimatedMs: 180_000, message: 'Starting…',
+    cancel: () => { cancelled = true; },
+  }, (task) => generateMusicWithSonautoInner(prompt, {
+    ...opts,
+    onStatus: (message) => {
+      task.update({ message });
+      opts.onStatus?.(message);
+    },
+    isCancelled: () => cancelled,
+  }));
 };

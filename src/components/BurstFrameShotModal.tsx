@@ -55,45 +55,45 @@ const BurstFrameShotModal: React.FC<Props> = ({ shots, shotNumber, references, v
 
   return (
     <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Burst Frame" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }} data-automation-id="storyboard.burst-frame.modal">
-      <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-white/10 bg-[#14161a] p-5 shadow-2xl">
+      <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-fg/10 bg-panel p-5 shadow-2xl">
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-lg font-semibold" style={{ color: "#f4f5f7" }}>Burst Frame</h3>
-            <p className="text-xs text-gray-400">Aus dem Storyboard-Frame eines Shots oder nur aus seinen Concept-Referenzen (Location, Figuren, Props) wird ein 5-s-Video mit 20 statischen Einstellungen und harten Schnitten. Filming nutzt den Prompt wortgleich, ohne Ton.</p>
+            <h3 className="text-lg font-semibold text-fg">Burst Frame</h3>
+            <p className="text-xs text-fg-muted">Create a five-second video with 20 static setups and hard cuts from this frame or its concept references. Filming uses the prompt exactly, with audio off. Choose a model that supports exactly five seconds.</p>
           </div>
-          <button type="button" className="app-button app-tertiary text-xs" onClick={onClose} data-automation-id="storyboard.burst-frame.close">Schließen</button>
+          <button type="button" className="app-button app-tertiary text-xs" onClick={onClose} data-automation-id="storyboard.burst-frame.close">Close</button>
         </div>
 
         <div className="mb-4 flex flex-wrap items-center gap-3">
-          <label className="text-xs text-gray-400">
+          <label className="text-xs text-fg-muted">
             Shot
             <select className="app-select ml-2" value={shotNumber} onChange={(event) => onSelectShot(Number(event.target.value))} data-automation-id="storyboard.burst-frame.shot">
               {shots.map((entry) => (
                 <option key={entry.shot} value={entry.shot}>
-                  {shotLabel(entry)}{entry.burstFrame ? ' · Burst' : ''}{shotStartFrame(entry) ? '' : ' (ohne Frame)'}
+                  {shotLabel(entry)}{entry.burstFrame ? ' · Burst' : ''}{shotStartFrame(entry) ? '' : ' (no frame)'}
                 </option>
               ))}
             </select>
           </label>
-          {frame && <img src={frame} alt="" className="h-16 rounded-md border border-white/10 object-cover" />}
-          {shot?.description && <p className="min-w-[12rem] flex-1 text-xs text-gray-400 line-clamp-3">{shot.description}</p>}
+          {frame && <img src={frame} alt="" className="h-16 rounded-md border border-fg/10 object-cover" />}
+          {shot?.description && <p className="min-w-[12rem] flex-1 text-xs text-fg-muted line-clamp-3">{shot.description}</p>}
         </div>
 
         {stored && (
-          <div className="mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-xs text-gray-300" data-automation-id="storyboard.burst-frame.active">
+          <div className="mb-4 rounded-xl border border-success/30 bg-success/5 p-3 text-xs text-fg-muted" data-automation-id="storyboard.burst-frame.active">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-emerald-300">Burst aktiv für {shot ? shotLabel(shot) : `Shot ${shotNumber}`}: {BURST_FRAME_SETTINGS.durationSeconds} s, {BURST_FRAME_SETTINGS.shotCount} Einstellungen, Ton aus{shot?.burstFrame?.aspectRatio ? `, ${shot.burstFrame.aspectRatio}` : ''}{fromRefs ? ', nur Referenzen' : ''}{shot?.burstFrame?.references?.length ? `, ${shot.burstFrame.references.length} Referenzen` : ''}</span>
+              <span className="text-success">Burst active for {shot ? shotLabel(shot) : `Shot ${shotNumber}`}: {BURST_FRAME_SETTINGS.durationSeconds} s, {BURST_FRAME_SETTINGS.shotCount} setups, audio off{shot?.burstFrame?.aspectRatio ? `, ${shot.burstFrame.aspectRatio}` : ''}{fromRefs ? ', references only' : ''}{shot?.burstFrame?.references?.length ? `, ${shot.burstFrame.references.length} References` : ''}</span>
               <span className="flex gap-2">
-                <button type="button" className="app-button app-primary text-xs" disabled={!canFilm || shot?.isFilming} onClick={() => onFilm(shotNumber)} data-automation-id="storyboard.burst-frame.film" title={canFilm ? `Filmt den Shot mit ${videoModelLabel || 'dem Filming-Modell'}` : 'Filming ist nicht verfügbar'}>
-                  {shot?.isFilming ? 'Filmt …' : 'Jetzt filmen'}
+                <button type="button" className="app-button app-primary text-xs" disabled={!canFilm || shot?.isFilming} onClick={() => onFilm(shotNumber)} data-automation-id="storyboard.burst-frame.film" title={canFilm ? `Film with ${videoModelLabel || 'the selected video model'}` : 'Filming is unavailable'}>
+                  {shot?.isFilming ? 'Filming...' : 'Film now'}
                 </button>
-                <button type="button" className="app-button app-secondary text-xs" onClick={() => onSave(shotNumber, null)} data-automation-id="storyboard.burst-frame.clear">Burst entfernen</button>
+                <button type="button" className="app-button app-secondary text-xs" onClick={() => onSave(shotNumber, null)} data-automation-id="storyboard.burst-frame.clear">Remove Burst</button>
               </span>
             </div>
-            {check && !check.ok && <p className="mt-2 text-amber-300">Prompt-Check: {check.problems.join(' ')}</p>}
+            {check && !check.ok && <p className="mt-2 text-warn">Prompt-Check: {check.problems.join(' ')}</p>}
             <details className="mt-2">
-              <summary className="cursor-pointer text-gray-400">Prompt ansehen ({stored.length} Zeichen)</summary>
-              <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap text-[11px] text-gray-400">{stored}</pre>
+              <summary className="cursor-pointer text-fg-muted">View prompt ({stored.length} characters)</summary>
+              <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap text-[11px] text-fg-muted">{stored}</pre>
             </details>
           </div>
         )}
@@ -108,11 +108,11 @@ const BurstFrameShotModal: React.FC<Props> = ({ shots, shotNumber, references, v
           analysisReady={analysisReady}
           onApply={(result) => onSave(shotNumber, result)}
           onPickImageModel={onPickImageModel}
-          missingStartHint="Dieser Shot hat noch keinen Storyboard-Frame. Frame generieren oder hochladen, oder „Nur Referenzen“ wählen."
+          missingStartHint="Generate or upload a storyboard frame, or choose References only."
           references={selected}
           onReferencesChange={setSelected}
           availableReferences={available}
-          referencesNote={`Vorausgewählt: Concept-Referenzen dieser Szene (${sceneDefaults.length}). Mitgeschickt an Seedance Omni, MiniMax H3 Reference, PixVerse C1 und Kling; bei anderen Modellen nur im Prompt.`}
+          referencesNote={`Selected scene references: ${sceneDefaults.length}. Supported reference models receive these images; other models use their names in the prompt.`}
           allowReferencesOnly
           modelSupportsReferences={videoModelTakesReferences}
           onPickReferenceModel={onPickReferenceModel}

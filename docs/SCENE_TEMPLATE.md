@@ -1,0 +1,209 @@
+# Scene Template (fill once per scene/shot — repeat for every shot)
+
+This is built from **the app's own schema** — the real fields on
+`ShotPrompt` and `TimelineClip` in `src/types.ts` — not a generator's
+custom field names. If you're bringing data from a script generator
+that uses different field names (Title, Chapter, Voice Profile, etc.),
+see the **equivalence table** at the end.
+
+Full rules and examples for every field are in
+`PRODUCTION_BIBLE_FORMAT.md` §9 (Storyboard), §10 (Filming), §12
+(Timeline/TimelineClip), §15 (full MCP coverage map), and §16
+(formatting guidelines).
+
+**MCP column**: ✅ = settable via `project_upsert_shots`/
+`project_list_shots`. UI = deliberately not scripted (see §15's
+"Deliberately not scripted" — things like `motionControlMode` or
+`outfitSelections` that are niche per-provider settings, not core bible
+data). Verified against `src/services/projectAgentTools.ts`, not
+assumed.
+
+## ShotPrompt fields (fill per shot)
+
+These are the fields you author directly — not runtime/generated state
+(`imageUrl`, `isGenerating`, `continuityRefinedPrompt`, etc., which the
+app fills in itself during generation and aren't listed here).
+
+| Field | Type | Where (UI) | MCP | Notes |
+|---|---|---|---|---|
+| `shot` | number | Storyboard | ✅ | Sequential, 1-based, unique across the whole project |
+| `sceneNumber` | number | Storyboard | ✅ | Which scene this shot belongs to |
+| `sceneShotNumber` | number | Storyboard | ✅ | This shot's position within its scene |
+| `shotLabel` | string | Storyboard | ✅ | `S{scene}-{shot}` zero-padded, e.g. `S01-01` |
+| `sceneSlugline` | string | Storyboard | ✅ | Matches the script's scene heading exactly, e.g. `INT. ROOFTOP - DAWN` |
+| `environment` | string (reference ID) | Storyboard, shot card | ✅ | Must match an environment ID from the Bible |
+| `characters[]` | string[] (reference IDs) | Storyboard, shot card | ✅ | Full cast present in the scene |
+| `products[]` | string[] (reference IDs) | Storyboard, shot card | ✅ | Props/products in frame |
+| `prompt` | string | Storyboard → shot card → expand (pencil icon) → Image Prompt box | ✅ | Image-gen prompt: clause list, ≤40 words |
+| `description` | string | Storyboard → shot card → expand → Action Description box | ✅ | Dense multi-line block (location, action, audio, status — see §8/§9 of the reference doc) |
+| `cameraAngle` | string | Storyboard → shot card (free-text field, not a dropdown) | ✅ | Short cinematography term (`"wide establishing"`, `"ECU"`, `"OTS"`) |
+| `shotTypePresetId` | string (preset id) | Storyboard | ✅ | Shot-type preset, e.g. wide/medium/close coverage |
+| `lightingPresetId` | string (preset id) | Storyboard | ✅ | |
+| `visualTriggers[]` | string[] | Storyboard | ✅ | Visual cues that must appear in the shot |
+| `cameraPresetId` / `lensPresetId` | string (preset id) | Storyboard → shot card → Camera/Lens dropdowns (same fixed lists as the Bible's Persona Stacks — ARRI Alexa 35, RED V-Raptor 8K, etc. / 14mm Ultra Wide, 24mm Wide, etc.) | ✅ | Preset id (`arri-alexa35`, `24mm`) or its name in the editor; ids are listed in PRODUCTION_BIBLE_FORMAT.md §16 and by `project_list_presets` |
+| `cameraYaw` / `cameraPitch` | number (degrees) | Storyboard | ✅ | `-180..180` / `-60..60` |
+| `motionPrompt` | string | Filming → shot panel → Motion Prompt box | ✅ | Imperative, present tense, ≤2 sentences |
+| `cameraMovementPreset` | string (preset id) | Filming → shot panel → Camera Movement Preset dropdown (default "No Movement"; open the dropdown in-app for the current full list) | ✅ | Preset id (`dolly-in`) or its name in the editor (`Dolly In`), or leave unset; ids are listed in PRODUCTION_BIBLE_FORMAT.md §16 |
+| `voiceoverText` | string | Filming → shot panel → Voiceover (ElevenLabs) box | ✅ | Exact spoken words only, no stage directions |
+| `voiceCharacterId` | string (reference ID) | Filming → shot panel → Voice Character dropdown | ✅ | Must match an existing character's id |
+| `voiceChangerEnabled` | boolean | Filming → shot panel → Voice Changer checkbox | ✅ | |
+| `speakerType` | `'narrator' \| 'character'` | Filming → shot panel → Speaker Type dropdown | ✅ | Lowercase, no other values |
+| `voiceoverDurationSeconds` | number | Filming → shot panel → Voiceover Duration box | ✅ | Planning value only — `TimelineClip.duration` takes over once timelined |
+| `keyMessage` | string | Storyboard → shot card → expand → Key Message box | ✅ | One sentence; a planning note, never rendered into a prompt |
+| `directorPersonaOverride` | string | Shot panel's Director Persona override area | ✅ | Director persona id for this shot only |
+| `creativeDNAOverride` | object | Reachable from the shot panel's Director Persona override area | ✅ | Merged (not replaced) into any existing override — only pass the sub-fields that differ from the Bible's project-wide Director DNA |
+| `analysisNotes[]` | string[] | Mostly auto-populated by AI review features (Gemini Context, Continuity Review) | ✅ (appends, never replaces) | One short finding per entry, not a paragraph. Passing this via MCP adds to the array — it never overwrites the AI-generated notes already there |
+
+## TimelineClip fields (fill only once the shot is placed on the Timeline)
+
+**Where**: Project tab → **Edit**/Timeline workspace, after the shot's
+video has been generated and dragged onto a track. **MCP**: none of
+this is reachable via any MCP tool — deliberately: there's nothing
+meaningful to script before footage exists to edit.
+
+| Field | Type | Notes |
+|---|---|---|
+| `start` / `end` / `duration` | number (seconds) | Set by trimming the clip on the timeline |
+| `transitionOut.type` | `TransitionType` enum | `CROSS_FADE \| FADE_TO_BLACK \| FADE_TO_WHITE \| DIP_TO_WHITE \| ZOOM_IN \| SWIPE_LEFT \| GLITCH_CUT \| WHIP_PAN \| LIGHTNING_FLASH \| FILM_BURN` — picked from a transition picker between two clips |
+| `transitionOut.duration` | number (seconds) | Set alongside the transition type |
+
+## What's not on `ShotPrompt` at all
+
+- **Chapter/batch grouping** → `SceneWallReel` (name, sceneRange) — set
+  once per batch in the Bible via `project_upsert_reels`, not per shot.
+  `sceneCode`/`vfxLabel` (per-scene, on `SceneWallSceneCard`) are still
+  UI only, assigned in the Scene Wall tool.
+- **Research/sourcing** → `ResearchSourceLink` (url, title, tags) — set
+  once via `project_upsert_research_sources` in the Bible, referenced
+  by title from `analysisNotes`/`description`. Running an Internal
+  Research search itself is still UI only.
+- **Background music mood, SFX/ambience** → the Sound tool's Music/SFX
+  tabs — **UI only**, a generation-time prompt, not a stored
+  `ShotPrompt` field.
+- **Voice profile** (`elevenLabsVoiceId`/`ModelId`/`OutputFormat`) →
+  set once on the character reference in the Bible via
+  `project_upsert_reference`, not per shot.
+
+## Fill-in block (copy this per shot)
+
+```
+### Shot [shotLabel] — Scene [sceneNumber]
+
+sceneSlugline: 
+environment: 
+characters: 
+products: 
+prompt: 
+description: 
+cameraAngle: 
+cameraPresetId / lensPresetId: 
+cameraYaw / cameraPitch: 
+motionPrompt: 
+cameraMovementPreset: 
+voiceoverText: 
+voiceCharacterId: 
+speakerType: 
+voiceoverDurationSeconds: 
+keyMessage: 
+creativeDNAOverride: 
+analysisNotes: 
+---
+Sources: (url | title | tags — one per line, for anything cited in analysisNotes)
+---
+Once timelined:
+start / end / duration: 
+transitionOut.type: 
+```
+
+## Worked example
+
+```
+### Shot S01-01 — Scene 1
+
+sceneSlugline: INT./EXT. VILLAGE ROOFTOP - DAWN
+environment: ENV-ROOFTOP-DAWN
+characters: CH-DADI, family (background)
+products: 
+prompt: "wide establishing shot, Indian village rooftop at dawn, families flying kites, golden morning light, warm saffron tones"
+description: Wide shot of village rooftops at dawn, families flying kites, golden light. AUDIO: wind, distant kite-string hum, no dialogue overlap.
+cameraAngle: wide establishing
+cameraPresetId / lensPresetId: arri-alexa35 / 24mm
+cameraYaw / cameraPitch: 0 / 0
+motionPrompt: Camera slowly pushes in over the rooftops as kites rise into frame, gentle parallax, soft morning haze
+cameraMovementPreset: dolly-in
+voiceoverText: "Jab Surya Dev apni yatra uttar ki disha mein shuru karte hain..."
+voiceCharacterId: CH-DADI
+speakerType: narrator
+voiceoverDurationSeconds: 7.5
+keyMessage: Uttarayan marks the sun's return and the start of auspicious rituals
+creativeDNAOverride: { lightingIntent: golden }
+analysisNotes: Establishing shot; kite-flying custom accuracy sourced below
+---
+Sources: https://www.tourism.rajasthan.gov.in/... | Rajasthan Tourism — Makar Sankranti | festival-accuracy, costume
+---
+Once timelined:
+start / end / duration: 00:00 / 00:08 / 8s
+transitionOut.type: CROSS_FADE
+```
+
+## Optional per-scene extras
+
+Only fill these in when the scene actually needs them — most scenes
+won't need all four. See `PRODUCTION_BIBLE_FORMAT.md` §12a–§12d for
+what each tool does.
+
+```
+Scene Map (blocking): (floor plan / character & camera placement —
+  only for scenes with multiple people or cameras to coordinate)
+Set Design (3D previs): (only for a recurring physical set shot from
+  many angles across scenes)
+Sound — Music cue: (style, tempo, mood, instruments — if different
+  from a reusable project-level cue)
+Avatar (on-camera presenter): (only if this scene uses an on-screen AI
+  presenter rather than a voiced-only narrator)
+```
+
+Worked example (same shot as above):
+
+```
+Scene Map (blocking): Rooftop edge, two charpais (cots), a water pot
+  prop. 3-4 family figures spread across the rooftop. Camera placed at
+  rooftop-edge, keyed to push in over 8s (matches motionPrompt above)
+Set Design (3D previs): Not used — plain outdoor rooftop, no previs needed
+Sound — Music cue: Warm Indian folk strings and flute, slow tempo,
+  joyful and reverent, sitar and bansuri, sunrise feeling
+Avatar (on-camera presenter): Not used — Dadi is a voiced narrator, not
+  an on-screen AI presenter
+```
+
+## Equivalence table — if migrating from a generator with different field names
+
+Your original script-generator field set, if different from the above,
+maps like this (this was the original framing of this doc; kept here
+for reference, not as the primary structure):
+
+| Generator field | `ShotPrompt`/`TimelineClip` equivalent |
+|---|---|
+| Title | Not a separate field — fold into `description` or `shotLabel` |
+| Chapter | `SceneWallReel` (Bible-level, not per-shot) |
+| Duration | `TimelineClip.duration`, once timelined |
+| Start Time / End Time | `TimelineClip.start` / `TimelineClip.end`, once timelined |
+| Location ID | `environment` |
+| Time of Day | The environment's `environmentTimeOfDay` (Bible-level) |
+| Characters | `characters[]` |
+| On-Screen Character IDs | `characters[]` (the in-frame subset) |
+| Speaker ID | `voiceCharacterId` |
+| Speaker Type | `speakerType` |
+| Voice Profile | The character's `elevenLabsVoiceId` (Bible-level) |
+| Voiceover | `voiceoverText` |
+| Voiceover Duration | `voiceoverDurationSeconds` |
+| Visual Description | `description` / `prompt` |
+| Camera Direction | `motionPrompt` / `cameraMovementPreset` |
+| Background Music Mood | Sound tool's Music prompt (not a `ShotPrompt` field) |
+| Storyboard Notes (+ sourcing) | `analysisNotes[]` + `ResearchSourceLink` |
+| Voice Direction | Inline note, or a one-off override of the character's `voiceNotes` |
+| Animation Notes | `description` / `motionPrompt` |
+| Key Message | `keyMessage` |
+| Audio | Sound tool's SFX/Ambience tracks (not a `ShotPrompt` field) |
+| Color Grade/Mood | `creativeDNAOverride.lightingIntent` / `.notes` |
+| Transition to Next Scene | `TimelineClip.transitionOut.type`, once timelined |

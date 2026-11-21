@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { ReviewData, ShotPrompt, ShotTask, StoryBible } from '../types';
 import { buildRequestsExport, buildRequestsReportHtml, missingShotAssets, setShotTaskStatus, summarizeRequests } from '../services/reviewLogic';
+import { printHtml } from '../utils/helpers';
 
 interface RequestsWorkspaceProps {
   reviewData: ReviewData;
@@ -47,26 +48,21 @@ const RequestsWorkspace: React.FC<RequestsWorkspaceProps> = ({
 
   const handleExportPdf = () => {
     const html = buildRequestsReportHtml(storyBible.title, requestSummaries);
-    const popup = window.open('', '_blank');
-    if (!popup) return;
-    popup.document.write(html);
-    popup.document.close();
-    popup.focus();
-    popup.print();
+    printHtml(html);
   };
 
   return (
-    <div className="h-full overflow-y-auto px-6 py-6">
+    <div className="studio-workspace requests-workspace h-full overflow-y-auto px-6 py-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-slate-400">Requests</p>
+          <p className="text-xs uppercase tracking-[0.3em] text-fg-muted">Requests</p>
           <h1 className="text-2xl font-semibold">Artist Requests</h1>
         </div>
         <div className="flex items-center gap-2">
-          <button className="app-button border border-slate-500/40" onClick={handleExportJson}>
+          <button className="app-button border border-line-strong/40" onClick={handleExportJson}>
             Export JSON
           </button>
-          <button className="app-button border border-slate-500/40" onClick={handleExportPdf}>
+          <button className="app-button border border-line-strong/40" onClick={handleExportPdf}>
             Export PDF
           </button>
         </div>
@@ -74,7 +70,7 @@ const RequestsWorkspace: React.FC<RequestsWorkspaceProps> = ({
 
       <div className="mt-6 space-y-4">
         {requestSummaries.length === 0 && (
-          <p className="text-sm text-slate-400">No requests yet.</p>
+          <p className="text-sm text-fg-muted">No requests yet.</p>
         )}
         {requestSummaries.map((request) => (
           <div key={request.id} className="app-card p-4">
@@ -83,15 +79,15 @@ const RequestsWorkspace: React.FC<RequestsWorkspaceProps> = ({
                 <div className="text-sm font-semibold">
                   {request.type} · {request.targetName} · {request.action}
                 </div>
-                {request.note && <div className="text-xs text-slate-400 mt-1">{request.note}</div>}
+                {request.note && <div className="text-xs text-fg-muted mt-1">{request.note}</div>}
               </div>
               {request.affectedShots.length > 0 && (
-                <div className="text-xs text-slate-400">Shots: {request.affectedShots.join(', ')}</div>
+                <div className="text-xs text-fg-muted">Shots: {request.affectedShots.join(', ')}</div>
               )}
             </div>
             <div className="mt-3 space-y-2">
               {request.tasks.length === 0 && (
-                <p className="text-xs text-slate-400">No tasks generated yet.</p>
+                <p className="text-xs text-fg-muted">No tasks generated yet.</p>
               )}
               {request.tasks.map((task) => {
                 const shot = shotByNumber.get(task.shotNumber);
@@ -99,12 +95,12 @@ const RequestsWorkspace: React.FC<RequestsWorkspaceProps> = ({
                 return (
                   <div
                     key={task.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-500/20 p-2 text-xs text-slate-300"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line-strong/20 p-2 text-xs text-fg-muted"
                   >
                     <div>
                       <span>Shot {task.shotNumber}</span>
                       {missing.length > 0 && (
-                        <span className="ml-2 text-[10px] text-rose-300">Missing: {missing.join(', ')}</span>
+                        <span className="ml-2 text-[10px] text-danger">Missing: {missing.join(', ')}</span>
                       )}
                     </div>
                     <select

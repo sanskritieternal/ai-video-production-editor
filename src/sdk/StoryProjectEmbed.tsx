@@ -74,7 +74,6 @@ const PHASE_ALIAS_MAP: Record<string, StoryProjectPhase> = {
   storyboard: 'storyboard',
   filming: 'filming',
   review: 'review',
-  library: 'library',
 };
 
 const FEATURE_ALIAS_MAP: Record<string, StoryProjectFeature> = {

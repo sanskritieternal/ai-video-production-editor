@@ -32,7 +32,7 @@ export const InsertEditor: React.FC<{ mix: SoundMix; target: InsertTarget; run: 
         <span>{targetName} · {slot.kind === 'eq' ? 'Equalizer' : slot.kind === 'compressor' ? 'Kompressor' : slot.kind === 'gate' ? 'Gate' : slot.kind === 'limiter' ? 'Limiter' : 'Delay'}</span>
         <span style={{ flex: 1 }} />
         <button type="button" className={`snd-btn ${slot.bypass ? '' : 'snd-btn--on'}`} data-automation-id={`${id}-bypass`} onClick={() => run('mixer.bypassInsert', { target: target.target, insertId: slot.id })}>{slot.bypass ? 'Bypass' : 'Aktiv'}</button>
-        <button type="button" className="snd-btn" data-automation-id={`${id}-remove`} onClick={() => { run('mixer.removeInsert', { target: target.target, insertId: slot.id }); onClose(); }}>Entfernen</button>
+        <button type="button" className="snd-btn" data-automation-id={`${id}-remove`} onClick={() => { run('mixer.removeInsert', { target: target.target, insertId: slot.id }); onClose(); }}>Remove</button>
         <button type="button" className="snd-btn" data-automation-id={`${id}-close`} onClick={onClose}>×</button>
       </div>
 
@@ -63,7 +63,7 @@ export const InsertEditor: React.FC<{ mix: SoundMix; target: InsertTarget; run: 
                   </>
                 )}
                 <span>Q {band.q.toFixed(2)}</span>
-                <input type="range" min={0.2} max={10} step={0.05} value={band.q} aria-label="Güte" onChange={(e) => run('mixer.setEqBand', { target: target.target, band: i, q: Number(e.target.value) })} />
+                <input type="range" min={0.2} max={10} step={0.05} value={band.q} aria-label="Q" onChange={(e) => run('mixer.setEqBand', { target: target.target, band: i, q: Number(e.target.value) })} />
               </div>
             ))}
           </div>

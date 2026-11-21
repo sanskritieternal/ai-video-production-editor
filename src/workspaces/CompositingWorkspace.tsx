@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MediaItem } from '../types';
 import { fileToBase64, getBase64FromUrl } from '../utils/helpers';
 import { generateOpenPose, generateVideoWithWanAnimateReplace } from '../services/replicateService';
@@ -25,6 +25,7 @@ import CompositingNodeStudioView from '../components/CompositingNodeStudioView';
 import { type CompositingWorkspaceView } from '../utils/compositingNodeStudio';
 import { useCompositingAiLiveCommands, type CompositingAiLiveProps } from './fusion-shared/useCompositingAiLiveCommands';
 import CompShell from './fusion-pro/CompShell';
+import { registerLiveCommands } from '../mcp/liveCommands.ts';
 
 interface CompositingWorkspaceProps extends SharedSequenceProps {
   onAddGeneratedMedia: (item: MediaItem) => void;
@@ -189,6 +190,22 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
       /* storage unavailable */
     }
   };
+
+  // Registered unconditionally (not just while pageMode === 'comp') so MCP calls that need
+  // CompShell mounted — fusion_render_frame and friends — can switch out of Tools mode
+  // themselves instead of timing out with a confusing "open the page" error when the page
+  // is already open, just on its other sub-view.
+  const pageModeRef = useRef(pageMode);
+  pageModeRef.current = pageMode;
+  useEffect(
+    () => registerLiveCommands({
+      'fusion.page.ensureComp': () => {
+        if (pageModeRef.current !== 'comp') setPageMode('comp');
+        return { ok: true, pageMode: 'comp' };
+      },
+    }),
+    [],
+  );
 
   const readyForGeneration = apiKeyReady !== false;
   const hasDesktopCorridorKey = typeof window !== 'undefined' && Boolean(window.electron?.corridorKey);
@@ -793,7 +810,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
         <PreviewPlayer
           timelineClips={props.timelineClips} timelineTracks={props.timelineTracks} mediaItems={mediaItems}
           playheadPosition={props.playheadPosition} isPlaying={props.isPlaying} onTogglePlayback={props.onTogglePlayback}
-          canvasWidth={1280} canvasHeight={720} aspectStyle={{ aspectRatio: '16 / 9' }} showControls={false}
+          canvasWidth={1280} canvasHeight={720} aspectStyle={{ aspectRatio: '16 / 9' }} showControls={false} showBrandKit={false}
         />
         {props.timelineClips.length === 0 && (
           <div className="fusion-viewer__empty">
@@ -835,14 +852,14 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
         {compositeTab === 'pose' && (
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="app-panel p-5 space-y-4">
-            <div className="text-xs uppercase tracking-[0.2em] text-gray-400">OpenPose Extract</div>
+            <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">OpenPose Extract</div>
             <input
               type="file"
               accept="image/*"
               className="app-input-file"
               onChange={(event) => setOpenPoseFile(event.target.files?.[0] || null)}
             />
-            <div className="grid gap-3 grid-cols-3 text-xs text-gray-300">
+            <div className="grid gap-3 grid-cols-3 text-xs text-fg-muted">
               <label className="flex items-center gap-2">
                 <input
                   type="checkbox"
@@ -875,7 +892,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
             >
               {isOpenPoseRunning ? 'Extracting...' : 'Generate OpenPose'}
             </button>
-            {openPoseStatus && <p className="text-sm text-gray-300">{openPoseStatus}</p>}
+            {openPoseStatus && <p className="text-sm text-fg-muted">{openPoseStatus}</p>}
             {openPoseResult && (
               <div className="app-card p-2">
                 <img src={openPoseResult.url} alt="OpenPose result" className="w-full rounded-lg" />
@@ -887,8 +904,8 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
           </section>
 
           <section className="app-panel p-5 space-y-4">
-            <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Animate Replace</div>
-            <label className="text-sm text-gray-300 flex items-center gap-2">
+            <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Animate Replace</div>
+            <label className="text-sm text-fg-muted flex items-center gap-2">
               <UploadIcon className="w-4 h-4" /> Motion video
             </label>
             <input
@@ -912,13 +929,13 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
                     setMotionVideo(null);
                     setMotionVideoUrl(null);
                   }}
-                  className="mt-2 text-xs text-gray-400 hover:text-gray-200"
+                  className="mt-2 text-xs text-fg-muted hover:text-fg"
                 >
                   Clear motion clip
                 </button>
               </div>
             )}
-            <label className="text-sm text-gray-300 flex items-center gap-2">
+            <label className="text-sm text-fg-muted flex items-center gap-2">
               <UploadIcon className="w-4 h-4" /> Character image
             </label>
             <input
@@ -929,7 +946,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
             />
             <div className="grid gap-3 md:grid-cols-2">
               <div>
-                <label className="text-xs uppercase tracking-[0.2em] text-gray-400">Resolution</label>
+                <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Resolution</label>
                 <select
                   value={animateSettings.resolution}
                   onChange={(event) =>
@@ -942,7 +959,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
                 </select>
               </div>
               <div>
-                <label className="text-xs uppercase tracking-[0.2em] text-gray-400">FPS</label>
+                <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">FPS</label>
                 <input
                   type="number"
                   min={8}
@@ -955,7 +972,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
                 />
               </div>
             </div>
-            <div className="grid gap-3 grid-cols-2 text-xs text-gray-300">
+            <div className="grid gap-3 grid-cols-2 text-xs text-fg-muted">
               <label className="flex items-center gap-2">
                 <input
                   type="checkbox"
@@ -980,7 +997,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
             >
               {isAnimateRunning ? 'Processing...' : 'Generate Composite Video'}
             </button>
-            {animateStatus && <p className="text-sm text-gray-300">{animateStatus}</p>}
+            {animateStatus && <p className="text-sm text-fg-muted">{animateStatus}</p>}
             {animateResult && (
               <div className="app-card p-2">
                 <video src={animateResult.url} controls className="w-full rounded-lg bg-black" />
@@ -997,18 +1014,18 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
         <section className="app-panel p-5 space-y-4">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <div className="text-xs uppercase tracking-[0.2em] text-gray-400">CorridorKey Local Key</div>
-              <p className="text-xs text-gray-500 mt-1">
+              <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">CorridorKey Local Key</div>
+              <p className="text-xs text-fg-subtle mt-1">
                 Runs your local CorridorKey checkout with a source plate and matching alpha hint; no hosted inference is used.
               </p>
             </div>
             <div
               className={`rounded-full px-3 py-1 text-[10px] uppercase tracking-[0.18em] ${
                 corridorKeyEnvStatus?.ready
-                  ? 'bg-emerald-500/15 text-emerald-200'
+                  ? 'bg-success/15 text-success'
                   : corridorKeyEnvStatus?.available
-                    ? 'bg-amber-500/15 text-amber-200'
-                    : 'bg-white/5 text-gray-400'
+                    ? 'bg-warn/15 text-warn'
+                    : 'bg-fg/5 text-fg-muted'
               }`}
             >
               {corridorKeyEnvStatus?.ready ? 'Ready' : corridorKeyEnvStatus?.available ? 'Setup Required' : 'Local'}
@@ -1032,11 +1049,11 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
               {isCorridorKeyPreparing ? 'Preparing...' : 'Prepare Engine'}
             </button>
           </div>
-          {corridorKeyEnvStatus?.error && <p className="text-[11px] text-amber-300">{corridorKeyEnvStatus.error}</p>}
+          {corridorKeyEnvStatus?.error && <p className="text-[11px] text-warn">{corridorKeyEnvStatus.error}</p>}
 
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="space-y-3">
-              <label className="text-sm text-gray-300 flex items-center gap-2">
+              <label className="text-sm text-fg-muted flex items-center gap-2">
                 <UploadIcon className="w-4 h-4" /> Source plate
               </label>
               <input
@@ -1077,7 +1094,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
                       setCorridorKeySourceMediaId('');
                       setCorridorKeySourceKind('none');
                     }}
-                    className="mt-2 text-xs text-gray-400 hover:text-gray-200"
+                    className="mt-2 text-xs text-fg-muted hover:text-fg"
                   >
                     Clear source plate
                   </button>
@@ -1086,7 +1103,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
             </div>
 
             <div className="space-y-3">
-              <label className="text-sm text-gray-300 flex items-center gap-2">
+              <label className="text-sm text-fg-muted flex items-center gap-2">
                 <UploadIcon className="w-4 h-4" /> Alpha hint
               </label>
               <input
@@ -1127,7 +1144,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
                       setCorridorKeyAlphaMediaId('');
                       setCorridorKeyAlphaKind('none');
                     }}
-                    className="mt-2 text-xs text-gray-400 hover:text-gray-200"
+                    className="mt-2 text-xs text-fg-muted hover:text-fg"
                   >
                     Clear alpha hint
                   </button>
@@ -1138,7 +1155,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
 
           <div className="grid gap-4 md:grid-cols-4">
             <div>
-              <label className="text-xs uppercase tracking-[0.2em] text-gray-400">Device</label>
+              <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Device</label>
               <select
                 value={corridorKeyOptions.device}
                 onChange={(event) => setCorridorKeyOptions((prev) => ({ ...prev, device: event.target.value as CorridorKeyOptions['device'] }))}
@@ -1151,7 +1168,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
               </select>
             </div>
             <div>
-              <label className="text-xs uppercase tracking-[0.2em] text-gray-400">Backend</label>
+              <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Backend</label>
               <select
                 value={corridorKeyOptions.backend}
                 onChange={(event) => setCorridorKeyOptions((prev) => ({ ...prev, backend: event.target.value as CorridorKeyOptions['backend'] }))}
@@ -1163,7 +1180,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
               </select>
             </div>
             <div>
-              <label className="text-xs uppercase tracking-[0.2em] text-gray-400">Color</label>
+              <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Color</label>
               <select
                 value={corridorKeyOptions.inputColorSpace}
                 onChange={(event) =>
@@ -1176,7 +1193,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
               </select>
             </div>
             <div>
-              <label className="text-xs uppercase tracking-[0.2em] text-gray-400">Image Size</label>
+              <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Image Size</label>
               <select
                 value={corridorKeyOptions.imageSize}
                 onChange={(event) =>
@@ -1193,7 +1210,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
 
           <div className="grid gap-4 md:grid-cols-4">
             <label className="space-y-2">
-              <div className="flex items-center justify-between text-[11px] text-gray-300">
+              <div className="flex items-center justify-between text-[11px] text-fg-muted">
                 <span>Despill</span>
                 <span>{corridorKeyOptions.despill}</span>
               </div>
@@ -1208,7 +1225,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
               />
             </label>
             <label className="space-y-2">
-              <div className="flex items-center justify-between text-[11px] text-gray-300">
+              <div className="flex items-center justify-between text-[11px] text-fg-muted">
                 <span>Refiner</span>
                 <span>{Number(corridorKeyOptions.refiner || 1).toFixed(1)}</span>
               </div>
@@ -1223,7 +1240,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
               />
             </label>
             <div>
-              <label className="text-xs uppercase tracking-[0.2em] text-gray-400">Despeckle Size</label>
+              <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Despeckle Size</label>
               <input
                 type="number"
                 min={0}
@@ -1233,7 +1250,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
               />
             </div>
             <div>
-              <label className="text-xs uppercase tracking-[0.2em] text-gray-400">Max Frames</label>
+              <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Max Frames</label>
               <input
                 type="number"
                 min={1}
@@ -1246,7 +1263,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <label className="flex items-center gap-2 text-xs text-gray-300">
+            <label className="flex items-center gap-2 text-xs text-fg-muted">
               <input
                 type="checkbox"
                 checked={corridorKeyOptions.autoDespeckle !== false}
@@ -1263,7 +1280,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
             </button>
           </div>
 
-          {corridorKeyStatus && <p className="text-sm text-gray-300">{corridorKeyStatus}</p>}
+          {corridorKeyStatus && <p className="text-sm text-fg-muted">{corridorKeyStatus}</p>}
           {corridorKeyResult?.url && corridorKeyResult.mediaType === 'video' && (
             <div className="app-card p-2">
               <video src={corridorKeyResult.url} controls className="w-full rounded-lg bg-black" />
@@ -1281,17 +1298,17 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
         <section className="app-panel p-5 space-y-4">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Reframe Tools</div>
-              <p className="text-xs text-gray-500 mt-1">
+              <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Reframe Tools</div>
+              <p className="text-xs text-fg-subtle mt-1">
                 Use Luma Ray 2 Reframe to adapt widescreen shots for vertical, square, or alternate delivery formats.
               </p>
             </div>
-            <div className="text-[10px] uppercase tracking-[0.2em] text-indigo-300">Luma Ray 2</div>
+            <div className="text-[10px] uppercase tracking-[0.2em] text-accent">Luma Ray 2</div>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="space-y-3">
-              <label className="text-sm text-gray-300 flex items-center gap-2">
+              <label className="text-sm text-fg-muted flex items-center gap-2">
                 <UploadIcon className="w-4 h-4" /> Source video
               </label>
               <input
@@ -1335,7 +1352,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
                       setReframeVideoMediaId('');
                       setReframeVideoSource('none');
                     }}
-                    className="mt-2 text-xs text-gray-400 hover:text-gray-200"
+                    className="mt-2 text-xs text-fg-muted hover:text-fg"
                   >
                     Clear source video
                   </button>
@@ -1345,7 +1362,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
 
             <div className="space-y-4">
               <div>
-                <label className="text-xs uppercase tracking-[0.2em] text-gray-400">Prompt</label>
+                <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Prompt</label>
                 <textarea
                   value={reframePrompt}
                   onChange={(event) => setReframePrompt(event.target.value)}
@@ -1356,7 +1373,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
 
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
-                  <label className="text-xs uppercase tracking-[0.2em] text-gray-400">Aspect Ratio</label>
+                  <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Aspect Ratio</label>
                   <select
                     value={reframeAspect}
                     onChange={(event) => setReframeAspect(event.target.value as FalLumaRay2ReframeAspectRatio)}
@@ -1372,7 +1389,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs uppercase tracking-[0.2em] text-gray-400">Guide Frame</label>
+                  <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Guide Frame</label>
                   <select
                     value={reframeGuideFrame}
                     onChange={(event) => setReframeGuideFrame(event.target.value as ReframeGuideFrame)}
@@ -1386,7 +1403,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
               </div>
 
               <div className="app-card p-3 space-y-3">
-                <label className="flex items-center gap-2 text-xs text-gray-300">
+                <label className="flex items-center gap-2 text-xs text-fg-muted">
                   <input
                     type="checkbox"
                     checked={reframeUseManualWindow}
@@ -1397,7 +1414,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
                 {reframeUseManualWindow && (
                   <div className="grid gap-3 md:grid-cols-3">
                     <div>
-                      <label className="text-[11px] uppercase tracking-[0.2em] text-gray-500">Grid X</label>
+                      <label className="text-[11px] uppercase tracking-[0.2em] text-fg-subtle">Grid X</label>
                       <input
                         type="number"
                         value={reframeWindow.gridPositionX}
@@ -1407,7 +1424,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] uppercase tracking-[0.2em] text-gray-500">Grid Y</label>
+                      <label className="text-[11px] uppercase tracking-[0.2em] text-fg-subtle">Grid Y</label>
                       <input
                         type="number"
                         value={reframeWindow.gridPositionY}
@@ -1417,7 +1434,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] uppercase tracking-[0.2em] text-gray-500">X Start</label>
+                      <label className="text-[11px] uppercase tracking-[0.2em] text-fg-subtle">X Start</label>
                       <input
                         type="number"
                         value={reframeWindow.xStart}
@@ -1427,7 +1444,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] uppercase tracking-[0.2em] text-gray-500">X End</label>
+                      <label className="text-[11px] uppercase tracking-[0.2em] text-fg-subtle">X End</label>
                       <input
                         type="number"
                         value={reframeWindow.xEnd}
@@ -1437,7 +1454,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] uppercase tracking-[0.2em] text-gray-500">Y Start</label>
+                      <label className="text-[11px] uppercase tracking-[0.2em] text-fg-subtle">Y Start</label>
                       <input
                         type="number"
                         value={reframeWindow.yStart}
@@ -1447,7 +1464,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] uppercase tracking-[0.2em] text-gray-500">Y End</label>
+                      <label className="text-[11px] uppercase tracking-[0.2em] text-fg-subtle">Y End</label>
                       <input
                         type="number"
                         value={reframeWindow.yEnd}
@@ -1472,7 +1489,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
             </div>
           </div>
 
-          {reframeStatus && <p className="text-sm text-gray-300">{reframeStatus}</p>}
+          {reframeStatus && <p className="text-sm text-fg-muted">{reframeStatus}</p>}
           {reframeResult && (
             <div className="app-card p-2">
               <video src={reframeResult.url} controls className="w-full rounded-lg bg-black" />
@@ -1488,10 +1505,10 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
 
         {compositeTab === 'layer' && (
         <section id="composite-layer" className="app-panel p-5 space-y-4">
-          <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Layer Composite</div>
+          <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Layer Composite</div>
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="space-y-3">
-              <label className="text-sm text-gray-300">Background</label>
+              <label className="text-sm text-fg-muted">Background</label>
               <input
                 type="file"
                 accept="image/*"
@@ -1523,7 +1540,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
               )}
             </div>
             <div className="space-y-3">
-              <label className="text-sm text-gray-300">Overlay</label>
+              <label className="text-sm text-fg-muted">Overlay</label>
               <input
                 type="file"
                 accept="image/*"
@@ -1557,7 +1574,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
           </div>
           <div className="grid gap-4 md:grid-cols-3">
             <div>
-              <label className="text-xs uppercase tracking-[0.2em] text-gray-400">Blend Mode</label>
+              <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Blend Mode</label>
               <select
                 value={blendMode}
                 onChange={(event) => setBlendMode(event.target.value as BlendMode)}
@@ -1571,7 +1588,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
               </select>
             </div>
             <div>
-              <label className="text-xs uppercase tracking-[0.2em] text-gray-400">Opacity</label>
+              <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Opacity</label>
               <input
                 type="range"
                 min={10}
@@ -1591,7 +1608,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
               </button>
             </div>
           </div>
-          {compositeStatus && <p className="text-sm text-gray-300">{compositeStatus}</p>}
+          {compositeStatus && <p className="text-sm text-fg-muted">{compositeStatus}</p>}
           {compositeResult && (
             <div className="app-card p-2">
               <img src={compositeResult.url} alt="Composite result" className="w-full rounded-lg" />
@@ -1605,8 +1622,8 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
 
         {compositeTab === 'kling' && (
         <section className="app-panel p-5 space-y-4">
-          <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Kling O3 Compositing Bridge</div>
-          <p className="text-xs text-gray-500">
+          <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Kling O3 Compositing Bridge</div>
+          <p className="text-xs text-fg-subtle">
             Uses your selected Background as start frame, Overlay as end frame, and optional Motion Video as temporal reference.
           </p>
           <textarea
@@ -1617,7 +1634,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
           />
           <div className="grid gap-4 md:grid-cols-3">
             <div>
-              <label className="text-xs uppercase tracking-[0.2em] text-gray-400">Duration</label>
+              <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Duration</label>
               <select
                 value={klingBridgeDuration}
                 onChange={(event) => setKlingBridgeDuration(Math.max(3, Math.min(15, Number(event.target.value) || 5)))}
@@ -1632,7 +1649,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
               </select>
             </div>
             <div>
-              <label className="text-xs uppercase tracking-[0.2em] text-gray-400">Aspect Ratio</label>
+              <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Aspect Ratio</label>
               <select
                 value={klingBridgeAspect}
                 onChange={(event) => setKlingBridgeAspect(event.target.value as '16:9' | '9:16' | '1:1')}
@@ -1653,7 +1670,7 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
               </button>
             </div>
           </div>
-          {klingBridgeStatus && <p className="text-sm text-gray-300">{klingBridgeStatus}</p>}
+          {klingBridgeStatus && <p className="text-sm text-fg-muted">{klingBridgeStatus}</p>}
           {klingBridgeResult && (
             <div className="app-card p-2">
               <video src={klingBridgeResult.url} controls className="w-full rounded-lg bg-black" />
@@ -1674,14 +1691,14 @@ const CompositingWorkspace: React.FC<CompositingWorkspaceProps> = (props) => {
   const toolbar = (
     <div className="edit-toolbar__group">
       <span style={{ color: 'var(--app-accent-strong)' }}><LayersIcon className="w-4 h-4" /></span>
-      <span className="text-sm font-semibold">Fusion · Werkzeuge</span>
+      <span className="text-sm font-semibold">Fusion · Tools</span>
       <span className="edit-toolbar__hint">{activeTool.label} · {activeTool.hint}</span>
     </div>
   );
 
   const toolbarEnd = (
-    <button type="button" className="edit-text-btn edit-text-btn--primary" onClick={() => setPageMode('comp')} data-automation-id="fusion-back-to-comp" title="Zurück zur Komposition (Fusion / After Effects / Nuke)">
-      Zur Komposition
+    <button type="button" className="edit-text-btn edit-text-btn--primary" onClick={() => setPageMode('comp')} data-automation-id="fusion-back-to-comp" title="Back to composition (Fusion / After Effects / Nuke)">
+      To Composition
     </button>
   );
 

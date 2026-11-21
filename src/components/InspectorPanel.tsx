@@ -7,6 +7,7 @@ import { PropertiesIcon, EffectsIcon, ColorIcon, TransitionsIcon, MagicWandIcon,
 import FxStackPanel from '../fx/ui/FxStackPanel';
 import { FILM_LUTS, LOOK_PRESETS, normalizeFilters } from '../utils/colorGrading';
 import { parseCubeLut } from '../utils/lut';
+import { notify } from '../services/appDialogs';
 import { getClipEffectLayers, normalizeEffectLayer, syncClipEffectsLegacyField } from '../utils/effects';
 
 interface InspectorPanelProps {
@@ -260,7 +261,7 @@ const InspectorPanel: React.FC<InspectorPanelProps> = (props) => {
             onUpdateClipFilters(selectedClip.id, newFilters);
         } catch (error) {
             console.error('Failed to import LUT:', error);
-            alert((error as Error).message || 'Unable to import LUT.');
+            notify((error as Error).message || 'Unable to import LUT.', { tone: 'error' });
         }
     };
 
@@ -375,7 +376,7 @@ const InspectorPanel: React.FC<InspectorPanelProps> = (props) => {
         const localTime = (props.playheadPosition - selectedClip.start) * selectedClip.speed;
 
         if (localTime < 0 || localTime > selectedClip.duration) {
-            alert("Playhead is outside the clip range.");
+            notify('Playhead is outside the clip range.', { tone: 'warning' });
             return;
         }
 
@@ -388,7 +389,7 @@ const InspectorPanel: React.FC<InspectorPanelProps> = (props) => {
         if (property === 'effectIntensity') {
             const effectLayer = getEffectLayers(selectedClip).find((entry) => entry.id === targetEffectId);
             if (!effectLayer) {
-                alert('Select an effect in the Effects tab first.');
+                notify('Select an effect in the Effects tab first.');
                 return;
             }
             currentValue = Math.max(0, Math.min(100, effectLayer.intensity ?? 100));
@@ -424,7 +425,7 @@ const InspectorPanel: React.FC<InspectorPanelProps> = (props) => {
         if (!selectedClip) return;
         const localTime = (props.playheadPosition - selectedClip.start) * selectedClip.speed;
         if (localTime < 0 || localTime > selectedClip.duration) {
-            alert('Playhead is outside the clip range.');
+            notify('Playhead is outside the clip range.', { tone: 'warning' });
             return;
         }
         const effectLayer = getEffectLayers(selectedClip).find((entry) => entry.id === effectId);
@@ -772,7 +773,7 @@ const InspectorPanel: React.FC<InspectorPanelProps> = (props) => {
                     <FxStackPanel
                         stack={selectedClip.fxStack}
                         onChange={(fxStack) => onUpdateClip({ ...selectedClip, fxStack })}
-                        emptyHint="GPU-Effekte aus Buckswood Post Plugins (Optics Lab, Film-Emulation …). Läuft in Vorschau und Export identisch."
+                        emptyHint="GPU effects from Buckswood Post Plugins (Optics Lab, Film Emulation…). Identical in preview and export."
                     />
                 );
             case 'AI':

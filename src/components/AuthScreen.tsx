@@ -28,26 +28,26 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin }) => {
     };
 
     return (
-        <div className="auth-screen app-shell flex h-screen w-full text-white overflow-hidden">
+        <div className="auth-screen app-shell flex h-screen w-full text-fg overflow-hidden">
             <div className="auth-screen__visual hidden lg:flex w-[52%] relative items-center justify-center overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-br from-slate-950/85 via-slate-950/60 to-black/80 z-10"></div>
+                <div className="absolute inset-0 bg-gradient-to-br from-surface/85 via-surface/60 to-black/80 z-10"></div>
                 <img
                     src="https://images.unsplash.com/photo-1536240478700-b869070f9279?q=80&w=2000&auto=format&fit=crop"
                     className="absolute inset-0 w-full h-full object-cover mix-blend-overlay"
                     alt="Cinematic Background"
                 />
                 <div className="relative z-20 w-full max-w-xl p-12">
-                    <div className="inline-flex items-center gap-3 rounded-lg border border-white/10 bg-white/10 px-3 py-2 backdrop-blur-md">
-                        <AppLogoIcon className="w-6 h-6 text-sky-200" />
-                        <span className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-200">Desktop Studio</span>
+                    <div className="inline-flex items-center gap-3 rounded-lg border border-fg/10 bg-fg/10 px-3 py-2 backdrop-blur-md">
+                        <AppLogoIcon className="w-6 h-6 text-accent" />
+                        <span className="text-xs font-semibold uppercase tracking-[0.18em] text-fg">Desktop Studio</span>
                     </div>
                     <h1 className="mt-8 text-5xl font-semibold leading-tight">
                         AI Video Production
                     </h1>
-                    <p className="mt-4 max-w-md text-base leading-7 text-slate-200">
-                        Lokale Projektordner, Timeline, Generierung und Review in einer ruhigen Desktop-Oberfläche.
+                    <p className="mt-4 max-w-md text-base leading-7 text-fg">
+                        Local project folders, timeline, generation, and review in a focused desktop interface.
                     </p>
-                    <div className="mt-8 grid max-w-md grid-cols-3 gap-3 text-xs text-slate-200">
+                    <div className="mt-8 grid max-w-md grid-cols-3 gap-3 text-xs text-fg">
                         <div className="auth-screen__metric">
                             <span>Local</span>
                             <strong>Files</strong>
@@ -76,21 +76,21 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin }) => {
                         </div>
                     </div>
                     <div className="text-left">
-                        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-sky-300/20 bg-sky-300/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-sky-100">
+                        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
                             <MagicWandIcon className="h-3.5 w-3.5" />
                             Local Session
                         </div>
-                        <h2 className="text-3xl font-semibold text-white">
+                        <h2 className="text-3xl font-semibold text-fg">
                             Enter Studio
                         </h2>
-                        <p className="mt-2 text-sm text-gray-400">
-                            Starte eine lokale Electron-Session für deine Produktion.
+                        <p className="mt-2 text-sm text-fg-muted">
+                            Start a local Electron session for your production.
                         </p>
                     </div>
 
                     <form onSubmit={handleStartSession} className="mt-8 space-y-4">
                         <div>
-                            <label className="block text-sm font-medium text-gray-400 mb-1">Director Name</label>
+                            <label className="block text-sm font-medium text-fg-muted mb-1">Director Name</label>
                             <input
                                 type="text"
                                 value={name}
@@ -117,7 +117,7 @@ const AuthScreen: React.FC<AuthScreenProps> = ({ onLogin }) => {
                     </form>
                 </div>
 
-                <div className="absolute bottom-6 text-xs text-gray-600">
+                <div className="absolute bottom-6 text-xs text-fg-subtle">
                     AI Video Production Editor &copy; 2026
                 </div>
             </div>

@@ -1,3 +1,5 @@
+import { defineModelCatalog } from './modelCapabilityRegistry.ts';
+
 export type WorldModelProviderId = 'worldlabs';
 
 export type WorldModelInputType = 'text' | 'image' | 'multi-image' | 'video';
@@ -51,7 +53,7 @@ export const DEFAULT_WORLD_MODEL_ID: WorldModelId = 'marble-1.1-plus';
 
 const ALL_MARBLE_INPUTS: WorldModelInputType[] = ['text', 'image', 'multi-image', 'video'];
 
-export const WORLD_MODEL_OPTIONS: WorldModelOption[] = [
+export const WORLD_MODEL_OPTIONS: WorldModelOption[] = defineModelCatalog(['world-workspace', 'project-hub', 'assistant'], 'world', [
   {
     id: 'marble-1.1-plus',
     providerId: 'worldlabs',
@@ -88,7 +90,11 @@ export const WORLD_MODEL_OPTIONS: WorldModelOption[] = [
     quality: 'draft',
     costHint: 'low',
   },
-];
+], (option) => ({
+  tasks: ['world-generation'],
+  inputs: { prompt: true, image: 'optional', references: option.supports.includes('multi-image'), video: option.supports.includes('video') ? 'optional' : undefined },
+  availability: { kind: 'provider-configuration', providerSetting: option.providerId },
+}));
 
 const MODEL_ALIASES: Record<string, WorldModelId> = {
   'marble-1.1-plus': 'marble-1.1-plus',

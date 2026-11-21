@@ -54,9 +54,9 @@ test('duplicate shares the immutable pixel key and names the copy', () => {
   let doc = base();
   doc = docReducer(doc, { type: 'duplicate', id: 'L1', newId: 'L9' });
   assert.deepEqual(doc.layers.map((l) => l.id), ['L1', 'L9']);
-  assert.equal(doc.layers[1].name, 'Hintergrund Kopie');
+  assert.equal(doc.layers[1].name, 'Hintergrund copy');
   assert.equal((doc.layers[1] as any).pixelKey, 'px-1');
-  assert.equal(copyName(doc, 'Hintergrund'), 'Hintergrund Kopie 2');
+  assert.equal(copyName(doc, 'Hintergrund'), 'Hintergrund copy 2');
   assert.equal(doc.activeLayerId, 'L9');
 });
 
@@ -98,9 +98,9 @@ test('selection keeps the previous one for "Erneut auswählen" and pixel keys ar
 
 test('layer names count up and blend modes map to canvas operations', () => {
   let doc = base();
-  assert.equal(nextLayerName(doc), 'Ebene 1');
-  doc = docReducer(doc, { type: 'add', layer: makeRasterLayer('L2', 'Ebene 4', 'px-2', 1, 1) });
-  assert.equal(nextLayerName(doc), 'Ebene 5');
+  assert.equal(nextLayerName(doc), 'Layer 1');
+  doc = docReducer(doc, { type: 'add', layer: makeRasterLayer('L2', 'Layer 4', 'px-2', 1, 1) });
+  assert.equal(nextLayerName(doc), 'Layer 5');
   assert.equal(blendToComposite('normal'), 'source-over');
   assert.equal(blendToComposite('multiply'), 'multiply');
 });

@@ -1,4 +1,5 @@
 import type { MediaItem, UsageEntry } from '../types';
+import { trackTask } from './taskCenter.ts';
 
 export const SONILO_API_BASE_URL = 'https://api.sonilo.com';
 export const SONILO_VIDEO_TO_MUSIC_PATH = '/v1/video-to-music';
@@ -74,6 +75,7 @@ type SoniloSfxClientDeps = SoniloClientDeps & {
    * the probe are ignored and the backend makes the final call.
    */
   getDurationSeconds?: (videoUrl: string) => Promise<number>;
+  isCancelled?: () => boolean;
 };
 
 type SoniloTaskArtifact = {
@@ -369,7 +371,14 @@ export const createSoniloVideoToMusicClient = (deps: SoniloClientDeps = {}) => {
 };
 
 export const generateMusicFromVideoWithSonilo = (input: SoniloVideoToMusicInput) =>
-  createSoniloVideoToMusicClient().generateMusicFromVideo(input);
+  trackTask({ label: 'Sonilo · Video to music', kind: 'audio', provider: 'sonilo', estimatedMs: 180_000, message: 'Starting…' }, (task) =>
+    createSoniloVideoToMusicClient().generateMusicFromVideo({
+      ...input,
+      onStatus: (message) => {
+        task.update({ message });
+        input.onStatus?.(message);
+      },
+    }));
 
 // content_type -> file extension for SFX audio artifacts. The backend sets
 // content_type from the requested audio format; the default is AAC (.m4a).
@@ -458,6 +467,7 @@ export const createSoniloVideoToSfxClient = (deps: SoniloSfxClientDeps = {}) => 
   const pollTask = async (taskId: string, key: string): Promise<SoniloTaskBody> => {
     const deadline = now() + pollTimeoutMs;
     for (;;) {
+      if (deps.isCancelled?.()) throw new Error('Cancelled.');
       const response = await fetchImpl(`${baseUrl}${SONILO_TASKS_PATH}/${encodeURIComponent(taskId)}`, {
         headers: {
           Authorization: `Bearer ${key}`,
@@ -583,5 +593,17 @@ export const createSoniloVideoToSfxClient = (deps: SoniloSfxClientDeps = {}) => 
   return { generateSfxFromVideo };
 };
 
-export const generateSfxFromVideoWithSonilo = (input: SoniloVideoToSfxInput) =>
-  createSoniloVideoToSfxClient().generateSfxFromVideo(input);
+export const generateSfxFromVideoWithSonilo = (input: SoniloVideoToSfxInput) => {
+  let cancelled = false;
+  return trackTask({
+    label: 'Sonilo · Video to sound effects', kind: 'audio', provider: 'sonilo', estimatedMs: 180_000, message: 'Starting…',
+    cancel: () => { cancelled = true; },
+  }, (task) =>
+    createSoniloVideoToSfxClient({ isCancelled: () => cancelled }).generateSfxFromVideo({
+      ...input,
+      onStatus: (message) => {
+        task.update({ message });
+        input.onStatus?.(message);
+      },
+    }));
+};

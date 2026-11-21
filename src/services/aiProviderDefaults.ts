@@ -1,4 +1,25 @@
 /** Starting providers for new projects. Saved project and manual model choices take precedence. */
+import {
+  IMAGE_DEFAULT_MODELS,
+  VIDEO_DEFAULT_MODELS,
+  findModelCapability,
+} from './modelCapabilityRegistry.ts';
+import { getConfiguredProviderIds, resolveAppWideProvider, type PreferredWorkflow } from './appWidePreferredProvider.ts';
+import { isCustomVideoAdapterReady } from './customVideoAdapter.ts';
+
+// A fresh install with only VEO Studio connected — no Gemini/FAL/Replicate/xAI/local key at
+// all — still defaulted new image/video jobs to Gemini (the hardcoded `baseDefaults` below),
+// so the very first generation failed outright with a raw provider error instead of using the
+// one thing that was actually configured. Only kicks in when VEO Studio is the *sole*
+// configured provider, so it never second-guesses someone who has set up anything else
+// (including Gemini through a path getConfiguredProviderIds can't see, like AI Studio).
+// Only providers that can make images or video count against it. A local text model or a
+// voice key says nothing about where images and video should come from.
+const MEDIA_PROVIDER_IDS = new Set(['gemini', 'fal', 'replicate', 'xai']);
+const onlyVeoStudioConfigured = (): boolean =>
+  isCustomVideoAdapterReady() && [...getConfiguredProviderIds()].every((id) => !MEDIA_PROVIDER_IDS.has(id));
+
+export { IMAGE_DEFAULT_MODELS, VIDEO_DEFAULT_MODELS } from './modelCapabilityRegistry.ts';
 export type AiDefaultMode = 'gemini' | 'auto';
 export type TextProviderDefault = 'gemini' | 'local';
 export type ImageProviderDefault = 'auto' | 'gemini' | 'fal' | 'replicate' | 'xai' | 'local';
@@ -14,32 +35,7 @@ export type AiProviderDefaults = {
   music: MusicProviderDefault;
 };
 
-export type DefaultModelOption = { id: string; label: string; provider: ImageProviderDefault | VideoProviderDefault; hubId: string };
-
-export const IMAGE_DEFAULT_MODELS = [
-  { id: 'gemini-pro', label: 'Gemini 3 Pro', provider: 'gemini', hubId: 'gemini-pro' },
-  { id: 'imagen', label: 'Imagen 4', provider: 'gemini', hubId: 'imagen' },
-  { id: 'seedream-v5-pro-fal', label: 'Seedream 5 Pro', provider: 'fal', hubId: 'seedream-v5-pro-fal' },
-  { id: 'krea-2-large-fal', label: 'Krea 2 Large', provider: 'fal', hubId: 'krea-2-large-fal' },
-  { id: 'ideogram-v4-fal', label: 'Ideogram 4', provider: 'fal', hubId: 'ideogram-v4-fal' },
-  { id: 'flux-pro', label: 'Flux 1.1 Pro', provider: 'replicate', hubId: 'flux' },
-  { id: 'z-image', label: 'Z-Image', provider: 'replicate', hubId: 'z-image' },
-  { id: 'grok-image', label: 'Grok Image', provider: 'xai', hubId: 'grok-image' },
-  { id: 'flux-3-klein-local', label: 'FLUX.3 Klein (ComfyUI)', provider: 'local', hubId: 'flux-3-klein-local' },
-  { id: 'qwen-image-21-local', label: 'Qwen Image 2.1 (ComfyUI)', provider: 'local', hubId: 'qwen-image-21-local' },
-] as const satisfies readonly DefaultModelOption[];
-
-export const VIDEO_DEFAULT_MODELS = [
-  { id: 'custom-video', label: 'Custom self-hosted video', provider: 'custom', hubId: 'custom-video' },
-  { id: 'gemini-omni', label: 'Gemini Omni Flash', provider: 'gemini', hubId: 'gemini-omni-1.1-flash' },
-  { id: 'seedance-25-t2v-fal', label: 'Seedance 2.5 Text-to-Video', provider: 'fal', hubId: 'seedance-2.5-t2v-fal' },
-  { id: 'seedance-25-i2v-fal', label: 'Seedance 2.5 Image-to-Video', provider: 'fal', hubId: 'seedance-2.5-i2v-fal' },
-  { id: 'kling-v3-pro-t2v-fal', label: 'Kling v3 Pro Text-to-Video', provider: 'fal', hubId: 'kling-v3-pro-t2v-fal' },
-  { id: 'veo-fast', label: 'Veo 3.1 Fast (Replicate)', provider: 'replicate', hubId: 'veo-3.1-fast-generate-preview' },
-  { id: 'ltx-23-fast', label: 'LTX 2.3 Fast (Replicate)', provider: 'replicate', hubId: 'ltx-2.3-fast' },
-  { id: 'grok-video', label: 'Grok Imagine Video', provider: 'xai', hubId: 'grok-imagine-video' },
-  { id: 'ltx-23-local', label: 'LTX-2.3 (ComfyUI)', provider: 'local', hubId: 'ltx-23-local' },
-] as const satisfies readonly DefaultModelOption[];
+export type { DefaultModelOption } from './modelCapabilityRegistry.ts';
 
 export type AiModelDefaults = { image: string; video: string; voice: string };
 export const DEFAULT_ELEVENLABS_VOICE_MODEL = 'eleven_multilingual_v2';
@@ -136,20 +132,47 @@ export const setAiDefaultMode = (mode: AiDefaultMode): void => {
   setAiProviderDefaults({ ...defaults, image: mode === 'auto' ? 'auto' : 'gemini', video: mode === 'auto' ? 'auto' : 'gemini' });
 };
 
-export const getDefaultImageModel = () => IMAGE_DEFAULT_MODELS.find((option) => option.id === getAiModelDefaults().image)?.id || ({
+const resolvePreferredDefault = <T extends string>(workflow: PreferredWorkflow, fallbackProvider: string, fallbackModelId: T, entryPoint: 'settings' | 'project-hub'): T => {
+  const resolution = resolveAppWideProvider({ workflow, fallbackProvider, fallbackModelId, configuredProviders: getConfiguredProviderIds() });
+  if (resolution.source !== 'preferred-provider') return fallbackModelId;
+  const record = findModelCapability(resolution.modelId) || findModelCapability(resolution.modelId, 'settings');
+  return (record?.aliases[entryPoint]?.[0] || resolution.modelId) as T;
+};
+
+export const getDefaultImageModel = () => {
+  if (onlyVeoStudioConfigured()) return resolvePreferredDefault('image', 'custom', 'veo-studio-image', 'settings');
+  const providers = getAiProviderDefaults();
+  const fallback = IMAGE_DEFAULT_MODELS.find((option) => option.id === getAiModelDefaults().image)?.id || ({
   auto: 'auto', gemini: 'gemini-pro', fal: 'seedream-v5-pro-fal', replicate: 'flux-pro', xai: 'grok-image', local: 'flux-3-klein-local',
-} as const)[getAiProviderDefaults().image];
+  } as const)[providers.image];
+  return resolvePreferredDefault('image', providers.image, fallback, 'settings');
+};
 
-export const getDefaultHubImageModel = () => IMAGE_DEFAULT_MODELS.find((option) => option.id === getAiModelDefaults().image)?.hubId || ({
+export const getDefaultHubImageModel = () => {
+  if (onlyVeoStudioConfigured()) return resolvePreferredDefault('image', 'custom', 'veo-studio-image', 'project-hub');
+  const providers = getAiProviderDefaults();
+  const fallback = IMAGE_DEFAULT_MODELS.find((option) => option.id === getAiModelDefaults().image)?.hubId || ({
   auto: 'auto', gemini: 'gemini-pro', fal: 'seedream-v5-pro-fal', replicate: 'flux', xai: 'grok-image', local: 'flux-3-klein-local',
-} as const)[getAiProviderDefaults().image];
+  } as const)[providers.image];
+  return resolvePreferredDefault('image', providers.image, fallback, 'project-hub');
+};
 
-export const getDefaultVideoModel = () => VIDEO_DEFAULT_MODELS.find((option) => option.id === getAiModelDefaults().video)?.id || ({
+export const getDefaultVideoModel = () => {
+  if (onlyVeoStudioConfigured()) return resolvePreferredDefault('video', 'custom', 'custom-video', 'settings');
+  const providers = getAiProviderDefaults();
+  const fallback = VIDEO_DEFAULT_MODELS.find((option) => option.id === getAiModelDefaults().video)?.id || ({
   auto: 'auto', gemini: 'gemini-omni', fal: 'seedance-25-t2v-fal', replicate: 'veo-fast', xai: 'grok-video', local: 'ltx-23-local', custom: 'custom-video',
-} as const)[getAiProviderDefaults().video];
+  } as const)[providers.video];
+  return resolvePreferredDefault('video', providers.video, fallback, 'settings');
+};
 
-export const getDefaultHubVideoModel = () => VIDEO_DEFAULT_MODELS.find((option) => option.id === getAiModelDefaults().video)?.hubId || ({
+export const getDefaultHubVideoModel = () => {
+  if (onlyVeoStudioConfigured()) return resolvePreferredDefault('video', 'custom', 'custom-video', 'project-hub');
+  const providers = getAiProviderDefaults();
+  const fallback = VIDEO_DEFAULT_MODELS.find((option) => option.id === getAiModelDefaults().video)?.hubId || ({
   auto: 'auto', gemini: 'gemini-omni-1.1-flash', fal: 'seedance-2.5-t2v-fal', replicate: 'veo-3.1-fast-generate-preview', xai: 'grok-imagine-video', local: 'ltx-23-local', custom: 'custom-video',
-} as const)[getAiProviderDefaults().video];
+  } as const)[providers.video];
+  return resolvePreferredDefault('video', providers.video, fallback, 'project-hub');
+};
 
 export const getDefaultVoiceModel = (): string => getAiModelDefaults().voice || DEFAULT_ELEVENLABS_VOICE_MODEL;

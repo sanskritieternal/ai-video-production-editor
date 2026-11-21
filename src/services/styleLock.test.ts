@@ -1,0 +1,205 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { moodboardLook, worldExclusions, buildWorldLook, joinStyleParts, resolveStyleLock, splitLookNotes, stripPhotoWording, styleLockFromBrief, styleLockWriterNote } from './styleLock.ts';
+import { adaptPromptForModel, promptStyleGuide } from './promptStyle.ts';
+
+const MINIATURE = 'Classical Indian miniature painting, 16:9, saffron, deep blue and gold palette, soft golden light, fine gold linework';
+const LOCK = resolveStyleLock(MINIATURE);
+
+const SHOT = [
+  MINIATURE,
+  'Dadi lights the lamp at the tulsi while Kanha folds his hands',
+  'Medium shot, 85mm portrait lens, shallow depth of field with bokeh',
+  'shot on ARRI Alexa 35, cinematic digital, high dynamic range',
+  'Photorealistic cinematic film still, subtle grain',
+].join('. ');
+
+test('a painted or illustrated style locks to its medium', () => {
+  assert.deepEqual(LOCK, { medium: 'Classical Indian miniature painting' });
+  assert.equal(resolveStyleLock('hand-painted animation, warm light')?.medium, 'hand-painted animation');
+  assert.equal(resolveStyleLock('', 'Miniature-painting look throughout. Saffron and gold')?.medium, 'Miniature-painting');
+});
+
+test('photographic styles and photographed crafts do not lock', () => {
+  assert.equal(resolveStyleLock('Cinematic, moody neon'), null);
+  assert.equal(resolveStyleLock('Photorealistic cinematic, painterly light'), null);
+  assert.equal(resolveStyleLock('stop motion animation, plasticine textures'), null);
+  assert.equal(resolveStyleLock('Origami World style, macro photography'), null);
+  assert.equal(resolveStyleLock(''), null);
+});
+
+test('a photographic project is not locked by a medium word used for something else', () => {
+  // A real project's style: the "animated explanatory diagrams" far down the list must not lock a documentary.
+  const documentary = '16:9 cinematic observational documentary, 24fps feel, warm golden dawn, earthy greens and ochre, subtle film grain, tactile macro imagery, slow deliberate camera, real contemporary Indian life, elegant animated explanatory diagrams. Calm English documentary narration';
+  assert.equal(resolveStyleLock(documentary), null);
+  assert.equal(resolveStyleLock('Victorian drawing room, candlelit, moody'), null);
+  assert.equal(resolveStyleLock('Charcoal and teal palette, cinematic'), null);
+  assert.equal(resolveStyleLock('Gothic cathedral interiors, stained glass light, cinematic'), null);
+  assert.equal(resolveStyleLock('An animated crowd, cinematic realism'), null);
+  // A medium that only shows up late in the list is treated as a detail, not as the project's medium.
+  assert.equal(resolveStyleLock('Warm, nostalgic, soft golden light, hand-drawn 2D animation'), null);
+  // "realistic" next to a medium in the same clause still means the medium.
+  assert.equal(resolveStyleLock('Semi-realistic digital painting, soft light')?.medium, 'Semi-realistic digital painting');
+});
+
+test('the prompt writers read the lock the editor decided on from the style text', () => {
+  const brief = `Warm, nostalgic, golden light\n${styleLockWriterNote({ medium: 'watercolor illustration' })}`;
+  assert.deepEqual(styleLockFromBrief(brief), { medium: 'watercolor illustration' });
+  assert.equal(styleLockFromBrief('Cinematic, moody neon'), null);
+});
+
+test('the first clause that settles it wins, and "not photorealistic" is not a photo style', () => {
+  assert.equal(resolveStyleLock('Not photorealistic, hand-drawn anime')?.medium, 'hand-drawn anime');
+  // The project's own Visual Style outranks a World look preset.
+  assert.equal(resolveStyleLock('watercolor illustration', 'photorealistic, 35mm film')?.medium, 'watercolor illustration');
+  assert.equal(resolveStyleLock('photorealistic', 'watercolor illustration'), null);
+});
+
+test('photo wording is stripped but the picture content stays', () => {
+  assert.equal(stripPhotoWording('Medium shot, 35mm lens, slight low angle'), 'Medium shot, slight low angle');
+  assert.equal(stripPhotoWording('A photo of Ava Stone at the door.'), 'Ava Stone at the door.');
+  assert.equal(stripPhotoWording('Photorealistic cinematic film still, subtle grain'), '');
+  assert.equal(stripPhotoWording('clean white studio background, seamless backdrop'), 'clean white background, plain backdrop');
+  // Names, framing and quoted lines must survive.
+  assert.equal(stripPhotoWording('Alexa walks in, smiling'), 'Alexa walks in, smiling');
+  assert.equal(stripPhotoWording("close shot on Dadi's hands, rice bowl"), "close shot on Dadi's hands, rice bowl");
+  assert.equal(stripPhotoWording('Kanha says: "use the 50mm lens"'), 'Kanha says: "use the 50mm lens"');
+});
+
+test('a locked prompt opens and closes with the medium and carries no camera gear', () => {
+  const out = adaptPromptForModel('nano', SHOT, { kind: 'image', aspectRatio: '16:9', styleLock: LOCK });
+  assert.match(out, /^Art style: Classical Indian miniature painting\./);
+  assert.match(out, /rendered in the Classical Indian miniature painting style, never photorealistic\.$/);
+  assert.match(out, /Dadi lights the lamp/);
+  assert.match(out, /Medium shot/);
+  assert.doesNotMatch(out, /85mm|lens|bokeh|depth of field|ARRI|film still|grain/i);
+  assert.doesNotMatch(out.replace(/never photorealistic\.$/, ''), /photoreal/i);
+});
+
+test('imagen is not told "A photo of" for a locked style, and still is without one', () => {
+  const locked = adaptPromptForModel('imagen', SHOT, { kind: 'image', aspectRatio: '16:9', styleLock: LOCK });
+  assert.doesNotMatch(locked, /A photo of/);
+  const plain = adaptPromptForModel('imagen', 'Ava Stone checks the monitors. Cinematic.', { kind: 'image', aspectRatio: '16:9' });
+  assert.match(plain, /^A photo of/);
+});
+
+test('adapting an already adapted prompt does not stack the lock sentences', () => {
+  const ctx = { kind: 'image' as const, aspectRatio: '16:9', styleLock: LOCK, styleAnchor: true, negatives: ['gore'] };
+  for (const model of ['nano', 'seedream-v5-pro-edit-fal', 'gpt-image-2-fal']) {
+    const once = adaptPromptForModel(model, SHOT, ctx);
+    const twice = adaptPromptForModel(model, once, ctx);
+    assert.equal(twice, once, model);
+    assert.equal(once.split('Art style:').length - 1, 1, model);
+    assert.equal(once.split("project's style frame").length - 1, 1, model);
+  }
+});
+
+test('lock sentences from an earlier style are dropped when the project is no longer locked', () => {
+  const locked = adaptPromptForModel('nano', SHOT, { kind: 'image', aspectRatio: '16:9', styleLock: LOCK, styleAnchor: true });
+  const unlocked = adaptPromptForModel('nano', locked, { kind: 'image', aspectRatio: '16:9' });
+  assert.doesNotMatch(unlocked, /Art style:|Keep the whole image in this art style|style frame/);
+});
+
+test('midjourney gets the medium first and photo terms as --no; flux gets no negative wording', () => {
+  const mj = adaptPromptForModel('midjourney', SHOT, { kind: 'image', aspectRatio: '16:9', styleLock: LOCK });
+  assert.match(mj, /^Classical Indian miniature painting, /);
+  assert.match(mj, /--no photo, photorealistic$/);
+  const flux = adaptPromptForModel('flux', SHOT, { kind: 'image', aspectRatio: '16:9', styleLock: LOCK });
+  assert.doesNotMatch(flux, /photoreal/i);
+});
+
+test('video prompts are left alone', () => {
+  const prompt = 'Ava runs down the corridor. 35mm lens. Cinematic.';
+  assert.equal(
+    adaptPromptForModel('kling-v3-pro-t2v-fal', prompt, { kind: 'video', styleLock: LOCK }),
+    adaptPromptForModel('kling-v3-pro-t2v-fal', prompt, { kind: 'video' }),
+  );
+});
+
+test('writer guides stop asking for a photograph when the style is locked', () => {
+  for (const model of ['nano', 'imagen', 'gpt-image-2-fal']) {
+    const guide = promptStyleGuide(model, 'image', LOCK);
+    assert.doesNotMatch(guide.split('Do not use photography terms')[0], /photograph|A photo of|photographer|aperture/, model);
+    assert.match(guide, /Classical Indian miniature painting/, model);
+  }
+  assert.match(promptStyleGuide('nano', 'image'), /finished photograph/);
+  assert.equal(promptStyleGuide('veo-3.1-generate-preview', 'video', LOCK), promptStyleGuide('veo-3.1-generate-preview', 'video'));
+});
+
+test('art direction notes split into direction and things to keep out', () => {
+  const notes = 'Miniature-painting look throughout. Saffron, deep blue and gold. Never shown: gore, deities in modern dress, text inside the image, anyone weak or ill from fasting.';
+  assert.deepEqual(splitLookNotes(notes), {
+    direction: ['Miniature-painting look throughout', 'Saffron, deep blue and gold'],
+    never: ['gore', 'deities in modern dress', 'text inside the image', 'anyone weak or ill from fasting'],
+  });
+  assert.deepEqual(splitLookNotes('Noir palette.\nNo modern clothing').never, ['modern clothing']);
+});
+
+test('the world look joins selected presets and notes, and survives a malformed world', () => {
+  const presets = [{ id: 'watercolor', prompt: 'watercolor illustration, soft washes' }, { id: 'noir', prompt: 'high contrast noir' }];
+  const look = buildWorldLook({ lookStyleIds: ['watercolor', 'missing'], lookNotes: 'Muted greens. Avoid: neon signs' }, presets);
+  assert.equal(look.style, 'watercolor illustration, soft washes, Muted greens');
+  assert.deepEqual(look.never, ['neon signs']);
+  assert.deepEqual(buildWorldLook('legacy string', presets), { style: '', never: [] });
+  assert.deepEqual(buildWorldLook(undefined, presets), { style: '', never: [] });
+});
+
+test('a selected custom look adds its prompt in order and its avoid list; an unselected one adds nothing', () => {
+  const presets = [{ id: 'noir', prompt: 'high contrast noir' }];
+  const world = {
+    lookStyleIds: ['custom:dust', 'noir'],
+    lookNotes: 'Avoid: neon signs',
+    customLooks: [
+      { id: 'custom:dust', label: 'Dust and brass', prompt: 'sun-bleached dust, tarnished brass.', avoid: 'chrome, neon signs' },
+      { id: 'custom:unused', label: 'Unused', prompt: 'pastel candy colours', avoid: 'shadows' },
+      'broken',
+    ],
+  };
+  const look = buildWorldLook(world, presets);
+  assert.equal(look.style, 'sun-bleached dust, tarnished brass, high contrast noir');
+  assert.deepEqual(look.never, ['chrome', 'neon signs']);
+});
+
+test('the "never shown" list reaches the prompt as negatives', () => {
+  const out = adaptPromptForModel('nano', SHOT, { kind: 'image', aspectRatio: '16:9', styleLock: LOCK, negatives: ['gore', 'text inside the image'] });
+  assert.match(out, /Avoid: gore, text inside the image\./);
+});
+
+test('a style part that is already said is not repeated', () => {
+  assert.equal(joinStyleParts('watercolor illustration, soft washes', 'Watercolor illustration', 'muted greens'), 'watercolor illustration, soft washes, muted greens');
+});
+
+test('a built-in look with an avoid list keeps those things out too', () => {
+  const presets = [{ id: 'user-dust', prompt: 'sun-bleached dust', avoid: 'chrome; neon signs' }, { id: 'noir', prompt: 'high contrast noir' }];
+  const look = buildWorldLook({ lookStyleIds: ['user-dust', 'noir'] }, presets);
+  assert.equal(look.style, 'sun-bleached dust, high contrast noir');
+  assert.deepEqual(look.never, ['chrome', 'neon signs']);
+});
+
+test('the universe rules and technology level feed the never-show list', () => {
+  const rules = 'No specific remedy, dose, diagnostic method, or named health condition is ever shown or spoken. Herbs, when shown, are generic and unlabeled. The texts are shown as generic bound pages, never as a claimed reproduction of one manuscript.';
+  assert.deepEqual(worldExclusions(rules, 'Pre-modern domestic life; no modern packaging, branding, or clinical settings.'),
+    ['specific remedy', 'dose', 'diagnostic method', 'named health condition', 'modern packaging', 'branding', 'clinical settings']);
+  assert.deepEqual(buildWorldLook({ rules: 'No gore.' }, []).never, ['gore']);
+  assert.deepEqual(worldExclusions('A calm world.'), []);
+});
+
+test('short genre, tone and era labels join the world look; long descriptions stay out', () => {
+  const look = buildWorldLook({ genre: 'Documentary explainer', tone: 'Calm, grounded, clear', era: 'Contemporary frame, drawing on texts composed well over a thousand years ago' }, []);
+  assert.equal(look.style, 'Documentary explainer, Calm, grounded, clear');
+  assert.equal(buildWorldLook({ era: 'Late Victorian' }, []).style, 'Late Victorian');
+});
+
+test('palette, lighting and composition notes on the Moodboard feed the look', () => {
+  const look = moodboardLook({ items: [
+    { kind: 'note', categoryId: 'color_palette', text: 'Muted sage, ochre, terracotta' },
+    { kind: 'note', categoryId: 'lighting', text: 'Soft natural daylight; no hard flash, no neon' },
+    { kind: 'note', categoryId: 'composition', text: 'Calm, centred, uncluttered frames' },
+    { kind: 'note', categoryId: 'music', text: 'Strings' },
+    { kind: 'image', categoryId: 'lighting', text: 'ignored' },
+  ] });
+  assert.deepEqual(look.direction, ['Muted sage, ochre, terracotta', 'Soft natural daylight', 'Calm, centred, uncluttered frames']);
+  assert.deepEqual(look.never, ['hard flash', 'neon']);
+  assert.deepEqual(moodboardLook(undefined), { direction: [], never: [] });
+});

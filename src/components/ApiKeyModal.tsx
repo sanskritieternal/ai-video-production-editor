@@ -6,15 +6,27 @@ import { DEFAULT_SHORTCUTS, SHORTCUT_DEFINITIONS } from '../utils/shortcuts';
 import { clearCloudAuth, getCloudAuth, getCloudClientId, setCloudClientId, startCloudOAuth } from '../services/cloudAuthService';
 import { getGoogleModelProvider, setGoogleModelProvider, GoogleModelProvider } from '../services/googleModelProvider';
 import { getAiProviderDefaults, getAiModelDefaults, setAiProviderDefaults, setAiModelDefaults, IMAGE_DEFAULT_MODELS, VIDEO_DEFAULT_MODELS, type AiProviderDefaults, type AiModelDefaults } from '../services/aiProviderDefaults';
+import { getAppWideProviderPreference, PREFERRED_WORKFLOWS, resolveAppWideProvider, setAppWideProviderPreference, type AppWideProviderPreference, type PreferredWorkflow } from '../services/appWidePreferredProvider';
+import { MODEL_CAPABILITY_RECORDS, buildModelVerificationInventory, describeModelOutputGate, describeModelRuntimeAvailability, describeModelStatus, findModelCapability, resolveModelAvailability, resolveModelOutputGate, summarizeModelVerificationInventory } from '../services/modelCapabilityRegistry';
 import { getLocalLlmConfig, setLocalLlmConfig } from '../services/localLlmService';
-import { getCustomVideoAdapterConfig, setCustomVideoAdapterConfig, validateCustomVideoAdapterConfig } from '../services/customVideoAdapter';
+import { getCustomVideoAdapterConfig, setCustomVideoAdapterConfig, validateCustomVideoAdapterConfig, pingCustomVideoAdapter } from '../services/customVideoAdapter';
+import { createVeoStudioConfig } from '../services/veoStudioVideo';
 import { UNSPLASH_ACCESS_KEY_STORAGE_KEY } from '../services/unsplashService';
 import { connectMidjourney, disconnectMidjourney, getMidjourneyConcurrency, getMidjourneyStatus, isMidjourneyAgentAvailable, onMidjourneyEvent, setMidjourneyConcurrency, toggleMidjourneyWindow, type MidjourneyStatus } from '../services/midjourneyAgentService';
-import { isLocalAgentsAvailable, listLocalAgents, openLocalAgentLogin, stopLocalAgent, type LocalAgentInfo } from '../services/localAgentsService';
+import { isLocalAgentConnected, isLocalAgentsAvailable, listLocalAgents, openLocalAgentLogin, stopLocalAgent, type LocalAgentInfo } from '../services/localAgentsService';
+import {
+    PIPELINE_TEXT_PROVIDERS,
+    describePipelineTextSelection,
+    getPipelineTextAvailability,
+    getPipelineTextSelection,
+    setPipelineTextSelection,
+    type PipelineTextSelection,
+} from '../services/pipelineTextService';
 import StudioConnectPanel from './StudioConnectPanel';
 import SplashSettingsSection from '../splash/SplashSettingsSection';
 import { MACHGEN_API_KEY_STORAGE_KEY } from '../services/machgenService';
 import { HIGGSFIELD_API_KEY_STORAGE_KEY, getVideoProviderPreference, setVideoProviderPreference, type VideoProviderPreference } from '../services/higgsfieldService';
+import { getTranscriptionProvider, setTranscriptionProvider, type TranscriptionProvider } from '../services/transcriptionService';
 
 type AutosaveSettings = {
     enabled: boolean;
@@ -57,8 +69,12 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
     const [googleProvider, setGoogleProvider] = useState<GoogleModelProvider>('gemini');
     const [aiDefaults, setAiDefaults] = useState<AiProviderDefaults>(() => ({ ...getAiProviderDefaults(), text: getLocalLlmConfig().textProvider }));
     const [aiModels, setAiModels] = useState<AiModelDefaults>(() => getAiModelDefaults());
+    const [preferredProvider, setPreferredProvider] = useState<AppWideProviderPreference>(() => getAppWideProviderPreference());
+    const [transcriptionProvider, setTranscriptionProviderState] = useState<TranscriptionProvider>(() => getTranscriptionProvider());
+    const [pipelineTextSelection, setPipelineTextSelectionState] = useState<PipelineTextSelection>(() => getPipelineTextSelection());
     const [customVideo, setCustomVideo] = useState(() => getCustomVideoAdapterConfig());
     const [customVideoDurationInput, setCustomVideoDurationInput] = useState(() => getCustomVideoAdapterConfig().durationOptions?.join(', ') || '');
+    const [customVideoPing, setCustomVideoPing] = useState<{ status: 'idle' | 'testing' | 'ok' | 'error'; message?: string }>({ status: 'idle' });
     const [replicateKey, setReplicateKey] = useState('');
     const [xaiKey, setXaiKey] = useState('');
     const [elevenLabsKey, setElevenLabsKey] = useState('');
@@ -291,9 +307,10 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         }
 
         setGoogleModelProvider(googleProvider);
+        setAppWideProviderPreference(preferredProvider);
         setAiProviderDefaults(aiDefaults);
         setAiModelDefaults(aiModels);
-        setLocalLlmConfig({ textProvider: aiDefaults.text });
+        setTranscriptionProvider(transcriptionProvider);
 
         if (elevenLabsKey.trim()) {
             localStorage.setItem('elevenlabs_api_key', elevenLabsKey.trim());
@@ -432,10 +449,10 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         essential?: boolean;
     };
     const providers: ProviderRow[] = [
-        { id: 'google', label: 'Google Gemini', value: googleKey, setValue: setGoogleKey, saved: googleSaved, setSaved: setGoogleSaved, placeholder: 'AIzaSy…', usedFor: 'Script, Imagen, TTS and the AI Writer.', href: 'https://aistudio.google.com/app/apikey', hrefLabel: 'aistudio.google.com', essential: true },
+        { id: 'google', label: 'Google Gemini', value: googleKey, setValue: setGoogleKey, saved: googleSaved, setSaved: setGoogleSaved, placeholder: 'AIzaSy…', usedFor: 'Script, Imagen, TTS, subtitle transcription and the AI Writer.', href: 'https://aistudio.google.com/app/apikey', hrefLabel: 'aistudio.google.com', essential: true },
         { id: 'fal', label: 'fal.ai', value: falKey, setValue: setFalKey, saved: falSaved, setSaved: setFalSaved, placeholder: 'fal_…', usedFor: 'GPT Image, Seedream, Wan, Kling, Seedance and most video models.', href: 'https://fal.ai/dashboard/api-keys', hrefLabel: 'fal.ai', essential: true },
         { id: 'replicate', label: 'Replicate', value: replicateKey, setValue: setReplicateKey, saved: replicateSaved, setSaved: setReplicateSaved, placeholder: 'r8_…', usedFor: 'Flux, upscaling, Lyria music, Demucs stems.', href: 'https://replicate.com/account/api-tokens', hrefLabel: 'replicate.com', essential: true },
-        { id: 'elevenlabs', label: 'ElevenLabs', value: elevenLabsKey, setValue: setElevenLabsKey, saved: elevenLabsSaved, setSaved: setElevenLabsSaved, placeholder: 'sk-…', usedFor: 'Voiceovers.', href: 'https://elevenlabs.io/app/settings/api-keys', hrefLabel: 'elevenlabs.io', essential: true },
+        { id: 'elevenlabs', label: 'ElevenLabs', value: elevenLabsKey, setValue: setElevenLabsKey, saved: elevenLabsSaved, setSaved: setElevenLabsSaved, placeholder: 'sk-…', usedFor: 'Voiceovers and Scribe subtitle transcription.', href: 'https://elevenlabs.io/app/settings/api-keys', hrefLabel: 'elevenlabs.io', essential: true },
         { id: 'xai', label: 'xAI Grok', value: xaiKey, setValue: setXaiKey, saved: xaiSaved, setSaved: setXaiSaved, placeholder: 'xai_…', usedFor: 'Grok image and video generation.', href: 'https://console.x.ai/', hrefLabel: 'console.x.ai' },
         { id: 'sonauto', label: 'Sonauto', value: sonautoKey, setValue: setSonautoKey, saved: sonautoSaved, setSaved: setSonautoSaved, placeholder: 'sa_…', usedFor: 'Full-song music generation.', href: 'https://sonauto.ai/developers', hrefLabel: 'sonauto.ai' },
         { id: 'sonilo', label: 'Sonilo', value: soniloKey, setValue: setSoniloKey, saved: soniloSaved, setSaved: setSoniloSaved, placeholder: 'sk-…', usedFor: 'Licensed music and SFX nodes in Node Space.', href: 'https://platform.sonilo.com/dashboard/api-keys', hrefLabel: 'platform.sonilo.com' },
@@ -447,8 +464,31 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         { id: 'machgen', label: 'MachGen', value: machgenKey, setValue: setMachgenKey, saved: machgenSaved, setSaved: setMachgenSaved, placeholder: 'MGA_<key_id>:<secret>', usedFor: 'MiniMax H3 Turbo (fast, cheap video with audio), MiniMax H3, LTX-2.3 Pro, Vidu Q3 Turbo, Wan 2.2, FLUX.2 dev, HiDream O1.', href: 'https://www.machgen.ai/profile/api-keys', hrefLabel: 'machgen.ai' },
         { id: 'unsplash', label: 'Unsplash', value: unsplashKey, setValue: setUnsplashKey, saved: unsplashSaved, setSaved: setUnsplashSaved, placeholder: 'Unsplash Access Key', usedFor: 'Stock library search. Access Key only, never the Secret Key.', href: 'https://unsplash.com/developers', hrefLabel: 'unsplash.com/developers' },
     ];
-    const connectedCount = providers.filter((row) => row.value.trim()).length;
+    // Keys saved, plus Claude Code / Codex when their sign-in is found: both are ways to reach a model.
+    const connectedCount = providers.filter((row) => row.value.trim()).length + localAgents.filter(isLocalAgentConnected).length;
+    const providerTotal = providers.length + localAgents.length;
     const essentialMissing = providers.filter((row) => row.essential && !row.value.trim()).length;
+    const configuredCapabilityProviders = new Set([
+        googleSaved && 'gemini', replicateSaved && 'replicate', xaiSaved && 'xai', elevenLabsSaved && 'elevenlabs',
+        sonautoSaved && 'sonauto', soniloSaved && 'sonilo', falSaved && 'fal', ltxSaved && 'ltx', runwaySaved && 'runway',
+        worldLabsSaved && 'world labs', higgsfieldSaved && 'higgsfield', machgenSaved && 'machgen',
+        customVideo.authValue?.trim() && customVideo.protocol === 'veo-studio' && 'veo studio',
+        localAgents.some((agent) => agent.id === 'codex' && agent.installed) && 'codex',
+        localAgents.some((agent) => agent.id === 'gemini-cli' && agent.installed) && 'gemini-cli',
+    ].filter(Boolean) as string[]);
+    const capabilityInventorySummary = summarizeModelVerificationInventory(buildModelVerificationInventory(configuredCapabilityProviders));
+    const workflowFallback = (workflow: PreferredWorkflow): { provider: string; modelId: string } => {
+        if (workflow === 'text') return { provider: aiDefaults.text, modelId: aiDefaults.text };
+        if (workflow === 'image' || workflow === 'imageEdit') return { provider: aiDefaults.image, modelId: aiModels.image || aiDefaults.image };
+        if (workflow === 'video') return { provider: aiDefaults.video, modelId: aiModels.video || aiDefaults.video };
+        if (workflow === 'voice') return { provider: aiDefaults.voice === 'minimax' ? 'replicate' : aiDefaults.voice, modelId: aiModels.voice || aiDefaults.voice };
+        if (workflow === 'music') return { provider: aiDefaults.music === 'lyria2' ? 'replicate' : 'sonauto', modelId: aiDefaults.music };
+        return { provider: 'Not configured', modelId: 'No workflow default' };
+    };
+    const preferredProviderPreview = PREFERRED_WORKFLOWS.map((item) => {
+        const fallback = workflowFallback(item.id);
+        return resolveAppWideProvider({ workflow: item.id, fallbackProvider: fallback.provider, fallbackModelId: fallback.modelId, configuredProviders: configuredCapabilityProviders, preference: preferredProvider });
+    });
     const visibleProviders = showAllProviders ? providers : providers.filter((row) => row.essential || row.value.trim());
     const hiddenCount = providers.length - visibleProviders.length;
 
@@ -530,7 +570,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
     );
 
     const nav: Array<{ id: SettingsSection; label: string; hint: string; icon: React.FC<{ className?: string }> }> = [
-        { id: 'providers', label: 'AI providers', hint: `${connectedCount} of ${providers.length} connected`, icon: SparklesIcon },
+        { id: 'providers', label: 'AI providers', hint: `${connectedCount} of ${providerTotal} connected`, icon: SparklesIcon },
         { id: 'agents', label: 'Local agents', hint: localAgents.some((a) => a.installed) ? localAgents.filter((a) => a.installed).map((a) => a.label).join(', ') : 'Claude Code, Codex', icon: KeyboardIcon },
         { id: 'connect', label: 'Claude & Codex', hint: 'control this project from outside', icon: SparklesIcon },
         { id: 'cloud', label: 'Cloud', hint: dropboxConnected || googleDriveConnected ? 'connected' : 'Dropbox, Google Drive', icon: FolderIcon },
@@ -573,17 +613,84 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                 <div className="settings-provider">
                                     <div className="settings-provider__head"><div className="settings-provider__name"><strong>Default AI providers</strong></div></div>
                                     <div className="settings-provider__extra">
-                                        <label className="pk-field"><span>Script and assistant</span><select value={aiDefaults.text} onChange={(event) => setAiDefaults((current) => ({ ...current, text: event.target.value as AiProviderDefaults['text'] }))}><option value="gemini">Gemini</option><option value="local">Local / OpenAI-compatible (configure in Local AI)</option></select></label>
+                                        <div className="pk-field" data-testid="preferred-provider-settings">
+                                            <span>App-wide preferred provider</span>
+                                            <select value={preferredProvider.provider} onChange={(event) => setPreferredProvider((current) => ({ ...current, provider: event.target.value as AppWideProviderPreference['provider'] }))}>
+                                                <option value="custom">Custom per workflow</option>
+                                                <option value="gemini">Google Gemini</option>
+                                                <option value="fal">fal.ai</option>
+                                                <option value="replicate">Replicate</option>
+                                                <option value="xai">xAI</option>
+                                                <option value="local">Local models</option>
+                                            </select>
+                                            <small className="pk-hint">This preference is resolved when a new job starts. It never rewrites saved project choices or changes an active job.</small>
+                                            <label className="settings-check"><input type="checkbox" checked={preferredProvider.applyToNewProjects} onChange={(event) => setPreferredProvider((current) => ({ ...current, applyToNewProjects: event.target.checked }))} /> Apply to new projects</label>
+                                        </div>
+                                        {preferredProvider.provider !== 'custom' && <details className="pk-field model-capability-panel" open>
+                                            <summary>Preferred-provider task map <small>{preferredProviderPreview.filter((item) => item.source === 'preferred-provider').length} preferred routes</small></summary>
+                                            <p className="model-capability-panel__intro">Every fallback is shown before saving. Unsupported, unavailable and unconfigured tasks keep the workflow choice; provider failures never trigger an unannounced switch.</p>
+                                            <div className="model-capability-panel__list" data-testid="preferred-provider-map">
+                                                {PREFERRED_WORKFLOWS.map((workflow, index) => {
+                                                    const resolution = preferredProviderPreview[index];
+                                                    return <div className="model-capability-row" key={workflow.id} data-preferred-status={resolution.preferredStatus}>
+                                                        <div className="model-capability-row__title"><strong>{workflow.label}</strong><span>{resolution.preferredStatus}</span></div>
+                                                        <div className="model-capability-row__meta"><span>{resolution.source === 'preferred-provider' ? `${resolution.provider} · ${resolution.modelId}` : `Fallback: ${resolution.provider} · ${resolution.modelId}`}</span><span>{resolution.explanation}</span></div>
+                                                        <label className="settings-check"><input type="checkbox" checked={preferredProvider.workflowOverrides[workflow.id] === true} onChange={(event) => setPreferredProvider((current) => ({ ...current, workflowOverrides: { ...current.workflowOverrides, [workflow.id]: event.target.checked } }))} /> Keep workflow override</label>
+                                                    </div>;
+                                                })}
+                                            </div>
+                                        </details>}
+                                        <div className="pk-field"><span>Production pipeline text</span><strong>{describePipelineTextSelection(pipelineTextSelection)}</strong><small className="pk-hint">Change this under Local agents. It is independent from image and video defaults.</small></div>
                                         <label className="pk-field"><span>Images</span><select value={aiDefaults.image} onChange={(event) => { setAiDefaults((current) => ({ ...current, image: event.target.value as AiProviderDefaults['image'] })); setAiModels((current) => ({ ...current, image: '' })); }}><option value="gemini">Gemini</option><option value="fal">FAL</option><option value="replicate">Replicate</option><option value="xai">xAI</option><option value="local">Local ComfyUI</option><option value="auto">Auto</option></select></label>
-                                        {aiDefaults.image !== 'auto' && <label className="pk-field"><span>Image model</span><select value={aiModels.image} onChange={(event) => setAiModels((current) => ({ ...current, image: event.target.value }))}><option value="">Provider preset</option>{IMAGE_DEFAULT_MODELS.filter((option) => option.provider === aiDefaults.image).map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</select></label>}
+                                        {aiDefaults.image !== 'auto' && <label className="pk-field"><span>Image model</span><select value={aiModels.image} onChange={(event) => setAiModels((current) => ({ ...current, image: event.target.value }))}><option value="">Provider preset</option>{IMAGE_DEFAULT_MODELS.filter((option) => option.provider === aiDefaults.image).map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</select>{aiModels.image && findModelCapability(aiModels.image, 'settings') && <small className="model-capability-status">{describeModelStatus(findModelCapability(aiModels.image, 'settings')!)}</small>}</label>}
                                         <label className="pk-field"><span>Video</span><select value={aiDefaults.video} onChange={(event) => { setAiDefaults((current) => ({ ...current, video: event.target.value as AiProviderDefaults['video'] })); setAiModels((current) => ({ ...current, video: '' })); }}><option value="gemini">Gemini Omni Flash</option><option value="fal">FAL</option><option value="replicate">Replicate</option><option value="xai">xAI</option><option value="local">Local ComfyUI</option><option value="custom">Custom self-hosted API</option><option value="auto">Auto</option></select></label>
-                                        {aiDefaults.video !== 'auto' && <label className="pk-field"><span>Video model</span><select value={aiModels.video} onChange={(event) => setAiModels((current) => ({ ...current, video: event.target.value }))}><option value="">Provider preset</option>{VIDEO_DEFAULT_MODELS.filter((option) => option.provider === aiDefaults.video).map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</select></label>}
+                                        {aiDefaults.video !== 'auto' && <label className="pk-field"><span>Video model</span><select value={aiModels.video} onChange={(event) => setAiModels((current) => ({ ...current, video: event.target.value }))}><option value="">Provider preset</option>{VIDEO_DEFAULT_MODELS.filter((option) => option.provider === aiDefaults.video).map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</select>{aiModels.video && findModelCapability(aiModels.video, 'settings') && <small className="model-capability-status">{describeModelStatus(findModelCapability(aiModels.video, 'settings')!)}</small>}</label>}
                                         <label className="pk-field"><span>Voice</span><select value={aiDefaults.voice} onChange={(event) => { setAiDefaults((current) => ({ ...current, voice: event.target.value as AiProviderDefaults['voice'] })); setAiModels((current) => ({ ...current, voice: '' })); }}><option value="elevenlabs">ElevenLabs</option><option value="minimax">Minimax (Replicate)</option></select></label>
                                         {aiDefaults.voice === 'elevenlabs' && <label className="pk-field"><span>ElevenLabs voice model</span><input value={aiModels.voice} maxLength={100} placeholder="eleven_multilingual_v2 (provider preset)" onChange={(event) => setAiModels((current) => ({ ...current, voice: event.target.value }))} /></label>}
+                                        <label className="pk-field" data-testid="transcription-provider-setting"><span>Subtitle transcription</span><select value={transcriptionProvider} onChange={(event) => setTranscriptionProviderState(event.target.value as TranscriptionProvider)}><option value="gemini">Gemini Flash (existing)</option><option value="elevenlabs-scribe-v3">ElevenLabs Scribe v3 (evaluation)</option></select><small className="model-capability-status">{transcriptionProvider === 'elevenlabs-scribe-v3' ? (elevenLabsKey.trim() ? 'Configured for release-gate evaluation · output not yet live verified' : 'Requires an ElevenLabs key · output not yet live verified') : (googleKey.trim() ? 'Configured / ready' : 'Requires a Gemini key')}</small></label>
                                         <label className="pk-field"><span>Music</span><select value={aiDefaults.music} onChange={(event) => setAiDefaults((current) => ({ ...current, music: event.target.value as AiProviderDefaults['music'] }))}><option value="lyria2">Lyria 2 (Replicate)</option><option value="sonauto-v3">Sonauto v3</option></select></label>
+                                        <details className="pk-field model-capability-panel">
+                                            <summary>Model capability and output verification <small>{capabilityInventorySummary.total} registered routes</small></summary>
+                                            <p className="model-capability-panel__intro">This is the Studio's wired capability record. Configuration means a route can be attempted; it is not proof of successful provider output. Only “Live output verified” has passed the real-output release gate.</p>
+                                            <p className="model-capability-panel__intro">Current session: {capabilityInventorySummary.byGate['live-output-verified']} live verified · {capabilityInventorySummary.byGate['fixture-tested']} fixture tested · {capabilityInventorySummary.byGate['integrated-unverified']} ready but unverified · {capabilityInventorySummary.byGate['blocked-provider-configuration'] + capabilityInventorySummary.byGate['blocked-local-setup']} blocked · {capabilityInventorySummary.byGate.unsupported} unsupported.</p>
+                                            <div className="model-capability-panel__list">
+                                                {MODEL_CAPABILITY_RECORDS.map((record) => (
+                                                    <div className="model-capability-row" key={record.key} data-model-key={record.key} data-output-gate={resolveModelOutputGate(record, configuredCapabilityProviders)} data-runtime-availability={resolveModelAvailability(record, configuredCapabilityProviders)} data-has-evidence={record.evidence ? 'true' : 'false'}>
+                                                        <div className="model-capability-row__title"><strong>{record.label}</strong><span>{record.provider}</span></div>
+                                                        <div className="model-capability-row__meta"><span>{record.tasks.join(', ')}</span><span>{record.entryPoints.join(', ')}</span></div>
+                                                        <div className="model-capability-row__state"><span className="model-capability-status">{describeModelOutputGate(resolveModelOutputGate(record, configuredCapabilityProviders))}</span><span>{describeModelRuntimeAvailability(resolveModelAvailability(record, configuredCapabilityProviders))}</span></div>
+                                                        {record.evidence && <div className="model-capability-row__meta"><span>Checked {record.evidence.checkedAt} · {record.evidence.entryPoint}</span><span>{record.evidence.artifactChecks.join(', ')}</span></div>}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </details>
                                         <details className="pk-field"><summary>Custom self-hosted video API</summary>
-                                            <span className="pk-hint">Configure this from your API documentation. Requests stay on the configured loopback server. Supported placeholders: {'{{prompt}}'}, {'{{model}}'}, {'{{durationSeconds}}'}, {'{{aspectRatio}}'}, {'{{imageBase64}}'}, {'{{imageMimeType}}'}, and {'{{jobId}}'} in the status path.</span>
-                                            <label className="pk-field"><span>Base URL</span><input value={customVideo.baseUrl} placeholder="http://127.0.0.1:8000" onChange={(event) => setCustomVideo((current) => ({ ...current, baseUrl: event.target.value }))} /></label>
+                                            <label className="pk-field"><span>API type</span><select value={customVideo.protocol || 'json'} onChange={(event) => {
+                                                if (event.target.value === 'veo-studio') {
+                                                    setCustomVideo({ ...createVeoStudioConfig(), authValue: customVideo.authValue });
+                                                    setCustomVideoDurationInput('4, 6, 8');
+                                                } else setCustomVideo((current) => ({ ...current, protocol: 'json' }));
+                                            }}><option value="json">Custom JSON API</option><option value="veo-studio">VEO Studio</option></select></label>
+                                            {customVideo.protocol === 'veo-studio' && <span className="pk-hint">Run VEO Studio's API Engine on this computer. Copy its base URL including /v1 and enter its API key below. Video supports 4, 6 or 8 seconds and 16:9 or 9:16. Downloads require the desktop app. For images, choose VEO Studio Nano Banana Pro in Concept, Storyboard or Marketing; it uses this same connection.</span>}
+                                            {customVideo.protocol !== 'veo-studio' && <span className="pk-hint">Configure this from your API documentation. Requests stay on the configured loopback server. Supported placeholders: {'{{prompt}}'}, {'{{model}}'}, {'{{durationSeconds}}'}, {'{{aspectRatio}}'}, {'{{imageBase64}}'}, {'{{imageMimeType}}'}, and {'{{jobId}}'} in the status path.</span>}
+                                            <label className="pk-field"><span>Base URL</span><input value={customVideo.baseUrl} placeholder="http://127.0.0.1:8000" onChange={(event) => { setCustomVideo((current) => ({ ...current, baseUrl: event.target.value })); setCustomVideoPing({ status: 'idle' }); }} /></label>
+                                            <div className="pk-field" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                                <button
+                                                    type="button"
+                                                    className="app-button app-tertiary text-xs"
+                                                    disabled={customVideoPing.status === 'testing' || !customVideo.baseUrl.trim()}
+                                                    onClick={async () => {
+                                                        setCustomVideoPing({ status: 'testing' });
+                                                        const result = await pingCustomVideoAdapter(customVideo);
+                                                        setCustomVideoPing({ status: result.ok ? 'ok' : 'error', message: result.message });
+                                                    }}
+                                                >
+                                                    {customVideoPing.status === 'testing' ? 'Testing…' : 'Test connection'}
+                                                </button>
+                                                {customVideoPing.status === 'ok' && <span className="pk-hint" style={{ color: 'var(--app-success)', textTransform: 'none' }}>{customVideoPing.message}</span>}
+                                                {customVideoPing.status === 'error' && <span className="pk-hint" style={{ color: 'var(--app-danger)', textTransform: 'none' }}>{customVideoPing.message}</span>}
+                                            </div>
+                                            {customVideo.protocol === 'veo-studio' ? <label className="pk-field"><span>Video quality</span><select value={customVideo.quality || '1080'} onChange={(event) => setCustomVideo((current) => ({ ...current, quality: event.target.value as '720' | '1080' }))}><option value="720">720p</option><option value="1080">1080p</option></select></label> : <>
                                             <label className="pk-field"><span>Model ID (optional)</span><input value={customVideo.model || ''} onChange={(event) => setCustomVideo((current) => ({ ...current, model: event.target.value }))} /></label>
                                             <label className="pk-field"><span>Supported durations in seconds (comma-separated)</span><input value={customVideoDurationInput} placeholder="2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30" onChange={(event) => setCustomVideoDurationInput(event.target.value)} /></label>
                                             <label className="pk-field"><span>Submit path</span><input value={customVideo.submitPath} placeholder="/generate" onChange={(event) => setCustomVideo((current) => ({ ...current, submitPath: event.target.value }))} /></label>
@@ -594,7 +701,8 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                             <label className="pk-field"><span>Complete statuses (comma-separated)</span><input value={customVideo.completeValues?.join(', ') || ''} placeholder="complete, completed, succeeded, success" onChange={(event) => setCustomVideo((current) => ({ ...current, completeValues: event.target.value.split(',').map((value) => value.trim()).filter(Boolean) }))} /></label>
                                             <label className="pk-field"><span>Failed statuses (comma-separated)</span><input value={customVideo.failureValues?.join(', ') || ''} placeholder="failed, error, cancelled" onChange={(event) => setCustomVideo((current) => ({ ...current, failureValues: event.target.value.split(',').map((value) => value.trim()).filter(Boolean) }))} /></label>
                                             <label className="pk-field"><span>Auth header name</span><input value={customVideo.authHeader || ''} placeholder="Authorization" onChange={(event) => setCustomVideo((current) => ({ ...current, authHeader: event.target.value }))} /></label>
-                                            <label className="pk-field"><span>Auth header value</span><input type="password" value={customVideo.authValue || ''} placeholder="Bearer …" onChange={(event) => setCustomVideo((current) => ({ ...current, authValue: event.target.value }))} /></label>
+                                            </>}
+                                            <label className="pk-field"><span>{customVideo.protocol === 'veo-studio' ? 'VEO Studio API key' : 'Auth header value'}</span><input type="password" value={customVideo.authValue || ''} placeholder={customVideo.protocol === 'veo-studio' ? 'veo_…' : 'Bearer …'} onChange={(event) => setCustomVideo((current) => ({ ...current, authValue: event.target.value }))} /></label>
                                             <label className="pk-field"><span>Polling interval (seconds)</span><input type="number" min="0" step="0.5" value={customVideo.pollIntervalMs === undefined ? '' : customVideo.pollIntervalMs / 1000} placeholder="3" onChange={(event) => setCustomVideo((current) => ({ ...current, pollIntervalMs: event.target.value === '' ? undefined : Number(event.target.value) * 1000 }))} /></label>
                                             <label className="pk-field"><span>Maximum status checks</span><input type="number" min="1" step="1" value={customVideo.maxPolls ?? ''} placeholder="120" onChange={(event) => setCustomVideo((current) => ({ ...current, maxPolls: event.target.value === '' ? undefined : Number(event.target.value) }))} /></label>
                                         </details>
@@ -658,6 +766,33 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                     <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={refreshLocalAgents}>Refresh</button>
                                 </div>
                                 {!isLocalAgentsAvailable() && <div className="pk-alert pk-alert--info">Local agents are available in the desktop app only.</div>}
+                                <label className="pk-stack">Pipeline text provider
+                                    <select
+                                        aria-label="Pipeline text provider"
+                                        className="app-select"
+                                        value={pipelineTextSelection.providerId}
+                                        onChange={event => {
+                                            const next = setPipelineTextSelection({ providerId: event.target.value as PipelineTextSelection['providerId'] });
+                                            setPipelineTextSelectionState(next);
+                                        }}
+                                    >
+                                        {PIPELINE_TEXT_PROVIDERS.map(provider => (
+                                            <option key={provider.id} value={provider.id} disabled={(provider.id === 'codex-agent' && !localAgents.some(agent => agent.id === 'codex' && agent.installed)) || (provider.id === 'gemini-cli-agent' && !localAgents.some(agent => agent.id === 'gemini-cli' && agent.installed)) || (provider.id === 'claude-code-agent' && !localAgents.some(agent => agent.id === 'claude-code' && agent.installed))}>
+                                                {provider.label} · {provider.connectionType}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <span className="model-capability-status">{describePipelineTextSelection(pipelineTextSelection)}</span>
+                                    <span className="pk-hint">{PIPELINE_TEXT_PROVIDERS.find(provider => provider.id === pipelineTextSelection.providerId)?.billingNote}</span>
+                                    {!getPipelineTextAvailability(pipelineTextSelection).available && <span className="pk-alert pk-alert--info">{getPipelineTextAvailability(pipelineTextSelection).reason}</span>}
+                                    {pipelineTextSelection.providerId === 'codex-agent' && localAgents.some(agent => agent.id === 'codex' && agent.installed && agent.login !== 'signed-in') && (
+                                        <span className="pk-alert pk-alert--warn" role="alert">Codex is not signed in on this computer, so text steps that use it (shot lists, prompts, continuity checks) will fail. Press Sign in on the Codex row below, or choose another text provider.</span>
+                                    )}
+                                    {pipelineTextSelection.providerId === 'gemini-cli-agent' && localAgents.some(agent => agent.id === 'gemini-cli' && agent.installed && agent.login !== 'signed-in' && agent.login !== 'likely') && (
+                                        <span className="pk-alert pk-alert--warn" role="alert">No Gemini API key or Vertex setting was found for Gemini CLI. Text steps that use it fail until you sign in in a terminal (run gemini once) or set GEMINI_API_KEY. Google One and free personal accounts moved to Antigravity CLI on 2026-06-18, so use an API key if you have no organisation login.</span>
+                                    )}
+                                    <span className="pk-hint">Applies immediately to eligible text-only pipeline actions. Images, audio, video, embeddings and tool-running Assistant sessions retain their own providers. The Studio never silently changes connection or billing mode.</span>
+                                </label>
                                 <div className="settings__providers">
                                     {localAgents.map((agent) => (
                                         <div key={agent.id} className={`settings-provider ${agent.installed ? 'settings-provider--on' : ''}`}>
@@ -666,12 +801,12 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                                     <span className={`settings-provider__dot ${agent.installed ? 'settings-provider__dot--on' : ''}`} aria-hidden="true" />
                                                     <strong>{agent.label}</strong>
                                                     <span className={`pk-chip ${agent.installed ? 'pk-chip--ok' : 'pk-chip--warn'}`}>{agent.installed ? (agent.version || 'installed') : 'not installed'}</span>
-                                                    {agent.installed && <span className="pk-chip">{agent.login === 'signed-in' ? 'signed in' : agent.login === 'likely' ? 'login found' : 'sign-in unknown'}</span>}
+                                                    {agent.installed && <span className="pk-chip">{agent.login === 'signed-in' ? 'signed in' : agent.login === 'likely' ? (agent.id === 'gemini-cli' ? 'key found' : 'login found') : agent.id === 'codex' ? 'not signed in' : 'sign-in unknown'}</span>}
                                                     {agent.running && <span className="pk-chip pk-chip--accent">running</span>}
-                                                    {!agent.adapterAvailable && <span className="pk-chip pk-chip--warn">adapter missing</span>}
+                                                    {agent.installed && !agent.adapterAvailable && <span className="pk-chip pk-chip--warn">adapter missing</span>}
                                                 </div>
                                                 <span className="pk-actions">
-                                                    {agent.installed && <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => { void openLocalAgentLogin(agent.id); }}>Sign in in Terminal</button>}
+                                                    {agent.installed && <button type="button" className="edit-text-btn edit-text-btn--outline" title="Opens a terminal window where you sign in with your own account" onClick={() => { void openLocalAgentLogin(agent.id); }}>{agent.login === 'unknown' ? 'Sign in' : 'Sign in again'}</button>}
                                                     {agent.running && <button type="button" className="edit-text-btn" onClick={() => { void stopLocalAgent(agent.id)?.then(refreshLocalAgents); }}>Stop</button>}
                                                 </span>
                                             </div>

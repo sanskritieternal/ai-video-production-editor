@@ -7,13 +7,21 @@
  */
 
 export type TaskKind = 'image' | 'video' | 'audio' | '3d' | 'analysis' | 'upload' | 'export' | 'agent' | 'other';
-export type TaskStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
+export type TaskStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled' | 'interrupted';
 
 export type TaskRecord = {
   id: string;
   label: string;
   kind: TaskKind;
   provider?: string;
+  /** Stable provider model/route submitted for this job. */
+  modelId?: string;
+  /** Stable producer identity. Starting the same active key returns the existing task. */
+  key?: string;
+  parentId?: string;
+  projectId?: string;
+  workspaceId?: string;
+  originLabel?: string;
   status: TaskStatus;
   /** 0-1, or null when indeterminate. */
   progress: number | null;
@@ -25,6 +33,10 @@ export type TaskRecord = {
   estimatedMs?: number;
   error?: string;
   cancel?: () => void;
+  cancelLabel?: string;
+  cancelMessage?: string;
+  retry?: () => unknown | Promise<unknown>;
+  open?: () => void;
 };
 
 export type TaskHandle = {
@@ -39,11 +51,54 @@ type Listener = (tasks: TaskRecord[]) => void;
 
 const tasks = new Map<string, TaskRecord>();
 const listeners = new Set<Listener>();
-const DONE_TTL_MS = 45_000;
-const MAX_HISTORY = 12;
+const DONE_TTL_MS = 10 * 60_000;
+const MAX_HISTORY = 50;
+const STORAGE_KEY = 'studio_task_center_v2';
+
+type TaskContext = Pick<TaskRecord, 'projectId' | 'workspaceId' | 'originLabel'>;
+let currentContext: TaskContext = {};
+
+/** Sets the visible app context copied into subsequently created background jobs. */
+export const setTaskCenterContext = (context: TaskContext) => {
+  currentContext = { ...context };
+};
 
 let counter = 0;
 const nextId = () => `task-${Date.now().toString(36)}-${(counter += 1).toString(36)}`;
+
+const persist = () => {
+  if (typeof window === 'undefined') return;
+  try {
+    const serializable = snapshot().map(({ cancel: _cancel, retry: _retry, open: _open, ...task }) => task);
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(serializable));
+  } catch {
+    // Task visibility must never break the job that is being tracked.
+  }
+};
+
+const restore = () => {
+  if (typeof window === 'undefined') return;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const saved = raw ? JSON.parse(raw) as TaskRecord[] : [];
+    const now = Date.now();
+    saved.slice(0, MAX_HISTORY).forEach((record) => {
+      if (!record?.id || !record.label) return;
+      const wasActive = record.status === 'running' || record.status === 'queued';
+      const restored: TaskRecord = {
+        ...record,
+        status: wasActive ? 'interrupted' : record.status,
+        message: wasActive ? 'Interrupted when the app closed. Return to the source page to retry safely.' : record.message,
+        error: wasActive ? 'Interrupted before completion.' : record.error,
+        updatedAt: wasActive ? now : record.updatedAt,
+        finishedAt: wasActive ? now : record.finishedAt,
+      };
+      if (!restored.finishedAt || now - restored.finishedAt <= DONE_TTL_MS) tasks.set(restored.id, restored);
+    });
+  } catch {
+    // Ignore invalid data from older development builds.
+  }
+};
 
 const snapshot = () => Array.from(tasks.values()).sort((a, b) => {
   const rank = (task: TaskRecord) => (task.status === 'running' || task.status === 'queued' ? 0 : 1);
@@ -51,6 +106,7 @@ const snapshot = () => Array.from(tasks.values()).sort((a, b) => {
 });
 
 const emit = () => {
+  persist();
   const list = snapshot();
   listeners.forEach((listener) => {
     try {
@@ -74,6 +130,7 @@ const prune = () => {
 const patchTask = (id: string, patch: Partial<TaskRecord>) => {
   const current = tasks.get(id);
   if (!current) return;
+  if (current.status !== 'running' && current.status !== 'queued') return;
   tasks.set(id, { ...current, ...patch, updatedAt: Date.now() });
   emit();
 };
@@ -82,11 +139,25 @@ export const startTask = (input: {
   label: string;
   kind?: TaskKind;
   provider?: string;
+  modelId?: string;
+  key?: string;
+  parentId?: string;
+  projectId?: string;
+  workspaceId?: string;
+  originLabel?: string;
   message?: string;
   estimatedMs?: number;
   progress?: number | null;
   cancel?: () => void;
+  cancelLabel?: string;
+  cancelMessage?: string;
+  retry?: () => unknown | Promise<unknown>;
+  open?: () => void;
 }): TaskHandle => {
+  if (input.key) {
+    const existing = snapshot().find((task) => task.key === input.key && (task.status === 'running' || task.status === 'queued'));
+    if (existing) return createHandle(existing.id);
+  }
   const id = nextId();
   const now = Date.now();
   tasks.set(id, {
@@ -94,6 +165,12 @@ export const startTask = (input: {
     label: input.label,
     kind: input.kind || 'other',
     provider: input.provider,
+    modelId: input.modelId,
+    key: input.key,
+    parentId: input.parentId,
+    projectId: input.projectId ?? currentContext.projectId,
+    workspaceId: input.workspaceId ?? currentContext.workspaceId,
+    originLabel: input.originLabel ?? currentContext.originLabel,
     status: 'running',
     progress: input.progress ?? null,
     message: input.message,
@@ -101,10 +178,17 @@ export const startTask = (input: {
     updatedAt: now,
     estimatedMs: input.estimatedMs,
     cancel: input.cancel,
+    cancelLabel: input.cancelLabel,
+    cancelMessage: input.cancelMessage,
+    retry: input.retry,
+    open: input.open,
   });
   prune();
   emit();
-  return {
+  return createHandle(id);
+};
+
+const createHandle = (id: string): TaskHandle => ({
     id,
     update: (patch) => patchTask(id, patch),
     complete: (message) => patchTask(id, { status: 'done', progress: 1, message: message || 'Done', finishedAt: Date.now() }),
@@ -114,12 +198,14 @@ export const startTask = (input: {
       message: error instanceof Error ? error.message : String(error || 'Failed'),
       finishedAt: Date.now(),
     }),
-    cancel: () => {
-      const current = tasks.get(id);
-      current?.cancel?.();
-      patchTask(id, { status: 'cancelled', message: 'Cancelled', finishedAt: Date.now() });
-    },
-  };
+    cancel: () => cancelTask(id),
+  });
+
+export const cancelTask = (id: string) => {
+  const current = tasks.get(id);
+  if (!current || (current.status !== 'running' && current.status !== 'queued')) return;
+  current.cancel?.();
+  patchTask(id, { status: 'cancelled', message: current.cancelMessage || 'Cancelled', finishedAt: Date.now() });
 };
 
 /** Wraps a promise-returning job so success/failure is recorded automatically. */
@@ -176,3 +262,5 @@ export const summarizeTasks = (list: TaskRecord[]) => {
   const failed = list.filter((task) => task.status === 'failed');
   return { active, failed, activeCount: active.length, failedCount: failed.length };
 };
+
+restore();

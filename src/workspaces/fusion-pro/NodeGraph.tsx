@@ -453,7 +453,7 @@ const NodeGraph = forwardRef<NodeGraphHandle, NodeGraphProps>(function NodeGraph
               {onViewerSlot && (
                 <span className="ng-slots">
                   {[1, 2].map((slot) => (
-                    <span key={slot} className={`ng-slot ${slots.includes(slot) ? 'ng-slot--on' : ''}`} data-gslot={slot} data-gslotnode={node.id} data-automation-id={`${automationId}-slot-${node.name}-${slot}`} title={`In Viewer ${slot} anzeigen (${slot})`} />
+                    <span key={slot} className={`ng-slot ${slots.includes(slot) ? 'ng-slot--on' : ''}`} data-gslot={slot} data-gslotnode={node.id} data-automation-id={`${automationId}-slot-${node.name}-${slot}`} title={`Show in Viewer ${slot} (${slot})`} />
                   ))}
                 </span>
               )}

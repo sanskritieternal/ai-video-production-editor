@@ -18,15 +18,15 @@ test('detects split, add, remove and move', () => {
     const moved: HistorySnapshot = { ...base, clips: [{ ...base.clips[0], start: 1, end: 5 }] };
     assert.deepEqual(describeChange(base, moved, name), ['Clip verschoben: Shot 1']);
     const added: HistorySnapshot = { ...base, clips: [...base.clips, { id: 'c9', mediaId: 'm2', trackId: 'v1', start: 4, end: 6 }], mediaCount: 2 };
-    assert.deepEqual(describeChange(base, added, name), ['Clip hinzugefügt: m2', 'Medium importiert']);
+    assert.deepEqual(describeChange(base, added, name), ['Clip added: m2', 'Media imported']);
 });
 
 test('detects property edits and track changes', () => {
     const fx: HistorySnapshot = { ...base, clips: [{ ...base.clips[0], fxStack: [{ id: 'a' }] }] };
-    assert.deepEqual(describeChange(base, fx, name), ['GPU-Effekte geändert: Shot 1']);
+    assert.deepEqual(describeChange(base, fx, name), ['GPU effects changed: Shot 1']);
     const vol: HistorySnapshot = { ...base, clips: [{ ...base.clips[0], volume: 0.5 }] };
-    assert.deepEqual(describeChange(base, vol, name), ['Lautstärke geändert: Shot 1']);
+    assert.deepEqual(describeChange(base, vol, name), ['Volume changed: Shot 1']);
     const muted: HistorySnapshot = { ...base, tracks: [{ id: 'v1', isLocked: false, isMuted: true }] };
-    assert.deepEqual(describeChange(base, muted, name), ['Spureinstellung geändert']);
+    assert.deepEqual(describeChange(base, muted, name), ['Track settings changed']);
     assert.deepEqual(describeChange(base, base, name), []);
 });

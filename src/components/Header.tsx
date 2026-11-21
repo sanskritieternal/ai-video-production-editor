@@ -13,6 +13,8 @@ interface HeaderProps {
     projectName?: string | null;
     projectPath?: string | null;
     lastSavedAt?: string | null;
+    /** False between choosing a new folder and the first save: nothing is on disk yet. */
+    projectFileWritten?: boolean;
     lastAutoSavedAt?: string | null;
     isProjectSaving?: boolean;
     isAutoSaving?: boolean;
@@ -56,6 +58,10 @@ interface HeaderProps {
     onProjectMenuOpenChange?: (open: boolean) => void;
 }
 
+const PLATFORM = typeof navigator !== 'undefined' ? navigator.platform || '' : '';
+const IS_MAC = /Mac|iPhone|iPad/.test(PLATFORM);
+const REVEAL_LABEL = IS_MAC ? 'Reveal in Finder' : /Win/.test(PLATFORM) ? 'Show in File Explorer' : 'Show in file manager';
+
 const SidebarToggleIcon: React.FC<{ className?: string }> = ({ className }) => (
     <svg className={className} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <rect x="2.75" y="3.75" width="14.5" height="12.5" rx="2.5" />
@@ -91,6 +97,7 @@ const Header: React.FC<HeaderProps> = ({
     projectName,
     projectPath,
     lastSavedAt,
+    projectFileWritten = true,
     lastAutoSavedAt,
     isProjectSaving,
     isAutoSaving,
@@ -148,7 +155,7 @@ const Header: React.FC<HeaderProps> = ({
             : isAutoSaving
                 ? { label: 'Auto-saving', tone: 'busy' }
                 : projectPath
-                    ? { label: 'Saved', tone: 'ready' }
+                    ? projectFileWritten ? { label: 'Saved', tone: 'ready' } : { label: 'Not saved yet', tone: 'attention' }
                     : { label: 'No folder', tone: 'attention' };
     const themeOptions: Array<{ id: Theme; label: string }> = [
         { id: 'dark', label: 'Dark' },
@@ -235,14 +242,14 @@ const Header: React.FC<HeaderProps> = ({
                                         className="app-menu-item"
                                     >
                                         <span>Save Project</span>
-                                        <kbd className="app-menu-item__kbd">⌘S</kbd>
+                                        <kbd className="app-menu-item__kbd">{IS_MAC ? '⌘S' : 'Ctrl+S'}</kbd>
                                     </button>
                                     <button
                                         onClick={() => { onOpenProjectFolder?.(); setShowProjectMenu(false); }}
                                         disabled={!projectPath}
                                         className="app-menu-item"
                                     >
-                                        Reveal in Finder
+                                        {REVEAL_LABEL}
                                     </button>
                                     {projectPath && (
                                         <button

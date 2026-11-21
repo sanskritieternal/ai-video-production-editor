@@ -1,5 +1,6 @@
 
 import { FAL_VIDEO_CATALOG } from './services/falVideoCatalog';
+import { isCustomVideoAdapterReady } from './services/customVideoAdapter';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
     Workspace,
@@ -19,6 +20,7 @@ import {
     ShotPrompt,
     StudioAgentApprovalMode,
     StudioAgentApprovalBundle,
+    StudioAgentApprovalRequest,
     StudioAgentCapabilityId,
     StudioAgentControlMode,
     StudioAgentSnapshot,
@@ -73,12 +75,17 @@ import { STUDIO_AGENT_STATUS_STYLES } from './components/StudioAgentStrip';
 import ActivityCenter from './components/ActivityCenter';
 import { useTaskCenter } from './hooks/useTaskCenter';
 import { useAgentTaskBridge } from './hooks/useAgentTaskBridge';
-import { estimateProgress, startTask, summarizeTasks } from './services/taskCenter';
+import { estimateProgress, setTaskCenterContext, startTask, summarizeTasks } from './services/taskCenter';
+import { confirmAction, getPendingConfirmations, notify } from './services/appDialogs';
+import AppDialogHost from './components/AppDialogHost';
 import ApiKeyModal from './components/ApiKeyModal';
 import OnboardingModal from './components/OnboardingModal';
 import FloatingActionButton from './components/FloatingActionButton';
 import AIAssistant from './components/AIAssistant';
 import { registerStudioTools } from './services/localAgentsService';
+import { setCurrentProjectTextOverride } from './services/pipelineTextService';
+import { calculateProjectProgress } from './services/projectProgress';
+import { getExportState } from './workspaces/export-pro/exportStore';
 import { useSceneMapBridge } from './shotdesigner/useSceneMapBridge';
 import { connectSetDesignHistory, connectSetDesignSelection } from './shotdesigner/setDesignSelectionSync';
 import { createProjectAgentExecutor, describeAgentTool, loadImageAsJpeg, PROJECT_AGENT_TOOL_DECLARATIONS, type ProjectAgentState } from './services/projectAgentTools';
@@ -90,6 +97,8 @@ import OutfitWorkspace from './workspaces/OutfitWorkspace';
 import ImportWorkspace from './workspaces/ImportWorkspace';
 import EditWorkspace from './workspaces/EditWorkspace';
 import { normalizeMarkers, type SequenceMarker } from './workspaces/edit-pro/markers';
+import { linkedPartners, splitLinkedClips } from './workspaces/edit-pro/editOps';
+import { isLinkedSelectionEnabled } from './workspaces/edit-pro/linkedSelection';
 import { collectStudioTools, subscribeStudioToolModules, type StudioState, type StudioToolContext } from './mcp/toolModules';
 import type { AnalysisExtra } from './mcp/projectExtras';
 
@@ -119,8 +128,16 @@ import CompositingWorkspace from './workspaces/CompositingWorkspace';
 
 /** Pages that edit the shared sequence and therefore share the editor shortcuts. */
 const EDITOR_PAGE_WORKSPACES: Workspace[] = ['EDIT', 'TRIM', 'POST', 'COMPOSITING'];
+import DashboardWorkspace from './workspaces/DashboardWorkspace';
+import ProjectsTableView from './workspaces/ProjectsTableView';
+import { useAutonomousRun } from './hooks/useAutonomousRun';
 import MoodboardWorkspace from './workspaces/MoodboardWorkspace';
+import BrandKitWorkspace from './workspaces/BrandKitWorkspace';
+import { setActiveBrandKitId } from './services/brandKitStore';
 import NotebookLMWorkspace from './workspaces/NotebookLMWorkspace';
+import ScriptFlowWorkspace from './workspaces/ScriptFlowWorkspace';
+import VoiceStudioWorkspace from './workspaces/VoiceStudioWorkspace';
+import BulkQueueWorkspace from './workspaces/BulkQueueWorkspace';
 import MicrodramaWorkspace from './workspaces/MicrodramaWorkspace';
 import PluginsWorkspace from './workspaces/PluginsWorkspace';
 import LocalAiWorkspace from './workspaces/LocalAiWorkspace';
@@ -147,8 +164,8 @@ import {
     generateImageWithGemini3Pro,
     analyzeProjectDraft,
     analyzeVideoWithNeurocinematics,
-    transcribeAudioWithWordTimings,
 } from './services/geminiService';
+import { transcribeAudioWithSelectedProvider } from './services/transcriptionService';
 import { generateSpeechWithElevenLabs } from './services/elevenLabsService';
 import {
     selectProjectFolder,
@@ -162,6 +179,8 @@ import {
     readProjectMetaFile,
     writeProjectMetaFile,
     deleteProjectMetaFile,
+    trashProjectFolder,
+    renameProjectFolder,
     readProjectBinaryFile,
     writeProjectBinaryFile,
     statProjectAsset,
@@ -181,7 +200,7 @@ import {
 } from './services/replicateService';
 import { registerMediaFile } from './services/mediaSourceService';
 import { inferImportedMediaType, prepareDesktopVideoForEditing, shouldCreateDesktopVideoProxy } from './services/videoIngestService';
-import { getVideoDuration, generateWaveformData, fileToBase64, getBase64FromUrl } from './utils/helpers';
+import { getVideoDuration, generateWaveformData, fileToBase64, getBase64FromUrl, revokeMediaItemObjectUrls } from './utils/helpers';
 import { normalizeFilters } from './utils/colorGrading';
 import { normalizeDesignState } from './utils/designCanvas';
 import { getClipEffectLayers, normalizeEffectLayer, syncClipEffectsLegacyField } from './utils/effects';
@@ -202,7 +221,9 @@ import {
     type ProjectRealtimeStatus,
 } from './services/realtimeCollaborationService';
 import {
+    collaborativeSnapshotSignature as buildCollaborativeSnapshotSignature,
     createCollaborativeProjectSession,
+    isCollaborationServerConfigured,
     type CollaborativeProjectSession as StructuredCollaborativeProjectSession,
     toProjectSnapshot,
 } from './services/collaborativeProjectService';
@@ -236,6 +257,20 @@ import { findCreativeDNASceneOverride, resolveCreativeDNAProfile } from './servi
 import { env } from './config/env';
 import type { LibraryAsset } from './hooks/useLibraryAssets';
 import { useSetDesignAppBridge } from './setdesign/useSetDesignAppBridge';
+import {
+    ASSISTANT_UNSAVED_ID_KEY,
+    getUnsavedAssistantProjectId,
+    hashAssistantProjectPath,
+    loadAssistantConversationStore,
+    saveAssistantConversationStore,
+    transferAssistantProject,
+} from './services/assistantConversations';
+import {
+    cancelStudioAgentTask,
+    loadStudioAgentHandoffRecord,
+    saveStudioAgentHandoffRecord,
+    transferStudioAgentHandoffs,
+} from './services/studioAgentHandoffStore';
 
 type ProjectSyncStatus = {
     state: 'idle' | 'checking' | 'up-to-date' | 'incoming' | 'error';
@@ -246,7 +281,6 @@ type ProjectSyncStatus = {
 };
 
 type ProjectHubPhase =
-    | 'library'
     | 'script'
     | 'worldbuilding'
     | 'director'
@@ -259,7 +293,6 @@ type ProjectHubPhase =
     | 'team';
 
 const PROJECT_HUB_PHASES: ProjectHubPhase[] = [
-    'library',
     'script',
     'worldbuilding',
     'director',
@@ -872,7 +905,8 @@ const hasAnyLocalApiKey = () => {
         localStorage.getItem('sonauto_api_key') ||
         localStorage.getItem('sonilo_api_key') ||
         localStorage.getItem('machgen_api_key') ||
-        localStorage.getItem('unsplash_access_key')
+        localStorage.getItem('unsplash_access_key') ||
+        isCustomVideoAdapterReady()
     );
 };
 
@@ -917,7 +951,9 @@ function App() {
 
     // Application State
     const lastHistoryDomainRef = useRef<AppHistoryDomain | null>(null);
-    const [activeWorkspace, setActiveWorkspace] = useState<Workspace>('PROJECT');
+    const [activeWorkspace, setActiveWorkspace] = useState<Workspace>('DASHBOARD');
+    const mainSurfaceRef = useRef<HTMLElement | null>(null);
+    const assistantReturnWorkspaceRef = useRef<Workspace>('PROJECT');
     const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
         if (typeof window === 'undefined') return false;
         try {
@@ -930,6 +966,18 @@ function App() {
     const [projectMenuOpen, setProjectMenuOpen] = useState(false);
     const taskCenterTasks = useTaskCenter();
     useAgentTaskBridge();
+    useEffect(() => {
+        window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
+        document.getElementById('root')?.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+        document.querySelector<HTMLElement>('.app-shell')?.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+        document.querySelector<HTMLElement>('.app-frame')?.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+        mainSurfaceRef.current?.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    }, [activeWorkspace]);
+    useEffect(() => {
+        if (activeWorkspace !== 'AI_ASSISTANT') assistantReturnWorkspaceRef.current = activeWorkspace;
+    }, [activeWorkspace]);
     const [
         mediaItems,
         setMediaItemsWithHistory,
@@ -959,6 +1007,10 @@ function App() {
     const [isSnappingEnabled, setIsSnappingEnabled] = useState(true);
     const [editTrimMode, setEditTrimMode] = useState<'normal' | 'ripple' | 'roll' | 'slip' | 'slide'>('normal');
     const [storyBible, setStoryBible] = useState<StoryBible>(INITIAL_BIBLE);
+    useEffect(() => {
+        setCurrentProjectTextOverride(storyBible.pipelineTextOverride);
+        return () => setCurrentProjectTextOverride(null);
+    }, [storyBible.pipelineTextOverride]);
     const [projectCollaboration, setProjectCollaboration] = useState<ProjectCollaboration>(DEFAULT_PROJECT_COLLABORATION);
     const [projectSync, setProjectSync] = useState<ProjectSyncConfig>(DEFAULT_PROJECT_SYNC);
     const [projectSyncStatus, setProjectSyncStatus] = useState<ProjectSyncStatus>({ state: 'idle' });
@@ -1015,6 +1067,8 @@ function App() {
     const [analysisScriptText, setAnalysisScriptText] = useState('');
     const [analysisResult, setAnalysisResult] = useState<NeurocinematicsAnalysisResult | null>(null);
     const [videoGenSeed, setVideoGenSeed] = useState<MediaItem | null>(null);
+    // Text ScriptFlow hands to the Voice page; consumed once there.
+    const [voiceSeedText, setVoiceSeedText] = useState<string | null>(null);
     const [photoSeedImage, setPhotoSeedImage] = useState<string | null>(null);
     const [compositingSeedVideo, setCompositingSeedVideo] = useState<string | null>(null);
     const [apiKeyReady, setApiKeyReady] = useState(false);
@@ -1029,13 +1083,41 @@ function App() {
         setIsAssistantVisible(true);
     }, []);
     const [projectPath, setProjectPath] = useState<string | null>(null);
+    const [assistantUnsavedProjectId, setAssistantUnsavedProjectId] = useState(() => getUnsavedAssistantProjectId(localStorage));
     const [projectName, setProjectName] = useState<string | null>(null);
+    const assistantProjectId = useMemo(() => projectPath ? hashAssistantProjectPath(projectPath) : assistantUnsavedProjectId, [assistantUnsavedProjectId, projectPath]);
+    useEffect(() => {
+        const workspaceLabel = activeWorkspace
+            .toLowerCase()
+            .split('_')
+            .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+            .join(' ');
+        setTaskCenterContext({
+            projectId: assistantProjectId,
+            workspaceId: activeWorkspace.toLowerCase().replaceAll('_', '-'),
+            originLabel: `${projectName || 'Untitled project'} · ${workspaceLabel}`,
+        });
+    }, [activeWorkspace, assistantProjectId, projectName]);
+    const [assistantActiveThread, setAssistantActiveThread] = useState<{ id: string; title: string }>({ id: 'default', title: 'Conversation' });
     const [lastAgentApplyBatch, setLastAgentApplyBatch] = useState<AgentApplyBatchSummary | null>(null);
     const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+    // False between choosing a new folder and the first save: the header must not say "Saved" yet.
+    const [projectFileWritten, setProjectFileWritten] = useState(true);
     const [lastAutoSavedAt, setLastAutoSavedAt] = useState<string | null>(null);
     const [isProjectSaving, setIsProjectSaving] = useState(false);
+    // Mirrors isProjectSaving for saveProjectAt's own re-entrancy wait below (a closed-over
+    // state value would be stale across awaits inside that same async function).
+    const isProjectSavingRef = useRef(false);
     const [isAutoSaving, setIsAutoSaving] = useState(false);
+    // Mirrors isAutoSaving for use inside async functions (saveProjectAt's wait loop below),
+    // where a closed-over state value would be stale across awaits.
+    const isAutoSavingRef = useRef(false);
     const [isProjectLoading, setIsProjectLoading] = useState(false);
+    const [projectRecovery, setProjectRecovery] = useState<{
+        source: string;
+        primaryError: string;
+        readOnlyUntilExplicitSave: boolean;
+    } | null>(null);
     const [showDesignSystem, setShowDesignSystem] = useState(false);
     const [uiMode, setUiMode] = useState<UIMode>(getInitialUIMode);
     const [theme, setTheme] = useState<Theme>(getInitialTheme);
@@ -1043,6 +1125,8 @@ function App() {
     const [autosaveSettings, setAutosaveSettings] = useState<AutosaveSettings>(getInitialAutosaveSettings);
     const [startupPreferences, setStartupPreferences] = useState<StartupPreferences>(getInitialStartupPreferences);
     const [studioAgentYieldedToManualControl, setStudioAgentYieldedToManualControl] = useState(false);
+    const [studioAgentYieldReason, setStudioAgentYieldReason] = useState<string | null>(null);
+    const [restoredStudioAgentApproval, setRestoredStudioAgentApproval] = useState<{ approval: StudioAgentApprovalRequest; input: Record<string, unknown> } | null>(null);
     const [showOnboarding, setShowOnboarding] = useState(() => {
         if (typeof window === 'undefined') return false;
         return window.localStorage.getItem(ONBOARDING_COMPLETED_KEY) !== 'true';
@@ -1053,6 +1137,8 @@ function App() {
     const studioAgentTasksRef = useRef<StudioAgentTask[]>([]);
     const studioAgentApprovalBundleRef = useRef<StudioAgentApprovalBundle | null>(null);
     const studioAgentRunningTaskIdRef = useRef<string | null>(null);
+    const handoffHydrationEpochRef = useRef(0);
+    const [handoffHydrationEpoch, setHandoffHydrationEpoch] = useState(0);
     const skipCollaborativePushSignatureRef = useRef<string | null>(null);
     const claimedStoryboardLockRef = useRef<string | null>(null);
     const claimedTimelineLockRef = useRef<string | null>(null);
@@ -1209,8 +1295,16 @@ function App() {
     const projectRealtimeId = useMemo(() => {
         const base = projectPath || projectName || storyBible.title || '';
         const normalized = base.trim();
-        return normalized || null;
-    }, [projectName, projectPath, storyBible.title]);
+        if (!normalized) return null;
+        // Without the team in the channel id, any two unsaved/untitled projects from completely
+        // unrelated teams (both still at the default "Untitled Project" title) would collide onto
+        // the exact same Supabase Realtime channel, each seeing the other's live cursor,
+        // presence and shot/clip selection.
+        return teamId ? `${teamId}:${normalized}` : normalized;
+    }, [projectName, projectPath, storyBible.title, teamId]);
+
+    // The player shows the logos of the open project's brand kit.
+    useEffect(() => { setActiveBrandKitId(storyBible.brandKitId); }, [storyBible.brandKitId]);
     const resolvedCreativeDNA = useMemo(
         () => resolveCreativeDNAProfile({ storyBible }),
         [storyBible],
@@ -1222,9 +1316,12 @@ function App() {
         timelineTracks,
         selectedClipId,
     }), [reviewData, selectedClipId, shotPrompts, timelineClips, timelineTracks]);
+    // No collaboration server means no second reader of the shared document: skip the
+    // fingerprint and the document itself (see the session effect below).
+    const collaborationServerConfigured = isCollaborationServerConfigured(env.hocuspocus.url);
     const collaborativeSnapshotSignature = useMemo(
-        () => JSON.stringify(collaborativeSnapshot),
-        [collaborativeSnapshot],
+        () => (collaborationServerConfigured ? buildCollaborativeSnapshotSignature(collaborativeSnapshot) : ''),
+        [collaborationServerConfigured, collaborativeSnapshot],
     );
     const resolveCreativeDNAForImageUrl = useCallback((imageUrl: string) => {
         const matchedShot = shotPrompts.find((shot) =>
@@ -1302,8 +1399,10 @@ function App() {
         });
     }, [changeRequests, shotPrompts]);
     const autosaveTimerRef = useRef<number | null>(null);
+    const autosaveRetryRef = useRef<(() => void) | null>(null);
     const lastAutoSaveRef = useRef<number>(0);
     const suppressAutosaveRef = useRef(true);
+    const autoSaveFailureNotifiedRef = useRef(false);
     const isHydratingRef = useRef(false);
     const playbackRafRef = useRef<number | null>(null);
     const playheadRef = useRef(0);
@@ -1423,6 +1522,41 @@ function App() {
         studioAgentApprovalBundleRef.current = studioAgentApprovalBundle;
     }, [studioAgentApprovalBundle]);
 
+    // Chats are stored under a hash of the project folder; older entries did not record the folder itself.
+    const resolveAssistantProjectPath = useCallback(
+        (assistantId: string) => recentProjects.find((entry) => hashAssistantProjectPath(entry.path) === assistantId)?.path,
+        [recentProjects],
+    );
+    const openProjectForChatRef = useRef<(path: string) => Promise<boolean>>(async () => false);
+    const handleOpenProjectChat = useCallback(async (target: { projectId: string; path: string; label: string; threadTitle: string }) => {
+        if (!(await confirmAction(`“${target.threadTitle}” belongs to the project “${target.label}”.\n\nOpen that project to continue the chat? The current project is saved first.`, { title: 'Open the chat’s project', confirmLabel: 'Open project' }))) return false;
+        return openProjectForChatRef.current(target.path);
+    }, []);
+
+    const handleAssistantConversationContextChange = useCallback((context: { projectId: string; threadId: string; title: string }) => {
+        if (context.projectId !== assistantProjectId) return;
+        setAssistantActiveThread((current) => current.id === context.threadId && current.title === context.title
+            ? current
+            : { id: context.threadId, title: context.title });
+    }, [assistantProjectId]);
+
+    useEffect(() => {
+        const record = loadStudioAgentHandoffRecord(localStorage, assistantProjectId, assistantActiveThread.id);
+        studioAgentTasksRef.current = record.tasks;
+        studioAgentApprovalBundleRef.current = record.approvalBundle;
+        setStudioAgentTasks(record.tasks);
+        setStudioAgentActiveTaskId(record.activeTaskId);
+        setStudioAgentApprovalBundle(record.approvalBundle);
+        setStudioAgentYieldedToManualControl(record.yielded);
+        setStudioAgentYieldReason(record.yieldReason);
+        setRestoredStudioAgentApproval(record.pendingApproval && record.pendingInput ? { approval: record.pendingApproval, input: record.pendingInput } : null);
+        setStudioAgentAssistantControlActive(false);
+        studioAgentRunningTaskIdRef.current = null;
+        const nextEpoch = handoffHydrationEpochRef.current + 1;
+        handoffHydrationEpochRef.current = nextEpoch;
+        setHandoffHydrationEpoch(nextEpoch);
+    }, [assistantActiveThread.id, assistantProjectId]);
+
     useEffect(() => {
         const timer = window.setInterval(() => {
             setCollaborativeLocks((prev) =>
@@ -1432,13 +1566,17 @@ function App() {
         return () => window.clearInterval(timer);
     }, []);
 
+    // Stop pressed on the agent's row in the Activity drawer stops the whole run, same as the Stop Run button.
+    const stopStudioAgentRunRef = useRef<(() => unknown) | null>(null);
     const {
         state: studioAgentState,
         execute: executeStudioAgent,
         approvePending: approvePendingStudioAgentActionRaw,
         rejectPending: rejectPendingStudioAgentActionRaw,
         cancelCurrent: cancelStudioAgentExecution,
+        restorePending: restorePendingStudioAgentApproval,
     } = useStudioAgentRuntime({
+        onCancelRequested: () => { stopStudioAgentRunRef.current?.(); },
         snapshot: studioSnapshot,
         actor: {
             id: localCollaborator.id,
@@ -1620,6 +1758,39 @@ function App() {
         },
     });
 
+    useEffect(() => {
+        if (!restoredStudioAgentApproval) return;
+        restorePendingStudioAgentApproval(restoredStudioAgentApproval.approval, restoredStudioAgentApproval.input);
+        setRestoredStudioAgentApproval(null);
+    }, [restorePendingStudioAgentApproval, restoredStudioAgentApproval]);
+
+    useEffect(() => {
+        if (handoffHydrationEpoch !== handoffHydrationEpochRef.current) return;
+        saveStudioAgentHandoffRecord(localStorage, {
+            projectId: assistantProjectId,
+            threadId: assistantActiveThread.id,
+            tasks: studioAgentTasks,
+            activeTaskId: studioAgentActiveTaskId,
+            approvalBundle: studioAgentApprovalBundle,
+            yielded: studioAgentYieldedToManualControl,
+            yieldReason: studioAgentYieldReason,
+            pendingApproval: studioAgentState.pendingApproval || null,
+            pendingInput: studioAgentState.pendingInput || null,
+            updatedAt: new Date().toISOString(),
+        });
+    }, [
+        assistantActiveThread.id,
+        assistantProjectId,
+        handoffHydrationEpoch,
+        studioAgentActiveTaskId,
+        studioAgentApprovalBundle,
+        studioAgentTasks,
+        studioAgentYieldReason,
+        studioAgentYieldedToManualControl,
+        studioAgentState.pendingApproval,
+        studioAgentState.pendingInput,
+    ]);
+
     const replaceStudioAgentTasks = useCallback((nextTasks: StudioAgentTask[]) => {
         studioAgentTasksRef.current = nextTasks;
         setStudioAgentTasks(nextTasks);
@@ -1706,6 +1877,11 @@ function App() {
 
         if (!targetTask) {
             return { success: false, message: 'No incomplete Studio Agent run is queued.' };
+        }
+
+        if ((targetTask.originProjectId && targetTask.originProjectId !== assistantProjectId)
+            || (targetTask.originThreadId && targetTask.originThreadId !== assistantActiveThread.id)) {
+            return { success: false, taskId: targetTask.id, message: 'This Studio Agent run belongs to a different project or conversation and cannot run here.' };
         }
 
         if (targetTask.status === 'completed') {
@@ -1800,7 +1976,7 @@ function App() {
                     nextStep.capabilityId,
                     nextStep.input || {},
                     { taskId: currentTask.id },
-                ) as { ok?: boolean; needsApproval?: boolean; detail?: string; cancelled?: boolean };
+                ) as { ok?: boolean; needsApproval?: boolean; detail?: string; cancelled?: boolean; approvalRequest?: StudioAgentApprovalRequest };
 
                 if (rawResult.needsApproval) {
                     const canAutoApproveWithBundle =
@@ -1822,6 +1998,7 @@ function App() {
                             });
                             return patchStudioAgentTask(taskWithBlockedStep, {
                                 status: 'awaiting_approval',
+                                approvalRequest: rawResult.approvalRequest || null,
                             });
                         });
                         return {
@@ -1869,6 +2046,8 @@ function App() {
         }
     }, [
         approvePendingStudioAgentActionRaw,
+        assistantActiveThread.id,
+        assistantProjectId,
         ensureAssistantAgentAccess,
         executeStudioAgent,
         findIncompleteStudioAgentTask,
@@ -1912,10 +2091,11 @@ function App() {
                     ? Math.max(1, Math.floor(payload.videoLimit))
                     : undefined,
             });
-            replaceStudioAgentTasks([...studioAgentTasksRef.current, task]);
-            setStudioAgentActiveTaskId(task.id);
+            const scopedTask: StudioAgentTask = { ...task, originProjectId: assistantProjectId, originThreadId: assistantActiveThread.id };
+            replaceStudioAgentTasks([...studioAgentTasksRef.current, scopedTask]);
+            setStudioAgentActiveTaskId(scopedTask.id);
             setStudioAgentApprovalBundle(null);
-            return resumeStudioAgentTask(task.id, { initiatedByAssistant: true });
+            return resumeStudioAgentTask(scopedTask.id, { initiatedByAssistant: true });
         } catch (error) {
             return {
                 success: false,
@@ -1924,6 +2104,8 @@ function App() {
         }
     }, [
         findIncompleteStudioAgentTask,
+        assistantActiveThread.id,
+        assistantProjectId,
         replaceStudioAgentTasks,
         resumeStudioAgentTask,
         storyBible.script,
@@ -1934,6 +2116,51 @@ function App() {
     ): Promise<StudioAgentTaskRunResult> => {
         return resumeStudioAgentTask(undefined, options);
     }, [resumeStudioAgentTask]);
+
+    const resumeStudioAgentFromUi = useCallback(async () => {
+        assistantExplicitAgentIntentRef.current = true;
+        setStudioAgentYieldedToManualControl(false);
+        setStudioAgentYieldReason(null);
+        setStudioAgentAssistantControlActive(true);
+        return resumeStudioAgentTaskQueue({ initiatedByAssistant: false });
+    }, [resumeStudioAgentTaskQueue]);
+
+    const yieldStudioAgentToManual = useCallback(() => {
+        const reason = 'You took manual control. The current Studio Agent action was paused; Resume Agent continues from the next incomplete step.';
+        setStudioAgentYieldedToManualControl(true);
+        setStudioAgentYieldReason(reason);
+        setStudioAgentAssistantControlActive(false);
+        cancelStudioAgentExecution(reason);
+        return { success: true, message: reason };
+    }, [cancelStudioAgentExecution]);
+
+    const stopStudioAgentRun = useCallback(() => {
+        const reason = 'Run stopped by the user. Completed steps were kept; Retry Run continues from the first incomplete step.';
+        cancelStudioAgentExecution(reason);
+        const activeId = studioAgentActiveTaskId || findIncompleteStudioAgentTask()?.id;
+        if (activeId) {
+            mutateStudioAgentTask(activeId, (task) => cancelStudioAgentTask(task, reason));
+        }
+        setStudioAgentApprovalBundle(null);
+        setStudioAgentAssistantControlActive(false);
+        setStudioAgentYieldedToManualControl(false);
+        setStudioAgentYieldReason(null);
+        return { success: true, message: reason };
+    }, [cancelStudioAgentExecution, findIncompleteStudioAgentTask, mutateStudioAgentTask, studioAgentActiveTaskId]);
+
+    stopStudioAgentRunRef.current = stopStudioAgentRun;
+
+    const handleStudioAgentModeChange = useCallback((mode: StudioAgentControlMode) => {
+        if (mode === 'manual' && (studioAgentAssistantControlActive || studioAgentState.pendingApproval)) {
+            yieldStudioAgentToManual();
+        }
+        setStartupPreferences((current) => ({ ...current, studioAgentMode: mode }));
+    }, [studioAgentAssistantControlActive, studioAgentState.pendingApproval, yieldStudioAgentToManual]);
+
+    const handleStudioAgentApprovalModeChange = useCallback((approvalMode: StudioAgentApprovalMode) => {
+        if (approvalMode === 'every_action') setStudioAgentApprovalBundle(null);
+        setStartupPreferences((current) => ({ ...current, studioAgentApprovalMode: approvalMode }));
+    }, []);
 
     const approveStudioAgentAction = useCallback(async () => {
         const pendingApproval = studioAgentState.pendingApproval;
@@ -2136,19 +2363,23 @@ function App() {
         );
 
         if (canContinueInBackground) {
+            const reason = `${studioAgentState.capabilityTitle || activeCapabilityId} continues in the background. Further agent UI control is paused while you work in ${workspace}.`;
             setStudioAgentYieldedToManualControl(true);
+            setStudioAgentYieldReason(reason);
             setStudioAgentAssistantControlActive(false);
             setLatestAgentActivity({
                 actorName: localCollaborator.name,
-                detail: `${studioAgentState.capabilityTitle || activeCapabilityId} continues in the background. Further agent UI control is paused while you work in ${workspace}.`,
+                detail: reason,
                 createdAt: new Date().toISOString(),
             });
             setActiveWorkspace(workspace);
             return;
         }
+        const reason = 'Manual workspace switch detected. Studio Agent yielded control. Resume Agent continues from the next incomplete step.';
         setStudioAgentYieldedToManualControl(true);
+        setStudioAgentYieldReason(reason);
         setStudioAgentAssistantControlActive(false);
-        cancelStudioAgentExecution('Manual workspace switch detected. Studio Agent yielded control.');
+        cancelStudioAgentExecution(reason);
         setActiveWorkspace(workspace);
     }, [
         cancelStudioAgentExecution,
@@ -2233,7 +2464,9 @@ function App() {
     ]);
 
     useEffect(() => {
-        if (!projectRealtimeId) {
+        // Without a server the document was still created and rewritten on every shot change,
+        // re-encoding every embedded frame each time, with nobody on the other end.
+        if (!projectRealtimeId || !collaborationServerConfigured) {
             setCollaborationDocStatus('disabled');
             return;
         }
@@ -2257,7 +2490,7 @@ function App() {
 
         const detachSnapshot = session.onSnapshotChange((doc) => {
             const next = toProjectSnapshot(doc);
-            const nextSignature = JSON.stringify(next);
+            const nextSignature = buildCollaborativeSnapshotSignature(next);
             if (nextSignature === collaborativeSnapshotSignatureRef.current) {
                 return;
             }
@@ -2285,6 +2518,7 @@ function App() {
     }, [
         localCollaborator.id,
         projectRealtimeId,
+        collaborationServerConfigured,
         env.hocuspocus.token,
         env.hocuspocus.url,
     ]);
@@ -2497,6 +2731,9 @@ function App() {
             })
             .catch((error) => {
                 console.error('Cloud OAuth callback failed', error);
+                const msg = error instanceof Error ? error.message : String(error);
+                notify(`Could not connect your cloud account: ${msg}`);
+                setShowSettings(true);
             });
     }, []);
 
@@ -2681,6 +2918,7 @@ function App() {
         }
     }, []);
 
+    const openProjectPickerRef = useRef<() => void>(() => {});
     useEffect(() => {
         const wasActive = localStorage.getItem(SESSION_ACTIVE_KEY) === 'true';
         const autosaveRaw = localStorage.getItem(AUTOSAVE_META_KEY);
@@ -2693,8 +2931,46 @@ function App() {
                     // agent driving it over MCP) after a crash, often hidden behind other windows.
                     // Reopen the latest auto-save and say so instead.
                     const label = autosaveMeta.name ? `"${autosaveMeta.name}"` : 'your last project';
-                    console.info(`Recovered ${label} after an unclean shutdown.`);
-                    handleLoadProject(autosaveMeta.projectPath);
+                    // console.info alone is invisible in a packaged app — nobody has DevTools
+                    // open. Surface it as a finished task instead: visible in the toolbar,
+                    // still never blocks a thing.
+                    // Land on the Dashboard instead of jumping straight into the project editor -
+                    // the data is still recovered and ready, but the user gets an overview (and a
+                    // Resume button) first rather than being dropped into a specific phase unasked.
+                    const recoveredPath = autosaveMeta.projectPath;
+                    const savedLabel = autosaveMeta.savedAt && !Number.isNaN(Date.parse(autosaveMeta.savedAt))
+                        ? ` Last saved ${new Date(autosaveMeta.savedAt).toLocaleString()}.`
+                        : '';
+                    void (async () => {
+                        // The folder the last session had open may have been moved or deleted, or sit on a
+                        // drive that is not connected. Say that plainly and forget it, instead of showing a raw
+                        // file-not-found error on every start after an unclean exit.
+                        let stillThere = true;
+                        try {
+                            stillThere = (await probeProjectFolder(recoveredPath)).exists;
+                        } catch {
+                            stillThere = true; // cannot tell: let the normal load report any real problem
+                        }
+                        if (!stillThere) {
+                            localStorage.removeItem(AUTOSAVE_META_KEY);
+                            notify(`The editor did not close normally last time, but ${label} is no longer at ${recoveredPath}, so it was not reopened.`, { tone: 'warning' });
+                            return;
+                        }
+                        const loaded = await handleLoadProject(recoveredPath, { skipWorkspaceSwitch: true });
+                        // A failed load has already said so; do not claim the project is open.
+                        if (!loaded) return;
+                        startTask({ label: 'Crash recovery', kind: 'other' }).complete(`Recovered ${label} after an unclean shutdown.`);
+                        // Say which project came back, where it cannot be missed, and offer the way out.
+                        notify(`The editor did not close normally last time. Reopened ${label}.${savedLabel}
+${recoveredPath}`, {
+                            tone: 'warning',
+                            sticky: true,
+                            actions: [
+                                { label: 'Keep this project', onSelect: () => {} },
+                                { label: 'Open a different project', onSelect: () => openProjectPickerRef.current() },
+                            ],
+                        });
+                    })();
                 }
             } catch {
                 localStorage.removeItem(AUTOSAVE_META_KEY);
@@ -2926,6 +3202,34 @@ function App() {
         });
     }, []);
 
+    // `mode`: 'files' moves the project folder to the app's recovery folder; 'list' only forgets
+    // it here and leaves the folder untouched. The open project is closed first, so nothing
+    // autosaves back into a folder that is being removed.
+    const closeProjectForDeleteRef = useRef<() => void>(() => undefined);
+    const handleDeleteRecentProject = useCallback(async (path: string, mode: 'files' | 'list' = 'files') => {
+        if (path === projectPathRef.current) closeProjectForDeleteRef.current();
+        if (mode === 'files') await trashProjectFolder(path);
+        setRecentProjects(prev => {
+            const next = prev.filter(item => item.path !== path);
+            localStorage.setItem('recent_projects_v1', JSON.stringify(next));
+            return next;
+        });
+    }, []);
+
+    // Patches the project's own stored title on disk (not just the local
+    // recentProjects cache) so the new name survives the next time it's
+    // opened. Only offered in the UI for projects other than the one
+    // currently open, to avoid the in-memory storyBible.title diverging from
+    // what's now on disk.
+    const handleRenameRecentProject = useCallback(async (path: string, name: string) => {
+        await renameProjectFolder(path, name);
+        setRecentProjects(prev => {
+            const next = prev.map(item => item.path === path ? { ...item, name } : item);
+            localStorage.setItem('recent_projects_v1', JSON.stringify(next));
+            return next;
+        });
+    }, []);
+
     const refreshProjectFileMtime = useCallback(async (folderOverride?: string) => {
         const target = folderOverride || projectPath;
         if (!target) return;
@@ -2986,7 +3290,7 @@ function App() {
     const toggleSceneWallFeature = useCallback((enabled: boolean) => {
         if (enabled) {
             setSceneWallState((prev) => {
-                if (prev) {
+                if (prev && prev.scenes?.length) {
                     const normalized = normalizeSceneWallState(prev);
                     return {
                         ...normalized,
@@ -2994,10 +3298,13 @@ function App() {
                         updatedAt: new Date().toISOString(),
                     };
                 }
+                // No scenes yet. An import or an agent may already have written chapters as
+                // reels: build the wall from the script and keep those reels.
                 return buildSceneWallFromProjectContext({
                     scriptText: storyBible.script || '',
                     shotPrompts,
                     references,
+                    existing: prev,
                     enabled: true,
                     scriptSourceName: 'Project Script',
                 });
@@ -3019,8 +3326,23 @@ function App() {
         }
     }, [activeWorkspace, references, shotPrompts, storyBible.script]);
 
-    const handleLoadProject = async (folderOverride?: string) => {
+    const handleLoadProject = async (folderOverride?: string, opts?: { skipSaveCurrent?: boolean; skipWorkspaceSwitch?: boolean }) => {
         try {
+            // Switching to a different project (Open Project, Open Recent, ...) used to discard
+            // whatever the current project had edited since the last autosave fired (debounced
+            // 20s-3min) — load straight overwrote React state with the new project's data with
+            // no save of the old one first. skipSaveCurrent is for callers that load this same
+            // projectPath on purpose to discard in-memory changes (Reload Project, pulling an
+            // incoming cloud sync), where saving first would defeat the point of the reload.
+            if (!opts?.skipSaveCurrent && projectPath) {
+                const saved = await saveProjectAt(undefined, { throwOnError: true }).catch(async (e) => {
+                    const msg = e instanceof Error ? e.message : String(e);
+                    return (await confirmAction(`Could not save the current project: ${msg}\n\nSwitch projects anyway and discard any unsaved changes?`, { confirmLabel: 'Discard and switch', cancelLabel: 'Stay here', danger: true }))
+                        ? 'discard'
+                        : null;
+                });
+                if (!saved) return;
+            }
             isHydratingRef.current = true;
             suppressAutosaveRef.current = true;
             let selectedPath = folderOverride || await selectProjectFile();
@@ -3033,6 +3355,7 @@ function App() {
                 : selectedPath;
             setIsProjectLoading(true);
             const project = await loadProjectFromFolder(folderPath);
+            setProjectRecovery(project.recovery || null);
             setStoryBible(project.storyBible || INITIAL_BIBLE);
             const loadedCollaboration = project.collaboration || DEFAULT_PROJECT_COLLABORATION;
             setProjectCollaboration({
@@ -3052,6 +3375,7 @@ function App() {
             setNamingTemplates(Array.isArray(project.namingTemplates) ? project.namingTemplates : []);
             setUsageLedger(project.usageLedger ?? INITIAL_USAGE_LEDGER);
             setCostSettings(normalizeCostSettings(project.costSettings));
+            revokeMediaItemObjectUrls(mediaItems);
             resetMediaItems(project.mediaItems || []);
             const loadedClips = Array.isArray(project.timelineClips)
                 ? project.timelineClips.map((clip) => {
@@ -3109,8 +3433,11 @@ function App() {
             setProjectPath(folderPath);
             setProjectName(project.name || project.storyBible?.title || 'Untitled Project');
             setLastSavedAt(project.savedAt || null);
+            setProjectFileWritten(true);
             setLastAutoSavedAt(null);
-            setActiveWorkspace('PROJECT');
+            if (!opts?.skipWorkspaceSwitch) {
+                setActiveWorkspace('PROJECT');
+            }
             projectFileMtimeRef.current = null;
             refreshProjectFileMtime(folderPath);
             upsertRecentProject({
@@ -3121,14 +3448,34 @@ function App() {
                 projectGroup: project.storyBible?.projectGroup,
                 projectSubgroup: project.storyBible?.projectSubgroup,
             });
+            // Opening a project (with no edit yet to trigger the debounced autosave) still
+            // needs to be the one crash recovery reopens if the app dies right after — see the
+            // matching note in saveProjectAt.
+            localStorage.setItem(
+                AUTOSAVE_META_KEY,
+                JSON.stringify({
+                    projectPath: folderPath,
+                    name: project.name || project.storyBible?.title || 'Untitled Project',
+                    savedAt: project.savedAt || null,
+                }),
+            );
+            if (project.recovery) {
+                notify(
+                    `Recovery mode: project.json could not be loaded. The project was opened from ${project.recovery.source}.\n\n` +
+                    'Neither file was changed. Automatic saving is paused. Use Save Project to repair the primary file, or Save recovered copy to preserve both originals.',
+                );
+            }
+            return true;
         } catch (e) {
             const msg = e instanceof Error ? e.message : String(e);
-            alert(`Project load failed: ${msg}`);
+            notify(`Project load failed: ${msg}`);
         } finally {
             setIsProjectLoading(false);
             isHydratingRef.current = false;
         }
     };
+
+    openProjectPickerRef.current = () => { void handleLoadProject(); };
 
     const handleSelectProjectFolder = async () => {
         try {
@@ -3136,13 +3483,27 @@ function App() {
             if (!folderPath) return;
             const probe = await probeProjectFolder(folderPath);
             if (probe.exists) {
-                const shouldLoad = window.confirm('An existing project was found in this folder. Load it now?');
+                const shouldLoad = await confirmAction('An existing project was found in this folder. Load it now?', { confirmLabel: 'Load project', cancelLabel: 'Not now' });
                 if (shouldLoad) {
                     await handleLoadProject(folderPath);
                     return;
                 }
             }
             await initializeProjectFolder(folderPath);
+            if (!projectPath) {
+                // Chats started before the project had a folder belong to it from now on.
+                const targetAssistantProjectId = hashAssistantProjectPath(folderPath);
+                const assistantStore = loadAssistantConversationStore(localStorage);
+                if (assistantStore.projects[assistantProjectId] && !assistantStore.projects[targetAssistantProjectId]) {
+                    const movedStore = transferAssistantProject(assistantStore, assistantProjectId, targetAssistantProjectId, storyBible.title || 'Untitled Project', 'move');
+                    const sourceThreads = assistantStore.projects[assistantProjectId]?.threads || [];
+                    const targetThreads = movedStore.projects[targetAssistantProjectId]?.threads || [];
+                    const threadIdMap = new Map(sourceThreads.map((thread, index) => [thread.id, targetThreads[index]?.id]).filter((entry): entry is [string, string] => Boolean(entry[1])));
+                    transferStudioAgentHandoffs(localStorage, assistantProjectId, targetAssistantProjectId, threadIdMap, 'move');
+                    saveAssistantConversationStore(localStorage, movedStore);
+                }
+            }
+            setProjectFileWritten(false);
             setProjectPath(folderPath);
             setProjectName(storyBible.title || 'Untitled Project');
             setLastAgentApplyBatch(null);
@@ -3159,12 +3520,84 @@ function App() {
             setVideoGenSeed(null);
         } catch (e) {
             const msg = e instanceof Error ? e.message : String(e);
-            alert(`Project folder setup failed: ${msg}`);
+            notify(`Project folder setup failed: ${msg}`);
+        }
+    };
+
+    openProjectForChatRef.current = async (path: string) => {
+        try {
+            // A project deleted or moved since the chat was written cannot be opened; say so plainly.
+            const probe = await probeProjectFolder(path);
+            if (!probe.exists) {
+                notify(`This chat's project can no longer be found at:
+${path}
+
+It may have been moved or deleted.`);
+                return false;
+            }
+            // Stay on the Assistant page: the user asked for a chat, not for the project's Script step.
+            await handleLoadProject(path, { skipWorkspaceSwitch: true });
+            return true;
+        } catch (error) {
+            notify(`Could not open that project: ${error instanceof Error ? error.message : String(error)}`);
+            return false;
         }
     };
 
     const handleOpenRecentProject = async (path: string) => {
         await handleLoadProject(path);
+        // Land on the project's overview (Script + the Setup/Production/Delivery
+        // sidebar) rather than resuming whatever specific tool phase was last
+        // active, so opening from the Projects list orients you first.
+        setProjectHubRequestedPhase('script');
+    };
+
+    /** Create a brand-new, empty project at folderPath and switch into it. Refuses to clobber an existing project.json there. Returns true on success. */
+    const handleCreateNewProject = async (folderPath: string, name: string, startIn: 'PROJECT' | 'MICRODRAMA' | 'NODES' = 'PROJECT', options: { voice?: 'ask' | 'provider' | 'model' } = {}): Promise<boolean> => {
+        try {
+            const probe = await probeProjectFolder(folderPath);
+            if (probe.exists) {
+                const shouldLoad = await confirmAction('A project already exists in this folder. Open it instead of creating a new one here?', { confirmLabel: 'Open it' });
+                if (shouldLoad) {
+                    await handleLoadProject(folderPath);
+                } else {
+                    notify('Choose an empty folder to create a new project.');
+                }
+                return false;
+            }
+            if (projectPath) {
+                await saveProjectAt(undefined, { throwOnError: true });
+            }
+            handleCloseProject();
+            const trimmedName = name.trim() || 'Untitled Project';
+            setStoryBible({
+                ...INITIAL_BIBLE,
+                title: trimmedName,
+                ...(startIn === 'MICRODRAMA' ? { productionFormat: 'microdrama' as const } : {}),
+                // Who speaks the narration: chosen now, or asked when the first clip is made.
+                ...(options.voice === 'provider' || options.voice === 'model' ? { voiceSource: options.voice } : options.voice === 'ask' ? { voiceChoicePending: true } : {}),
+            });
+            resetReferences([]);
+            revokeMediaItemObjectUrls(mediaItems);
+            resetMediaItems([]);
+            resetTimelineClips([]);
+            setTimelineTracks(INITIAL_TRACKS);
+            setActiveTrackId(INITIAL_TRACKS[0]?.id || null);
+            setWaveformCache({});
+            await nextPaint();
+            await nextPaint();
+            const saved = await saveProjectAt(folderPath, { name: trimmedName, throwOnError: true });
+            if (!saved) return false;
+            // Microdrama and Nodes are alternative starting points over the same project data.
+            const target = startIn !== 'PROJECT' && canAccessWorkspace(startIn) ? startIn : 'PROJECT';
+            setActiveWorkspace(target);
+            if (target === 'PROJECT') setProjectHubRequestedPhase('script');
+            return true;
+        } catch (e) {
+            const msg = e instanceof Error ? e.message : String(e);
+            notify(`Could not create the new project: ${msg}`);
+            return false;
+        }
     };
 
     const pushProjectToCloud = useCallback(async (folderPath: string) => {
@@ -3269,7 +3702,7 @@ function App() {
                 await writeProjectBinaryFile(projectPath, path, new Uint8Array(asset.data));
             }
             setProjectSync(nextSync);
-            await handleLoadProject(projectPath);
+            await handleLoadProject(projectPath, { skipSaveCurrent: true });
         } catch (e) {
             const msg = e instanceof Error ? e.message : 'Cloud download failed.';
             setProjectSyncStatus(prev => ({ ...prev, state: 'error', message: msg }));
@@ -3278,7 +3711,7 @@ function App() {
 
     const handleReloadProject = async () => {
         if (!projectPath) return;
-        await handleLoadProject(projectPath);
+        await handleLoadProject(projectPath, { skipSaveCurrent: true });
     };
 
     const handleSendWorldMeshToSetDesign = useCallback((asset: SetDesignAsset) => {
@@ -3305,15 +3738,42 @@ function App() {
     /** Save the project; a new project goes to targetFolder (agents) or a folder the user picks. */
     const saveProjectAt = async (targetFolder?: string, opts?: { name?: string; throwOnError?: boolean; asNew?: boolean }) => {
         try {
+            const sourceAssistantProjectId = assistantProjectId;
+            const sourceWasSaved = Boolean(projectPath);
             // asNew: "Save as" — write the current project into targetFolder and keep working there.
             let folderPath = opts?.asNew ? null : projectPath;
             if (!folderPath) {
                 folderPath = targetFolder || await selectProjectFolder();
                 if (!folderPath) return null;
+                if (opts?.asNew && projectRecovery && folderPath === projectPath) {
+                    notify('Choose a different folder for the recovered copy, or use Repair primary file.');
+                    return null;
+                }
                 await initializeProjectFolder(folderPath);
                 setProjectPath(folderPath);
             }
+            if (projectRecovery && !opts?.asNew && folderPath === projectPath) {
+                const shouldRepair = await confirmAction(
+                    'Repair project.json using the recovered project now?\n\n' +
+                    'The damaged primary will be replaced. The known-good project.backup.json will be preserved.',
+                    { title: 'Repair the project file', confirmLabel: 'Repair', danger: true },
+                );
+                if (!shouldRepair) return null;
+            }
             if (opts?.name) setProjectName(opts.name);
+            // runAutoSave already defers to isProjectSaving, but nothing stopped a manual save
+            // (Ctrl+S, Close Project, switching projects) from starting while an autosave write
+            // to the same project.json.tmp was still in flight — two concurrent writers to one
+            // shared temp file can corrupt or drop the primary (writeProjectJsonAtomic has a
+            // backup to recover from, but the race is worth closing rather than relying on that).
+            // Also wait out another saveProjectAt call already in flight (Ctrl+S, Close Project
+            // and the save-before-switch/quit paths all call this same function and none of them
+            // guarded against overlapping with each other either).
+            const saveWaitDeadline = Date.now() + 15000;
+            while ((isAutoSavingRef.current || isProjectSavingRef.current) && Date.now() < saveWaitDeadline) {
+                await new Promise((resolve) => setTimeout(resolve, 50));
+            }
+            isProjectSavingRef.current = true;
             setIsProjectSaving(true);
             const collaborationForSave = buildCollaborationForSave();
             const savedName = opts?.name || projectName || storyBible.title || 'Untitled Project';
@@ -3345,7 +3805,25 @@ function App() {
                 },
                 savedName,
             );
+            const targetAssistantProjectId = hashAssistantProjectPath(folderPath);
+            if (targetAssistantProjectId !== sourceAssistantProjectId) {
+                const currentAssistantStore = loadAssistantConversationStore(localStorage);
+                const nextAssistantStore = transferAssistantProject(
+                    currentAssistantStore,
+                    sourceAssistantProjectId,
+                    targetAssistantProjectId,
+                    savedName,
+                    sourceWasSaved && opts?.asNew ? 'copy' : 'move',
+                );
+                const sourceThreads = currentAssistantStore.projects[sourceAssistantProjectId]?.threads || [];
+                const targetThreads = nextAssistantStore.projects[targetAssistantProjectId]?.threads || [];
+                const threadIdMap = new Map(sourceThreads.map((thread, index) => [thread.id, targetThreads[index]?.id]).filter((entry): entry is [string, string] => Boolean(entry[1])));
+                transferStudioAgentHandoffs(localStorage, sourceAssistantProjectId, targetAssistantProjectId, threadIdMap, sourceWasSaved && opts?.asNew ? 'copy' : 'move');
+                saveAssistantConversationStore(localStorage, nextAssistantStore);
+            }
             setLastSavedAt(savedAt);
+            setProjectFileWritten(true);
+            setProjectRecovery(null);
             setProjectName(savedName);
             setLastAutoSavedAt(null);
             suppressAutosaveRef.current = true;
@@ -3367,13 +3845,21 @@ function App() {
                 projectGroup: storyBible.projectGroup,
                 projectSubgroup: storyBible.projectSubgroup,
             });
+            // Crash recovery (below) only reads this key, which until now only the debounced
+            // autosave wrote — so a manual save followed by a crash/force-kill before the next
+            // autosave tick caused recovery to silently reopen an older, unrelated project.
+            localStorage.setItem(
+                AUTOSAVE_META_KEY,
+                JSON.stringify({ projectPath: folderPath, name: savedName, savedAt }),
+            );
             return { folderPath, savedAt, name: savedName };
         } catch (e) {
             if (opts?.throwOnError) throw e;
             const msg = e instanceof Error ? e.message : String(e);
-            alert(`Project save failed: ${msg}`);
+            notify(`Project save failed: ${msg}`);
             return null;
         } finally {
+            isProjectSavingRef.current = false;
             setIsProjectSaving(false);
         }
     };
@@ -3384,8 +3870,24 @@ function App() {
             await openProjectFolder(projectPath);
         } catch (e) {
             const msg = e instanceof Error ? e.message : String(e);
-            alert(`Open folder failed: ${msg}`);
+            notify(`Open folder failed: ${msg}`);
         }
+    };
+
+    // Autosave is debounced (20s–3min, see autosaveSettings), so an edit made just before closing
+    // can still be unsaved on disk. handleCreateNewProject already saves before clearing state;
+    // the "Close Project" menu item called handleCloseProject directly with no such save, so
+    // recent edits could be silently lost. Aborts the close (keeping the project open) if the
+    // save fails, instead of discarding unsaved work anyway.
+    const handleCloseProjectFromMenu = async () => {
+        if (projectPath) {
+            const saved = await saveProjectAt(undefined, { throwOnError: true }).catch((e) => {
+                notify(`Could not save before closing: ${e instanceof Error ? e.message : String(e)}`);
+                return null;
+            });
+            if (!saved) return;
+        }
+        handleCloseProject();
     };
 
     const handleCloseProject = () => {
@@ -3394,9 +3896,14 @@ function App() {
             autosaveTimerRef.current = null;
         }
         setProjectPath(null);
+        const nextUnsavedAssistantId = `unsaved-${Date.now()}-${Math.random().toString(16).slice(2, 9)}`;
+        localStorage.setItem(ASSISTANT_UNSAVED_ID_KEY, nextUnsavedAssistantId);
+        setAssistantUnsavedProjectId(nextUnsavedAssistantId);
+        setProjectRecovery(null);
         setProjectName(null);
         setLastAgentApplyBatch(null);
         setLastSavedAt(null);
+        setProjectFileWritten(true);
         setLastAutoSavedAt(null);
         setProjectCollaboration(DEFAULT_PROJECT_COLLABORATION);
         setProjectSync(DEFAULT_PROJECT_SYNC);
@@ -3421,17 +3928,39 @@ function App() {
         setWorldGenState(null);
         setVideoGenSeed(null);
         projectFileMtimeRef.current = null;
+        // The "Close Project" menu item calls this directly with no project to load afterward
+        // (unlike handleCreateNewProject/handleLoadProject, which already reset these themselves
+        // right after calling this) — without resetting them here too, the closed project's
+        // story, references, media and timeline stayed in memory while the UI said no project
+        // was open.
+        setStoryBible(INITIAL_BIBLE);
+        resetReferences([]);
+        revokeMediaItemObjectUrls(mediaItems);
+        resetMediaItems([]);
+        resetTimelineClips([]);
+        setTimelineTracks(INITIAL_TRACKS);
+        setActiveTrackId(INITIAL_TRACKS[0]?.id || null);
+        setWaveformCache({});
     };
 
     const runAutoSave = useCallback(async () => {
         if (!autosaveSettings.enabled) return;
+        if (projectRecovery) return;
         if (!projectPath || isProjectSaving || isProjectLoading || isAutoSaving) return;
         if (projectSyncStatus.state === 'incoming') return;
         const now = Date.now();
         if (now - lastAutoSaveRef.current < autosaveSettings.minIntervalMs) {
+            // Too soon after the last save. Returning here left the change unsaved until the next edit, which
+            // may never come (an import or a batch is one edit), so try again when the wait is over.
+            if (autosaveTimerRef.current) window.clearTimeout(autosaveTimerRef.current);
+            autosaveTimerRef.current = window.setTimeout(() => {
+                autosaveTimerRef.current = null;
+                autosaveRetryRef.current?.();
+            }, autosaveSettings.minIntervalMs - (now - lastAutoSaveRef.current) + 250);
             return;
         }
         setIsAutoSaving(true);
+        isAutoSavingRef.current = true;
         try {
             const collaborationForSave = buildCollaborationForSave();
             const { savedAt } = await saveProjectToFolder(
@@ -3464,6 +3993,7 @@ function App() {
             );
             lastAutoSaveRef.current = Date.now();
             setLastAutoSavedAt(savedAt);
+            setProjectFileWritten(true);
             suppressAutosaveRef.current = true;
             setProjectCollaboration(collaborationForSave);
             setProjectSyncStatus(prev => ({
@@ -3491,13 +4021,24 @@ function App() {
                 projectGroup: storyBible.projectGroup,
                 projectSubgroup: storyBible.projectSubgroup,
             });
+            autoSaveFailureNotifiedRef.current = false;
         } catch (e) {
             console.error('Auto-save failed', e);
+            // A failure here was console-only, so a persistent one (disk full, the project
+            // folder moved/deleted, permissions) left the user believing their work was being
+            // saved while nothing landed on disk. Surface it once per failure streak instead of
+            // on every retry, so a flaky save doesn't flood the activity list.
+            if (!autoSaveFailureNotifiedRef.current) {
+                autoSaveFailureNotifiedRef.current = true;
+                startTask({ label: 'Auto-save', kind: 'other' }).fail(e instanceof Error ? e.message : String(e));
+            }
         } finally {
+            isAutoSavingRef.current = false;
             setIsAutoSaving(false);
         }
     }, [
         projectPath,
+        projectRecovery,
         storyBible,
         references,
         avatars,
@@ -3531,6 +4072,8 @@ function App() {
         upsertRecentProject,
     ]);
 
+    autosaveRetryRef.current = runAutoSave;
+
     const scheduleAutoSave = useCallback(() => {
         if (!autosaveSettings.enabled) {
             if (autosaveTimerRef.current) {
@@ -3539,14 +4082,14 @@ function App() {
             }
             return;
         }
-        if (!projectPath || isProjectSaving || isProjectLoading || isAutoSaving) return;
+        if (!projectPath || projectRecovery || isProjectSaving || isProjectLoading || isAutoSaving) return;
         if (autosaveTimerRef.current) {
             window.clearTimeout(autosaveTimerRef.current);
         }
         autosaveTimerRef.current = window.setTimeout(() => {
             runAutoSave();
         }, autosaveSettings.debounceMs);
-    }, [projectPath, isProjectSaving, isProjectLoading, isAutoSaving, runAutoSave, autosaveSettings]);
+    }, [projectPath, projectRecovery, isProjectSaving, isProjectLoading, isAutoSaving, runAutoSave, autosaveSettings]);
 
     useEffect(() => {
         if (suppressAutosaveRef.current) {
@@ -3794,14 +4337,14 @@ function App() {
         if (errorMessage.includes('403') || errorMessage.includes('PERMISSION_DENIED') || errorMessage.includes('permission')) {
             // Check if it is a Replicate error specifically
             if (errorMessage.includes("Replicate")) {
-                alert("Replicate API Error: Please check your Replicate API Token in settings.");
+                notify("Replicate API Error: Please check your Replicate API Token in settings.");
                 setShowSettings(true);
             } else {
                 setApiKeyReady(false);
-                alert("Google API Permission Denied. The key may be invalid, expired, or lack access to the selected model.");
+                notify("Google API Permission Denied. The key may be invalid, expired, or lack access to the selected model.");
             }
         } else {
-            alert(`AI Error: ${errorMessage}`);
+            notify(`AI Error: ${errorMessage}`);
         }
     };
 
@@ -3959,15 +4502,15 @@ function App() {
         if (preferredTrackId) {
             const preferredTrack = timelineTracks.find((track) => track.id === preferredTrackId);
             if (!preferredTrack) {
-                alert('The target track no longer exists.');
+                notify('The target track no longer exists.');
                 return null;
             }
             if (preferredTrack.isLocked) {
-                alert('Unlock the target track before dropping footage on it.');
+                notify('Unlock the target track before dropping footage on it.');
                 return null;
             }
             if (preferredTrack.type !== trackType) {
-                alert(trackType === 'audio' ? 'Drop audio onto an audio track.' : 'Drop visuals onto a video track.');
+                notify(trackType === 'audio' ? 'Drop audio onto an audio track.' : 'Drop visuals onto a video track.');
                 return null;
             }
             return preferredTrack;
@@ -4041,7 +4584,7 @@ function App() {
     const handleImportTimelineOtio = async (file: File, mode: OpenTimelineIOImportMode = 'replace') => {
         const imported = parseOpenTimelineIOToTimeline(await file.text());
         if (mode === 'replace' && timelineClips.length > 0) {
-            const shouldReplace = window.confirm(`Replace the current timeline with "${imported.projectName}" from ${file.name}? Media already in the bin will be reused by URL.`);
+            const shouldReplace = await confirmAction(`Replace the current timeline with "${imported.projectName}" from ${file.name}? Media already in the bin will be reused by URL.`, { title: 'Replace the timeline', confirmLabel: 'Replace', danger: true });
             if (!shouldReplace) {
                 return 'OTIO import cancelled.';
             }
@@ -4073,7 +4616,7 @@ function App() {
         if (!track) {
             if (!placement?.trackId) {
                 const trackType = getTrackTypeForMedia(media);
-                alert(`No unlocked ${trackType} track available.`);
+                notify(`No unlocked ${trackType} track available.`);
             }
             return;
         }
@@ -4189,7 +4732,7 @@ function App() {
             ? resolveTimelineTrackForMedia({ id: 'title-probe', name: 'Title Probe', type: 'image', url: '', source: 'generated', duration: clipDuration } as MediaItem, options.trackId)
             : ensureTitleOverlayTrack(clipStart, clipStart + clipDuration);
         if (!track) {
-            alert('No unlocked video track available.');
+            notify('No unlocked video track available.');
             return;
         }
 
@@ -4325,12 +4868,14 @@ function App() {
         segmentIndex: number,
         words: SubtitleWordTiming[],
         existingClip?: TimelineClip,
+        transcriptMetadata?: { provider: string; modelId: string; languageCode?: string },
     ) => {
         const normalizedWords = words
             .map((word) => ({
                 text: String(word.text || '').trim(),
                 start: Math.max(0, word.start),
                 end: Math.max(0, word.end),
+                ...(word.speakerId ? { speakerId: word.speakerId } : {}),
             }))
             .filter((word) => word.text)
             .sort((a, b) => a.start - b.start);
@@ -4369,6 +4914,9 @@ function App() {
                 startOffset,
                 endOffset,
                 words: normalizedWords,
+                transcriptionProvider: transcriptMetadata?.provider || existingClip?.subtitleSegment?.transcriptionProvider,
+                transcriptionModelId: transcriptMetadata?.modelId || existingClip?.subtitleSegment?.transcriptionModelId,
+                languageCode: transcriptMetadata?.languageCode || existingClip?.subtitleSegment?.languageCode,
             },
             transform: existingClip?.transform,
             keyframes: existingClip?.keyframes,
@@ -4402,7 +4950,7 @@ function App() {
         }
 
         const audio = await getBase64FromUrl(media.url);
-        const timedTranscript = await transcribeAudioWithWordTimings(audio);
+        const timedTranscript = await transcribeAudioWithSelectedProvider({ ...audio, durationSeconds: media.duration });
         const mediaDuration = Math.max(MIN_TIMELINE_CLIP_DURATION, media.duration || clip.sourceOut || clip.duration || 5);
         const sourceIn = Math.max(0, clip.sourceIn ?? 0);
         const sourceOut = Math.max(sourceIn + MIN_TIMELINE_CLIP_DURATION, Math.min(mediaDuration, clip.sourceOut ?? mediaDuration));
@@ -4415,6 +4963,7 @@ function App() {
                 text: word.text,
                 start: clampNumber((Math.max(word.start, sourceIn) - sourceIn) / playbackSpeed, 0, clipTimelineDuration),
                 end: clampNumber((Math.min(word.end, sourceOut) - sourceIn) / playbackSpeed, 0, clipTimelineDuration),
+                ...(word.speakerId ? { speakerId: word.speakerId } : {}),
             }))
             .filter((word) => word.end > word.start);
 
@@ -4459,6 +5008,7 @@ function App() {
                     background: DEFAULT_SUBTITLE_BACKGROUND,
                 },
             },
+            { provider: timedTranscript.provider, modelId: timedTranscript.modelId, languageCode: timedTranscript.languageCode },
         ));
 
         setMediaItems((prev) => [...prev, sharedMedia]);
@@ -4665,8 +5215,8 @@ function App() {
         appendMediaToTimeline(media);
     };
 
-    const handleExportDesignCanvas = (dataUrl: string, name: string, sendToTimeline = false) => {
-        const item: MediaItem = {
+    const handleExportDesignCanvas = async (dataUrl: string, name: string, sendToTimeline = false) => {
+        let item: MediaItem = {
             id: `design-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
             name,
             type: 'image',
@@ -4675,6 +5225,16 @@ function App() {
             generatedBy: 'AI Design Canvas',
             duration: 5,
         };
+        const canCollect = Boolean(projectPath && window.electron?.project);
+        if (canCollect && projectPath) {
+            // Without this, the export only lives in React state as a data: URL and is
+            // lost (with no file ever having existed) the moment the app restarts.
+            const collected = await collectMediaIntoProject({
+                folderPath: projectPath,
+                item: { id: item.id, name: item.name, type: item.type, url: item.url, source: item.source, generatedBy: item.generatedBy, duration: item.duration },
+            });
+            item = { ...item, url: collected.url };
+        }
         setMediaItems(prev => [...prev, item]);
         if (sendToTimeline) {
             appendMediaToTimeline(item);
@@ -4686,7 +5246,7 @@ function App() {
 
     const handleImportLibraryAsset = async (asset: LibraryAsset, options: LibraryImportOptions = {}) => {
         if (!asset.url) {
-            alert('This library asset has no source URL.');
+            notify('This library asset has no source URL.');
             return;
         }
 
@@ -4695,7 +5255,7 @@ function App() {
         const canCollect = Boolean(shouldCollect && projectPath && window.electron?.project);
 
         if (shouldCollect && !canCollect) {
-            alert('Save the project locally in the desktop app first to collect footage into the project folder. Importing by reference instead.');
+            notify('Save the project locally in the desktop app first to collect footage into the project folder. Importing by reference instead.');
         }
 
         let importedItem = mediaItems.find((item) =>
@@ -4743,7 +5303,7 @@ function App() {
                         setMediaItems(prev => [...prev, importedItem!]);
                     }
                 } catch (error) {
-                    alert(error instanceof Error ? `Could not collect asset into project: ${error.message}` : 'Could not collect asset into project.');
+                    notify(error instanceof Error ? `Could not collect asset into project: ${error.message}` : 'Could not collect asset into project.');
                     if (!importedItem) return;
                 }
             }
@@ -4766,7 +5326,7 @@ function App() {
                 trackId: options.trackId,
             });
             if (!editResult.ok) {
-                alert(editResult.message);
+                notify(editResult.message);
             }
             return;
         }
@@ -4836,7 +5396,7 @@ function App() {
         const unlockedVideoTracks = timelineTracks.filter((track) => track.type === 'video' && !track.isLocked);
 
         if (unlockedVideoTracks.length === 0) {
-            alert('No unlocked video tracks found.');
+            notify('No unlocked video tracks found.');
             return;
         }
 
@@ -4875,7 +5435,7 @@ function App() {
         });
 
         if (smartFillGaps.length === 0) {
-            alert(`No gaps longer than ${SMART_FILL_MIN_GAP_SECONDS.toFixed(1)}s found on unlocked video tracks.`);
+            notify(`No gaps longer than ${SMART_FILL_MIN_GAP_SECONDS.toFixed(1)}s found on unlocked video tracks.`);
             return;
         }
 
@@ -5089,12 +5649,21 @@ function App() {
         const targetClip = timelineClips.find(c => c.id === clipId);
         if (!targetClip) return;
 
+        // Linked Selection treats a clip's audio/video partner (same media, same span, a
+        // different track) as selected together, so a delete on one acts on both — plain
+        // delete removes both, ripple delete removes both and closes both gaps. Without this,
+        // deleting one half left the other sitting there alone, or in place while its own track
+        // rippled around it, silently breaking sync.
+        const linkedPartnerClips = isLinkedSelectionEnabled()
+            ? linkedPartners(timelineClips, targetClip).filter((partner) => !timelineTracks.find(t => t.id === partner.trackId)?.isLocked)
+            : [];
+        const idsToRemove = new Set([clipId, ...linkedPartnerClips.map((partner) => partner.id)]);
+
         if (options?.ripple) {
-            const cutDuration = targetClip.end - targetClip.start;
-            const nextClips = timelineClips
-                .filter(c => c.id !== clipId)
-                .map((clip) => {
-                    if (clip.trackId !== targetClip.trackId || clip.start < targetClip.end) {
+            const rippleTrack = (clips: TimelineClip[], cutStart: number, cutEnd: number, trackId: string) => {
+                const cutDuration = cutEnd - cutStart;
+                return clips.map((clip) => {
+                    if (clip.trackId !== trackId || clip.start < cutEnd) {
                         return clip;
                     }
                     const shiftedStart = Math.max(0, clip.start - cutDuration);
@@ -5105,15 +5674,21 @@ function App() {
                         end: shiftedEnd,
                     });
                 });
-            setTimelineClips(nextClips);
+            };
+            let nextClips = timelineClips;
+            for (const partner of linkedPartnerClips) {
+                nextClips = rippleTrack(nextClips, partner.start, partner.end, partner.trackId);
+            }
+            nextClips = rippleTrack(nextClips, targetClip.start, targetClip.end, targetClip.trackId);
+            setTimelineClips(nextClips.filter(c => !idsToRemove.has(c.id)));
         } else {
-            setTimelineClips(timelineClips.filter(c => c.id !== clipId));
+            setTimelineClips(timelineClips.filter(c => !idsToRemove.has(c.id)));
         }
 
         if (selectedClipId === clipId) {
             setSelectedClipId(null);
         }
-    }, [timelineClips, selectedClipId]);
+    }, [timelineClips, selectedClipId, timelineTracks]);
 
     const addTimelineClips = (clips: TimelineClip[]) => {
         if (clips.length === 0) return;
@@ -5207,30 +5782,14 @@ function App() {
         if (!clip) return;
         if (splitAt <= clip.start || splitAt >= clip.end) return;
 
-        const sourceIn = clip.sourceIn ?? 0;
-        const sourceOut = clip.sourceOut ?? (sourceIn + clip.duration);
-        const splitSourceAt = sourceIn + (splitAt - clip.start) * clip.speed;
-        const firstDuration = Math.max(MIN_TIMELINE_CLIP_DURATION, splitSourceAt - sourceIn);
-        const secondDuration = Math.max(MIN_TIMELINE_CLIP_DURATION, sourceOut - splitSourceAt);
-
-        const firstClip = normalizeClipTiming({
-            ...clip,
-            end: splitAt,
-            duration: firstDuration,
-            sourceIn,
-            sourceOut: splitSourceAt,
-        });
-
-        const secondClip = normalizeClipTiming({
-            ...clip,
-            id: `clip-${Date.now()}`,
-            start: splitAt,
-            duration: secondDuration,
-            sourceIn: splitSourceAt,
-            sourceOut,
-        });
-
-        setTimelineClips(timelineClips.map(c => c.id === clipId ? firstClip : c).concat(secondClip));
+        // Splits the linked audio/video partner at the same point too when Linked Selection is
+        // on; otherwise the untouched half kept spanning the full original range, breaking the
+        // link for any later drag or ripple-delete (linkedPartners can't match differing spans).
+        let idCounter = 0;
+        const makeRightId = () => `clip-${Date.now()}-${idCounter++}`;
+        const lockedTrackIds = new Set(timelineTracks.filter(t => t.isLocked).map(t => t.id));
+        const nextClips = splitLinkedClips(timelineClips, clipId, splitAt, makeRightId, { linked: isLinkedSelectionEnabled(), lockedTrackIds });
+        setTimelineClips(nextClips.map(normalizeClipTiming));
     };
 
     const simulateEditPlan = useCallback((plan: EditPlan, selectedOperationIds?: string[]): EditPlanApplyResult & {
@@ -6056,7 +6615,7 @@ function App() {
                 return;
             }
 
-            if (key === 'c') {
+            if (key === 'c' && activeWorkspace === 'EDIT') {
                 event.preventDefault();
                 const clipId = selectedClipId || timelineClips.find(c => playheadPosition >= c.start && playheadPosition <= c.end)?.id;
                 if (clipId) {
@@ -6065,37 +6624,37 @@ function App() {
                 return;
             }
 
-            if (key === 'v') {
+            if (key === 'v' && activeWorkspace === 'EDIT') {
                 event.preventDefault();
                 setEditTrimMode('normal');
                 return;
             }
 
-            if (key === 'r') {
+            if (key === 'r' && activeWorkspace === 'EDIT') {
                 event.preventDefault();
                 setEditTrimMode('ripple');
                 return;
             }
 
-            if (key === 'o') {
+            if (key === 'o' && activeWorkspace === 'EDIT') {
                 event.preventDefault();
                 setEditTrimMode('roll');
                 return;
             }
 
-            if (key === 'y') {
+            if (key === 'y' && activeWorkspace === 'EDIT') {
                 event.preventDefault();
                 setEditTrimMode('slip');
                 return;
             }
 
-            if (key === 'u') {
+            if (key === 'u' && activeWorkspace === 'EDIT') {
                 event.preventDefault();
                 setEditTrimMode('slide');
                 return;
             }
 
-            if (key === 't') {
+            if (key === 't' && activeWorkspace === 'EDIT') {
                 event.preventDefault();
                 if (selectedClipId) {
                     setActiveWorkspace('TRIM');
@@ -6103,7 +6662,7 @@ function App() {
                 return;
             }
 
-            if (key === 'backspace' || key === 'delete') {
+            if ((key === 'backspace' || key === 'delete') && activeWorkspace === 'EDIT') {
                 event.preventDefault();
                 if (selectedClipId) {
                     deleteClipFromTimeline(selectedClipId, { ripple: event.shiftKey });
@@ -6168,13 +6727,32 @@ function App() {
 
     useEffect(() => {
         if (!isAssistantVisible) return;
+        const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        const focusTimer = window.setTimeout(() => {
+            document.querySelector<HTMLElement>('.assistant-drawer textarea, .assistant-drawer button')?.focus();
+        }, 0);
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
                 setIsAssistantVisible(false);
+                return;
+            }
+            if (event.key === 'Tab') {
+                const drawer = document.querySelector<HTMLElement>('.assistant-drawer');
+                if (!drawer) return;
+                const focusable = Array.from(drawer.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), a[href]')).filter((element) => element.offsetParent !== null);
+                if (!focusable.length) return;
+                const first = focusable[0];
+                const last = focusable[focusable.length - 1];
+                if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+                else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
             }
         };
         window.addEventListener('keydown', onKeyDown);
-        return () => window.removeEventListener('keydown', onKeyDown);
+        return () => {
+            window.clearTimeout(focusTimer);
+            window.removeEventListener('keydown', onKeyDown);
+            previousFocus?.focus();
+        };
     }, [isAssistantVisible]);
 
     const addMoodboardResearchItems = useCallback((
@@ -6316,6 +6894,7 @@ function App() {
             /mit\s+agent/.test(normalized) ||
             /autonom/.test(normalized);
         setStudioAgentYieldedToManualControl(false);
+        setStudioAgentYieldReason(null);
     }, []);
 
     const assistantContext = useMemo(() => {
@@ -6485,7 +7064,7 @@ function App() {
                     },
                     length: {
                         type: Type.STRING,
-                        enum: ['teaser', 'trailer', 'short', 'feature', 'commercial', 'micro-drama', 'reelshort'],
+                        enum: ['teaser', 'trailer', 'short', 'feature', 'commercial', 'micro-drama', 'reelshort', 'explainer', 'documentary-treatment', 'audiobook', 'series-pilot', 'social-short'],
                         description: 'Optional target script format.',
                     },
                     mode: {
@@ -6560,7 +7139,7 @@ function App() {
                     },
                     length: {
                         type: Type.STRING,
-                        description: 'Optional script format such as teaser, trailer, short, feature, commercial, micro-drama, or reelshort.',
+                        description: 'Optional script format such as teaser, trailer, short, feature, commercial, micro-drama, reelshort, explainer, documentary-treatment, audiobook, series-pilot or social-short.',
                     },
                     mode: {
                         type: Type.STRING,
@@ -6798,13 +7377,15 @@ function App() {
         },
         {
             name: 'runSetupCheck',
-            description: 'Check setup completeness (API keys, moodboard, first storyboard shots, first video render) and return missing steps with links.',
+            description: 'Read separate setup readiness, rendered-shot production completion, and device-local final-delivery status, with truthful denominators and missing-step links.',
             parameters: { type: Type.OBJECT, properties: {} },
         },
     ];
 
     const getStudioAgentStatusPayload = useCallback(() => ({
         success: true,
+        // A question waiting for the user. It no longer blocks tool calls, but the action that asked is paused until answered.
+        pendingConfirmations: getPendingConfirmations(),
         mode: startupPreferences.studioAgentMode,
         activation: studioAgentAssistantControlActive ? 'assistant-active' : 'idle',
         approvalMode: startupPreferences.studioAgentApprovalMode,
@@ -7371,6 +7952,15 @@ function App() {
             const connectedProviders = Object.entries(status.keys)
                 .filter(([, connected]) => connected)
                 .map(([provider]) => provider);
+            const timelineName = projectPath ? projectPath.replace(/[/\\]+$/, '').split(/[/\\]/).pop() || 'Sequence 01' : 'Sequence 01';
+            const progress = calculateProjectProgress({
+                hasProvider: apiKeyReady || connectedProviders.length > 0,
+                referenceCount: Math.max(storyBible.categorizedMoodboard?.items?.length || 0, storyBible.moodboard?.length || 0, references.filter((reference) => Boolean(reference.imageUrl)).length),
+                shots: shotPrompts,
+                timelineClipCount: timelineClips.length,
+                deliveryJobs: getExportState().queue,
+                timelineName,
+            });
             const missingProviders = Object.entries(status.keys)
                 .filter(([, connected]) => !connected)
                 .map(([provider]) => provider as keyof typeof apiProviderLinks);
@@ -7379,7 +7969,9 @@ function App() {
             lines.push(`Connected providers: ${connectedProviders.length > 0 ? connectedProviders.join(', ') : 'none'}.`);
             lines.push(`Moodboard: ${status.moodboard ? 'ok' : 'missing references'}.`);
             lines.push(`Storyboard: ${status.storyboard ? 'ok' : 'missing first shots'}.`);
-            lines.push(`First video: ${status.firstVideo ? 'ok' : 'not rendered yet'}.`);
+            lines.push(`Setup readiness: ${progress.setup.percent}% (${progress.setup.completed}/${progress.setup.total}).`);
+            lines.push(`Production completion: ${progress.production.percent === null ? 'not measurable' : `${progress.production.percent}% (${progress.production.completed}/${progress.production.total} rendered shots)`}.`);
+            lines.push(`Delivery: ${progress.delivery.label}. ${progress.delivery.detail}`);
 
             if (!status.moodboard) {
                 lines.push('Next step: collect references in Moodboard or run assistant moodboard research.');
@@ -7403,11 +7995,27 @@ function App() {
             return {
                 success: true,
                 status,
+                progress,
                 message: lines.join('\n'),
                 links,
             };
         },
     };
+    const assistantProjectIdRef = useRef(assistantProjectId);
+    assistantProjectIdRef.current = assistantProjectId;
+    const assertAssistantToolScope = (meta?: { contextId?: string; assistantProjectId?: string }) => {
+        const originProjectId = meta?.assistantProjectId || meta?.contextId?.split('::')[0];
+        if (originProjectId && originProjectId !== assistantProjectIdRef.current) {
+            throw new Error('This Assistant turn belongs to another project. Return to that project to continue or stop the turn.');
+        }
+    };
+    const scopedAiToolExecutor = Object.fromEntries(Object.entries(aiToolExecutor).map(([name, run]) => [
+        name,
+        (args: Record<string, unknown>, meta?: { contextId?: string; assistantProjectId?: string }) => {
+            assertAssistantToolScope(meta);
+            return (run as Function)(args);
+        },
+    ]));
 
     // External agents (Claude Code, Codex, Claude Desktop, REST scripts) reach the editor through
     // electron/studio-mcp-server.js. The registry stays published while the app runs; executors read
@@ -7417,32 +8025,68 @@ function App() {
         storyBible,
         references,
         shotPrompts,
+        sceneWall: sceneWallState,
         projectPath,
         projectName,
         activePhase: projectHubActivePhase,
         activeWorkspace,
     };
-    const aiToolExecutorRef = useRef(aiToolExecutor);
-    aiToolExecutorRef.current = aiToolExecutor;
+    const aiToolExecutorRef = useRef(scopedAiToolExecutor);
+    aiToolExecutorRef.current = scopedAiToolExecutor;
     const ensureProjectHubAutomationRef = useRef(ensureProjectHubAutomation);
     ensureProjectHubAutomationRef.current = ensureProjectHubAutomation;
     const saveProjectAtRef = useRef(saveProjectAt);
     saveProjectAtRef.current = saveProjectAt;
+    const projectPathRef = useRef(projectPath);
+    projectPathRef.current = projectPath;
+    useEffect(() => {
+        // A stale duplicate services/projectService.ts outside src/ declares its own narrower
+        // Window.electron global, which this repo's tsconfig (no "include") compiles alongside
+        // this file and merges with — hence the cast, same workaround used elsewhere in this
+        // file for the same pre-existing conflict.
+        const api = (window as any).electron?.app as
+            | { onBeforeClose: (cb: () => void) => () => void; confirmReadyToClose: () => void }
+            | undefined;
+        if (!api) return;
+        return api.onBeforeClose(() => {
+            void (async () => {
+                try {
+                    if (projectPathRef.current) await saveProjectAtRef.current(undefined, { throwOnError: false });
+                } finally {
+                    api.confirmReadyToClose();
+                }
+            })();
+        });
+    }, []);
     const loadProjectRef = useRef(handleLoadProject);
     loadProjectRef.current = handleLoadProject;
     const closeProjectRef = useRef(handleCloseProject);
     closeProjectRef.current = handleCloseProject;
+    closeProjectForDeleteRef.current = handleCloseProject;
     const resetReferencesRef = useRef(resetReferences);
     resetReferencesRef.current = resetReferences;
+    const resetMediaItemsRef = useRef(resetMediaItems);
+    resetMediaItemsRef.current = resetMediaItems;
+    const resetTimelineClipsRef = useRef(resetTimelineClips);
+    resetTimelineClipsRef.current = resetTimelineClips;
+    const toggleSceneWallFeatureRef = useRef(toggleSceneWallFeature);
+    toggleSceneWallFeatureRef.current = toggleSceneWallFeature;
     const projectAgentExecutor = useMemo(() => createProjectAgentExecutor({
         getState: () => projectAgentStateRef.current as ProjectAgentState,
         setStoryBible: (update) => setStoryBible(update),
         setReferences: (update) => setReferencesWithHistory(update),
         setShotPrompts: (update) => setShotPromptsWithHistory(update),
+        setSceneWall: (update) => setSceneWallState(update),
+        setSceneWallEnabled: (enabled) => toggleSceneWallFeatureRef.current(enabled),
         openPhase: async (phase) => {
             setActiveWorkspace('PROJECT');
-            setProjectHubRequestedPhase(phase);
             await nextPaint();
+            setProjectHubRequestedPhase(phase);
+            for (let attempt = 0; attempt < 40; attempt += 1) {
+                if (projectHubActivePhaseRef.current === phase) return;
+                await nextPaint();
+            }
+            throw new Error(`Could not open the ${phase} project phase.`);
         },
         automation: (phase) => ensureProjectHubAutomationRef.current(phase),
         settle: async () => { await nextPaint(); await nextPaint(); },
@@ -7468,11 +8112,32 @@ function App() {
             closeProjectRef.current();
             setStoryBible(INITIAL_BIBLE);
             resetReferencesRef.current([]);
+            resetMediaItemsRef.current([]);
+            resetTimelineClipsRef.current([]);
+            setTimelineTracks(INITIAL_TRACKS);
+            setActiveTrackId(INITIAL_TRACKS[0]?.id || null);
+            setWaveformCache({});
             await nextPaint();
             await nextPaint();
         },
         loadImage: loadImageAsJpeg,
+        readTextFile: window.electron?.project?.readFile
+            ? async (filePath) => new TextDecoder('utf-8').decode(await window.electron!.project!.readFile!({ filePath }))
+            : undefined,
+        listFolder: (window.electron as any)?.mediaBrowse?.listDir
+            ? async (folderPath) => {
+                const listing = await (window.electron as any).mediaBrowse.listDir({ dirPath: folderPath });
+                if (!listing?.ok) throw new Error(listing?.error || `Could not read ${folderPath}.`);
+                return listing.entries as Array<{ name: string; path: string; isDir: boolean; size: number }>;
+            }
+            : undefined,
     }), [setReferencesWithHistory, setShotPromptsWithHistory]);
+
+    // Projects page: run the selected projects one after another without asking (see useAutonomousRun).
+    const autonomousRun = useAutonomousRun(() => ({
+        tools: projectAgentExecutor,
+        getState: () => projectAgentStateRef.current as ProjectAgentState,
+    }));
 
     // Show what an external agent is doing in the Activity center while it works ("Claude Code · Writing shots").
     useEffect(() => {
@@ -7521,6 +8186,7 @@ function App() {
         // Keys: src/mcp/projectExtras.ts (project fields) + module data in mcpExtras (compositions, soundMix …).
         extras: {
             ...mcpExtras,
+            apiKeyReady,
             markers: sequenceMarkers,
             storyBible,
             references,
@@ -7588,17 +8254,23 @@ function App() {
         const executor: Record<string, Function> = {};
         for (const tool of assistantTools) {
             const name = tool.name || '';
-            executor[name] = (args: Record<string, unknown>, meta?: { source?: string }) => {
+            executor[name] = (args: Record<string, unknown>, meta?: { source?: string; contextId?: string }) => {
+                assertAssistantToolScope(meta);
                 // Asking Claude or Codex to drive the studio is the explicit request the Studio Agent waits for.
                 if (meta?.source && name.startsWith('studioAgent')) assistantExplicitAgentIntentRef.current = true;
                 return (aiToolExecutorRef.current as Record<string, Function>)[name]?.(args);
             };
         }
-        Object.assign(executor, projectAgentExecutor);
+        for (const [name, run] of Object.entries(projectAgentExecutor)) {
+            executor[name] = (args: Record<string, unknown>, meta?: { contextId?: string }) => {
+                assertAssistantToolScope(meta);
+                return (run as Function)(args);
+            };
+        }
         const moduleTools = collectStudioTools(() => mcpContextRef.current);
         for (const [name, run] of Object.entries(moduleTools.executor)) {
             // Let state written by the previous tool call commit before the next one reads it.
-            executor[name] = async (args: Record<string, unknown>) => { await nextPaint(); return run(args); };
+            executor[name] = async (args: Record<string, unknown>, meta?: { contextId?: string }) => { assertAssistantToolScope(meta); await nextPaint(); return run(args); };
         }
         return registerStudioTools([...assistantTools, ...PROJECT_AGENT_TOOL_DECLARATIONS, ...moduleTools.declarations] as FunctionDeclaration[], executor);
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -7611,13 +8283,14 @@ function App() {
         apiKeysRevision,
     ]);
 
-    const completeOnboarding = (markCompleted: boolean) => {
+    const completeOnboarding = (markCompleted: boolean, options?: { connected?: boolean }) => {
         if (markCompleted) {
             localStorage.setItem(ONBOARDING_COMPLETED_KEY, 'true');
         }
         setShowOnboarding(false);
 
-        if (!hasAnyLocalApiKey()) {
+        // Do not push Settings at someone whose local setup can already generate.
+        if (!hasAnyLocalApiKey() && !options?.connected) {
             setShowSettings(true);
         }
 
@@ -7829,7 +8502,7 @@ function App() {
         }
         if (authStatus === 'checking') {
             return (
-                <div className="flex h-screen w-full items-center justify-center bg-gray-950 text-gray-300">
+                <div className="flex h-screen w-full items-center justify-center bg-surface text-fg-muted">
                     Checking session...
                 </div>
             );
@@ -7898,7 +8571,7 @@ function App() {
             },
             onApplyEffectStack: (stackId: string) => {
                 if (!selectedClipId) {
-                    alert('Select a clip first.');
+                    notify('Select a clip first.');
                     return;
                 }
                 applyEffectStackToClip(selectedClipId, stackId);
@@ -7924,7 +8597,7 @@ function App() {
                     effect.id !== EffectType.KLING_26 &&
                     effect.id !== EffectType.KLING_MOTION_CONTROL
                 ) {
-                    alert("Please select a clip first.");
+                    notify("Please select a clip first.");
                     return;
                 }
                 if (effect.id === EffectType.VEOGEN) {
@@ -7969,7 +8642,7 @@ function App() {
                         const multiplier = values.model === 'veo-3.1-generate-preview' ? 1.4 : 1;
                         const estimate = buildCostEstimate(values.prompt || '', TOKEN_BUDGETS.video, multiplier);
                         if (estimate.severity === 'high') {
-                            const proceed = window.confirm(
+                            const proceed = await confirmAction(
                                 `High cost warning: ${estimate.adjustedTokens || estimate.tokens} tokens vs budget ${estimate.budget}. Continue?`
                             );
                             if (!proceed) return;
@@ -8055,7 +8728,7 @@ function App() {
                 } else if (effect.id === EffectType.REPLICATE_FLUX_EDIT) {
                     const currentMedia = selectedClipId ? mediaItems.find(m => m.id === timelineClips.find(c => c.id === selectedClipId)?.mediaId) : null;
                     if (!currentMedia || currentMedia.type !== 'image') {
-                        alert("Please select an image clip first to use Flux Edit.");
+                        notify("Please select an image clip first to use Flux Edit.");
                         return;
                     }
                     setModalConfig({
@@ -8088,7 +8761,7 @@ function App() {
                 } else if (effect.id === EffectType.REPLICATE_QWEN_EDIT) {
                     const currentMedia = selectedClipId ? mediaItems.find(m => m.id === timelineClips.find(c => c.id === selectedClipId)?.mediaId) : null;
                     if (!currentMedia || currentMedia.type !== 'image') {
-                        alert("Please select an image clip first to use Qwen Edit.");
+                        notify("Please select an image clip first to use Qwen Edit.");
                         return;
                     }
                     setModalConfig({
@@ -8131,10 +8804,10 @@ function App() {
                 } else if (effect.id === EffectType.REPLICATE_UPSCALER) {
                     const currentMedia = selectedClipId ? mediaItems.find(m => m.id === timelineClips.find(c => c.id === selectedClipId)?.mediaId) : null;
                     if (!currentMedia || currentMedia.type !== 'image') {
-                        alert("Please select an image clip first to upscale.");
+                        notify("Please select an image clip first to upscale.");
                         return;
                     }
-                    if (!confirm("Upscale this image (4x) using Clarity/Real-ESRGAN?")) return;
+                    if (!(await confirmAction("Upscale this image (4x) using Clarity/Real-ESRGAN?", { confirmLabel: 'Upscale' }))) return;
 
                     try {
                         const response = await fetch(currentMedia.url);
@@ -8179,7 +8852,7 @@ function App() {
                         setModalConfig(null);
                         const estimate = buildCostEstimate(values.prompt || '', TOKEN_BUDGETS.image);
                         if (estimate.severity === 'high') {
-                            const proceed = window.confirm(
+                            const proceed = await confirmAction(
                                 `High cost warning: ${estimate.adjustedTokens || estimate.tokens} tokens vs budget ${estimate.budget}. Continue?`
                             );
                             if (!proceed) return;
@@ -8235,7 +8908,7 @@ function App() {
                         const sizeMultiplier = values.imageSize === '4K' ? 1.6 : values.imageSize === '2K' ? 1.3 : 1;
                         const estimate = buildCostEstimate(values.prompt || '', TOKEN_BUDGETS.image, sizeMultiplier);
                         if (estimate.severity === 'high') {
-                            const proceed = window.confirm(
+                            const proceed = await confirmAction(
                                 `High cost warning: ${estimate.adjustedTokens || estimate.tokens} tokens vs budget ${estimate.budget}. Continue?`
                             );
                             if (!proceed) return;
@@ -8296,7 +8969,7 @@ function App() {
                     });
                 } else if (effect.id === EffectType.OMNI_HUMAN) {
                     if (avatars.length === 0) {
-                        alert('No avatars found. Create one in the Avatar workspace first.');
+                        notify('No avatars found. Create one in the Avatar workspace first.');
                         return;
                     }
                     setModalConfig({
@@ -8323,12 +8996,12 @@ function App() {
                         try {
                             const avatar = avatars.find(a => a.id === values.avatarId);
                             if (!avatar?.imageUrl) {
-                                alert('Selected avatar has no reference image.');
+                                notify('Selected avatar has no reference image.');
                                 return;
                             }
                             const audioFile = values.audio as File | undefined;
                             if (!audioFile) {
-                                alert('Please select an audio file.');
+                                notify('Please select an audio file.');
                                 return;
                             }
                             const imagePayload = await urlToImagePayload(avatar.imageUrl);
@@ -8339,7 +9012,7 @@ function App() {
                     });
                 } else if (effect.id === EffectType.WAN_ANIMATE_REPLACE) {
                     if (avatars.length === 0) {
-                        alert('No avatars found. Create one in the Avatar workspace first.');
+                        notify('No avatars found. Create one in the Avatar workspace first.');
                         return;
                     }
                     setModalConfig({
@@ -8391,12 +9064,12 @@ function App() {
                         try {
                             const avatar = avatars.find(a => a.id === values.avatarId);
                             if (!avatar?.imageUrl) {
-                                alert('Selected avatar has no reference image.');
+                                notify('Selected avatar has no reference image.');
                                 return;
                             }
                             const videoFile = values.video as File | undefined;
                             if (!videoFile) {
-                                alert('Please select a video file.');
+                                notify('Please select a video file.');
                                 return;
                             }
                             const imagePayload = await urlToImagePayload(avatar.imageUrl);
@@ -8413,7 +9086,7 @@ function App() {
                     });
                 } else if (effect.id === EffectType.WAN_IMAGE_TO_VIDEO) {
                     if (avatars.length === 0) {
-                        alert('No avatars found. Create one in the Avatar workspace first.');
+                        notify('No avatars found. Create one in the Avatar workspace first.');
                         return;
                     }
                     setModalConfig({
@@ -8457,7 +9130,7 @@ function App() {
                         try {
                             const avatar = avatars.find(a => a.id === values.avatarId);
                             if (!avatar?.imageUrl) {
-                                alert('Selected avatar has no reference image.');
+                                notify('Selected avatar has no reference image.');
                                 return;
                             }
                             const imagePayload = await urlToImagePayload(avatar.imageUrl);
@@ -8526,7 +9199,7 @@ function App() {
                     });
                 } else if (effect.id === EffectType.KLING_MOTION_CONTROL) {
                     if (avatars.length === 0) {
-                        alert('No avatars found. Create one in the Avatar workspace first.');
+                        notify('No avatars found. Create one in the Avatar workspace first.');
                         return;
                     }
                     setModalConfig({
@@ -8572,12 +9245,12 @@ function App() {
                         try {
                             const avatar = avatars.find(a => a.id === values.avatarId);
                             if (!avatar?.imageUrl) {
-                                alert('Selected avatar has no reference image.');
+                                notify('Selected avatar has no reference image.');
                                 return;
                             }
                             const videoFile = values.video as File | undefined;
                             if (!videoFile) {
-                                alert('Please select a motion video.');
+                                notify('Please select a motion video.');
                                 return;
                             }
                             const imagePayload = await urlToImagePayload(avatar.imageUrl);
@@ -8678,8 +9351,53 @@ function App() {
             onSmartFill: handleSmartFill,
         };
 
+        // The project's own AI chat, opened from "AI Chat" above the numbered steps. Only one
+        // assistant panel may be live at a time (each streams agent output into the conversation),
+        // so while the popup is open this one steps aside.
+        const projectChatPanel = isAssistantVisible ? (
+            <div className="project-hub__chat-busy">The assistant is open in the popup. Close the popup to chat here.</div>
+        ) : (
+            <AIAssistant
+                apiKeyReady={apiKeyReady}
+                tools={assistantTools}
+                toolExecutor={scopedAiToolExecutor}
+                context={assistantContext}
+                onUserTurnStart={handleAssistantTurnStart}
+                prefill={assistantPrefill}
+                surface="embedded"
+                projectId={assistantProjectId}
+                projectPath={projectPath}
+                projectLabel={projectName || storyBible.title || 'Untitled project'}
+                onConversationContextChange={handleAssistantConversationContextChange}
+                agentControl={(
+                        <StudioAgentStrip
+                            state={studioAgentState}
+                            activeTask={activeStudioAgentTask}
+                            approvalBundle={studioAgentApprovalBundle}
+                            selectedClipId={selectedClipId}
+                            showQuickActions={false}
+                            mode={startupPreferences.studioAgentMode}
+                            approvalMode={startupPreferences.studioAgentApprovalMode}
+                            yielded={studioAgentYieldedToManualControl}
+                            yieldReason={studioAgentYieldReason}
+                            originLabel={`${projectName || storyBible.title || 'Untitled project'} · ${assistantActiveThread.title}`}
+                            onExecute={executeStudioAgent}
+                            onResumeTaskQueue={resumeStudioAgentFromUi}
+                            onApprovePending={approveStudioAgentAction}
+                            onRejectPending={() => rejectStudioAgentAction()}
+                            onYield={yieldStudioAgentToManual}
+                            onStop={stopStudioAgentRun}
+                            onModeChange={handleStudioAgentModeChange}
+                            onApprovalModeChange={handleStudioAgentApprovalModeChange}
+                            controlActive={studioAgentAssistantControlActive}
+                        />
+                )}
+            />
+        );
+
         const renderProjectHub = (teamMode: boolean) => (
             <ProjectHubWorkspace
+                        chatPanel={teamMode ? undefined : projectChatPanel}
                         teamMode={teamMode}
                         storyBible={storyBible}
                         setStoryBible={setStoryBible}
@@ -8689,7 +9407,7 @@ function App() {
                         projectCollaboration={projectCollaboration}
                         setProjectCollaboration={setProjectCollaboration}
                         syncStatus={projectSyncStatus}
-                        activeProfileName={activeProfile?.name || ''}
+                        activeProfileName={activeProfile?.name || user?.name || ''}
                         onReloadProject={handleReloadProject}
                         onPushToCloud={() => {
                             if (projectPath && typeof window !== 'undefined' && window.electron?.project) {
@@ -8702,9 +9420,31 @@ function App() {
                             }
                         }}
                         shotPrompts={shotPrompts}
+                        timelineClipCount={timelineClips.length}
+                        studioContext={mcpContextRef.current}
                         setShotPrompts={setShotPrompts}
                         onRoughCutReady={(newMedia) => {
-                            setMediaItems([...mediaItems, ...newMedia]);
+                            if (!newMedia.length) return;
+                            const track = resolveTimelineTrackForMedia(newMedia[0]);
+                            if (!track) return;
+                            setMediaItems(previous => [...previous, ...newMedia]);
+                            setTimelineClips(previous => {
+                                let cursor = previous.filter(clip => clip.trackId === track.id)
+                                    .reduce((end, clip) => Math.max(end, clip.end), 0);
+                                const stamp = Date.now();
+                                const clips = newMedia.map((media, index) => {
+                                    const duration = Math.max(MIN_TIMELINE_CLIP_DURATION, media.duration || 5);
+                                    const clip = normalizeClipTiming({
+                                        id: `rough-cut-${stamp}-${index}`, mediaId: media.id, trackId: track.id,
+                                        start: cursor, end: cursor + duration, duration, speed: 1,
+                                        sourceIn: 0, sourceOut: duration, effect: null,
+                                    });
+                                    cursor += duration;
+                                    return clip;
+                                });
+                                return [...previous, ...clips];
+                            });
+                            setActiveTrackId(track.id);
                             setActiveWorkspace('EDIT');
                         }}
                         apiKeyReady={apiKeyReady}
@@ -8713,9 +9453,10 @@ function App() {
                         references={references}
                         setReferences={setReferences}
                         recentProjects={recentProjects}
-                        onOpenRecentProject={handleOpenRecentProject}
                         onOpenProjectPicker={() => handleLoadProject()}
+                        onCreateNewProject={handleCreateNewProject}
                         onOpenSettings={() => setShowSettings(true)}
+                        onOpenWorkspace={setActiveWorkspace}
                         canUseSceneWall={sceneWallFeatureAvailable}
                         sceneWallEnabled={sceneWallEnabled}
                         sceneWallState={sceneWallState}
@@ -8732,9 +9473,10 @@ function App() {
                         onActivityChange={({ activePhase, activeShotNumber }) => {
                             setProjectHubActivePhase(activePhase);
                             setProjectHubRequestedPhase((current) => {
-                                if (!studioAgentAssistantControlActive || studioAgentYieldedToManualControl) {
-                                    return null;
-                                }
+                                // Keep a pending explicit phase request until the Project Hub
+                                // confirms that exact destination. Clearing it on an intermediate
+                                // render made project_open_phase report success while staying on
+                                // the project's previously remembered page.
                                 return current === activePhase ? null : current;
                             });
                             setProjectHubActiveShotNumber(activeShotNumber);
@@ -8743,6 +9485,46 @@ function App() {
         );
 
         switch (activeWorkspace) {
+            case 'DASHBOARD': return (
+                <DashboardWorkspace
+                    projectName={projectName || storyBible.title}
+                    projectPath={projectPath}
+                    currentPhase={projectHubActivePhase}
+                    shotPrompts={shotPrompts}
+                    references={references}
+                    timelineClipCount={timelineClips.length}
+                    apiKeyReady={apiKeyReady}
+                    recentProjects={recentProjects}
+                    onOpenRecentProject={handleOpenRecentProject}
+                    onDeleteProject={handleDeleteRecentProject}
+                    onOpenProjectPicker={() => handleLoadProject()}
+                    onNavigateToProjects={() => setActiveWorkspace('PROJECTS')}
+                    onOpenWorkspace={setActiveWorkspace}
+                    onOpenSettings={() => setShowSettings(true)}
+                />
+            );
+            case 'PROJECTS': return (
+                <ProjectsTableView
+                    recentProjects={recentProjects}
+                    currentProjectPath={projectPath}
+                    onOpenRecentProject={handleOpenRecentProject}
+                    onDeleteProject={handleDeleteRecentProject}
+                    onRenameProject={handleRenameRecentProject}
+                    onOpenProjectPicker={() => handleLoadProject()}
+                    onCreateNewProject={handleCreateNewProject}
+                    onRunAutonomous={(paths) => { void autonomousRun.run(paths); }}
+                    autonomousState={autonomousRun.projectStates}
+                    autonomousControl={autonomousRun.snapshot ? {
+                        status: autonomousRun.snapshot.status,
+                        pauseReason: autonomousRun.snapshot.pauseReason,
+                        onPause: autonomousRun.pause,
+                        onResume: autonomousRun.resume,
+                        onStop: autonomousRun.stop,
+                        onRetry: autonomousRun.retryProject,
+                        onRelink: autonomousRun.relinkScriptFolder,
+                    } : undefined}
+                />
+            );
             case 'PROJECT':
                 return renderProjectHub(false);
             case 'TEAM':
@@ -8933,8 +9715,10 @@ function App() {
             );
             case 'NODES': return (
                 <NodeWorkspace
+                    key={projectPath || 'unsaved-nodes'}
                     nodeGraph={nodeGraph}
                     onNodeGraphChange={setNodeGraph}
+                    onUpdateMediaItem={(item) => setMediaItems(prev => prev.map(entry => entry.id === item.id ? { ...entry, ...item } : entry))}
                     onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
                     apiKeyReady={apiKeyReady}
                     mediaItems={mediaItems}
@@ -9037,6 +9821,53 @@ function App() {
                     setAudienceAnalysis={(val) => setStoryBible(prev => ({ ...prev, audienceAnalysis: val ?? undefined }))}
                 />
             );
+            case 'AI_ASSISTANT': return (
+                <div className="assistant-workspace h-full min-h-0 overflow-hidden">
+                    <AIAssistant
+                        apiKeyReady={apiKeyReady}
+                        tools={assistantTools}
+                        toolExecutor={scopedAiToolExecutor}
+                        context={assistantContext}
+                        onUserTurnStart={handleAssistantTurnStart}
+                        prefill={assistantPrefill}
+                        surface="workspace"
+                        projectId={assistantProjectId}
+                        projectPath={projectPath}
+                        resolveProjectPath={resolveAssistantProjectPath}
+                        projectFolderExists={async (path) => (await probeProjectFolder(path)).exists}
+                        onOpenProjectChat={handleOpenProjectChat}
+                        projectLabel={projectName || storyBible.title || 'Untitled project'}
+                        onConversationContextChange={handleAssistantConversationContextChange}
+                        agentControl={(
+                            <StudioAgentStrip
+                                state={studioAgentState}
+                                activeTask={activeStudioAgentTask}
+                                approvalBundle={studioAgentApprovalBundle}
+                                selectedClipId={selectedClipId}
+                                showQuickActions={false}
+                                mode={startupPreferences.studioAgentMode}
+                                approvalMode={startupPreferences.studioAgentApprovalMode}
+                                yielded={studioAgentYieldedToManualControl}
+                                yieldReason={studioAgentYieldReason}
+                                originLabel={`${projectName || storyBible.title || 'Untitled project'} · ${assistantActiveThread.title}`}
+                                onExecute={executeStudioAgent}
+                                onResumeTaskQueue={resumeStudioAgentFromUi}
+                                onApprovePending={approveStudioAgentAction}
+                                onRejectPending={() => rejectStudioAgentAction()}
+                                onYield={yieldStudioAgentToManual}
+                                onStop={stopStudioAgentRun}
+                                onModeChange={handleStudioAgentModeChange}
+                                onApprovalModeChange={handleStudioAgentApprovalModeChange}
+                                controlActive={studioAgentAssistantControlActive}
+                            />
+                        )}
+                        onOpenPopup={() => {
+                            setActiveWorkspace(assistantReturnWorkspaceRef.current);
+                            setIsAssistantVisible(true);
+                        }}
+                    />
+                </div>
+            );
             case 'REVIEW': return (
                 <ReviewWorkspace
                     reviewData={reviewData}
@@ -9067,9 +9898,52 @@ function App() {
                     setStoryBible={setStoryBible}
                 />
             );
+            case 'BRAND_KIT': return (
+                <BrandKitWorkspace
+                    projectKitId={storyBible.brandKitId || null}
+                    projectName={projectName ? `"${projectName}"` : undefined}
+                    onUseInProject={(kitId) => setStoryBible((prev) => ({ ...prev, brandKitId: kitId || undefined }))}
+                />
+            );
             case 'LOCAL_AI': return <LocalAiWorkspace />;
             case 'PLUGINS': return (
                 <PluginsWorkspace onOpenGrading={() => setActiveWorkspace('POST')} />
+            );
+            case 'SCRIPTFLOW': return (
+                <ScriptFlowWorkspace
+                    shotPrompts={shotPrompts}
+                    setShotPrompts={setShotPrompts}
+                    onAddGeneratedMedia={(item) => setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
+                    studioContext={mcpContextRef.current}
+                    onOpenProject={() => setActiveWorkspace('PROJECT')}
+                    onOpenVoice={(text) => { setVoiceSeedText(text); setActiveWorkspace('VOICE'); }}
+                    onOpenBulkQueue={() => setActiveWorkspace('BULK_QUEUE')}
+                    onOpenSettings={() => setShowSettings(true)}
+                />
+            );
+            case 'BULK_QUEUE': return (
+                <BulkQueueWorkspace
+                    onAddGeneratedMedia={(item) => setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
+                    studioContext={mcpContextRef.current}
+                    onOpenMedia={() => setActiveWorkspace('IMPORT')}
+                    onOpenSettings={() => setShowSettings(true)}
+                />
+            );
+            case 'VOICE': return (
+                <VoiceStudioWorkspace
+                    shotPrompts={shotPrompts}
+                    setShotPrompts={setShotPrompts}
+                    onAddGeneratedMedia={(item) => setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
+                    onAddToTimeline={(item) => {
+                        setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]));
+                        appendMediaToTimeline(item, { startTime: playheadPosition });
+                    }}
+                    onSwitchToEdit={() => setActiveWorkspace('EDIT')}
+                    onOpenSettings={() => setShowSettings(true)}
+                    studioContext={mcpContextRef.current}
+                    initialText={voiceSeedText}
+                    onConsumeInitialText={() => setVoiceSeedText(null)}
+                />
             );
             case 'NOTEBOOKLM': return (
                 <NotebookLMWorkspace
@@ -9094,8 +9968,9 @@ function App() {
     const agentStatusMeta = STUDIO_AGENT_STATUS_STYLES[studioAgentState.status];
     const onlineCount = realtimePresence.length;
     const taskSummary = summarizeTasks(taskCenterTasks);
-    const activeTaskProgress = taskSummary.activeCount > 0
-        ? taskSummary.active.reduce((sum, task) => sum + estimateProgress(task), 0) / taskSummary.activeCount
+    const determinateActiveTasks = taskSummary.active.filter((task) => typeof task.progress === 'number');
+    const activeTaskProgress = determinateActiveTasks.length > 0
+        ? determinateActiveTasks.reduce((sum, task) => sum + estimateProgress(task), 0) / determinateActiveTasks.length
         : null;
     const activityLabel = studioAgentState.pendingApproval
         ? 'Approval needed'
@@ -9126,11 +10001,24 @@ function App() {
             : isAutoSaving
                 ? { label: 'Auto-saving', tone: 'busy' }
                 : projectPath
-                    ? { label: 'Saved', tone: 'ready' }
+                    ? projectFileWritten ? { label: 'Saved', tone: 'ready' } : { label: 'Not saved yet', tone: 'attention' }
                     : { label: 'Choose a folder', tone: 'attention' };
+    const openActivityTaskSource = (task: (typeof taskCenterTasks)[number]) => {
+        setActivityDrawerOpen(false);
+        if (task.workspaceId?.startsWith('project.')) {
+            const phase = task.workspaceId.slice('project.'.length) as ProjectHubPhase;
+            setActiveWorkspace('PROJECT');
+            setProjectHubRequestedPhase(phase);
+            return;
+        }
+        if (task.workspaceId?.startsWith('local-ai.')) setActiveWorkspace('LOCAL_AI');
+        else if (task.workspaceId === 'export') setActiveWorkspace('EXPORT');
+        else if (task.workspaceId === 'upscale') setActiveWorkspace('UPSCALE');
+    };
 
     return (
         <div className="app-shell app-frame">
+            <AppDialogHost />
             <Header
                 onUndo={undo}
                 onRedo={redo}
@@ -9139,6 +10027,7 @@ function App() {
                 projectName={projectName || storyBible.title}
                 projectPath={projectPath}
                 lastSavedAt={lastSavedAt}
+                projectFileWritten={projectFileWritten}
                 lastAutoSavedAt={lastAutoSavedAt}
                 isProjectSaving={isProjectSaving}
                 isAutoSaving={isAutoSaving}
@@ -9146,7 +10035,7 @@ function App() {
                 onSelectProjectFolder={handleSelectProjectFolder}
                 onSaveProject={handleSaveProject}
                 onOpenProjectFolder={handleOpenProjectFolder}
-                onCloseProject={handleCloseProject}
+                onCloseProject={handleCloseProjectFromMenu}
                 user={user}
                 onLogout={handleLogout}
                 onOpenAbout={() => setShowAbout(true)}
@@ -9188,7 +10077,7 @@ function App() {
                 auxiliaryContent={(
                     <div className="app-activity-grid">
                         <div className="app-activity-grid__full">
-                            <ActivityCenter tasks={taskCenterTasks} />
+                            <ActivityCenter tasks={taskCenterTasks} onOpenTask={openActivityTaskSource} />
                         </div>
                         <PresenceBar
                             presence={realtimePresence}
@@ -9210,13 +10099,48 @@ function App() {
                             selectedClipId={selectedClipId}
                             showQuickActions={false}
                             onExecute={executeStudioAgent}
-                            onResumeTaskQueue={() => resumeStudioAgentTaskQueue()}
+                            onResumeTaskQueue={resumeStudioAgentFromUi}
                             onApprovePending={approveStudioAgentAction}
                             onRejectPending={() => rejectStudioAgentAction()}
+                            mode={startupPreferences.studioAgentMode}
+                            approvalMode={startupPreferences.studioAgentApprovalMode}
+                            yielded={studioAgentYieldedToManualControl}
+                            yieldReason={studioAgentYieldReason}
+                            originLabel={`${projectName || storyBible.title || 'Untitled project'} · ${assistantActiveThread.title}`}
+                            onYield={yieldStudioAgentToManual}
+                            onStop={stopStudioAgentRun}
+                            onModeChange={handleStudioAgentModeChange}
+                            onApprovalModeChange={handleStudioAgentApprovalModeChange}
+                            controlActive={studioAgentAssistantControlActive}
                         />
                     </div>
                 )}
             />
+            {projectRecovery && (
+                <div
+                    role="alert"
+                    className="flex flex-wrap items-center gap-3 border-b border-warn bg-amber-50 px-4 py-3 text-sm text-amber-950"
+                >
+                    <div className="min-w-0 flex-1">
+                        <strong>Recovery mode:</strong> opened the known-good {projectRecovery.source} because project.json is unavailable or damaged.
+                        Automatic saving is paused and neither original file has been changed.
+                    </div>
+                    <button
+                        type="button"
+                        className="rounded-lg border border-warn bg-white px-3 py-1.5 font-semibold hover:bg-amber-100"
+                        onClick={() => void saveProjectAt(undefined, { asNew: true })}
+                    >
+                        Save recovered copy
+                    </button>
+                    <button
+                        type="button"
+                        className="rounded-lg bg-amber-700 px-3 py-1.5 font-semibold text-white hover:bg-amber-800"
+                        onClick={() => void saveProjectAt()}
+                    >
+                        Repair primary file
+                    </button>
+                </div>
+            )}
             <RemoteCursorOverlay
                 presence={realtimePresence}
                 localCollaboratorId={localCollaborator.id}
@@ -9264,7 +10188,7 @@ function App() {
                             </div>
                         </div>
                     )}
-                    <main className={`app-main-surface ${blockForBilling ? 'pointer-events-none opacity-45' : ''}`}>
+                    <main ref={mainSurfaceRef} className={`app-main-surface ${blockForBilling ? 'pointer-events-none opacity-45' : ''}`}>
                         {renderWorkspace()}
                     </main>
                     {isPostPage(activeWorkspace) && (
@@ -9279,12 +10203,12 @@ function App() {
             </div>
             {blockForBilling && (
                 <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/70 backdrop-blur-sm">
-                    <div className="mx-6 w-full max-w-md rounded-2xl border border-amber-300/30 bg-slate-950/95 p-6 text-center text-slate-100 shadow-2xl">
-                        <div className="text-xs uppercase tracking-[0.22em] text-amber-300">Billing Required</div>
+                    <div className="mx-6 w-full max-w-md rounded-2xl border border-warn/30 bg-surface/95 p-6 text-center text-fg shadow-2xl">
+                        <div className="text-xs uppercase tracking-[0.22em] text-warn">Billing Required</div>
                         <h2 className="mt-2 text-xl font-semibold">
                             {trialExpired ? 'Trial ended' : 'Credits exhausted'}
                         </h2>
-                        <p className="mt-2 text-sm text-slate-300">
+                        <p className="mt-2 text-sm text-fg-muted">
                             {trialExpired
                                 ? 'Choose a plan or buy credits to continue using the web app.'
                                 : 'Top up your hosted credits to continue AI generation in the web app.'}
@@ -9298,7 +10222,7 @@ function App() {
                             </a>
                             <button
                                 type="button"
-                                className="rounded-full border border-slate-500 px-4 py-2 text-xs text-slate-200 hover:bg-slate-800"
+                                className="rounded-full border border-line-strong px-4 py-2 text-xs text-fg hover:bg-card"
                                 onClick={() => refreshBilling(teamId)}
                             >
                                 Refresh Status
@@ -9308,11 +10232,13 @@ function App() {
                 </div>
             )}
 
-            <FloatingActionButton
-                onAssistantClick={() => setIsAssistantVisible(true)}
-                onLiveClick={() => setIsLiveVisible(true)}
-                showLiveAction={showLiveConversationTool}
-            />
+            {activeWorkspace !== 'AI_ASSISTANT' && (
+                <FloatingActionButton
+                    onAssistantClick={() => setIsAssistantVisible(true)}
+                    onLiveClick={() => setIsLiveVisible(true)}
+                    showLiveAction={showLiveConversationTool}
+                />
+            )}
 
             {isAssistantVisible && (
                 <>
@@ -9322,21 +10248,47 @@ function App() {
                         onClick={() => setIsAssistantVisible(false)}
                         aria-label="Close assistant"
                     />
-                    <div className="fixed inset-y-0 right-0 z-[70] w-full max-w-md border-l border-gray-700 bg-gray-900 shadow-2xl">
-                        <button
-                            type="button"
-                            onClick={() => setIsAssistantVisible(false)}
-                            className="absolute right-3 top-3 z-10 rounded-md bg-gray-800 px-2 py-1 text-xs text-gray-200 hover:bg-gray-700"
-                        >
-                            Close
-                        </button>
+                    <div className="assistant-drawer fixed inset-y-0 right-0 z-[70] w-full max-w-md border-l border-line bg-panel shadow-2xl" role="dialog" aria-modal="true" aria-label="AI Assistant quick popup">
                         <AIAssistant
                             apiKeyReady={apiKeyReady}
                             tools={assistantTools}
-                            toolExecutor={aiToolExecutor}
+                            toolExecutor={scopedAiToolExecutor}
                             context={assistantContext}
                             onUserTurnStart={handleAssistantTurnStart}
                             prefill={assistantPrefill}
+                            surface="popup"
+                            projectId={assistantProjectId}
+                            projectPath={projectPath}
+                            projectLabel={projectName || storyBible.title || 'Untitled project'}
+                            onConversationContextChange={handleAssistantConversationContextChange}
+                            agentControl={(
+                                <StudioAgentStrip
+                                    state={studioAgentState}
+                                    activeTask={activeStudioAgentTask}
+                                    approvalBundle={studioAgentApprovalBundle}
+                                    selectedClipId={selectedClipId}
+                                    showQuickActions={false}
+                                    mode={startupPreferences.studioAgentMode}
+                                    approvalMode={startupPreferences.studioAgentApprovalMode}
+                                    yielded={studioAgentYieldedToManualControl}
+                                    yieldReason={studioAgentYieldReason}
+                                    originLabel={`${projectName || storyBible.title || 'Untitled project'} · ${assistantActiveThread.title}`}
+                                    onExecute={executeStudioAgent}
+                                    onResumeTaskQueue={resumeStudioAgentFromUi}
+                                    onApprovePending={approveStudioAgentAction}
+                                    onRejectPending={() => rejectStudioAgentAction()}
+                                    onYield={yieldStudioAgentToManual}
+                                    onStop={stopStudioAgentRun}
+                                    onModeChange={handleStudioAgentModeChange}
+                                    onApprovalModeChange={handleStudioAgentApprovalModeChange}
+                                    controlActive={studioAgentAssistantControlActive}
+                                />
+                            )}
+                            onClose={() => setIsAssistantVisible(false)}
+                            onOpenWorkspace={() => {
+                                setIsAssistantVisible(false);
+                                setActiveWorkspace('AI_ASSISTANT');
+                            }}
                         />
                     </div>
                 </>
@@ -9433,7 +10385,7 @@ function App() {
                             credits: pricing.credits,
                         });
                         if (!validation.ok) {
-                            alert(validation.message || 'Hosted generation blocked by billing guardrail.');
+                            notify(validation.message || 'Hosted generation blocked by billing guardrail.');
                             return;
                         }
                     }

@@ -1,6 +1,6 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { env } from '../config/env';
-import { Database } from '../types/supabase'; // We will generate this next
+import { env } from '../config/env.ts';
+import type { Database } from '../types/supabase.ts'; // We will generate this next
 
 let client: SupabaseClient<Database> | null = null;
 

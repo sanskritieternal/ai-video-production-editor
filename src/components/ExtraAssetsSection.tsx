@@ -297,8 +297,8 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                             {references.length > 0 && (
                                 <div className="field-group">
                                     <label>Linked Concepts</label>
-                                    <div className="concept-chips">
-                                        {references.slice(0, 8).map((ref) => {
+                                    <div className="concept-chips" style={{ maxHeight: 180, overflowY: 'auto' }}>
+                                        {references.map((ref) => {
                                             const isLinked =
                                                 selectedAsset.linkedConceptIds?.includes(ref.id);
                                             return (
@@ -329,8 +329,8 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                             {shotPrompts.length > 0 && (
                                 <div className="field-group">
                                     <label>Linked Shots</label>
-                                    <div className="shot-chips">
-                                        {shotPrompts.slice(0, 12).map((shot) => {
+                                    <div className="shot-chips" style={{ maxHeight: 180, overflowY: 'auto' }}>
+                                        {shotPrompts.map((shot) => {
                                             const isLinked =
                                                 selectedAsset.linkedShotNumbers?.includes(
                                                     shot.shot
@@ -438,9 +438,9 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
             <style>{`
                 .extra-assets-section {
                     padding: 16px;
-                    background: linear-gradient(135deg, rgba(18,22,32,0.9), rgba(12,14,20,0.95));
+                    background: linear-gradient(135deg, rgb(var(--c-card) / 0.9), rgb(var(--c-card) / 0.95));
                     border-radius: 16px;
-                    border: 1px solid rgba(255,255,255,0.06);
+                    border: 1px solid rgb(var(--c-fg) / 0.06);
                     box-shadow: 0 16px 48px rgba(0,0,0,0.35);
                 }
 
@@ -477,8 +477,8 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                     align-items: center;
                     gap: 6px;
                     padding: 8px 12px;
-                    background: rgba(28,32,44,0.8);
-                    border: 1px solid rgba(255,255,255,0.08);
+                    background: rgb(var(--c-card) / 0.8);
+                    border: 1px solid rgb(var(--c-fg) / 0.08);
                     border-radius: 999px;
                     color: var(--text-secondary, #888);
                     cursor: pointer;
@@ -492,10 +492,10 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                 }
 
                 .category-tab.active {
-                    background: var(--accent-primary, #6366f1);
+                    background: var(--app-action-bg);
                     color: #fff;
                     border-color: var(--accent-primary, #6366f1);
-                    box-shadow: 0 8px 18px rgba(99,102,241,0.35);
+                    box-shadow: 0 8px 18px rgb(var(--c-accent) / 0.35);
                 }
 
                 .category-icon {
@@ -504,7 +504,7 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
 
                 .count {
                     padding: 2px 6px;
-                    background: rgba(255,255,255,0.1);
+                    background: rgb(var(--c-fg) / 0.1);
                     border-radius: 10px;
                     font-size: 11px;
                 }
@@ -523,8 +523,8 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                 }
 
                 .asset-card {
-                    background: rgba(24,28,40,0.8);
-                    border: 1px solid rgba(255,255,255,0.08);
+                    background: rgb(var(--c-card) / 0.8);
+                    border: 1px solid rgb(var(--c-fg) / 0.08);
                     border-radius: 14px;
                     overflow: hidden;
                     cursor: pointer;
@@ -537,7 +537,7 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
 
                 .asset-card.selected {
                     border-color: var(--accent-primary, #6366f1);
-                    box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.4), 0 16px 40px rgba(0,0,0,0.4);
+                    box-shadow: 0 0 0 1px rgb(var(--c-accent) / 0.4), 0 16px 40px rgba(0,0,0,0.4);
                 }
 
                 .asset-preview {
@@ -579,7 +579,7 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                 .spinner {
                     width: 24px;
                     height: 24px;
-                    border: 2px solid rgba(255,255,255,0.2);
+                    border: 2px solid rgb(var(--c-fg) / 0.2);
                     border-top-color: var(--accent-primary, #6366f1);
                     border-radius: 50%;
                     animation: spin 1s linear infinite;
@@ -621,7 +621,7 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                     gap: 8px;
                     min-height: 140px;
                     background: transparent;
-                    border: 2px dashed rgba(255,255,255,0.12);
+                    border: 2px dashed rgb(var(--c-fg) / 0.12);
                     border-radius: 14px;
                     color: var(--text-secondary, #888);
                     cursor: pointer;
@@ -641,12 +641,12 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
 
                 .asset-details-panel {
                     width: 300px;
-                    background: rgba(22,26,38,0.95);
-                    border: 1px solid rgba(255,255,255,0.08);
+                    background: rgb(var(--c-card) / 0.95);
+                    border: 1px solid rgb(var(--c-fg) / 0.08);
                     border-radius: 16px;
                     overflow: hidden;
                     flex-shrink: 0;
-                    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 20px 48px rgba(0,0,0,0.35);
+                    box-shadow: inset 0 1px 0 rgb(var(--c-fg) / 0.04), 0 20px 48px rgba(0,0,0,0.35);
                 }
 
                 .panel-header {
@@ -697,8 +697,8 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                 .field-group input,
                 .field-group textarea {
                     padding: 8px;
-                    background: rgba(10,12,18,0.9);
-                    border: 1px solid rgba(255,255,255,0.08);
+                    background: rgb(var(--c-card) / 0.9);
+                    border: 1px solid rgb(var(--c-fg) / 0.08);
                     border-radius: 8px;
                     color: var(--text-primary, #fff);
                     font-size: 13px;
@@ -713,8 +713,8 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
 
                 .aspect-btn {
                     padding: 4px 8px;
-                    background: rgba(31,36,51,0.8);
-                    border: 1px solid rgba(255,255,255,0.08);
+                    background: rgb(var(--c-card) / 0.8);
+                    border: 1px solid rgb(var(--c-fg) / 0.08);
                     border-radius: 999px;
                     color: var(--text-secondary, #888);
                     font-size: 11px;
@@ -727,7 +727,7 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                 }
 
                 .aspect-btn.active {
-                    background: var(--accent-primary, #6366f1);
+                    background: var(--app-action-bg);
                     border-color: var(--accent-primary, #6366f1);
                     color: #fff;
                 }
@@ -742,8 +742,8 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                 .concept-chip,
                 .shot-chip {
                     padding: 4px 8px;
-                    background: rgba(31,36,51,0.8);
-                    border: 1px solid rgba(255,255,255,0.08);
+                    background: rgb(var(--c-card) / 0.8);
+                    border: 1px solid rgb(var(--c-fg) / 0.08);
                     border-radius: 999px;
                     color: var(--text-secondary, #888);
                     font-size: 11px;
@@ -758,7 +758,7 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
 
                 .concept-chip.linked,
                 .shot-chip.linked {
-                    background: var(--accent-primary, #6366f1);
+                    background: var(--app-action-bg);
                     border-color: var(--accent-primary, #6366f1);
                     color: #fff;
                 }
@@ -808,16 +808,16 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                     font-size: 12px;
                     cursor: pointer;
                     transition: all 0.2s;
-                    border: 1px solid rgba(255,255,255,0.08);
+                    border: 1px solid rgb(var(--c-fg) / 0.08);
                 }
 
                 .action-btn.upload {
-                    background: rgba(10,12,18,0.9);
+                    background: rgb(var(--c-card) / 0.9);
                     color: var(--text-primary, #fff);
                 }
 
                 .action-btn.generate {
-                    background: var(--accent-primary, #6366f1);
+                    background: var(--app-action-bg);
                     color: #fff;
                     flex: 1;
                 }

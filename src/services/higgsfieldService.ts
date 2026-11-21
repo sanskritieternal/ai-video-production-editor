@@ -77,7 +77,8 @@ export const runHiggsfieldQueue = async (
   input: Record<string, unknown>,
   opts?: { pollIntervalMs?: number; maxChecks?: number; label?: string; estimatedMs?: number },
 ): Promise<HiggsfieldStatus> => {
-  const task = startTask({ label: opts?.label || `Higgsfield · ${model}`, kind: /image|soul/.test(model) && !/video/.test(model) ? 'image' : 'video', provider: 'higgsfield', estimatedMs: opts?.estimatedMs || 3 * 60 * 1000, message: 'Queued…' });
+  let cancelled = false;
+  const task = startTask({ label: opts?.label || `Higgsfield · ${model}`, kind: /image|soul/.test(model) && !/video/.test(model) ? 'image' : 'video', provider: 'higgsfield', modelId: model, estimatedMs: opts?.estimatedMs || 3 * 60 * 1000, message: 'Queued…', cancel: () => { cancelled = true; } });
   try {
     const submit = await fetch(`${HIGGSFIELD_BASE_URL}/${model}`, {
       method: 'POST',
@@ -91,6 +92,7 @@ export const runHiggsfieldQueue = async (
     const maxChecks = opts?.maxChecks ?? 240;
     let checks = 0;
     while (checks < maxChecks && (state.status === 'queued' || state.status === 'in_progress' || !state.status)) {
+      if (cancelled) throw new Error('Cancelled.');
       checks += 1;
       task.update({ message: state.status === 'in_progress' ? 'Rendering…' : 'Waiting in queue…' });
       await sleep(pollIntervalMs);

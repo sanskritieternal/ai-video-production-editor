@@ -55,10 +55,36 @@ test('export_ai: options, interchange to project, preflight, retry, seek', async
     assert.equal((await mcp.call('export_ai_queue_retry', { jobId: 'nope' })).ok, false);
     await mcp.call('export_ai_preview_seek', { seconds: 2.5 });
     assert.deepEqual(seeks, [2.5]);
+
+    // The renderer's own job would fail on this exact issue later anyway (reported only
+    // as an async "error" status) — export_ai_export_now should refuse up front instead,
+    // matching what export_ai_preflight already reported as not ready.
+    const blocked = await mcp.call('export_ai_export_now');
+    assert.equal(blocked.ok, false);
+    assert.match(String(blocked.message), /Export preflight failed[\s\S]*unsupported effect/);
   } finally {
     dispose();
     exportLib.override(null);
     overrideProjectFileWriter(null);
+    mcp.dispose();
+  }
+});
+
+test('export_ai_export_now queues the job when ffmpeg preflight reports no issues', async () => {
+  resetExportStoreForTests();
+  exportLib.override({
+    buildInterchangeFile: () => ({ fileName: 'x.fcpxml', mimeType: 'application/xml', text: '<fcpxml/>', note: 'n' }),
+    ffmpegPreflight: () => [],
+    ocioConfigs: [],
+    openFolder: async () => {},
+  });
+  const { ctx } = createTestContext({ timelineClips: [clip], projectPath: '/proj', activeWorkspace: 'EXPORT' });
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const result = await mcp.call('export_ai_export_now');
+    assert.ok(Array.isArray(result.started) && result.started.length > 0);
+  } finally {
+    exportLib.override(null);
     mcp.dispose();
   }
 });

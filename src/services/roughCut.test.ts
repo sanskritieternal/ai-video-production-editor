@@ -1,0 +1,108 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { applyRoughCut, describeResult, planRoughCut, subtitleLines, timeSubtitles, timelineEnd, type RoughCutOptions, type RoughCutScene } from './roughCut.ts';
+
+const media = (id: string, type: 'video' | 'audio', duration?: number): any => ({ id, name: `${id}.${type === 'video' ? 'mp4' : 'mp3'}`, type, url: `data:${id}`, source: 'generated', duration });
+const ALL: RoughCutOptions = { clips: true, voice: true, subtitles: true, crossFade: 0.5, pause: 0.5 };
+
+test('subtitle lines stay short and follow sentences', () => {
+  const lines = subtitleLines('Long ago, on the banks of a sacred river, a young sage sat in silent meditation. The first light touched the water.');
+  assert.ok(lines.every((line) => line.length <= 42), JSON.stringify(lines));
+  assert.ok(lines.some((line) => line.endsWith('meditation.')));
+  assert.equal(lines.join(' '), 'Long ago, on the banks of a sacred river, a young sage sat in silent meditation. The first light touched the water.');
+  const timed = timeSubtitles(['aaaa', 'aaaaaaaa'], 10, 3);
+  assert.deepEqual(timed.map((line) => [line.start, line.end]), [[10, 11], [11, 13]]);
+});
+
+test('scenes follow the narration; long clips are trimmed, short ones slowed', () => {
+  const scenes: RoughCutScene[] = [
+    { label: 'Scene 1', text: 'One.', video: media('v1', 'video', 8), voice: media('a1', 'audio', 4) },
+    { label: 'Scene 2', text: 'Two.', video: media('v2', 'video', 4), voice: media('a2', 'audio', 5.5) },
+    { label: 'Scene 3', text: 'Three.', video: media('v3', 'video', 6) },
+  ];
+  const plan = planRoughCut(scenes, ALL, 20);
+  assert.deepEqual(plan.scenes.map((scene) => [scene.start, scene.length]), [[20, 4.5], [24.5, 6], [30.5, 6]]);
+  assert.deepEqual(plan.scenes[0].video, { media: scenes[0].video, speed: 1, sourceOut: 4.5, timelineLength: 4.5 });
+  assert.equal(plan.scenes[1].video!.speed, 0.667);
+  assert.equal(plan.scenes[1].video!.timelineLength, 6);
+  assert.equal(plan.scenes[2].voice, undefined);
+  assert.equal(plan.end, 36.5);
+  assert.deepEqual(plan.warnings, []);
+});
+
+test('a clip that cannot stretch far enough is reported, not hidden', () => {
+  const plan = planRoughCut([{ label: 'Scene 1', text: 'x', video: media('v', 'video', 4), voice: media('a', 'audio', 12) }], ALL);
+  assert.equal(plan.scenes[0].video!.speed, 0.5);
+  assert.equal(plan.scenes[0].video!.timelineLength, 8);
+  assert.match(plan.warnings[0], /only stretches to 8\.0 s/);
+});
+
+test('missing pieces: scenes without clip or voice', () => {
+  const plan = planRoughCut([
+    { label: 'Scene 1', text: 'Only narration here.', voice: media('a', 'audio', 3) },
+    { label: 'Scene 2', text: '' },
+  ], ALL);
+  assert.equal(plan.scenes.length, 1);
+  assert.match(plan.warnings.join(' '), /Scene 1: no filmed clip yet/);
+  assert.match(plan.warnings.join(' '), /Scene 2: nothing to place/);
+  const noVoice = planRoughCut([{ label: 'S', text: 'x', video: media('v', 'video', 5), voice: media('a', 'audio', 3) }], { ...ALL, voice: false });
+  assert.equal(noVoice.scenes[0].length, 5);
+});
+
+const context = (clips: any[] = [], tracks: any[] = [{ id: 'v1', type: 'video', name: 'V1', isLocked: false }, { id: 'a1', type: 'audio', name: 'A1', isLocked: false }]) => {
+  const state: any = { timelineClips: clips, timelineTracks: tracks, mediaItems: [], playheadPosition: 0, extras: {} };
+  const ctx: any = {
+    getState: () => state,
+    actions: {
+      setTimelineClips: (next: any) => { state.timelineClips = next; },
+      setTimelineTracks: (next: any) => { state.timelineTracks = next; },
+      addMediaItem: (item: any) => { state.mediaItems = [...state.mediaItems, item]; },
+    },
+  };
+  return { state, ctx };
+};
+const textMedia = (name: string, duration: number): any => ({ id: 'text-1', name, type: 'image', url: 'data:png', source: 'generated', duration });
+
+test('applying places clips, narration, subtitles and a looped music bed after existing work', () => {
+  const { state, ctx } = context([{ id: 'old', mediaId: 'm0', trackId: 'v1', start: 0, end: 10, duration: 10, speed: 1, effect: null }]);
+  const scenes: RoughCutScene[] = [
+    { label: 'Scene 1', text: 'Hello there. This is the first scene.', video: media('v1', 'video', 8), voice: media('a1', 'audio', 3.5) },
+    { label: 'Scene 2', text: 'And the second.', video: media('v2', 'video', 8), voice: media('a2', 'audio', 2.5) },
+  ];
+  const options = { ...ALL, music: media('m', 'audio', 5) };
+  const plan = planRoughCut(scenes, options, timelineEnd(state.timelineClips));
+  const result = applyRoughCut(ctx, plan, options, textMedia);
+  assert.equal(result.start, 10);
+  assert.equal(result.end, 17);
+  assert.deepEqual(result.placed, { video: 2, voice: 2, subtitles: 2, music: 2 });
+
+  const byKind = (kind: string) => state.timelineClips.filter((clip: any) => clip.id.startsWith(`rough-${kind}`));
+  const video = byKind('video');
+  assert.equal(video[0].trackId, 'v1', 'the old V1 clip ends at 10, so V1 is free for the cut and is reused');
+  assert.equal(video[0].start, 10);
+  assert.equal(video[0].transitionOut.type, 'Cross Fade');
+  assert.equal(video[1].transitionOut, undefined);
+  assert.equal(byKind('voice')[0].trackId, 'a1');
+  const subtitles = byKind('subtitle');
+  assert.ok(subtitles.every((clip: any) => clip.textConfig.position === 'bottom-center'));
+  assert.notEqual(subtitles[0].trackId, video[0].trackId);
+  const music = byKind('music');
+  assert.notEqual(music[0].trackId, 'a1');
+  assert.deepEqual(music.map((clip: any) => [clip.start, clip.end]), [[10, 15], [15, 17]]);
+  assert.ok(music.every((clip: any) => clip.volume === 0.25));
+  assert.ok(state.mediaItems.some((item: any) => item.id === 'text-1'));
+  assert.match(describeResult(result), /2 clips, 2 narration lines, 2 subtitles, a music bed \(7 s\)/);
+});
+
+test('measured lengths replace placeholder lengths; failures keep the recorded one', async () => {
+  const { withMeasuredDurations } = await import('./roughCut.ts');
+  const scenes: RoughCutScene[] = [
+    { label: 'A', text: '', video: media('v4', 'video', 5) },
+    { label: 'B', text: '', video: media('v6', 'video', 5), voice: media('bad', 'audio', 3) },
+  ];
+  const lengths: Record<string, number> = { 'data:v4': 4, 'data:v6': 6.02 };
+  const out = await withMeasuredDurations(scenes, async (url) => { if (!(url in lengths)) throw new Error('no'); return lengths[url]; });
+  assert.equal(out[0].video!.duration, 4);
+  assert.equal(out[1].video!.duration, 6.02);
+  assert.equal(out[1].voice!.duration, 3);
+});

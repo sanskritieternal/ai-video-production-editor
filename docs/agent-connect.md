@@ -7,8 +7,10 @@ change an agent makes lands in the open project (autosaved) and shows up in the 
 ## Connect
 
 Settings → **Claude & Codex** → *Connect* next to Claude Code, Codex or Claude Desktop.
-Each client gets the same stdio bridge (`~/.ai-video-production-editor/studio-mcp-stdio.js`,
-run by the app's own binary with `ELECTRON_RUN_AS_NODE=1`). The bridge reads the live URL
+Each client gets the same stdio bridge (`~/.ai-video-production-editor/studio-mcp-stdio.js`).
+It is run by the Node installed on the computer when there is one, and otherwise by the app's
+own binary with `ELECTRON_RUN_AS_NODE=1` (see [Which program runs the bridge](#which-program-runs-the-bridge)).
+The bridge reads the live URL
 and token from `~/.ai-video-production-editor/studio-connect.json`, so no secret is written
 into the clients' configs and a new token or port needs no reconnect.
 
@@ -20,6 +22,62 @@ into the clients' configs and a new token or port needs no reconnect.
 
 Start a new agent session afterwards; the tools appear as `mcp__ai-video-studio__*`.
 Ready-to-paste prompts for common jobs are in [mcp-recipes.md](mcp-recipes.md).
+
+## Set up step by step
+
+1. Open the editor and a project. The tool server only runs while the editor is open.
+2. Settings → **Claude & Codex** → press *Connect* next to each client you use.
+3. Start a **new** session in that client. For Claude Desktop, quit it fully and open it again.
+4. Check it: in Claude Code run `claude mcp list` and look for `ai-video-studio … ✔ Connected`,
+   or ask the agent to call `project_get_overview`.
+5. If something is wrong, press *Test connection* on the same settings page. It checks the
+   connection file, the tool server and the token and names the one that failed.
+
+To set a client up by hand, give it this entry (the settings page has a *Copy* button for it;
+the paths differ per computer):
+
+```json
+{
+  "mcpServers": {
+    "ai-video-studio": {
+      "command": "node",
+      "args": ["C:\\Users\\<you>\\.ai-video-production-editor\\studio-mcp-stdio.js"]
+    }
+  }
+}
+```
+
+No token goes into the entry: the bridge reads it from the connection file each time.
+
+### In this repository
+
+The repository has a [.mcp.json](../.mcp.json) that runs the bridge straight from the source
+tree (`node electron/studio-mcp-stdio.js`). A Claude Code session opened in the repository
+folder gets the editor's tools from it after you approve the server once. It needs Node on the
+PATH. If the same computer also has the user-wide entry from *Connect*, `claude mcp list` notes
+that the name is defined twice; the project entry is the one used, and both reach the same editor.
+
+### Which program runs the bridge
+
+| | Runs the bridge with | After the editor is updated or reinstalled |
+|---|---|---|
+| Node is installed | the system's `node` | Open sessions keep working. |
+| Node is not installed | the editor's own binary, `ELECTRON_RUN_AS_NODE=1` | The update has to stop that binary, which stops the bridge of every open session. Reconnect them (below). |
+
+Entries written by a build before 3.2.19 always use the editor's binary. Press *Disconnect*
+and *Connect* once to rewrite them.
+
+### When a session loses the tools
+
+| What you see | Cause | What to do |
+|---|---|---|
+| "The AI Video Production Editor is not running" | The editor is closed, so there is no connection file. | Open the editor. The same session works again; nothing to reconnect. |
+| The server shows as failed or disconnected, or calls fail at once, while *Test connection* in the editor says it is working | The bridge process of that session was stopped, usually by installing a new build. | Claude Code: `/mcp` and reconnect `ai-video-studio`, or start a new session. Claude Desktop: quit and reopen. Codex: start a new session. |
+| "Editor unreachable: …" | The connection file is there but nothing answers at its address. | Restart the editor; it writes the file again. |
+| A tool call never returns (editor builds before 3.2.11) | The editor window was minimized. | Restore the window, or update. |
+
+Restarting the editor does not bring back a stopped bridge, and restarting a session does not
+help when the editor is closed: check which of the two it is first.
 
 ## Endpoints
 
@@ -52,6 +110,7 @@ tools …) plus the Project Space tools in `src/services/projectAgentTools.ts`:
 | `project_list_shots` / `project_upsert_shots` / `project_delete_shots` | Storyboard shots; merge by shot number or `replace: true`; attach frames and videos |
 | `project_view_image` | Returns a frame or reference image (≤1024 px) as MCP image content |
 | `project_open_phase` | Shows script, concept, storyboard, filming … to the user |
+| `project_set_scene_wall` | Switches the Scene Wall on or off (the Storyboard step's switch); on keeps imported chapters. The overview reports the state under `sceneWall` |
 | `project_new` / `project_open` / `project_save` / `project_save_as` | Start a fresh project (the open one is saved first), open a project folder, save (a saved project only ever saves to its own folder), copy to a new folder. Folders that already hold a `project.json` are refused. |
 | `project_director_guide` / `project_director_scenes` / `project_director_write_scene` / `project_director_review` | Direct the storyboard scene by scene with the editor's Director logic: the shared scene splitter, coverage rules (src/utils/directorAgent.ts, also used by the Gemini Director), format rules (microdrama: hook, jolts at ~40/80 s, close-up freeze; shot count from the [m:ss] timestamps), cast/location/props detected per scene, scene-scoped replace that keeps other scenes and refuses to overwrite frames unless asked, and a coverage review |
 | `project_list_outfit_models` / `project_set_outfit_model` / `project_upsert_outfits` / `project_generate_outfits` / `project_plan_outfits` | Wardrobe: design outfits per character, render them from the character's base reference image (identity anchor) with an edit model (e.g. Nano Banana 2.1), or let the editor plan them from the script |

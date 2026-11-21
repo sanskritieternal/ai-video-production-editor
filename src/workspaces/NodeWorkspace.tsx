@@ -16,6 +16,7 @@ import {
   Activity,
   Boxes,
   CheckCircle2,
+  Clapperboard,
   Cloud,
   Copy,
   Database,
@@ -25,6 +26,7 @@ import {
   Play,
   Search,
   ShieldCheck,
+  Square,
   Sparkles,
   Trash2,
   Wand2,
@@ -33,8 +35,16 @@ import {
 } from 'lucide-react';
 import { LayersIcon } from '../components/icons';
 import 'reactflow/dist/style.css';
-import { ClipFilters, LutId, MediaItem, NodeGraphState, NodeGraphViewport, RecentProject, ReferenceItem, ShotPrompt } from '../types';
-import { generateImageWithGemini3Pro, generateImageWithImagen, generateImageWithNano, generateImageWithReferences, generateVideoWithVeo } from '../services/geminiService';
+import { ClipFilters, LutId, MediaItem, NodeGraphState, NodeGraphViewport, NodeJobRecord, RecentProject, ReferenceItem, ShotPrompt } from '../types';
+import { generateImageWithGemini3Pro, generateImageWithImagen, generateImageWithNano, generateImageWithReferences, generateVideoWithVeo, generateTextWithGemini3Pro } from '../services/geminiService';
+import { generateVeoStudioImage, getVeoStudioJobSummary } from '../services/veoStudioImage';
+import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, isCustomVideoAdapterReady } from '../services/customVideoAdapter';
+import { isCodexTextReady } from '../services/pipelineTextService';
+import { UGC_DEMO_LINES, UGC_PRESENTER_PROMPT, ugcScenePrompt } from '../data/ugcAdDemo';
+import { buildNodeCapabilityAudit, buildLocalUgcFinish } from '../data/nodeCapabilityAudit';
+import { nodeReviewGateAction, nodeRunBlockedReason, NODE_EXECUTION_MODE_COPY, NODE_PROVIDER_KINDS, NODE_SAFETY_MODE_COPY } from '../services/nodeRunPolicy';
+import { createNodeJob, normalizeNodeJobs, recoverInterruptedNodeJobs, updateNodeJob } from '../services/nodeJobQueue';
+import { defineModelCatalog, describeModelAvailabilityRequirement, describeModelStatus, findModelCapability } from '../services/modelCapabilityRegistry';
 import {
   generateImageWithControlNet,
   generateImageWithControlNetNormal,
@@ -72,7 +82,7 @@ import {
 } from '../services/replicateService';
 import { generateImageWithFalGrokImagine, generateImageWithFalQwenImageMax } from '../services/falAiService';
 import { generateMusicFromVideoWithSonilo, generateSfxFromVideoWithSonilo, hasSoniloApiKey } from '../services/soniloService';
-import { getBase64FromUrl } from '../utils/helpers';
+import { getBase64FromUrl, getVideoDuration } from '../utils/helpers';
 import { FILM_LUTS, buildFilterString, getBloomStrength, getGrainStrength, getHalationStrength, getVignetteStrength, normalizeFilters } from '../utils/colorGrading';
 import { applyCubeLutToImageData, parseCubeLut } from '../utils/lut';
 import { LibraryAsset, useLibraryAssets } from '../hooks/useLibraryAssets';
@@ -136,12 +146,12 @@ const resolveLoraParams = (params: Record<string, any> | undefined, modelLabel: 
 
 const PromptNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   return (
-    <div className="bg-gray-900 border border-indigo-500/40 rounded-lg p-3 min-w-[220px] text-gray-200">
-      <div className="text-xs uppercase tracking-[0.2em] text-indigo-300">Prompt</div>
+    <div className="bg-panel border border-accent/40 rounded-lg p-3 min-w-[220px] text-fg">
+      <div className="text-xs uppercase tracking-[0.2em] text-accent">Prompt</div>
       <textarea
         value={data.value || ''}
         placeholder="Enter prompt..."
-        className="mt-2 w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-indigo-500"
+        className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
         rows={4}
         onChange={(event) => data.onChange?.({ value: event.target.value })}
       />
@@ -156,17 +166,17 @@ const ImageInputNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   const isVideo = typeof data.value === 'string'
     && (data.value.startsWith('data:video') || ['.mp4', '.mov', '.webm', '.mkv'].some((ext) => data.value?.toLowerCase().includes(ext)));
   return (
-    <div className="bg-gray-900 border border-blue-500/40 rounded-lg p-3 min-w-[200px] text-gray-200">
-      <div className="text-xs uppercase tracking-[0.2em] text-blue-300">Image In</div>
+    <div className="bg-panel border border-accent/40 rounded-lg p-3 min-w-[200px] text-fg">
+      <div className="text-xs uppercase tracking-[0.2em] text-accent">Image In</div>
       <div className="mt-3 space-y-2">
         {hasImage ? (
           isVideo ? (
-            <video src={data.value} className="w-full h-24 rounded object-cover border border-gray-700" />
+            <video controls playsInline preload="metadata" src={data.value} className="nodrag nowheel w-full h-24 rounded object-cover border border-line" />
           ) : (
-            <img src={data.value} alt="Input preview" className="w-full h-24 rounded object-cover border border-gray-700" />
+            <img src={data.value} alt="Input preview" className="w-full h-24 rounded object-cover border border-line" />
           )
         ) : (
-          <div className="h-24 rounded border border-dashed border-gray-700 flex items-center justify-center text-[10px] text-gray-500">
+          <div className="h-24 rounded border border-dashed border-line flex items-center justify-center text-[10px] text-fg-subtle">
             Upload or paste an image/video URL
           </div>
         )}
@@ -174,10 +184,10 @@ const ImageInputNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
           value={data.value || ''}
           onChange={(event) => data.onChange?.({ value: event.target.value })}
           placeholder="Image or video URL..."
-          className="w-full bg-gray-800 text-white text-[10px] p-2 rounded border border-gray-700 focus:border-blue-500"
+          className="w-full bg-card text-fg text-[10px] p-2 rounded border border-line focus:border-accent"
         />
         <div className="flex items-center gap-2">
-          <label className="text-[10px] bg-blue-600/30 text-blue-200 px-2 py-1 rounded cursor-pointer">
+          <label className="text-[10px] bg-accent/30 text-accent px-2 py-1 rounded cursor-pointer">
             Upload
             <input
               type="file"
@@ -199,7 +209,7 @@ const ImageInputNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
           </label>
           {hasImage && (
             <button
-              className="text-[10px] text-gray-400 hover:text-gray-200"
+              className="text-[10px] text-fg-muted hover:text-fg"
               onClick={() => data.onChange?.({ value: '' })}
             >
               Clear
@@ -226,14 +236,15 @@ const ModelNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   const supportsLora = LORA_SUPPORTED_NODE_MODELS.has(data.selected || '');
   const loraScale = typeof params.loraScale === 'number' ? params.loraScale : 0.75;
   return (
-    <div className="bg-gray-900 border border-emerald-500/40 rounded-lg p-3 min-w-[200px] text-gray-200">
-      <div className="text-xs uppercase tracking-[0.2em] text-emerald-300">Model</div>
+    <div className="bg-panel border border-success/40 rounded-lg p-3 min-w-[200px] text-fg">
+      <div className="text-xs uppercase tracking-[0.2em] text-success">Model</div>
       <select
         value={data.selected || ''}
         onChange={(event) => data.onChange?.({ selected: event.target.value })}
-        className="mt-2 w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-emerald-500"
+        className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-success"
       >
         {(data.options || [
+          'VEO Studio Image',
           'Imagen',
           'Gemini 3 Pro',
           'Nano Banana 2',
@@ -261,7 +272,7 @@ const ModelNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
         ))}
       </select>
       <div className="mt-2">
-        <div className="text-[10px] text-gray-400 mb-1">Aspect Ratio</div>
+        <div className="text-[10px] text-fg-muted mb-1">Aspect Ratio</div>
         <select
           value={selectedRatio}
           onChange={(event) => {
@@ -273,7 +284,7 @@ const ModelNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
               updateParam('aspectRatio', value);
             }
           }}
-          className="w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-emerald-500"
+          className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-success"
         >
           {NODE_ASPECT_RATIOS.map((ratio) => (
             <option key={ratio} value={ratio}>{ratio}</option>
@@ -285,20 +296,20 @@ const ModelNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
             value={params.customAspectRatio || ''}
             onChange={(event) => updateParam('customAspectRatio', event.target.value)}
             placeholder="e.g. 5:4"
-            className="mt-2 w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-emerald-500"
+            className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-success"
           />
         )}
       </div>
       {supportsLora && (
         <div className="mt-2">
-          <div className="text-[10px] text-gray-400 mb-1">LoRA (supported models)</div>
+          <div className="text-[10px] text-fg-muted mb-1">LoRA (supported models)</div>
           <input
             value={params.loraUrl || ''}
             onChange={(event) => updateParam('loraUrl', event.target.value)}
             placeholder="LoRA URL (public)"
-            className="w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-emerald-500"
+            className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-success"
           />
-          <div className="mt-2 flex items-center gap-2 text-[10px] text-gray-400">
+          <div className="mt-2 flex items-center gap-2 text-[10px] text-fg-muted">
             Strength
             <input
               type="range"
@@ -309,7 +320,7 @@ const ModelNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
               onChange={(event) => updateParam('loraScale', Number(event.target.value))}
               className="flex-1"
             />
-            <span className="text-gray-300">{loraScale.toFixed(2)}</span>
+            <span className="text-fg-muted">{loraScale.toFixed(2)}</span>
           </div>
         </div>
       )}
@@ -322,12 +333,15 @@ const ModelNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
 
 const SamplerNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   return (
-    <div className="bg-gray-900 border border-amber-500/40 rounded-lg p-3 min-w-[200px] text-gray-200">
-      <div className="text-xs uppercase tracking-[0.2em] text-amber-300">Sampler</div>
+    <div className="bg-panel border border-warn/40 rounded-lg p-3 min-w-[200px] text-fg">
+      <div className="text-xs uppercase tracking-[0.2em] text-warn">Sampler</div>
       <select
         value={data.selected || ''}
+        disabled
+        aria-describedby="node-sampler-truth"
+        title="Compatibility value only. Sampling is controlled by the selected model/provider."
         onChange={(event) => data.onChange?.({ selected: event.target.value })}
-        className="mt-2 w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-amber-500"
+        className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-warn"
       >
         {(data.options || ['Standard', 'Cinematic', 'Fast', 'High Detail']).map((option) => (
           <option key={option} value={option}>
@@ -335,10 +349,11 @@ const SamplerNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
           </option>
         ))}
       </select>
-      <div className="mt-2 flex items-center gap-2 text-[10px] text-gray-400">
-        Steps
-        <input type="range" min={10} max={50} defaultValue={28} className="flex-1" />
+      <div className="mt-2 flex items-center justify-between gap-2 rounded border border-warn/20 bg-warn/5 px-2 py-1.5 text-[10px] text-fg-muted">
+        <span>Steps</span>
+        <span className="font-medium text-warn">Model controlled</span>
       </div>
+      <div id="node-sampler-truth" data-testid="sampler-truth" className="mt-2 max-w-[200px] text-[10px] leading-relaxed text-fg-muted">Pass-through connector. The saved preset is retained for compatibility but is not submitted to a provider.</div>
       <Handle type="target" position={Position.Left} id="model" />
       <Handle type="target" position={Position.Left} id="prompt" style={{ top: '70%' }} />
       <Handle type="source" position={Position.Right} id="sampled" />
@@ -350,12 +365,12 @@ const OutputNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   const previewUrl = data.params?.previewUrl as string | undefined;
   const previewType = data.params?.previewType as string | undefined;
   return (
-    <div className="bg-gray-900 border border-purple-500/40 rounded-lg p-3 min-w-[200px] text-gray-200">
-      <div className="text-xs uppercase tracking-[0.2em] text-purple-300">Output</div>
-      <div className="mt-3 h-24 rounded border border-dashed border-gray-700 flex items-center justify-center text-[10px] text-gray-500">
+    <div className="bg-panel border border-accent/40 rounded-lg p-3 min-w-[200px] text-fg">
+      <div className="text-xs uppercase tracking-[0.2em] text-accent">Output</div>
+      <div className="mt-3 h-24 rounded border border-dashed border-line flex items-center justify-center text-[10px] text-fg-subtle">
         {previewUrl ? (
           previewType === 'video' ? (
-            <video src={previewUrl} className="w-full h-full object-cover rounded" />
+            <video controls playsInline preload="metadata" src={previewUrl} className="nodrag nowheel w-full h-full object-cover rounded" />
           ) : isLikelyImageUrl(previewUrl) ? (
             <img src={previewUrl} alt="Output preview" className="w-full h-full object-cover rounded" />
           ) : (
@@ -383,21 +398,21 @@ const VideoNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   const hasPreset = NODE_ASPECT_RATIOS.includes(ratioValue as any);
   const selectedRatio = mode === 'custom' ? 'custom' : (hasPreset ? ratioValue : 'custom');
   return (
-    <div className="bg-gray-900 border border-rose-500/40 rounded-lg p-3 min-w-[220px] text-gray-200">
-      <div className="text-xs uppercase tracking-[0.2em] text-rose-300">Video</div>
+    <div className="bg-panel border border-danger/40 rounded-lg p-3 min-w-[220px] text-fg">
+      <div className="text-xs uppercase tracking-[0.2em] text-danger">Video</div>
       <select
         value={data.selected || ''}
         onChange={(event) => data.onChange?.({ selected: event.target.value })}
-        className="mt-2 w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-rose-500"
+        className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-danger"
       >
-        {(data.options || ['Veo 3.1 Fast', 'Veo 3.1', 'Seedance 1.5', 'Kling 2.6', 'Wan I2V']).map((option) => (
+        {(data.options || ['VEO Studio Video (8s)', 'Veo 3.1 Fast', 'Veo 3.1', 'Seedance 1.5', 'Kling 2.6', 'Wan I2V']).map((option) => (
           <option key={option} value={option}>
             {option}
           </option>
         ))}
       </select>
       <div className="mt-2">
-        <div className="text-[10px] text-gray-400 mb-1">Aspect Ratio</div>
+        <div className="text-[10px] text-fg-muted mb-1">Aspect Ratio</div>
         <select
           value={selectedRatio}
           onChange={(event) => {
@@ -409,7 +424,7 @@ const VideoNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
               updateParam('aspectRatio', value);
             }
           }}
-          className="w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-rose-500"
+          className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-danger"
         >
           {NODE_ASPECT_RATIOS.map((ratio) => (
             <option key={ratio} value={ratio}>{ratio}</option>
@@ -421,13 +436,13 @@ const VideoNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
             value={params.customAspectRatio || ''}
             onChange={(event) => updateParam('customAspectRatio', event.target.value)}
             placeholder="e.g. 2.35:1"
-            className="mt-2 w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-rose-500"
+            className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-danger"
           />
         )}
       </div>
-      <div className="mt-2 h-24 rounded border border-dashed border-gray-700 flex items-center justify-center text-[10px] text-gray-500 overflow-hidden">
+      <div className="mt-2 h-24 rounded border border-dashed border-line flex items-center justify-center text-[10px] text-fg-subtle overflow-hidden">
         {previewUrl ? (
-          <video src={previewUrl} className="w-full h-full object-cover" />
+          <video controls playsInline preload="metadata" src={previewUrl} className="nodrag nowheel w-full h-full object-cover" />
         ) : (
           <span>Rendered video</span>
         )}
@@ -446,12 +461,12 @@ const UpscaleNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   };
   const scale = Number.isFinite(Number(params.scale)) ? Number(params.scale) : 4;
   return (
-    <div className="bg-gray-900 border border-cyan-500/40 rounded-lg p-3 min-w-[230px] text-gray-200 space-y-2">
-      <div className="text-xs uppercase tracking-[0.2em] text-cyan-300">Upscale</div>
+    <div className="bg-panel border border-accent/40 rounded-lg p-3 min-w-[230px] text-fg space-y-2">
+      <div className="text-xs uppercase tracking-[0.2em] text-accent">Upscale</div>
       <select
         value={data.selected || 'Crystal Upscaler'}
         onChange={(event) => data.onChange?.({ selected: event.target.value })}
-        className="mt-2 w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-cyan-500"
+        className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
       >
         {(data.options || ['Crystal Upscaler', 'Clarity Upscaler', 'Topaz Upscale', 'Real-ESRGAN 4x', 'Crystal Video Upscaler', 'Topaz Video Upscale']).map((option) => (
           <option key={option} value={option}>
@@ -459,7 +474,7 @@ const UpscaleNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
           </option>
         ))}
       </select>
-      <div className="text-[10px] text-gray-400">Scale</div>
+      <div className="text-[10px] text-fg-muted">Scale</div>
       <div className="flex items-center gap-2">
         <input
           type="range"
@@ -477,15 +492,15 @@ const UpscaleNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
           step={0.5}
           value={scale}
           onChange={(event) => updateParam('scale', Number(event.target.value) || 4)}
-          className="w-16 bg-gray-800 text-white text-[10px] p-1 rounded border border-gray-700 focus:border-cyan-500"
+          className="w-16 bg-card text-fg text-[10px] p-1 rounded border border-line focus:border-accent"
         />
       </div>
-      <div className="text-[10px] text-gray-400">Resolution (optional)</div>
+      <div className="text-[10px] text-fg-muted">Resolution (optional)</div>
       <input
         value={params.resolution || ''}
         onChange={(event) => updateParam('resolution', event.target.value)}
         placeholder="e.g. 1080p or 1920x1080"
-        className="w-full bg-gray-800 text-white text-[10px] p-2 rounded border border-gray-700 focus:border-cyan-500"
+        className="w-full bg-card text-fg text-[10px] p-2 rounded border border-line focus:border-accent"
       />
       <Handle type="target" position={Position.Left} id="image" />
       <Handle type="source" position={Position.Right} id="upscaled" />
@@ -501,8 +516,8 @@ const FilterNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   const lutOptions = ['none', 'custom', ...FILM_LUTS.map((lut) => lut.id)];
 
   return (
-    <div className="bg-gray-900 border border-indigo-500/40 rounded-lg p-3 min-w-[240px] text-gray-200 space-y-2">
-      <div className="text-xs uppercase tracking-[0.2em] text-indigo-300">Filter</div>
+    <div className="bg-panel border border-accent/40 rounded-lg p-3 min-w-[240px] text-fg space-y-2">
+      <div className="text-xs uppercase tracking-[0.2em] text-accent">Filter</div>
       <div className="grid gap-2 text-[10px]">
         <label className="flex items-center justify-between gap-2">
           <span>Brightness</span>
@@ -604,11 +619,11 @@ const FilterNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
           />
         </label>
         <div className="space-y-1">
-          <div className="text-[10px] text-gray-400">LUT</div>
+          <div className="text-[10px] text-fg-muted">LUT</div>
           <select
             value={params.lut ?? 'none'}
             onChange={(event) => updateParam('lut', event.target.value)}
-            className="w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-indigo-500"
+            className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
           >
             {lutOptions.map((lut) => (
               <option key={lut} value={lut}>
@@ -617,8 +632,8 @@ const FilterNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
             ))}
           </select>
           {params.lut === 'custom' && (
-            <div className="flex items-center justify-between gap-2 text-[10px] text-gray-400">
-              <label className="cursor-pointer text-indigo-200">
+            <div className="flex items-center justify-between gap-2 text-[10px] text-fg-muted">
+              <label className="cursor-pointer text-accent">
                 Upload .cube
                 <input
                   type="file"
@@ -647,7 +662,7 @@ const FilterNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
               </label>
               {params.lutName && (
                 <button
-                  className="text-[10px] text-gray-500 hover:text-gray-200"
+                  className="text-[10px] text-fg-subtle hover:text-fg"
                   onClick={() => data.onChange?.({ params: { ...params, lut: 'none', lutName: '', lutText: '' } })}
                 >
                   Clear
@@ -656,7 +671,7 @@ const FilterNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
             </div>
           )}
           {params.lut === 'custom' && params.lutName && (
-            <div className="text-[10px] text-gray-500 truncate">Custom LUT: {params.lutName}</div>
+            <div className="text-[10px] text-fg-subtle truncate">Custom LUT: {params.lutName}</div>
           )}
           <label className="flex items-center justify-between gap-2">
             <span>LUT Intensity</span>
@@ -683,14 +698,14 @@ const ChromaKeyNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
     data.onChange?.({ params: { ...params, [key]: value } });
   };
   return (
-    <div className="bg-gray-900 border border-emerald-500/40 rounded-lg p-3 min-w-[200px] text-gray-200 space-y-2">
-      <div className="text-xs uppercase tracking-[0.2em] text-emerald-300">Chroma Key</div>
+    <div className="bg-panel border border-success/40 rounded-lg p-3 min-w-[200px] text-fg space-y-2">
+      <div className="text-xs uppercase tracking-[0.2em] text-success">Chroma Key</div>
       <div className="flex items-center gap-2">
         <input
           type="color"
           value={params.keyColor ?? '#00ff00'}
           onChange={(event) => updateParam('keyColor', event.target.value)}
-          className="w-8 h-8 rounded border border-gray-700 bg-transparent"
+          className="w-8 h-8 rounded border border-line bg-transparent"
         />
         <label className="flex-1 text-[10px]">
           Tolerance
@@ -717,12 +732,12 @@ const BlendNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
     data.onChange?.({ params: { ...params, [key]: value } });
   };
   return (
-    <div className="bg-gray-900 border border-amber-500/40 rounded-lg p-3 min-w-[220px] text-gray-200 space-y-2">
-      <div className="text-xs uppercase tracking-[0.2em] text-amber-300">Composite</div>
+    <div className="bg-panel border border-warn/40 rounded-lg p-3 min-w-[220px] text-fg space-y-2">
+      <div className="text-xs uppercase tracking-[0.2em] text-warn">Composite</div>
       <select
         value={params.mode ?? 'normal'}
         onChange={(event) => updateParam('mode', event.target.value)}
-        className="w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-amber-500"
+        className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-warn"
       >
         {['normal', 'screen', 'multiply', 'overlay', 'soft-light', 'lighten', 'darken'].map((mode) => (
           <option key={mode} value={mode}>
@@ -751,9 +766,9 @@ const BlendNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
 
 const SketchNode: React.FC<NodeProps<NodeData>> = () => {
   return (
-    <div className="bg-gray-900 border border-slate-500/40 rounded-lg p-3 min-w-[200px] text-gray-200 space-y-2">
-      <div className="text-xs uppercase tracking-[0.2em] text-slate-300">Sketch</div>
-      <div className="text-[10px] text-gray-500">Creates a pencil-style edge sketch.</div>
+    <div className="bg-panel border border-line-strong/40 rounded-lg p-3 min-w-[200px] text-fg space-y-2">
+      <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Sketch</div>
+      <div className="text-[10px] text-fg-subtle">Creates a pencil-style edge sketch.</div>
       <Handle type="target" position={Position.Left} id="image" />
       <Handle type="source" position={Position.Right} id="sketch" />
     </div>
@@ -766,8 +781,8 @@ const OpenPoseNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
     data.onChange?.({ params: { ...params, [key]: value } });
   };
   return (
-    <div className="bg-gray-900 border border-fuchsia-500/40 rounded-lg p-3 min-w-[200px] text-gray-200 space-y-2">
-      <div className="text-xs uppercase tracking-[0.2em] text-fuchsia-300">OpenPose</div>
+    <div className="bg-panel border border-accent/40 rounded-lg p-3 min-w-[200px] text-fg space-y-2">
+      <div className="text-xs uppercase tracking-[0.2em] text-accent">OpenPose</div>
       <label className="flex items-center justify-between text-[10px]">
         Face
         <input
@@ -796,12 +811,12 @@ const DepthNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
     data.onChange?.({ params: { ...params, [key]: value } });
   };
   return (
-    <div className="bg-gray-900 border border-sky-500/40 rounded-lg p-3 min-w-[200px] text-gray-200 space-y-2">
-      <div className="text-xs uppercase tracking-[0.2em] text-sky-300">Depth Map</div>
+    <div className="bg-panel border border-accent/40 rounded-lg p-3 min-w-[200px] text-fg space-y-2">
+      <div className="text-xs uppercase tracking-[0.2em] text-accent">Depth Map</div>
       <select
         value={params.model || 'dpt'}
         onChange={(event) => updateParam('model', event.target.value)}
-        className="w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-sky-500"
+        className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
       >
         <option value="dpt">DPT</option>
         <option value="midas">MiDaS</option>
@@ -818,12 +833,12 @@ const FaceRestoreNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
     data.onChange?.({ params: { ...params, [key]: value } });
   };
   return (
-    <div className="bg-gray-900 border border-emerald-500/40 rounded-lg p-3 min-w-[220px] text-gray-200 space-y-2">
-      <div className="text-xs uppercase tracking-[0.2em] text-emerald-300">Face Restore</div>
+    <div className="bg-panel border border-success/40 rounded-lg p-3 min-w-[220px] text-fg space-y-2">
+      <div className="text-xs uppercase tracking-[0.2em] text-success">Face Restore</div>
       <select
         value={params.model || 'gfpgan'}
         onChange={(event) => updateParam('model', event.target.value)}
-        className="w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-emerald-500"
+        className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-success"
       >
         <option value="gfpgan">GFPGAN</option>
         <option value="restoreformer">RestoreFormer</option>
@@ -836,9 +851,9 @@ const FaceRestoreNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
 
 const BackgroundRemoveNode: React.FC<NodeProps<NodeData>> = () => {
   return (
-    <div className="bg-gray-900 border border-teal-500/40 rounded-lg p-3 min-w-[200px] text-gray-200 space-y-2">
-      <div className="text-xs uppercase tracking-[0.2em] text-teal-300">Background Remove</div>
-      <div className="text-[10px] text-gray-500">Removes background and outputs transparency.</div>
+    <div className="bg-panel border border-accent/40 rounded-lg p-3 min-w-[200px] text-fg space-y-2">
+      <div className="text-xs uppercase tracking-[0.2em] text-accent">Background Remove</div>
+      <div className="text-[10px] text-fg-subtle">Removes background and outputs transparency.</div>
       <Handle type="target" position={Position.Left} id="image" />
       <Handle type="source" position={Position.Right} id="cutout" />
     </div>
@@ -847,9 +862,9 @@ const BackgroundRemoveNode: React.FC<NodeProps<NodeData>> = () => {
 
 const RifeNode: React.FC<NodeProps<NodeData>> = () => {
   return (
-    <div className="bg-gray-900 border border-rose-500/40 rounded-lg p-3 min-w-[200px] text-gray-200 space-y-2">
-      <div className="text-xs uppercase tracking-[0.2em] text-rose-300">RIFE Interpolate</div>
-      <div className="text-[10px] text-gray-500">Smooths motion by generating in-between frames.</div>
+    <div className="bg-panel border border-danger/40 rounded-lg p-3 min-w-[200px] text-fg space-y-2">
+      <div className="text-xs uppercase tracking-[0.2em] text-danger">RIFE Interpolate</div>
+      <div className="text-[10px] text-fg-subtle">Smooths motion by generating in-between frames.</div>
       <Handle type="target" position={Position.Left} id="video" />
       <Handle type="source" position={Position.Right} id="video" />
     </div>
@@ -860,12 +875,12 @@ const MusicNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   const previewUrl = data.params?.previewUrl as string | undefined;
   const keyReady = hasSoniloApiKey();
   return (
-    <div className="bg-gray-900 border border-pink-500/40 rounded-lg p-3 min-w-[220px] text-gray-200">
-      <div className="text-xs uppercase tracking-[0.2em] text-pink-300">Music</div>
+    <div className="bg-panel border border-danger/40 rounded-lg p-3 min-w-[220px] text-fg">
+      <div className="text-xs uppercase tracking-[0.2em] text-danger">Music</div>
       <select
         value={data.selected || ''}
         onChange={(event) => data.onChange?.({ selected: event.target.value })}
-        className="mt-2 w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-pink-500"
+        className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-danger"
       >
         {(data.options || ['Sonilo Video-to-Music']).map((option) => (
           <option key={option} value={option}>
@@ -876,23 +891,23 @@ const MusicNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
       <textarea
         value={data.value || ''}
         placeholder="Style hint (optional)..."
-        className="mt-2 w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-pink-500"
+        className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-danger"
         rows={2}
         onChange={(event) => data.onChange?.({ value: event.target.value })}
       />
-      <div className="mt-2 text-[10px] text-gray-500">
+      <div className="mt-2 text-[10px] text-fg-subtle">
         Composes an original track matched to the input video (max 6 min).
       </div>
       {!keyReady && (
-        <div className="mt-2 text-[10px] text-amber-300">
+        <div className="mt-2 text-[10px] text-warn">
           Add a Sonilo API key in Settings to run this node.
         </div>
       )}
-      <div className="mt-2 rounded border border-dashed border-gray-700 p-2">
+      <div className="mt-2 rounded border border-dashed border-line p-2">
         {previewUrl ? (
           <audio controls src={previewUrl} className="w-full" />
         ) : (
-          <div className="h-10 flex items-center justify-center text-[10px] text-gray-500">
+          <div className="h-10 flex items-center justify-center text-[10px] text-fg-subtle">
             Generated track
           </div>
         )}
@@ -908,12 +923,12 @@ const SfxNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   const previewUrl = data.params?.previewUrl as string | undefined;
   const keyReady = hasSoniloApiKey();
   return (
-    <div className="bg-gray-900 border border-teal-500/40 rounded-lg p-3 min-w-[220px] text-gray-200">
-      <div className="text-xs uppercase tracking-[0.2em] text-teal-300">SFX</div>
+    <div className="bg-panel border border-accent/40 rounded-lg p-3 min-w-[220px] text-fg">
+      <div className="text-xs uppercase tracking-[0.2em] text-accent">SFX</div>
       <select
         value={data.selected || ''}
         onChange={(event) => data.onChange?.({ selected: event.target.value })}
-        className="mt-2 w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-teal-500"
+        className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
       >
         {(data.options || ['Sonilo Video-to-SFX']).map((option) => (
           <option key={option} value={option}>
@@ -924,23 +939,23 @@ const SfxNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
       <textarea
         value={data.value || ''}
         placeholder="Describe the sound effects (optional)..."
-        className="mt-2 w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-teal-500"
+        className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
         rows={2}
         onChange={(event) => data.onChange?.({ value: event.target.value })}
       />
-      <div className="mt-2 text-[10px] text-gray-500">
+      <div className="mt-2 text-[10px] text-fg-subtle">
         Sound effects generated from the input video, timed to the picture (max 3 min).
       </div>
       {!keyReady && (
-        <div className="mt-2 text-[10px] text-amber-300">
+        <div className="mt-2 text-[10px] text-warn">
           Add a Sonilo API key in Settings to run this node.
         </div>
       )}
-      <div className="mt-2 rounded border border-dashed border-gray-700 p-2">
+      <div className="mt-2 rounded border border-dashed border-line p-2">
         {previewUrl ? (
           <audio controls src={previewUrl} className="w-full" />
         ) : (
-          <div className="h-10 flex items-center justify-center text-[10px] text-gray-500">
+          <div className="h-10 flex items-center justify-center text-[10px] text-fg-subtle">
             Generated sound effects
           </div>
         )}
@@ -958,20 +973,21 @@ const LlmNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
     data.onChange?.({ params: { ...params, [key]: value } });
   };
   return (
-    <div className="bg-gray-900 border border-teal-500/40 rounded-lg p-3 min-w-[240px] text-gray-200 space-y-2">
-      <div className="text-xs uppercase tracking-[0.2em] text-teal-300">LLM</div>
+    <div className="bg-panel border border-accent/40 rounded-lg p-3 min-w-[240px] text-fg space-y-2">
+      <div className="text-xs uppercase tracking-[0.2em] text-accent">LLM</div>
       <select
         value={params.model || 'gemini-3-pro-replicate'}
         onChange={(event) => updateParam('model', event.target.value)}
-        className="w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-teal-500"
+        className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
       >
         <option value="gemini-3-pro-replicate">Gemini 3 Pro (Replicate)</option>
+        <option value="codex">Codex CLI (signed in)</option>
         <option value="gpt-5-nano">GPT-5 Nano (Replicate)</option>
       </select>
       <textarea
         value={data.value || ''}
         placeholder="LLM prompt..."
-        className="w-full bg-gray-800 text-white text-xs p-2 rounded border border-gray-700 focus:border-teal-500"
+        className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
         rows={4}
         onChange={(event) => data.onChange?.({ value: event.target.value })}
       />
@@ -979,7 +995,7 @@ const LlmNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
         value={params.systemPrompt || ''}
         onChange={(event) => updateParam('systemPrompt', event.target.value)}
         placeholder="System prompt (optional)"
-        className="w-full bg-gray-800 text-white text-[10px] p-2 rounded border border-gray-700 focus:border-teal-500"
+        className="w-full bg-card text-fg text-[10px] p-2 rounded border border-line focus:border-accent"
       />
       <Handle type="target" position={Position.Left} id="prompt" />
       <Handle type="source" position={Position.Right} id="text" />
@@ -1013,6 +1029,7 @@ type NodeWorkspaceProps = {
   nodeGraph?: NodeGraphState | null;
   onNodeGraphChange?: (graph: NodeGraphState) => void;
   onAddGeneratedMedia?: (item: MediaItem) => void;
+  onUpdateMediaItem?: (item: MediaItem) => void;
   apiKeyReady?: boolean;
   mediaItems?: MediaItem[];
   references?: ReferenceItem[];
@@ -1055,7 +1072,8 @@ const initialEdges: Edge[] = [
   { id: 'e3', source: 'sampler-1', sourceHandle: 'sampled', target: 'output-1', targetHandle: 'image' },
 ];
 
-const IMAGE_MODEL_SET = new Set<string>([
+const IMAGE_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'assistant'], 'image', [
+  'VEO Studio Image',
   'Imagen',
   'Gemini 3 Pro',
   'Nano Banana 2',
@@ -1077,7 +1095,13 @@ const IMAGE_MODEL_SET = new Set<string>([
   'ControlNet Scribble',
   'ControlNet Normal',
   'Rodin 3D',
-]);
+].map((id) => ({ id, label: id, provider: id.startsWith('VEO Studio') ? 'VEO Studio' : 'Node provider' })), (option) => ({
+  tasks: option.id.startsWith('ControlNet') || option.id === 'Rodin 3D' ? ['image-edit'] : ['text-to-image'],
+  inputs: { prompt: true, ...(option.id.startsWith('ControlNet') || option.id === 'Rodin 3D' ? { image: 'required' as const } : {}) },
+  verification: option.id.startsWith('VEO Studio') ? 'live-output-verified' : 'not-verified',
+  ...(option.id.startsWith('VEO Studio') ? { evidence: { checkedAt: '2026-11-07', entryPoint: 'project-hub' as const, source: 'future-improve/provider-output-retest.md', artifactChecks: ['real provider artifact', 'validated media payload', 'project persistence'] } } : {}),
+  availability: { kind: 'provider-configuration' as const, providerSetting: option.provider },
+})).map((option) => option.id));
 
 const MODEL_REQUIRES_IMAGE = new Set<string>([
   'ControlNet',
@@ -1086,21 +1110,48 @@ const MODEL_REQUIRES_IMAGE = new Set<string>([
   'Rodin 3D',
 ]);
 
-const VIDEO_MODEL_SET = new Set<string>([
+const VIDEO_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'assistant'], 'video', [
+  'VEO Studio Video (8s)',
   'Veo 3.1 Fast',
   'Veo 3.1',
   'Seedance 1.5',
   'Kling 2.6',
   'Wan I2V',
-]);
+].map((id) => ({ id, label: id, provider: id.startsWith('VEO Studio') ? 'VEO Studio' : 'Node provider' })), (option) => ({
+  tasks: option.id === 'Wan I2V' ? ['image-to-video'] : ['text-to-video', 'image-to-video'],
+  inputs: { prompt: true, image: option.id === 'Wan I2V' ? 'required' as const : 'optional' as const },
+  verification: option.id.startsWith('VEO Studio') ? 'live-output-verified' : 'not-verified',
+  ...(option.id.startsWith('VEO Studio') ? { evidence: { checkedAt: '2026-11-07', entryPoint: 'project-hub' as const, source: 'future-improve/pipeline-feature-audit.md', artifactChecks: ['decoded 1080p video', 'audio/video stream validation', 'save and reopen'] } } : {}),
+  availability: { kind: 'provider-configuration' as const, providerSetting: option.provider },
+})).map((option) => option.id));
 
-const MUSIC_MODEL_SET = new Set<string>([
+const MUSIC_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'sound-workspace', 'assistant'], 'music', [
   'Sonilo Video-to-Music',
-]);
+].map((id) => ({ id, label: id, provider: 'Sonilo' })), () => ({
+  tasks: ['video-to-music'], inputs: { prompt: true, video: 'required' },
+  availability: { kind: 'provider-configuration', providerSetting: 'sonilo' },
+})).map((option) => option.id));
 
-const SFX_MODEL_SET = new Set<string>([
+const SFX_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'sound-workspace', 'assistant'], 'sound', [
   'Sonilo Video-to-SFX',
-]);
+].map((id) => ({ id, label: id, provider: 'Sonilo' })), () => ({
+  tasks: ['video-to-sfx'], inputs: { prompt: true, video: 'required' },
+  availability: { kind: 'provider-configuration', providerSetting: 'sonilo' },
+})).map((option) => option.id));
+
+defineModelCatalog('nodes', 'text', [
+  { id: 'gemini-3-pro-replicate', label: 'Gemini 3 Pro (Replicate)', provider: 'replicate' },
+  { id: 'codex', label: 'Codex CLI (signed in)', provider: 'codex' },
+  { id: 'gpt-5-nano', label: 'GPT-5 Nano (Replicate)', provider: 'replicate' },
+], (option) => ({
+  tasks: ['text-generation'],
+  inputs: { prompt: true },
+  verification: option.id === 'codex' ? 'live-output-verified' : 'not-verified',
+  availability: option.id === 'codex'
+    ? { kind: 'local-setup', providerSetting: 'codex' }
+    : { kind: 'provider-configuration', providerSetting: 'replicate' },
+  notes: option.id === 'codex' ? 'Uses the selected signed-in Codex text route.' : 'Provider route is checked immediately before submission.',
+}));
 
 const UPSCALE_IMAGE_SET = new Set<string>([
   'Crystal Upscaler',
@@ -1148,6 +1199,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
   nodeGraph,
   onNodeGraphChange,
   onAddGeneratedMedia,
+  onUpdateMediaItem,
   apiKeyReady,
   mediaItems = [],
   references = [],
@@ -1156,8 +1208,11 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
   currentProjectName,
   currentProjectPath,
 }) => {
-  const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
-  const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
+  const [nodes, setNodes, onNodesChange] = useNodesState((nodeGraph?.nodes ?? initialNodes) as Node<NodeData>[]);
+  // `apiKeyReady` is intentionally not treated as proof that every node route
+  // is configured. Each provider adapter performs its own preflight before a
+  // request, so mixed graphs can still complete local branches truthfully.
+  const [edges, setEdges, onEdgesChange] = useEdgesState((nodeGraph?.edges ?? initialEdges) as Edge[]);
   const [viewport, setViewportState] = useState<NodeGraphViewport>({ x: -120, y: -40, zoom: 0.9 });
   const [runStatus, setRunStatus] = useState<string | null>(null);
   const [isRunning, setIsRunning] = useState(false);
@@ -1166,9 +1221,13 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
   const [librarySearch, setLibrarySearch] = useState('');
   const [paletteSearch, setPaletteSearch] = useState('');
   const [activePaletteGroup, setActivePaletteGroup] = useState<PaletteGroupId | 'all'>('all');
-  const [executionMode, setExecutionMode] = useState<ExecutionMode>('hybrid');
-  const [safetyMode, setSafetyMode] = useState<SafetyMode>('review');
+  const [executionMode, setExecutionMode] = useState<ExecutionMode>(nodeGraph?.executionMode || 'hybrid');
+  const [safetyMode, setSafetyMode] = useState<SafetyMode>(nodeGraph?.safetyMode || 'review');
+  const [reviewedGraphFingerprint, setReviewedGraphFingerprint] = useState<string | null>(null);
   const [runTrace, setRunTrace] = useState<RunTraceEntry[]>([]);
+  const [jobs, setJobs] = useState<NodeJobRecord[]>(() => recoverInterruptedNodeJobs(normalizeNodeJobs(nodeGraph?.jobs)));
+  const [finishFormat, setFinishFormat] = useState<'portrait' | 'landscape'>('portrait');
+  const [finishSlotMode, setFinishSlotMode] = useState<'source' | '8s'>('source');
   const [selectedImageNodeId, setSelectedImageNodeId] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const flowWrapperRef = useRef<HTMLDivElement>(null);
@@ -1177,6 +1236,8 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
   const scratchCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const saveTimerRef = useRef<number | null>(null);
   const lastEmittedGraphRef = useRef<string | null>(null);
+  const cancelRequestedRef = useRef(false);
+  const pendingRetryOfRef = useRef<string | null>(null);
   const { setViewport, getViewport, fitView } = useReactFlow();
 
   const { assets: libraryAssets, isLoading: libraryLoading, error: libraryError } = useLibraryAssets({
@@ -1187,6 +1248,22 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     shotPrompts,
     recentProjects,
   });
+
+  useEffect(() => {
+    const bridge = window.electron?.nodes;
+    if (!bridge) return;
+    bridge.onFinishProgress((progress) => {
+      setJobs((prev) => {
+        const current = prev.find((job) => job.id === progress.jobId);
+        if (!current) return prev;
+        return updateNodeJob(prev, progress.jobId, {
+          status: progress.stage === 'complete' ? 'completed' : 'running',
+          steps: current.steps.map((step) => ({ ...step, status: progress.stage === 'complete' ? 'completed' : 'running', detail: `${progress.stage} · ${progress.percent}% · ${progress.completed}/${progress.total}` })),
+        });
+      });
+    });
+    return () => bridge.removeFinishProgressListener();
+  }, []);
 
   const buildNodeData = useCallback((type: NodeKind | undefined, data?: NodeData): NodeData => {
     let defaults: NodeData = { label: 'Node' };
@@ -1335,14 +1412,19 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
   }, [buildNodeData, handleNodeDataChange]);
 
   useEffect(() => {
-    const graphNodes = nodeGraph?.nodes?.length ? nodeGraph.nodes : initialNodes;
-    const graphEdges = nodeGraph?.edges?.length ? nodeGraph.edges : initialEdges;
+    const graphNodes = nodeGraph?.nodes ?? initialNodes;
+    const graphEdges = nodeGraph?.edges ?? initialEdges;
     const graphViewport = nodeGraph?.viewport;
-    const serialized = JSON.stringify({ nodes: graphNodes, edges: graphEdges, viewport: graphViewport });
+    const nextExecutionMode = nodeGraph?.executionMode || 'hybrid';
+    const nextSafetyMode = nodeGraph?.safetyMode || 'review';
+    const serialized = JSON.stringify({ nodes: graphNodes, edges: graphEdges, viewport: graphViewport, executionMode: nextExecutionMode, safetyMode: nextSafetyMode, jobs: nodeGraph?.jobs || [] });
     if (serialized === lastEmittedGraphRef.current) return;
 
     setNodes(attachNodeHandlers(graphNodes as Node<NodeData>[]));
     setEdges(graphEdges as Edge[]);
+    setExecutionMode(nextExecutionMode);
+    setSafetyMode(nextSafetyMode);
+    setReviewedGraphFingerprint(null);
     if (graphViewport) {
       setViewport(graphViewport);
       setViewportState(graphViewport);
@@ -1393,8 +1475,11 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         type: edge.type,
       })),
       viewport: nextViewport,
+      executionMode,
+      safetyMode,
+      jobs,
     } as NodeGraphState;
-  }, []);
+  }, [executionMode, safetyMode, jobs]);
 
   useEffect(() => {
     if (!onNodeGraphChange) return;
@@ -1412,7 +1497,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         saveTimerRef.current = null;
       }
     };
-  }, [nodes, edges, viewport, onNodeGraphChange, buildGraphState]);
+  }, [nodes, edges, viewport, executionMode, safetyMode, jobs, onNodeGraphChange, buildGraphState]);
 
   const onConnect = useCallback((params: Connection) => {
     setEdges((eds) => addEdge({ ...params, animated: true }, eds));
@@ -1575,6 +1660,34 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     const startY = Math.round((120 - currentViewport.y) / currentViewport.zoom);
     const created: Node<NodeData>[] = [];
     const nextEdges: Edge[] = [];
+    const pristineStarter = nodes.length === initialNodes.length && nodes.every(node => {
+      const initial = initialNodes.find(candidate => candidate.id === node.id && candidate.type === node.type);
+      if (!initial) return false;
+      const expected = buildNodeData(initial.type as NodeKind, initial.data);
+      const comparable = (data: NodeData) => JSON.stringify([
+        data.label, data.value, data.selected, data.options,
+        Object.entries(data.params || {}).sort(([a], [b]) => a.localeCompare(b)),
+      ]);
+      return comparable(node.data) === comparable(expected);
+    }) && edges.length === initialEdges.length && initialEdges.every(initial => edges.some(edge => edge.source === initial.source && edge.target === initial.target && edge.sourceHandle === initial.sourceHandle && edge.targetHandle === initial.targetHandle));
+
+    if (templateId === 'capability-audit' || templateId === 'ugc-local-finish') {
+      if (!pristineStarter) {
+        setRunStatus('Open a separate test project with an empty starter graph before inserting the capability check. Existing work was preserved.');
+        return;
+      }
+      const image = mediaItems.find(item => item.type === 'image' && item.prompt === UGC_PRESENTER_PROMPT);
+      const video = mediaItems.find(item => item.type === 'video' && item.prompt?.startsWith('Scene 01 of a fictional Sanstan'));
+      if (!image?.url || (templateId === 'capability-audit' && !video?.url)) { setRunStatus('Generate the UGC presenter and first video scene before inserting this check.'); return; }
+      const audit = templateId === 'ugc-local-finish' ? buildLocalUgcFinish(image.url) : buildNodeCapabilityAudit(image.url, video!.url);
+      setNodes(attachNodeHandlers(audit.nodes as Node<NodeData>[]));
+      setEdges(audit.edges);
+      setSelectedNodeId(audit.nodes[0].id);
+      setSelectedImageNodeId(audit.nodes[0].id);
+      setExecutionMode(templateId === 'ugc-local-finish' ? 'local' : 'hybrid');
+      setRunStatus(templateId === 'ugc-local-finish' ? 'Local finishing graph ready. Uses existing images without provider calls.' : 'Capability graph inserted. Local outputs should render; unconfigured providers should report clear errors.');
+      return;
+    }
 
     const add = (type: NodeKind, dx: number, dy: number, data?: NodeData) => {
       const node = createNodeInstance(type, { x: startX + dx, y: startY + dy }, data);
@@ -1600,6 +1713,25 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       link(prompt, 'prompt', model, 'prompt');
       link(model, 'model', sampler, 'model');
       link(sampler, 'sampled', output, 'image');
+    }
+
+    if (templateId === 'ugc-demo') {
+      const brief = add('prompt', 0, 0, { label: 'Presenter reference brief', value: UGC_PRESENTER_PROMPT });
+      const presenter = add('model', 360, 0, { label: 'Consistent presenter', selected: 'VEO Studio Image', params: { aspectRatio: '9:16', aspectRatioMode: 'preset' } });
+      const sampler = add('sampler', 720, 0, { label: 'Reference pass-through', selected: 'Standard' });
+      const output = add('output', 1080, 0, { label: 'Presenter reference output' });
+      link(brief, 'prompt', presenter, 'prompt');
+      link(presenter, 'model', sampler, 'model');
+      link(sampler, 'sampled', output, 'image');
+      const reviewBrief = add('prompt', 0, -350, { label: 'English demo script', value: `Review this fictional community-app UGC ad for English clarity, timing (15 scenes of 8 seconds) and unsupported claims. Do not invent real product availability. Return a concise review.\n${UGC_DEMO_LINES.map((line, index) => `${index + 1}. ${line}`).join('\n')}` });
+      const review = add('llm', 360, -350, { label: 'Codex script review', params: { model: 'codex' } });
+      link(reviewBrief, 'prompt', review, 'prompt');
+      UGC_DEMO_LINES.forEach((_, index) => {
+        const prompt = add('prompt', 720, 350 + index * 330, { label: `Scene ${String(index + 1).padStart(2, '0')} dialogue`, value: ugcScenePrompt(index) });
+        const video = add('video', 1080, 350 + index * 330, { label: `Sanstan scene ${String(index + 1).padStart(2, '0')}`, selected: 'VEO Studio Video (8s)', params: { aspectRatio: '9:16', aspectRatioMode: 'preset' } });
+        link(prompt, 'prompt', video, 'prompt');
+        link(presenter, 'model', video, 'image');
+      });
     }
 
     if (templateId === 'image-video') {
@@ -1737,8 +1869,8 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
 
     if (created.length === 0) return;
     const withHandlers = attachNodeHandlers(created);
-    setNodes((prev) => prev.concat(withHandlers));
-    setEdges((prev) => prev.concat(nextEdges));
+    setNodes((prev) => pristineStarter ? withHandlers : prev.concat(withHandlers));
+    setEdges((prev) => pristineStarter ? nextEdges : prev.concat(nextEdges));
     setSelectedNodeId(withHandlers[0]?.id || null);
     if (withHandlers.some((node) => node.type === 'imageInput')) {
       const firstImageNode = withHandlers.find((node) => node.type === 'imageInput');
@@ -1749,7 +1881,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     if (template?.backend === 'Cloud') setExecutionMode('cloud');
     if (template?.backend === 'Hybrid') setExecutionMode('hybrid');
     setRunStatus(`Template inserted: ${template?.label || templateId}`);
-  }, [attachNodeHandlers, createNodeInstance, getViewport, setEdges, setExecutionMode, setNodes]);
+  }, [attachNodeHandlers, createNodeInstance, getViewport, setEdges, setExecutionMode, setNodes, nodes, edges, mediaItems, buildNodeData]);
 
   const validation = useMemo(() => {
     const errors: string[] = [];
@@ -1847,9 +1979,13 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
 
       if (node.type === 'output') {
         const hasImageInput = hasHandleConnection(node.id, 'image');
-        if (!hasImageInput) {
-          const promptNode = findUpstreamNode(node.id, 'prompt');
-          const modelNode = findUpstreamNode(node.id, 'model');
+        const directImageSource = findHandleSource(node.id, 'image');
+        const promptNode = findUpstreamNode(node.id, 'prompt');
+        const modelNode = findUpstreamNode(node.id, 'model');
+        if (directImageSource?.type === 'imageInput' && !directImageSource.data.value?.trim()) {
+          addError(`Output ${node.id} image input is empty.`);
+        }
+        if (!hasImageInput || modelNode) {
           const promptValue = promptNode?.data.value?.trim() || '';
           const modelLabel = modelNode?.data.selected?.trim() || '';
 
@@ -2197,7 +2333,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         if (!promptValue) {
           addError(`LLM ${node.id} needs a prompt.`);
         }
-        const llmModel = node.data.params?.model === 'gpt-5-nano'
+        const llmModel = node.data.params?.model === 'codex' ? 'Codex CLI' : node.data.params?.model === 'gpt-5-nano'
           ? 'GPT-5 Nano (Replicate)'
           : 'Gemini 3 Pro (Replicate)';
         if (isSink) {
@@ -2275,7 +2411,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       if (visited.has(current)) continue;
       visited.add(current);
       const node = nodeMap.get(current);
-      if (node?.type && ['model', 'video', 'upscale', 'openpose', 'depth', 'faceRestore', 'bgRemove', 'rife', 'llm'].includes(node.type)) {
+      if (node?.type && NODE_PROVIDER_KINDS.has(node.type)) {
         return true;
       }
       const sources = incomingMap.get(current) || [];
@@ -2562,6 +2698,8 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
   ) => {
     const ratio = aspectRatio || '16:9';
     switch (modelLabel) {
+      case 'VEO Studio Image':
+        return generateVeoStudioImage({ prompt, aspectRatio: ratio, images: reference ? [reference] : [] });
       case 'Imagen':
         return generateImageWithImagen(prompt, ratio as any);
       case 'Gemini 3 Pro':
@@ -2655,6 +2793,16 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     const ratio = aspectRatio || '16:9';
     const reference = await resolveAssetPayload(imageInput);
     switch (modelLabel) {
+      case 'VEO Studio Video (8s)': {
+        const config = getCustomVideoAdapterConfig();
+        if (config.protocol !== 'veo-studio') throw new Error('Configure the VEO Studio connection in Settings before using this video node.');
+        const item = await generateWithCustomVideoAdapter(config, { prompt, aspectRatio: ratio, durationSeconds: 8, imageBase64: reference?.base64, imageMimeType: reference?.mimeType }, { onProgress: setRunStatus });
+        try {
+          const measured = await getVideoDuration(item.url);
+          if (Number.isFinite(measured) && measured > 0) return { ...item, duration: measured };
+        } catch { /* Keep the output available if metadata decoding is unsupported. */ }
+        return item;
+      }
       case 'Veo 3.1 Fast':
         return generateVideoWithVeo(
           prompt,
@@ -2827,6 +2975,10 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
 
   const runLlmPipeline = useCallback(async (promptText: string, params?: Record<string, any>) => {
     const model = params?.model || 'gemini-3-pro-replicate';
+    if (model === 'codex') {
+      if (!isCodexTextReady()) throw new Error('Select the signed-in Codex text provider in Settings > Local agents.');
+      return generateTextWithGemini3Pro([params?.systemPrompt, promptText].filter(Boolean).join('\n\n'));
+    }
     const options = {
       systemPrompt: params?.systemPrompt,
       temperature: 0.4,
@@ -3143,17 +3295,61 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     setNodePreview,
   ]);
 
-  const handleRun = useCallback(async () => {
+  const handleRun = useCallback(async (retryOf?: string) => {
+    if (isRunning) return;
     const needsApi = validation.pipelines.some((pipeline) => pipelineNeedsApi(pipeline.nodeId));
-    if (needsApi && apiKeyReady === false) {
-      setRunStatus('Connect your API keys to run pipelines.');
-      return;
-    }
+    const blocked = nodeRunBlockedReason(safetyMode, executionMode, needsApi);
+    if (blocked) { setRunStatus(blocked); return; }
     if (validation.pipelines.length === 0) {
       setRunStatus('No valid pipeline. Fix the validation errors and try again.');
       return;
     }
+    if (validation.errors.length > 0) {
+      setRunStatus(`Fix ${validation.errors.length} graph issue${validation.errors.length > 1 ? 's' : ''} before review or submission.`);
+      return;
+    }
 
+    const graphFingerprint = JSON.stringify({
+      nodes: nodes.map((node) => ({ id: node.id, type: node.type, position: node.position, data: { label: node.data.label, value: node.data.value, selected: node.data.selected, params: node.data.params } })),
+      edges: edges.map(({ id, source, target, sourceHandle, targetHandle }) => ({ id, source, target, sourceHandle, targetHandle })),
+      executionMode,
+    });
+    const gateAction = nodeReviewGateAction(safetyMode, reviewedGraphFingerprint === graphFingerprint);
+    if (gateAction === 'stage') {
+      setReviewedGraphFingerprint(graphFingerprint);
+      setRunStatus(`Review prepared for ${validation.pipelines.length} pipeline${validation.pipelines.length > 1 ? 's' : ''}. Check routes and inputs, then select Approve & run.`);
+      setRunTrace(validation.pipelines.map((pipeline) => ({ id: `review-${pipeline.nodeId}`, nodeId: pipeline.nodeId, label: pipeline.model || pipeline.nodeId, status: 'queued', detail: `Validated ${pipeline.kind} ${pipeline.task || 'run'} · not submitted` })));
+      return;
+    }
+    setReviewedGraphFingerprint(null);
+
+    const jobId = `nodes-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const retrySource = typeof retryOf === 'string' ? retryOf : pendingRetryOfRef.current || undefined;
+    if (retrySource) {
+      const sourceJob = jobs.find((entry) => entry.id === retrySource);
+      if (!sourceJob || sourceJob.graphFingerprint !== graphFingerprint) {
+        pendingRetryOfRef.current = null;
+        setReviewedGraphFingerprint(null);
+        setRunStatus('Retry stopped because the graph changed. Review and run the current graph as a new job.');
+        return;
+      }
+    }
+    const job = createNodeJob({
+      id: jobId,
+      graphFingerprint,
+      executionMode,
+      steps: validation.pipelines.map((pipeline) => ({
+        id: `${jobId}-${pipeline.nodeId}`,
+        nodeId: pipeline.nodeId,
+        label: pipeline.model || pipeline.nodeId,
+        detail: `${pipeline.kind} ${pipeline.task || 'run'}`,
+      })),
+      retryOf: retrySource,
+    });
+    pendingRetryOfRef.current = null;
+    cancelRequestedRef.current = false;
+    const startedAt = new Date().toISOString();
+    setJobs((prev) => [{ ...job, status: 'running' as const, startedAt, updatedAt: startedAt }, ...prev].slice(0, 50));
     setIsRunning(true);
     setRunStatus(`Running ${validation.pipelines.length} pipeline${validation.pipelines.length > 1 ? 's' : ''}...`);
     setRunTrace(
@@ -3172,7 +3368,19 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     const inProgress = new Set<string>();
 
     for (const pipeline of validation.pipelines) {
+      if (cancelRequestedRef.current) {
+        setRunTrace((prev) => prev.map((entry) => entry.status === 'queued' ? { ...entry, status: 'error', detail: 'Cancelled before submission.' } : entry));
+        break;
+      }
       try {
+        setJobs((prev) => {
+          const current = prev.find((entry) => entry.id === jobId);
+          if (!current) return prev;
+          return updateNodeJob(prev, jobId, {
+            status: 'running',
+            steps: current.steps.map((step) => step.nodeId === pipeline.nodeId ? { ...step, status: 'running', detail: `${pipeline.kind} pipeline active` } : step),
+          });
+        });
         setRunTrace((prev) =>
           prev.map((entry) =>
             entry.nodeId === pipeline.nodeId
@@ -3194,6 +3402,14 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                 : entry
             )
           );
+          setJobs((prev) => {
+            const current = prev.find((entry) => entry.id === jobId);
+            if (!current) return prev;
+            return updateNodeJob(prev, jobId, {
+              textOutputs: [...(current.textOutputs || []), newTextResults[newTextResults.length - 1]],
+              steps: current.steps.map((step) => step.nodeId === pipeline.nodeId ? { ...step, status: 'completed', detail: 'Text output captured' } : step),
+            });
+          });
           continue;
         }
         if (output.item) {
@@ -3207,6 +3423,14 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                 : entry
             )
           );
+          setJobs((prev) => {
+            const current = prev.find((entry) => entry.id === jobId);
+            if (!current) return prev;
+            return updateNodeJob(prev, jobId, {
+              outputMediaIds: current.outputMediaIds.includes(itemWithMeta.id) ? current.outputMediaIds : [...current.outputMediaIds, itemWithMeta.id],
+              steps: current.steps.map((step) => step.nodeId === pipeline.nodeId ? { ...step, status: 'completed', detail: `${itemWithMeta.type} output captured`, outputMediaId: itemWithMeta.id } : step),
+            });
+          });
         }
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Pipeline failed.';
@@ -3218,6 +3442,18 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
               : entry
           )
         );
+        setJobs((prev) => {
+          const current = prev.find((entry) => entry.id === jobId);
+          if (!current) return prev;
+          return updateNodeJob(prev, jobId, {
+            error: message,
+            steps: current.steps.map((step) => step.nodeId === pipeline.nodeId ? { ...step, status: 'failed', detail: message } : step),
+          });
+        });
+        if (message.includes('PUBLIC_ERROR_UNUSUAL_ACTIVITY')) {
+          setRunTrace(prev => prev.map(entry => entry.status === 'queued' ? { ...entry, status: 'error', detail: 'Not submitted after a provider activity restriction. Check the provider before running again.' } : entry));
+          break;
+        }
       }
     }
 
@@ -3228,7 +3464,10 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       setRunTextResults((prev) => [...newTextResults, ...prev].slice(0, 6));
     }
 
-    if (failures.length > 0) {
+    const cancelled = cancelRequestedRef.current;
+    if (cancelled) {
+      setRunStatus('Run cancelled. An active provider step was allowed to settle; remaining steps were not submitted.');
+    } else if (failures.length > 0) {
       const errorSummary = failures.slice(0, 2).join(' | ');
       setRunStatus(
         `Completed with ${failures.length} error${failures.length > 1 ? 's' : ''}. ${errorSummary}`
@@ -3245,8 +3484,83 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       setRunStatus('No new outputs were produced.');
     }
 
+    const finishedAt = new Date().toISOString();
+    setJobs((prev) => {
+      const current = prev.find((entry) => entry.id === jobId);
+      if (!current) return prev;
+      return updateNodeJob(prev, jobId, {
+        status: cancelled ? 'cancelled' : failures.length > 0 ? 'failed' : 'completed',
+        completedAt: finishedAt,
+        error: cancelled ? 'Cancelled by the user; remaining steps were not submitted.' : failures.length > 0 ? failures.slice(0, 2).join(' | ') : undefined,
+        steps: current.steps.map((step) => step.status === 'queued' || step.status === 'running'
+          ? { ...step, status: cancelled ? 'cancelled' : failures.length > 0 ? 'failed' : 'completed', detail: cancelled ? 'Cancelled; not submitted.' : failures.length > 0 ? 'Not completed after an earlier route failure.' : step.detail }
+          : step),
+      }, finishedAt);
+    });
     setIsRunning(false);
-  }, [apiKeyReady, onAddGeneratedMedia, pipelineNeedsApi, resolveNodeOutput, validation.pipelines]);
+  }, [onAddGeneratedMedia, pipelineNeedsApi, resolveNodeOutput, validation.pipelines, validation.errors.length, safetyMode, executionMode, isRunning, nodes, edges, jobs, reviewedGraphFingerprint]);
+
+  const finishableVideos = useMemo(() => {
+    const isSavedLocalVideo = (item: MediaItem | undefined): item is MediaItem => Boolean(item?.type === 'video' && (/^file:/i.test(item.url) || /^[a-zA-Z]:[\\/]/.test(item.url)));
+    const sourceJob = jobs.find((job) => job.kind !== 'finish' && job.outputMediaIds.length >= 2);
+    const ids = sourceJob?.outputMediaIds || [];
+    const stored = ids.map((id) => mediaItems.find((item) => item.id === id)).filter(isSavedLocalVideo);
+    if (stored.length >= 2) return stored;
+    return runResults.filter(isSavedLocalVideo);
+  }, [jobs, mediaItems, runResults]);
+
+  const handleNativeFinish = useCallback(async () => {
+    if (!currentProjectPath) { setRunStatus('Save the project before native finishing.'); return; }
+    if (!window.electron?.nodes) { setRunStatus('Native finishing is available in the Electron app.'); return; }
+    if (finishableVideos.length < 2) { setRunStatus('Native finishing needs at least two saved video outputs from one Nodes run.'); return; }
+    const jobId = `finish-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const now = new Date().toISOString();
+    const finishJob: NodeJobRecord = {
+      id: jobId, graphFingerprint: '', kind: 'finish', status: 'running', createdAt: now, updatedAt: now, startedAt: now,
+      executionMode: 'local', sourceMediaIds: finishableVideos.map((item) => item.id), outputMediaIds: [],
+      steps: [{ id: `${jobId}-finish`, nodeId: 'native-finish', label: 'Native video finish', status: 'running', detail: `Preparing ${finishableVideos.length} saved videos` }],
+    };
+    setJobs((prev) => [finishJob, ...prev].slice(0, 50));
+    setRunStatus(`Native finishing ${finishableVideos.length} videos…`);
+    const result = await window.electron.nodes.finishVideos({
+      jobId, projectPath: currentProjectPath, outputName: `nodes-finished-${Date.now()}.mp4`,
+      sources: finishableVideos.map((item) => ({ id: item.id, url: item.url, slotDuration: finishSlotMode === '8s' ? 8 : null })), settings: finishFormat === 'portrait' ? { width: 1080, height: 1920, fps: 24 } : { width: 1920, height: 1080, fps: 24 },
+    });
+    const finishedAt = new Date().toISOString();
+    if (!result.ok || !result.outputUrl) {
+      setJobs((prev) => updateNodeJob(prev, jobId, { status: result.cancelled ? 'cancelled' : 'failed', completedAt: finishedAt, error: result.error || 'Native finishing failed.', steps: prev.find((job) => job.id === jobId)?.steps.map((step) => ({ ...step, status: result.cancelled ? 'cancelled' : 'failed', detail: result.error || 'Native finishing failed.' })) || [] }, finishedAt));
+      setRunStatus(result.cancelled ? 'Native finishing cancelled.' : `Native finishing failed: ${result.error || 'Unknown error'}`);
+      return;
+    }
+    const item: MediaItem = { id: `nodes-finish-${Date.now()}`, name: result.outputName || 'Nodes finished video.mp4', type: 'video', url: result.outputUrl, source: 'generated', generatedBy: 'Nodes native finishing', duration: finishSlotMode === '8s' ? finishableVideos.length * 8 : finishableVideos.reduce((sum, source) => sum + (source.duration || 0), 0) || undefined };
+    onAddGeneratedMedia?.(item);
+    setRunResults((prev) => [item, ...prev].slice(0, 6));
+    setJobs((prev) => updateNodeJob(prev, jobId, { status: 'completed', completedAt: finishedAt, outputMediaIds: [item.id], steps: prev.find((job) => job.id === jobId)?.steps.map((step) => ({ ...step, status: 'completed', detail: 'Saved into project exports', outputMediaId: item.id })) || [] }, finishedAt));
+    setRunStatus(`Native finish saved as ${item.name}.`);
+  }, [currentProjectPath, finishFormat, finishSlotMode, finishableVideos, onAddGeneratedMedia]);
+
+  const handleCancelJob = useCallback(async (job: NodeJobRecord) => {
+    if (job.kind === 'finish') {
+      const result = await window.electron?.nodes?.cancelFinish({ jobId: job.id });
+      setRunStatus(result?.ok ? 'Cancelling native finishing…' : result?.error || 'Finishing job is no longer running.');
+      return;
+    }
+    cancelRequestedRef.current = true;
+    setRunStatus('Cancellation requested. The active provider request cannot be revoked; no remaining step will be submitted.');
+  }, []);
+
+  const handlePrepareRetry = useCallback((job: NodeJobRecord) => {
+    if (job.kind === 'finish') { void handleNativeFinish(); return; }
+    const currentFingerprint = JSON.stringify({
+      nodes: nodes.map((node) => ({ id: node.id, type: node.type, position: node.position, data: { label: node.data.label, value: node.data.value, selected: node.data.selected, params: node.data.params } })),
+      edges: edges.map(({ id, source, target, sourceHandle, targetHandle }) => ({ id, source, target, sourceHandle, targetHandle })), executionMode,
+    });
+    if (job.graphFingerprint !== currentFingerprint) { setRunStatus('This job belongs to an earlier graph revision. Restore that graph or run the current graph as a new job.'); return; }
+    pendingRetryOfRef.current = job.id;
+    setReviewedGraphFingerprint(null);
+    if (safetyMode === 'draft') void handleRun(job.id);
+    else setRunStatus('Retry prepared without submission. Review the unchanged graph, then approve it explicitly.');
+  }, [edges, executionMode, handleNativeFinish, handleRun, nodes, safetyMode]);
 
   const handleAutoSpace = useCallback(() => {
     setNodes((prev) => {
@@ -3291,17 +3605,18 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
 
       const orderedLevels = Array.from(layers.keys()).sort((a, b) => a - b);
       const xGap = 360;
-      const yGap = 190;
       const startX = 80;
       const startY = 80;
       const nextPosition = new Map<string, { x: number; y: number }>();
       orderedLevels.forEach((layerLevel) => {
         const layerNodes = (layers.get(layerLevel) || []).sort((a, b) => a.position.y - b.position.y);
-        layerNodes.forEach((node, index) => {
+        let nextY = startY;
+        layerNodes.forEach((node) => {
           nextPosition.set(node.id, {
             x: startX + layerLevel * xGap,
-            y: startY + index * yGap,
+            y: nextY,
           });
+          nextY += Math.max(190, node.height || 240) + 40;
         });
       });
 
@@ -3319,7 +3634,9 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     return validation.pipelines.some((pipeline) => pipelineNeedsApi(pipeline.nodeId));
   }, [pipelineNeedsApi, validation.pipelines]);
 
-  const readyForRun = validation.pipelines.length > 0 && (apiKeyReady !== false || !requiresApi);
+  const readyForRun = validation.pipelines.length > 0 && validation.errors.length === 0;
+  const runBlockedReason = nodeRunBlockedReason(safetyMode, executionMode, requiresApi);
+  const runActionEnabled = readyForRun && !runBlockedReason;
 
   // MCP (nodes_* tools): graph editing, templates, layout and Run as live commands.
   const nodeById = (id: unknown) => {
@@ -3364,6 +3681,10 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         templates: quickTemplateOptions,
         imageModels: [...IMAGE_MODEL_SET],
         videoModels: [...VIDEO_MODEL_SET],
+        modelCapabilities: [...IMAGE_MODEL_SET, ...VIDEO_MODEL_SET].map((id) => {
+          const capability = findModelCapability(id, 'nodes');
+          return { id, media: capability?.media, tasks: capability?.tasks || [], inputs: capability?.inputs || null, availability: capability?.availability || null, verification: capability ? describeModelStatus(capability) : 'Capability not recorded' };
+        }),
         imageUpscalers: [...UPSCALE_IMAGE_SET],
         videoUpscalers: [...UPSCALE_VIDEO_SET],
       },
@@ -3475,58 +3796,74 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         value: typeof value === 'number' ? value.toFixed(Number.isInteger(value) ? 0 : 2) : String(value || 'none'),
       }));
   }, [selectedNode]);
+  const selectedCapability = useMemo(() => {
+    if (!selectedNode) return null;
+    const routeId = selectedNode.type === 'llm'
+      ? String(selectedNode.data.params?.model || 'gemini-3-pro-replicate')
+      : String(selectedNode.data.selected || '');
+    return routeId ? findModelCapability(routeId, 'nodes') || null : null;
+  }, [selectedNode]);
   const graphHealth = useMemo(() => {
-    if (validation.errors.length > 0) return { label: 'Needs review', tone: 'text-amber-300', icon: Activity };
-    if (!readyForRun) return { label: 'Waiting for keys', tone: 'text-amber-300', icon: ShieldCheck };
-    return { label: 'Ready', tone: 'text-emerald-300', icon: CheckCircle2 };
-  }, [readyForRun, validation.errors.length]);
+    if (isRunning) return { label: 'Running', tone: 'text-accent', icon: Activity };
+    if (safetyMode === 'locked') return { label: 'Locked', tone: 'text-warn', icon: ShieldCheck };
+    if (runTrace.some(entry => entry.status === 'error')) return { label: 'Run errors', tone: 'text-warn', icon: Activity };
+    if (validation.errors.length > 0) return { label: 'Needs review', tone: 'text-warn', icon: Activity };
+    if (!readyForRun) return { label: 'Not ready', tone: 'text-warn', icon: ShieldCheck };
+    return { label: 'Ready', tone: 'text-success', icon: CheckCircle2 };
+  }, [readyForRun, validation.errors.length, isRunning, safetyMode, runTrace]);
   const executionModeMeta = useMemo(() => {
     const icon = executionMode === 'local' ? HardDrive : executionMode === 'cloud' ? Cloud : Zap;
-    const label = executionMode === 'local' ? 'Local first' : executionMode === 'cloud' ? 'Cloud run' : 'Hybrid run';
-    return { icon, label };
+    return { icon, ...NODE_EXECUTION_MODE_COPY[executionMode] };
   }, [executionMode]);
-  const safetyModeLabel = safetyMode === 'draft' ? 'Draft' : safetyMode === 'review' ? 'Review gate' : 'Locked';
-  const runTracePreview = runTrace.slice(0, 5);
+  const safetyModeMeta = NODE_SAFETY_MODE_COPY[safetyMode];
+  const graphFingerprint = useMemo(() => JSON.stringify({
+    nodes: nodes.map((node) => ({ id: node.id, type: node.type, position: node.position, data: { label: node.data.label, value: node.data.value, selected: node.data.selected, params: node.data.params } })),
+    edges: edges.map(({ id, source, target, sourceHandle, targetHandle }) => ({ id, source, target, sourceHandle, targetHandle })),
+    executionMode,
+  }), [nodes, edges, executionMode]);
+  const reviewGateReady = safetyMode === 'review' && reviewedGraphFingerprint === graphFingerprint;
+  const runTracePreview = runTrace;
   const HealthIcon = graphHealth.icon;
   const ExecutionIcon = executionModeMeta.icon;
 
   return (
-    <div className="studio-workspace h-full overflow-hidden p-4 lg:p-6">
+    <div className="studio-workspace node-workspace h-full overflow-hidden p-4 lg:p-6">
       <div className="mx-auto flex h-full max-w-[1800px] flex-col gap-4">
         <div className="app-panel flex flex-col gap-4 p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-center gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-indigo-400/30 bg-indigo-500/12">
-              <Workflow className="h-6 w-6 text-indigo-200" />
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-accent/30 bg-accent/12">
+              <Workflow className="h-6 w-6 text-accent" />
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-3">
                 <h2 className="text-2xl font-bold">Node Space</h2>
-                <span className="rounded-md border border-emerald-400/25 bg-emerald-400/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-200">
+                <span className="rounded-md border border-success/25 bg-success/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-success">
                   Studio orchestration
                 </span>
               </div>
-              <p className="mt-1 text-sm text-gray-400">
+              <p className="mt-1 text-sm text-fg-muted">
                 Modular AI workflows for images, video, text agents, compositing, and finishing.
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-xs text-gray-300">
+            <div className="flex items-center gap-2 rounded-lg border border-fg/10 bg-inset px-3 py-2 text-xs text-fg-muted">
               <HealthIcon className={`h-4 w-4 ${graphHealth.tone}`} />
               <span>{graphHealth.label}</span>
             </div>
-            <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-xs text-gray-300">
-              <ExecutionIcon className="h-4 w-4 text-sky-200" />
-              <span>{executionModeMeta.label}</span>
+            <div className="flex items-center gap-2 rounded-lg border border-fg/10 bg-inset px-3 py-2 text-xs text-fg-muted">
+              <ExecutionIcon className="h-4 w-4 text-accent" />
+              <span title={executionModeMeta.description}>{executionModeMeta.label}</span>
             </div>
             <button
               className="app-button app-primary justify-center text-xs disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={!readyForRun || isRunning}
-              onClick={handleRun}
+              disabled={!runActionEnabled || isRunning}
+              onClick={() => { void handleRun(); }}
+              title={runBlockedReason || (validation.errors[0] ?? undefined)}
             >
               <Play className="h-4 w-4" />
-              {isRunning ? 'Running' : 'Run graph'}
+              {isRunning ? 'Running' : safetyMode === 'locked' ? 'Locked' : reviewGateReady ? 'Approve & run' : safetyMode === 'review' ? 'Review graph' : 'Run graph'}
             </button>
             <button
               className="app-button app-secondary justify-center text-xs"
@@ -3535,21 +3872,22 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
               <GitBranch className="h-4 w-4" />
               Auto space
             </button>
+            <button className="app-button app-secondary justify-center text-xs" onClick={() => { void getVeoStudioJobSummary().then(setRunStatus).catch(error => setRunStatus(error instanceof Error ? error.message : String(error))); }}>VEO jobs</button>
           </div>
         </div>
 
         <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)_360px]">
           <aside className="app-panel flex min-h-0 flex-col overflow-hidden">
-            <div className="border-b border-white/10 p-4">
+            <div className="border-b border-fg/10 p-4">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-gray-400">
-                  <Boxes className="h-4 w-4 text-indigo-300" />
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-fg-muted">
+                  <Boxes className="h-4 w-4 text-accent" />
                   Node library
                 </div>
-                <span className="text-[10px] text-gray-500">{paletteItems.length} nodes</span>
+                <span className="text-[10px] text-fg-subtle">{paletteItems.length} nodes</span>
               </div>
               <div className="relative mt-3">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle" />
                 <input
                   value={paletteSearch}
                   onChange={(event) => setPaletteSearch(event.target.value)}
@@ -3563,8 +3901,8 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                   onClick={() => setActivePaletteGroup('all')}
                   className={`rounded-md border px-2 py-1 text-[10px] font-semibold ${
                     activePaletteGroup === 'all'
-                      ? 'border-indigo-400/50 bg-indigo-500/15 text-indigo-100'
-                      : 'border-white/10 bg-white/5 text-gray-400 hover:text-gray-200'
+                      ? 'border-accent/50 bg-accent/15 text-accent'
+                      : 'border-fg/10 bg-fg/5 text-fg-muted hover:text-fg'
                   }`}
                 >
                   All {paletteItems.length}
@@ -3576,8 +3914,8 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                     onClick={() => setActivePaletteGroup(group)}
                     className={`rounded-md border px-2 py-1 text-[10px] font-semibold ${
                       activePaletteGroup === group
-                        ? 'border-indigo-400/50 bg-indigo-500/15 text-indigo-100'
-                        : 'border-white/10 bg-white/5 text-gray-400 hover:text-gray-200'
+                        ? 'border-accent/50 bg-accent/15 text-accent'
+                        : 'border-fg/10 bg-fg/5 text-fg-muted hover:text-fg'
                     }`}
                   >
                     {paletteGroupLabels[group]} {paletteCounts[group] || 0}
@@ -3587,9 +3925,9 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
             </div>
 
             <div className="min-h-0 flex-1 overflow-auto p-4">
-              <div className="mb-5 space-y-2">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-gray-400">
-                  <LayoutTemplate className="h-4 w-4 text-amber-200" />
+              <div className={`mb-5 space-y-2 ${paletteSearch.trim() || activePaletteGroup !== 'all' ? 'hidden' : ''}`}>
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-fg-muted">
+                  <LayoutTemplate className="h-4 w-4 text-warn" />
                   Blueprints
                 </div>
                 <div className="grid gap-2">
@@ -3598,19 +3936,19 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                       key={item.id}
                       type="button"
                       onClick={() => handleInsertQuickTemplate(item.id)}
-                      className="rounded-lg border border-white/10 bg-white/[0.045] p-3 text-left transition hover:border-indigo-400/45 hover:bg-indigo-500/10"
+                      className="rounded-lg border border-fg/10 bg-fg/[0.045] p-3 text-left transition hover:border-accent/45 hover:bg-accent/10"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <div className="text-sm font-semibold text-gray-100">{item.label}</div>
-                          <div className="mt-1 text-[11px] leading-relaxed text-gray-500">{item.description}</div>
+                          <div className="text-sm font-semibold text-fg">{item.label}</div>
+                          <div className="mt-1 text-[11px] leading-relaxed text-fg-subtle">{item.description}</div>
                         </div>
-                        <span className="rounded border border-white/10 bg-black/20 px-2 py-1 text-[10px] text-gray-400">
+                        <span className="rounded border border-fg/10 bg-inset px-2 py-1 text-[10px] text-fg-muted">
                           {item.backend}
                         </span>
                       </div>
-                      <div className="mt-2 flex items-center gap-2 text-[10px] text-gray-500">
-                        <Sparkles className="h-3.5 w-3.5 text-amber-200" />
+                      <div className="mt-2 flex items-center gap-2 text-[10px] text-fg-subtle">
+                        <Sparkles className="h-3.5 w-3.5 text-warn" />
                         {item.nodeCount} nodes
                       </div>
                     </button>
@@ -3632,17 +3970,17 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-semibold text-gray-100">{item.label}</span>
-                          <span className="rounded bg-black/20 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.12em] text-gray-400">
+                          <span className="text-sm font-semibold text-fg">{item.label}</span>
+                          <span className="rounded bg-inset px-1.5 py-0.5 text-[9px] uppercase tracking-[0.12em] text-fg-muted">
                             {paletteGroupLabels[item.group]}
                           </span>
                         </div>
-                        <div className="mt-1 text-[11px] leading-relaxed text-gray-400">{item.description}</div>
-                        <div className="mt-2 font-mono text-[10px] text-gray-500">{item.portLabel}</div>
+                        <div className="mt-1 text-[11px] leading-relaxed text-fg-muted">{item.description}</div>
+                        <div className="mt-2 font-mono text-[10px] text-fg-subtle">{item.portLabel}</div>
                       </div>
                       <button
                         type="button"
-                        className="rounded-md border border-white/10 bg-black/20 p-1.5 text-indigo-200 hover:border-indigo-300/50 hover:text-white"
+                        className="rounded-md border border-fg/10 bg-inset p-1.5 text-accent hover:border-accent/50 hover:text-fg"
                         aria-label={`Add ${item.label}`}
                         onClick={(event) => {
                           event.stopPropagation();
@@ -3655,20 +3993,20 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                   </div>
                 ))}
                 {filteredPalette.length === 0 && (
-                  <div className="rounded-lg border border-dashed border-white/10 p-4 text-center text-xs text-gray-500">
+                  <div className="rounded-lg border border-dashed border-fg/10 p-4 text-center text-xs text-fg-subtle">
                     No matching node types.
                   </div>
                 )}
               </div>
             </div>
 
-            <div className="border-t border-white/10 p-4">
+            <div className="border-t border-fg/10 p-4">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-gray-400">
-                  <Database className="h-4 w-4 text-sky-200" />
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-fg-muted">
+                  <Database className="h-4 w-4 text-accent" />
                   Assets
                 </div>
-                <span className="text-[10px] text-gray-500">{selectedImageNodeId || 'no target'}</span>
+                <span className="text-[10px] text-fg-subtle">{selectedImageNodeId || 'no target'}</span>
               </div>
               <input
                 value={librarySearch}
@@ -3676,17 +4014,17 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                 placeholder="Search project media"
                 className="app-input py-2 text-xs"
               />
-              {libraryError && <div className="mt-2 text-[10px] text-amber-300">{libraryError}</div>}
+              {libraryError && <div className="mt-2 text-[10px] text-warn">{libraryError}</div>}
               <div className="mt-3 grid max-h-52 gap-2 overflow-auto">
                 {filteredLibraryAssets.map((asset) => (
                   <button
                     key={asset.id}
                     type="button"
                     onClick={() => handleLibrarySelect(asset)}
-                    className="rounded-lg border border-white/10 bg-white/[0.045] p-2 text-left hover:border-indigo-400/45"
+                    className="rounded-lg border border-fg/10 bg-fg/[0.045] p-2 text-left hover:border-accent/45"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-black/60 text-[10px] text-gray-400">
+                      <div className="flex h-10 w-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-black/60 text-[10px] text-fg-muted">
                         {asset.kind === 'video' && asset.url ? (
                           <video src={asset.url} className="h-full w-full object-cover" />
                         ) : asset.url && isLikelyImageUrl(asset.url) ? (
@@ -3696,32 +4034,32 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-xs text-gray-200">{asset.name}</div>
-                        <div className="truncate text-[10px] text-gray-500">{asset.projectName}</div>
+                        <div className="truncate text-xs text-fg">{asset.name}</div>
+                        <div className="truncate text-[10px] text-fg-subtle">{asset.projectName}</div>
                       </div>
                     </div>
                   </button>
                 ))}
                 {filteredLibraryAssets.length === 0 && !libraryLoading && (
-                  <div className="text-[10px] text-gray-500">No library assets found.</div>
+                  <div className="text-[10px] text-fg-subtle">No library assets found.</div>
                 )}
                 {libraryLoading && (
-                  <div className="text-[10px] text-gray-500">Loading library assets...</div>
+                  <div className="text-[10px] text-fg-subtle">Loading library assets...</div>
                 )}
               </div>
             </div>
           </aside>
 
-          <main className="app-panel flex min-h-[560px] min-w-0 flex-col overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
+          <main className="app-panel flex min-h-0 min-w-0 flex-col overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-fg/10 px-4 py-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-md border border-white/10 bg-black/20 px-2.5 py-1.5 text-xs text-gray-300">
+                <span className="rounded-md border border-fg/10 bg-inset px-2.5 py-1.5 text-xs text-fg-muted">
                   {nodes.length} nodes
                 </span>
-                <span className="rounded-md border border-white/10 bg-black/20 px-2.5 py-1.5 text-xs text-gray-300">
+                <span className="rounded-md border border-fg/10 bg-inset px-2.5 py-1.5 text-xs text-fg-muted">
                   {edges.length} links
                 </span>
-                <span className="rounded-md border border-white/10 bg-black/20 px-2.5 py-1.5 text-xs text-gray-300">
+                <span className="rounded-md border border-fg/10 bg-inset px-2.5 py-1.5 text-xs text-fg-muted">
                   {validation.pipelines.length} runnable
                 </span>
               </div>
@@ -3731,13 +4069,16 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                     key={mode}
                     type="button"
                     onClick={() => setExecutionMode(mode)}
+                    aria-pressed={executionMode === mode}
+                    aria-label={`Execution mode: ${NODE_EXECUTION_MODE_COPY[mode].label}`}
+                    title={NODE_EXECUTION_MODE_COPY[mode].description}
                     className={`rounded-md border px-2.5 py-1.5 text-xs font-semibold capitalize ${
                       executionMode === mode
-                        ? 'border-sky-400/50 bg-sky-500/15 text-sky-100'
-                        : 'border-white/10 bg-white/5 text-gray-400 hover:text-gray-200'
+                        ? 'border-accent/50 bg-accent/15 text-accent'
+                        : 'border-fg/10 bg-fg/5 text-fg-muted hover:text-fg'
                     }`}
                   >
-                    {mode}
+                    {NODE_EXECUTION_MODE_COPY[mode].label}
                   </button>
                 ))}
                 {(['draft', 'review', 'locked'] as SafetyMode[]).map((mode) => (
@@ -3745,38 +4086,46 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                     key={mode}
                     type="button"
                     onClick={() => setSafetyMode(mode)}
+                    aria-pressed={safetyMode === mode}
+                    aria-label={`Run mode: ${NODE_SAFETY_MODE_COPY[mode].label}`}
+                    title={NODE_SAFETY_MODE_COPY[mode].description}
                     className={`rounded-md border px-2.5 py-1.5 text-xs font-semibold capitalize ${
                       safetyMode === mode
-                        ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-100'
-                        : 'border-white/10 bg-white/5 text-gray-400 hover:text-gray-200'
+                        ? 'border-success/50 bg-success/15 text-success'
+                        : 'border-fg/10 bg-fg/5 text-fg-muted hover:text-fg'
                     }`}
                   >
-                    {mode}
+                    {NODE_SAFETY_MODE_COPY[mode].label}
                   </button>
                 ))}
               </div>
             </div>
 
-            {apiKeyReady === false && requiresApi && (
-              <div className="border-b border-amber-400/20 bg-amber-400/10 px-4 py-2 text-xs text-amber-200">
-                Connect API keys to execute this graph.
+            <div data-testid="node-mode-truth" className="grid gap-1 border-b border-accent/15 bg-accent/5 px-4 py-2 text-[11px] text-fg-muted sm:grid-cols-2">
+              <div><span className="font-semibold text-accent">Routing · {executionModeMeta.label}:</span> {executionModeMeta.description}</div>
+              <div><span className="font-semibold text-success">Run policy · {safetyModeMeta.label}:</span> {safetyModeMeta.description}</div>
+            </div>
+
+            {requiresApi && (
+              <div className="border-b border-warn/20 bg-warn/10 px-4 py-2 text-xs text-warn">
+                Provider-backed nodes check their own setup before submission. Missing setup fails only that route; local branches remain available.
               </div>
             )}
             {validation.errors.length > 0 && (
-              <div className="grid gap-1 border-b border-amber-400/20 bg-amber-400/8 px-4 py-2 text-xs text-amber-100">
+              <div className="node-validation-errors grid gap-1 border-b border-warn/20 bg-warn/8 px-4 py-2 text-xs text-warn">
                 {validation.errors.slice(0, 3).map((error) => (
                   <div key={error}>{error}</div>
                 ))}
                 {validation.errors.length > 3 && (
-                  <div className="text-amber-300">+{validation.errors.length - 3} more</div>
+                  <div className="text-warn">+{validation.errors.length - 3} more</div>
                 )}
               </div>
             )}
 
             <div
               ref={flowWrapperRef}
-              className="overflow-hidden p-2"
-              style={{ height: 'min(68vh, 760px)', minHeight: 520 }}
+              className="min-h-0 flex-1 overflow-hidden p-2"
+              style={{ minHeight: 180 }}
             >
               <ReactFlow
                 nodes={nodes}
@@ -3791,6 +4140,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                 onNodeClick={handleNodeClick}
                 onPaneClick={() => setSelectedNodeId(null)}
                 nodeTypes={nodeTypes}
+                minZoom={0.05}
                 fitView={shouldFitView}
                 fitViewOptions={{ padding: 0.24 }}
                 snapToGrid
@@ -3802,39 +4152,52 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
               </ReactFlow>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-4 py-3 text-xs text-gray-400">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-fg/10 px-4 py-3 text-xs text-fg-muted">
               <div className="flex items-center gap-2">
-                <LayersIcon className="h-4 w-4 text-indigo-300" />
+                <LayersIcon className="h-4 w-4 text-accent" />
                 <span>{runStatus || 'Graph idle'}</span>
               </div>
-              <div className="font-mono text-[10px] text-gray-500">
+              <div className="font-mono text-[10px] text-fg-subtle">
                 x {Math.round(viewport.x)} / y {Math.round(viewport.y)} / {Math.round(viewport.zoom * 100)}%
               </div>
             </div>
           </main>
 
           <aside className="app-panel flex min-h-0 flex-col overflow-hidden lg:col-span-2 xl:col-span-1">
-            <div className="border-b border-white/10 p-4">
+            <div className="border-b border-fg/10 p-4">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-gray-400">
-                  <Activity className="h-4 w-4 text-emerald-200" />
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-fg-muted">
+                  <Activity className="h-4 w-4 text-success" />
                   Inspector
                 </div>
-                <span className="text-[10px] text-gray-500">{safetyModeLabel}</span>
+                <span className="text-[10px] text-fg-subtle">{safetyModeMeta.label}</span>
               </div>
+                    {onUpdateMediaItem && mediaItems.some(item => item.type === 'video') && (
+                      <button className="app-button app-secondary mb-3 text-xs" disabled={isRunning} onClick={async () => {
+                        let verified = 0;
+                        const videos = mediaItems.filter(item => item.type === 'video');
+                        await Promise.all(videos.map(async item => {
+                          try {
+                            const duration = await getVideoDuration(item.url);
+                            if (Number.isFinite(duration) && duration > 0) { onUpdateMediaItem({ ...item, duration }); verified++; }
+                          } catch { /* Report the number that could be measured below. */ }
+                        }));
+                        setRunStatus(`Verified actual durations for ${verified}/${videos.length} videos. Original media files were preserved.`);
+                      }}>Verify output durations</button>
+                    )}
               {selectedNode ? (
-                <div className="mt-4 rounded-lg border border-white/10 bg-white/[0.045] p-3">
+                <div className="mt-4 rounded-lg border border-fg/10 bg-fg/[0.045] p-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="text-base font-semibold text-gray-100">{selectedNode.data.label}</div>
-                      <div className="mt-1 font-mono text-[10px] text-gray-500">{selectedNode.id}</div>
+                      <div className="text-base font-semibold text-fg">{selectedNode.data.label}</div>
+                      <div className="mt-1 font-mono text-[10px] text-fg-subtle">{selectedNode.id}</div>
                     </div>
-                    <span className="rounded-md border border-white/10 bg-black/20 px-2 py-1 text-[10px] text-gray-400">
+                    <span className="rounded-md border border-fg/10 bg-inset px-2 py-1 text-[10px] text-fg-muted">
                       {selectedNodeMeta?.label || selectedNode.type}
                     </span>
                   </div>
                   {selectedNodeMeta && (
-                    <div className="mt-3 text-xs leading-relaxed text-gray-400">{selectedNodeMeta.description}</div>
+                    <div className="mt-3 text-xs leading-relaxed text-fg-muted">{selectedNodeMeta.description}</div>
                   )}
                   <div className="mt-4 grid grid-cols-2 gap-2">
                     <button
@@ -3856,7 +4219,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                   </div>
                 </div>
               ) : (
-                <div className="mt-4 rounded-lg border border-dashed border-white/10 p-4 text-sm text-gray-500">
+                <div className="mt-4 rounded-lg border border-dashed border-fg/10 p-4 text-sm text-fg-subtle">
                   Select a node to inspect its role, links, and parameters.
                 </div>
               )}
@@ -3864,45 +4227,45 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
 
             <div className="min-h-0 flex-1 overflow-auto p-4">
               <div className="grid gap-3">
-                <div className="rounded-lg border border-white/10 bg-white/[0.045] p-3">
+                <div className="rounded-lg border border-fg/10 bg-fg/[0.045] p-3">
                   <div className="mb-3 flex items-center justify-between gap-2">
-                    <div className="text-xs font-semibold uppercase tracking-[0.16em] text-gray-400">Graph health</div>
+                    <div className="text-xs font-semibold uppercase tracking-[0.16em] text-fg-muted">Graph health</div>
                     <HealthIcon className={`h-4 w-4 ${graphHealth.tone}`} />
                   </div>
                   <div className="grid grid-cols-3 gap-2 text-center">
-                    <div className="rounded-md bg-black/20 p-2">
-                      <div className="text-lg font-semibold text-gray-100">{nodes.length}</div>
-                      <div className="text-[10px] text-gray-500">Nodes</div>
+                    <div className="rounded-md bg-inset p-2">
+                      <div className="text-lg font-semibold text-fg">{nodes.length}</div>
+                      <div className="text-[10px] text-fg-subtle">Nodes</div>
                     </div>
-                    <div className="rounded-md bg-black/20 p-2">
-                      <div className="text-lg font-semibold text-gray-100">{edges.length}</div>
-                      <div className="text-[10px] text-gray-500">Links</div>
+                    <div className="rounded-md bg-inset p-2">
+                      <div className="text-lg font-semibold text-fg">{edges.length}</div>
+                      <div className="text-[10px] text-fg-subtle">Links</div>
                     </div>
-                    <div className="rounded-md bg-black/20 p-2">
-                      <div className="text-lg font-semibold text-gray-100">{validation.errors.length}</div>
-                      <div className="text-[10px] text-gray-500">Issues</div>
+                    <div className="rounded-md bg-inset p-2">
+                      <div className="text-lg font-semibold text-fg">{validation.errors.length}</div>
+                      <div className="text-[10px] text-fg-subtle">Issues</div>
                     </div>
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-white/10 bg-white/[0.045] p-3">
-                  <div className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-gray-400">Connections</div>
+                <div className="rounded-lg border border-fg/10 bg-fg/[0.045] p-3">
+                  <div className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-fg-muted">Connections</div>
                   <div className="grid gap-2 text-xs">
                     <div>
-                      <div className="mb-1 text-[10px] uppercase tracking-[0.14em] text-gray-500">Incoming</div>
+                      <div className="mb-1 text-[10px] uppercase tracking-[0.14em] text-fg-subtle">Incoming</div>
                       <div className="flex flex-wrap gap-1.5">
                         {(selectedIncoming.length ? selectedIncoming : ['none']).map((item) => (
-                          <span key={item} className="rounded border border-white/10 bg-black/20 px-2 py-1 text-gray-400">
+                          <span key={item} className="rounded border border-fg/10 bg-inset px-2 py-1 text-fg-muted">
                             {item}
                           </span>
                         ))}
                       </div>
                     </div>
                     <div>
-                      <div className="mb-1 text-[10px] uppercase tracking-[0.14em] text-gray-500">Outgoing</div>
+                      <div className="mb-1 text-[10px] uppercase tracking-[0.14em] text-fg-subtle">Outgoing</div>
                       <div className="flex flex-wrap gap-1.5">
                         {(selectedOutgoing.length ? selectedOutgoing : ['none']).map((item) => (
-                          <span key={item} className="rounded border border-white/10 bg-black/20 px-2 py-1 text-gray-400">
+                          <span key={item} className="rounded border border-fg/10 bg-inset px-2 py-1 text-fg-muted">
                             {item}
                           </span>
                         ))}
@@ -3912,62 +4275,117 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                 </div>
 
                 {selectedParams.length > 0 && (
-                  <div className="rounded-lg border border-white/10 bg-white/[0.045] p-3">
-                    <div className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-gray-400">Parameters</div>
+                  <div className="rounded-lg border border-fg/10 bg-fg/[0.045] p-3">
+                    <div className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-fg-muted">Parameters</div>
                     <div className="grid gap-2">
                       {selectedParams.map((param) => (
-                        <div key={param.key} className="flex items-center justify-between gap-3 rounded-md bg-black/20 px-2 py-1.5 text-xs">
-                          <span className="text-gray-500">{param.key}</span>
-                          <span className="truncate text-gray-200">{param.value}</span>
+                        <div key={param.key} className="flex items-center justify-between gap-3 rounded-md bg-inset px-2 py-1.5 text-xs">
+                          <span className="text-fg-subtle">{param.key}</span>
+                          <span className="truncate text-fg">{param.value}</span>
                         </div>
                       ))}
                     </div>
                   </div>
                 )}
 
-                <div className="rounded-lg border border-white/10 bg-white/[0.045] p-3">
+                {selectedCapability && (
+                  <div data-testid="node-capability-contract" className="rounded-lg border border-fg/10 bg-fg/[0.045] p-3">
+                    <div className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-fg-muted">Execution contract</div>
+                    <div className="grid gap-2 text-xs">
+                      <div className="flex justify-between gap-3"><span className="text-fg-subtle">Provider</span><span className="text-right text-fg">{selectedCapability.provider}</span></div>
+                      <div className="flex justify-between gap-3"><span className="text-fg-subtle">Tasks</span><span className="text-right text-fg">{selectedCapability.tasks.join(', ')}</span></div>
+                      <div className="flex justify-between gap-3"><span className="text-fg-subtle">Inputs</span><span className="text-right text-fg">{Object.entries(selectedCapability.inputs).filter(([, value]) => Boolean(value)).map(([key, value]) => `${key}${value === 'required' ? ' required' : value === 'optional' ? ' optional' : ''}`).join(', ')}</span></div>
+                      <div className="flex justify-between gap-3"><span className="text-fg-subtle">Setup</span><span className="text-right text-fg">{describeModelAvailabilityRequirement(selectedCapability)}</span></div>
+                      <div className="flex justify-between gap-3"><span className="text-fg-subtle">Output evidence</span><span className="text-right text-fg">{describeModelStatus(selectedCapability)}</span></div>
+                    </div>
+                  </div>
+                )}
+
+                <div data-testid="node-native-finishing" className="rounded-lg border border-fg/10 bg-fg/[0.045] p-3">
+                  <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-fg-muted"><Clapperboard className="h-4 w-4 text-accent" />Native finishing</div>
+                  <p className="mb-3 text-[10px] leading-4 text-fg-subtle">Uses 2–100 saved videos from the latest Nodes run, in run order. Sources are normalized to the selected frame, 24 fps, H.264/AAC; source audio is kept and silent tracks are added only when absent. Remote-only URLs are rejected.</p>
+                  <div className="mb-3 grid grid-cols-2 gap-2">
+                    <label className="text-[10px] text-fg-subtle">Frame<select aria-label="Native finish frame" value={finishFormat} onChange={(event) => setFinishFormat(event.target.value as 'portrait' | 'landscape')} className="mt-1 w-full rounded border border-fg/10 bg-inset p-1.5 text-xs text-fg"><option value="portrait">1080 × 1920</option><option value="landscape">1920 × 1080</option></select></label>
+                    <label className="text-[10px] text-fg-subtle">Timing<select aria-label="Native finish timing" value={finishSlotMode} onChange={(event) => setFinishSlotMode(event.target.value as 'source' | '8s')} className="mt-1 w-full rounded border border-fg/10 bg-inset p-1.5 text-xs text-fg"><option value="source">Source length</option><option value="8s">8-second slots</option></select></label>
+                  </div>
+                  <button className="app-button app-secondary w-full justify-center text-xs disabled:cursor-not-allowed disabled:opacity-50" disabled={finishableVideos.length < 2 || jobs.some((job) => job.kind === 'finish' && job.status === 'running')} onClick={() => { void handleNativeFinish(); }}>
+                    <Clapperboard className="h-4 w-4" /> Finish {finishableVideos.length} videos
+                  </button>
+                </div>
+
+                <div data-testid="node-job-queue" className="rounded-lg border border-fg/10 bg-fg/[0.045] p-3">
                   <div className="mb-3 flex items-center justify-between gap-2">
-                    <div className="text-xs font-semibold uppercase tracking-[0.16em] text-gray-400">Run trace</div>
-                    <ShieldCheck className="h-4 w-4 text-emerald-200" />
+                    <div className="text-xs font-semibold uppercase tracking-[0.16em] text-fg-muted">Durable jobs</div>
+                    <span className="text-[10px] text-fg-subtle">{jobs.length} saved</span>
+                  </div>
+                  <div className="grid gap-2">
+                    {jobs.length ? jobs.slice(0, 8).map((job) => (
+                      <div key={job.id} className="rounded-md border border-fg/10 bg-inset p-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <button className="truncate text-left text-xs font-semibold text-fg hover:text-accent" onClick={() => { const nodeId = job.steps.find((step) => nodes.some((node) => node.id === step.nodeId))?.nodeId; if (nodeId) setSelectedNodeId(nodeId); }}>{job.kind === 'finish' ? 'Native finish' : `Graph · ${job.steps.length} steps`}</button>
+                          <span className={`rounded px-1.5 py-0.5 text-[10px] ${job.status === 'completed' ? 'bg-success/15 text-success' : job.status === 'running' ? 'bg-accent/15 text-accent' : job.status === 'failed' || job.status === 'interrupted' ? 'bg-danger/15 text-danger' : 'bg-fg/10 text-fg-muted'}`}>{job.status}</span>
+                        </div>
+                        <div className="mt-1 text-[10px] text-fg-subtle">{job.steps.filter((step) => step.status === 'completed').length}/{job.steps.length} complete · {new Date(job.updatedAt).toLocaleString()}</div>
+                        {(job.error || job.steps[0]?.detail) && <div className="mt-1 line-clamp-2 text-[10px] text-fg-subtle">{job.error || job.steps[0]?.detail}</div>}
+                        <details className="mt-2 text-[10px] text-fg-subtle">
+                          <summary className="cursor-pointer select-none hover:text-fg-muted">Trace · {job.steps.length} step{job.steps.length === 1 ? '' : 's'}</summary>
+                          <div className="mt-1 grid gap-1">
+                            {job.steps.map((step) => <button key={step.id} className="flex w-full items-start justify-between gap-2 rounded bg-fg/[0.035] px-1.5 py-1 text-left" onClick={() => { if (nodes.some((node) => node.id === step.nodeId)) setSelectedNodeId(step.nodeId); }}><span className="min-w-0"><span className="block truncate text-fg-muted">{step.label}</span><span className="block line-clamp-2">{step.detail}</span></span><span className="shrink-0">{step.status}</span></button>)}
+                          </div>
+                        </details>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {(job.status === 'running' || job.status === 'queued') && <button className="app-button app-secondary px-2 py-1 text-[10px]" onClick={() => { void handleCancelJob(job); }}><Square className="h-3 w-3" />{job.kind === 'finish' ? 'Cancel now' : 'Stop after step'}</button>}
+                          {(job.status === 'failed' || job.status === 'cancelled' || job.status === 'interrupted') && <button className="app-button app-secondary px-2 py-1 text-[10px]" onClick={() => handlePrepareRetry(job)}>Prepare retry</button>}
+                          {job.outputMediaIds.length > 0 && <button className="app-button app-secondary px-2 py-1 text-[10px]" onClick={() => { const item = mediaItems.find((media) => job.outputMediaIds.includes(media.id)); if (item) { setRunResults((prev) => [item, ...prev.filter((entry) => entry.id !== item.id)].slice(0, 6)); setRunStatus(`Opened output ${item.name}.`); } }}>Open output</button>}
+                        </div>
+                      </div>
+                    )) : <div className="text-xs text-fg-subtle">No saved jobs yet. Runs appear here and recover safely after restart.</div>}
+                  </div>
+                </div>
+
+                <div className="rounded-lg border border-fg/10 bg-fg/[0.045] p-3">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <div className="text-xs font-semibold uppercase tracking-[0.16em] text-fg-muted">Run trace</div>
+                    <ShieldCheck className="h-4 w-4 text-success" />
                   </div>
                   <div className="grid gap-2">
                     {runTracePreview.length > 0 ? (
                       runTracePreview.map((entry) => (
-                        <div key={entry.id} className="rounded-md border border-white/10 bg-black/20 p-2">
+                        <div key={entry.id} className="rounded-md border border-fg/10 bg-inset p-2">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="truncate text-xs font-semibold text-gray-200">{entry.label}</span>
+                            <span className="truncate text-xs font-semibold text-fg">{entry.label}</span>
                             <span
                               className={`rounded px-1.5 py-0.5 text-[10px] ${
                                 entry.status === 'done'
-                                  ? 'bg-emerald-400/15 text-emerald-200'
+                                  ? 'bg-success/15 text-success'
                                   : entry.status === 'error'
-                                    ? 'bg-red-400/15 text-red-200'
+                                    ? 'bg-danger/15 text-danger'
                                     : entry.status === 'running'
-                                      ? 'bg-sky-400/15 text-sky-200'
-                                      : 'bg-white/10 text-gray-400'
+                                      ? 'bg-accent/15 text-accent'
+                                      : 'bg-fg/10 text-fg-muted'
                               }`}
                             >
                               {entry.status}
                             </span>
                           </div>
-                          <div className="mt-1 line-clamp-2 text-[10px] text-gray-500">{entry.detail}</div>
+                          <div className="mt-1 line-clamp-2 text-[10px] text-fg-subtle">{entry.detail}</div>
                         </div>
                       ))
                     ) : (
-                      <div className="text-xs text-gray-500">No run trace yet.</div>
+                      <div className="text-xs text-fg-subtle">No run trace yet.</div>
                     )}
                   </div>
                 </div>
 
                 {(runResults.length > 0 || runTextResults.length > 0) && (
-                  <div className="rounded-lg border border-white/10 bg-white/[0.045] p-3">
-                    <div className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-gray-400">Latest outputs</div>
+                  <div className="rounded-lg border border-fg/10 bg-fg/[0.045] p-3">
+                    <div className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-fg-muted">Latest outputs</div>
                     <div className="grid gap-2">
                       {runResults.slice(0, 3).map((item) => (
-                        <div key={item.id} className="rounded-md border border-white/10 bg-black/20 p-2">
+                        <div key={item.id} className="rounded-md border border-fg/10 bg-inset p-2">
                           <div className="aspect-video overflow-hidden rounded bg-black/50">
                             {item.type === 'video' ? (
-                              <video src={item.url} className="h-full w-full object-cover" />
+                              <video controls playsInline preload="metadata" src={item.url} className="h-full w-full object-cover" />
                             ) : item.type === 'audio' ? (
                               <div className="flex h-full items-center justify-center px-2">
                                 <audio controls src={item.url} className="w-full" />
@@ -3975,18 +4393,18 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                             ) : isLikelyImageUrl(item.url) ? (
                               <img src={item.url} alt={item.name} className="h-full w-full object-cover" />
                             ) : (
-                              <div className="flex h-full items-center justify-center text-[10px] text-gray-500">
+                              <div className="flex h-full items-center justify-center text-[10px] text-fg-subtle">
                                 Output ready
                               </div>
                             )}
                           </div>
-                          <div className="mt-2 truncate text-[10px] text-gray-400">{item.name}</div>
+                          <div className="mt-2 truncate text-[10px] text-fg-muted">{item.name}</div>
                         </div>
                       ))}
                       {runTextResults.slice(0, 2).map((item) => (
-                        <div key={item.id} className="rounded-md border border-white/10 bg-black/20 p-2">
-                          <div className="text-[10px] text-indigo-300">{item.model}</div>
-                          <div className="mt-1 line-clamp-4 whitespace-pre-wrap text-[11px] text-gray-300">
+                        <div key={item.id} className="rounded-md border border-fg/10 bg-inset p-2">
+                          <div className="text-[10px] text-accent">{item.model}</div>
+                          <div className="mt-1 line-clamp-4 whitespace-pre-wrap text-[11px] text-fg-muted">
                             {item.text}
                           </div>
                         </div>

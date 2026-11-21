@@ -98,6 +98,7 @@ export type RunwayRubyInput = {
   onStatus?: (message: string) => void;
   pollIntervalMs?: number;
   maxChecks?: number;
+  isCancelled?: () => boolean;
 };
 
 export const submitRunwayRubyJob = async (input: RunwayRubyInput): Promise<string> => {
@@ -128,11 +129,12 @@ export const getRunwayTask = async (taskId: string): Promise<RunwayTask> =>
 
 export const waitForRunwayTask = async (
   taskId: string,
-  opts?: { pollIntervalMs?: number; maxChecks?: number; onStatus?: (message: string) => void },
+  opts?: { pollIntervalMs?: number; maxChecks?: number; onStatus?: (message: string) => void; isCancelled?: () => boolean },
 ): Promise<RunwayTask> => {
   const interval = opts?.pollIntervalMs ?? 5000;
   const maxChecks = opts?.maxChecks ?? 240;
   for (let attempt = 0; attempt < maxChecks; attempt += 1) {
+    if (opts?.isCancelled?.()) throw new Error('Cancelled.');
     const task = await getRunwayTask(taskId);
     if (task.status === 'SUCCEEDED') return task;
     if (task.status === 'FAILED' || task.status === 'CANCELLED') {
@@ -152,6 +154,7 @@ const convertVideoToHdrWithRunwayRubyInner = async (input: RunwayRubyInput): Pro
     pollIntervalMs: input.pollIntervalMs,
     maxChecks: input.maxChecks,
     onStatus: input.onStatus,
+    isCancelled: input.isCancelled,
   });
   const outputUrl = Array.isArray(task.output) ? task.output.find((value) => typeof value === 'string') : undefined;
   if (!outputUrl) {
@@ -177,12 +180,18 @@ const convertVideoToHdrWithRunwayRubyInner = async (input: RunwayRubyInput): Pro
   };
 };
 
-export const convertVideoToHdrWithRunwayRuby = (input: RunwayRubyInput): Promise<MediaItem> =>
-  trackTask({ label: 'Runway Ruby HDR', kind: 'video', provider: 'runway', estimatedMs: 180_000, message: 'Submitting…' }, (task) =>
+export const convertVideoToHdrWithRunwayRuby = (input: RunwayRubyInput): Promise<MediaItem> => {
+  let cancelled = false;
+  return trackTask({
+    label: 'Runway Ruby HDR', kind: 'video', provider: 'runway', estimatedMs: 180_000, message: 'Submitting…',
+    cancel: () => { cancelled = true; },
+  }, (task) =>
     convertVideoToHdrWithRunwayRubyInner({
       ...input,
       onStatus: (message) => {
         task.update({ message });
         input.onStatus?.(message);
       },
+      isCancelled: () => cancelled,
     }));
+};

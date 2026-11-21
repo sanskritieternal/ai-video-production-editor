@@ -205,29 +205,29 @@ const AnnotationModal: React.FC<AnnotationModalProps> = ({
         <div className="flex flex-1 items-center justify-center bg-black p-4">
           <canvas
             ref={canvasRef}
-            className="max-h-full max-w-full rounded-lg border border-slate-600/40 bg-black touch-none"
+            className="max-h-full max-w-full rounded-lg border border-line-strong/40 bg-black touch-none"
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerLeave={handlePointerUp}
           />
         </div>
-        <div className="w-72 border-l border-slate-700/50 bg-slate-900/80 p-4 text-sm text-slate-200">
+        <div className="w-72 border-l border-line/50 bg-panel/80 p-4 text-sm text-fg">
           <div className="flex items-center justify-between">
-            <div className="text-xs uppercase tracking-[0.2em] text-slate-400">Director Markup</div>
-            <button className="text-xs text-slate-300 hover:text-white" onClick={onClose}>
+            <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Director Markup</div>
+            <button className="text-xs text-fg-muted hover:text-fg" onClick={onClose}>
               Close
             </button>
           </div>
           <h3 className="mt-2 text-base font-semibold">{title}</h3>
           <div className="mt-4 space-y-3">
             <div>
-              <div className="text-xs uppercase tracking-[0.2em] text-slate-400">Tools</div>
+              <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Tools</div>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 {TOOL_OPTIONS.map((option) => (
                   <button
                     key={option.id}
-                    className={`rounded border px-2 py-1 text-xs ${tool === option.id ? 'border-sky-400/60 bg-sky-400/10 text-sky-200' : 'border-slate-600/40 text-slate-300'}`}
+                    className={`rounded border px-2 py-1 text-xs ${tool === option.id ? 'border-accent/60 bg-accent/10 text-accent' : 'border-line-strong/40 text-fg-muted'}`}
                     onClick={() => setTool(option.id)}
                   >
                     {option.label}
@@ -236,12 +236,12 @@ const AnnotationModal: React.FC<AnnotationModalProps> = ({
               </div>
             </div>
             <div>
-              <div className="text-xs uppercase tracking-[0.2em] text-slate-400">Color</div>
+              <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Color</div>
               <div className="mt-2 flex flex-wrap gap-2">
                 {COLOR_OPTIONS.map((option) => (
                   <button
                     key={option}
-                    className={`h-6 w-6 rounded-full border ${color === option ? 'border-white' : 'border-slate-600/40'}`}
+                    className={`h-6 w-6 rounded-full border ${color === option ? 'border-fg' : 'border-line-strong/40'}`}
                     style={{ backgroundColor: option }}
                     onClick={() => setColor(option)}
                     aria-label={`Pick ${option}`}
@@ -250,7 +250,7 @@ const AnnotationModal: React.FC<AnnotationModalProps> = ({
               </div>
             </div>
             <div>
-              <div className="text-xs uppercase tracking-[0.2em] text-slate-400">Stroke</div>
+              <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Stroke</div>
               <input
                 type="range"
                 min={2}
@@ -269,7 +269,7 @@ const AnnotationModal: React.FC<AnnotationModalProps> = ({
                   placeholder="Annotation text"
                 />
                 <div>
-                  <div className="text-xs uppercase tracking-[0.2em] text-slate-400">Text Size</div>
+                  <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Text Size</div>
                   <input
                     type="range"
                     min={12}
@@ -283,14 +283,14 @@ const AnnotationModal: React.FC<AnnotationModalProps> = ({
             )}
           </div>
           <div className="mt-6 flex flex-col gap-2">
-            <button className="app-button border border-slate-500/40" onClick={handleReset}>
+            <button className="app-button border border-line-strong/40" onClick={handleReset}>
               Reset Markup
             </button>
-            <button className="app-button border border-slate-500/40" onClick={handleSave}>
+            <button className="app-button border border-line-strong/40" onClick={handleSave}>
               Save Markup
             </button>
           </div>
-          <p className="mt-4 text-xs text-slate-400">
+          <p className="mt-4 text-xs text-fg-muted">
             Markups are saved as assets for the artist and attached to this shot.
           </p>
         </div>

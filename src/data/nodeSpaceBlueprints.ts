@@ -56,7 +56,7 @@ export const paletteItems: PaletteItem[] = [
     group: 'io',
     description: 'Text context for image, video, and agent nodes.',
     portLabel: 'text -> prompt',
-    tone: 'from-indigo-500/24 to-indigo-500/5 border-indigo-400/35',
+    tone: 'from-accent/24 to-accent/5 border-accent/35',
   },
   {
     type: 'imageInput',
@@ -64,7 +64,7 @@ export const paletteItems: PaletteItem[] = [
     group: 'io',
     description: 'Image or video source from upload, URL, or library.',
     portLabel: 'media -> graph',
-    tone: 'from-sky-500/24 to-sky-500/5 border-sky-400/35',
+    tone: 'from-accent/24 to-accent/5 border-accent/35',
   },
   {
     type: 'llm',
@@ -72,7 +72,7 @@ export const paletteItems: PaletteItem[] = [
     group: 'models',
     description: 'Prompt expansion, task planning, and text transforms.',
     portLabel: 'prompt -> text',
-    tone: 'from-teal-500/24 to-teal-500/5 border-teal-400/35',
+    tone: 'from-accent/24 to-accent/5 border-accent/35',
   },
   {
     type: 'model',
@@ -80,15 +80,15 @@ export const paletteItems: PaletteItem[] = [
     group: 'models',
     description: 'Model-agnostic image generation with references and LoRA.',
     portLabel: 'prompt/media -> image',
-    tone: 'from-emerald-500/24 to-emerald-500/5 border-emerald-400/35',
+    tone: 'from-success/24 to-success/5 border-success/35',
   },
   {
     type: 'sampler',
     label: 'Sampler',
     group: 'generation',
-    description: 'Quality and speed pass for image model outputs.',
+    description: 'Passes the model image through unchanged. Sampling is handled by the image provider.',
     portLabel: 'model -> image',
-    tone: 'from-amber-500/24 to-amber-500/5 border-amber-400/35',
+    tone: 'from-warn/24 to-warn/5 border-warn/35',
   },
   {
     type: 'video',
@@ -96,7 +96,7 @@ export const paletteItems: PaletteItem[] = [
     group: 'generation',
     description: 'Prompt or image-to-video generation with aspect control.',
     portLabel: 'prompt/media -> video',
-    tone: 'from-rose-500/24 to-rose-500/5 border-rose-400/35',
+    tone: 'from-danger/24 to-danger/5 border-danger/35',
   },
   {
     type: 'music',
@@ -104,7 +104,7 @@ export const paletteItems: PaletteItem[] = [
     group: 'generation',
     description: 'Original track generated from a rendered video (Sonilo).',
     portLabel: 'video -> audio',
-    tone: 'from-pink-500/24 to-pink-500/5 border-pink-400/35',
+    tone: 'from-danger/24 to-danger/5 border-danger/35',
   },
   {
     type: 'sfx',
@@ -112,7 +112,7 @@ export const paletteItems: PaletteItem[] = [
     group: 'generation',
     description: 'Royalty-free sound effects generated from a rendered video (Sonilo).',
     portLabel: 'video -> audio',
-    tone: 'from-teal-500/24 to-teal-500/5 border-teal-400/35',
+    tone: 'from-accent/24 to-accent/5 border-accent/35',
   },
   {
     type: 'upscale',
@@ -120,7 +120,7 @@ export const paletteItems: PaletteItem[] = [
     group: 'processing',
     description: 'Crystal, Topaz, Clarity, ESRGAN, and video upscale paths.',
     portLabel: 'media -> media',
-    tone: 'from-cyan-500/24 to-cyan-500/5 border-cyan-400/35',
+    tone: 'from-accent/24 to-accent/5 border-accent/35',
   },
   {
     type: 'filter',
@@ -128,7 +128,7 @@ export const paletteItems: PaletteItem[] = [
     group: 'processing',
     description: 'Brightness, LUT, grain, halation, bloom, and vignette.',
     portLabel: 'image -> image',
-    tone: 'from-violet-500/24 to-violet-500/5 border-violet-400/35',
+    tone: 'from-accent/24 to-accent/5 border-accent/35',
   },
   {
     type: 'chroma',
@@ -136,7 +136,7 @@ export const paletteItems: PaletteItem[] = [
     group: 'processing',
     description: 'Key a color range and output transparency.',
     portLabel: 'image -> alpha',
-    tone: 'from-lime-500/24 to-lime-500/5 border-lime-400/35',
+    tone: 'from-success/24 to-success/5 border-success/35',
   },
   {
     type: 'bgRemove',
@@ -144,7 +144,7 @@ export const paletteItems: PaletteItem[] = [
     group: 'processing',
     description: 'Subject cutout for transparent compositing.',
     portLabel: 'image -> cutout',
-    tone: 'from-teal-500/24 to-teal-500/5 border-teal-400/35',
+    tone: 'from-accent/24 to-accent/5 border-accent/35',
   },
   {
     type: 'faceRestore',
@@ -152,7 +152,7 @@ export const paletteItems: PaletteItem[] = [
     group: 'processing',
     description: 'GFPGAN and RestoreFormer repair pass.',
     portLabel: 'image -> image',
-    tone: 'from-emerald-500/24 to-emerald-500/5 border-emerald-400/35',
+    tone: 'from-success/24 to-success/5 border-success/35',
   },
   {
     type: 'depth',
@@ -160,7 +160,7 @@ export const paletteItems: PaletteItem[] = [
     group: 'processing',
     description: 'Depth or normal-style utility output for relight and VFX.',
     portLabel: 'image -> depth',
-    tone: 'from-blue-500/24 to-blue-500/5 border-blue-400/35',
+    tone: 'from-accent/24 to-accent/5 border-accent/35',
   },
   {
     type: 'openpose',
@@ -168,7 +168,7 @@ export const paletteItems: PaletteItem[] = [
     group: 'processing',
     description: 'Pose extraction for controlled generation.',
     portLabel: 'image -> pose',
-    tone: 'from-fuchsia-500/24 to-fuchsia-500/5 border-fuchsia-400/35',
+    tone: 'from-accent/24 to-accent/5 border-accent/35',
   },
   {
     type: 'sketch',
@@ -176,7 +176,7 @@ export const paletteItems: PaletteItem[] = [
     group: 'processing',
     description: 'Pencil-edge control pass for image workflows.',
     portLabel: 'image -> sketch',
-    tone: 'from-slate-500/24 to-slate-500/5 border-slate-400/35',
+    tone: 'from-line-strong/24 to-line-strong/5 border-line-strong/35',
   },
   {
     type: 'rife',
@@ -184,7 +184,7 @@ export const paletteItems: PaletteItem[] = [
     group: 'processing',
     description: 'Generate in-between frames for smoother motion.',
     portLabel: 'video -> video',
-    tone: 'from-rose-500/24 to-rose-500/5 border-rose-400/35',
+    tone: 'from-danger/24 to-danger/5 border-danger/35',
   },
   {
     type: 'blend',
@@ -192,7 +192,7 @@ export const paletteItems: PaletteItem[] = [
     group: 'comp',
     description: 'Two-input blend with screen, multiply, overlay, and opacity.',
     portLabel: 'A+B -> image',
-    tone: 'from-orange-500/24 to-orange-500/5 border-orange-400/35',
+    tone: 'from-warn/24 to-warn/5 border-warn/35',
   },
   {
     type: 'output',
@@ -200,11 +200,14 @@ export const paletteItems: PaletteItem[] = [
     group: 'output',
     description: 'Preview and collect final graph output.',
     portLabel: 'image -> result',
-    tone: 'from-purple-500/24 to-purple-500/5 border-purple-400/35',
+    tone: 'from-accent/24 to-accent/5 border-accent/35',
   },
 ];
 
 export const quickTemplateOptions: QuickTemplateOption[] = [
+  { id: 'ugc-local-finish', label: 'UGC Local Finish', description: 'Uses the saved presenter for local grayscale, edge-map, keyed title and composite outputs. No provider calls.', backend: 'Local', nodeCount: 7 },
+  { id: 'capability-audit', label: 'Node Capability Check', description: 'Tests local image processing and missing-provider handling using the UGC demo media.', backend: 'Hybrid', nodeCount: 16 },
+  { id: 'ugc-demo', label: 'UGC Ad Demo (2 min)', description: 'Fictional Sanstan demo: consistent presenter, fifteen 8-second VEO scenes and a Codex copy review.', backend: 'Hybrid', nodeCount: 36 },
   {
     id: 'text-image',
     label: 'Text -> Image',

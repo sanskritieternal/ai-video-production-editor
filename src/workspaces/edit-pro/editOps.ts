@@ -237,3 +237,56 @@ export function rippleDeleteClip<T extends EditClip>(clips: T[], clipId: string)
             ? { ...clip, start: Math.max(0, clip.start - length), end: Math.max(0, clip.end - length) }
             : clip));
 }
+
+/**
+ * Splits a clip at sequence time `at`, and its linked partners too (same media, same span, a
+ * different track) when Linked Selection is on. Without this, splitting one half of an A/V pair
+ * left the untouched half spanning the full original range, breaking the link going forward —
+ * linkedPartners can no longer match the two new, differently-spanned halves to it.
+ */
+export function splitLinkedClips<T extends EditClip & { mediaId: string }>(
+    clips: T[],
+    clipId: string,
+    at: number,
+    makeRightId: () => string,
+    options: { linked?: boolean; lockedTrackIds?: Set<string> } = {},
+): T[] {
+    const target = clips.find((clip) => clip.id === clipId);
+    if (!target) return clips;
+    const toSplit = [
+        target,
+        ...(options.linked
+            ? linkedPartners(clips, target).filter((partner) => !options.lockedTrackIds?.has(partner.trackId))
+            : []),
+    ];
+    return toSplit.reduce((result, clip) => {
+        const current = result.find((entry) => entry.id === clip.id);
+        if (!current) return result;
+        const parts = splitClipAt(current, at, makeRightId());
+        if (!parts) return result;
+        const [left, right] = parts;
+        return result.map((entry) => (entry.id === clip.id ? left : entry)).concat(right);
+    }, clips);
+}
+
+/**
+ * Ripple delete that also removes a clip's linked partners (same media, same span, a different
+ * track — the audio half of an A/V pair) when Linked Selection is on. Dragging a linked clip
+ * already keeps its partner in sync; without this, ripple-deleting one half left the other
+ * sitting in place while its own track rippled around it, silently breaking sync. Skips a
+ * partner whose track is locked rather than failing the whole delete, matching drag.
+ */
+export function rippleDeleteLinkedClips<T extends EditClip & { mediaId: string }>(
+    clips: T[],
+    clipId: string,
+    options: { linked?: boolean; lockedTrackIds?: Set<string> } = {},
+): T[] {
+    const target = clips.find((clip) => clip.id === clipId);
+    if (!target) return clips;
+    const partnerIds = options.linked
+        ? linkedPartners(clips, target)
+            .filter((partner) => !options.lockedTrackIds?.has(partner.trackId))
+            .map((partner) => partner.id)
+        : [];
+    return [clipId, ...partnerIds].reduce((acc, id) => rippleDeleteClip(acc, id), clips);
+}

@@ -90,7 +90,9 @@ rl.on('line', (line) => {
       const response = await post(info, message);
       if (response && expectsReply) write(response);
     } catch (error) {
-      if (expectsReply) write({ jsonrpc: '2.0', id: message.id, error: { code: -32000, message: `Editor unreachable: ${error.message}` } });
+      if (expectsReply) write({ jsonrpc: '2.0', id: message.id, error: { code: -32000, message: (error && (error.code === 'ECONNRESET' || /socket hang up/i.test(error.message || ''))
+        ? 'The editor closed the connection while this call was running (it usually does that when a project opens or reloads). The call probably went through: check with project_get_overview before running it again.'
+        : `Editor unreachable: ${error.message}`) } });
     }
   });
 });

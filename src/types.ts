@@ -1,6 +1,8 @@
 
 
 export type Workspace =
+  | 'DASHBOARD'
+  | 'PROJECTS'
   | 'PROJECT'
   | 'MICRODRAMA'
   | 'OUTFIT'
@@ -24,13 +26,18 @@ export type Workspace =
   | 'EXPORT'
   | 'AVATAR'
   | 'ANALYSIS'
+  | 'AI_ASSISTANT'
   | 'REVIEW'
   | 'REQUESTS'
   | 'MOODBOARD'
+  | 'BRAND_KIT'
   | 'PLUGINS'
   | 'LOCAL_AI'
   | 'TEAM'
-  | 'NOTEBOOKLM';
+  | 'NOTEBOOKLM'
+  | 'SCRIPTFLOW'
+  | 'VOICE'
+  | 'BULK_QUEUE';
 
 export interface NeurocinematicsAnalysisResult {
   analysisProcess: string;
@@ -57,6 +64,8 @@ export interface NeurocinematicsAnalysisResult {
     improvementSuggestion: string;
     thumbnailUrl?: string; // Captured from video or generated
   }>;
+  /** Parts the model left out. Set only for a partial result. */
+  missingFields?: string[];
 }
 
 export type AudioPsychoacousticsResult = {
@@ -406,6 +415,7 @@ export type SubtitleWordTiming = {
   text: string;
   start: number;
   end: number;
+  speakerId?: string;
 };
 
 export type KenBurnsConfig = {
@@ -460,6 +470,9 @@ export type TimelineClip = {
     startOffset: number;
     endOffset: number;
     words: SubtitleWordTiming[];
+    transcriptionProvider?: string;
+    transcriptionModelId?: string;
+    languageCode?: string;
   };
   transform?: {
     scale: number;
@@ -705,7 +718,12 @@ export type ScriptLength =
   | 'feature'
   | 'commercial'
   | 'micro-drama'
-  | 'reelshort';
+  | 'reelshort'
+  | 'explainer'
+  | 'documentary-treatment'
+  | 'audiobook'
+  | 'series-pilot'
+  | 'social-short';
 
 export type ProjectCollaboratorRole = 'owner' | 'admin' | 'editor' | 'viewer';
 
@@ -1000,7 +1018,7 @@ export type StudioNodeCapability =
 export type StudioAgentTaskStep = {
   id: string;
   title: string;
-  status: 'pending' | 'running' | 'completed' | 'blocked' | 'failed';
+  status: 'pending' | 'running' | 'completed' | 'blocked' | 'failed' | 'cancelled';
   detail?: string;
   capabilityId?: StudioAgentCapabilityId;
   policy?: StudioAgentPolicy;
@@ -1082,7 +1100,10 @@ export type StudioAgentTask = {
     | 'awaiting_approval'
     | 'verifying'
     | 'completed'
-    | 'failed';
+    | 'failed'
+    | 'cancelled';
+  originProjectId?: string;
+  originThreadId?: string;
   policy: StudioAgentPolicy;
   steps: StudioAgentTaskStep[];
   approvalRequest?: StudioAgentApprovalRequest | null;
@@ -1171,10 +1192,41 @@ export type WorldbuildingEnvironment = {
   notes: string;
 };
 
+export type WorldbuildingGlossaryCategory =
+  | 'title'
+  | 'place'
+  | 'object'
+  | 'power'
+  | 'technology'
+  | 'faith'
+  | 'creature'
+  | 'concept'
+  | 'slang'
+  | 'event';
+
 export type WorldbuildingGlossaryEntry = {
   id: string;
   term: string;
   meaning: string;
+  /** What kind of thing the term is; drives the on-page writing guide. */
+  category?: WorldbuildingGlossaryCategory;
+  /** Longer description: origin, who uses it, what it means for the story. */
+  details?: string;
+  /** How it looks on screen, written so it can go into an image prompt. */
+  visualCue?: string;
+  /** An example line of dialogue or narration that uses the term. */
+  usage?: string;
+};
+
+/** A look the user defined themselves; its id starts with "custom:" and can sit in lookStyleIds. */
+export type WorldbuildingCustomLook = {
+  id: string;
+  label: string;
+  prompt: string;
+  /** Comma-separated things that must never appear when this look is active. */
+  avoid?: string;
+  /** Small thumbnail (data URL) shown on the tile. */
+  imageUrl?: string;
 };
 
 export type WorldbuildingState = {
@@ -1195,6 +1247,8 @@ export type WorldbuildingState = {
   glossary: WorldbuildingGlossaryEntry[];
   /** Visual style references (ids from the style library) that define the world's look. */
   lookStyleIds?: string[];
+  /** Looks defined in this project; selected ones are listed in lookStyleIds by id. */
+  customLooks?: WorldbuildingCustomLook[];
   /** Free-form art direction notes for the world's look. */
   lookNotes?: string;
   /** Id of the template the world was seeded from, if any. */
@@ -1210,6 +1264,16 @@ export type StoryBible = {
   scriptRevisions?: ScriptRevision[];
   productionGuidelines: string;
   selectedStyle?: string;
+  /** The brand kit (logos stamped on the finished video) this project uses. Kits live in the app, not in the project. */
+  brandKitId?: string;
+  /** Who speaks the shots' lines when filming: 'auto' (default), 'model', 'provider' or 'none'. A shot can override it. */
+  voiceSource?: 'auto' | 'model' | 'provider' | 'none';
+  /** Title, description, tags, thumbnail, pinned comment and upload settings for the finished film. */
+  publishDetails?: import('./services/publishDetails').PublishDetails;
+  /** A new project asked to be asked who speaks the narration when the first clip is made. Cleared once answered. */
+  voiceChoicePending?: boolean;
+  /** The one voice used to record every narrated line, so the film has a single narrator. */
+  narratorVoice?: { provider: 'elevenlabs' | 'gemini' | 'minimax'; voice?: string };
   directorPersona?: string;
   directorPersonaPrompt?: string;
   directorStoryboardSnapshots?: DirectorStoryboardSnapshot[];
@@ -1245,13 +1309,15 @@ export type StoryBible = {
   styleWeight?: number;
   /** Midjourney defaults appended to every prompt, e.g. "--v 8.2 --style raw". */
   midjourneyParams?: string;
+  /** Optional project-only text route. Credentials remain in Settings, never here. */
+  pipelineTextOverride?: import('./services/pipelineTextService').PipelineTextProjectOverride;
 };
 
 export type StyleReference = {
   id: string;
   url: string;
   label?: string;
-  source: 'moodboard' | 'upload' | 'library';
+  source: 'moodboard' | 'upload' | 'library' | 'project';
 };
 
 export type ReferenceItem = {
@@ -1301,12 +1367,18 @@ export type ReferenceItem = {
   brandingApplicationPrompt?: string;
   personalityNotes?: string;
   voiceNotes?: string;
+  /** Who the character's voice belongs to. Unset is read from the voice notes and the description; if they do not say, the video model chooses anew for every clip. */
+  voiceType?: 'man' | 'woman' | 'boy' | 'girl';
   speechStyle?: string;
   gestureNotes?: string;
   doDontRules?: string;
   elevenLabsVoiceId?: string;
   elevenLabsModelId?: string;
   elevenLabsOutputFormat?: string;
+  /** A narrator or other character heard but never shown: skips base-ref image generation
+   * entirely and is never attached as visual context to a shot, even one that mentions them
+   * by name or has no other characters set. */
+  voiceOnly?: boolean;
   backstory?: string;
   characterGoals?: string;
   characterArc?: string;
@@ -1335,6 +1407,8 @@ export type ChatMessage = {
   grounding?: { uri: string; title: string; }[];
   rating?: 'up' | 'down';
   createdAt?: string;
+  /** Documents attached to a user message: sent to the model with the text, shown as chips. */
+  attachments?: { name: string; text: string; clipped?: boolean }[];
 };
 
 export type ProductionStep = {
@@ -1358,6 +1432,11 @@ export type ShotContextReference = {
   sourceKind?: 'reference' | 'moodboard' | 'research' | 'shot';
   similarityScore?: number;
   generatedBy?: string;
+  /** How this was attached: explicitly listed on the shot (characters/environment/products),
+   * or picked up by matching the reference's name against the shot's free text because the
+   * shot had nothing listed for that slot. A text match can be a false positive (the name
+   * appears for unrelated reasons), so it's worth flagging as less certain than a listed one. */
+  matchedBy?: 'listed' | 'text';
 };
 
 export type ShotContinuityIssue = {
@@ -1547,7 +1626,7 @@ export type ShotPrompt = {
   selectedVersionIndex?: number;
   generatedBy?: string;
   relightSettings?: RelightSettings;
-  relightModel?: 'gemini' | 'replicate';
+  relightModel?: 'gemini' | 'replicate' | 'veo-studio';
   startFrameUrl?: string;
   endFrameUrl?: string;
   sketchUrl?: string;
@@ -1585,8 +1664,28 @@ export type ShotPrompt = {
   voiceoverText?: string;
   voiceCharacterId?: string;
   voiceChangerEnabled?: boolean;
+  /** This shot's own voice source; unset follows the project's. */
+  voiceSource?: 'auto' | 'model' | 'provider' | 'none';
   voiceoverUrl?: string;
   voiceoverIsGenerating?: boolean;
+  /** Who is speaking the voiceover: a narrator with no on-screen presence, or an on-screen character. */
+  speakerType?: 'narrator' | 'character';
+  /** Planned voiceover length before the shot is placed on the Timeline (where clip duration becomes authoritative). */
+  voiceoverDurationSeconds?: number;
+  /** The scene's pedagogical/thematic point — for planning only, not rendered into any generation prompt. */
+  keyMessage?: string;
+  /** Result of the last frame and clip checks: what needs a look, and why. */
+  qa?: import('./services/shotChecks').ShotQa;
+  /** Title and chapter cards: 'app' (default) paints only the background and draws the words as a text clip; 'model' lets the image model write them. */
+  textCardMode?: 'app' | 'model';
+  /** The sound was removed from this shot's clip file (the original is kept next to it as .with-audio). */
+  audioRemoved?: boolean;
+  /** Planned music for this shot (a note for the edit, not sent to any generator). */
+  musicCue?: string;
+  /** Planned sound effects and ambience for this shot (a note for the edit). */
+  sfxCue?: string;
+  /** Planned transition into the next shot, e.g. "cross fade, 1 s" (a note for the edit). */
+  plannedTransition?: string;
   creativeDNAOverride?: CreativeDNAShotOverride;
   continuityRefinedPrompt?: string;
   continuityRefinementSummary?: string;
@@ -1649,10 +1748,44 @@ export type NodeGraphEdge = {
   type?: string;
 };
 
+export type NodeJobStatus = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled' | 'interrupted';
+
+export type NodeJobStep = {
+  id: string;
+  nodeId: string;
+  label: string;
+  status: NodeJobStatus;
+  detail: string;
+  outputMediaId?: string;
+};
+
+export type NodeJobRecord = {
+  id: string;
+  graphFingerprint: string;
+  status: NodeJobStatus;
+  createdAt: string;
+  updatedAt: string;
+  startedAt?: string;
+  completedAt?: string;
+  executionMode: 'local' | 'hybrid' | 'cloud';
+  kind?: 'graph' | 'finish';
+  steps: NodeJobStep[];
+  outputMediaIds: string[];
+  sourceMediaIds?: string[];
+  textOutputs?: Array<{ id: string; model: string; text: string }>;
+  error?: string;
+  retryOf?: string;
+};
+
 export type NodeGraphState = {
   nodes: NodeGraphNode[];
   edges: NodeGraphEdge[];
   viewport?: NodeGraphViewport;
+  /** Additive P1-16 fields. Older projects default to mixed routing + review. */
+  executionMode?: 'local' | 'hybrid' | 'cloud';
+  safetyMode?: 'draft' | 'review' | 'locked';
+  /** Additive P1-17 history. Active work is recovered as interrupted, never auto-resumed. */
+  jobs?: NodeJobRecord[];
 };
 
 export type ReviewFeedback = {
@@ -1942,16 +2075,32 @@ export type Invoice = {
 
 export interface ElectronProjectApi {
   selectFolder: () => Promise<string | null>;
+  defaultProjectsRoot?: () => Promise<string>;
   selectFile: () => Promise<string | null>;
   probeFolder: (payload: { folderPath: string }) => Promise<{ exists: boolean }>;
   initFolder: (payload: { folderPath: string }) => Promise<{ ok: boolean }>;
   saveProject: (payload: { folderPath: string; project: any; assets?: any[] }) => Promise<{ ok: boolean }>;
-  loadProject: (payload: { folderPath: string }) => Promise<{ project: any }>;
+  loadProject: (payload: { folderPath: string }) => Promise<{
+    project: any;
+    recoveredFromBackup?: boolean;
+    recovery?: { source: string; primaryError: string; readOnlyUntilExplicitSave: boolean } | null;
+  }>;
   statProject?: (payload: { folderPath: string }) => Promise<{ exists: boolean; mtimeMs?: number; size?: number }>;
   statProjectPath?: (payload: { folderPath: string; relativePath: string }) => Promise<{ exists: boolean; mtimeMs?: number; size?: number }>;
   readProjectFile?: (payload: { folderPath: string; relativePath: string }) => Promise<Uint8Array | null>;
   writeProjectFile?: (payload: { folderPath: string; relativePath: string; data: string; encoding?: 'utf8' | 'base64' }) => Promise<{ ok: boolean }>;
   deleteProjectFile?: (payload: { folderPath: string; relativePath: string }) => Promise<{ ok: boolean }>;
+  trashFolder?: (payload: { folderPath: string }) => Promise<{ ok: boolean; movedTo?: string; alreadyGone?: boolean }>;
+  statSummary?: (payload: { folderPath: string }) => Promise<{
+    shotsTotal: number;
+    shotsFramed: number;
+    shotsFilmed: number;
+    referencesTotal: number;
+    referencesWithImage: number;
+    timelineClipsCount: number;
+    savedAt: string | null;
+  } | null>;
+  renameProject?: (payload: { folderPath: string; name: string }) => Promise<{ ok: boolean }>;
   readFile?: (payload: { filePath: string }) => Promise<Uint8Array>;
   prepareVideoForEditing?: (payload: { filePath: string; fileName?: string }) => Promise<{
     ok: boolean;
@@ -2016,7 +2165,7 @@ export interface DirectorStoryboardSnapshot {
   id: string;
   name: string;
   createdAt: string;
-  source: 'auto' | 'manual';
+  source: 'auto' | 'manual' | 'import';
   directorPersonaId?: string;
   visualStyle?: string;
   sceneSelection?: DirectorSceneSelectionScope;
@@ -2104,6 +2253,19 @@ export type SceneWallSceneCard = {
   parked?: boolean;
   parkedReason?: string;
   originalReelId?: string;
+  /** Last screenplay heading associated with this card. Used to keep identity stable across inserts and reordering. */
+  sourceSlugline?: string;
+};
+
+export type SceneWallSyncReport = {
+  status: 'idle' | 'synced' | 'attention';
+  activeSceneCount: number;
+  linkedShotCount: number;
+  parkedSceneCount: number;
+  unmatchedShotNumbers: number[];
+  duplicateSluglines: string[];
+  message: string;
+  syncedAt?: string;
 };
 
 export type SceneWallState = {
@@ -2118,6 +2280,7 @@ export type SceneWallState = {
   selectedSceneId?: string;
   listView?: boolean;
   updatedAt?: string;
+  syncReport?: SceneWallSyncReport;
 };
 
 // ============================================

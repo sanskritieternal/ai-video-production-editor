@@ -5,7 +5,9 @@ const fs = require('fs');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 const { promisify } = require('util');
+const extras = require('./export-extras');
 const delivery = require('./export-settings');
+const { resolveProjectPath } = require('./projectPaths');
 
 const execFileAsync = promisify(execFile);
 const ffmpegBinaryPath = ffmpegStatic ? ffmpegStatic.replace('app.asar', 'app.asar.unpacked') : 'ffmpeg';
@@ -272,9 +274,16 @@ const fileUrlToPath = (value) => {
 const resolveSourcePath = (folderPath, mediaItem) => {
     if (!mediaItem) return null;
     if (mediaItem.path) {
-        const projectPath = path.join(folderPath, mediaItem.path);
-        if (fs.existsSync(projectPath)) {
-            return projectPath;
+        // mediaItem.path is renderer-supplied (project state, possibly from someone else's
+        // project.json) — contain it to the project folder like every other relativePath use,
+        // rather than letting ffmpeg be pointed at an arbitrary file via '../..'.
+        try {
+            const projectPath = resolveProjectPath(folderPath, mediaItem.path);
+            if (fs.existsSync(projectPath)) {
+                return projectPath;
+            }
+        } catch {
+            // Falls through to the url/sourceUrl checks below.
         }
     }
     const localUrlPath = fileUrlToPath(mediaItem.url);
@@ -472,8 +481,11 @@ const normalizeOutputContainer = (value, codec) => {
 };
 
 const ensureFilenameExtension = (filename, ext) => {
-    const safeName = String(filename || `export.${ext}`).trim() || `export.${ext}`;
-    return safeName.replace(/\.[^/.]+$/, '') + `.${ext}`;
+    // filename is a renderer-supplied export setting; without stripping to its basename first,
+    // "../../../Windows/System32/evil" (or an absolute path) would carry straight through into
+    // path.join(folderPath, 'exports', filename) below and write the render outside the project.
+    const base = path.basename(String(filename || `export.${ext}`).trim()) || `export.${ext}`;
+    return base.replace(/\.[^/.]+$/, '') + `.${ext}`;
 };
 
 const inferBitDepthFromPixelFormat = (pixelFormat) => {
@@ -895,6 +907,7 @@ const buildRenderPlan = ({ folderPath, project, includeAudio = false, audioOnly 
     const { trackMap, trackIndexMap, isTrackActiveForMedia } = createTrackVisibilityResolver(project?.timelineTracks);
     const issues = [];
     const visualEntries = [];
+    const textEntries = [];
     const audioEntries = [];
     let hasActiveAudio = false;
 
@@ -945,14 +958,19 @@ const buildRenderPlan = ({ folderPath, project, includeAudio = false, audioOnly 
 
         if (!audioOnly) {
             if (clip.textConfig) {
-                issues.push(`${clipLabel}: text overlays are not supported in HQ FFmpeg export yet.`);
+                // Drawn over the finished picture by drawtext; no source file is needed.
+                const config = clip.textConfig;
+                const content = String(config.content ?? '').trim();
+                if (content) {
+                    textEntries.push({
+                        clip, start, end, content,
+                        font: config.font, size: config.size, color: config.color, position: config.position, background: config.background,
+                        trackIndex: trackIndexMap.get(clip.trackId) ?? 0,
+                    });
+                }
                 continue;
             }
 
-            if (clip.transitionOut?.type && Number(clip.transitionOut.duration) > 0) {
-                issues.push(`${clipLabel}: transitions are not supported in HQ FFmpeg export yet.`);
-                continue;
-            }
 
             if (clip.chromaKey) {
                 issues.push(`${clipLabel}: chroma key is not supported in HQ FFmpeg export yet.`);
@@ -1009,9 +1027,10 @@ const buildRenderPlan = ({ folderPath, project, includeAudio = false, audioOnly 
         return String(a.clip.id).localeCompare(String(b.clip.id));
     });
 
-    const totalDuration = [...visualEntries, ...audioEntries].reduce((max, entry) => Math.max(max, entry.end), 0);
+    const totalDuration = [...visualEntries, ...audioEntries, ...textEntries].reduce((max, entry) => Math.max(max, entry.end), 0);
     return {
-        visualEntries,
+        visualEntries: extras.planTransitions(visualEntries),
+        textEntries,
         audioEntries,
         totalDuration: Math.max(0.05, totalDuration),
         hasActiveAudio,
@@ -1054,7 +1073,14 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
     };
 
     (deliveryJob ? deliveryJob.visualEntries : renderPlan.visualEntries).forEach((entry, clipIndex) => {
-        const { clip, mediaItem, sourcePath, start, end, visibleDuration, sourceIn, sourceOut, sourceRange, speed, playbackDuration } = entry;
+        const { clip, mediaItem, sourcePath, sourceIn, sourceOut, sourceRange, speed, playbackDuration } = entry;
+        // A transition holds the first or last frame for half the fade; the picture then starts earlier or ends later
+        // than the clip does, while the sound (which uses entry.start and entry.end) stays where it is.
+        const holdBefore = entry.holdBefore || 0;
+        const holdAfter = entry.holdAfter || 0;
+        const start = entry.start - holdBefore;
+        const end = entry.end + holdAfter;
+        const visibleDuration = entry.visibleDuration + holdBefore + holdAfter;
         const clipTag = `c${clipIndex}`;
         let currentLabel = `${clipTag}_fit`;
         let stepCounter = 0;
@@ -1065,10 +1091,12 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
         } else {
             cmd.input(sourcePath);
             const durationFilters = [];
-            if (visibleDuration < playbackDuration - 0.001) {
+            if (holdBefore > 0) durationFilters.push(`tpad=start_mode=clone:start_duration=${formatNumber(holdBefore, 5)}`);
+            const playbackWithHold = playbackDuration + holdBefore;
+            if (visibleDuration < playbackWithHold - 0.001) {
                 durationFilters.push(`trim=duration=${formatNumber(visibleDuration, 5)}`);
-            } else if (visibleDuration > playbackDuration + 0.001) {
-                durationFilters.push(`tpad=stop_mode=clone:stop_duration=${formatNumber(visibleDuration - playbackDuration, 5)}`);
+            } else if (visibleDuration > playbackWithHold + 0.001) {
+                durationFilters.push(`tpad=stop_mode=clone:stop_duration=${formatNumber(visibleDuration - playbackWithHold, 5)}`);
             }
             complexFilter.push(
                 `[${inputIndex}:v]trim=start=${formatNumber(sourceIn, 5)}:end=${formatNumber(sourceOut, 5)},`
@@ -1184,6 +1212,16 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
             currentLabel = addBlendEffectStep(currentLabel, effectFilter, intensityExpr, clipTag, effectIndex);
         });
 
+        // Transitions: the incoming picture fades in over the outgoing one, or the outgoing picture fades out.
+        if (entry.fadeIn > 0) {
+            currentLabel = addSimpleStep(currentLabel, `format=rgba,fade=t=in:st=0:d=${formatNumber(entry.fadeIn, 5)}:alpha=1`, clipTag, stepCounter);
+            stepCounter += 1;
+        }
+        if (entry.fadeOut > 0) {
+            currentLabel = addSimpleStep(currentLabel, `format=rgba,fade=t=out:st=${formatNumber(Math.max(0, visibleDuration - entry.fadeOut), 5)}:d=${formatNumber(entry.fadeOut, 5)}:alpha=1`, clipTag, stepCounter);
+            stepCounter += 1;
+        }
+
         currentLabel = addSimpleStep(currentLabel, `setpts=PTS-STARTPTS+${formatNumber(start, 5)}/TB`, clipTag, stepCounter);
         stepCounter += 1;
 
@@ -1198,6 +1236,19 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
         canvasLabel = nextCanvas;
         inputIndex += 1;
     });
+
+    // Titles and chapter cards: drawn over the finished picture for the time each text clip is on the timeline.
+    const textEntries = deliveryJob ? deliveryJob.textEntries : renderPlan.textEntries;
+    if (textEntries && textEntries.length > 0) {
+        const files = extras.writeTextFiles(textEntries);
+        cmd.on('end', files.cleanup);
+        cmd.on('error', files.cleanup);
+        textEntries.forEach((entry, index) => {
+            const next = `canvas_t${index}`;
+            complexFilter.push(`[${canvasLabel}]${extras.buildTextFilter(entry, { height, textFile: files.files[index], fontFile: extras.resolveTextFontFile(entry.font) })}[${next}]`);
+            canvasLabel = next;
+        });
+    }
 
     if (deliveryJob) {
         return finishDeliveryCommand({ cmd, complexFilter, canvasLabel, inputIndex, width, height, fps, outputPath, encoderConfig, outputSettings, bitrateKbps, deliveryJob });
@@ -1248,7 +1299,7 @@ const resolveSoundMixEntry = async ({ folderPath, project, range, options, onPro
         : null;
     let result;
     try {
-        if (onProgress) onProgress({ stage: 'audio-mixdown', percent: 0, jobId: options.jobId, note: 'Audio-Mixdown …' });
+        if (onProgress) onProgress({ stage: 'audio-mixdown', percent: 0, jobId: options.jobId, note: 'Audio mixdown…' });
         result = await mod.mixdownAudio({
             folderPath,
             project,
@@ -1267,7 +1318,7 @@ const resolveSoundMixEntry = async ({ folderPath, project, range, options, onPro
         if (timer) clearInterval(timer);
     }
     if (!result?.path || !fs.existsSync(result.path)) {
-        throw new Error('Sound-Mixdown lieferte keine WAV-Datei.');
+        throw new Error('Sound mixdown did not produce a WAV file.');
     }
     // The mixdown already covers [start, end]; place it at range.start on the timeline.
     return {
@@ -1328,6 +1379,16 @@ const finishDeliveryCommand = ({ cmd, complexFilter, canvasLabel, inputIndex, wi
         nextInput += 1;
     }
 
+    // Brand kit logos. A logo whose file is gone is left out instead of failing the export.
+    const brandLogos = (options.overlays.brandLogos || []).filter((logo) => fs.existsSync(logo.path));
+    if (brandLogos.length > 0) {
+        brandLogos.forEach((logo) => cmd.input(logo.path).inputOptions(['-loop 1']));
+        const brand = delivery.buildBrandLogoGraph({ baseLabel: label, firstInputIndex: nextInput, logos: brandLogos, width });
+        complexFilter.push(...brand.filters);
+        label = brand.outLabel;
+        nextInput += brandLogos.length;
+    }
+
     const isImageOutput = options.outputKind === 'still' || options.outputKind === 'sequence';
     let audioLabel = null;
     if (!isImageOutput && options.audio.enabled) {
@@ -1345,9 +1406,27 @@ const finishDeliveryCommand = ({ cmd, complexFilter, canvasLabel, inputIndex, wi
             range,
             sampleRate: options.audio.sampleRate,
             channels: options.audio.channels,
+            limiter: options.audio.limiter,
         });
         complexFilter.push(...graph.filters);
         audioLabel = graph.outLabel;
+    }
+
+    // Brand kit opening and closing clips, joined around the finished program (logos included).
+    const bumpers = isImageOutput ? [] : (deliveryJob.bumpers || []);
+    if (bumpers.length > 0) {
+        const placed = bumpers.map((bumper) => {
+            cmd.input(bumper.path);
+            nextInput += 1;
+            return { ...bumper, inputIndex: nextInput - 1 };
+        });
+        const joined = delivery.buildBumperGraph({
+            videoLabel: label, audioLabel, bumpers: placed, width, height, fps,
+            sampleRate: options.audio.sampleRate, channels: options.audio.channels,
+        });
+        complexFilter.push(...joined.filters);
+        label = joined.videoLabel;
+        audioLabel = joined.audioLabel;
     }
 
     if (nextInput === 0) {
@@ -1400,9 +1479,9 @@ const buildAudioOnlyCommand = ({ deliveryJob, outputPath }) => {
         inputIndex += 1;
     });
     if (graphEntries.length === 0) {
-        throw new Error('Im gewählten Bereich liegt kein hörbarer Clip – Nur-Audio-Export nicht möglich.');
+        throw new Error('The selected range contains no audible clips, so audio-only export is unavailable.');
     }
-    const graph = delivery.buildAudioGraph({ entries: graphEntries, range, sampleRate: options.audio.sampleRate, channels: options.audio.channels });
+    const graph = delivery.buildAudioGraph({ entries: graphEntries, range, sampleRate: options.audio.sampleRate, channels: options.audio.channels, limiter: options.audio.limiter });
     cmd.complexFilter(graph.filters);
     cmd.outputOptions(['-map', `[${graph.outLabel}]`, '-vn']);
     cmd.outputOptions(...delivery.buildAudioEncodingOptions(options.audio, 'audio'));
@@ -1497,6 +1576,7 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
         canvasDuration: Math.min(renderPlan.totalDuration, range.end) + 1 / fps,
         visualEntries: await withAudioInfo(delivery.filterEntriesForRange(renderPlan.visualEntries, range)),
         audioEntries: delivery.filterEntriesForRange(renderPlan.audioEntries, range),
+        textEntries: delivery.filterEntriesForRange(renderPlan.textEntries || [], range),
         styleFilter: buildStyleFilter(String(settings?.styleTransferPreset || 'none'), Number(settings?.styleTransferStrength) || 0),
         fontFile: options.overlays.timecode.enabled || options.overlays.name.enabled ? resolveOverlayFontFile() : null,
     };
@@ -1531,18 +1611,31 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
         deliveryJob.soundMix = true;
     }
 
+    // Brand kit clips: a clip that is missing or unreadable is left out instead of failing the export.
+    deliveryJob.bumpers = [];
+    if (options.outputKind === 'video') {
+        for (const position of ['intro', 'outro']) {
+            const file = options.bumpers?.[position];
+            if (!file || !fs.existsSync(file)) continue;
+            const info = await inspectVideoStream(file);
+            if (!info || !(info.durationSeconds > 0)) continue;
+            deliveryJob.bumpers.push({ position, path: file, hasAudio: Boolean(info.hasAudio), durationSeconds: info.durationSeconds });
+        }
+    }
+    const bumperSeconds = deliveryJob.bumpers.reduce((total, bumper) => total + bumper.durationSeconds, 0);
+
     let encoderConfig = isAudio || isImage
         ? buildEncoderConfig(isAudio ? options.audio.codec : options.imageFormat, isAudio ? 'Audio' : options.imageFormat.toUpperCase(), null)
         : await getEncoderPreference(settings?.gpuAcceleration || 'auto', outputSettings.codec, outputSettings.bitDepth);
     if (!isAudio && !isImage && options.proresProfile === '4444' && outputSettings.codec === 'prores' && encoderConfig.codec === 'prores_videotoolbox') {
-        encoderConfig = buildEncoderConfig('prores_ks', 'CPU ProRes 4444', 'ProRes 4444 mit Alpha nutzt den CPU-Encoder.');
+        encoderConfig = buildEncoderConfig('prores_ks', 'CPU ProRes 4444', 'ProRes 4444 with alpha uses the CPU encoder.');
     }
 
     if (onProgress) {
         const note = [
             describeDelivery(options, outputSettings, encoderConfig),
-            `Bereich ${formatNumber(range.start, 2)}–${formatNumber(range.end, 2)} s`,
-            deliveryJob.soundMix ? 'Audio: Sound-Mixdown' : '',
+            `Range ${formatNumber(range.start, 2)}–${formatNumber(range.end, 2)} s`,
+            deliveryJob.soundMix ? 'Audio: Sound mixdown' : '',
             encoderConfig.fallbackReason,
         ].filter(Boolean).join(' · ');
         onProgress({ stage: 'init', percent: 0, encoder: encoderConfig.label, note, jobId: options.jobId });
@@ -1561,7 +1654,7 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
                 bitrateKbps,
                 deliveryJob,
             });
-        await runDeliveryCommand(cmd, { durationSeconds: range.duration, onProgress, meta: meta(activeEncoder), sentinelPath });
+        await runDeliveryCommand(cmd, { durationSeconds: range.duration + (isAudio ? 0 : bumperSeconds), onProgress, meta: meta(activeEncoder), sentinelPath });
     };
 
     try {
@@ -1772,6 +1865,7 @@ module.exports = {
     resolveSourcePath,
     ffmpegBinaryPath,
     // exposed for tests
+    ensureFilenameExtension,
     buildRenderPlan,
     inspectVideoStream,
     setSoundMixdownForTests,

@@ -25,13 +25,13 @@ export type Adjustment = BrightnessContrast | HueSaturation | Exposure | Curves 
 export type AdjustmentType = Adjustment['type'];
 
 export const ADJUSTMENT_LABELS: Record<AdjustmentType, string> = {
-  brightnessContrast: 'Helligkeit/Kontrast',
-  hueSaturation: 'Farbton/Sättigung',
-  exposure: 'Belichtung',
-  curves: 'Gradationskurven',
-  colorBalance: 'Farbbalance',
-  invert: 'Umkehren',
-  look: 'Neural-Look',
+  brightnessContrast: 'Brightness/Contrast',
+  hueSaturation: 'Hue/Saturation',
+  exposure: 'Exposure',
+  curves: 'Curves',
+  colorBalance: 'Color Balance',
+  invert: 'Invert',
+  look: 'Neural Look',
 };
 
 export function defaultAdjustment(type: AdjustmentType): Adjustment {

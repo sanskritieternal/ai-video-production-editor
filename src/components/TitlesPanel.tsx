@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { MediaItem, TimelineClip, TitleMotionPreset } from '../types';
 import { TextIcon, CheckCircleIcon, ScissorsIcon } from './icons';
+import { getTranscriptionProvider, isTranscriptionProviderConfigured } from '../services/transcriptionService';
 
 export type TitlePreset = {
   id: string;
@@ -326,6 +327,10 @@ const TitlesPanel: React.FC<TitlesPanelProps> = ({
   onMergeSubtitleClip,
   onSelectClip,
 }) => {
+  const transcriptionProvider = getTranscriptionProvider();
+  const transcriptionReady = isTranscriptionProviderConfigured(apiKeyReady);
+  const transcriptionLabel = transcriptionProvider === 'elevenlabs-scribe-v3' ? 'ElevenLabs Scribe v3' : 'Gemini Flash';
+  const transcriptionKeyLabel = transcriptionProvider === 'elevenlabs-scribe-v3' ? 'ElevenLabs' : 'Gemini';
   const reviewFindings = useMemo(() => buildTitleReview(timelineClips, mediaItems), [mediaItems, timelineClips]);
   const selectedClipHasText = Boolean(selectedClip?.textConfig);
   const selectedClipMedia = selectedClip ? mediaItems.find((item) => item.id === selectedClip.mediaId) || null : null;
@@ -381,7 +386,7 @@ const TitlesPanel: React.FC<TitlesPanelProps> = ({
   const groupedPresets = FAMILY_ORDER.map((family) => ({ family, items: visiblePresets.filter((preset) => preset.family === family) })).filter((group) => group.items.length > 0);
   const currentTreatment: 'clear' | 'subtitle-plate' | 'lower-third-bar' = selectedClip?.textConfig?.background?.enabled ? (selectedClip.textConfig.background.style === 'lower-third-bar' ? 'lower-third-bar' : 'subtitle-plate') : 'clear';
   const currentMotion = selectedClip?.textConfig?.motionPreset || 'clear';
-  const canTranscribe = Boolean(apiKeyReady && selectedClipMedia && (selectedClipMedia.type === 'video' || selectedClipMedia.type === 'audio'));
+  const canTranscribe = Boolean(transcriptionReady && selectedClipMedia && (selectedClipMedia.type === 'video' || selectedClipMedia.type === 'audio'));
 
   const renderPresetTile = (preset: TitlePreset) => {
     const position = preset.textConfig.position;
@@ -515,12 +520,13 @@ const TitlesPanel: React.FC<TitlesPanelProps> = ({
                 <span className="pk-card__title">From the selected clip</span>
                 <span className="pk-chip">{selectedClipMedia ? selectedClipMedia.type : 'nothing selected'}</span>
               </div>
-              <p className="pk-hint">Transcribes the clip and lays subtitle cards across its range on the timeline.</p>
+              <p className="pk-hint">Transcribes with {transcriptionLabel} and lays subtitle cards across the clip range. Provider failures stop here; the Studio never switches providers silently.</p>
+              {transcriptionProvider === 'elevenlabs-scribe-v3' && selectedClipMedia?.duration && <p className="pk-hint">Estimated Scribe usage: {(selectedClipMedia.duration / 60).toFixed(2)} minutes (about ${(selectedClipMedia.duration / 3600 * 0.22).toFixed(4)} USD at the current published base rate; your plan may differ).</p>}
               <button type="button" className="edit-text-btn edit-text-btn--primary w-full justify-center" onClick={() => void handleGenerateSubtitles()} disabled={!canTranscribe || subtitleStatus.state === 'running'}>
                 {subtitleStatus.state === 'running' ? 'Transcribing…' : 'Generate subtitles'}
               </button>
-              {!apiKeyReady && <p className="pk-hint" style={{ color: 'var(--app-warm)' }}>Add a Gemini API key in Settings first.</p>}
-              {apiKeyReady && !canTranscribe && <p className="pk-hint">Select a video or audio clip on the timeline.</p>}
+              {!transcriptionReady && <p className="pk-hint" style={{ color: 'var(--app-warm)' }}>Add a {transcriptionKeyLabel} API key in Settings first.</p>}
+              {transcriptionReady && !canTranscribe && <p className="pk-hint">Select a video or audio clip on the timeline.</p>}
               {subtitleStatus.message && (
                 <div className={`pk-alert ${subtitleStatus.state === 'done' ? 'pk-alert--ok' : subtitleStatus.state === 'error' ? 'pk-alert--danger' : 'pk-alert--info'}`}>{subtitleStatus.message}</div>
               )}
@@ -534,7 +540,7 @@ const TitlesPanel: React.FC<TitlesPanelProps> = ({
 
             {activeSubtitleGroup.length > 0 ? (
               <section className="fx-section">
-                <header className="fx-section__title">Segments · {activeSubtitleGroup.length}</header>
+                <header className="fx-section__title">Segments · {activeSubtitleGroup.length}{activeSubtitleGroup[0]?.subtitleSegment?.transcriptionModelId ? ` · ${activeSubtitleGroup[0].subtitleSegment?.transcriptionProvider} / ${activeSubtitleGroup[0].subtitleSegment?.transcriptionModelId}` : ''}</header>
                 <div className="pk-list">
                   {activeSubtitleGroup.map((clip, index) => (
                     <div key={clip.id} className={`pk-row ${clip.id === selectedClip?.id ? 'pk-row--selected' : ''}`}>

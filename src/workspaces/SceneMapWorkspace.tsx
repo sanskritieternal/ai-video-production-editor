@@ -623,7 +623,7 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
                 }
 
                 .scene-tab.active {
-                    background: var(--accent-primary, #6366f1);
+                    background: var(--app-action-bg);
                     color: #fff;
                     border-color: var(--accent-primary, #6366f1);
                 }
@@ -832,7 +832,7 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
                 }
 
                 .shot-chip.linked {
-                    background: var(--accent-primary, #6366f1);
+                    background: var(--app-action-bg);
                     border-color: var(--accent-primary, #6366f1);
                     color: #fff;
                 }

@@ -1,8 +1,68 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createProjectAgentExecutor, describeMediaUrl, mergeWorld, upsertOutfits, upsertReference, upsertShots, withImageVersion, type ProjectAgentState } from './projectAgentTools.ts';
+import { createProjectAgentExecutor, describeMediaUrl, dropContextOfReference, mergeWorld, upsertOutfits, upsertReference, upsertShots, withImageVersion, type ProjectAgentState } from './projectAgentTools.ts';
 
 const ids = () => { let n = 0; return () => `ref-${++n}`; };
+
+test('a voice-only character is taken out of the context saved on shots', () => {
+  const narrator = { id: 'ref-narrator', name: 'Narrator' };
+  const shots = [
+    { shot: 4, prompt: '', description: '', characters: [], environment: null, contextReferences: [
+      { id: 'ctx-4-ref-narrator-wardrobe', name: 'Narrator', purpose: 'Match character identity/wardrobe.', tag: 'wardrobe' as const, imageUrl: 'file:///x/shot_04_context_1_narrator.jpg' },
+      { id: 'ctx-4-ref-kitchen-lighting', name: 'Kitchen', purpose: 'Match location.', tag: 'lighting' as const },
+    ] },
+    // Renamed since it was matched: still recognised by the id the editor generated for it.
+    { shot: 5, prompt: '', description: '', characters: [], environment: null, contextReferences: [
+      { id: 'ctx-5-ref-narrator-wardrobe', name: 'Storyteller', purpose: 'x', tag: 'wardrobe' as const },
+    ] },
+    { shot: 6, prompt: '', description: '', characters: [], environment: null },
+  ];
+  const cleaned = dropContextOfReference(shots, narrator);
+  assert.deepEqual(cleaned[0].contextReferences?.map((entry) => entry.name), ['Kitchen']);
+  assert.deepEqual(cleaned[1].contextReferences, []);
+  assert.equal(cleaned[2], shots[2], 'untouched shots keep their identity');
+  // Nothing to remove: the very same array comes back, so no state update or undo step is created.
+  assert.equal(dropContextOfReference(cleaned, narrator), cleaned);
+});
+
+test('project_upsert_reference can mark a character voice only and reports the shots it cleaned', async () => {
+  const state: ProjectAgentState = {
+    storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' },
+    references: [{ id: 'ref-narrator', type: 'character', name: 'Narrator', description: 'Unseen', prompt: '', imageUrl: 'https://x/n.png' }],
+    shotPrompts: [
+      { shot: 1, prompt: '', description: '', characters: [], environment: null, contextReferences: [{ id: 'ctx-1-ref-narrator-wardrobe', name: 'Narrator', purpose: 'x', tag: 'wardrobe' }] },
+      { shot: 2, prompt: '', description: '', characters: [], environment: null },
+    ],
+    sceneWall: null,
+    projectPath: null,
+    projectName: 'Test',
+    activePhase: 'script',
+    activeWorkspace: 'PROJECT',
+  };
+  const executor = createProjectAgentExecutor({
+    getState: () => state,
+    setStoryBible: () => undefined,
+    setReferences: (update) => { state.references = update(state.references); },
+    setShotPrompts: (update) => { state.shotPrompts = update(state.shotPrompts); },
+    setSceneWall: () => undefined,
+    openPhase: async () => undefined,
+    automation: async () => ({} as any),
+    settle: async () => undefined,
+    saveProject: async () => ({ folderPath: '/tmp/x', savedAt: 'now', name: 'Test' }),
+    saveProjectAs: async () => ({ folderPath: '/tmp/y', savedAt: 'now', name: 'Test' }),
+    newProject: async () => undefined,
+    openProject: async () => undefined,
+    loadImage: async () => ({ base64: '', mimeType: 'image/jpeg' }),
+  });
+  const result = await executor.project_upsert_reference({ id: 'ref-narrator', voiceOnly: true }) as any;
+  assert.equal(result.reference.voiceOnly, true);
+  assert.deepEqual(result.removedFromShotContext, [1]);
+  assert.equal(state.references[0].voiceOnly, true);
+  assert.deepEqual(state.shotPrompts[0].contextReferences, []);
+  // Turning it off again is stored too (false must not be dropped as "not given").
+  await executor.project_upsert_reference({ id: 'ref-narrator', voiceOnly: false });
+  assert.equal(state.references[0].voiceOnly, false);
+});
 
 test('upsertReference creates a new character and requires name and type', () => {
   const result = upsertReference([], { type: 'character', name: 'Elena', description: 'Detective, 40s' }, ids());
@@ -25,6 +85,55 @@ test('upsertReference matches by type + name and appends an image version', () =
   assert.equal(second.reference.selectedVersionIndex, 1);
 });
 
+test('upsertReference sets personality/voice/continuity fields and environment/time-of-day', () => {
+  const char = upsertReference([], {
+    type: 'character', name: 'Dadi', backstory: 'Village elder', characterGoals: 'Pass on tradition',
+    voiceNotes: 'Warm, measured', consistencyLocks: ['silver bangle'], baseAge: 65, elevenLabsVoiceId: 'voice-123',
+  }, ids());
+  assert.equal(char.reference.backstory, 'Village elder');
+  assert.equal(char.reference.characterGoals, 'Pass on tradition');
+  assert.deepEqual(char.reference.consistencyLocks, ['silver bangle']);
+  assert.equal(char.reference.baseAge, 65);
+  assert.equal(char.reference.elevenLabsVoiceId, 'voice-123');
+
+  const env = upsertReference([], { type: 'environment', name: 'Rooftop', environmentTimeOfDay: 'sunrise' }, ids());
+  assert.equal(env.reference.environmentTimeOfDay, 'sunrise');
+  const envInvalid = upsertReference([], { type: 'environment', name: 'Rooftop 2', environmentTimeOfDay: 'noon' }, ids());
+  assert.equal(envInvalid.reference.environmentTimeOfDay, undefined);
+});
+
+test('mergeWorld adds map regions and resolves faction/environment region links by name', () => {
+  let n = 0;
+  const id = (prefix: string) => `${prefix}-${++n}`;
+  const world = mergeWorld(undefined, {
+    mapRegions: [{ name: 'Mewar', kind: 'kingdom', climate: 'Semi-arid', terrain: 'Hills' }],
+    factions: [{ name: 'Mewar resistance', baseRegionId: 'Mewar' }],
+    environments: [{ name: 'Gogunda Hall', containerType: 'city', linkedRegionId: 'mewar' }],
+  }, id);
+  assert.equal(world.mapRegions.length, 1);
+  assert.equal(world.mapRegions[0].kind, 'kingdom');
+  assert.equal(world.factions[0].baseRegionId, world.mapRegions[0].id);
+  assert.equal(world.environments[0].linkedRegionId, world.mapRegions[0].id);
+});
+
+test('upsertShots sets motion/voiceover/preset fields, merges creativeDNAOverride, and appends analysisNotes', () => {
+  const base = [{ shot: 1, prompt: 'a', description: 'a', characters: [], environment: null, analysisNotes: ['existing note'] }];
+  const { shots } = upsertShots(base, [{
+    shot: 1, motionPrompt: 'Push in slowly', cameraMovementPreset: 'slow-push-in', voiceoverText: 'Hello there',
+    voiceCharacterId: 'CH-DADI', voiceChangerEnabled: true, cameraPresetId: 'ARRI Alexa 35', lensPresetId: '35mm',
+    creativeDNAOverride: { lightingIntent: 'golden' }, analysisNotes: ['new note'],
+  }]);
+  assert.equal(shots[0].motionPrompt, 'Push in slowly');
+  assert.equal(shots[0].cameraMovementPreset, 'slow-push-in');
+  assert.equal(shots[0].voiceoverText, 'Hello there');
+  assert.equal(shots[0].voiceCharacterId, 'CH-DADI');
+  assert.equal(shots[0].voiceChangerEnabled, true);
+  assert.equal(shots[0].cameraPresetId, 'arri-alexa35'); // the displayed name is stored as its id
+  assert.deepEqual(shots[0].creativeDNAOverride, { lightingIntent: 'golden' });
+  assert.deepEqual(shots[0].analysisNotes, ['existing note', 'new note']);
+  assert.throws(() => upsertShots(base, [{ shot: 1, creativeDNAOverride: { lightingIntent: 'spooky' } }]), /lightingIntent must be one of/);
+});
+
 test('upsertShots merges by number, adds new shots in order, and fills prompt/description', () => {
   const base = [{ shot: 1, prompt: 'Wide city', description: 'Wide city', characters: [], environment: 'City' }];
   const { shots, touched } = upsertShots(base, [
@@ -40,6 +149,16 @@ test('upsertShots merges by number, adds new shots in order, and fills prompt/de
   assert.deepEqual(shots[1].characters, ['Elena']);
   assert.equal(shots[2].description, 'Close on the badge');
   assert.equal(shots[2].imageUrl, 'file:///tmp/s5.png');
+});
+
+test('upsertShots re-pointing videoPath at a file already stored for the shot does not add a duplicate version', () => {
+  const existingUrl = 'file:///C:/Projects/QA/media/videos/storyboards/shot_28_video.mp4';
+  const base = [{ shot: 28, prompt: 'Golden light', description: 'Golden light', characters: [], environment: null, videoUrl: existingUrl, videoVersions: [existingUrl] }];
+  const { shots } = upsertShots(base, [
+    { shot: 28, videoPath: 'C:\\Projects\\QA\\media\\videos\\storyboards\\shot_28_video.mp4' },
+  ]);
+  assert.equal(shots[0].videoUrl, existingUrl);
+  assert.deepEqual(shots[0].videoVersions, [existingUrl]);
 });
 
 test('upsertShots replace swaps the whole list', () => {
@@ -65,6 +184,7 @@ test('executor writes through the setters and reads its own writes before React 
     storyBible: { logline: '', characters: [], plotBeats: '', script: 'Old draft', productionGuidelines: '' },
     references: [],
     shotPrompts: [],
+    sceneWall: null,
     projectPath: null,
     projectName: 'Test',
     activePhase: 'script',
@@ -76,6 +196,7 @@ test('executor writes through the setters and reads its own writes before React 
     setStoryBible: (update) => { state.storyBible = update(state.storyBible); },
     setReferences: () => undefined, // simulate a render that has not happened yet
     setShotPrompts: () => undefined,
+    setSceneWall: (update) => { state.sceneWall = update(state.sceneWall); },
     openPhase: async (phase) => { opened.push(phase); },
     automation: async () => { throw new Error('not used'); },
     settle: async () => undefined,
@@ -97,6 +218,25 @@ test('executor writes through the setters and reads its own writes before React 
   assert.deepEqual(opened, ['storyboard']);
   await assert.rejects(() => executor.project_open_phase({ phase: 'timeline' }), /phase must be one of/);
   await assert.rejects(() => executor.project_update_story({}), /at least one/);
+
+  await executor.project_update_creative_dna({ directorMode: 'kinetic', pacingMode: 'urgent' });
+  assert.equal(state.storyBible.creativeDNA?.directorMode, 'kinetic');
+  assert.equal(state.storyBible.creativeDNA?.pacingMode, 'urgent');
+  assert.equal(state.storyBible.creativeDNA?.lightingIntent, 'natural');
+  await assert.rejects(() => executor.project_update_creative_dna({ directorMode: 'noir' }), /directorMode must be one of/);
+
+  await executor.project_upsert_research_sources({ sources: [{ url: 'https://x/a', title: 'Source A', tags: ['history'] }] });
+  await executor.project_upsert_research_sources({ sources: [{ url: 'https://x/a', tags: ['history', 'costume'] }] });
+  assert.equal(state.storyBible.researchSources?.length, 1);
+  assert.deepEqual(state.storyBible.researchSources?.[0].tags, ['history', 'costume']);
+
+  await executor.project_upsert_extra_assets({ assets: [{ category: 'poster', name: 'Main poster' }] });
+  assert.equal(state.storyBible.extraAssets?.assets.length, 1);
+  await assert.rejects(() => executor.project_upsert_extra_assets({ assets: [{ category: 'flyer', name: 'X' }] }), /category must be one of/);
+
+  await executor.project_upsert_reels({ reels: [{ name: 'Batch 01', sceneStart: 1, sceneEnd: 25 }] });
+  assert.equal(state.sceneWall?.reels.length, 1);
+  assert.deepEqual(state.sceneWall?.reels[0].sceneRange, { start: 1, end: 25 });
 });
 
 test('mergeWorld fills fields and merges factions, places and glossary by name', () => {
@@ -114,6 +254,32 @@ test('mergeWorld fills fields and merges factions, places and glossary by name',
   assert.equal(second.environments[0].containerType, 'city');
   assert.equal(second.glossary.length, 1);
   assert.equal(second.glossary[0].meaning, '51% of Ashcroft Global');
+});
+
+test('mergeWorld fills lore details later and adds, edits and selects custom looks by label', () => {
+  let n = 0;
+  const id = (prefix: string) => `${prefix}-${++n}`;
+  const first = mergeWorld(undefined, { glossary: [{ term: 'The Tithe', meaning: 'Cost of a spell', category: 'Magic' }, { term: 'No meaning yet', details: 'skipped' }] }, id);
+  assert.equal(first.glossary.length, 1);
+  assert.equal(first.glossary[0].category, 'power');
+  assert.equal(first.customLooks, undefined);
+  const second = mergeWorld(first, {
+    glossary: [{ term: 'the tithe', visualCue: 'Hair whitening', category: 'nonsense' }],
+    customLooks: [{ label: 'Dust and brass', prompt: 'sun-bleached dust', avoid: 'chrome' }, { label: 'No prompt' }],
+    lookStyleIds: ['noir-bw', 'dust and brass'],
+  }, id);
+  assert.equal(second.glossary[0].meaning, 'Cost of a spell');
+  assert.equal(second.glossary[0].category, 'power');
+  assert.equal(second.glossary[0].visualCue, 'Hair whitening');
+  assert.equal(second.customLooks?.length, 1);
+  const lookId = second.customLooks?.[0].id || '';
+  assert.match(lookId, /^custom:look-/);
+  assert.deepEqual(second.lookStyleIds, ['noir-bw', lookId]);
+  const third = mergeWorld(second, { customLooks: [{ label: 'DUST AND BRASS', avoid: 'chrome, plastic' }] }, id);
+  assert.equal(third.customLooks?.[0].id, lookId);
+  assert.equal(third.customLooks?.[0].prompt, 'sun-bleached dust');
+  assert.equal(third.customLooks?.[0].avoid, 'chrome, plastic');
+  assert.deepEqual(third.lookStyleIds, ['noir-bw', lookId]);
 });
 
 test('upsertOutfits adds by name, updates in place and can replace the wardrobe', () => {
@@ -154,6 +320,97 @@ test('long batches run as background jobs with live shot progress', async () => 
   assert.deepEqual(status.result, { results: 'done' });
 });
 
+test('project_generate_shot_images times out a stuck shot and still reports the rest', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const state: ProjectAgentState = {
+    storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' },
+    references: [],
+    shotPrompts: [
+      { shot: 1, prompt: '', description: '', characters: [], environment: null },
+      { shot: 2, prompt: '', description: '', characters: [], environment: null },
+    ],
+    sceneWall: null,
+    projectPath: null,
+    projectName: 'Test',
+    activePhase: 'script',
+    activeWorkspace: 'PROJECT',
+  };
+  const executor = createProjectAgentExecutor({
+    getState: () => state,
+    setStoryBible: () => undefined,
+    setReferences: () => undefined,
+    setShotPrompts: () => undefined,
+    setSceneWall: () => undefined,
+    openPhase: async () => undefined,
+    automation: async () => ({
+      generateShotImage: async ({ shot }: { shot: number }) => {
+        if (shot === 1) return new Promise<{ detail: string }>(() => undefined); // never resolves
+        state.shotPrompts = state.shotPrompts.map((entry) => (entry.shot === shot ? { ...entry, imageUrl: 'https://x/2.png' } : entry));
+        return { detail: 'rendered' };
+      },
+    } as any),
+    settle: async () => undefined,
+    saveProject: async () => ({ folderPath: '/tmp/x', savedAt: 'now', name: 'Test' }),
+    saveProjectAs: async () => ({ folderPath: '/tmp/y', savedAt: 'now', name: 'Test' }),
+    newProject: async () => undefined,
+    openProject: async () => undefined,
+    loadImage: async () => ({ base64: '', mimeType: 'image/jpeg' }),
+  });
+  const pending = executor.project_generate_shot_images({ shots: [1, 2] });
+  // Let the executor's own awaits (automation(), generateShotImage call) run on the
+  // microtask queue before advancing the mocked clock, so withTimeout's setTimeout
+  // for shot 1 is actually registered by the time we tick it.
+  for (let i = 0; i < 5; i += 1) await Promise.resolve();
+  t.mock.timers.tick(8 * 60 * 1000);
+  const { results } = (await pending) as { results: Array<{ shot: number; ok: boolean; error?: string }> };
+  assert.equal(results[0].ok, false);
+  assert.match(results[0].error || '', /Timed out/);
+  assert.equal(results[1].ok, true);
+});
+
+test('a failed shot render is reported without leaving an unhandled rejection', async () => {
+  // The renderer treats every unhandled rejection as fatal and replaces the whole window with an
+  // error screen, so a provider failure must end as a result row and nothing else.
+  const unhandled: unknown[] = [];
+  const onUnhandled = (reason: unknown) => { unhandled.push(reason); };
+  process.on('unhandledRejection', onUnhandled);
+  try {
+    const state: ProjectAgentState = {
+      storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' },
+      references: [],
+      shotPrompts: [{ shot: 1, prompt: '', description: '', characters: [], environment: null }],
+      sceneWall: null,
+      projectPath: null,
+      projectName: 'Test',
+      activePhase: 'script',
+      activeWorkspace: 'PROJECT',
+    };
+    const failing = async () => { throw new Error('connect ECONNREFUSED 127.0.0.1:51008'); };
+    const executor = createProjectAgentExecutor({
+      getState: () => state,
+      setStoryBible: () => undefined,
+      setReferences: () => undefined,
+      setShotPrompts: () => undefined,
+      setSceneWall: () => undefined,
+      openPhase: async () => undefined,
+      automation: async () => ({ generateShotImage: failing, generateShotVideo: failing } as any),
+      settle: async () => undefined,
+      saveProject: async () => ({ folderPath: '/tmp/x', savedAt: 'now', name: 'Test' }),
+      saveProjectAs: async () => ({ folderPath: '/tmp/y', savedAt: 'now', name: 'Test' }),
+      newProject: async () => undefined,
+      openProject: async () => undefined,
+      loadImage: async () => ({ base64: '', mimeType: 'image/jpeg' }),
+    });
+    const { results } = (await executor.project_generate_shot_images({ shots: [1] })) as { results: Array<{ shot: number; ok: boolean; error?: string }> };
+    assert.equal(results[0].ok, false);
+    assert.match(results[0].error || '', /ECONNREFUSED/);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(unhandled, []);
+  } finally {
+    process.off('unhandledRejection', onUnhandled);
+  }
+});
+
 test('upsertShots drops a stale continuity-refined prompt when the shot changes', () => {
   const base = [{ shot: 1, prompt: 'old', description: 'd', characters: [], environment: null, continuityRefinedPrompt: 'refined old', continuityRefinementPasses: 2 }];
   const edited = upsertShots(base, [{ shot: 1, prompt: 'new prompt' }]).shots[0];
@@ -186,4 +443,127 @@ test('a cancelled background job stops between shots and keeps finished work', a
   const status = await tools.project_job_status({ jobId }) as { jobs: Array<{ status: string }> };
   assert.equal(status.jobs[0].status, 'cancelled');
   assert.ok(rendered.length > 0 && rendered.length < 6);
+});
+
+test('project_import_package previews first, applies only when asked, and reads from disk paths', async () => {
+  const state: ProjectAgentState = {
+    storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' },
+    references: [],
+    shotPrompts: [],
+    sceneWall: null,
+    projectPath: null,
+    projectName: 'Test',
+    activePhase: 'script',
+    activeWorkspace: 'PROJECT',
+  };
+  const disk: Record<string, string> = {
+    '/pkg/02_Production_Bible.md': '# Production Bible — Harbour\n\n## 3. Project basics\n\n```\ntitle: Harbour\nlogline: A night at the docks.\n```\n',
+    '/pkg/03_Script.txt': 'INT. HARBOUR OFFICE - NIGHT\n\nRain on the glass.\n',
+    '/pkg/notes.png': 'not text',
+  };
+  const writes: string[] = [];
+  const executor = createProjectAgentExecutor({
+    getState: () => state,
+    setStoryBible: (update) => { writes.push('story'); state.storyBible = update(state.storyBible); },
+    setReferences: (update) => { writes.push('references'); state.references = update(state.references); },
+    setShotPrompts: (update) => { writes.push('shots'); state.shotPrompts = update(state.shotPrompts); },
+    setSceneWall: (update) => { writes.push('sceneWall'); state.sceneWall = update(state.sceneWall); },
+    openPhase: async () => undefined,
+    automation: async () => { throw new Error('not used'); },
+    settle: async () => undefined,
+    saveProject: async () => ({ folderPath: '/tmp/x', savedAt: 'now', name: 'Test' }),
+    saveProjectAs: async () => ({ folderPath: '/tmp/y', savedAt: 'now', name: 'Test' }),
+    newProject: async () => undefined,
+    openProject: async () => undefined,
+    loadImage: async () => ({ base64: '', mimeType: 'image/jpeg' }),
+    readTextFile: async (filePath) => { if (!(filePath in disk)) throw new Error('ENOENT'); return disk[filePath]; },
+    listFolder: async (folderPath) => Object.keys(disk).filter((path) => path.startsWith(`${folderPath}/`)).map((path) => ({ name: path.split('/').pop()!, path, isDir: false, size: disk[path].length })),
+  });
+
+  // Preview: reports what it found and changes nothing.
+  const preview = await executor.project_import_package({ folderPath: '/pkg' }) as any;
+  assert.equal(preview.applied, false);
+  assert.deepEqual(preview.readAs, { bible: '02_Production_Bible.md', script: '03_Script.txt' });
+  assert.equal(preview.summary.title, 'Harbour');
+  assert.deepEqual(writes, []);
+  assert.equal(state.storyBible.script, '');
+
+  // Apply: the same files are written into the project.
+  const applied = await executor.project_import_package({ folderPath: '/pkg', apply: true }) as any;
+  assert.equal(applied.applied, true);
+  assert.equal(state.storyBible.title, 'Harbour');
+  assert.match(state.storyBible.script, /HARBOUR OFFICE/);
+  const overview = await executor.project_get_overview({}) as any;
+  assert.equal(overview.story?.title ?? overview.title ?? state.storyBible.title, 'Harbour');
+
+  // Inline files work without disk access; an unreadable path is reported, not fatal.
+  const mixed = await executor.project_import_package({ paths: ['/pkg/missing.md'], files: [{ name: 'script.txt', text: 'EXT. QUAY - DAWN\n\nGulls.\n' }] }) as any;
+  assert.equal(mixed.readAs.script, 'script.txt');
+  assert.ok(mixed.warnings.some((warning: string) => warning.includes('missing.md')));
+  assert.equal(mixed.summary.replacesScript, true);
+
+  // Nothing to read is an error, and so is applying files that are not a package.
+  await assert.rejects(() => executor.project_import_package({}), /folderPath, paths or files/);
+  await assert.rejects(() => executor.project_import_package({ files: [{ name: 'random.md', text: '# Shopping\n\nmilk' }], apply: true }), /Nothing was imported/);
+});
+
+test('upsertShots stores preset ids for names, keeps and reports unknown ones', () => {
+  const result = upsertShots([], [
+    { shot: 1, prompt: 'Opening', cameraMovementPreset: 'Dolly In', cameraPresetId: 'ARRI Alexa 35', lensPresetId: '24mm Wide' },
+    { shot: 2, prompt: 'Second', cameraMovementPreset: 'slow-push-in' },
+  ]);
+  assert.equal(result.shots[0].cameraMovementPreset, 'dolly-in');
+  assert.equal(result.shots[0].cameraPresetId, 'arri-alexa35');
+  assert.equal(result.shots[0].lensPresetId, '24mm');
+  assert.equal(result.shots[1].cameraMovementPreset, 'slow-push-in');
+  assert.equal(result.warnings.length, 1);
+  assert.match(result.warnings[0], /cameraMovementPreset "slow-push-in" matches no preset \(shot 2\)/);
+});
+
+test('project_set_scene_wall switches the wall, keeps imported chapters and reports the state', async () => {
+  const state: ProjectAgentState = {
+    storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' },
+    references: [], shotPrompts: [], sceneWall: null, projectPath: null, projectName: 'Test', activePhase: 'storyboard', activeWorkspace: 'PROJECT',
+  };
+  const switched: boolean[] = [];
+  const executor = createProjectAgentExecutor({
+    getState: () => state,
+    setStoryBible: () => undefined, setReferences: () => undefined, setShotPrompts: () => undefined,
+    setSceneWall: (update) => { state.sceneWall = update(state.sceneWall); },
+    // What the editor does: on builds the wall and keeps existing reels; off keeps the data.
+    setSceneWallEnabled: (enabled) => {
+      switched.push(enabled);
+      const reels = state.sceneWall?.reels || [];
+      state.sceneWall = enabled
+        ? { ...(state.sceneWall || {}), enabled: true, scenes: [{ id: 's1' }, { id: 's2' }], reels } as any
+        : (state.sceneWall ? { ...state.sceneWall, enabled: false } : null);
+    },
+    openPhase: async () => undefined,
+    automation: async () => { throw new Error('not used'); },
+    settle: async () => undefined,
+    saveProject: async () => ({ folderPath: '/tmp/x', savedAt: 'now', name: 'Test' }),
+    saveProjectAs: async () => ({ folderPath: '/tmp/y', savedAt: 'now', name: 'Test' }),
+    newProject: async () => undefined,
+    openProject: async () => undefined,
+    loadImage: async () => ({ base64: '', mimeType: 'image/jpeg' }),
+  });
+  assert.deepEqual(((await executor.project_get_overview({})) as any).sceneWall, { enabled: false, scenes: 0, reels: 0 });
+  await executor.project_upsert_reels({ reels: [{ name: 'Chapter 1: The Jar', sceneStart: 1, sceneEnd: 2 }] });
+  const on = await executor.project_set_scene_wall({ enabled: true }) as any;
+  assert.deepEqual(on, { ok: true, enabled: true, scenes: 2, reels: 1 });
+  assert.deepEqual(((await executor.project_get_overview({})) as any).sceneWall, { enabled: true, scenes: 2, reels: 1 });
+  const off = await executor.project_set_scene_wall({ enabled: false }) as any;
+  assert.equal(off.enabled, false);
+  assert.equal(off.reels, 1, 'switching off keeps the chapters');
+  assert.deepEqual(switched, [true, false]);
+  await assert.rejects(() => executor.project_set_scene_wall({}), /enabled: true or false/);
+});
+
+test('a character\'s voice type can be set by an agent and bad values are ignored', () => {
+  const made = upsertReference([], { type: 'character', name: 'Narrator', voiceOnly: true, voiceType: 'Male' }, ids());
+  assert.equal(made.reference.voiceType, 'man', '"male" is accepted as "man"');
+  const kept = upsertReference(made.references, { name: 'Narrator', voiceType: 'robot' }, ids());
+  assert.equal(kept.reference.voiceType, 'man', 'an unknown value does not clear the choice');
+  const changed = upsertReference(kept.references, { name: 'Narrator', voiceType: 'girl' }, ids());
+  assert.equal(changed.reference.voiceType, 'girl');
 });

@@ -33,7 +33,7 @@ interface DesignWorkspaceProps {
   projectName?: string | null;
   apiKeyReady?: boolean;
   onAddGeneratedMedia: (item: MediaItem) => void;
-  onExportDesign: (dataUrl: string, name: string, sendToTimeline?: boolean) => void;
+  onExportDesign: (dataUrl: string, name: string, sendToTimeline?: boolean) => void | Promise<void>;
   onGenerateImage?: (prompt: string, aspectRatio: '1:1' | '16:9' | '9:16' | '3:4') => Promise<MediaItem>;
 }
 
@@ -452,7 +452,7 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
     const current = designRef.current;
     const dataUrl = await renderDesignToPng(current, mediaItems);
     const name = `${safeFileName(projectName || current.name)}_${current.preset}_${Date.now()}.png`;
-    onExportDesign(dataUrl, name, sendToTimeline);
+    await onExportDesign(dataUrl, name, sendToTimeline);
     return name;
   };
 
@@ -492,11 +492,11 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
   const stageAspect = `${design.width} / ${design.height}`;
 
   return (
-    <div className="h-full bg-gray-950 text-gray-100 flex flex-col overflow-auto xl:overflow-hidden">
-      <div className="border-b border-gray-800 px-4 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+    <div className="design-workspace h-full bg-surface text-fg flex flex-col overflow-auto xl:overflow-hidden">
+      <div className="border-b border-line px-4 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-xl font-semibold">AI Design Canvas</h2>
-          <p className="text-xs text-gray-500 mt-1">Compose thumbnails, title cards, posters, lower thirds, and social covers from generated or library assets.</p>
+          <p className="text-xs text-fg-subtle mt-1">Compose thumbnails, title cards, posters, lower thirds, and social covers from generated or library assets.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {PRESET_ORDER.map((preset) => (
@@ -504,7 +504,7 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
               key={preset}
               type="button"
               onClick={() => setDesign((current) => resizeDesignCanvas(current, preset))}
-              className={`px-3 py-2 rounded-lg border text-xs ${design.preset === preset ? 'border-blue-400 bg-blue-500/20 text-blue-100' : 'border-gray-700 bg-gray-900 text-gray-300 hover:bg-gray-800'}`}
+              className={`px-3 py-2 rounded-lg border text-xs ${design.preset === preset ? 'border-accent bg-accent/20 text-accent' : 'border-line bg-panel text-fg-muted hover:bg-card'}`}
               title={`${DESIGN_CANVAS_PRESETS[preset].label} ${preset}`}
             >
               {preset}
@@ -514,7 +514,7 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
             type="button"
             onClick={() => handleExport(false)}
             disabled={isExporting}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 disabled:opacity-50 text-sm"
+            className="flex items-center gap-2 px-3 py-2 rounded-lg bg-card hover:bg-raised disabled:opacity-50 text-sm"
             title="Export PNG to media bin"
           >
             <DownloadIcon className="w-4 h-4" />
@@ -524,7 +524,7 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
             type="button"
             onClick={() => handleExport(true)}
             disabled={isExporting}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-sm font-medium"
+            className="flex items-center gap-2 px-3 py-2 rounded-lg bg-action hover:brightness-110 disabled:opacity-50 text-sm font-medium"
             title="Export PNG and add it to the timeline"
           >
             <AddIcon className="w-4 h-4" />
@@ -534,27 +534,27 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
       </div>
 
       <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-[280px_minmax(0,1fr)_300px] overflow-auto xl:overflow-hidden">
-        <aside className="border-b xl:border-b-0 xl:border-r border-gray-800 bg-gray-900/70 overflow-y-auto">
+        <aside className="border-b xl:border-b-0 xl:border-r border-line bg-panel/70 overflow-y-auto">
           <div className="p-4 space-y-4">
             <section>
               <div className="flex items-center justify-between mb-2">
-                <h3 className="text-xs uppercase tracking-widest text-gray-500">Tools</h3>
+                <h3 className="text-xs uppercase tracking-widest text-fg-subtle">Tools</h3>
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <button type="button" onClick={addText} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-sm" title="Add text">
+                <button type="button" onClick={addText} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-card hover:bg-raised text-sm" title="Add text">
                   <TextIcon className="w-4 h-4" /> Text
                 </button>
-                <button type="button" onClick={() => addShape('rect')} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-sm" title="Add rectangle">
+                <button type="button" onClick={() => addShape('rect')} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-card hover:bg-raised text-sm" title="Add rectangle">
                   <AddIcon className="w-4 h-4" /> Rect
                 </button>
-                <button type="button" onClick={() => addShape('ellipse')} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-sm" title="Add ellipse">
+                <button type="button" onClick={() => addShape('ellipse')} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-card hover:bg-raised text-sm" title="Add ellipse">
                   <AddIcon className="w-4 h-4" /> Circle
                 </button>
                 <button
                   type="button"
                   onClick={() => selectedElement && setDesign((current) => duplicateDesignElement(current, selectedElement.id))}
                   disabled={!selectedElement}
-                  className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 disabled:opacity-40 text-sm"
+                  className="flex items-center gap-2 px-3 py-2 rounded-lg bg-card hover:bg-raised disabled:opacity-40 text-sm"
                   title="Duplicate selected layer"
                 >
                   <LayersIcon className="w-4 h-4" /> Duplicate
@@ -563,27 +563,27 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
             </section>
 
             <section>
-              <h3 className="text-xs uppercase tracking-widest text-gray-500 mb-2">Templates</h3>
+              <h3 className="text-xs uppercase tracking-widest text-fg-subtle mb-2">Templates</h3>
               <div className="space-y-2">
-                <button type="button" onClick={() => applyTemplate('title')} className="w-full text-left px-3 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-sm">Title Card</button>
-                <button type="button" onClick={() => applyTemplate('thumbnail')} className="w-full text-left px-3 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-sm">Thumbnail</button>
-                <button type="button" onClick={() => applyTemplate('lower-third')} className="w-full text-left px-3 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-sm">Lower Third</button>
+                <button type="button" onClick={() => applyTemplate('title')} className="w-full text-left px-3 py-2 rounded-lg bg-card hover:bg-raised text-sm">Title Card</button>
+                <button type="button" onClick={() => applyTemplate('thumbnail')} className="w-full text-left px-3 py-2 rounded-lg bg-card hover:bg-raised text-sm">Thumbnail</button>
+                <button type="button" onClick={() => applyTemplate('lower-third')} className="w-full text-left px-3 py-2 rounded-lg bg-card hover:bg-raised text-sm">Lower Third</button>
               </div>
             </section>
 
             <section>
-              <h3 className="text-xs uppercase tracking-widest text-gray-500 mb-2">AI Asset</h3>
+              <h3 className="text-xs uppercase tracking-widest text-fg-subtle mb-2">AI Asset</h3>
               <textarea
                 value={aiPrompt}
                 onChange={(event) => setAiPrompt(event.target.value)}
                 rows={4}
-                className="w-full rounded-lg border border-gray-700 bg-gray-950 p-2 text-sm"
+                className="w-full rounded-lg border border-line bg-surface p-2 text-sm"
               />
               <button
                 type="button"
                 onClick={handleGenerateAsset}
                 disabled={isGenerating || !aiPrompt.trim()}
-                className="mt-2 w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-sm font-medium"
+                className="mt-2 w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-action hover:brightness-110 disabled:opacity-50 text-sm font-medium"
                 title="Generate an image asset and place it on the canvas"
               >
                 <SparklesIcon className="w-4 h-4" />
@@ -592,14 +592,14 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
             </section>
 
             <section>
-              <h3 className="text-xs uppercase tracking-widest text-gray-500 mb-2">Project Assets</h3>
+              <h3 className="text-xs uppercase tracking-widest text-fg-subtle mb-2">Project Assets</h3>
               <div className="grid grid-cols-2 gap-2">
                 {imageAssets.slice(0, 24).map((item) => (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => addImageAsset(item)}
-                    className="group aspect-square rounded-lg overflow-hidden bg-gray-800 border border-gray-700 hover:border-blue-400 relative"
+                    className="group aspect-square rounded-lg overflow-hidden bg-card border border-line hover:border-accent relative"
                     title={`Add ${item.name}`}
                   >
                     <img src={item.url} alt={item.name} className="w-full h-full object-cover" />
@@ -607,7 +607,7 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
                   </button>
                 ))}
                 {imageAssets.length === 0 && (
-                  <div className="col-span-2 rounded-lg border border-dashed border-gray-700 p-4 text-center text-xs text-gray-500">
+                  <div className="col-span-2 rounded-lg border border-dashed border-line p-4 text-center text-xs text-fg-subtle">
                     Generated and imported images appear here.
                   </div>
                 )}
@@ -616,8 +616,8 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
           </div>
         </aside>
 
-        <main className="min-w-0 min-h-[420px] xl:min-h-0 bg-gray-950 flex flex-col">
-          <div className="px-4 py-2 border-b border-gray-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-xs text-gray-500">
+        <main className="min-w-0 min-h-[420px] xl:min-h-0 bg-surface flex flex-col">
+          <div className="px-4 py-2 border-b border-line flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-xs text-fg-subtle">
             <span>{design.width} x {design.height}px</span>
             <span>{status || 'Drag layers on the canvas. Use the corner handle to resize.'}</span>
           </div>
@@ -625,7 +625,7 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
             <div
               ref={stageRef}
               onPointerDown={() => selectElement(null)}
-              className="relative shadow-2xl border border-gray-700 overflow-hidden bg-gray-900"
+              className="relative shadow-2xl border border-line overflow-hidden bg-panel"
               style={{
                 aspectRatio: stageAspect,
                 width: design.preset === '9:16' ? 'min(46vh, 62%)' : 'min(100%, 92vh)',
@@ -641,7 +641,7 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
                   <div
                     key={element.id}
                     onPointerDown={(event) => handlePointerDown(event, element)}
-                    className={`absolute select-none ${element.locked ? 'cursor-default' : 'cursor-move'} ${isSelected ? 'ring-2 ring-blue-400' : ''}`}
+                    className={`absolute select-none ${element.locked ? 'cursor-default' : 'cursor-move'} ${isSelected ? 'ring-2 ring-accent' : ''}`}
                     style={{
                       left: `${(element.x / design.width) * 100}%`,
                       top: `${(element.y / design.height) * 100}%`,
@@ -689,7 +689,7 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
                       <button
                         type="button"
                         onPointerDown={(event) => handlePointerDown(event, element, 'resize')}
-                        className="absolute -right-2 -bottom-2 h-4 w-4 rounded-full bg-blue-400 border-2 border-gray-950 cursor-nwse-resize"
+                        className="absolute -right-2 -bottom-2 h-4 w-4 rounded-full bg-action border-2 border-line cursor-nwse-resize"
                         title="Resize"
                       />
                     )}
@@ -700,26 +700,26 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
           </div>
         </main>
 
-        <aside className="border-t xl:border-t-0 xl:border-l border-gray-800 bg-gray-900/70 overflow-y-auto">
+        <aside className="border-t xl:border-t-0 xl:border-l border-line bg-panel/70 overflow-y-auto">
           <div className="p-4 space-y-4">
             <section>
-              <h3 className="text-xs uppercase tracking-widest text-gray-500 mb-2">Layers</h3>
+              <h3 className="text-xs uppercase tracking-widest text-fg-subtle mb-2">Layers</h3>
               <div className="space-y-2">
                 {sortedElements.map((element) => (
                   <button
                     key={element.id}
                     type="button"
                     onClick={() => selectElement(element.id)}
-                    className={`w-full text-left px-3 py-2 rounded-lg border ${element.id === design.selectedElementId ? 'border-blue-400 bg-blue-500/15' : 'border-gray-700 bg-gray-800 hover:bg-gray-750'}`}
+                    className={`w-full text-left px-3 py-2 rounded-lg border ${element.id === design.selectedElementId ? 'border-accent bg-accent/15' : 'border-line bg-card hover:bg-raised'}`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm truncate">{element.name}</span>
-                      <span className="text-[10px] uppercase text-gray-500">{element.type}</span>
+                      <span className="text-[10px] uppercase text-fg-subtle">{element.type}</span>
                     </div>
                   </button>
                 ))}
                 {sortedElements.length === 0 && (
-                  <div className="rounded-lg border border-dashed border-gray-700 p-4 text-center text-xs text-gray-500">
+                  <div className="rounded-lg border border-dashed border-line p-4 text-center text-xs text-fg-subtle">
                     Add text, shapes, AI images, or project assets.
                   </div>
                 )}
@@ -727,43 +727,43 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
             </section>
 
             <section>
-              <h3 className="text-xs uppercase tracking-widest text-gray-500 mb-2">Inspector</h3>
+              <h3 className="text-xs uppercase tracking-widest text-fg-subtle mb-2">Inspector</h3>
               {!selectedElement ? (
                 <div className="space-y-3">
-                  <label className="block text-xs text-gray-400">
+                  <label className="block text-xs text-fg-muted">
                     Background
                     <input
                       type="color"
                       value={design.background}
                       onChange={(event) => onChange({ ...design, background: event.target.value, updatedAt: new Date().toISOString() })}
-                      className="mt-2 h-9 w-full rounded bg-gray-800"
+                      className="mt-2 h-9 w-full rounded bg-card"
                     />
                   </label>
                 </div>
               ) : (
                 <div className="space-y-3">
-                  <label className="block text-xs text-gray-400">
+                  <label className="block text-xs text-fg-muted">
                     Name
                     <input
                       value={selectedElement.name}
                       onChange={(event) => updateSelected({ name: event.target.value })}
-                      className="mt-1 w-full rounded border border-gray-700 bg-gray-950 p-2 text-sm text-gray-100"
+                      className="mt-1 w-full rounded border border-line bg-surface p-2 text-sm text-fg"
                     />
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     {(['x', 'y', 'width', 'height'] as const).map((key) => (
-                      <label key={key} className="block text-xs text-gray-400">
+                      <label key={key} className="block text-xs text-fg-muted">
                         {key.toUpperCase()}
                         <input
                           type="number"
                           value={Math.round(selectedElement[key])}
                           onChange={(event) => updateSelected({ [key]: Number(event.target.value) } as Partial<DesignCanvasElement>)}
-                          className="mt-1 w-full rounded border border-gray-700 bg-gray-950 p-2 text-sm text-gray-100"
+                          className="mt-1 w-full rounded border border-line bg-surface p-2 text-sm text-fg"
                         />
                       </label>
                     ))}
                   </div>
-                  <label className="block text-xs text-gray-400">
+                  <label className="block text-xs text-fg-muted">
                     Rotation
                     <input
                       type="range"
@@ -774,7 +774,7 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
                       className="mt-2 w-full"
                     />
                   </label>
-                  <label className="block text-xs text-gray-400">
+                  <label className="block text-xs text-fg-muted">
                     Opacity
                     <input
                       type="range"
@@ -789,40 +789,40 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
 
                   {selectedElement.type === 'text' && (
                     <>
-                      <label className="block text-xs text-gray-400">
+                      <label className="block text-xs text-fg-muted">
                         Text
                         <textarea
                           value={selectedElement.text || ''}
                           onChange={(event) => updateSelected({ text: event.target.value })}
                           rows={4}
-                          className="mt-1 w-full rounded border border-gray-700 bg-gray-950 p-2 text-sm text-gray-100"
+                          className="mt-1 w-full rounded border border-line bg-surface p-2 text-sm text-fg"
                         />
                       </label>
                       <div className="grid grid-cols-2 gap-2">
-                        <label className="block text-xs text-gray-400">
+                        <label className="block text-xs text-fg-muted">
                           Size
                           <input
                             type="number"
                             min="8"
                             value={selectedElement.fontSize || 72}
                             onChange={(event) => updateSelected({ fontSize: Number(event.target.value) })}
-                            className="mt-1 w-full rounded border border-gray-700 bg-gray-950 p-2 text-sm text-gray-100"
+                            className="mt-1 w-full rounded border border-line bg-surface p-2 text-sm text-fg"
                           />
                         </label>
-                        <label className="block text-xs text-gray-400">
+                        <label className="block text-xs text-fg-muted">
                           Color
                           <input
                             type="color"
                             value={selectedElement.color || '#FFFFFF'}
                             onChange={(event) => updateSelected({ color: event.target.value })}
-                            className="mt-1 h-9 w-full rounded bg-gray-800"
+                            className="mt-1 h-9 w-full rounded bg-card"
                           />
                         </label>
                       </div>
                       <select
                         value={selectedElement.textAlign || 'center'}
                         onChange={(event) => updateSelected({ textAlign: event.target.value as DesignCanvasElement['textAlign'] })}
-                        className="w-full rounded border border-gray-700 bg-gray-950 p-2 text-sm"
+                        className="w-full rounded border border-line bg-surface p-2 text-sm"
                       >
                         <option value="left">Left</option>
                         <option value="center">Center</option>
@@ -833,23 +833,23 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
 
                   {selectedElement.type === 'shape' && (
                     <div className="grid grid-cols-2 gap-2">
-                      <label className="block text-xs text-gray-400">
+                      <label className="block text-xs text-fg-muted">
                         Fill
                         <input
                           type="color"
                           value={selectedElement.fill || '#2563EB'}
                           onChange={(event) => updateSelected({ fill: event.target.value })}
-                          className="mt-1 h-9 w-full rounded bg-gray-800"
+                          className="mt-1 h-9 w-full rounded bg-card"
                         />
                       </label>
-                      <label className="block text-xs text-gray-400">
+                      <label className="block text-xs text-fg-muted">
                         Radius
                         <input
                           type="number"
                           min="0"
                           value={selectedElement.borderRadius || 0}
                           onChange={(event) => updateSelected({ borderRadius: Number(event.target.value) })}
-                          className="mt-1 w-full rounded border border-gray-700 bg-gray-950 p-2 text-sm text-gray-100"
+                          className="mt-1 w-full rounded border border-line bg-surface p-2 text-sm text-fg"
                         />
                       </label>
                     </div>
@@ -859,20 +859,20 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
                     <button
                       type="button"
                       onClick={() => setDesign((current) => moveDesignElementLayer(current, selectedElement.id, 'front'))}
-                      className="px-3 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-sm"
+                      className="px-3 py-2 rounded-lg bg-card hover:bg-raised text-sm"
                     >
                       To front
                     </button>
                     <button
                       type="button"
                       onClick={() => setDesign((current) => moveDesignElementLayer(current, selectedElement.id, 'back'))}
-                      className="px-3 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-sm"
+                      className="px-3 py-2 rounded-lg bg-card hover:bg-raised text-sm"
                     >
                       To back
                     </button>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
-                    <label className="flex items-center gap-2 rounded-lg bg-gray-800 px-3 py-2 text-sm">
+                    <label className="flex items-center gap-2 rounded-lg bg-card px-3 py-2 text-sm">
                       <input
                         type="checkbox"
                         checked={selectedElement.visible !== false}
@@ -880,7 +880,7 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
                       />
                       Visible
                     </label>
-                    <label className="flex items-center gap-2 rounded-lg bg-gray-800 px-3 py-2 text-sm">
+                    <label className="flex items-center gap-2 rounded-lg bg-card px-3 py-2 text-sm">
                       <input
                         type="checkbox"
                         checked={selectedElement.locked === true}
@@ -892,7 +892,7 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
                   <button
                     type="button"
                     onClick={() => setDesign((current) => removeDesignElement(current, selectedElement.id))}
-                    className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-200 text-sm"
+                    className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-danger/15 hover:bg-danger/25 text-danger text-sm"
                   >
                     <TrashIcon className="w-4 h-4" />
                     Delete layer

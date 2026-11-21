@@ -185,6 +185,31 @@ export const toProjectSnapshot = (doc: CollaborativeProjectDoc) => ({
   selectedClipId: doc.timeline.activeClipId || null,
 });
 
+const EMBEDDED_MEDIA_SIGNATURE_MIN_LENGTH = 2048;
+
+/**
+ * A short text fingerprint of a snapshot, used only to tell "the document echoed back what we
+ * just sent" from "someone else changed something".
+ *
+ * A freshly generated frame sits in the shot list as a data URL of about a megabyte until the
+ * project is reloaded. Plain JSON.stringify copied every one of them on every shot change, as a
+ * two-byte string whenever any text field held a non-Latin character, and React kept the last
+ * two results. Sixty new frames held well over a gigabyte that way and the editor ran out of
+ * memory. An embedded file is identified here by its length and its last characters instead.
+ */
+export const collaborativeSnapshotSignature = (snapshot: unknown): string =>
+  JSON.stringify(snapshot, (_key, value) => (
+    typeof value === 'string' && value.length > EMBEDDED_MEDIA_SIGNATURE_MIN_LENGTH && value.startsWith('data:')
+      ? `data#${value.length}#${value.slice(-48)}`
+      : value
+  ));
+
+/**
+ * Whether there is anyone to collaborate with. Without a collaboration server the shared
+ * document has no second reader, so keeping it in step with every edit only costs memory.
+ */
+export const isCollaborationServerConfigured = (url?: string | null): boolean => Boolean(url && url.trim());
+
 export type CollaborativeProjectSession = ReturnType<
   typeof createCollaborativeProjectSession
 >;

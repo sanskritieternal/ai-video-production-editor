@@ -4,6 +4,7 @@ const https = require('https');
 const fs = require('fs');
 const fsp = require('fs/promises');
 const path = require('path');
+const { downloadVeoVideo } = require('./veo-video-download');
 const {
   isAllowedLocalUrl,
   isAllowedDownloadUrl,
@@ -29,13 +30,34 @@ const broadcast = (channel, payload) => {
 
 const clientFor = (url) => (url.protocol === 'https:' ? https : http);
 
-const request = ({ url, method = 'GET', headers = {}, body, timeoutMs = 120000 } = {}) => new Promise((resolve) => {
+// A local server (Ollama, ComfyUI, a self-hosted custom video API) that was mid-restart,
+// or that dropped a connection right as a new socket was being set up, fails with one of
+// these transport-level error codes even though a retry a moment later usually succeeds -
+// see docs/bug-report-2026-11-13-veo-studio-session.md item 3 ("Failed to fetch" on the
+// custom video adapter). A real HTTP response (any status) or a request timeout is never
+// retried here: a timeout already waited the full budget, and a 4xx/5xx is the server's
+// own answer, not a transport fault.
+const TRANSIENT_ERROR_CODES = new Set(['ECONNRESET', 'ECONNREFUSED', 'EPIPE', 'EAI_AGAIN']);
+
+const attemptRequest = ({ url, method = 'GET', headers = {}, body, timeoutMs = 120000 } = {}) => new Promise((resolve) => {
   if (!isAllowedLocalUrl(url)) {
     resolve({ ok: false, status: 0, error: 'Only local or LAN addresses are allowed.' });
     return;
   }
   const target = new URL(url);
   const payload = body === undefined || body === null ? null : (typeof body === 'string' ? body : JSON.stringify(body));
+  // Settle exactly once: relying only on `req.destroy(error)` to re-emit 'error' left a
+  // window (e.g. a response already in flight) where the timeout handler fired but the
+  // promise never settled, hanging a generation job forever. `agent: false` opens a fresh
+  // socket per request instead of reusing Node's default keep-alive pool, so a socket left
+  // in a bad state by an earlier hang/crash can't poison every request until a full
+  // process restart clears the pool.
+  let settled = false;
+  const settle = (result) => {
+    if (settled) return;
+    settled = true;
+    resolve(result);
+  };
   const req = clientFor(target).request(target, {
     method,
     headers: {
@@ -43,6 +65,7 @@ const request = ({ url, method = 'GET', headers = {}, body, timeoutMs = 120000 }
       ...headers,
     },
     timeout: timeoutMs,
+    agent: false,
   }, (res) => {
     const chunks = [];
     res.on('data', (chunk) => chunks.push(chunk));
@@ -51,7 +74,7 @@ const request = ({ url, method = 'GET', headers = {}, body, timeoutMs = 120000 }
       const contentType = String(res.headers['content-type'] || '');
       const buffer = Buffer.concat(chunks);
       const binary = /^(image\/|video\/|application\/(octet-stream|mp4|x-mp4))/i.test(contentType);
-      resolve({
+      settle({
         ok: status >= 200 && status < 300,
         status,
         contentType,
@@ -59,12 +82,29 @@ const request = ({ url, method = 'GET', headers = {}, body, timeoutMs = 120000 }
         base64: binary ? buffer.toString('base64') : undefined,
       });
     });
+    res.on('error', (error) => settle({ ok: false, status: res.statusCode || 0, error: error.message }));
   });
-  req.on('timeout', () => req.destroy(new Error(`Request timed out after ${Math.round(timeoutMs / 1000)} s`)));
-  req.on('error', (error) => resolve({ ok: false, status: 0, error: error.message }));
+  req.on('timeout', () => {
+    const error = new Error(`Request timed out after ${Math.round(timeoutMs / 1000)} s`);
+    settle({ ok: false, status: 0, error: error.message });
+    req.destroy(error);
+  });
+  req.on('error', (error) => settle({ ok: false, status: 0, error: error.message, code: error.code }));
   if (payload !== null) req.write(payload);
   req.end();
 });
+
+const request = async (payload = {}) => {
+  const first = await attemptRequest(payload);
+  if (first.status || !TRANSIENT_ERROR_CODES.has(first.code)) {
+    delete first.code;
+    return first;
+  }
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  const second = await attemptRequest(payload);
+  delete second.code;
+  return second;
+};
 
 const streams = new Map();
 
@@ -296,6 +336,7 @@ const openFolder = async ({ path: folder } = {}) => {
 };
 
 const register = (ipcMain) => {
+  ipcMain.handle('localAi:downloadVeoVideo', (_event, payload) => downloadVeoVideo(payload));
   ipcMain.handle('localAi:request', (_event, payload) => request(payload));
   ipcMain.handle('localAi:stream', (_event, payload) => stream(payload));
   ipcMain.handle('localAi:cancelStream', (_event, payload) => cancelStream(payload));
@@ -313,4 +354,4 @@ const dispose = () => {
   for (const id of Array.from(downloads.keys())) cancelDownload({ id });
 };
 
-module.exports = { register, dispose };
+module.exports = { register, dispose, request };

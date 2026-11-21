@@ -6,6 +6,34 @@ export { };
 declare global {
     interface Window {
         electron: {
+            app?: {
+                onBeforeClose: (callback: () => void) => () => void;
+                confirmReadyToClose: () => void;
+            };
+            brandKits?: {
+                load: () => Promise<{ kits: unknown[] }>;
+                save: (payload: { kits: unknown[] }) => Promise<{ ok: boolean; kits?: unknown[]; error?: string }>;
+                importAsset: (payload: { kitId: string; slot: string }) => Promise<{ ok: boolean; canceled?: boolean; asset?: { path: string; url: string; name: string }; error?: string }>;
+            };
+            lookLibrary?: {
+                load: () => Promise<{ looks: unknown[] }>;
+                save: (payload: { looks: unknown[] }) => Promise<{ ok: boolean; count?: number; error?: string }>;
+            };
+            edgeTts?: {
+                listVoices: (payload?: { refresh?: boolean }) => Promise<{ ok: boolean; voices?: import('./services/voiceStudio').EdgeVoice[]; error?: string }>;
+                synthesize: (payload: { text: string; voice: string; rate?: number; pitch?: number; volume?: number }) => Promise<{ ok: boolean; bytes?: Uint8Array; mimeType?: string; error?: string }>;
+            };
+            azureTts?: {
+                listVoices: (payload: { key: string; region: string }) => Promise<{ ok: boolean; voices?: import('./services/voiceStudio').EdgeVoice[]; error?: string }>;
+                synthesize: (payload: { key: string; region: string; text: string; voice: string; rate?: number; pitch?: number; volume?: number }) => Promise<{ ok: boolean; bytes?: Uint8Array; mimeType?: string; error?: string; status?: number }>;
+            };
+            windowsTts?: {
+                listVoices: () => Promise<{ ok: boolean; voices?: Array<{ name: string; locale: string; gender: 'Female' | 'Male' | 'Neutral' }>; error?: string }>;
+                synthesize: (payload: { text: string; voice: string; rate?: number; volume?: number }) => Promise<{ ok: boolean; bytes?: Uint8Array; mimeType?: string; error?: string }>;
+            };
+            networkProxy?: {
+                config: () => Promise<{ origin: string; token: string }>;
+            };
             fx?: {
                 bakeDir: (payload: { folderPath: string; name: string; extension?: string }) => Promise<{ ok: boolean; dir?: string; path?: string; url?: string; error?: string }>;
                 resolveSource: (payload: { folderPath: string; media: unknown }) => Promise<{ ok: boolean; path?: string; error?: string }>;
@@ -15,13 +43,27 @@ declare global {
                 bakeVideoEnd: (payload: { sessionId: string; cancel?: boolean }) => Promise<{ ok: boolean; path?: string; url?: string; canceled?: boolean; error?: string }>;
             };
             ofx?: import('./fx/ofx').OfxBridge;
+            media?: {
+                stripAudio: (payload: { folderPath: string; relativePath: string }) => Promise<{ ok: boolean; path?: string; backup?: string; error?: string }>;
+                audioStats: (payload: { folderPath: string; relativePath: string }) => Promise<{ ok: boolean; hasAudio?: boolean; meanDb?: number | null; maxDb?: number | null; error?: string }>;
+            };
+            batch?: {
+                begin: () => Promise<{ holders: number; awake: boolean }>;
+                end: () => Promise<{ holders: number; awake: boolean }>;
+                freeSpace: (payload: { folderPath: string }) => Promise<{ ok: boolean; freeBytes?: number; totalBytes?: number; checked?: string; error?: string }>;
+            };
             project: {
                 selectFolder: () => Promise<string | null>;
+                defaultProjectsRoot?: () => Promise<string>;
                 selectFile: () => Promise<string | null>;
                 probeFolder: (payload: { folderPath: string }) => Promise<{ exists: boolean }>;
                 initFolder: (payload: { folderPath: string }) => Promise<{ ok: boolean }>;
                 saveProject: (payload: { folderPath: string; project: any; assets?: any[] }) => Promise<{ ok: boolean }>;
-                loadProject: (payload: { folderPath: string }) => Promise<{ project: any }>;
+                loadProject: (payload: { folderPath: string }) => Promise<{
+                    project: any;
+                    recoveredFromBackup?: boolean;
+                    recovery?: { source: string; primaryError: string; readOnlyUntilExplicitSave: boolean } | null;
+                }>;
                 readFile: (payload: { filePath: string }) => Promise<Uint8Array>;
                 prepareVideoForEditing?: (payload: { filePath: string; fileName?: string }) => Promise<{
                     ok: boolean;
@@ -37,6 +79,12 @@ declare global {
                 exportStoryboardPdf: (payload: { folderPath?: string | null; defaultFileName?: string; html: string }) => Promise<{ ok: boolean; canceled?: boolean; outputPath?: string; error?: string }>;
                 onExportProgress: (callback: (progress: any) => void) => void;
                 removeExportProgressListener: () => void;
+            };
+            nodes?: {
+                finishVideos: (payload: { jobId: string; projectPath: string; outputName?: string; sources: Array<{ id: string; path?: string; url?: string; slotDuration?: number | null }>; settings?: { width?: number; height?: number; fps?: number } }) => Promise<{ ok: boolean; cancelled?: boolean; outputPath?: string; outputUrl?: string; outputName?: string; error?: string }>;
+                cancelFinish: (payload: { jobId: string }) => Promise<{ ok: boolean; error?: string }>;
+                onFinishProgress: (callback: (progress: { jobId: string; stage: string; completed: number; total: number; percent: number; outputPath?: string }) => void) => void;
+                removeFinishProgressListener: () => void;
             };
             mcp?: {
                 init: () => Promise<{ ok: boolean; error?: string }>;

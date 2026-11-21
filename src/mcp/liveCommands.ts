@@ -37,7 +37,11 @@ export async function invokeLiveCommand(
 ): Promise<unknown> {
   if (!handlers.has(name)) {
     options.openWorkspace?.();
-    await new Promise<void>((resolve, reject) => {
+    // openWorkspace can itself cause the handler to register synchronously (e.g. a nested
+    // invokeLiveCommand call that mounts the component right away) — register would then
+    // resolve the waiters list before this call has pushed its own resolver onto it, so
+    // re-check here instead of unconditionally committing to the wait below.
+    if (!handlers.has(name)) await new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error(`Command "${name}" is not available${options.workspace ? ` (open the ${options.workspace} page)` : ''}.`)), options.timeoutMs ?? 4000);
       const list = waiters.get(name) ?? [];
       list.push(() => {

@@ -2,7 +2,6 @@ import { ProjectCollaboration, ProjectSyncConfig, StoryBible } from '../types';
 import { createDefaultWorldbuildingState } from '../data/worldbuildingTypes';
 
 export type StoryProjectPhase =
-  | 'library'
   | 'script'
   | 'worldbuilding'
   | 'director'
@@ -12,7 +11,6 @@ export type StoryProjectPhase =
   | 'review';
 
 export const STORY_PROJECT_PHASES: StoryProjectPhase[] = [
-  'library',
   'script',
   'worldbuilding',
   'director',

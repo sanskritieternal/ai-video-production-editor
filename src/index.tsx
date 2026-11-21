@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import SplashHost from './splash/SplashHost';
+import { installDesktopNetworkProxy } from './desktopNetworkProxy';
 
 const renderFatalError = (error: unknown) => {
   const message = error instanceof Error ? error.message : String(error);
@@ -59,6 +60,7 @@ if (!rootElement) {
   const root = ReactDOM.createRoot(rootElement);
   // Let the splash paint its first frame before the app module is evaluated (about two frames).
   new Promise<void>((resolve) => { requestAnimationFrame(() => requestAnimationFrame(() => resolve())); setTimeout(resolve, 120); })
+    .then(() => installDesktopNetworkProxy())
     .then(() => import('./App'))
     .then(({ default: App }) => {
       root.render(

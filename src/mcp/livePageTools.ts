@@ -6,7 +6,7 @@
 import type { MediaItem, Workspace } from '../types';
 import { invokeLiveCommand } from './liveCommands.ts';
 import { CONFIRM_PROP, requireConfirm } from './paidGuard.ts';
-import type { JsonSchema, StudioTool, StudioToolContext, StudioToolModule } from './toolModules.ts';
+import { shortenDataUrls, type JsonSchema, type StudioTool, type StudioToolContext, type StudioToolModule } from './toolModules.ts';
 
 export type LivePageActionDoc = {
   /** Tool name without prefix, e.g. "generate". */
@@ -39,6 +39,10 @@ export type LivePageModuleDoc = {
 
 const MOUNT_TIMEOUT_MS = 10000;
 
+// shortenDataUrls is now applied centrally for every tool (see toolModules.ts), but these
+// handlers still call it directly so a result that already overflows a single live-command
+// reply (e.g. a huge catalog) is cut down before it crosses that boundary too.
+
 type LiveState = { settings?: Record<string, unknown>; info?: Record<string, unknown>; result?: unknown };
 
 export function createLivePageModule(doc: LivePageModuleDoc): StudioToolModule {
@@ -61,14 +65,14 @@ export function createLivePageModule(doc: LivePageModuleDoc): StudioToolModule {
       name: `${doc.prefix}get_state`,
       description: `Read the ${doc.pageName} page: all settings (${doc.settingsHelp}) plus status, jobs, results and the option catalogs (models, presets …). Opens the page.`,
       parameters: { type: 'object', properties: {} },
-      handler: async (_args, ctx) => (await invokeLiveCommand(`${doc.ns}.get`, {}, open(ctx))) as Record<string, unknown>,
+      handler: async (_args, ctx) => shortenDataUrls(await invokeLiveCommand(`${doc.ns}.get`, {}, open(ctx))) as Record<string, unknown>,
     },
     {
       name: `${doc.prefix}set`,
       description: `Change settings on the ${doc.pageName} page without running anything. ${doc.settingsHelp}`,
       writes: true,
       parameters: { type: 'object', properties: { settings: settingsSchema }, required: ['settings'] },
-      handler: async (args, ctx) => (await invokeLiveCommand(`${doc.ns}.set`, { settings: args.settings }, open(ctx))) as Record<string, unknown>,
+      handler: async (args, ctx) => shortenDataUrls(await invokeLiveCommand(`${doc.ns}.set`, { settings: args.settings }, open(ctx))) as Record<string, unknown>,
     },
   ];
 
@@ -81,24 +85,36 @@ export function createLivePageModule(doc: LivePageModuleDoc): StudioToolModule {
       destructive: action.destructive,
       parameters: {
         type: 'object',
-        properties: { ...(action.parameters ?? {}), settings: settingsSchema, ...(action.cost === 'paid' ? CONFIRM_PROP : {}) },
+        // An action can require confirm without being "paid" (e.g. comfy_start runs a local
+        // process) — required.includes('confirm') gets the same enforcement 'paid' gets,
+        // instead of every such action needing its own ad hoc check.
+        properties: {
+          ...(action.parameters ?? {}),
+          settings: settingsSchema,
+          ...(action.cost === 'paid'
+            ? CONFIRM_PROP
+            : action.required?.includes('confirm')
+              ? { confirm: { type: 'boolean', description: 'Must be true: this runs a local command/process.' } }
+              : {}),
+        },
         ...(action.required?.length ? { required: action.required } : {}),
       },
       handler: async (args, ctx) => {
         if (action.cost === 'paid') requireConfirm(args, `${doc.prefix}${action.name}`);
+        else if (action.required?.includes('confirm')) requireConfirm(args, `${doc.prefix}${action.name}`, 'runs a local command/process');
         const { settings, confirm: _confirm, ...rest } = args;
         const before = new Set(ctx.getState().mediaItems.map((item) => item.id));
         const state = (await invokeLiveCommand(`${doc.ns}.action`, { action: action.action ?? action.name, args: rest, settings }, open(ctx))) as LiveState;
-        if (!action.producesMedia) return state as Record<string, unknown>;
+        if (!action.producesMedia) return shortenDataUrls(state) as Record<string, unknown>;
         const added = ctx.getState().mediaItems.filter((item: MediaItem) => !before.has(item.id));
         if (added.length === 0) {
           const status = state.info?.status;
           throw new Error(typeof status === 'string' && status ? status : 'Nothing was generated.');
         }
-        return {
+        return shortenDataUrls({
           mediaItems: added.map(({ id, name, type, url, duration, generatedBy, prompt }) => ({ id, name, type, url, duration, generatedBy, prompt })),
           info: state.info,
-        };
+        });
       },
     });
   }

@@ -35,6 +35,39 @@ const OVERLAY_POSITIONS = new Set(['top-left', 'top-center', 'top-right', 'cente
 
 const normalizePosition = (value, fallback) => (OVERLAY_POSITIONS.has(value) ? value : fallback);
 
+const BRAND_CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
+
+/** Brand kit opening and closing clips: video files, and only for a video export. */
+const normalizeBumpers = (value, outputKind) => {
+    const input = value && typeof value === 'object' ? value : {};
+    const clip = (entry) => {
+        const file = typeof entry === 'string' ? entry.trim() : '';
+        return outputKind === 'video' && file && /\.(mp4|mov|webm|m4v)$/i.test(file) ? file : null;
+    };
+    return { intro: clip(input.intro), outro: clip(input.outro) };
+};
+
+/** Brand kit logos: at most one per corner, image files only. */
+const normalizeBrandLogos = (value) => {
+    if (!Array.isArray(value)) return [];
+    const corners = new Set();
+    const logos = [];
+    for (const entry of value) {
+        if (!entry || typeof entry !== 'object') continue;
+        const file = typeof entry.path === 'string' ? entry.path.trim() : '';
+        if (!file || !/\.(png|jpe?g|webp)$/i.test(file) || !BRAND_CORNERS.includes(entry.corner) || corners.has(entry.corner)) continue;
+        corners.add(entry.corner);
+        logos.push({
+            path: file,
+            corner: entry.corner,
+            scalePercent: clamp(finite(entry.scalePercent, 12), 1, 100),
+            marginFraction: clamp(finite(entry.marginFraction, 0.037), 0, 0.5),
+            opacity: clamp(finite(entry.opacity, 1), 0, 1),
+        });
+    }
+    return logos;
+};
+
 /**
  * Normalises the `settings.delivery` block sent by the Export page. Missing keys get
  * defaults that reproduce the classic HQ export (fit, VBR, no audio, whole timeline).
@@ -70,6 +103,7 @@ const normalizeDeliveryOptions = (raw = {}) => {
         audio: {
             enabled: outputKind === 'audio' ? true : Boolean(audioIn.enabled) && (outputKind === 'video'),
             fromMixer: Boolean(audioIn.fromMixer),
+            limiter: audioIn.limiter !== false,
             codec: audioCodec,
             sampleRate: [44100, 48000, 96000].includes(Number(audioIn.sampleRate)) ? Number(audioIn.sampleRate) : 48000,
             channels: Number(audioIn.channels) === 1 ? 1 : 2,
@@ -96,7 +130,9 @@ const normalizeDeliveryOptions = (raw = {}) => {
                 scalePercent: clamp(finite(image.scalePercent, 15), 1, 100),
                 opacity: clamp(finite(image.opacity, 1), 0, 1),
             },
+            brandLogos: normalizeBrandLogos(overlaysIn.brandLogos),
         },
+        bumpers: normalizeBumpers(input.bumpers, outputKind),
         outputLut: {
             enabled: Boolean(lut.enabled) && typeof lut.path === 'string' && /\.(cube|3dl|dat|m3d|csp)$/i.test(lut.path.trim()),
             path: typeof lut.path === 'string' ? lut.path.trim() : '',
@@ -225,6 +261,69 @@ const buildImageOverlayGraph = ({ baseLabel, inputIndex, outLabel, image, width 
     ];
 };
 
+/**
+ * Brand kit logos on top of the program, one looped image input each. The margin is a share of
+ * the frame height on both axes, so a logo sits the same distance from its two edges.
+ * Returns the filters and the label of the result.
+ */
+const buildBrandLogoGraph = ({ baseLabel, firstInputIndex, logos, width }) => {
+    const filters = [];
+    let label = baseLabel;
+    logos.forEach((logo, index) => {
+        const targetWidth = Math.max(2, Math.round(((Number(width) || 1920) * logo.scalePercent) / 100 / 2) * 2);
+        const margin = `main_h*${fmt(logo.marginFraction, 5)}`;
+        const x = logo.corner.endsWith('right') ? `main_w-overlay_w-${margin}` : margin;
+        const y = logo.corner.startsWith('bottom') ? `main_h-overlay_h-${margin}` : margin;
+        const logoLabel = `brand${index}_img`;
+        const outLabel = `brand${index}`;
+        filters.push(
+            `[${firstInputIndex + index}:v]format=rgba,scale=${targetWidth}:-2,colorchannelmixer=aa=${fmt(logo.opacity, 3)}[${logoLabel}]`,
+            `[${label}][${logoLabel}]overlay=x='${x}':y='${y}':shortest=1:format=auto[${outLabel}]`,
+        );
+        label = outLabel;
+    });
+    return { filters, outLabel: label };
+};
+
+/**
+ * Joins the opening clip before the program and the closing clip after it.
+ *
+ * Each clip is fitted inside the output frame (black bars, never cropped), brought to the output
+ * frame rate and, when the export has sound, given a soundtrack of exactly its own length: its
+ * own audio, or silence when it has none. `bumpers` entries are
+ * { position: 'intro' | 'outro', inputIndex, hasAudio, durationSeconds }.
+ */
+const buildBumperGraph = ({ videoLabel, audioLabel, bumpers, width, height, fps, sampleRate = 48000, channels = 2 }) => {
+    const ordered = [...bumpers.filter((entry) => entry.position === 'intro'), ...bumpers.filter((entry) => entry.position === 'outro')];
+    if (ordered.length === 0) return { filters: [], videoLabel, audioLabel };
+    const layout = Number(channels) === 1 ? 'mono' : 'stereo';
+    const rate = fmt(fps, 3);
+    const filters = [];
+    const segments = { intro: [], outro: [] };
+    ordered.forEach((entry, index) => {
+        const video = `bump${index}v`;
+        filters.push(
+            `[${entry.inputIndex}:v]scale=${width}:${height}:force_original_aspect_ratio=decrease,`
+            + `pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=${rate},setpts=PTS-STARTPTS[${video}]`,
+        );
+        let audio = '';
+        if (audioLabel) {
+            const duration = fmt(entry.durationSeconds, 3);
+            audio = `bump${index}a`;
+            filters.push(entry.hasAudio
+                ? `[${entry.inputIndex}:a]aresample=${sampleRate},aformat=sample_fmts=fltp:channel_layouts=${layout},apad=whole_dur=${duration},atrim=duration=${duration},asetpts=PTS-STARTPTS[${audio}]`
+                : `anullsrc=r=${sampleRate}:cl=${layout},atrim=duration=${duration}[${audio}]`);
+        }
+        segments[entry.position].push(`[${video}]${audio ? `[${audio}]` : ''}`);
+    });
+    filters.push(`[${videoLabel}]setsar=1,fps=${rate},setpts=PTS-STARTPTS[bumpprogv]`);
+    if (audioLabel) filters.push(`[${audioLabel}]asetpts=PTS-STARTPTS[bumpproga]`);
+    const program = `[bumpprogv]${audioLabel ? '[bumpproga]' : ''}`;
+    const inputs = [...segments.intro, program, ...segments.outro].join('');
+    filters.push(`${inputs}concat=n=${ordered.length + 1}:v=1:a=${audioLabel ? 1 : 0}[joinedv]${audioLabel ? '[joineda]' : ''}`);
+    return { filters, videoLabel: 'joinedv', audioLabel: audioLabel ? 'joineda' : null };
+};
+
 /** atempo only accepts 0.5–2.0 per instance; chain it for other speeds. */
 const buildAtempoChain = (speed) => {
     let remaining = clamp(Number(speed) || 1, 0.05, 100);
@@ -245,7 +344,7 @@ const filterEntriesForRange = (entries, range) => (Array.isArray(entries) ? entr
  * volume, volumeExpr? }. Times are timeline seconds; the result is trimmed to `range` and
  * padded to exactly range.duration so it lines up with the picture.
  */
-const buildAudioGraph = ({ entries, range, sampleRate = 48000, channels = 2, outLabel = 'aout' }) => {
+const buildAudioGraph = ({ entries, range, sampleRate = 48000, channels = 2, outLabel = 'aout', limiter = false }) => {
     const layout = channels === 1 ? 'mono' : 'stereo';
     const filters = [];
     const labels = [];
@@ -279,6 +378,8 @@ const buildAudioGraph = ({ entries, range, sampleRate = 48000, channels = 2, out
         : `${labels[0]}`;
     filters.push(
         `${mix}${labels.length > 1 ? '' : 'anull,'}`
+        // Summed clips and loud model audio can pass 0 dB; a peak limiter keeps the export from clipping.
+        + `${limiter ? 'alimiter=limit=0.95:attack=5:release=50:level=false,' : ''}`
         + `atrim=start=${fmt(range.start)}:end=${fmt(range.end)},asetpts=PTS-STARTPTS,`
         + `apad=whole_dur=${duration},atrim=duration=${duration}[${outLabel}]`,
     );
@@ -412,7 +513,7 @@ const parseTimemark = (timemark) => {
     return Math.max(0, Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]));
 };
 
-const CANCELLED_MESSAGE = 'Export abgebrochen.';
+const CANCELLED_MESSAGE = 'Export canceled.';
 const cancelSentinelName = (jobId) => `.cancel-${jobId}`;
 
 module.exports = {
@@ -428,6 +529,10 @@ module.exports = {
     formatTimecode,
     buildFinalVideoChain,
     buildImageOverlayGraph,
+    buildBrandLogoGraph,
+    normalizeBrandLogos,
+    buildBumperGraph,
+    normalizeBumpers,
     buildAtempoChain,
     filterEntriesForRange,
     buildAudioGraph,

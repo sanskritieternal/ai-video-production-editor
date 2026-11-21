@@ -459,9 +459,9 @@ const Viewport3D = forwardRef<ViewportHandle, Props>(({ scene, ui, onToast, onCo
       t.set.sync(setDesignBus.getScene());
     }
     const ids = setDesignBus.getUi().selectedIds.filter((id) => isEditable(id) && rootOf(id));
-    if (!ids.length) { callbacks.current.onToast('Nichts auswählbar (ausgeblendet oder gesperrt).'); return; }
+    if (!ids.length) { callbacks.current.onToast('Nothing can be selected (objects are hidden or locked).'); return; }
     if (kind === 'scale' && ids.every((id) => findSceneObject(sceneRef.current, id)?.kind !== 'asset') && ids.length === 1) {
-      callbacks.current.onToast('Kameras und Lichter haben keine Skalierung. Brennweite bzw. Größe im Eigenschaften-Editor ändern.');
+      callbacks.current.onToast('Cameras and lights cannot be scaled. Change focal length or size in the Properties editor.');
       return;
     }
     const starts = captureStarts(ids);
@@ -507,7 +507,7 @@ const Viewport3D = forwardRef<ViewportHandle, Props>(({ scene, ui, onToast, onCo
     const position = pose ? pose.position.clone() : view.current.position.clone();
     const target = pose ? pose.target.clone() : view.current.target.clone();
     const forward = target.clone().sub(position).normalize();
-    if (pose) setDesignBus.beginInteraction('Kamera gehen');
+    if (pose) setDesignBus.beginInteraction('Walk camera');
     walk.current = {
       keys: new Set(),
       yaw: Math.atan2(-forward.x, -forward.z),
@@ -520,7 +520,7 @@ const Viewport3D = forwardRef<ViewportHandle, Props>(({ scene, ui, onToast, onCo
     };
     canvasRef.current?.requestPointerLock?.();
     callbacks.current.onStatusMode('walk');
-    setModalText(pose ? 'Gehen: bewegt die aktive Kamera' : 'Gehen');
+    setModalText(pose ? 'Walk: moves the active camera' : 'Walk');
   };
 
   const applyWalk = () => {
@@ -594,7 +594,7 @@ const Viewport3D = forwardRef<ViewportHandle, Props>(({ scene, ui, onToast, onCo
     const set = createSetScene({
       mode: 'viewport',
       onChange: () => { dirty.current = true; },
-      onModelError: (asset, error) => callbacks.current.onToast(`${asset.name}: Modell konnte nicht geladen werden (${error instanceof Error ? error.message : String(error)}).`),
+      onModelError: (asset, error) => callbacks.current.onToast(`${asset.name}: Model could not be loaded (${error instanceof Error ? error.message : String(error)}).`),
     });
     set.prepareEnvironment(renderer);
     const persp = new THREE.PerspectiveCamera(45, 1, 0.05, 2000);
@@ -847,7 +847,7 @@ const Viewport3D = forwardRef<ViewportHandle, Props>(({ scene, ui, onToast, onCo
         const mode: Nav['mode'] = event.shiftKey ? 'pan' : (event.ctrlKey || event.metaKey) ? 'zoom' : 'orbit';
         const u = uiRef.current;
         const cameraNav = u.lookThroughCamera && u.lockCameraToView;
-        if (cameraNav) setDesignBus.beginInteraction('Kamera bewegen');
+        if (cameraNav) setDesignBus.beginInteraction('Move camera');
         nav.current = { mode, x: event.clientX, y: event.clientY, camera: cameraNav, interaction: cameraNav };
         return;
       }
@@ -943,7 +943,7 @@ const Viewport3D = forwardRef<ViewportHandle, Props>(({ scene, ui, onToast, onCo
       const u = uiRef.current;
       const isMouseWheel = event.deltaMode !== 0 || (event.deltaX === 0 && Number.isInteger(event.deltaY) && Math.abs(event.deltaY) >= 40);
       const cameraNav = u.lookThroughCamera && u.lockCameraToView;
-      if (cameraNav && !wheelInteractionTimer.current) setDesignBus.beginInteraction('Kamera bewegen');
+      if (cameraNav && !wheelInteractionTimer.current) setDesignBus.beginInteraction('Move camera');
       if (cameraNav) {
         if (wheelInteractionTimer.current) clearTimeout(wheelInteractionTimer.current);
         wheelInteractionTimer.current = setTimeout(() => {
@@ -1032,7 +1032,7 @@ const Viewport3D = forwardRef<ViewportHandle, Props>(({ scene, ui, onToast, onCo
     ? 'Kameraperspektive'
     : ui.viewPreset !== 'user'
       ? `${VIEW_LABEL[ui.viewPreset]} ${ui.ortho ? 'Orthografisch' : 'Perspektive'}`
-      : ui.ortho ? 'Benutzer Orthografisch' : 'Benutzerperspektive';
+      : ui.ortho ? 'User Orthographic' : 'User Perspective';
   const passepartout = ui.overlays.passepartout;
   const objectCount = scene.assets.length;
 
@@ -1067,14 +1067,14 @@ const Viewport3D = forwardRef<ViewportHandle, Props>(({ scene, ui, onToast, onCo
       {boxRect && <div className="sdx-boxsel" style={{ left: boxRect.x, top: boxRect.y, width: boxRect.w, height: boxRect.h }} />}
       <div className="sdx-vp-info">
         <div>{viewName}</div>
-        <div>(1) Szenensammlung | {activeObject?.object.name || (objectCount ? '–' : 'leer – Shift+A zum Hinzufügen')}</div>
+        <div>(1) Scene Collection | {activeObject?.object.name || (objectCount ? '—' : 'empty — press Shift+A to add')}</div>
       </div>
       {modalText && <div className="sdx-vp-modal" data-automation-id="setdesign-modal-text">{modalText}</div>}
       <div className="sdx-navgizmo">
         <NavGizmo ref={gizmoRef} onPreset={(viewPreset) => setDesignBus.run('view.preset', { view: viewPreset })} onDrag={(dx, dy) => navigate('orbit', dx, dy)} />
-        <NavDragButton title="Zoomen (ziehen)" mode="zoom" onDrag={navigate}><ZoomIn size={15} /></NavDragButton>
-        <NavDragButton title="Verschieben (ziehen)" mode="pan" onDrag={navigate}><Hand size={15} /></NavDragButton>
-        <button type="button" className={`sdx-navgizmo__btn${ui.lookThroughCamera ? ' is-on' : ''}`} title="Durch Kamera schauen (Num0)" data-automation-id="setdesign-view-camera" onClick={() => setDesignBus.run('view.camera')}><Video size={15} /></button>
+        <NavDragButton title="Zoom (drag)" mode="zoom" onDrag={navigate}><ZoomIn size={15} /></NavDragButton>
+        <NavDragButton title="Pan (drag)" mode="pan" onDrag={navigate}><Hand size={15} /></NavDragButton>
+        <button type="button" className={`sdx-navgizmo__btn${ui.lookThroughCamera ? ' is-on' : ''}`} title="Look through camera (Num0)" data-automation-id="setdesign-view-camera" onClick={() => setDesignBus.run('view.camera')}><Video size={15} /></button>
         <button type="button" className={`sdx-navgizmo__btn${ui.ortho ? ' is-on' : ''}`} title="Perspektive/Orthografisch (Num5)" data-automation-id="setdesign-view-ortho" onClick={() => setDesignBus.run('view.toggle_ortho')}><Grid3x3 size={15} /></button>
       </div>
       {children}

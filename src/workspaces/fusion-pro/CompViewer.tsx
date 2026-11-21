@@ -157,9 +157,9 @@ const CompViewer: React.FC<CompViewerProps> = ({ comp, nodeId, time, resolveMedi
           )}
         </div>
       ) : (
-        <div className="cv-empty">{emptyHint ?? 'Kein Knoten im Viewer'}</div>
+        <div className="cv-empty">{emptyHint ?? 'No node in viewer'}</div>
       )}
-      {error && <div className="cv-error">Viewer-Fehler: {error}</div>}
+      {error && <div className="cv-error">Viewer error: {error}</div>}
       {children}
     </div>
   );

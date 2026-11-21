@@ -1,0 +1,170 @@
+// Puts the cue plan on the Timeline: finds where each shot's clip sits, places generated
+// music and sound effects on free audio tracks, and sets planned transitions on the clips.
+// Works through the same context the tool modules use, so the page and the agent tools agree.
+
+import type { MediaItem, ShotPrompt, TimelineClip, TimelineTrack, TransitionType } from '../types';
+import type { StudioToolContext } from '../mcp/toolModules';
+import type { ShotSpan, TransitionAssignment } from './cuePlan';
+
+const sameFile = (a?: string | null, b?: string | null) => {
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const tail = (value: string) => decodeURIComponent(value.split('?')[0].split('#')[0]).replace(/\\/g, '/').split('/').pop() || '';
+  const left = tail(a);
+  return Boolean(left) && left === tail(b);
+};
+
+/**
+ * The timeline clip that plays a shot's video. Matched first by the video file; a project that was saved and
+ * reopened keeps its clips under copied file names, so the media item's name ("Shot 7: 007 / S03-02 …") is the fallback.
+ */
+export const clipForShot = (state: ReturnType<StudioToolContext['getState']>, shot: Pick<ShotPrompt, 'videoUrl'> & { shot?: number }): TimelineClip | undefined => {
+  if (!shot.videoUrl) return undefined;
+  const named = typeof shot.shot === 'number' ? new RegExp(`^Shot\\s+${shot.shot}(?![0-9])\\s*[:\\s]`, 'i') : null;
+  const media = state.mediaItems.find((item) => item.type === 'video' && sameFile(item.url, shot.videoUrl))
+    || (named ? state.mediaItems.find((item) => item.type === 'video' && named.test(item.name || '')) : undefined);
+  if (!media) return undefined;
+  const videoTrackIds = new Set(state.timelineTracks.filter((track) => track.type === 'video').map((track) => track.id));
+  return state.timelineClips.find((clip) => clip.mediaId === media.id && videoTrackIds.has(clip.trackId));
+};
+
+export const shotSpans = (state: ReturnType<StudioToolContext['getState']>, shots: Array<Pick<ShotPrompt, 'shot' | 'videoUrl'>>): Map<number, ShotSpan> => {
+  const spans = new Map<number, ShotSpan>();
+  for (const shot of shots) {
+    const clip = clipForShot(state, shot);
+    if (clip) spans.set(shot.shot, { start: clip.start, end: clip.end });
+  }
+  return spans;
+};
+
+export type PlacedSound = { media: MediaItem; start: number; kind: 'music' | 'sfx' | 'voice' };
+
+const MUSIC_VOLUME = 0.3;
+const SFX_VOLUME = 0.6;
+const VOICE_VOLUME = 1;
+const overlaps = (clips: TimelineClip[], trackId: string, start: number, end: number) =>
+  clips.some((clip) => clip.trackId === trackId && clip.end > start + 0.001 && clip.start < end - 0.001);
+
+/** Adds the sounds to the project and places each on an audio track that is free at that time. */
+export const placeSounds = (ctx: StudioToolContext, sounds: PlacedSound[]): { placed: number; tracksAdded: number } => {
+  if (!sounds.length) return { placed: 0, tracksAdded: 0 };
+  let tracks: TimelineTrack[] = [...ctx.getState().timelineTracks];
+  const clips: TimelineClip[] = [...ctx.getState().timelineClips];
+  const created: TimelineClip[] = [];
+  let tracksAdded = 0;
+  const stamp = Date.now().toString(36);
+
+  sounds.forEach((sound, index) => {
+    const length = Math.max(0.5, sound.media.duration || 5);
+    const start = Math.max(0, sound.start);
+    const end = start + length;
+    const audio = tracks.filter((track) => track.type === 'audio' && !track.isLocked);
+    let track = audio.find((candidate) => !overlaps([...clips, ...created], candidate.id, start, end));
+    if (!track) {
+      const count = tracks.filter((entry) => entry.type === 'audio').length + 1;
+      track = { id: `audio-${stamp}-${count}`, name: `A${count}`, type: 'audio', isLocked: false, isMuted: false } as TimelineTrack;
+      tracks = [...tracks, track];
+      tracksAdded += 1;
+    }
+    created.push({
+      id: `cue-${sound.kind}-${stamp}-${index}`, mediaId: sound.media.id, trackId: track.id,
+      start, end, duration: length, speed: 1, sourceIn: 0, sourceOut: length,
+      volume: sound.kind === 'music' ? MUSIC_VOLUME : sound.kind === 'voice' ? VOICE_VOLUME : SFX_VOLUME, effect: null,
+    });
+  });
+
+  for (const sound of sounds) ctx.actions.addMediaItem({ ...sound.media, generatedBy: sound.media.generatedBy || (sound.kind === 'music' ? 'Cue plan music' : sound.kind === 'voice' ? 'Narrator voiceover' : 'Cue plan sound effect') });
+  if (tracksAdded) ctx.actions.setTimelineTracks(tracks);
+  ctx.actions.setTimelineClips([...clips, ...created]);
+  return { placed: created.length, tracksAdded };
+};
+
+/** Sets the planned transition on the clip of each shot. Returns the shots that have no clip yet. */
+export const applyPlannedTransitions = (ctx: StudioToolContext, shots: Array<Pick<ShotPrompt, 'shot' | 'videoUrl'>>, assignments: TransitionAssignment[]): { applied: number; noClip: number[] } => {
+  const state = ctx.getState();
+  const byClip = new Map<string, TransitionAssignment>();
+  const noClip: number[] = [];
+  for (const assignment of assignments) {
+    const shot = shots.find((entry) => entry.shot === assignment.shot);
+    const clip = shot ? clipForShot(state, shot) : undefined;
+    if (!clip) { noClip.push(assignment.shot); continue; }
+    byClip.set(clip.id, assignment);
+  }
+  if (byClip.size === 0) return { applied: 0, noClip };
+  ctx.actions.setTimelineClips(state.timelineClips.map((clip) => {
+    const assignment = byClip.get(clip.id);
+    return assignment ? { ...clip, transitionOut: { type: assignment.type as unknown as TransitionType, duration: assignment.duration } } : clip;
+  }));
+  return { applied: byClip.size, noClip };
+};
+
+export type PlacedCard = { text: string; start: number; duration: number; style: { font: string; size: number; color: string } };
+
+/** Draws each card's words as a text clip on a video track that is free at that time, held for the whole shot. */
+export const placeTextCards = (ctx: StudioToolContext, cards: PlacedCard[], makeMedia: (name: string, duration: number) => MediaItem): { placed: number; tracksAdded: number } => {
+  if (!cards.length) return { placed: 0, tracksAdded: 0 };
+  let tracks: TimelineTrack[] = [...ctx.getState().timelineTracks];
+  const clips: TimelineClip[] = [...ctx.getState().timelineClips];
+  const created: TimelineClip[] = [];
+  const media: MediaItem[] = [];
+  let tracksAdded = 0;
+  const stamp = Date.now().toString(36);
+
+  cards.forEach((card, index) => {
+    const start = Math.max(0, card.start);
+    const end = start + card.duration;
+    // Titles sit above the picture: prefer the topmost video track that is free for this time.
+    const free = [...tracks].filter((track) => track.type === 'video' && !track.isLocked).reverse()
+      .find((track) => !overlaps([...clips, ...created], track.id, start, end));
+    let track = free;
+    if (!track) {
+      const count = tracks.filter((entry) => entry.type === 'video').length + 1;
+      track = { id: `video-${stamp}-${count}`, name: `V${count}`, type: 'video', isLocked: false, isMuted: false } as TimelineTrack;
+      tracks = [...tracks, track];
+      tracksAdded += 1;
+    }
+    const item = makeMedia(`${card.text.slice(0, 24)} Title`, card.duration);
+    media.push(item);
+    created.push({
+      id: `card-${stamp}-${index}`, mediaId: item.id, trackId: track.id,
+      start, end, duration: card.duration, speed: 1, sourceIn: 0, sourceOut: card.duration, effect: null,
+      textConfig: { content: card.text, font: card.style.font, size: card.style.size, color: card.style.color, position: 'center' },
+    } as TimelineClip);
+  });
+
+  for (const item of media) ctx.actions.addMediaItem(item);
+  if (tracksAdded) ctx.actions.setTimelineTracks(tracks);
+  ctx.actions.setTimelineClips([...clips, ...created]);
+  return { placed: created.length, tracksAdded };
+};
+
+/**
+ * Appends clips one after another on the first unlocked track of their kind, after what is already
+ * there (a video track for video and images, an audio track for audio). Adds a track when none is free.
+ */
+export const appendClipsInOrder = (ctx: StudioToolContext, items: MediaItem[], fallbackSeconds = 5): { placed: number; start: number; end: number } => {
+  if (!items.length) return { placed: 0, start: 0, end: 0 };
+  const state = ctx.getState();
+  let tracks: TimelineTrack[] = [...state.timelineTracks];
+  const kind: TimelineTrack['type'] = items[0].type === 'audio' ? 'audio' : 'video';
+  let track = tracks.find((entry) => entry.type === kind && !entry.isLocked);
+  if (!track) {
+    const count = tracks.filter((entry) => entry.type === kind).length + 1;
+    track = { id: `${kind}-${Date.now().toString(36)}-${count}`, name: `${kind === 'audio' ? 'A' : 'V'}${count}`, type: kind, isLocked: false, isMuted: false } as TimelineTrack;
+    tracks = [...tracks, track];
+    ctx.actions.setTimelineTracks(tracks);
+  }
+  const trackId = track.id;
+  const first = Math.max(0, ...state.timelineClips.filter((clip) => clip.trackId === trackId).map((clip) => clip.end));
+  const stamp = Date.now().toString(36);
+  let at = first;
+  const created: TimelineClip[] = items.map((item, index) => {
+    if (!ctx.getState().mediaItems.some((media) => media.id === item.id)) ctx.actions.addMediaItem(item);
+    const length = Math.max(0.5, item.duration || fallbackSeconds);
+    const clip: TimelineClip = { id: `clip-${stamp}-${index}`, mediaId: item.id, trackId, start: at, end: at + length, duration: length, speed: 1, sourceIn: 0, sourceOut: length, effect: null };
+    at += length;
+    return clip;
+  });
+  ctx.actions.setTimelineClips([...ctx.getState().timelineClips, ...created]);
+  return { placed: created.length, start: first, end: at };
+};

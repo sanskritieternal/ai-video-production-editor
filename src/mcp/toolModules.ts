@@ -61,9 +61,9 @@ export type StudioTool = {
   parameters: JsonSchema;
   /** Marks tools that change project data (shown to users as "write"). */
   writes?: boolean;
-  /** Spends provider credits (prefixed "[KOSTET CREDITS]" in the description). */
+  /** Spends provider credits (prefixed "[COSTS CREDITS]" in the description). */
   cost?: 'paid';
-  /** Deletes or irreversibly overwrites data (prefixed "[LÖSCHT]"). */
+  /** Deletes or irreversibly overwrites data (prefixed "[DELETES]"). */
   destructive?: boolean;
   handler: (args: Record<string, unknown>, ctx: StudioToolContext) => Promise<StudioToolResult> | StudioToolResult;
 };
@@ -72,6 +72,30 @@ export type StudioToolModule = {
   id: string;
   label: string;
   tools: StudioTool[];
+};
+
+// A generated image/video can come back as a data: URL many MB long — in a result's media
+// item, a nested catalog entry, anywhere — and a reply that size overflows the MCP transport,
+// dropping the connection even though the generation itself succeeded (see
+// docs/qa-full-feature-test-2026-11-14.md #18). This was previously only applied inside the
+// livePage tool framework, so any other tool module that happened to return a raw data: URL
+// hit the same failure unprotected; applying it once here, centrally, covers every tool.
+const DATA_URL_INLINE_LIMIT = 2000;
+export const shortenDataUrls = <T>(value: T): T => {
+  if (typeof value === 'string') {
+    if (value.startsWith('data:') && value.length > DATA_URL_INLINE_LIMIT) {
+      const mime = value.slice(5, value.indexOf(';', 5) > -1 ? value.indexOf(';', 5) : value.indexOf(',', 5));
+      return `(embedded ${mime || 'file'}, ${Math.round(value.length / 1024)} KB as base64 — too large to inline; save the project and read it from the media bin instead)` as unknown as T;
+    }
+    return value;
+  }
+  if (Array.isArray(value)) return value.map((entry) => shortenDataUrls(entry)) as unknown as T;
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [key, entry] of Object.entries(value as Record<string, unknown>)) out[key] = shortenDataUrls(entry);
+    return out as T;
+  }
+  return value;
 };
 
 const modules = new Map<string, StudioToolModule>();
@@ -103,12 +127,23 @@ export function collectStudioTools(getContext: () => StudioToolContext) {
     for (const tool of module.tools) {
       if (seen.has(tool.name)) throw new Error(`Duplicate MCP tool name "${tool.name}" (module ${module.id}).`);
       seen.add(tool.name);
-      const prefix = `${tool.cost === 'paid' ? '[KOSTET CREDITS] ' : ''}${tool.destructive ? '[LÖSCHT] ' : ''}`;
+      const prefix = `${tool.cost === 'paid' ? '[COSTS CREDITS] ' : ''}${tool.destructive ? '[DELETES] ' : ''}`;
       declarations.push({ name: tool.name, description: `${prefix}${tool.description}${tool.writes ? ' (changes the project)' : ''}`, parameters: tool.parameters });
       executor[tool.name] = async (args) => {
         try {
           const result = await tool.handler(args ?? {}, getContext());
-          return { ok: true, ...result };
+          // Most handlers destructure the exact fields they expect and correctly error on a
+          // missing one, but a few just read `args.someField` directly — a caller who gets a
+          // field name slightly wrong there (e.g. `label` instead of `name`) gets no signal
+          // at all: the call quietly "succeeds" having silently dropped the value. Known
+          // schemas (`settings`, free-form passthroughs) use their own nested validation, so
+          // only flag this at the top level, and only as a warning — never fail a call that
+          // already produced a real result just because of this.
+          const known = new Set(Object.keys(tool.parameters.properties ?? {}));
+          const unknown = Object.keys(args ?? {}).filter((key) => !known.has(key));
+          return unknown.length
+            ? shortenDataUrls({ ok: true, ...result, _unknownParameters: `These parameters are not recognized by ${tool.name} and were ignored: ${unknown.join(', ')}. Known parameters: ${[...known].join(', ') || '(none)'}.` })
+            : shortenDataUrls({ ok: true, ...result });
         } catch (error) {
           return { ok: false, message: error instanceof Error ? error.message : String(error) };
         }

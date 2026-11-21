@@ -11,6 +11,7 @@ import {
   analyzeImage,
   generateViMaxStoryboard,
 } from '../services/geminiService';
+import { generateVeoStudioImage } from '../services/veoStudioImage.ts';
 import {
   generateImageWithFlux,
   generateImageWithFlux2Turbo,
@@ -92,6 +93,7 @@ import { runLocalModel, sizeForAspect } from '../services/localModelService';
 import { generateImageWithDrawThings } from '../services/drawThingsService';
 import { getPreferredImageModel } from '../services/localSetupService';
 import { getDefaultImageModel, subscribeAiProviderDefaults } from '../services/aiProviderDefaults';
+import { defineModelCatalog, describeModelStatus, findModelCapability, isModelTaskSupported } from '../services/modelCapabilityRegistry';
 
 import logoGemini from '../assets/logos/logo_gemini_1772276093848.png';
 import logoNanabanana from '../assets/logos/logo_nanabanana_1772276159682.png';
@@ -126,6 +128,7 @@ interface ImageGenerationWorkspaceProps {
 
 type ImageModelId =
   | 'auto'
+  | 'veo-studio-image'
   | 'gemini-flash'
   | 'gemini-pro'
   | 'imagen'
@@ -178,8 +181,9 @@ type ImageModelId =
   | 'flux-2-klein-4b-local'
   | 'draw-things';
 
-const MODEL_OPTIONS: Array<{ id: ImageModelId; label: string; provider: string; icon?: string; goodFor?: string }> = [
+const MODEL_OPTIONS: Array<{ id: ImageModelId; label: string; provider: string; icon?: string; goodFor?: string }> = defineModelCatalog(['image-workspace', 'auto-routing'], 'image', [
   { id: 'auto', label: 'Auto (best for the shot)', provider: 'Studio', goodFor: 'People → Nano Banana / GPT Image 2, creatures and stylised art → Krea 2, environments → Seedream 5 Pro, typography → Ideogram 4' },
+  { id: 'veo-studio-image', label: 'VEO Studio', provider: 'VEO Studio', goodFor: 'Uses the saved local VEO Studio API connection' },
   { id: 'gemini-flash', label: 'Nano Banana 2 (fast)', provider: 'Gemini API', icon: logoNanabanana, goodFor: 'Speed, realism and detailed context adherence' },
   { id: 'gemini-pro', label: 'Gemini 3 Pro', provider: 'Gemini', icon: logoGemini, goodFor: 'Prompt adherence, complex reasoning and text layout' },
   { id: 'imagen', label: 'Imagen 4', provider: 'Gemini', icon: logoGemini, goodFor: 'Cinematic quality and highly stylized artistic renders' },
@@ -231,7 +235,18 @@ const MODEL_OPTIONS: Array<{ id: ImageModelId; label: string; provider: string; 
   { id: 'z-image-turbo-local', label: 'Z-Image Turbo (Local)', provider: 'Local', goodFor: 'Fast 8-step photoreal images on 8 GB GPUs; Apache 2.0' },
   { id: 'flux-2-klein-4b-local', label: 'FLUX.2 Klein 4B (Local)', provider: 'Local', goodFor: 'Small 4-step FLUX.2 for drafts and single-reference edits on 8 GB GPUs; Apache 2.0' },
   { id: 'draw-things', label: 'Draw Things (Local, Mac)', provider: 'Local', goodFor: 'Whatever model is loaded in Draw Things on Apple silicon; optional start image' },
-];
+], (option) => {
+  const editOnly = option.id.includes('edit') || option.id === 'firered' || option.id.endsWith('img2img');
+  return {
+    tasks: editOnly ? ['image-edit'] : ['text-to-image'],
+    inputs: { prompt: true, ...(editOnly ? { image: 'required' as const, references: true } : {}) },
+    availability: option.id === 'auto'
+      ? { kind: 'built-in-routing' as const }
+      : option.provider === 'Local'
+        ? { kind: 'local-setup' as const, providerSetting: option.provider }
+        : { kind: 'provider-configuration' as const, providerSetting: option.provider },
+  };
+});
 
 const LOCAL_IMAGE_MODEL_IDS = new Set<ImageModelId>(['flux-3-klein-local', 'qwen-image-21-local', 'qwen-image-21-turbo-local', 'z-image-turbo-local', 'flux-2-klein-4b-local', 'draw-things']);
 
@@ -241,6 +256,7 @@ const IMAGEN_ASPECT_RATIOS = ['16:9', '9:16', '1:1', '4:3', '3:4'] as const;
 export type AspectRatioOption = (typeof ASPECT_RATIOS)[number];
 const MODEL_ASPECT_RATIOS: Record<ImageModelId, AspectRatioOption[]> = {
   auto: ['16:9', '9:16', '1:1', '4:3', '3:4'],
+  'veo-studio-image': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'gemini-flash': [...IMAGEN_ASPECT_RATIOS],
   'gemini-pro': [...ASPECT_RATIOS],
   imagen: [...IMAGEN_ASPECT_RATIOS],
@@ -297,6 +313,7 @@ const MODEL_ASPECT_RATIOS: Record<ImageModelId, AspectRatioOption[]> = {
 // Camera/Lens data moved to ../data/cameraData.ts
 const MODEL_REFERENCE_LIMITS: Record<ImageModelId, number> = {
   auto: 10,
+  'veo-studio-image': 10,
   'gemini-flash': 10,
   'gemini-pro': 8,
   imagen: 0,
@@ -405,9 +422,9 @@ const IMAGE_MODEL_PRICING: Partial<Record<ImageModelId, ImageModelPricing>> = {
 };
 
 const SMART_ROUTER_GOAL_PRESETS = [
-  'realistischer Produktshot',
-  'schnelle Vorschau',
-  'billige Variation',
+  'realistic product shot',
+  'fast preview',
+  'low-cost variation',
 ] as const;
 
 const SMART_ROUTER_MODEL_CANDIDATES: SmartModelCandidate<ImageModelId>[] = [
@@ -1313,13 +1330,13 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     ].filter((entry): entry is { label: string; id: string } => Boolean(entry.id));
     if (entries.length === 0) return null;
     return (
-      <div className="space-y-2 text-[10px] text-gray-500">
+      <div className="space-y-2 text-[10px] text-fg-subtle">
         {entries.map((entry) => {
           const node = nodes.nodeMap?.[entry.id];
           if (!node) return null;
           return (
-            <div key={`${entry.label}-${entry.id}`} className="rounded border border-gray-700 bg-gray-900/40 p-2">
-              <div className="text-gray-300">
+            <div key={`${entry.label}-${entry.id}`} className="rounded border border-line bg-panel/40 p-2">
+              <div className="text-fg-muted">
                 {entry.label}: {entry.id} • {node.type}
               </div>
               <div>Inputs: {node.inputs.length ? node.inputs.join(', ') : 'None'}</div>
@@ -2424,13 +2441,20 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
           : '16:9'
       ) as '21:9' | '16:9' | '9:16' | '1:1' | '4:3' | '3:4';
       const autoPick = modelId === 'auto'
-        ? pickImageModel({ prompt: finalPrompt, hasReferences: referenceImages.length > 0 }, MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto' && id !== 'comfyui' && !LOCAL_IMAGE_MODEL_IDS.has(id)), 'seedream-v5-pro-fal')
+        ? pickImageModel({ prompt: finalPrompt, hasReferences: referenceImages.length > 0 }, MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto' && id !== 'comfyui' && !LOCAL_IMAGE_MODEL_IDS.has(id)), 'seedream-v5-pro-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing'))
         : null;
       const resolvedModelId: ImageModelId = autoPick ? autoPick.model : modelId;
       if (autoPick) setStatus(`Auto picked ${MODEL_OPTIONS.find((option) => option.id === resolvedModelId)?.label || resolvedModelId}: ${autoPick.reason}`);
       // Per-model shaping happens last, once the model is known (see PromptPreview under the prompt box).
       const shapedPrompt = adaptPromptForModel(resolvedModelId, finalPrompt, { kind: 'image', aspectRatio: effectiveAspectRatio, hasReferences: referenceImages.length > 0, negatives: negativePrompt.trim() ? [negativePrompt.trim()] : undefined });
       switch (resolvedModelId) {
+        case 'veo-studio-image': {
+          const veoAspectRatio = (
+            ['16:9', '9:16', '1:1', '4:3', '3:4'].includes(effectiveAspectRatio) ? effectiveAspectRatio : '16:9'
+          ) as '16:9' | '9:16' | '1:1' | '4:3' | '3:4';
+          item = await generateVeoStudioImage({ prompt: shapedPrompt, aspectRatio: veoAspectRatio, images: referenceImages });
+          break;
+        }
         case 'gemini-flash':
           if (fallbackGeminiFlashToReplicate) {
             setStatus('No Gemini key found. Using Nano Banana Pro via Replicate...');
@@ -3172,7 +3196,10 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       comfy: { status: comfyStatus, launchStatus: comfyLaunchStatus, health: comfyHealth, healthStatus: comfyHealthStatus, models: comfyModels, presets: comfyPresets.map(({ id, name }) => ({ id, name })), favorites: comfyFavorites, logLines: comfyLogLines.slice(-50), workflowError: comfyWorkflowError },
       library: filteredLibraryAssets.slice(0, 40).map(({ id, name, url, projectName, prompt: assetPrompt }) => ({ id, name, url, projectName, prompt: assetPrompt })),
       catalogs: {
-        models: MODEL_OPTIONS.map(({ id, label, provider, goodFor }) => ({ id, label, provider, goodFor, aspectRatios: MODEL_ASPECT_RATIOS[id] ?? ASPECT_RATIOS, referenceLimit: MODEL_REFERENCE_LIMITS[id] ?? 0, pricing: IMAGE_MODEL_PRICING[id] ?? null })),
+        models: MODEL_OPTIONS.map(({ id, label, provider, goodFor }) => {
+          const capability = findModelCapability(id, 'image-workspace');
+          return { id, label, provider, goodFor, tasks: capability?.tasks || [], availability: capability?.availability || null, verification: capability ? describeModelStatus(capability) : 'Capability not recorded', aspectRatios: MODEL_ASPECT_RATIOS[id] ?? ASPECT_RATIOS, referenceLimit: MODEL_REFERENCE_LIMITS[id] ?? 0, pricing: IMAGE_MODEL_PRICING[id] ?? null };
+        }),
         styles: STYLE_PRESETS.map(({ id, label }) => ({ id, label })),
         shotTypes: SHOT_TYPE_PRESETS.map(({ id, label }) => ({ id, label })),
         lighting: LIGHTING_PRESETS.map(({ id, label }) => ({ id, label })),
@@ -3282,13 +3309,13 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-2xl font-bold">Director Mode (ViMax)</h2>
-                  <p className="text-gray-400">AI Director Agent analyzes your script and creates a shot list.</p>
+                  <p className="text-fg-muted">AI Director Agent analyzes your script and creates a shot list.</p>
                 </div>
                 <div className="text-4xl">🎬</div>
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs uppercase tracking-[0.2em] text-gray-400">Script / Scene Description</label>
+                <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Script / Scene Description</label>
                 <textarea
                   className="app-input min-h-[150px] font-mono text-sm leading-relaxed"
                   placeholder="INT. CYBERPUNK BAR - NIGHT\nThe neon lights flicker as Kael walks in..."
@@ -3302,57 +3329,57 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                 >
                   {isDirecting ? 'Directing Scene...' : 'Auto-Direct Scene ✨'}
                 </button>
-                {directorStatus && <p className="text-xs text-indigo-300 text-center">{directorStatus}</p>}
+                {directorStatus && <p className="text-xs text-accent text-center">{directorStatus}</p>}
               </div>
 
               {directorTreatment && (
                 <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
                   {/* Analysis Card */}
-                  <div className="bg-indigo-950/50 border border-indigo-800/50 rounded-lg p-5">
-                    <h3 className="text-sm font-bold text-indigo-300 uppercase tracking-wider mb-4 border-b border-indigo-800/50 pb-2">Director's Analysis</h3>
+                  <div className="bg-accent-fill/50 border border-accent/50 rounded-lg p-5">
+                    <h3 className="text-sm font-bold text-accent uppercase tracking-wider mb-4 border-b border-accent/50 pb-2">Director's Analysis</h3>
                     <div className="grid md:grid-cols-3 gap-6">
                       <div>
-                        <div className="text-[10px] text-gray-500 uppercase">Mood</div>
-                        <div className="font-medium text-indigo-100">{directorTreatment.analysis.mood}</div>
+                        <div className="text-[10px] text-fg-subtle uppercase">Mood</div>
+                        <div className="font-medium text-accent">{directorTreatment.analysis.mood}</div>
                       </div>
                       <div>
-                        <div className="text-[10px] text-gray-500 uppercase">Visual Theme</div>
-                        <div className="font-medium text-indigo-100">{directorTreatment.analysis.visualTheme}</div>
+                        <div className="text-[10px] text-fg-subtle uppercase">Visual Theme</div>
+                        <div className="font-medium text-accent">{directorTreatment.analysis.visualTheme}</div>
                       </div>
                       <div>
-                        <div className="text-[10px] text-gray-500 uppercase">Pacing</div>
-                        <div className="font-medium text-indigo-100">{directorTreatment.analysis.pacing}</div>
+                        <div className="text-[10px] text-fg-subtle uppercase">Pacing</div>
+                        <div className="font-medium text-accent">{directorTreatment.analysis.pacing}</div>
                       </div>
                     </div>
                   </div>
 
                   {/* Shot List */}
                   <div className="space-y-4">
-                    <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider">Shot List ({directorTreatment.shots.length})</h3>
+                    <h3 className="text-sm font-bold text-fg-muted uppercase tracking-wider">Shot List ({directorTreatment.shots.length})</h3>
                     <div className="grid gap-4">
                       {directorTreatment.shots.map((shot, idx) => (
-                        <div key={idx} className="bg-gray-900/50 border border-gray-800 hover:border-indigo-500/50 transition-colors rounded-lg p-4 flex gap-4 items-start group">
-                          <div className="flex-shrink-0 w-8 h-8 rounded-full bg-indigo-900/50 flex items-center justify-center text-xs font-bold text-indigo-300">
+                        <div key={idx} className="bg-panel/50 border border-line hover:border-accent/50 transition-colors rounded-lg p-4 flex gap-4 items-start group">
+                          <div className="flex-shrink-0 w-8 h-8 rounded-full bg-accent-fill/50 flex items-center justify-center text-xs font-bold text-accent">
                             {shot.shotNumber}
                           </div>
                           <div className="flex-1 space-y-2">
                             <div className="flex items-center gap-2">
-                              <span className="font-bold text-gray-200">{shot.description}</span>
+                              <span className="font-bold text-fg">{shot.description}</span>
                             </div>
                             <div className="flex flex-wrap gap-2">
-                              <span className="px-2 py-1 rounded bg-gray-800 text-[10px] text-gray-300 border border-gray-700">
+                              <span className="px-2 py-1 rounded bg-card text-[10px] text-fg-muted border border-line">
                                 📷 {shot.cameraAngle} ({shot.shotTypePresetId})
                               </span>
-                              <span className="px-2 py-1 rounded bg-gray-800 text-[10px] text-gray-300 border border-gray-700">
+                              <span className="px-2 py-1 rounded bg-card text-[10px] text-fg-muted border border-line">
                                 💡 {shot.lightingPresetId}
                               </span>
                             </div>
-                            <p className="text-xs text-gray-500 italic border-l-2 border-indigo-500/30 pl-2">
+                            <p className="text-xs text-fg-subtle italic border-l-2 border-accent/30 pl-2">
                               "{shot.rationale}"
                             </p>
                           </div>
                           <button
-                            className="opacity-0 group-hover:opacity-100 transition-opacity bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded text-xs font-bold whitespace-nowrap"
+                            className="opacity-0 group-hover:opacity-100 transition-opacity bg-action hover:brightness-110 text-white px-4 py-2 rounded text-xs font-bold whitespace-nowrap"
                             onClick={() => handleApplyDirectorShot(shot)}
                           >
                             Apply to Generator &rarr;
@@ -3372,19 +3399,19 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         <h2 className="text-2xl font-bold">Create Images</h2>
-                        <p className="text-gray-400">Describe the shot, optionally add a reference, then create a new image.</p>
+                        <p className="text-fg-muted">Describe the shot, optionally add a reference, then create a new image.</p>
                       </div>
-                      <SparklesIcon className="w-8 h-8 text-indigo-300" />
+                      <SparklesIcon className="w-8 h-8 text-accent" />
                     </div>
 
-                    <div className="rounded-2xl border border-gray-700/80 bg-gray-950/50 p-4">
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-gray-400">
+                    <div className="image-quick-flow rounded-2xl border border-line/80 bg-surface/50 p-4">
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-fg-muted">
                         <span>Quick Flow</span>
-                        <span className="text-gray-600">1. Describe</span>
-                        <span className="text-gray-600">2. Add references</span>
-                        <span className="text-gray-600">3. Create</span>
+                        <span className="text-fg-subtle">1. Describe</span>
+                        <span className="text-fg-subtle">2. Add references</span>
+                        <span className="text-fg-subtle">3. Create</span>
                       </div>
-                      <p className="mt-2 text-sm text-gray-300">
+                      <p className="mt-2 text-sm text-fg-muted">
                         {isBeginnerMode
                           ? 'Fastest setup: write what you want, keep the suggested engine, and press Create Image.'
                           : 'Start simple. Use the advanced section only when you need tighter control over look, framing, or references.'}
@@ -3392,7 +3419,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                     </div>
 
                     {apiKeyReady === false && !isComfyUi && (
-                      <div className="app-panel p-3 text-sm text-amber-200 border border-amber-400/40 bg-amber-400/10">
+                      <div className="app-panel p-3 text-sm text-warn border border-warn/40 bg-warn/10">
                         Add your API keys in Settings before creating images.
                       </div>
                     )}
@@ -3400,13 +3427,13 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                     <div className="grid gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(320px,0.9fr)]">
                       <div className="app-card p-5 space-y-4">
                         <div>
-                          <div className="text-xs uppercase tracking-[0.12em] text-gray-500">Main Idea</div>
-                          <p className="mt-1 text-sm text-gray-400">
+                          <div className="text-xs uppercase tracking-[0.12em] text-fg-subtle">Main Idea</div>
+                          <p className="mt-1 text-sm text-fg-muted">
                             Start with the image itself. The controls below should help the first result look right without extra setup.
                           </p>
                         </div>
                         <div>
-                          <label className="text-xs uppercase tracking-[0.12em] text-gray-500">What Should The Image Show?</label>
+                          <label className="text-xs uppercase tracking-[0.12em] text-fg-subtle">What Should The Image Show?</label>
                           <textarea
                             value={prompt}
                             onChange={(event) => setPrompt(event.target.value)}
@@ -3416,7 +3443,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                           <PromptPreview modelId={modelId} modelLabel={MODEL_OPTIONS.find((option) => option.id === modelId)?.label} prompt={finalPrompt} kind="image" aspectRatio={effectiveAspectRatio} negatives={negativePrompt.trim() ? [negativePrompt.trim()] : undefined} />
                         </div>
                         <div>
-                          <label className="text-xs uppercase tracking-[0.12em] text-gray-500">What Should It Avoid?</label>
+                          <label className="text-xs uppercase tracking-[0.12em] text-fg-subtle">What Should It Avoid?</label>
                           <textarea
                             value={negativePrompt}
                             onChange={(event) => setNegativePrompt(event.target.value)}
@@ -3428,16 +3455,16 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
 
                       <div className="app-card p-5 space-y-4">
                         <div>
-                          <div className="text-xs uppercase tracking-[0.12em] text-gray-500">Quick Setup</div>
-                          <p className="mt-1 text-sm text-gray-400">
+                          <div className="text-xs uppercase tracking-[0.12em] text-fg-subtle">Quick Setup</div>
+                          <p className="mt-1 text-sm text-fg-muted">
                             Choose the engine and output format. Fine-tuning lives below in the advanced section.
                           </p>
                         </div>
-                        <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/8 p-3 space-y-3">
+                        <div className="rounded-xl border border-accent/20 bg-accent/8 p-3 space-y-3">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="text-xs uppercase tracking-[0.12em] text-indigo-200">Smart Model Router</div>
+                            <div className="text-xs uppercase tracking-[0.12em] text-accent">Smart Model Router</div>
                             {smartRoutePreview && (
-                              <span className="rounded-full border border-white/10 bg-black/20 px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-gray-300">
+                              <span className="rounded-full border border-fg/10 bg-inset px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-fg-muted">
                                 {smartRoutePreview.intent}
                               </span>
                             )}
@@ -3455,7 +3482,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                   handleApplySmartRoute();
                                 }
                               }}
-                              placeholder="Goal: realistischer Produktshot, schnelle Vorschau, billige Variation..."
+                              placeholder="Goal: realistic product shot, fast preview, low-cost variation..."
                               className="app-input flex-1"
                             />
                             <button
@@ -3471,7 +3498,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                               <button
                                 key={goal}
                                 type="button"
-                                className="rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-[11px] text-gray-300 transition-colors hover:border-indigo-400/50 hover:text-white"
+                                className="rounded-full border border-fg/10 bg-inset px-2.5 py-1 text-[11px] text-fg-muted transition-colors hover:border-accent/50 hover:text-fg"
                                 onClick={() => handleApplySmartRoute(goal)}
                               >
                                 {goal}
@@ -3479,12 +3506,12 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                             ))}
                           </div>
                           {smartRoutePreview && (
-                            <div className="rounded-lg border border-white/8 bg-black/15 p-3 text-xs text-gray-300">
+                            <div className="rounded-lg border border-fg/8 bg-inset p-3 text-xs text-fg-muted">
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="font-semibold text-gray-100">{smartRoutePreview.selected.label}</span>
-                                <span className="text-gray-400">{smartRoutePreview.selected.provider}</span>
+                                <span className="font-semibold text-fg">{smartRoutePreview.selected.label}</span>
+                                <span className="text-fg-muted">{smartRoutePreview.selected.provider}</span>
                               </div>
-                              <div className="mt-2 flex flex-wrap gap-2 text-[10px] text-gray-400">
+                              <div className="mt-2 flex flex-wrap gap-2 text-[10px] text-fg-muted">
                                 <span>Quality {smartRoutePreview.selected.quality.toFixed(1)}</span>
                                 <span>Speed {smartRoutePreview.selected.speed.toFixed(1)}</span>
                                 <span>Cost {smartRoutePreview.selected.costEfficiency.toFixed(1)}</span>
@@ -3498,53 +3525,59 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                             </div>
                           )}
                           {appliedSmartRoute && (
-                            <div className="text-[11px] text-indigo-200">
+                            <div className="text-[11px] text-accent">
                               Active route: {appliedSmartRoute.selected.label}
                             </div>
                           )}
                         </div>
                         <div ref={modelDropdownRef} className="relative z-10 w-full">
-                        <label className="text-xs uppercase tracking-[0.12em] text-gray-500">Creative Engine</label>
+                        <label className="text-xs uppercase tracking-[0.12em] text-fg-subtle">Creative Engine</label>
                         <div
-                          className="app-input mt-1 cursor-pointer flex items-center justify-between hover:border-indigo-500/50"
+                          className="app-input mt-1 cursor-pointer flex items-center justify-between hover:border-accent/50"
                           onClick={() => setIsModelDropdownOpen(!isModelDropdownOpen)}
                         >
                           <div className="flex items-center gap-3">
                             {MODEL_OPTIONS.find(o => o.id === modelId)?.icon ? (
-                              <img src={MODEL_OPTIONS.find(o => o.id === modelId)?.icon} className="w-5 h-5 rounded object-contain bg-black/40" alt="" />
+                              <img src={MODEL_OPTIONS.find(o => o.id === modelId)?.icon} className="w-5 h-5 rounded object-contain bg-inset" alt="" />
                             ) : (
-                              <div className="w-5 h-5 rounded bg-gray-800 flex items-center justify-center border border-gray-700">
-                                <span className="text-[10px] uppercase font-bold text-gray-400">{MODEL_OPTIONS.find(o => o.id === modelId)?.provider[0]}</span>
+                              <div className="w-5 h-5 rounded bg-card flex items-center justify-center border border-line">
+                                <span className="text-[10px] uppercase font-bold text-fg-muted">{MODEL_OPTIONS.find(o => o.id === modelId)?.provider[0]}</span>
                               </div>
                             )}
-                            <span className="text-gray-200 text-sm font-medium">{MODEL_OPTIONS.find(o => o.id === modelId)?.label}</span>
+                            <span className="text-fg text-sm font-medium">{MODEL_OPTIONS.find(o => o.id === modelId)?.label}</span>
+                            {findModelCapability(modelId, 'image-workspace') && (
+                              <span className="model-capability-status">{describeModelStatus(findModelCapability(modelId, 'image-workspace')!)}</span>
+                            )}
                           </div>
-                          <span className="text-gray-500 text-xs text-opacity-70">▼</span>
+                          <span className="text-fg-subtle text-xs text-opacity-70">▼</span>
                         </div>
                         {isModelDropdownOpen && (
-                          <div className="absolute top-full left-0 right-0 mt-2 max-h-[400px] overflow-y-auto app-menu border border-indigo-500/20 rounded-2xl shadow-2xl">
+                          <div className="absolute top-full left-0 right-0 mt-2 max-h-[400px] overflow-y-auto app-menu border border-accent/20 rounded-2xl shadow-2xl">
                             {MODEL_OPTIONS.map((option) => (
                               <div
                                 key={option.id}
-                                className={`p-3 cursor-pointer hover:bg-indigo-500/8 border-b border-white/5 last:border-0 flex items-start gap-3 transition-colors ${modelId === option.id ? 'bg-indigo-500/10' : ''}`}
+                                className={`p-3 cursor-pointer hover:bg-accent/8 border-b border-fg/5 last:border-0 flex items-start gap-3 transition-colors ${modelId === option.id ? 'bg-accent/10' : ''}`}
                                 onClick={() => { setModelId(option.id); setAppliedSmartRoute(null); setIsModelDropdownOpen(false); }}
                               >
                                 {option.icon ? (
-                                  <img src={option.icon} className="w-10 h-10 rounded-lg mt-0.5 object-cover bg-black/40 shadow-sm border border-gray-800" alt="" />
+                                  <img src={option.icon} className="w-10 h-10 rounded-lg mt-0.5 object-cover bg-inset shadow-sm border border-line" alt="" />
                                 ) : (
-                                  <div className="w-10 h-10 rounded-lg mt-0.5 bg-gray-800 flex items-center justify-center flex-shrink-0 shadow-sm border border-gray-700">
-                                    <span className="text-xs text-gray-400 font-bold uppercase">{option.provider[0]}</span>
+                                  <div className="w-10 h-10 rounded-lg mt-0.5 bg-card flex items-center justify-center flex-shrink-0 shadow-sm border border-line">
+                                    <span className="text-xs text-fg-muted font-bold uppercase">{option.provider[0]}</span>
                                   </div>
                                 )}
                                 <div className="flex flex-col flex-1">
                                   <div className="flex items-center justify-between gap-2">
-                                    <span className={`text-sm font-medium ${modelId === option.id ? 'text-indigo-200' : 'text-gray-200'}`}>{option.label}</span>
+                                    <span className={`text-sm font-medium ${modelId === option.id ? 'text-accent' : 'text-fg'}`}>{option.label}</span>
                                     {isProMode && (
-                                      <span className="text-[9px] uppercase tracking-wider text-gray-400 px-1.5 py-0.5 bg-black/20 rounded-full border border-white/10">{option.provider}</span>
+                                      <span className="text-[9px] uppercase tracking-wider text-fg-muted px-1.5 py-0.5 bg-inset rounded-full border border-fg/10">{option.provider}</span>
                                     )}
                                   </div>
                                   {option.goodFor && (
-                                    <span className="text-xs text-gray-400 mt-1 leading-snug break-words pr-2">{option.goodFor}</span>
+                                    <span className="text-xs text-fg-muted mt-1 leading-snug break-words pr-2">{option.goodFor}</span>
+                                  )}
+                                  {findModelCapability(option.id, 'image-workspace') && (
+                                    <span className="model-capability-status mt-1 self-start">{describeModelStatus(findModelCapability(option.id, 'image-workspace')!)}</span>
                                   )}
                                 </div>
                               </div>
@@ -3554,7 +3587,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                         </div>
                         <div className="grid gap-4 md:grid-cols-2">
                           <div>
-                        <label className="text-xs uppercase tracking-[0.12em] text-gray-500">Format</label>
+                        <label className="text-xs uppercase tracking-[0.12em] text-fg-subtle">Format</label>
                         <select
                           value={aspectRatio}
                           onChange={(event) => setAspectRatio(event.target.value as (typeof ASPECT_RATIOS)[number])}
@@ -3567,18 +3600,18 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                             </option>
                           ))}
                         </select>
-                        {!supportsAspect && <p className="text-[11px] text-gray-500 mt-1">Uses default ratio for this model.</p>}
+                        {!supportsAspect && <p className="text-[11px] text-fg-subtle mt-1">Uses default ratio for this model.</p>}
                         {lensPreset?.aspectRatioOverride && (
-                          <p className="text-[11px] text-amber-300 mt-1">
+                          <p className="text-[11px] text-warn mt-1">
                             Framing override: {lensPreset.aspectRatioOverride}
                           </p>
                         )}
                         {modelId === 'imagen' && imagenAspectRatio !== effectiveAspectRatio && (
-                          <p className="text-[11px] text-gray-500 mt-1">Imagen supports standard ratios only.</p>
+                          <p className="text-[11px] text-fg-subtle mt-1">Imagen supports standard ratios only.</p>
                         )}
                           </div>
                           <div>
-                        <label className="text-xs uppercase tracking-[0.12em] text-gray-500">Output Size</label>
+                        <label className="text-xs uppercase tracking-[0.12em] text-fg-subtle">Output Size</label>
                         <select
                           value={imageSize}
                           onChange={(event) => setImageSize(event.target.value as (typeof IMAGE_SIZES)[number])}
@@ -3591,11 +3624,11 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                             </option>
                           ))}
                         </select>
-                        {!supportsSize && <p className="text-[11px] text-gray-500 mt-1">Size control is limited for this model.</p>}
+                        {!supportsSize && <p className="text-[11px] text-fg-subtle mt-1">Size control is limited for this model.</p>}
                           </div>
                         </div>
                         <div>
-                        <label className="text-xs uppercase tracking-[0.12em] text-gray-500">Extra Look Notes</label>
+                        <label className="text-xs uppercase tracking-[0.12em] text-fg-subtle">Extra Look Notes</label>
                         <input
                           value={customStyle}
                           onChange={(event) => setCustomStyle(event.target.value)}
@@ -3604,7 +3637,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                         />
                         </div>
                         {generationCostEstimate && (
-                          <div className="rounded-xl border border-white/8 bg-black/10 px-3 py-2 text-sm text-gray-300">
+                          <div className="rounded-xl border border-fg/8 bg-inset px-3 py-2 text-sm text-fg-muted">
                             {billingMode === 'byok'
                               ? `Estimated provider cost: ${formatUsd(generationCostEstimate.providerUsd)}`
                               : `Estimated cost: ${generationCostEstimate.credits} credits`}
@@ -3614,7 +3647,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                       </div>
                     </div>
 
-                    <div className="sticky bottom-0 z-10 -mx-6 border-t border-white/6 bg-[rgb(var(--app-bg-rgb)/0.92)] px-6 py-4 backdrop-blur-xl">
+                    <div className="sticky bottom-0 z-10 -mx-6 border-t border-fg/6 bg-[rgb(var(--app-bg-rgb)/0.92)] px-6 py-4 backdrop-blur-xl">
                       <div className="flex flex-wrap items-center justify-between gap-3">
                       <button
                         onClick={handleGenerate}
@@ -3623,7 +3656,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                       >
                         {activeJobs.length > 0 ? `Create Image (${activeJobs.length} running)` : 'Create Image'}
                       </button>
-                      <div className="flex items-center gap-3 text-xs text-gray-400">
+                      <div className="flex items-center gap-3 text-xs text-fg-muted">
                         {modelId === 'comfyui' ? (
                           <span>Local ComfyUI — no cost</span>
                         ) : generationCostEstimate ? (
@@ -3634,10 +3667,10 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                           </span>
                         ) : null}
                         {currentModelEta && <span>ETA {currentModelEta}</span>}
-                        {billingMode === 'byok' && <span className="px-1.5 py-0.5 rounded bg-sky-500/10 border border-sky-500/30 text-sky-300 text-[10px]">BYOK</span>}
+                        {billingMode === 'byok' && <span className="px-1.5 py-0.5 rounded bg-accent/10 border border-accent/30 text-accent text-[10px]">BYOK</span>}
                       </div>
                       {finalPrompt && (
-                        <p className="text-[10px] text-gray-500 w-full mt-1 truncate">
+                        <p className="text-[10px] text-fg-subtle w-full mt-1 truncate">
                           Final: {finalPrompt.slice(0, 200)}{finalPrompt.length > 200 ? '...' : ''}
                         </p>
                       )}
@@ -3645,24 +3678,24 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                     </div>
 
                     {status && (
-                      <div className="rounded-xl border border-white/8 bg-black/10 px-4 py-3 text-sm text-gray-300">
+                      <div className="rounded-xl border border-fg/8 bg-inset px-4 py-3 text-sm text-fg-muted">
                         {status}
                       </div>
                     )}
 
                     {/* ─── Advanced Visual Settings (collapsible) ─── */}
                     <details className="group">
-                      <summary className="cursor-pointer flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-gray-400 hover:text-gray-200 transition-colors select-none py-2">
+                      <summary className="cursor-pointer flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-fg-muted hover:text-fg transition-colors select-none py-2">
                         <svg className="w-3 h-3 transition-transform group-open:rotate-90" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                         Creative Direction & Advanced Options
-                        <span className="text-[10px] text-gray-600 normal-case tracking-normal">
+                        <span className="text-[10px] text-fg-subtle normal-case tracking-normal">
                           (Look, framing, references, extras)
                         </span>
                       </summary>
                       <div className="mt-3 space-y-5 animate-in fade-in slide-in-from-top-2 duration-300">
 
                         <div className="app-panel p-4 space-y-4">
-                          <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Framing & Camera Feel</div>
+                          <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Framing & Camera Feel</div>
                           <LensSelection
                             cameraPresetId={cameraPresetId}
                             setCameraPresetId={setCameraPresetId}
@@ -3671,7 +3704,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                           />
                           <div className="grid gap-4 md:grid-cols-2">
                             <div>
-                              <label className="text-xs uppercase tracking-[0.2em] text-gray-400">Camera Feel</label>
+                              <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Camera Feel</label>
                               <input
                                 value={customCameraNote}
                                 onChange={(event) => setCustomCameraNote(event.target.value)}
@@ -3680,7 +3713,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                               />
                             </div>
                             <div>
-                              <label className="text-xs uppercase tracking-[0.2em] text-gray-400">Focus & Lens Feel</label>
+                              <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Focus & Lens Feel</label>
                               <input
                                 value={customLensNote}
                                 onChange={(event) => setCustomLensNote(event.target.value)}
@@ -3693,14 +3726,14 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
 
                         {supportsLora && (
                           <div className="app-panel p-4 space-y-3">
-                            <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Custom LoRA (Flux / Z-Image)</div>
+                            <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Custom LoRA (Flux / Z-Image)</div>
                             <input
                               value={loraUrl}
                               onChange={(event) => setLoraUrl(event.target.value)}
                               placeholder="LoRA URL (public)"
                               className="app-input"
                             />
-                            <div className="flex items-center gap-3 text-[11px] text-gray-400">
+                            <div className="flex items-center gap-3 text-[11px] text-fg-muted">
                               <span>Strength</span>
                               <input
                                 type="range"
@@ -3711,13 +3744,13 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                 onChange={(event) => setLoraScale(Number(event.target.value))}
                                 className="flex-1"
                               />
-                              <span className="text-gray-300">{loraScale.toFixed(2)}</span>
+                              <span className="text-fg-muted">{loraScale.toFixed(2)}</span>
                             </div>
-                            <div className="text-[11px] text-gray-500">
+                            <div className="text-[11px] text-fg-subtle">
                               LoRA support depends on the model inputs on Replicate.
                             </div>
-                            <div className="rounded-lg border border-gray-700 bg-gray-900/40 p-3 space-y-2">
-                              <div className="text-[11px] uppercase tracking-[0.2em] text-gray-500">LoRA Trainer (Replicate Fast Flux)</div>
+                            <div className="rounded-lg border border-line bg-panel/40 p-3 space-y-2">
+                              <div className="text-[11px] uppercase tracking-[0.2em] text-fg-subtle">LoRA Trainer (Replicate Fast Flux)</div>
                               <input
                                 value={trainerDestination}
                                 onChange={(event) => setTrainerDestination(event.target.value)}
@@ -3770,7 +3803,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                   Refresh Status
                                 </button>
                               </div>
-                              {trainerStatus && <div className="text-[11px] text-gray-400">{trainerStatus}</div>}
+                              {trainerStatus && <div className="text-[11px] text-fg-muted">{trainerStatus}</div>}
                             </div>
                           </div>
                         )}
@@ -3778,9 +3811,9 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                           <div className="app-panel p-4 space-y-4">
                             <div className="flex items-start justify-between gap-3">
                               <div>
-                                <div className="text-xs uppercase tracking-[0.2em] text-gray-400">ComfyUI Local</div>
-                                <div className="text-[11px] text-gray-500 mt-1">
-                                  Put models into ComfyUI <span className="text-gray-300">models/checkpoints</span>, <span className="text-gray-300">models/loras</span>, <span className="text-gray-300">models/vae</span>, <span className="text-gray-300">models/clip</span> and refresh.
+                                <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">ComfyUI Local</div>
+                                <div className="text-[11px] text-fg-subtle mt-1">
+                                  Put models into ComfyUI <span className="text-fg-muted">models/checkpoints</span>, <span className="text-fg-muted">models/loras</span>, <span className="text-fg-muted">models/vae</span>, <span className="text-fg-muted">models/clip</span> and refresh.
                                 </div>
                               </div>
                               <button
@@ -3800,7 +3833,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                             />
                             <div className="grid gap-3 md:grid-cols-2">
                               <div>
-                                <label className="text-[10px] uppercase tracking-[0.2em] text-gray-500">Checkpoint</label>
+                                <label className="text-[10px] uppercase tracking-[0.2em] text-fg-subtle">Checkpoint</label>
                                 <select
                                   value={comfyCheckpoint}
                                   onChange={(event) => setComfyCheckpoint(event.target.value)}
@@ -3813,7 +3846,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                 </select>
                                 <button
                                   type="button"
-                                  className="text-[10px] text-gray-400 hover:text-white mt-2"
+                                  className="text-[10px] text-fg-muted hover:text-fg mt-2"
                                   onClick={() => toggleFavorite('checkpoints', comfyCheckpoint)}
                                   disabled={!comfyCheckpoint}
                                 >
@@ -3821,7 +3854,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                 </button>
                               </div>
                               <div>
-                                <label className="text-[10px] uppercase tracking-[0.2em] text-gray-500">VAE (optional)</label>
+                                <label className="text-[10px] uppercase tracking-[0.2em] text-fg-subtle">VAE (optional)</label>
                                 <select
                                   value={comfyVae}
                                   onChange={(event) => setComfyVae(event.target.value)}
@@ -3834,7 +3867,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                 </select>
                                 <button
                                   type="button"
-                                  className="text-[10px] text-gray-400 hover:text-white mt-2"
+                                  className="text-[10px] text-fg-muted hover:text-fg mt-2"
                                   onClick={() => toggleFavorite('vae', comfyVae)}
                                   disabled={!comfyVae}
                                 >
@@ -3842,7 +3875,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                 </button>
                               </div>
                               <div>
-                                <label className="text-[10px] uppercase tracking-[0.2em] text-gray-500">Text Encoder (optional)</label>
+                                <label className="text-[10px] uppercase tracking-[0.2em] text-fg-subtle">Text Encoder (optional)</label>
                                 <select
                                   value={comfyClip}
                                   onChange={(event) => setComfyClip(event.target.value)}
@@ -3855,11 +3888,11 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                   ))}
                                 </select>
                                 {comfyHasAnyLoraSelection && (
-                                  <div className="text-[10px] text-amber-300 mt-1">LoRA overrides CLIP selection.</div>
+                                  <div className="text-[10px] text-warn mt-1">LoRA overrides CLIP selection.</div>
                                 )}
                                 <button
                                   type="button"
-                                  className="text-[10px] text-gray-400 hover:text-white mt-2"
+                                  className="text-[10px] text-fg-muted hover:text-fg mt-2"
                                   onClick={() => toggleFavorite('clips', comfyClip)}
                                   disabled={!comfyClip}
                                 >
@@ -3867,7 +3900,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                 </button>
                               </div>
                               <div>
-                                <label className="text-[10px] uppercase tracking-[0.2em] text-gray-500">LoRA (optional)</label>
+                                <label className="text-[10px] uppercase tracking-[0.2em] text-fg-subtle">LoRA (optional)</label>
                                 <select
                                   value={comfyLora}
                                   onChange={(event) => setComfyLora(event.target.value)}
@@ -3880,14 +3913,14 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                 </select>
                                 <button
                                   type="button"
-                                  className="text-[10px] text-gray-400 hover:text-white mt-2"
+                                  className="text-[10px] text-fg-muted hover:text-fg mt-2"
                                   onClick={() => toggleFavorite('loras', comfyLora)}
                                   disabled={!comfyLora}
                                 >
                                   {comfyFavorites.loras.includes(comfyLora) ? '★ Favorited' : '☆ Favorite'}
                                 </button>
                                 {comfyLora && (
-                                  <div className="mt-2 flex items-center gap-3 text-[11px] text-gray-400">
+                                  <div className="mt-2 flex items-center gap-3 text-[11px] text-fg-muted">
                                     <span>Strength</span>
                                     <input
                                       type="range"
@@ -3898,14 +3931,14 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                       onChange={(event) => setComfyLoraScale(Number(event.target.value))}
                                       className="flex-1"
                                     />
-                                    <span className="text-gray-300">{comfyLoraScale.toFixed(2)}</span>
+                                    <span className="text-fg-muted">{comfyLoraScale.toFixed(2)}</span>
                                   </div>
                                 )}
                               </div>
-                              <div className="md:col-span-2 rounded-lg border border-gray-700 bg-gray-900/40 p-3 space-y-3">
+                              <div className="md:col-span-2 rounded-lg border border-line bg-panel/40 p-3 space-y-3">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <div className="text-[11px] uppercase tracking-[0.2em] text-gray-500">FreeFuse Multi-LoRA</div>
-                                  <label className="text-xs text-gray-300 flex items-center gap-2">
+                                  <div className="text-[11px] uppercase tracking-[0.2em] text-fg-subtle">FreeFuse Multi-LoRA</div>
+                                  <label className="text-xs text-fg-muted flex items-center gap-2">
                                     <input
                                       type="checkbox"
                                       checked={comfyUseFreeFuse}
@@ -3954,20 +3987,20 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                   placeholder="FreeFuse background text (optional)"
                                   className="app-input"
                                 />
-                                <div className="text-[10px] text-gray-500">
+                                <div className="text-[10px] text-fg-subtle">
                                   Parsed stack: {comfyEffectiveLoraStack.length} / 4 LoRAs.
                                   {comfyUseFreeFuse && !comfyFreeFuseActive ? ' FreeFuse needs at least 2 valid stack lines.' : ''}
                                 </div>
                                 {comfyUseFreeFuse && (
-                                  <div className="text-[10px] text-gray-500">
-                                    Requires FreeFuse ComfyUI nodes (for example: <span className="text-gray-300">comfy node install freefuse</span>).
+                                  <div className="text-[10px] text-fg-subtle">
+                                    Requires FreeFuse ComfyUI nodes (for example: <span className="text-fg-muted">comfy node install freefuse</span>).
                                   </div>
                                 )}
                               </div>
                             </div>
                             <div className="grid gap-3 md:grid-cols-2">
                               <div>
-                                <label className="text-[10px] uppercase tracking-[0.2em] text-gray-500">Steps</label>
+                                <label className="text-[10px] uppercase tracking-[0.2em] text-fg-subtle">Steps</label>
                                 <input
                                   type="number"
                                   value={comfySteps}
@@ -3978,7 +4011,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                 />
                               </div>
                               <div>
-                                <label className="text-[10px] uppercase tracking-[0.2em] text-gray-500">CFG</label>
+                                <label className="text-[10px] uppercase tracking-[0.2em] text-fg-subtle">CFG</label>
                                 <input
                                   type="number"
                                   value={comfyCfg}
@@ -3990,7 +4023,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                 />
                               </div>
                               <div>
-                                <label className="text-[10px] uppercase tracking-[0.2em] text-gray-500">Sampler</label>
+                                <label className="text-[10px] uppercase tracking-[0.2em] text-fg-subtle">Sampler</label>
                                 <select
                                   value={comfySampler}
                                   onChange={(event) => setComfySampler(event.target.value)}
@@ -4002,7 +4035,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                 </select>
                               </div>
                               <div>
-                                <label className="text-[10px] uppercase tracking-[0.2em] text-gray-500">Scheduler</label>
+                                <label className="text-[10px] uppercase tracking-[0.2em] text-fg-subtle">Scheduler</label>
                                 <select
                                   value={comfyScheduler}
                                   onChange={(event) => setComfyScheduler(event.target.value)}
@@ -4014,7 +4047,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                 </select>
                               </div>
                               <div>
-                                <label className="text-[10px] uppercase tracking-[0.2em] text-gray-500">Seed (optional)</label>
+                                <label className="text-[10px] uppercase tracking-[0.2em] text-fg-subtle">Seed (optional)</label>
                                 <input
                                   type="number"
                                   value={comfySeed}
@@ -4024,7 +4057,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                 />
                               </div>
                               <div>
-                                <label className="text-[10px] uppercase tracking-[0.2em] text-gray-500">Denoise (img2img)</label>
+                                <label className="text-[10px] uppercase tracking-[0.2em] text-fg-subtle">Denoise (img2img)</label>
                                 <input
                                   type="number"
                                   value={comfyDenoise}
@@ -4038,8 +4071,8 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                             </div>
                             <div className="grid gap-3 md:grid-cols-2">
                               <div className="app-panel p-3 space-y-2">
-                                <div className="text-[10px] uppercase tracking-[0.2em] text-gray-500">Workflow Mode</div>
-                                <div className="flex items-center gap-3 text-[11px] text-gray-300">
+                                <div className="text-[10px] uppercase tracking-[0.2em] text-fg-subtle">Workflow Mode</div>
+                                <div className="flex items-center gap-3 text-[11px] text-fg-muted">
                                   <label className="flex items-center gap-2">
                                     <input
                                       type="radio"
@@ -4064,7 +4097,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                     <input
                                       type="file"
                                       accept="application/json"
-                                      className="text-[10px] text-gray-400"
+                                      className="text-[10px] text-fg-muted"
                                       onChange={(event) => handleImportWorkflow(event.target.files?.[0] || null)}
                                     />
                                     <textarea
@@ -4078,17 +4111,17 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                       className="app-textarea text-[10px]"
                                     />
                                     {comfyWorkflowError && (
-                                      <div className="text-[10px] text-amber-300">{comfyWorkflowError}</div>
+                                      <div className="text-[10px] text-warn">{comfyWorkflowError}</div>
                                     )}
                                     {!comfyWorkflowError && comfyWorkflowJson.trim() && !comfyWorkflowNodes && (
-                                      <div className="text-[10px] text-amber-300">Invalid workflow JSON.</div>
+                                      <div className="text-[10px] text-warn">Invalid workflow JSON.</div>
                                     )}
                                     {comfyWorkflowNodes && (
                                       <div className="space-y-2">
-                                        <div className="text-[10px] uppercase tracking-[0.2em] text-gray-500">Patch Mapping</div>
+                                        <div className="text-[10px] uppercase tracking-[0.2em] text-fg-subtle">Patch Mapping</div>
                                         <div className="grid gap-2 md:grid-cols-2">
                                           <div>
-                                            <label className="text-[10px] text-gray-400">Positive Prompt Node</label>
+                                            <label className="text-[10px] text-fg-muted">Positive Prompt Node</label>
                                             <select
                                               value={comfyPatchMap.positiveNodeId || ''}
                                               onChange={(event) => updateComfyPatchMap('positiveNodeId', event.target.value)}
@@ -4101,7 +4134,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                             </select>
                                           </div>
                                           <div>
-                                            <label className="text-[10px] text-gray-400">Negative Prompt Node</label>
+                                            <label className="text-[10px] text-fg-muted">Negative Prompt Node</label>
                                             <select
                                               value={comfyPatchMap.negativeNodeId || ''}
                                               onChange={(event) => updateComfyPatchMap('negativeNodeId', event.target.value)}
@@ -4114,7 +4147,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                             </select>
                                           </div>
                                           <div>
-                                            <label className="text-[10px] text-gray-400">Checkpoint Node</label>
+                                            <label className="text-[10px] text-fg-muted">Checkpoint Node</label>
                                             <select
                                               value={comfyPatchMap.checkpointNodeId || ''}
                                               onChange={(event) => updateComfyPatchMap('checkpointNodeId', event.target.value)}
@@ -4127,7 +4160,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                             </select>
                                           </div>
                                           <div>
-                                            <label className="text-[10px] text-gray-400">VAE Node</label>
+                                            <label className="text-[10px] text-fg-muted">VAE Node</label>
                                             <select
                                               value={comfyPatchMap.vaeNodeId || ''}
                                               onChange={(event) => updateComfyPatchMap('vaeNodeId', event.target.value)}
@@ -4140,7 +4173,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                             </select>
                                           </div>
                                           <div>
-                                            <label className="text-[10px] text-gray-400">CLIP Node</label>
+                                            <label className="text-[10px] text-fg-muted">CLIP Node</label>
                                             <select
                                               value={comfyPatchMap.clipNodeId || ''}
                                               onChange={(event) => updateComfyPatchMap('clipNodeId', event.target.value)}
@@ -4153,7 +4186,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                             </select>
                                           </div>
                                           <div>
-                                            <label className="text-[10px] text-gray-400">LoRA Node</label>
+                                            <label className="text-[10px] text-fg-muted">LoRA Node</label>
                                             <select
                                               value={comfyPatchMap.loraNodeId || ''}
                                               onChange={(event) => updateComfyPatchMap('loraNodeId', event.target.value)}
@@ -4166,7 +4199,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                             </select>
                                           </div>
                                           <div>
-                                            <label className="text-[10px] text-gray-400">Sampler Node</label>
+                                            <label className="text-[10px] text-fg-muted">Sampler Node</label>
                                             <select
                                               value={comfyPatchMap.samplerNodeId || ''}
                                               onChange={(event) => updateComfyPatchMap('samplerNodeId', event.target.value)}
@@ -4179,7 +4212,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                             </select>
                                           </div>
                                           <div>
-                                            <label className="text-[10px] text-gray-400">Latent Node</label>
+                                            <label className="text-[10px] text-fg-muted">Latent Node</label>
                                             <select
                                               value={comfyPatchMap.latentNodeId || ''}
                                               onChange={(event) => updateComfyPatchMap('latentNodeId', event.target.value)}
@@ -4192,7 +4225,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                             </select>
                                           </div>
                                           <div>
-                                            <label className="text-[10px] text-gray-400">Load Image Node</label>
+                                            <label className="text-[10px] text-fg-muted">Load Image Node</label>
                                             <select
                                               value={comfyPatchMap.loadImageNodeId || ''}
                                               onChange={(event) => updateComfyPatchMap('loadImageNodeId', event.target.value)}
@@ -4255,7 +4288,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                 </div>
                               </div>
                               <div className="app-panel p-3 space-y-2">
-                                <div className="text-[10px] uppercase tracking-[0.2em] text-gray-500">Presets</div>
+                                <div className="text-[10px] uppercase tracking-[0.2em] text-fg-subtle">Presets</div>
                                 <select
                                   value={selectedComfyPresetId}
                                   onChange={(event) => applyComfyPreset(event.target.value)}
@@ -4293,8 +4326,8 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                             </div>
                             <div className="app-panel p-3 space-y-3">
                               <div className="flex items-center justify-between">
-                                <div className="text-[10px] uppercase tracking-[0.2em] text-gray-500">Workflow Chain</div>
-                                <label className="flex items-center gap-2 text-[10px] text-gray-300">
+                                <div className="text-[10px] uppercase tracking-[0.2em] text-fg-subtle">Workflow Chain</div>
+                                <label className="flex items-center gap-2 text-[10px] text-fg-muted">
                                   <input
                                     type="checkbox"
                                     checked={comfyChainEnabled}
@@ -4329,21 +4362,21 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                       </button>
                                     </div>
                                     {comfyChainTemplateId && (
-                                      <div className="text-[10px] text-gray-500">
+                                      <div className="text-[10px] text-fg-subtle">
                                         {COMFY_CHAIN_TEMPLATES.find((item) => item.id === comfyChainTemplateId)?.description}
                                       </div>
                                     )}
-                                    <div className="text-[10px] text-gray-500">
+                                    <div className="text-[10px] text-fg-subtle">
                                       Applying a template replaces the current chain steps.
                                     </div>
                                   </div>
                                   {comfyChainSteps.length === 0 && (
-                                    <div className="text-[10px] text-gray-500">Add chain steps to run multiple workflows (e.g., upscale).</div>
+                                    <div className="text-[10px] text-fg-subtle">Add chain steps to run multiple workflows (e.g., upscale).</div>
                                   )}
                                   {comfyChainSteps.map((step) => {
                                     const stepNodes = parseComfyWorkflowNodes(step.workflowJson);
                                     return (
-                                      <div key={step.id} className="bg-gray-900/60 border border-gray-700 rounded-lg p-3 space-y-2">
+                                      <div key={step.id} className="bg-panel/60 border border-line rounded-lg p-3 space-y-2">
                                         <div className="flex items-center justify-between gap-2">
                                           <input
                                             value={step.name}
@@ -4352,13 +4385,13 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                           />
                                           <button
                                             type="button"
-                                            className="text-[10px] text-red-300 hover:text-red-200"
+                                            className="text-[10px] text-danger hover:text-danger"
                                             onClick={() => removeComfyChainStep(step.id)}
                                           >
                                             Remove
                                           </button>
                                         </div>
-                                        <div className="flex flex-wrap items-center gap-3 text-[10px] text-gray-300">
+                                        <div className="flex flex-wrap items-center gap-3 text-[10px] text-fg-muted">
                                           <label className="flex items-center gap-2">
                                             <input
                                               type="radio"
@@ -4396,15 +4429,15 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                               className="app-textarea text-[10px]"
                                             />
                                             {!step.workflowJson.trim() && (
-                                              <div className="text-[10px] text-amber-300">Add workflow JSON for this step.</div>
+                                              <div className="text-[10px] text-warn">Add workflow JSON for this step.</div>
                                             )}
                                             {step.workflowJson.trim() && !stepNodes && (
-                                              <div className="text-[10px] text-amber-300">Invalid workflow JSON.</div>
+                                              <div className="text-[10px] text-warn">Invalid workflow JSON.</div>
                                             )}
                                             {stepNodes && (
                                               <div className="grid gap-2 md:grid-cols-2">
                                                 <div>
-                                                  <label className="text-[10px] text-gray-400">Prompt Node</label>
+                                                  <label className="text-[10px] text-fg-muted">Prompt Node</label>
                                                   <select
                                                     value={step.patchMap.positiveNodeId || ''}
                                                     onChange={(event) => updateComfyChainPatch(step.id, 'positiveNodeId', event.target.value)}
@@ -4417,7 +4450,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                                   </select>
                                                 </div>
                                                 <div>
-                                                  <label className="text-[10px] text-gray-400">Negative Node</label>
+                                                  <label className="text-[10px] text-fg-muted">Negative Node</label>
                                                   <select
                                                     value={step.patchMap.negativeNodeId || ''}
                                                     onChange={(event) => updateComfyChainPatch(step.id, 'negativeNodeId', event.target.value)}
@@ -4430,7 +4463,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                                   </select>
                                                 </div>
                                                 <div>
-                                                  <label className="text-[10px] text-gray-400">Checkpoint Node</label>
+                                                  <label className="text-[10px] text-fg-muted">Checkpoint Node</label>
                                                   <select
                                                     value={step.patchMap.checkpointNodeId || ''}
                                                     onChange={(event) => updateComfyChainPatch(step.id, 'checkpointNodeId', event.target.value)}
@@ -4443,7 +4476,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                                   </select>
                                                 </div>
                                                 <div>
-                                                  <label className="text-[10px] text-gray-400">Sampler Node</label>
+                                                  <label className="text-[10px] text-fg-muted">Sampler Node</label>
                                                   <select
                                                     value={step.patchMap.samplerNodeId || ''}
                                                     onChange={(event) => updateComfyChainPatch(step.id, 'samplerNodeId', event.target.value)}
@@ -4456,7 +4489,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                                   </select>
                                                 </div>
                                                 <div>
-                                                  <label className="text-[10px] text-gray-400">Load Image Node</label>
+                                                  <label className="text-[10px] text-fg-muted">Load Image Node</label>
                                                   <select
                                                     value={step.patchMap.loadImageNodeId || ''}
                                                     onChange={(event) => updateComfyChainPatch(step.id, 'loadImageNodeId', event.target.value)}
@@ -4488,8 +4521,8 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                             </div>
                             <div className="app-panel p-3 space-y-2">
                               <div className="flex items-center justify-between">
-                                <div className="text-[10px] uppercase tracking-[0.2em] text-gray-500">Auto-Start (Desktop)</div>
-                                <label className="flex items-center gap-2 text-[10px] text-gray-300">
+                                <div className="text-[10px] uppercase tracking-[0.2em] text-fg-subtle">Auto-Start (Desktop)</div>
+                                <label className="flex items-center gap-2 text-[10px] text-fg-muted">
                                   <input
                                     type="checkbox"
                                     checked={comfyAutoStart}
@@ -4553,12 +4586,12 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                 </button>
                               </div>
                               {comfyLaunchStatus && (
-                                <div className="text-[10px] text-gray-400">{comfyLaunchStatus}</div>
+                                <div className="text-[10px] text-fg-muted">{comfyLaunchStatus}</div>
                               )}
                             </div>
                             <div className="app-panel p-3 space-y-2">
                               <div className="flex items-center justify-between gap-2">
-                                <div className="text-[10px] uppercase tracking-[0.2em] text-gray-500">Diagnostics</div>
+                                <div className="text-[10px] uppercase tracking-[0.2em] text-fg-subtle">Diagnostics</div>
                                 <div className="flex items-center gap-2">
                                   <button
                                     type="button"
@@ -4586,26 +4619,26 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                 </div>
                               </div>
                               {comfyHealthStatus && (
-                                <div className="text-[10px] text-gray-400">{comfyHealthStatus}</div>
+                                <div className="text-[10px] text-fg-muted">{comfyHealthStatus}</div>
                               )}
                               {comfyHealth && (
-                                <pre className="whitespace-pre-wrap text-[10px] text-gray-300 bg-gray-900/60 border border-gray-700 rounded p-2 max-h-40 overflow-auto">
+                                <pre className="whitespace-pre-wrap text-[10px] text-fg-muted bg-panel/60 border border-line rounded p-2 max-h-40 overflow-auto">
                                   {formatComfyHealth(comfyHealth)}
                                 </pre>
                               )}
                               {comfyLogStatus && (
-                                <div className="text-[10px] text-gray-400">{comfyLogStatus}</div>
+                                <div className="text-[10px] text-fg-muted">{comfyLogStatus}</div>
                               )}
-                              <div className="bg-gray-900/60 border border-gray-700 rounded p-2 max-h-40 overflow-auto text-[10px] text-gray-300">
+                              <div className="bg-panel/60 border border-line rounded p-2 max-h-40 overflow-auto text-[10px] text-fg-muted">
                                 {comfyLogLines.length === 0 ? (
-                                  <div className="text-gray-500">Log buffer empty.</div>
+                                  <div className="text-fg-subtle">Log buffer empty.</div>
                                 ) : (
                                   <pre className="whitespace-pre-wrap">{comfyLogLines.join('\n')}</pre>
                                 )}
                               </div>
                             </div>
-                            {comfyStatus && <div className="text-[11px] text-gray-400">{comfyStatus}</div>}
-                            <div className="text-[10px] text-gray-500">
+                            {comfyStatus && <div className="text-[11px] text-fg-muted">{comfyStatus}</div>}
+                            <div className="text-[10px] text-fg-subtle">
                               Tip: For img2img, add a reference image. The first reference will be used as init image.
                             </div>
                           </div>
@@ -4635,8 +4668,8 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                         <div className="app-panel p-4 space-y-3">
                           <div className="flex items-start justify-between gap-3">
                             <div>
-                              <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Reference Images</div>
-                              <p className="text-[11px] text-gray-500 mt-1">
+                              <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Reference Images</div>
+                              <p className="text-[11px] text-fg-subtle mt-1">
                                 {supportsReferences
                                   ? isComfyUi
                                     ? `Up to ${referenceLimit} image. The first one will guide the starting frame.`
@@ -4646,7 +4679,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                   : 'This engine does not use reference images.'}
                               </p>
                             </div>
-                            <span className="text-xs text-gray-400">
+                            <span className="text-xs text-fg-muted">
                               {contextReferences.length}/{supportsReferences ? referenceLimit : 0}
                             </span>
                           </div>
@@ -4673,19 +4706,19 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                               </button>
                             )}
                             {referenceOverflow && (
-                              <span className="text-[11px] text-amber-300">
+                              <span className="text-[11px] text-warn">
                                 Only first {referenceLimit} will be used.
                               </span>
                             )}
                           </div>
                           {contextReferences.length === 0 ? (
-                            <div className="text-[11px] text-gray-500 border border-dashed border-gray-700 rounded-lg p-3 text-center">
+                            <div className="text-[11px] text-fg-subtle border border-dashed border-line rounded-lg p-3 text-center">
                               Drop reference images here if you want model context beyond the moodboard.
                             </div>
                           ) : (
                             <div className="grid gap-3 sm:grid-cols-3">
                               {contextReferences.map((item) => (
-                                <div key={item.id} className="relative aspect-video bg-black/60 rounded-lg overflow-hidden border border-gray-700">
+                                <div key={item.id} className="relative aspect-video bg-black/60 rounded-lg overflow-hidden border border-line">
                                   <img src={item.url} alt="Context reference" className="w-full h-full object-cover" />
                                   <button
                                     className="absolute top-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded"
@@ -4703,8 +4736,8 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                           <div className="app-panel p-4 space-y-3">
                             <div className="flex items-start justify-between gap-3">
                               <div>
-                                <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Characters</div>
-                                <p className="text-[11px] text-gray-500 mt-1">
+                                <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Characters</div>
+                                <p className="text-[11px] text-fg-subtle mt-1">
                                   Click a character to insert @tag and use the reference as context.
                                 </p>
                               </div>
@@ -4715,7 +4748,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                 return (
                                   <button
                                     key={char.id}
-                                    className="app-card p-3 flex items-center gap-3 text-left hover:border-indigo-400/40"
+                                    className="app-card p-3 flex items-center gap-3 text-left hover:border-accent/40"
                                     onClick={() => {
                                       setPrompt((prev) => (prev.includes(tag) ? prev : `${prev} ${tag}`.trim()));
                                       if (char.imageUrl) {
@@ -4729,14 +4762,14 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                       }
                                     }}
                                   >
-                                    <div className="w-10 h-10 rounded-lg overflow-hidden bg-black/40">
+                                    <div className="w-10 h-10 rounded-lg overflow-hidden bg-inset">
                                       {char.imageUrl ? (
                                         <img src={char.imageUrl} alt={char.name} className="w-full h-full object-cover" />
                                       ) : null}
                                     </div>
                                     <div className="min-w-0">
-                                      <div className="text-sm text-gray-200 truncate">{char.name}</div>
-                                      <div className="text-[10px] text-indigo-300">{tag}</div>
+                                      <div className="text-sm text-fg truncate">{char.name}</div>
+                                      <div className="text-[10px] text-accent">{tag}</div>
                                     </div>
                                   </button>
                                 );
@@ -4745,14 +4778,14 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                           </div>
                         )}
 
-                        <div className="app-panel p-3 flex items-center justify-between text-sm text-gray-300">
+                        <div className="app-panel p-3 flex items-center justify-between text-sm text-fg-muted">
                           <span>{moodboard.length} moodboard images</span>
                           <button className="app-button app-secondary text-xs" onClick={() => setActiveTab('moodboard')}>
                             Edit Moodboard
                           </button>
                         </div>
                         {moodboard.length > 0 && !supportsReferences && (
-                          <p className="text-xs text-gray-500">
+                          <p className="text-xs text-fg-subtle">
                             This model does not accept reference images. Moodboard guidance will be text-only.
                           </p>
                         )}
@@ -4765,9 +4798,9 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         <h2 className="text-2xl font-bold">Moodboard</h2>
-                        <p className="text-gray-400">Upload style references for consistent visual direction.</p>
+                        <p className="text-fg-muted">Upload style references for consistent visual direction.</p>
                       </div>
-                      <UploadIcon className="w-8 h-8 text-indigo-300" />
+                      <UploadIcon className="w-8 h-8 text-accent" />
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3">
@@ -4791,11 +4824,11 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                           Clear
                         </button>
                       )}
-                      <span className="text-sm text-gray-400">{moodboard.length} references</span>
+                      <span className="text-sm text-fg-muted">{moodboard.length} references</span>
                     </div>
 
                     {moodboard.length === 0 && (
-                      <div className="app-panel p-6 text-center text-gray-400">
+                      <div className="app-panel p-6 text-center text-fg-muted">
                         Drop style references here to guide your next generations.
                       </div>
                     )}
@@ -4826,14 +4859,14 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         <h2 className="text-2xl font-bold">Relight</h2>
-                        <p className="text-gray-400">Rebuild lighting on an existing image without changing the scene.</p>
+                        <p className="text-fg-muted">Rebuild lighting on an existing image without changing the scene.</p>
                       </div>
-                      <SparklesIcon className="w-8 h-8 text-indigo-300" />
+                      <SparklesIcon className="w-8 h-8 text-accent" />
                     </div>
 
                     <div className="app-panel p-4 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Source Image</div>
+                        <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Source Image</div>
                         <div className="flex items-center gap-2">
                           <label className="app-button app-secondary text-xs cursor-pointer">
                             <UploadIcon className="w-4 h-4" />
@@ -4880,7 +4913,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                           <img src={relightSourceUrl} alt="Relight source" className="w-full h-full object-cover" />
                         </div>
                       ) : (
-                        <div className="text-[11px] text-gray-500 border border-dashed border-gray-700 rounded-lg p-3 text-center">
+                        <div className="text-[11px] text-fg-subtle border border-dashed border-line rounded-lg p-3 text-center">
                           Upload or paste an image to relight.
                         </div>
                       )}
@@ -4888,7 +4921,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
 
                     <div className="grid gap-4 md:grid-cols-2">
                       <div>
-                        <label className="text-xs uppercase tracking-[0.2em] text-gray-400">Relight Model</label>
+                        <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Relight Model</label>
                         <select
                           value={relightModel}
                           onChange={(event) => setRelightModel(event.target.value as 'gemini' | 'replicate')}
@@ -4901,7 +4934,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                     </div>
 
                     <div className="mt-4 mb-2">
-                      <label className="text-xs uppercase tracking-[0.2em] text-gray-400 mb-2 block">Preset</label>
+                      <label className="text-xs uppercase tracking-[0.2em] text-fg-muted mb-2 block">Preset</label>
                       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
                         {RELIGHT_PRESETS.map((preset) => (
                           <button
@@ -4910,18 +4943,18 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                             onClick={() => {
                               setRelightPresetId(preset.id);
                             }}
-                            className={`relative group overflow-hidden rounded-lg aspect-square border transition-all ${relightPresetId === preset.id ? 'border-amber-400 ring-2 ring-amber-400/30 scale-[1.02] shadow-lg shadow-amber-900/20' : 'border-gray-700 hover:border-gray-500 hover:scale-[1.01]'
+                            className={`relative group overflow-hidden rounded-lg aspect-square border transition-all ${relightPresetId === preset.id ? 'border-warn ring-2 ring-warn/30 scale-[1.02] shadow-lg shadow-amber-900/20' : 'border-line hover:border-line-strong hover:scale-[1.01]'
                               }`}
                           >
                             {preset.image ? (
                               <img src={preset.image} alt={preset.label} className="absolute inset-0 w-full h-full object-cover group-hover:opacity-90 transition-opacity" />
                             ) : (
-                              <div className="absolute inset-0 flex items-center justify-center bg-gray-800 text-gray-500">
-                                <span className="text-[10px] uppercase font-bold text-gray-400">Custom</span>
+                              <div className="absolute inset-0 flex items-center justify-center bg-card text-fg-subtle">
+                                <span className="text-[10px] uppercase font-bold text-fg-muted">Custom</span>
                               </div>
                             )}
                             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent p-2 pt-6">
-                              <span className={`text-[11px] font-medium block text-left ${relightPresetId === preset.id ? 'text-amber-300' : 'text-gray-200'}`}>
+                              <span className={`text-[11px] font-medium block text-left ${relightPresetId === preset.id ? 'text-warn' : 'text-fg'}`}>
                                 {preset.label}
                               </span>
                             </div>
@@ -4932,7 +4965,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
 
                     <div className="grid gap-4 md:grid-cols-2">
                       <div>
-                        <label className="text-xs uppercase tracking-[0.2em] text-gray-400">Light Direction</label>
+                        <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Light Direction</label>
                         <select
                           value={relightDirectionId}
                           onChange={(event) => setRelightDirectionId(event.target.value)}
@@ -4946,13 +4979,13 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                         </select>
                       </div>
                       <div>
-                        <label className="text-xs uppercase tracking-[0.2em] text-gray-400">Light Color</label>
+                        <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Light Color</label>
                         <div className="mt-1 flex items-center gap-2">
                           <input
                             type="color"
                             value={relightColor}
                             onChange={(event) => setRelightColor(event.target.value)}
-                            className="h-10 w-12 rounded border border-gray-700 bg-gray-900"
+                            className="h-10 w-12 rounded border border-line bg-panel"
                           />
                           <input
                             value={relightColor}
@@ -4965,8 +4998,8 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
 
                     <div className="grid gap-4 md:grid-cols-2">
                       <div>
-                        <label className="text-xs uppercase tracking-[0.2em] text-gray-400">Intensity</label>
-                        <div className="mt-2 flex items-center gap-3 text-xs text-gray-400">
+                        <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Intensity</label>
+                        <div className="mt-2 flex items-center gap-3 text-xs text-fg-muted">
                           <input
                             type="range"
                             min={0}
@@ -4976,12 +5009,12 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                             onChange={(event) => setRelightIntensity(Number(event.target.value))}
                             className="flex-1"
                           />
-                          <span className="text-gray-300">{relightIntensity.toFixed(2)}</span>
+                          <span className="text-fg-muted">{relightIntensity.toFixed(2)}</span>
                         </div>
                       </div>
                       <div>
-                        <label className="text-xs uppercase tracking-[0.2em] text-gray-400">Softness</label>
-                        <div className="mt-2 flex items-center gap-3 text-xs text-gray-400">
+                        <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Softness</label>
+                        <div className="mt-2 flex items-center gap-3 text-xs text-fg-muted">
                           <input
                             type="range"
                             min={0}
@@ -4991,14 +5024,14 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                             onChange={(event) => setRelightSoftness(Number(event.target.value))}
                             className="flex-1"
                           />
-                          <span className="text-gray-300">{relightSoftness.toFixed(2)}</span>
+                          <span className="text-fg-muted">{relightSoftness.toFixed(2)}</span>
                         </div>
                       </div>
                     </div>
 
                     <div className="grid gap-4 md:grid-cols-2">
                       <div>
-                        <label className="text-xs uppercase tracking-[0.2em] text-gray-400">Environment</label>
+                        <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Environment</label>
                         <input
                           value={relightEnvironment}
                           onChange={(event) => setRelightEnvironment(event.target.value)}
@@ -5007,7 +5040,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                         />
                       </div>
                       <div>
-                        <label className="text-xs uppercase tracking-[0.2em] text-gray-400">Extra Notes</label>
+                        <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Extra Notes</label>
                         <input
                           value={relightNotes}
                           onChange={(event) => setRelightNotes(event.target.value)}
@@ -5025,27 +5058,27 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                       >
                         {relightIsRunning ? 'Relighting...' : 'Relight Image'}
                       </button>
-                      <p className="text-xs text-gray-500 flex-1 text-right">
+                      <p className="text-xs text-fg-subtle flex-1 text-right">
                         Prompt: {buildRelightPrompt(buildRelightSettings()).slice(0, 120)}
                         {buildRelightPrompt(buildRelightSettings()).length > 120 ? '...' : ''}
                       </p>
                     </div>
 
-                    {relightStatus && <p className="text-sm text-gray-300">{relightStatus}</p>}
+                    {relightStatus && <p className="text-sm text-fg-muted">{relightStatus}</p>}
                   </>
                 ) : (
                   <>
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         <h2 className="text-2xl font-bold">Photorealism Check</h2>
-                        <p className="text-gray-400">Analyze how photoreal an image feels and get fixes.</p>
+                        <p className="text-fg-muted">Analyze how photoreal an image feels and get fixes.</p>
                       </div>
-                      <SparklesIcon className="w-8 h-8 text-indigo-300" />
+                      <SparklesIcon className="w-8 h-8 text-accent" />
                     </div>
 
                     <div className="app-panel p-4 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Source Image</div>
+                        <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Source Image</div>
                         <div className="flex items-center gap-2">
                           <label className="app-button app-secondary text-xs cursor-pointer">
                             <UploadIcon className="w-4 h-4" />
@@ -5096,7 +5129,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                           <img src={photorealSourceUrl} alt="Photoreal source" className="w-full h-full object-cover" />
                         </div>
                       ) : (
-                        <div className="text-[11px] text-gray-500 border border-dashed border-gray-700 rounded-lg p-3 text-center">
+                        <div className="text-[11px] text-fg-subtle border border-dashed border-line rounded-lg p-3 text-center">
                           Upload or paste an image to analyze.
                         </div>
                       )}
@@ -5122,9 +5155,9 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                       </button>
                     </div>
 
-                    {photorealStatus && <p className="text-sm text-gray-300">{photorealStatus}</p>}
+                    {photorealStatus && <p className="text-sm text-fg-muted">{photorealStatus}</p>}
                     {photorealResult && (
-                      <div className="app-panel p-4 whitespace-pre-wrap text-sm text-gray-200">
+                      <div className="app-panel p-4 whitespace-pre-wrap text-sm text-fg">
                         {photorealResult}
                       </div>
                     )}
@@ -5134,9 +5167,9 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
 
               <aside className="space-y-4">
                 <section className="app-panel p-5 space-y-3">
-                  <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Latest results</div>
+                  <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Latest results</div>
                   {latestResults.length === 0 && (
-                    <div className="text-sm text-gray-500">
+                    <div className="text-sm text-fg-subtle">
                       Generate an image to see previews here. Results are also added to your media bin.
                     </div>
                   )}
@@ -5158,9 +5191,9 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                             <div className="space-y-2">
                               <div className="flex items-center justify-between gap-2">
                                 <div className="min-w-0">
-                                  <p className="text-xs text-gray-400 truncate">{item.name}</p>
+                                  <p className="text-xs text-fg-muted truncate">{item.name}</p>
                                   {item.generatedBy && (
-                                    <p className="text-[10px] text-indigo-300">{item.generatedBy}</p>
+                                    <p className="text-[10px] text-accent">{item.generatedBy}</p>
                                   )}
                                 </div>
                                 <a href={item.url} download className="app-button app-secondary text-xs">
@@ -5169,7 +5202,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                 </a>
                               </div>
                               {promptText && (
-                                <div className="text-[10px] text-gray-400 line-clamp-2">{promptText}</div>
+                                <div className="text-[10px] text-fg-muted line-clamp-2">{promptText}</div>
                               )}
                               {promptText && (
                                 <div className="flex items-center gap-2">
@@ -5218,7 +5251,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                 {activeJobs.length > 0 && (
                   <section className="app-panel p-5 space-y-3">
                     <div className="flex items-center justify-between">
-                      <div className="text-xs uppercase tracking-[0.2em] text-gray-400">Active jobs</div>
+                      <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Active jobs</div>
                       <button
                         className="app-button app-tertiary text-[10px]"
                         onClick={handleClearCompletedJobs}
@@ -5230,10 +5263,10 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                       {activeJobs.map((job) => (
                         <div key={job.id} className="app-card p-3 flex items-center justify-between gap-3">
                           <div className="min-w-0">
-                            <div className="text-xs text-gray-200 truncate">{job.prompt}</div>
-                            <div className="text-[10px] text-indigo-300">{job.modelLabel || 'Model'}</div>
+                            <div className="text-xs text-fg truncate">{job.prompt}</div>
+                            <div className="text-[10px] text-accent">{job.modelLabel || 'Model'}</div>
                           </div>
-                          <span className="text-[10px] text-gray-400 uppercase tracking-[0.2em]">
+                          <span className="text-[10px] text-fg-muted uppercase tracking-[0.2em]">
                             {job.status}
                           </span>
                         </div>
@@ -5243,9 +5276,9 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                 )}
 
                 <section className="app-panel p-5 space-y-3">
-                  <div className="text-xs uppercase tracking-[0.2em] text-gray-400">History</div>
+                  <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">History</div>
                   {generationHistory.length === 0 ? (
-                    <div className="text-sm text-gray-500">No iterations yet. Generate to build a history.</div>
+                    <div className="text-sm text-fg-subtle">No iterations yet. Generate to build a history.</div>
                   ) : (
                     <div className="grid gap-3">
                       {generationHistory.map((entry) => (
@@ -5253,16 +5286,16 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                           <div className="aspect-video bg-black/60 rounded-lg overflow-hidden">
                             <img src={entry.url} alt={entry.prompt} className="w-full h-full object-cover" />
                           </div>
-                          <div className="text-xs text-gray-300 line-clamp-2">{entry.prompt}</div>
-                          <div className="flex flex-wrap items-center gap-2 text-[10px] text-indigo-300">
-                            <span className="px-2 py-1 rounded bg-indigo-500/10 border border-indigo-500/30">
+                          <div className="text-xs text-fg-muted line-clamp-2">{entry.prompt}</div>
+                          <div className="flex flex-wrap items-center gap-2 text-[10px] text-accent">
+                            <span className="px-2 py-1 rounded bg-accent/10 border border-accent/30">
                               {entry.modelLabel || entry.modelId}
                             </span>
-                            <span className="px-2 py-1 rounded bg-gray-800/60 border border-gray-700">
+                            <span className="px-2 py-1 rounded bg-card/60 border border-line">
                               {entry.aspectRatio}
                             </span>
                             {entry.selectedStyleId && (
-                              <span className="px-2 py-1 rounded bg-gray-800/60 border border-gray-700">
+                              <span className="px-2 py-1 rounded bg-card/60 border border-line">
                                 {entry.selectedStyleId}
                               </span>
                             )}
@@ -5270,12 +5303,12 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                           {entry.references.length > 0 && (
                             <div className="flex items-center gap-2">
                               {entry.references.slice(0, 4).map((ref) => (
-                                <div key={ref.url} className="w-10 h-10 rounded-md overflow-hidden border border-gray-700 bg-black/60">
+                                <div key={ref.url} className="w-10 h-10 rounded-md overflow-hidden border border-line bg-black/60">
                                   <img src={ref.url} alt="reference" className="w-full h-full object-cover" />
                                 </div>
                               ))}
                               {entry.references.length > 4 && (
-                                <span className="text-[10px] text-gray-500">+{entry.references.length - 4}</span>
+                                <span className="text-[10px] text-fg-subtle">+{entry.references.length - 4}</span>
                               )}
                             </div>
                           )}
@@ -5301,7 +5334,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
 
                 <section className="app-panel p-5 space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs uppercase tracking-[0.2em] text-gray-400">Library assets</span>
+                    <span className="text-xs uppercase tracking-[0.2em] text-fg-muted">Library assets</span>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
@@ -5339,8 +5372,8 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                     placeholder="Search library assets..."
                     className="app-input"
                   />
-                  {libraryLoading && <p className="text-xs text-gray-500">Loading library assets...</p>}
-                  {libraryError && <p className="text-xs text-amber-300">{libraryError}</p>}
+                  {libraryLoading && <p className="text-xs text-fg-subtle">Loading library assets...</p>}
+                  {libraryError && <p className="text-xs text-warn">{libraryError}</p>}
                   <div className="grid gap-3 max-h-[360px] overflow-auto pr-1">
                     {filteredLibraryAssets.map((asset) => (
                       (() => {
@@ -5350,15 +5383,15 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                           <div key={asset.id} className="app-card p-3 space-y-2">
                             <div className="flex items-center justify-between gap-2">
                               <div className="min-w-0">
-                                <p className="text-xs text-gray-200 truncate">{asset.name}</p>
-                                <p className="text-[10px] text-gray-500 truncate">{asset.projectName}</p>
+                                <p className="text-xs text-fg truncate">{asset.name}</p>
+                                <p className="text-[10px] text-fg-subtle truncate">{asset.projectName}</p>
                               </div>
                               {asset.generatedBy && (
-                                <span className="text-[10px] text-indigo-300">{asset.generatedBy}</span>
+                                <span className="text-[10px] text-accent">{asset.generatedBy}</span>
                               )}
                             </div>
                             {promptText && (
-                              <div className="text-[10px] text-gray-400 line-clamp-2">{promptText}</div>
+                              <div className="text-[10px] text-fg-muted line-clamp-2">{promptText}</div>
                             )}
                             {asset.url && (asset.kind === 'image' || asset.kind === 'reference') ? (
                               <div className="aspect-video bg-black/60 rounded-lg overflow-hidden">
@@ -5370,7 +5403,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                 />
                               </div>
                             ) : (
-                              <div className="aspect-video bg-gray-900/50 rounded-lg flex items-center justify-center text-[10px] text-gray-500">
+                              <div className="aspect-video bg-panel/50 rounded-lg flex items-center justify-center text-[10px] text-fg-subtle">
                                 {asset.kind} asset
                               </div>
                             )}
@@ -5399,7 +5432,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                         : 'Use for Relight'}
                                 </button>
                               ) : (
-                                <span className="text-[10px] text-gray-500">Image only</span>
+                                <span className="text-[10px] text-fg-subtle">Image only</span>
                               )}
                               {asset.url && (
                                 <a href={asset.url} download className="app-button app-tertiary text-xs">
@@ -5429,7 +5462,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                       })()
                     ))}
                     {filteredLibraryAssets.length === 0 && !libraryLoading && (
-                      <div className="text-xs text-gray-500 text-center">No library assets found.</div>
+                      <div className="text-xs text-fg-subtle text-center">No library assets found.</div>
                     )}
                   </div>
                 </section>
@@ -5442,7 +5475,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
               onClick={() => setAssetPreview(null)}
             >
               <div
-                className="relative w-full max-w-6xl max-h-[90vh] rounded-xl border border-gray-700 bg-black/90 overflow-hidden"
+                className="relative w-full max-w-6xl max-h-[90vh] rounded-xl border border-line bg-black/90 overflow-hidden"
                 onClick={(event) => event.stopPropagation()}
               >
                 <button

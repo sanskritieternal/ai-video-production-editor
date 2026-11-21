@@ -28,6 +28,10 @@ export const DIRECTOR_FORMAT_RULES: Record<string, string[]> = {
   ],
   commercial: ['Every shot sells one idea; the product is readable in the hero shot; end on the brand/product.'],
   'music-video': ['Cut on rhythm: alternate performance and story shots; vary energy with lens and movement.'],
+  explainer: ['One idea per shot: the visual must directly illustrate what the narration is saying at that moment.', 'Keep framing simple and uncluttered so the subject stays legible at a glance.'],
+  audiobook: ['Favor longer, slower shots over fast cuts — visuals should sit with the narration, not outrun it.', 'Illustrate mood and setting more than literal action.'],
+  'animated-series': ['Keep character proportions and color identical to the locked model sheet across every shot.', 'Favor clean, readable poses over busy composition.'],
+  'game-trailer': ['Build intensity shot to shot; end on the most dramatic reveal or logo card.', 'Favor dynamic angles and fast cuts over static coverage.'],
 };
 
 // ---------------------------------------------------------------------------

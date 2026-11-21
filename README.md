@@ -231,8 +231,13 @@ the Electron app.
 
 ## Releases and desktop builds
 
+See [CHANGELOG.md](CHANGELOG.md) for verified user-visible changes and
+[RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the current release checklist and
+public-mirror limitation. Planned work is indexed in
+[future-improve/README.md](future-improve/README.md).
+
 Installers are published on GitHub Releases, never committed to the tree.
-Pushing a version tag such as `v0.1.0-open-source` runs
+Pushing a version tag such as `vX.Y.Z` runs
 `.github/workflows/desktop-release.yml`, which builds a signed and notarized
 macOS `.dmg` and a Windows `.exe` and attaches both to the release. Public tag
 releases need these GitHub Actions secrets: `MACOS_CERTIFICATE_BASE64`,

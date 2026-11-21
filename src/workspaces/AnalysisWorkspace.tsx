@@ -3,6 +3,9 @@ import { NeurocinematicsAnalysisResult, AudioPsychoacousticsResult } from '../ty
 import { analyzeVideoWithNeurocinematics, analyzeFramesWithNeurocinematics, analyzeAudioPsychoacoustics, analyzeTargetAudience } from '../services/geminiService';
 import { extractFrameFromVideo, fileToBase64 } from '../utils/helpers';
 import { getSceneChangeTimes as sampleSceneChangeTimes } from '../utils/videoFrameSampling';
+import { ANALYSIS_PASS_LABELS, planAnalysisRoutes, readAnalysisRouteState, resolveLocalVision, type AnalysisPass, type AnalysisRoute } from '../services/analysisRouting';
+import { onLocalLlmConfigChange } from '../services/localLlmService';
+import { notify } from '../services/appDialogs';
 
 const ANALYSIS_MODEL_PRO = 'gemini-3.1-pro-preview';
 const ANALYSIS_MODEL_FLASH = 'gemini-3.1-flash-preview';
@@ -67,6 +70,7 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
     const [audioResult, setAudioResult] = useState<AudioPsychoacousticsResult | null>(null);
     const [isAudioAnalyzing, setIsAudioAnalyzing] = useState(false);
     const [audioError, setAudioError] = useState<string | null>(null);
+    const [audienceError, setAudienceError] = useState<string | null>(null);
     const audioInputRef = useRef<HTMLInputElement>(null);
     const [quickModelId, setQuickModelId] = useState(ANALYSIS_MODEL_FLASH);
     const [deepModelId, setDeepModelId] = useState(ANALYSIS_MODEL_PRO);
@@ -74,6 +78,25 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
 
     // Target Audience State
     const [isAudienceAnalyzing, setIsAudienceAnalyzing] = useState(false);
+
+    // Which provider each pass will use. Settings live outside this page, so re-read them
+    // when the window regains focus and when the local model changes.
+    const [, setRouteRevision] = useState(0);
+    useEffect(() => {
+        const refresh = () => {
+            setRouteRevision((value) => value + 1);
+            void resolveLocalVision().then(() => { if (isMountedRef.current) setRouteRevision((value) => value + 1); });
+        };
+        refresh();
+        const stopLocal = onLocalLlmConfigChange(refresh);
+        window.addEventListener('focus', refresh);
+        window.addEventListener('storage', refresh);
+        return () => {
+            stopLocal();
+            window.removeEventListener('focus', refresh);
+            window.removeEventListener('storage', refresh);
+        };
+    }, []);
 
     useEffect(() => {
         return () => {
@@ -172,6 +195,21 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
         return LEGACY_ANALYSIS_MODEL_MAP[trimmed] || trimmed;
     };
 
+    const getRoutes = () => planAnalysisRoutes(readAnalysisRouteState(), {
+        quick: normalizeModelId(quickModelId, ANALYSIS_MODEL_FLASH),
+        deep: normalizeModelId(deepModelId, ANALYSIS_MODEL_PRO),
+        audio: normalizeModelId(audioModelId, ANALYSIS_MODEL_FLASH),
+        audience: ANALYSIS_MODEL_FLASH,
+    });
+    const routes = getRoutes();
+    const blockedRoutes = (Object.keys(routes) as AnalysisPass[]).map((pass) => routes[pass]).filter((route) => !route.ready);
+    const nothingConnected = blockedRoutes.length === 4;
+    const routeLine = (route: AnalysisRoute) => (
+        <p className={`mt-1 text-[10px] ${route.ready ? 'text-fg-muted' : 'analysis-route--blocked'}`} title={route.ready ? route.warning : route.reason}>
+            {route.ready ? `Runs on ${route.label}` : 'Not available yet'}
+        </p>
+    );
+
     const resetVideoInput = () => {
         if (videoInputRef.current) {
             videoInputRef.current.value = '';
@@ -236,6 +274,12 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
 
     const runDeepAnalysis = async (background = false) => {
         if (!videoUrl) return;
+        const deepRoute = getRoutes().deep;
+        if (!deepRoute.ready) {
+            // Nothing is sent. A background upgrade just does not happen.
+            if (!background) setAnalysisError(deepRoute.reason);
+            return;
+        }
         const runId = deepRunIdRef.current + 1;
         deepRunIdRef.current = runId;
         if (!background) {
@@ -283,8 +327,9 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
         } catch (e) {
             if (!isMountedRef.current || deepRunIdRef.current !== runId) return;
             const message = (e as Error).message || "Deep analysis failed.";
-            setAnalysisError(message);
-            alert("Analysis failed: " + message);
+            // A failed background upgrade must not hide the quick result behind an error.
+            if (background) notify(`The Deep Analysis upgrade did not finish. The Quick Scan result is still shown.\n${message}`, { tone: 'warning' });
+            else setAnalysisError(message);
         } finally {
             if (!isMountedRef.current || deepRunIdRef.current !== runId) return;
             if (background) {
@@ -298,6 +343,11 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
 
     const handleQuickAnalyze = async () => {
         if (!videoUrl) return;
+        const quickRoute = getRoutes().quick;
+        if (!quickRoute.ready) {
+            setAnalysisError(quickRoute.reason);
+            return;
+        }
         cancelDeepUpgrade();
         setAnalysisError(null);
         setIsAnalyzing(true);
@@ -316,7 +366,8 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                 ? `${formatTime(effectiveStart)} - ${formatTime(effectiveEnd)}`
                 : undefined;
             const resolvedQuickModelId = normalizeModelId(quickModelId, ANALYSIS_MODEL_FLASH);
-            const cacheKey = buildCacheKey('quick', focusRange, resolvedQuickModelId);
+            // Cache by the model that really runs, which is the local one when Quick Scan is local.
+            const cacheKey = buildCacheKey('quick', focusRange, `${quickRoute.provider}:${quickRoute.model}`);
             const cached = analysisCacheRef.current.get(cacheKey);
             if (cached) {
                 setAnalysisResult(cached);
@@ -362,7 +413,6 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
             if (!isMountedRef.current) return;
             const message = (e as Error).message || "Quick analysis failed.";
             setAnalysisError(message);
-            alert("Quick analysis failed: " + message);
         } finally {
             stopLoadingCycle();
             if (!isMountedRef.current) return;
@@ -374,6 +424,11 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
 
     const handleAudioAnalyze = async () => {
         if (!audioFile) return;
+        const audioRoute = getRoutes().audio;
+        if (!audioRoute.ready) {
+            setAudioError(audioRoute.reason);
+            return;
+        }
         setAudioError(null);
         setIsAudioAnalyzing(true);
         try {
@@ -388,7 +443,6 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
         } catch (e) {
             const message = (e as Error).message || "Audio analysis failed.";
             setAudioError(message);
-            alert("Audio analysis failed: " + message);
         } finally {
             setIsAudioAnalyzing(false);
         }
@@ -396,15 +450,21 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
 
     const handleAudienceAnalyze = async () => {
         if (!scriptText || !targetAudience) {
-            alert("Please provide both script text and a target audience description.");
+            setAudienceError("Add both script text and a target audience description.");
             return;
         }
+        const audienceRoute = getRoutes().audience;
+        if (!audienceRoute.ready) {
+            setAudienceError(audienceRoute.reason);
+            return;
+        }
+        setAudienceError(null);
         setIsAudienceAnalyzing(true);
         try {
             const result = await analyzeTargetAudience(scriptText, targetAudience);
             setAudienceAnalysis(result);
         } catch (e) {
-            alert("Audience analysis failed: " + (e as Error).message);
+            setAudienceError((e as Error).message || "Audience analysis failed.");
         } finally {
             setIsAudienceAnalyzing(false);
         }
@@ -441,18 +501,18 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
     const safeDuration = Math.max(0, Math.floor(videoDuration || 0));
 
     return (
-        <div className="flex h-full bg-neutral-900 text-white overflow-hidden" onDragOver={e => e.preventDefault()} onDrop={handleFileDrop}>
+        <div className="studio-workspace analysis-workspace flex h-full bg-panel text-fg overflow-hidden" onDragOver={e => e.preventDefault()} onDrop={handleFileDrop}>
             {/* Left Panel: Video & Upload */}
-            <div className="w-1/2 flex flex-col p-6 border-r border-neutral-800">
+            <div className="w-1/2 flex flex-col p-6 border-r border-line">
                 <h2 className="text-2xl font-bold mb-4 bg-gradient-to-r from-sky-300 to-amber-300 bg-clip-text text-transparent">
                     Neurocinematics Analysis
                 </h2>
 
                 {!videoUrl ? (
-                    <div className="flex-1 flex flex-col items-center justify-center border-2 border-dashed border-neutral-700 rounded-xl bg-neutral-800/50">
+                    <div className="flex-1 flex flex-col items-center justify-center border-2 border-dashed border-line rounded-xl bg-card/50">
                         <div className="text-6xl mb-4">🧠</div>
-                        <p className="text-xl text-neutral-400">Drag & Drop Video Here</p>
-                        <p className="text-sm text-neutral-500 mt-2">Optional: Drop a script file (.txt) alongside.</p>
+                        <p className="text-xl text-fg-muted">Drag & Drop Video Here</p>
+                        <p className="text-sm text-fg-subtle mt-2">Optional: Drop a script file (.txt) alongside.</p>
                         <input
                             type="file"
                             accept="video/*"
@@ -466,13 +526,13 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                             }}
                             id="video-upload"
                         />
-                        <label htmlFor="video-upload" className="mt-6 px-6 py-2 bg-sky-500 hover:cursor-pointer hover:bg-sky-400 rounded-full transition-colors">
+                        <label htmlFor="video-upload" className="mt-6 px-6 py-2 bg-action hover:cursor-pointer hover:brightness-110 rounded-full transition-colors">
                             Select File
                         </label>
                     </div>
                 ) : (
                     <div className="flex flex-col h-full space-y-4">
-                        <div className="relative aspect-video bg-black rounded-xl overflow-hidden shadow-2xl ring-1 ring-white/10">
+                        <div className="relative aspect-video bg-black rounded-xl overflow-hidden shadow-2xl ring-1 ring-fg/10">
                             <video
                                 ref={videoRef}
                                 src={videoUrl}
@@ -482,45 +542,47 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                             />
                         </div>
 
-                        <div className="flex items-center justify-between p-4 bg-neutral-800 rounded-lg">
+                        <div className="flex items-center justify-between p-4 bg-card rounded-lg">
                             <div>
                                 <h3 className="font-semibold text-lg">{videoFile?.name}</h3>
-                                <p className="text-xs text-neutral-400">Duration: {formatTime(videoDuration)}</p>
-                                {scriptText && <p className="text-xs text-green-400 mt-1">✓ Script Context Loaded</p>}
+                                <p className="text-xs text-fg-muted">Duration: {formatTime(videoDuration)}</p>
+                                {scriptText && <p className="text-xs text-success mt-1">✓ Script Context Loaded</p>}
                             </div>
 
                             <div className="flex flex-col items-end gap-2">
                                 <div className="flex items-center gap-2">
                                     <button
                                         onClick={handleQuickAnalyze}
-                                        disabled={isAnalyzing}
-                                        className="px-4 py-2 text-sm font-semibold rounded-lg border border-sky-400/70 text-sky-200 hover:bg-sky-900/40 disabled:opacity-50"
+                                        disabled={isAnalyzing || !routes.quick.ready}
+                                        title={routes.quick.ready ? `Runs on ${routes.quick.label}` : routes.quick.reason}
+                                        className="px-4 py-2 text-sm font-semibold rounded-lg border border-accent/70 text-accent hover:bg-accent-fill/40 disabled:opacity-50"
                                     >
                                         Quick Scan
                                     </button>
                                     <button
                                         onClick={handleAnalyze}
-                                        disabled={isAnalyzing}
+                                        disabled={isAnalyzing || !routes.deep.ready}
+                                        title={routes.deep.ready ? `Runs on ${routes.deep.label}` : routes.deep.reason}
                                         className="px-5 py-2 bg-gradient-to-r from-sky-500 to-cyan-500 rounded-lg font-bold hover:scale-105 transition-transform shadow-lg shadow-sky-900/50 disabled:opacity-50"
                                     >
                                         Deep Analysis
                                     </button>
                                 </div>
-                                <p className="text-[10px] text-neutral-500 text-right max-w-[220px]">
+                                <p className="text-[10px] text-fg-subtle text-right max-w-[220px]">
                                     Quick Scan uses sampled frames for speed. Deep Analysis uses the full video.
                                 </p>
                                 <div className="flex items-center gap-2">
                                     <button
                                         onClick={() => videoInputRef.current?.click()}
                                         disabled={isAnalyzing}
-                                        className="px-3 py-1 text-xs font-semibold rounded border border-neutral-600 text-neutral-200 hover:bg-neutral-700 disabled:opacity-50"
+                                        className="px-3 py-1 text-xs font-semibold rounded border border-line-strong text-fg hover:bg-raised disabled:opacity-50"
                                     >
                                         Replace
                                     </button>
                                     <button
                                         onClick={clearVideoSource}
                                         disabled={isAnalyzing}
-                                        className="px-3 py-1 text-xs font-semibold rounded border border-red-700/60 text-red-300 hover:bg-red-900/40 disabled:opacity-50"
+                                        className="px-3 py-1 text-xs font-semibold rounded border border-danger/60 text-danger hover:bg-danger-fill/40 disabled:opacity-50"
                                     >
                                         Remove
                                     </button>
@@ -528,10 +590,10 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                             </div>
                         </div>
 
-                        <div className="bg-neutral-800 rounded-lg p-4">
+                        <div className="bg-card rounded-lg p-4">
                             <div className="flex items-center justify-between mb-2">
-                                <span className="text-xs text-neutral-400 uppercase tracking-widest">Quick Scan Frames</span>
-                                <span className="text-xs text-neutral-500">{quickFrameCount} frames</span>
+                                <span className="text-xs text-fg-muted uppercase tracking-widest">Quick Scan Frames</span>
+                                <span className="text-xs text-fg-subtle">{quickFrameCount} frames</span>
                             </div>
                             <input
                                 type="range"
@@ -542,23 +604,25 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                                 onChange={(e) => setQuickFrameCount(Number(e.target.value))}
                                 className="w-full accent-sky-500"
                             />
-                            <p className="mt-2 text-[10px] text-neutral-500">
+                            <p className="mt-2 text-[10px] text-fg-subtle">
                                 Sampling is scene-change aware to catch visual shifts.
                             </p>
 
                             <div className="mt-3 flex items-center justify-between">
-                                <span className="text-xs text-neutral-400 uppercase tracking-widest">Auto Upgrade to Deep</span>
+                                <span className="text-xs text-fg-muted uppercase tracking-widest" title={routes.deep.ready ? undefined : routes.deep.reason}>
+                                    Auto Upgrade to Deep{routes.deep.ready ? '' : ' (needs Gemini)'}
+                                </span>
                                 <input
                                     type="checkbox"
-                                    checked={autoUpgradeDeep}
-                                    disabled={isAnalyzing}
+                                    checked={autoUpgradeDeep && routes.deep.ready}
+                                    disabled={isAnalyzing || !routes.deep.ready}
                                     onChange={(e) => setAutoUpgradeDeep(e.target.checked)}
                                     className="h-4 w-4 accent-sky-500 disabled:opacity-50"
                                 />
                             </div>
 
                             <div className="mt-4 flex items-center justify-between">
-                                <span className="text-xs text-neutral-400 uppercase tracking-widest">Focus Time Range</span>
+                                <span className="text-xs text-fg-muted uppercase tracking-widest">Focus Time Range</span>
                                 <input
                                     type="checkbox"
                                     checked={useRange}
@@ -579,7 +643,7 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                             </div>
                             {useRange && (
                                 <div className="mt-3 space-y-2">
-                                    <div className="flex justify-between text-xs text-neutral-400">
+                                    <div className="flex justify-between text-xs text-fg-muted">
                                         <span>Start: {formatTime(rangeStart)}</span>
                                         <span>End: {formatTime(rangeEnd || safeDuration)}</span>
                                     </div>
@@ -608,57 +672,63 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                                         }}
                                         className="w-full accent-amber-400"
                                     />
-                                    <p className="text-[10px] text-neutral-500">
+                                    <p className="text-[10px] text-fg-subtle">
                                         Applies to Quick Scan and Deep Analysis.
                                     </p>
                                 </div>
                             )}
                         </div>
 
-                        <div className="bg-neutral-800 rounded-lg p-4">
-                            <div className="text-xs text-neutral-400 uppercase tracking-widest mb-3">Analysis Models</div>
+                        <div className="bg-card rounded-lg p-4">
+                            <div className="text-xs text-fg-muted uppercase tracking-widest mb-3">Analysis Models</div>
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                                 <div>
-                                    <label className="text-[10px] text-neutral-500 uppercase tracking-widest">Quick Scan</label>
+                                    <label className="text-[10px] text-fg-subtle uppercase tracking-widest">Quick Scan</label>
                                     <input
-                                        value={quickModelId}
+                                        value={routes.quick.provider === 'local' ? routes.quick.model : quickModelId}
                                         onChange={(e) => setQuickModelId(e.target.value)}
-                                        className="mt-1 w-full bg-neutral-900/60 border border-neutral-700 rounded px-2 py-1 text-xs text-neutral-200"
+                                        disabled={routes.quick.provider === 'local'}
+                                        title={routes.quick.provider === 'local' ? 'Quick Scan uses the model chosen in Local AI.' : undefined}
+                                        className="mt-1 w-full bg-panel/60 border border-line rounded px-2 py-1 text-xs text-fg disabled:opacity-60"
                                         placeholder="gemini-3.1-flash-preview"
                                     />
+                                    {routeLine(routes.quick)}
                                 </div>
                                 <div>
-                                    <label className="text-[10px] text-neutral-500 uppercase tracking-widest">Deep Analysis</label>
+                                    <label className="text-[10px] text-fg-subtle uppercase tracking-widest">Deep Analysis</label>
                                     <input
                                         value={deepModelId}
                                         onChange={(e) => setDeepModelId(e.target.value)}
-                                        className="mt-1 w-full bg-neutral-900/60 border border-neutral-700 rounded px-2 py-1 text-xs text-neutral-200"
+                                        className="mt-1 w-full bg-panel/60 border border-line rounded px-2 py-1 text-xs text-fg"
                                         placeholder="gemini-3.1-pro-preview"
                                     />
+                                    {routeLine(routes.deep)}
                                 </div>
                                 <div>
-                                    <label className="text-[10px] text-neutral-500 uppercase tracking-widest">Audio Pass</label>
+                                    <label className="text-[10px] text-fg-subtle uppercase tracking-widest">Audio Pass</label>
                                     <input
                                         value={audioModelId}
                                         onChange={(e) => setAudioModelId(e.target.value)}
-                                        className="mt-1 w-full bg-neutral-900/60 border border-neutral-700 rounded px-2 py-1 text-xs text-neutral-200"
+                                        className="mt-1 w-full bg-panel/60 border border-line rounded px-2 py-1 text-xs text-fg"
                                         placeholder="gemini-3.1-flash-preview"
                                     />
+                                    {routeLine(routes.audio)}
                                 </div>
                             </div>
-                            <p className="mt-2 text-[10px] text-neutral-500">
-                                Use the exact model IDs available to your API key.
+                            <p className="mt-2 text-[10px] text-fg-subtle">
+                                The model ids are used when a pass runs on Gemini. Quick Scan and Audience Fit can also run on a local model; Deep Analysis and the Audio Pass need Gemini, because they send video or audio.
                             </p>
+                            {routes.quick.warning && <p className="mt-1 text-[10px] analysis-route--blocked">{routes.quick.warning}</p>}
                         </div>
 
                         {/* Script Text Area (Editable) */}
-                        <div className="flex-1 bg-neutral-800 rounded-lg p-4 overflow-auto">
-                            <label className="text-xs text-neutral-500 font-bold uppercase tracking-wider mb-2 block">Context / Script</label>
+                        <div className="flex-1 bg-card rounded-lg p-4 overflow-auto">
+                            <label className="text-xs text-fg-subtle font-bold uppercase tracking-wider mb-2 block">Context / Script</label>
                             <textarea
                                 value={scriptText}
                                 onChange={(e) => setScriptText(e.target.value)}
                                 placeholder="Paste script or story context here to enhance analysis..."
-                                className="w-full h-full bg-transparent resize-none focus:outline-none text-sm text-neutral-300 font-mono"
+                                className="w-full h-full bg-transparent resize-none focus:outline-none text-sm text-fg-muted font-mono"
                             />
                         </div>
                     </div>
@@ -666,17 +736,34 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
             </div>
 
             {/* Right Panel: Results */}
-            <div className="w-1/2 flex flex-col p-6 bg-neutral-900/50">
-                <div className="bg-neutral-800 rounded-lg p-4 border border-neutral-700">
+            <div className="w-1/2 flex flex-col p-6 bg-panel/50">
+                {blockedRoutes.length > 0 && (
+                    <div className="analysis-note mb-4" role="status">
+                        <p className="font-semibold">
+                            {nothingConnected ? 'No AI model is connected for Analysis yet.' : 'Some passes are not available with what is connected.'}
+                        </p>
+                        {nothingConnected ? (
+                            <p className="mt-1">Add a Gemini API key in Settings to use every pass, or choose a local vision model in Local AI to run Quick Scan and Audience Fit on this computer. Nothing is sent until one is connected.</p>
+                        ) : (
+                            <ul className="mt-1 space-y-1">
+                                {blockedRoutes.map((route) => (
+                                    <li key={route.pass}><span className="font-semibold">{ANALYSIS_PASS_LABELS[route.pass]}:</span> {route.reason}</li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+                )}
+                <div className="bg-card rounded-lg p-4 border border-line">
                     <div className="flex items-center justify-between">
                         <div>
-                            <h3 className="text-sm font-bold uppercase tracking-widest text-neutral-300">Audio Quick Pass</h3>
-                            <p className="text-[10px] text-neutral-500">Psychoacoustics review without video upload.</p>
+                            <h3 className="text-sm font-bold uppercase tracking-widest text-fg-muted">Audio Quick Pass</h3>
+                            <p className="text-[10px] text-fg-subtle">Psychoacoustics review without video upload.</p>
                         </div>
                         <button
                             onClick={handleAudioAnalyze}
-                            disabled={!audioFile || isAudioAnalyzing}
-                            className="px-3 py-1 text-xs font-semibold rounded border border-emerald-600/60 text-emerald-200 hover:bg-emerald-900/30 disabled:opacity-50"
+                            disabled={!audioFile || isAudioAnalyzing || !routes.audio.ready}
+                            title={routes.audio.ready ? `Runs on ${routes.audio.label}` : routes.audio.reason}
+                            className="px-3 py-1 text-xs font-semibold rounded border border-success/60 text-success hover:bg-success/30 disabled:opacity-50"
                         >
                             {isAudioAnalyzing ? 'Analyzing...' : 'Analyze Audio'}
                         </button>
@@ -698,19 +785,19 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                         />
                         <button
                             onClick={() => audioInputRef.current?.click()}
-                            className="px-3 py-1 text-xs font-semibold rounded border border-neutral-600 text-neutral-200 hover:bg-neutral-700"
+                            className="px-3 py-1 text-xs font-semibold rounded border border-line-strong text-fg hover:bg-raised"
                         >
                             Upload Audio
                         </button>
                         {audioFile ? (
-                            <span className="text-xs text-emerald-300">{audioFile.name}</span>
+                            <span className="text-xs text-success">{audioFile.name}</span>
                         ) : (
-                            <span className="text-xs text-neutral-500">No audio selected</span>
+                            <span className="text-xs text-fg-subtle">No audio selected</span>
                         )}
                         {audioFile && (
                             <button
                                 onClick={clearAudioSource}
-                                className="px-2 py-1 text-[10px] font-semibold rounded border border-red-700/60 text-red-300 hover:bg-red-900/40"
+                                className="px-2 py-1 text-[10px] font-semibold rounded border border-danger/60 text-danger hover:bg-danger-fill/40"
                             >
                                 Remove
                             </button>
@@ -720,10 +807,10 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
 
 
                 {/* Target Audience Section */}
-                <div className="bg-neutral-800 rounded-lg p-4 border border-neutral-700 mt-4">
-                    <h3 className="text-sm font-bold uppercase tracking-widest text-neutral-300 mb-2">Target Audience Fit</h3>
+                <div className="bg-card rounded-lg p-4 border border-line mt-4">
+                    <h3 className="text-sm font-bold uppercase tracking-widest text-fg-muted mb-2">Target Audience Fit</h3>
                     <textarea
-                        className="w-full bg-neutral-900/50 border border-neutral-600 rounded p-2 text-xs text-neutral-200 mb-2"
+                        className="w-full bg-panel/50 border border-line-strong rounded p-2 text-xs text-fg mb-2"
                         placeholder="Describe your target audience (e.g. Gen Z Gamers, Corporate Executives)..."
                         rows={2}
                         value={targetAudience}
@@ -731,14 +818,21 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                     />
                     <button
                         onClick={handleAudienceAnalyze}
-                        disabled={isAudienceAnalyzing || !scriptText || !targetAudience}
-                        className="w-full px-3 py-2 text-xs font-semibold rounded bg-indigo-600 text-white hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                        disabled={isAudienceAnalyzing || !scriptText || !targetAudience || !routes.audience.ready}
+                        title={routes.audience.ready ? `Runs on ${routes.audience.label}` : routes.audience.reason}
+                        className="w-full px-3 py-2 text-xs font-semibold rounded bg-action text-white hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                     >
                         {isAudienceAnalyzing ? 'Analyzing Fit...' : 'Analyze Audience Fit'}
                     </button>
+                    {routeLine(routes.audience)}
+                    {audienceError && (
+                        <div className="mt-2 bg-danger/30 border border-danger/60 rounded-lg px-3 py-2 text-xs text-danger">
+                            Audience analysis error: {audienceError}
+                        </div>
+                    )}
 
                     {audienceAnalysis && (
-                        <div className="mt-3 p-3 bg-neutral-900/80 rounded border border-neutral-600 text-neutral-300 text-xs whitespace-pre-wrap max-h-60 overflow-y-auto">
+                        <div className="mt-3 p-3 bg-panel/80 rounded border border-line-strong text-fg-muted text-xs whitespace-pre-wrap max-h-60 overflow-y-auto">
                             {audienceAnalysis}
                         </div>
                     )}
@@ -748,68 +842,74 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                     {(analysisError || audioError) && (
                         <div className="mb-4 space-y-2">
                             {analysisError && (
-                                <div className="bg-red-900/30 border border-red-700/60 rounded-lg px-3 py-2 text-xs text-red-200">
+                                <div className="bg-danger/30 border border-danger/60 rounded-lg px-3 py-2 text-xs text-danger">
                                     Video analysis error: {analysisError}
                                 </div>
                             )}
                             {audioError && (
-                                <div className="bg-red-900/30 border border-red-700/60 rounded-lg px-3 py-2 text-xs text-red-200">
+                                <div className="bg-danger/30 border border-danger/60 rounded-lg px-3 py-2 text-xs text-danger">
                                     Audio analysis error: {audioError}
                                 </div>
                             )}
                         </div>
                     )}
                     {isDeepUpgrading && (
-                        <div className="mb-4 flex items-center justify-between bg-neutral-800/70 border border-neutral-700 rounded-lg px-3 py-2 text-xs text-neutral-300">
+                        <div className="mb-4 flex items-center justify-between bg-card/70 border border-line rounded-lg px-3 py-2 text-xs text-fg-muted">
                             <span>Upgrading to Deep Analysis in the background...</span>
                             <button
                                 onClick={cancelDeepUpgrade}
-                                className="px-2 py-1 rounded border border-neutral-600 text-neutral-200 hover:bg-neutral-700"
+                                className="px-2 py-1 rounded border border-line-strong text-fg hover:bg-raised"
                             >
                                 Cancel
                             </button>
                         </div>
                     )}
                     {isAnalyzing && analysisResult && (
-                        <div className="mb-4 flex items-center justify-between bg-neutral-800/70 border border-neutral-700 rounded-lg px-3 py-2 text-xs text-neutral-300">
+                        <div className="mb-4 flex items-center justify-between bg-card/70 border border-line rounded-lg px-3 py-2 text-xs text-fg-muted">
                             <span>{loadingMessage}</span>
                         </div>
                     )}
                     {isAnalyzing && !analysisResult ? (
                         <div className="flex-1 flex flex-col items-center justify-center space-y-6">
-                            <div className="w-16 h-16 border-4 border-sky-400 border-t-transparent rounded-full animate-spin"></div>
-                            <p className="text-xl font-light text-sky-200 animate-pulse">{loadingMessage}</p>
+                            <div className="w-16 h-16 border-4 border-accent border-t-transparent rounded-full animate-spin"></div>
+                            <p className="text-xl font-light text-accent animate-pulse">{loadingMessage}</p>
                         </div>
                     ) : (analysisResult || audioResult) ? (
                         <div className="space-y-8 animate-in fade-in duration-500">
                             {analysisMode && (
-                                <div className="text-[10px] uppercase tracking-widest text-neutral-500">
+                                <div className="text-[10px] uppercase tracking-widest text-fg-subtle">
                                     {analysisMode === 'quick' ? 'Quick Scan (sampled frames)' : 'Deep Analysis (full video)'}
                                 </div>
                             )}
 
+                            {analysisResult?.missingFields && analysisResult.missingFields.length > 0 && (
+                                <div className="analysis-note" role="status">
+                                    Partial result. The model left out: {analysisResult.missingFields.join(', ')}. A stronger model usually fills these in.
+                                </div>
+                            )}
+
                             {analysisResult && (
-                                <div className="bg-neutral-800 p-4 rounded-xl border border-neutral-700">
-                                    <h4 className="text-sky-300 text-sm font-bold uppercase mb-2">How This Analysis Works</h4>
-                                    <p className="text-sm text-neutral-300 whitespace-pre-wrap">{analysisResult.analysisProcess}</p>
+                                <div className="bg-card p-4 rounded-xl border border-line">
+                                    <h4 className="text-accent text-sm font-bold uppercase mb-2">How This Analysis Works</h4>
+                                    <p className="text-sm text-fg-muted whitespace-pre-wrap">{analysisResult.analysisProcess}</p>
                                 </div>
                             )}
 
                             {audioResult && (
-                                <div className="bg-neutral-800 p-4 rounded-xl border border-neutral-700">
-                                    <h4 className="text-emerald-300 text-sm font-bold uppercase mb-2">Audio Quick Pass</h4>
-                                    <p className="text-sm text-neutral-300 mb-3">{audioResult.overall}</p>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-neutral-300">
-                                        <p><span className="text-emerald-200">Psychoacoustics:</span> {audioResult.psychoacoustics}</p>
-                                        <p><span className="text-emerald-200">Mix Notes:</span> {audioResult.mixNotes}</p>
-                                        <p><span className="text-emerald-200">Emotional Arc:</span> {audioResult.emotionalArc}</p>
+                                <div className="bg-card p-4 rounded-xl border border-line">
+                                    <h4 className="text-success text-sm font-bold uppercase mb-2">Audio Quick Pass</h4>
+                                    <p className="text-sm text-fg-muted mb-3">{audioResult.overall}</p>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-fg-muted">
+                                        <p><span className="text-success">Psychoacoustics:</span> {audioResult.psychoacoustics}</p>
+                                        <p><span className="text-success">Mix Notes:</span> {audioResult.mixNotes}</p>
+                                        <p><span className="text-success">Emotional Arc:</span> {audioResult.emotionalArc}</p>
                                     </div>
                                     {(audioResult.issues.length > 0 || audioResult.suggestions.length > 0) && (
-                                        <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-neutral-300">
+                                        <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-fg-muted">
                                             {audioResult.issues.length > 0 && (
                                                 <div>
-                                                    <h5 className="text-red-300 font-semibold mb-1">Issues</h5>
-                                                    <ul className="list-disc list-inside space-y-1 text-neutral-300">
+                                                    <h5 className="text-danger font-semibold mb-1">Issues</h5>
+                                                    <ul className="list-disc list-inside space-y-1 text-fg-muted">
                                                         {audioResult.issues.map((item, idx) => (
                                                             <li key={`issue-${idx}`}>{item}</li>
                                                         ))}
@@ -818,8 +918,8 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                                             )}
                                             {audioResult.suggestions.length > 0 && (
                                                 <div>
-                                                    <h5 className="text-emerald-300 font-semibold mb-1">Suggestions</h5>
-                                                    <ul className="list-disc list-inside space-y-1 text-neutral-300">
+                                                    <h5 className="text-success font-semibold mb-1">Suggestions</h5>
+                                                    <ul className="list-disc list-inside space-y-1 text-fg-muted">
                                                         {audioResult.suggestions.map((item, idx) => (
                                                             <li key={`suggest-${idx}`}>{item}</li>
                                                         ))}
@@ -831,13 +931,13 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                                     {audioResult.segments.length > 0 && (
                                         <div className="mt-4 space-y-3">
                                             {audioResult.segments.map((segment, idx) => (
-                                                <div key={`seg-${idx}`} className="bg-neutral-900/60 border border-neutral-700 rounded-lg p-3">
+                                                <div key={`seg-${idx}`} className="bg-panel/60 border border-line rounded-lg p-3">
                                                     <div className="flex justify-between items-center mb-2">
-                                                        <span className="text-[10px] uppercase tracking-widest text-emerald-300">{segment.timestamp}</span>
-                                                        <span className="text-[10px] text-neutral-500">Segment</span>
+                                                        <span className="text-[10px] uppercase tracking-widest text-success">{segment.timestamp}</span>
+                                                        <span className="text-[10px] text-fg-subtle">Segment</span>
                                                     </div>
-                                                    <p className="text-xs text-neutral-300">{segment.observation}</p>
-                                                    <p className="text-xs text-emerald-200 mt-2">{segment.improvementSuggestion}</p>
+                                                    <p className="text-xs text-fg-muted">{segment.observation}</p>
+                                                    <p className="text-xs text-success mt-2">{segment.improvementSuggestion}</p>
                                                 </div>
                                             ))}
                                         </div>
@@ -849,36 +949,36 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                                 <>
                                     {/* Overall Feedback */}
                                     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                                        <div className="bg-neutral-800 p-4 rounded-xl border border-neutral-700">
-                                            <h4 className="text-sky-400 text-sm font-bold uppercase mb-2">Neurocinematics</h4>
-                                            <p className="text-sm text-neutral-300">{analysisResult.overallFeedback.neurocinematics}</p>
+                                        <div className="bg-card p-4 rounded-xl border border-line">
+                                            <h4 className="text-accent text-sm font-bold uppercase mb-2">Neurocinematics</h4>
+                                            <p className="text-sm text-fg-muted">{analysisResult.overallFeedback.neurocinematics}</p>
                                         </div>
-                                        <div className="bg-neutral-800 p-4 rounded-xl border border-neutral-700">
-                                            <h4 className="text-amber-400 text-sm font-bold uppercase mb-2">Kuleshov Effect</h4>
-                                            <p className="text-sm text-neutral-300">{analysisResult.overallFeedback.kuleshovEffect}</p>
+                                        <div className="bg-card p-4 rounded-xl border border-line">
+                                            <h4 className="text-warn text-sm font-bold uppercase mb-2">Kuleshov Effect</h4>
+                                            <p className="text-sm text-fg-muted">{analysisResult.overallFeedback.kuleshovEffect}</p>
                                         </div>
-                                        <div className="bg-neutral-800 p-4 rounded-xl border border-neutral-700">
-                                            <h4 className="text-blue-400 text-sm font-bold uppercase mb-2">Cognitive Load</h4>
-                                            <p className="text-sm text-neutral-300">{analysisResult.overallFeedback.cognitivePsychology}</p>
+                                        <div className="bg-card p-4 rounded-xl border border-line">
+                                            <h4 className="text-accent text-sm font-bold uppercase mb-2">Cognitive Load</h4>
+                                            <p className="text-sm text-fg-muted">{analysisResult.overallFeedback.cognitivePsychology}</p>
                                         </div>
-                                        <div className="bg-neutral-800 p-4 rounded-xl border border-neutral-700">
-                                            <h4 className="text-amber-400 text-sm font-bold uppercase mb-2">Sound Design</h4>
-                                            <p className="text-sm text-neutral-300">{analysisResult.overallFeedback.soundDesign}</p>
+                                        <div className="bg-card p-4 rounded-xl border border-line">
+                                            <h4 className="text-warn text-sm font-bold uppercase mb-2">Sound Design</h4>
+                                            <p className="text-sm text-fg-muted">{analysisResult.overallFeedback.soundDesign}</p>
                                         </div>
-                                        <div className="bg-neutral-800 p-4 rounded-xl border border-neutral-700">
-                                            <h4 className="text-emerald-400 text-sm font-bold uppercase mb-2">Deliberate Practice</h4>
-                                            <p className="text-sm text-neutral-300">{analysisResult.overallFeedback.deliberatePractice}</p>
+                                        <div className="bg-card p-4 rounded-xl border border-line">
+                                            <h4 className="text-success text-sm font-bold uppercase mb-2">Deliberate Practice</h4>
+                                            <p className="text-sm text-fg-muted">{analysisResult.overallFeedback.deliberatePractice}</p>
                                         </div>
                                     </div>
 
                                     {/* Scene Breakdown */}
                                     <div>
-                                        <h3 className="text-xl font-bold mb-4 border-b border-neutral-800 pb-2">Scene Analysis</h3>
+                                        <h3 className="text-xl font-bold mb-4 border-b border-line pb-2">Scene Analysis</h3>
                                         <div className="space-y-4">
                                             {analysisResult.scenes.map((scene, idx) => (
                                                 <div
                                                     key={idx}
-                                                    className="group bg-neutral-800 hover:bg-neutral-750 border border-neutral-700 rounded-xl p-4 transition-all hover:border-sky-500/50 cursor-pointer"
+                                                    className="group bg-card hover:bg-raised border border-line rounded-xl p-4 transition-all hover:border-accent/50 cursor-pointer"
                                                     onClick={() => {
                                                         if (videoRef.current) {
                                                             videoRef.current.currentTime = parseTimestamp(scene.timestamp);
@@ -887,24 +987,24 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                                                     }}
                                                 >
                                                     <div className="flex justify-between items-start mb-2">
-                                                        <span className="bg-neutral-900 text-sky-300 px-2 py-1 rounded text-xs font-mono">{scene.timestamp}</span>
-                                                        <span className="text-xs text-neutral-500 uppercase tracking-widest">{scene.scientificPrinciple}</span>
+                                                        <span className="bg-panel text-accent px-2 py-1 rounded text-xs font-mono">{scene.timestamp}</span>
+                                                        <span className="text-xs text-fg-subtle uppercase tracking-widest">{scene.scientificPrinciple}</span>
                                                     </div>
-                                                    <h4 className="font-semibold text-lg text-white mb-1">{scene.description}</h4>
-                                                    <div className="text-sm text-neutral-400 space-y-2">
-                                                        <p><span className="text-blue-400">Visual:</span> {scene.visualFeedback}</p>
-                                                        <p><span className="text-amber-400">Sound:</span> {scene.soundFeedback}</p>
+                                                    <h4 className="font-semibold text-lg text-fg mb-1">{scene.description}</h4>
+                                                    <div className="text-sm text-fg-muted space-y-2">
+                                                        <p><span className="text-accent">Visual:</span> {scene.visualFeedback}</p>
+                                                        <p><span className="text-warn">Sound:</span> {scene.soundFeedback}</p>
                                                     </div>
-                                                    <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-neutral-300">
-                                                        <p><span className="text-sky-300">Mirror Neurons:</span> {scene.mirrorNeurons}</p>
-                                                        <p><span className="text-sky-300">Event Segmentation:</span> {scene.eventSegmentation}</p>
-                                                        <p><span className="text-amber-300">Kuleshov Effect:</span> {scene.kuleshovEffect}</p>
-                                                        <p><span className="text-cyan-300">Cognitive Psychology:</span> {scene.cognitivePsychology}</p>
-                                                        <p><span className="text-amber-300">Psychoacoustics:</span> {scene.psychoacoustics}</p>
-                                                        <p><span className="text-emerald-300">Deliberate Practice:</span> {scene.deliberatePractice}</p>
+                                                    <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-fg-muted">
+                                                        <p><span className="text-accent">Mirror Neurons:</span> {scene.mirrorNeurons}</p>
+                                                        <p><span className="text-accent">Event Segmentation:</span> {scene.eventSegmentation}</p>
+                                                        <p><span className="text-warn">Kuleshov Effect:</span> {scene.kuleshovEffect}</p>
+                                                        <p><span className="text-accent">Cognitive Psychology:</span> {scene.cognitivePsychology}</p>
+                                                        <p><span className="text-warn">Psychoacoustics:</span> {scene.psychoacoustics}</p>
+                                                        <p><span className="text-success">Deliberate Practice:</span> {scene.deliberatePractice}</p>
                                                     </div>
-                                                    <div className="mt-3 p-3 bg-green-900/20 border border-green-900/50 rounded-lg">
-                                                        <p className="text-sm text-green-300"><span className="font-bold">Recommendation:</span> {scene.improvementSuggestion}</p>
+                                                    <div className="mt-3 p-3 bg-success/20 border border-success/50 rounded-lg">
+                                                        <p className="text-sm text-success"><span className="font-bold">Recommendation:</span> {scene.improvementSuggestion}</p>
                                                     </div>
                                                 </div>
                                             ))}
@@ -914,7 +1014,7 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                             )}
                         </div>
                     ) : (
-                        <div className="flex-1 flex flex-col items-center justify-center text-neutral-600">
+                        <div className="analysis-workspace__empty flex-1 flex flex-col items-center justify-center text-fg-subtle">
                             <p>Upload a video or audio to start analysis.</p>
                         </div>
                     )}

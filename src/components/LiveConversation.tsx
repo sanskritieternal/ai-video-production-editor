@@ -178,37 +178,37 @@ const LiveConversation: React.FC<LiveConversationProps> = ({ apiKeyReady, onClos
 
   return (
     <div className="fixed inset-0 bg-black/70 backdrop-blur-md flex items-center justify-center z-[60]">
-      <div className="bg-gray-800 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-2xl h-[80vh] flex flex-col">
-        <header className="flex items-center justify-between p-4 border-b border-gray-700">
+      <div className="bg-card border border-line rounded-2xl shadow-2xl w-full max-w-2xl h-[80vh] flex flex-col">
+        <header className="flex items-center justify-between p-4 border-b border-line">
           <div className="flex items-center gap-2">
-            <AudioIcon className="w-6 h-6 text-purple-400" />
+            <AudioIcon className="w-6 h-6 text-accent" />
             <h2 className="text-xl font-bold">Live Director Mode</h2>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-white">&times;</button>
+          <button onClick={onClose} className="text-fg-muted hover:text-fg">&times;</button>
         </header>
 
         <div className="flex-grow p-4 overflow-y-auto flex flex-col relative">
           <div className="flex-grow space-y-2">
             {transcription.history.map((line, i) => (
-                <p key={i} className={`text-sm ${line.startsWith('You:') ? 'text-indigo-300' : 'text-gray-200'}`}>{line}</p>
+                <p key={i} className={`text-sm ${line.startsWith('You:') ? 'text-accent' : 'text-fg'}`}>{line}</p>
             ))}
-            {transcription.user && <p className="text-sm text-indigo-300">You: {transcription.user}...</p>}
-            {transcription.model && <p className="text-sm text-gray-200">AI: {transcription.model}...</p>}
+            {transcription.user && <p className="text-sm text-accent">You: {transcription.user}...</p>}
+            {transcription.model && <p className="text-sm text-fg">AI: {transcription.model}...</p>}
           </div>
 
           {activeTool && (
               <div className="absolute bottom-4 left-0 right-0 flex justify-center">
-                  <div className="bg-indigo-600 text-white px-4 py-2 rounded-full shadow-lg animate-bounce flex items-center gap-2">
+                  <div className="bg-action text-white px-4 py-2 rounded-full shadow-lg animate-bounce flex items-center gap-2">
                       <span className="w-2 h-2 bg-white rounded-full animate-pulse"></span>
                       Running Action: {activeTool}
                   </div>
               </div>
           )}
 
-          {error && <p className="text-red-400 text-center mt-4">{error}</p>}
+          {error && <p className="text-danger text-center mt-4">{error}</p>}
         </div>
 
-        <div className="p-4 border-t border-gray-700 text-center">
+        <div className="p-4 border-t border-line text-center">
             <button
               onClick={isConnected ? stopConversation : startConversation}
               className={`px-6 py-3 font-bold rounded-lg text-white transition-colors flex items-center justify-center gap-2 w-full ${isConnected ? 'bg-red-600 hover:bg-red-500' : 'bg-green-600 hover:bg-green-500'}`}
@@ -216,7 +216,7 @@ const LiveConversation: React.FC<LiveConversationProps> = ({ apiKeyReady, onClos
                 <div className={`w-3 h-3 rounded-full ${isConnected ? 'bg-white animate-pulse' : 'bg-green-200'}`}></div>
                 {isConnected ? 'Stop Director Mode' : 'Start Director Mode'}
             </button>
-            <p className="text-xs text-gray-400 mt-2">
+            <p className="text-xs text-fg-muted mt-2">
                 Try saying: "Split this clip", "Mute music", or "Zoom in".
             </p>
         </div>

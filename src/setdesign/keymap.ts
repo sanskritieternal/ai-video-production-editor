@@ -106,7 +106,7 @@ export const resolveKey = (event: KeyInput, context: KeyContext): KeyIntent | nu
 
 /** Shortcut hints for the status bar (Blender shows the mouse/keys of the current mode). */
 export const STATUS_HINTS: Record<'idle' | 'modal' | 'walk', string[]> = {
-  idle: ['Klick: Auswählen', 'Mitteltaste/Alt+Ziehen: Orbit', 'Shift+Mitte: Verschieben', 'Rad: Zoom', 'G/R/S: Bewegen/Drehen/Skalieren', 'Shift+A: Hinzufügen', 'Num0: Kamera'],
-  modal: ['X/Y/Z: Achse', 'Shift+Achse: Ebene', 'Zahl: exakter Wert', 'Strg: Raster', 'Enter/Klick: Bestätigen', 'Esc/Rechtsklick: Abbrechen'],
-  walk: ['W/A/S/D: Gehen', 'Q/E: Runter/Hoch', 'Shift: Schneller', 'Maus: Umsehen', 'Klick/Enter: Übernehmen', 'Esc: Abbrechen'],
+  idle: ['Click: Select', 'Middle/Alt+drag: Orbit', 'Shift+Middle: Pan', 'Wheel: Zoom', 'G/R/S: Move/Rotate/Scale', 'Shift+A: Add', 'Num0: Camera'],
+  modal: ['X/Y/Z: Axis', 'Shift+Axis: Plane', 'Number: Exact value', 'Ctrl: Grid', 'Enter/Click: Confirm', 'Esc/Right-click: Cancel'],
+  walk: ['W/A/S/D: Walk', 'Q/E: Down/Up', 'Shift: Faster', 'Mouse: Look around', 'Click/Enter: Apply', 'Esc: Cancel'],
 };

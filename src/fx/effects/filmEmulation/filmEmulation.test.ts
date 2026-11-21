@@ -51,7 +51,7 @@ test('Film Emulation presets only use known params within range', () => {
 
 test('parity cases are in sync with __fixtures__/cases.txt', () => {
   assert.deepEqual(FILM_EMULATION_PARITY.cases, parseFilmCases(casesFile));
-  assert.equal(FILM_EMULATION_CASES_TEXT.trim(), casesFile.trim());
+  assert.equal(FILM_EMULATION_CASES_TEXT.trim(), casesFile.replace(/\r\n/g, '\n').trim());
 });
 
 for (const { name, params, frameIndex } of FILM_EMULATION_PARITY.cases) {

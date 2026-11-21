@@ -40,7 +40,7 @@ export const useAgentTaskBridge = () => {
 
     if (isLocalAgentsAvailable()) {
       const turns = new Map<LocalAgentId, TaskHandle>();
-      const label = (agent: LocalAgentId) => (agent === 'claude-code' ? 'Claude Code' : agent === 'codex' ? 'Codex' : agent);
+      const label = (agent: LocalAgentId) => (agent === 'claude-code' ? 'Claude Code' : agent === 'codex' ? 'Codex' : agent === 'gemini-cli' ? 'Gemini CLI' : agent);
       disposers.push(onLocalAgentEvent((event) => {
         if (event.type === 'turn') {
           if (event.phase === 'start') {

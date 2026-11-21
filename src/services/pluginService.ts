@@ -1,5 +1,6 @@
 import { parseCubeLut } from '../utils/lut';
 import type { CubeLut } from '../types';
+import { MAX_INSTALL_LUTS, pluginLutId } from './pluginAssetState';
 
 /**
  * Plugin registry: install packs from GitHub (or a manifest URL), keep them in
@@ -117,6 +118,34 @@ export const getInstalledPluginLuts = () =>
 
 export const removePlugin = (id: string) => {
   saveInstalledPlugins(loadInstalledPlugins().filter((plugin) => plugin.id !== id));
+};
+
+/** Fetch one .cube file from an installed plugin and make it selectable in Color. */
+export const addPluginLut = async (pluginId: string, assetId: string): Promise<{ id: string; name: string }> => {
+  const plugin = loadInstalledPlugins().find((entry) => entry.id === pluginId);
+  const asset = plugin?.assets.find((entry) => entry.id === assetId && entry.kind === 'lut');
+  if (!plugin || !asset) throw new Error('That LUT is no longer part of this plugin. Check for updates and try again.');
+  const response = await fetch(asset.url).catch(() => null);
+  if (!response) throw new Error(`Could not download ${asset.name}. Check the internet connection and try again.`);
+  if (!response.ok) throw new Error(`Could not download ${asset.name} (HTTP ${response.status}).`);
+  let lut: CubeLut;
+  try {
+    lut = parseCubeLut(await response.text());
+  } catch (error) {
+    throw new Error(`${asset.name} is not a LUT this editor can read${error instanceof Error && error.message ? `: ${error.message}` : '.'}`);
+  }
+  const entry = { id: pluginLutId(pluginId, assetId), name: asset.name.replace(/\.cube$/i, ''), lut };
+  // Read again: the list may have changed while the file was downloading.
+  saveInstalledPlugins(loadInstalledPlugins().map((record) => (
+    record.id === pluginId ? { ...record, luts: [...record.luts.filter((item) => item.id !== entry.id), entry] } : record
+  )));
+  return { id: entry.id, name: entry.name };
+};
+
+export const removePluginLut = (pluginId: string, lutId: string) => {
+  saveInstalledPlugins(loadInstalledPlugins().map((record) => (
+    record.id === pluginId ? { ...record, luts: record.luts.filter((item) => item.id !== lutId) } : record
+  )));
 };
 
 export const setPluginEnabled = (id: string, enabled: boolean) => {
@@ -322,7 +351,7 @@ export const inspectGitHubPlugin = async (input: string, onStatus?: (message: st
 /** Installs a previewed plugin, fetching any .cube LUTs so grading can use them offline. */
 export const installPlugin = async (preview: PluginPreview, onStatus?: (message: string) => void): Promise<PluginRecord> => {
   const luts: PluginRecord['luts'] = [];
-  const candidates = preview.lutCandidates.slice(0, 24);
+  const candidates = preview.lutCandidates.slice(0, MAX_INSTALL_LUTS);
   for (const [index, asset] of candidates.entries()) {
     onStatus?.(`Fetching LUT ${index + 1}/${candidates.length}: ${asset.name}`);
     try {
@@ -330,7 +359,7 @@ export const installPlugin = async (preview: PluginPreview, onStatus?: (message:
       if (!response.ok) continue;
       const text = await response.text();
       const lut = parseCubeLut(text);
-      luts.push({ id: `${preview.id}:${asset.id}`, name: asset.name.replace(/\.cube$/i, ''), lut });
+      luts.push({ id: pluginLutId(preview.id, asset.id), name: asset.name.replace(/\.cube$/i, ''), lut });
     } catch (error) {
       console.warn('Could not import LUT', asset.name, error);
     }

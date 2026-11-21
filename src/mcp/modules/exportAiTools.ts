@@ -20,7 +20,7 @@ const GPU_OPTIONS = ['auto', 'videotoolbox', 'nvenc', 'off'];
 const FORMATS = INTERCHANGE_FORMATS.map((entry) => entry.id);
 
 type ExportLib = {
-  buildInterchangeFile: (format: InterchangeFormat, settings: DeliverySettings, project: { mediaItems: MediaItem[]; timelineClips: TimelineClip[]; timelineTracks: TimelineTrack[] }) => { fileName: string; mimeType: string; text: string; note: string };
+  buildInterchangeFile: (format: InterchangeFormat, settings: DeliverySettings, project: { mediaItems: MediaItem[]; timelineClips: TimelineClip[]; timelineTracks: TimelineTrack[] }) => { fileName: string; mimeType: string; text: string; note: string; compatibility?: { targets: string[]; verified: string; blockers: string[]; warnings: string[] } };
   ffmpegPreflight: (clips: TimelineClip[], media: MediaItem[], tracks: TimelineTrack[]) => Array<{ clipId: string; message: string }>;
   ocioConfigs: Array<{ id: string; label: string }>;
   openFolder: (path: string) => Promise<unknown>;
@@ -49,7 +49,7 @@ const timelineDuration = (ctx: StudioToolContext) => ctx.getState().timelineClip
 const jobCtx = (ctx: StudioToolContext) => {
   const projectPath = ctx.getState().projectPath;
   const name = projectPath ? projectPath.replace(/[/\\]+$/, '').split(/[/\\]/).pop() : '';
-  return { timelineDuration: timelineDuration(ctx), stillTime: ctx.getState().playheadPosition, timelineName: name || 'Sequenz' };
+  return { timelineDuration: timelineDuration(ctx), stillTime: ctx.getState().playheadPosition, timelineName: name || 'Sequence' };
 };
 const findJob = (jobId: unknown) => {
   const job = getExportState().queue.find((entry) => entry.id === jobId);
@@ -89,7 +89,7 @@ export const EXPORT_AI_TOOL_MODULE: StudioToolModule = {
         const file = (await exportLib.get()).buildInterchangeFile(format, getExportState().settings, project(ctx));
         const path = args.write === false ? null : await writeProjectTextFile(ctx, `exports/${file.fileName}`, file.text);
         const withText = args.includeText === true || args.write === false || !path;
-        return { format, fileName: file.fileName, mimeType: file.mimeType, note: file.note, path, bytes: file.text.length, ...(withText ? { text: file.text } : {}) };
+        return { format, fileName: file.fileName, mimeType: file.mimeType, note: file.note, compatibility: file.compatibility, path, bytes: file.text.length, ...(withText ? { text: file.text } : {}) };
       },
     },
     {
@@ -114,7 +114,7 @@ export const EXPORT_AI_TOOL_MODULE: StudioToolModule = {
     },
     {
       name: 'export_ai_queue_retry',
-      description: 'Reset a finished, failed or cancelled job to waiting ("Job zurücksetzen"); render it with export_queue_render_all.',
+      description: 'Reset a finished, failed, or cancelled job to waiting; render it with export_queue_render_all.',
       writes: true,
       parameters: { type: 'object', properties: { jobId: { type: 'string' } }, required: ['jobId'] },
       handler: (args, ctx) => {
@@ -125,11 +125,20 @@ export const EXPORT_AI_TOOL_MODULE: StudioToolModule = {
     },
     {
       name: 'export_ai_export_now',
-      description: '"Exportieren": create jobs for all enabled destinations and render only those right away (opens the Export page, which runs the renders). Files are written to the output folder.',
+      description: 'Export: create jobs for all enabled destinations and render only those immediately (opens the Export page, which runs the renders). Files are written to the output folder.',
       writes: true,
       parameters: { type: 'object', properties: {} },
-      handler: (_args, ctx) => {
-        if (ctx.getState().timelineClips.length === 0) throw new Error('The timeline is empty.');
+      handler: async (_args, ctx) => {
+        const state = ctx.getState();
+        if (state.timelineClips.length === 0) throw new Error('The timeline is empty.');
+        const settings = getExportState().settings;
+        // Queueing a job the renderer already knows will fail (same check it runs
+        // itself) just produces a confusing async "error" status instead of telling
+        // the caller up front, so run it here first and refuse before committing.
+        if (settings.engine !== 'browser') {
+          const issues = (await exportLib.get()).ffmpegPreflight(state.timelineClips, state.mediaItems, state.timelineTracks);
+          if (issues.length > 0) throw new Error(`Export preflight failed:\n${issues.map((issue) => `- ${issue.message}`).join('\n')}`);
+        }
         const before = new Set(getExportState().queue.map((job) => job.id));
         dispatchExportCommand('export.export', {}, jobCtx(ctx));
         const added = getExportState().queue.filter((job) => !before.has(job.id)).map((job) => ({ id: job.id, kind: job.kind, fileName: job.fileName, status: job.status }));

@@ -13,6 +13,7 @@ import {
   getStudioAgentCapability,
   summarizeStudioAgentSnapshot,
 } from '../services/studioAutomationService';
+import { startTask, type TaskHandle } from '../services/taskCenter';
 
 export type StudioAgentRuntimeState = {
   status:
@@ -29,6 +30,7 @@ export type StudioAgentRuntimeState = {
   snapshotSummary: string;
   updatedAt: string;
   pendingApproval?: StudioAgentApprovalRequest | null;
+  pendingInput?: Record<string, unknown> | null;
 };
 
 type UseStudioAgentRuntimeParams = {
@@ -84,6 +86,12 @@ type UseStudioAgentRuntimeParams = {
     imageUrl: string;
     prompt: string;
   }) => Promise<{ detail: string }>;
+  /**
+   * Called when the user cancels the running action from the Activity drawer.
+   * The owner should stop its whole run (and call `cancelCurrent`); when omitted
+   * only the current action is cancelled.
+   */
+  onCancelRequested?: () => void;
   onAgentActivity?: (activity: {
     status: 'completed' | 'error';
     capabilityId: StudioAgentCapabilityId;
@@ -141,10 +149,15 @@ export const useStudioAgentRuntime = ({
   onAnalyzeImageAsset,
   onEditImageAsset,
   onRelightImageAsset,
+  onCancelRequested,
   onAgentActivity,
 }: UseStudioAgentRuntimeParams) => {
   const snapshotRef = useRef(snapshot);
   const cancelledReasonRef = useRef<string | null>(null);
+  // The Activity-drawer row for the action that is running right now.
+  const activeTaskRef = useRef<TaskHandle | null>(null);
+  const onCancelRequestedRef = useRef(onCancelRequested);
+  onCancelRequestedRef.current = onCancelRequested;
   const pendingExecutionRef = useRef<{
     capabilityId: StudioAgentCapabilityId;
     input: Record<string, unknown>;
@@ -166,6 +179,33 @@ export const useStudioAgentRuntime = ({
       updatedAt: prev.status === 'acting' || prev.status === 'verifying' ? prev.updatedAt : nowIso(),
     }));
   }, [snapshot]);
+
+  const cancelCurrent = useCallback((reason?: string) => {
+    const detail = reason || 'Studio Agent execution cancelled.';
+    cancelledReasonRef.current = detail;
+    pendingExecutionRef.current = null;
+    // Clear the ref before cancelling so the row's own cancel callback (which
+    // routes back here) sees nothing active and does not loop.
+    const task = activeTaskRef.current;
+    activeTaskRef.current = null;
+    task?.cancel();
+    setState((prev) => ({
+      ...prev,
+      status: 'idle',
+      detail,
+      updatedAt: nowIso(),
+      pendingApproval: null,
+      pendingInput: null,
+    }));
+    return { ok: false, detail };
+  }, []);
+
+  // A row left "running" after the owner unmounts could never finish.
+  useEffect(() => () => {
+    const task = activeTaskRef.current;
+    activeTaskRef.current = null;
+    task?.cancel();
+  }, []);
 
   const runCapability = useCallback(
     async (
@@ -195,6 +235,7 @@ export const useStudioAgentRuntime = ({
           detail,
           updatedAt: nowIso(),
           pendingApproval: null,
+          pendingInput: null,
         }));
         return { ok: false, detail };
       }
@@ -239,15 +280,36 @@ export const useStudioAgentRuntime = ({
           snapshotSummary: summarizeStudioAgentSnapshot(snapshotRef.current),
           updatedAt: nowIso(),
           pendingApproval: approvalRequest,
+          pendingInput: input,
         });
         return {
           ok: false,
           needsApproval: true,
+          approvalRequest,
           detail: approvalRequest.reason,
         };
       }
 
       const before = snapshotRef.current;
+      const task = startTask({
+        label: `Studio Agent · ${capability.title}`,
+        kind: 'agent',
+        provider: 'studio-agent',
+        message: 'Working…',
+        cancelLabel: 'Stop',
+        cancelMessage: 'Stopped. Completed steps were kept.',
+        cancel: () => {
+          // Only a click in the Activity drawer reaches here with the row still
+          // active; cancelCurrent clears the ref before it cancels the row.
+          if (activeTaskRef.current?.id !== task.id) return;
+          if (onCancelRequestedRef.current) onCancelRequestedRef.current();
+          else cancelCurrent('Studio Agent action stopped from Activity.');
+        },
+      });
+      activeTaskRef.current = task;
+      const releaseTask = () => {
+        if (activeTaskRef.current?.id === task.id) activeTaskRef.current = null;
+      };
       setState({
         status: 'planning',
         capabilityId,
@@ -256,6 +318,7 @@ export const useStudioAgentRuntime = ({
         snapshotSummary: summarizeStudioAgentSnapshot(before),
         updatedAt: nowIso(),
         pendingApproval: null,
+        pendingInput: null,
       });
 
       try {
@@ -469,8 +532,11 @@ export const useStudioAgentRuntime = ({
           snapshotSummary: summarizeStudioAgentSnapshot(after),
           updatedAt: nowIso(),
           pendingApproval: null,
+          pendingInput: null,
         });
         cancelledReasonRef.current = null;
+        releaseTask();
+        task.complete(detail);
 
         onAgentActivity?.({
           status: 'completed',
@@ -487,6 +553,10 @@ export const useStudioAgentRuntime = ({
         const wasCancelled =
           Boolean(cancelledReasonRef.current) &&
           detail === cancelledReasonRef.current;
+        releaseTask();
+        // No-op when cancelCurrent already marked the row cancelled.
+        if (wasCancelled) task.cancel();
+        else task.fail(detail);
 
         if (wasCancelled) {
           setState((prev) => ({
@@ -511,6 +581,7 @@ export const useStudioAgentRuntime = ({
           snapshotSummary: summarizeStudioAgentSnapshot(snapshotRef.current),
           updatedAt: nowIso(),
           pendingApproval: null,
+          pendingInput: null,
         });
         onAgentActivity?.({
           status: 'error',
@@ -525,6 +596,7 @@ export const useStudioAgentRuntime = ({
     [
       actor,
       approvalMode,
+      cancelCurrent,
       enabled,
       onAgentActivity,
       onAnalyzeImageAsset,
@@ -564,22 +636,24 @@ export const useStudioAgentRuntime = ({
       detail: reason || 'Approval rejected. No action executed.',
       updatedAt: nowIso(),
       pendingApproval: null,
+      pendingInput: null,
     }));
     return { ok: false, detail: reason || 'Approval rejected.' };
   }, []);
 
-  const cancelCurrent = useCallback((reason?: string) => {
-    const detail = reason || 'Studio Agent execution cancelled.';
-    cancelledReasonRef.current = detail;
-    pendingExecutionRef.current = null;
+  const restorePending = useCallback((approval: StudioAgentApprovalRequest, input: Record<string, unknown>) => {
+    pendingExecutionRef.current = { capabilityId: approval.capabilityId, input, taskId: approval.taskId };
+    const capability = getStudioAgentCapability(approval.capabilityId);
     setState((prev) => ({
       ...prev,
-      status: 'idle',
-      detail,
-      updatedAt: nowIso(),
-      pendingApproval: null,
+      status: 'awaiting_approval',
+      capabilityId: approval.capabilityId,
+      capabilityTitle: capability?.title || approval.capabilityId,
+      detail: approval.reason,
+      updatedAt: approval.createdAt,
+      pendingApproval: approval,
+      pendingInput: input,
     }));
-    return { ok: false, detail };
   }, []);
 
   return {
@@ -588,5 +662,6 @@ export const useStudioAgentRuntime = ({
     approvePending,
     rejectPending,
     cancelCurrent,
+    restorePending,
   };
 };

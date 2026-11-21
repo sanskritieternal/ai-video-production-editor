@@ -383,9 +383,10 @@ const mapWan27ImageSize = (
     return `${roundedWidth}*${roundedHeight}`;
 };
 
-const waitForPredictionDirect = async (url: string, token: string): Promise<any> => {
+const waitForPredictionDirect = async (url: string, token: string, maxAttempts = 60, isCancelled?: () => boolean): Promise<any> => {
     let attempts = 0;
-    while (attempts < 60) { // Timeout after 60 seconds
+    while (attempts < maxAttempts) {
+        if (isCancelled?.()) throw new Error('Cancelled.');
         const response = await fetch(proxyUrl(url), {
             headers: {
                 'Authorization': `Bearer ${token}`,
@@ -417,9 +418,10 @@ const waitForPredictionDirect = async (url: string, token: string): Promise<any>
     throw new Error("Prediction timed out.");
 };
 
-const waitForPredictionViaByok = async (url: string): Promise<any> => {
+const waitForPredictionViaByok = async (url: string, maxAttempts = 60, isCancelled?: () => boolean): Promise<any> => {
     let attempts = 0;
-    while (attempts < 60) {
+    while (attempts < maxAttempts) {
+        if (isCancelled?.()) throw new Error('Cancelled.');
         const prediction = await byokProxyJson<any>({
             provider: 'replicate',
             url,
@@ -448,7 +450,7 @@ const waitForPredictionViaByok = async (url: string): Promise<any> => {
     throw new Error("Prediction timed out.");
 };
 
-const runReplicateViaByok = async (model: string, input: any): Promise<any> => {
+const runReplicateViaByok = async (model: string, input: any, isCancelled?: () => boolean): Promise<any> => {
     const modelParts = model.split('/');
     const owner = modelParts[0];
     const nameWithVersion = modelParts.slice(1).join('/');
@@ -476,13 +478,14 @@ const runReplicateViaByok = async (model: string, input: any): Promise<any> => {
     if (!prediction?.urls?.get) {
         throw new Error('Replicate did not return a polling URL.');
     }
-    return waitForPredictionViaByok(prediction.urls.get);
+    // Video predictions routinely run well past 60s; poll kind-aware callers pass a longer budget.
+    return waitForPredictionViaByok(prediction.urls.get, replicateTaskKind(model) === 'video' ? 600 : 60, isCancelled);
 };
 
-const runReplicateInner = async (model: string, input: any): Promise<any> => {
+const runReplicateInner = async (model: string, input: any, isCancelled?: () => boolean): Promise<any> => {
     const token = getReplicateKeyOptional();
     if (!token && shouldUseByokProxy('replicate')) {
-        return runReplicateViaByok(model, input);
+        return runReplicateViaByok(model, input, isCancelled);
     }
     if (!token) {
         throw new Error("Replicate API Token is missing. Please add it in settings.");
@@ -516,7 +519,8 @@ const runReplicateInner = async (model: string, input: any): Promise<any> => {
 
         if (predictionResponse.ok) {
             const prediction = await predictionResponse.json();
-            return await waitForPredictionDirect(prediction.urls.get, token);
+            // Video predictions routinely run well past 60s; poll kind-aware callers pass a longer budget.
+            return await waitForPredictionDirect(prediction.urls.get, token, replicateTaskKind(model) === 'video' ? 600 : 60, isCancelled);
         }
 
         const errorText = await predictionResponse.text().catch(() => '');
@@ -547,9 +551,20 @@ const replicateTaskKind = (model: string): TaskKind => {
 
 const runReplicate = async (model: string, input: any): Promise<any> => {
     const kind = replicateTaskKind(model);
-    const task = startTask({ label: describeReplicateModel(model), kind, provider: 'replicate', estimatedMs: kind === 'video' ? 120_000 : 30_000, message: 'Running…' });
+    let cancelled = false;
+    const task = startTask({
+        label: describeReplicateModel(model),
+        kind,
+        provider: 'replicate',
+        modelId: model,
+        estimatedMs: kind === 'video' ? 120_000 : 30_000,
+        message: 'Running…',
+        // Without this, cancelling in the Task Center just hid the task while the poll loop
+        // kept running (and billing) to completion in the background.
+        cancel: () => { cancelled = true; },
+    });
     try {
-        const output = await runReplicateInner(model, input);
+        const output = await runReplicateInner(model, input, () => cancelled);
         task.complete();
         return output;
     } catch (error) {
@@ -2675,6 +2690,7 @@ export const generateVideoWithVeoReplicate = async (
         prompt,
         aspect_ratio: normalizedRatio,
         resolution: '720p',
+        duration: 8,
     };
     if (imageUri) {
         basePayload.image = imageUri;
@@ -2699,14 +2715,14 @@ export const generateVideoWithVeoReplicate = async (
     try {
         duration = await getVideoDuration(videoUrl);
     } catch (e) {
-        duration = 5;
+        duration = 8;
     }
 
     recordUsage({
         provider: 'replicate',
         model: modelId,
         kind: 'video',
-        units: duration || 5,
+        units: duration || 8,
         unitLabel: 'second',
         note: 'Veo video generation (Replicate)',
     });

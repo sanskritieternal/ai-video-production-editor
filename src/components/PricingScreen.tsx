@@ -4,6 +4,8 @@ import { CostLineItem, CostRate, CostSettings, SubscriptionPlan, UsageLedger, Us
 import { LockIcon } from './icons';
 import { STRIPE_PLANS } from '../config/stripe';
 import { subscriptionService } from '../services/subscriptionService';
+import { printHtml } from '../utils/helpers';
+import { notify } from '../services/appDialogs';
 
 interface PricingScreenProps {
     onSelectPlan: (plan: SubscriptionPlan) => void;
@@ -15,6 +17,9 @@ interface PricingScreenProps {
     canView?: boolean;
     activeRole?: 'artist' | 'director';
 }
+
+const escapeHtml = (value: string) =>
+    value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] as string));
 
 const DEFAULT_SETTINGS: CostSettings = {
     currency: 'USD',
@@ -229,7 +234,7 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
             </head>
             <body>
               <h1>Project Invoice</h1>
-              <p>Project: ${projectName || 'Untitled Project'}</p>
+              <p>Project: ${escapeHtml(projectName || 'Untitled Project')}</p>
               <table>
                 <thead>
                   <tr><th>Item</th><th>Units</th><th>Rate</th><th>Total</th></tr>
@@ -238,28 +243,23 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
                   ${summary.lines
                 .map((line) => {
                     const rateLabel = formatCurrency(toDisplayCurrency(line.unitCost), settings.currency);
-                    return `<tr><td>${line.label}</td><td>${line.units.toFixed(2)} ${line.unitLabel}</td><td>${rateLabel}</td><td>${formatCurrency(toDisplayCurrency(line.cost), settings.currency)}</td></tr>`;
+                    return `<tr><td>${escapeHtml(line.label)}</td><td>${line.units.toFixed(2)} ${escapeHtml(line.unitLabel)}</td><td>${rateLabel}</td><td>${formatCurrency(toDisplayCurrency(line.cost), settings.currency)}</td></tr>`;
                 })
                 .join('')}
                   ${extraItems
-                .map((item) => `<tr><td>${item.label}</td><td>-</td><td>-</td><td>${formatCurrency(toDisplayCurrency(Number(item.amount) || 0), settings.currency)}</td></tr>`)
+                .map((item) => `<tr><td>${escapeHtml(item.label)}</td><td>-</td><td>-</td><td>${formatCurrency(toDisplayCurrency(Number(item.amount) || 0), settings.currency)}</td></tr>`)
                 .join('')}
                   ${settings.includeSoftwareFee
-                ? `<tr><td>${settings.softwareLabel}</td><td>-</td><td>-</td><td>${formatCurrency(toDisplayCurrency(settings.softwareFee), settings.currency)}</td></tr>`
+                ? `<tr><td>${escapeHtml(settings.softwareLabel)}</td><td>-</td><td>-</td><td>${formatCurrency(toDisplayCurrency(settings.softwareFee), settings.currency)}</td></tr>`
                 : ''}
                 </tbody>
               </table>
               <p class="total">Total: ${formatCurrency(toDisplayCurrency(grandTotal), settings.currency)}</p>
-              ${settings.invoiceNotes ? `<p>${settings.invoiceNotes}</p>` : ''}
+              ${settings.invoiceNotes ? `<p>${escapeHtml(settings.invoiceNotes)}</p>` : ''}
             </body>
           </html>
         `;
-        const popup = window.open('', '_blank');
-        if (!popup) return;
-        popup.document.write(html);
-        popup.document.close();
-        popup.focus();
-        popup.print();
+        printHtml(html);
     };
 
     const handleSubscribe = async (priceId: string) => {
@@ -267,20 +267,20 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
             await subscriptionService.checkout(priceId);
         } catch (e: any) {
             console.error("Subscription failed", e);
-            alert(`Failed to start checkout: ${e.message}`);
+            notify(`Failed to start checkout: ${e.message}`, { tone: 'error' });
         }
     };
 
     return (
-        <div className="min-h-screen bg-gray-900 text-white py-12 px-4 sm:px-6 lg:px-8 flex flex-col items-center justify-start relative overflow-x-hidden overflow-y-auto">
+        <div className="min-h-screen bg-panel text-fg py-12 px-4 sm:px-6 lg:px-8 flex flex-col items-center justify-start relative overflow-x-hidden overflow-y-auto">
             {/* Background Ambience */}
-            <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-900/30 rounded-full blur-3xl"></div>
-            <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-purple-900/30 rounded-full blur-3xl"></div>
+            <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-accent/30 rounded-full blur-3xl"></div>
+            <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-accent/30 rounded-full blur-3xl"></div>
 
             {onClose && (
                 <button
                     onClick={onClose}
-                    className="absolute top-6 right-6 text-sm text-gray-400 hover:text-white border border-gray-700 rounded-full px-3 py-1 bg-gray-900/70"
+                    className="absolute top-6 right-6 text-sm text-fg-muted hover:text-fg border border-line rounded-full px-3 py-1 bg-panel/70"
                     aria-label="Close pricing screen"
                 >
                     Close
@@ -300,13 +300,13 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
             )}
 
             <div className="text-center max-w-3xl mx-auto mb-12 relative z-10">
-                <div className="inline-flex p-3 bg-gray-800 rounded-full mb-6 border border-gray-700 shadow-xl">
-                    <LockIcon className="w-8 h-8 text-indigo-400" />
+                <div className="inline-flex p-3 bg-card rounded-full mb-6 border border-line shadow-xl">
+                    <LockIcon className="w-8 h-8 text-accent" />
                 </div>
                 <h1 className="text-4xl font-extrabold sm:text-5xl sm:tracking-tight mb-4">
                     License Required
                 </h1>
-                <p className="text-xl text-gray-400 max-w-2xl mx-auto">
+                <p className="text-xl text-fg-muted max-w-2xl mx-auto">
                     AI Video Production Editor is a premium tool. <br />
                     Purchase a lifetime license to unlock the full production suite.
                 </p>
@@ -314,31 +314,31 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
 
             <div className="w-full max-w-5xl relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {Object.values(STRIPE_PLANS).map((plan) => (
-                    <div key={plan.id} className="flex flex-col bg-gray-800 rounded-2xl border border-gray-700 shadow-xl overflow-hidden transform transition-all hover:scale-[1.02] hover:border-indigo-500/50">
+                    <div key={plan.id} className="flex flex-col bg-card rounded-2xl border border-line shadow-xl overflow-hidden transform transition-all hover:scale-[1.02] hover:border-accent/50">
                         {/* Header */}
-                        <div className="bg-gray-900/50 p-6 text-center border-b border-gray-700">
-                            <h3 className="text-xl font-bold text-white mb-2">{plan.name}</h3>
-                            <div className="flex items-center justify-center text-white">
+                        <div className="bg-panel/50 p-6 text-center border-b border-line">
+                            <h3 className="text-xl font-bold text-fg mb-2">{plan.name}</h3>
+                            <div className="flex items-center justify-center text-fg">
                                 <span className="text-3xl font-extrabold tracking-tight">€{plan.price}</span>
-                                <span className="ml-2 text-sm font-medium text-gray-400">/ {plan.interval === 'one_time' ? 'once' : plan.interval}</span>
+                                <span className="ml-2 text-sm font-medium text-fg-muted">/ {plan.interval === 'one_time' ? 'once' : plan.interval}</span>
                             </div>
                         </div>
 
                         {/* Features */}
-                        <div className="p-6 bg-gray-800 flex-grow">
+                        <div className="p-6 bg-card flex-grow">
                             <ul className="space-y-3 mb-6">
-                                <li className="flex items-center text-sm text-gray-300">
+                                <li className="flex items-center text-sm text-fg-muted">
                                     <CheckIcon />
                                     <span className="ml-3">Full Access to Studio</span>
                                 </li>
                                 {plan.id === 'byo' && (
-                                    <li className="flex items-center text-sm text-gray-300">
+                                    <li className="flex items-center text-sm text-fg-muted">
                                         <CheckIcon />
                                         <span className="ml-3">Bring Your Own Keys</span>
                                     </li>
                                 )}
                                 {plan.id === 'studio' && (
-                                    <li className="flex items-center text-sm text-gray-300">
+                                    <li className="flex items-center text-sm text-fg-muted">
                                         <CheckIcon />
                                         <span className="ml-3">Priority Support</span>
                                     </li>
@@ -347,7 +347,7 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
 
                             <button
                                 onClick={() => handleSubscribe(plan.priceId)}
-                                className="block w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 px-4 rounded-lg text-center transition-all shadow-lg shadow-indigo-500/30 active:scale-95"
+                                className="block w-full bg-action hover:brightness-110 text-white font-bold py-3 px-4 rounded-lg text-center transition-all shadow-lg shadow-indigo-500/30 active:scale-95"
                             >
                                 {plan.interval === 'one_time' ? 'Buy License' : 'Subscribe'}
                             </button>
@@ -361,9 +361,9 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
                     <div className="flex items-center justify-between gap-3">
                         <div>
                             <h2 className="text-xl font-semibold">Project Usage & Costs</h2>
-                            <p className="text-xs text-gray-400">Model-based pricing with editable rates; token-based items may need manual rates.</p>
+                            <p className="text-xs text-fg-muted">Model-based pricing with editable rates; token-based items may need manual rates.</p>
                         </div>
-                        <div className="flex items-center gap-2 text-xs text-gray-400">
+                        <div className="flex items-center gap-2 text-xs text-fg-muted">
                             <span>Role: {activeRole}</span>
                             <label className="sr-only" htmlFor="pricing-currency">Currency</label>
                             <select
@@ -377,12 +377,12 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
                                 <option value="USD">USD</option>
                                 <option value="EUR">EUR</option>
                             </select>
-                            <span className="text-[10px] text-gray-500">USD→EUR {fxRate.toFixed(2)}</span>
+                            <span className="text-[10px] text-fg-subtle">USD→EUR {fxRate.toFixed(2)}</span>
                         </div>
                     </div>
 
                     {!canSeeDetails && (
-                        <div className="mt-4 rounded-lg border border-gray-700 bg-gray-900/60 p-4 text-sm text-gray-400">
+                        <div className="mt-4 rounded-lg border border-line bg-panel/60 p-4 text-sm text-fg-muted">
                             Usage visibility is disabled for your role.
                         </div>
                     )}
@@ -390,10 +390,10 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
                     {canSeeDetails && (
                         <>
                             <div className="mt-4 overflow-x-auto">
-                                <table className="w-full text-xs text-gray-300">
+                                <table className="w-full text-xs text-fg-muted">
                                     <caption className="sr-only">Usage cost breakdown by provider and model</caption>
                                     <thead>
-                                        <tr className="text-gray-500">
+                                        <tr className="text-fg-subtle">
                                             <th scope="col" className="text-left pb-2">Provider</th>
                                             <th scope="col" className="text-left pb-2">Type</th>
                                             <th scope="col" className="text-left pb-2">Units</th>
@@ -404,13 +404,13 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
                                     <tbody>
                                         {summary.lines.length === 0 && (
                                             <tr>
-                                                <td colSpan={5} className="py-4 text-gray-500">
+                                                <td colSpan={5} className="py-4 text-fg-subtle">
                                                     No usage recorded yet.
                                                 </td>
                                             </tr>
                                         )}
                                         {summary.lines.map((line) => (
-                                            <tr key={`${line.provider}-${line.kind}-${line.model || 'fallback'}`} className="border-t border-gray-800">
+                                            <tr key={`${line.provider}-${line.kind}-${line.model || 'fallback'}`} className="border-t border-line">
                                                 <td className="py-2">{line.provider}</td>
                                                 <td className="py-2">{line.model || line.kind}</td>
                                                 <td className="py-2">{line.units.toFixed(2)} {line.unitLabel}</td>
@@ -422,25 +422,25 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
                                 </table>
                             </div>
 
-                            <div className="mt-4 flex flex-wrap items-center justify-between gap-4 text-sm text-gray-200" aria-live="polite">
+                            <div className="mt-4 flex flex-wrap items-center justify-between gap-4 text-sm text-fg" aria-live="polite">
                                 <div>
-                                    <div className="text-xs uppercase tracking-wider text-gray-500">Usage Total</div>
+                                    <div className="text-xs uppercase tracking-wider text-fg-subtle">Usage Total</div>
                                     <div className="text-lg font-semibold">{formatCurrency(toDisplayCurrency(summary.usageTotal), settings.currency)}</div>
                                 </div>
                                 <div>
-                                    <div className="text-xs uppercase tracking-wider text-gray-500">Grand Total</div>
+                                    <div className="text-xs uppercase tracking-wider text-fg-subtle">Grand Total</div>
                                     <div className="text-lg font-semibold">{formatCurrency(toDisplayCurrency(grandTotal), settings.currency)}</div>
                                 </div>
                                 <div className="flex gap-2">
                                     <button
                                         onClick={handleExportJson}
-                                        className="bg-gray-700 hover:bg-gray-600 text-white text-xs font-semibold px-3 py-2 rounded"
+                                        className="bg-raised hover:bg-raised-2 text-fg text-xs font-semibold px-3 py-2 rounded"
                                     >
                                         Export JSON
                                     </button>
                                     <button
                                         onClick={handleExportPdf}
-                                        className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3 py-2 rounded"
+                                        className="bg-action hover:brightness-110 text-white text-xs font-semibold px-3 py-2 rounded"
                                     >
                                         Export Invoice PDF
                                     </button>
@@ -455,8 +455,8 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
                         <div className="mt-6 grid gap-6 md:grid-cols-2">
                             <div className="app-card p-5">
                                 <h3 className="text-sm font-semibold">Visibility & Software Fee</h3>
-                                <p className="mt-1 text-xs text-gray-400">Control who sees usage totals and add software cost.</p>
-                                <div className="mt-4 space-y-3 text-xs text-gray-300">
+                                <p className="mt-1 text-xs text-fg-muted">Control who sees usage totals and add software cost.</p>
+                                <div className="mt-4 space-y-3 text-xs text-fg-muted">
                                     <label className="flex items-center gap-2">
                                         <input
                                             type="checkbox"
@@ -512,16 +512,16 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
 
                             <div className="app-card p-5">
                                 <h3 className="text-sm font-semibold">Additional Line Items</h3>
-                                <p className="mt-1 text-xs text-gray-400">Add manual charges for clients.</p>
+                                <p className="mt-1 text-xs text-fg-muted">Add manual charges for clients.</p>
                                 <div className="mt-3 space-y-2">
-                                    {extraItems.length === 0 && <div className="text-xs text-gray-500">No extras yet.</div>}
+                                    {extraItems.length === 0 && <div className="text-xs text-fg-subtle">No extras yet.</div>}
                                     {extraItems.map((item) => (
                                         <div key={item.id} className="flex items-center justify-between text-xs">
                                             <div>{item.label}</div>
                                             <div className="flex items-center gap-2">
                                                 <span>{formatCurrency(toDisplayCurrency(Number(item.amount) || 0), settings.currency)}</span>
                                                 <button
-                                                    className="text-gray-500 hover:text-white"
+                                                    className="text-fg-subtle hover:text-fg"
                                                     onClick={() => handleRemoveLineItem(item.id)}
                                                     disabled={!canEdit}
                                                     aria-label={`Remove line item ${item.label}`}
@@ -552,7 +552,7 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
                                         aria-label="New line item amount"
                                     />
                                     <button
-                                        className="app-button border border-gray-600 text-xs"
+                                        className="app-button border border-line-strong text-xs"
                                         onClick={handleAddLineItem}
                                         disabled={!canEdit}
                                         aria-label="Add line item"
@@ -565,13 +565,13 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
 
                         <div className="mt-6 app-card p-5">
                             <h3 className="text-sm font-semibold">Model Rates</h3>
-                            <p className="mt-1 text-xs text-gray-400">Defaults follow public pricing ranges (midpoints). Adjust to match your billing.</p>
+                            <p className="mt-1 text-xs text-fg-muted">Defaults follow public pricing ranges (midpoints). Adjust to match your billing.</p>
                             <div className="mt-3 grid gap-2">
                                 {modelRates.map((rate) => (
-                                    <div key={rate.id} className="flex items-center justify-between gap-4 text-xs text-gray-300">
+                                    <div key={rate.id} className="flex items-center justify-between gap-4 text-xs text-fg-muted">
                                         <div className="flex-1">
                                             <div className="font-semibold">{rate.label || rate.model || `${rate.provider} ${rate.kind}`}</div>
-                                            <div className="text-[10px] text-gray-500">{rate.model || '-'} · {rate.kind}</div>
+                                            <div className="text-[10px] text-fg-subtle">{rate.model || '-'} · {rate.kind}</div>
                                         </div>
                                         <div className="flex items-center gap-2">
                                             <input
@@ -584,14 +584,14 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
                                                 step={0.001}
                                                 aria-label={`Rate for ${rate.label || rate.model || `${rate.provider} ${rate.kind}`}`}
                                             />
-                                            <span className="text-[10px] text-gray-500">per {rate.unitLabel}</span>
+                                            <span className="text-[10px] text-fg-subtle">per {rate.unitLabel}</span>
                                         </div>
                                     </div>
                                 ))}
                             </div>
                             {observedModels.length > 0 && (
-                                <div className="mt-4 border-t border-gray-800 pt-3">
-                                    <div className="text-xs text-gray-400">Add rates for newly used models:</div>
+                                <div className="mt-4 border-t border-line pt-3">
+                                    <div className="text-xs text-fg-muted">Add rates for newly used models:</div>
                                     <div className="mt-2 flex items-center gap-2">
                                         <select
                                             className="app-select text-xs flex-1"
@@ -608,7 +608,7 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
                                             ))}
                                         </select>
                                         <button
-                                            className="app-button border border-gray-600 text-xs"
+                                            className="app-button border border-line-strong text-xs"
                                             disabled={!canEdit || !selectedModel}
                                             onClick={() => {
                                                 const match = observedModels.find((item) => item.model === selectedModel);
@@ -637,13 +637,13 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
 
                         <div className="mt-6 app-card p-5">
                             <h3 className="text-sm font-semibold">Provider Fallback Rates</h3>
-                            <p className="mt-1 text-xs text-gray-400">Used when a model has no specific rate (average defaults).</p>
+                            <p className="mt-1 text-xs text-fg-muted">Used when a model has no specific rate (average defaults).</p>
                             <div className="mt-3 grid gap-2">
                                 {fallbackRates.map((rate) => (
-                                    <div key={rate.id} className="flex items-center justify-between gap-4 text-xs text-gray-300">
+                                    <div key={rate.id} className="flex items-center justify-between gap-4 text-xs text-fg-muted">
                                         <div className="flex-1">
                                             <div className="font-semibold">{rate.label || `${rate.provider} ${rate.kind}`}</div>
-                                            <div className="text-[10px] text-gray-500">{rate.provider} · {rate.kind}</div>
+                                            <div className="text-[10px] text-fg-subtle">{rate.provider} · {rate.kind}</div>
                                         </div>
                                         <div className="flex items-center gap-2">
                                             <input
@@ -656,13 +656,13 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
                                                 step={0.001}
                                                 aria-label={`Fallback rate for ${rate.label || `${rate.provider} ${rate.kind}`}`}
                                             />
-                                            <span className="text-[10px] text-gray-500">per {rate.unitLabel}</span>
+                                            <span className="text-[10px] text-fg-subtle">per {rate.unitLabel}</span>
                                         </div>
                                     </div>
                                 ))}
                             </div>
                             <div className="mt-4">
-                                <label htmlFor="pricing-invoice-notes" className="block text-xs text-gray-400 mb-1">Invoice Notes</label>
+                                <label htmlFor="pricing-invoice-notes" className="block text-xs text-fg-muted mb-1">Invoice Notes</label>
                                 <textarea
                                     id="pricing-invoice-notes"
                                     className="app-textarea text-xs"
@@ -681,8 +681,8 @@ const PricingScreen: React.FC<PricingScreenProps> = ({
 };
 
 const CheckIcon: React.FC = () => (
-    <div className="flex-shrink-0 w-6 h-6 rounded-full bg-green-500/10 flex items-center justify-center">
-        <svg className="w-4 h-4 text-green-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+    <div className="flex-shrink-0 w-6 h-6 rounded-full bg-success/10 flex items-center justify-center">
+        <svg className="w-4 h-4 text-success" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
             <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
         </svg>
     </div>

@@ -9,6 +9,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { bakeFxForExport, clipsNeedingBake } from '../fx/bake';
 import { startTask, type TaskHandle } from '../services/taskCenter';
+import { toExportBrand } from '../services/brandKits';
+import { useActiveBrandKit } from '../services/brandKitStore';
 import { MediaItem, TimelineClip, TimelineTrack } from '../types';
 import type { PreviewPlayerHandle } from '../components/PreviewPlayer';
 import { getQuickExportFormat, type ExportColorProfile, type ExportContainer, type ExportVideoCodec } from '../utils/exportSettings';
@@ -29,14 +31,16 @@ import {
     type DestinationKind,
     type SourceInfo,
 } from './export-pro/deliveryModel';
-import { ffmpegPreflight } from './export-pro/preflight';
+import { ffmpegNotes, ffmpegPreflight } from './export-pro/preflight';
 import { finishRun, nextRunnableJob, queueSummary, updateJob, type ExportJob } from './export-pro/exportState';
 import { dispatchExportCommand, getExportState, setExportState, subscribeExportState } from './export-pro/exportStore';
+import { projectChanged, resetForProject } from './export-pro/projectReset';
 import type { ExportDispatch } from './export-pro/ExportFields';
 import type { ExportViewModel } from './export-pro/ExportViewShared';
 import ExportViewer from './export-pro/ExportViewer';
 import PremiereExportView from './export-pro/PremiereExportView';
 import DavinciDeliverView from './export-pro/DavinciDeliverView';
+import { assertInterchangeCompatible } from './export-pro/interchangeCompatibility';
 import './export-pro/exportPro.css';
 
 interface ExportWorkspaceProps {
@@ -48,7 +52,7 @@ interface ExportWorkspaceProps {
     soundMix?: unknown;
 }
 
-const CANCELLED = 'Export abgebrochen.';
+const CANCELLED = 'Export cancelled.';
 type ElectronProject = {
     exportVideo?: (payload: { folderPath: string; project: unknown; settings: unknown }) => Promise<{ ok: boolean; outputPath?: string; error?: string }>;
     onExportProgress?: (callback: (progress: Record<string, unknown>) => void) => void;
@@ -117,12 +121,24 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
     );
     const timelineName = useMemo(() => {
         const base = projectPath ? projectPath.replace(/[/\\]+$/, '').split(/[/\\]/).pop() : '';
-        return base || 'Sequenz 01';
+        return base || 'Sequence 01';
     }, [projectPath]);
+    // The range and the file name belong to one project: a different project starts from the whole sequence.
+    useEffect(() => {
+        if (!projectPath) return;
+        let last: string | null = null;
+        try { last = window.localStorage?.getItem('avpe.exportPage.project.v1') ?? null; } catch { /* no storage */ }
+        if (!projectChanged(last, projectPath)) return;
+        try { window.localStorage?.setItem('avpe.exportPage.project.v1', projectPath); } catch { /* no storage */ }
+        setExportState((current) => resetForProject(current, timelineName));
+    }, [projectPath, timelineName]);
     const range = resolveRange(settings.range, timelineDuration);
     const fps = settings.video.fps;
 
     // Latest props/context for callbacks that outlive a render (runner, live commands).
+    const brandKit = useActiveBrandKit();
+    const brandKitRef = useRef(brandKit);
+    brandKitRef.current = brandKit;
     const live = useRef({ mediaItems, timelineClips, timelineTracks, projectPath, soundMix, timelineDuration, timelineName, previewTime, sourceInfo });
     live.current = { mediaItems, timelineClips, timelineTracks, projectPath, soundMix, timelineDuration, timelineName, previewTime, sourceInfo };
 
@@ -209,35 +225,36 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
             ocioConfigId: s.interchange.ocioConfigId as OpenColorIOConfigId,
             ocioConfigPath: s.interchange.ocioConfigPath,
         };
-        if (job.interchangeFormat !== 'ocio-manifest' && clips.length === 0) throw new Error('Timeline ist leer.');
+        if (job.interchangeFormat) assertInterchangeCompatible(job.interchangeFormat, { mediaItems, timelineClips, timelineTracks });
+        if (job.interchangeFormat !== 'ocio-manifest' && clips.length === 0) throw new Error('The timeline is empty.');
         const vfx = () => buildVfxHandoffManifest({ ...base, handleFrames: s.interchange.vfxHandleFrames, mediaItems: media, timelineClips: clips, timelineTracks: tracks });
         switch (job.interchangeFormat) {
             case 'otio':
                 downloadTextFile(job.fileName, buildOpenTimelineIOFromTimeline({ projectName, fps: video.fps, width: video.width, height: video.height, mediaItems: media, timelineClips: clips, timelineTracks: tracks }), 'application/vnd.opentimelineio+json');
-                return 'OpenTimelineIO für Schnitt- und VFX-Übergabe.';
+                return 'OpenTimelineIO editorial/VFX handoff; target import is not verified on this machine.';
             case 'nuke':
                 downloadTextFile(job.fileName, buildNukeScriptFromVfxHandoffManifest(vfx()), 'text/plain');
-                return 'Nuke-Skript mit Read-Nodes, Handles und OCIO-Hinweisen.';
+                return 'Nuke script with Read nodes, handles, and OCIO hints.';
             case 'natron':
                 downloadTextFile(job.fileName, buildNatronPythonScriptFromVfxHandoffManifest(vfx()), 'text/x-python');
-                return 'Natron-Python-Skript mit Projekt-Einstellungen und Read-Nodes.';
+                return 'Natron Python script with project settings and Read nodes.';
             case 'vfx-manifest':
                 downloadTextFile(job.fileName, vfx(), 'application/json');
-                return 'VFX-Übergabe-Manifest (Resolve, Nuke, Natron, OpenRV, Blender).';
+                return 'VFX handoff manifest; target-tool import is not verified on this machine.';
             case 'ocio-manifest':
                 downloadTextFile(job.fileName, buildOpenColorIOManifest(base), 'application/json');
                 return 'OCIO-/ACES-Farbmanifest.';
             case 'fcpxml':
             default:
                 downloadTextFile(job.fileName, buildFcpxmlFromTimeline({ projectName, fps: video.fps, width: video.width, height: video.height, mediaItems: media, timelineClips: clips, timelineTracks: tracks }), 'application/xml');
-                return 'FCPXML für Premiere und Resolve.';
+                return 'FCPXML 1.10 for Final Cut Pro and Resolve; target import is unverified. Not for Premiere Pro.';
         }
     };
 
     /** "Schnell (Browser)": real-time MediaRecorder capture of the preview canvas (WebM, no audio). */
     const recordInBrowser = async (job: ExportJob, onProgress: (percent: number, detail: string) => void) => {
         const quickFormat = getQuickExportFormat();
-        if (!quickFormat) throw new Error('Dieser Browser kann kein WebM aufnehmen. Bitte FFmpeg-Export in der Desktop-App nutzen.');
+        if (!quickFormat) throw new Error('This browser cannot record WebM. Use FFmpeg export in the desktop app.');
         const video = constrainVideo(job.settings.video);
         setPreviewPlaying(false);
         setRecordingSize({ width: video.width, height: video.height });
@@ -245,7 +262,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         try {
             await wait(500);
             const canvas = playerRef.current?.getCanvas();
-            if (!canvas) throw new Error('Render-Canvas ist nicht verfügbar.');
+            if (!canvas) throw new Error('The render canvas is unavailable.');
             const stream = canvas.captureStream(Math.max(1, video.fps));
             const recorder = new MediaRecorder(new MediaStream([...stream.getTracks()]), {
                 mimeType: quickFormat.mimeType,
@@ -288,9 +305,9 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         }
     };
 
-    /** Browser fallback for Einzelbild: PNG straight from the preview canvas. */
+    /** Browser fallback for Still: PNG straight from the preview canvas. */
     const snapshotInBrowser = async (job: ExportJob) => {
-        if (job.settings.still.format !== 'png') throw new Error('EXR, TIFF und DPX gibt es nur in der Desktop-App (FFmpeg).');
+        if (job.settings.still.format !== 'png') throw new Error('EXR, TIFF, and DPX are only available in the desktop app (FFmpeg).');
         const video = constrainVideo(job.settings.video);
         setPreviewPlaying(false);
         setRecordingSize({ width: video.width, height: video.height });
@@ -298,9 +315,9 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         try {
             await wait(600);
             const canvas = playerRef.current?.getCanvas();
-            if (!canvas) throw new Error('Render-Canvas ist nicht verfügbar.');
+            if (!canvas) throw new Error('The render canvas is unavailable.');
             const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-            if (!blob) throw new Error('PNG konnte nicht erzeugt werden.');
+            if (!blob) throw new Error('Could not create PNG.');
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
@@ -318,11 +335,12 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
     /** FFmpeg render through project:exportVideo (renderTimeline with a `delivery` block). */
     const renderWithFfmpeg = async (job: ExportJob, onProgress: (percent: number, detail: string) => void) => {
         const ipc = electronProject();
-        if (!ipc?.exportVideo) throw new Error('Der FFmpeg-Export braucht die Desktop-App.');
+        if (!ipc?.exportVideo) throw new Error('The FFmpeg export requires the desktop app.');
         const { projectPath: folder, timelineClips: clips, timelineTracks: tracks, mediaItems: media, soundMix: mix } = live.current;
-        if (!folder) throw new Error('Projekt zuerst in einem Ordner speichern, dann exportieren.');
+        if (!folder) throw new Error('Save the project in a folder before exporting.');
         if (job.kind === 'interchange') throw new Error('Interchange jobs are not rendered.');
-        const normalizedSettings = buildRenderPayload(job.kind, job.settings, job.range, job.id, job.stillTime);
+        // The kit is read when the job renders, so a job queued earlier gets the kit as it is now.
+        const normalizedSettings = buildRenderPayload(job.kind, job.settings, job.range, job.id, job.stillTime, toExportBrand(brandKitRef.current));
         const setProgress = (percent: number) => onProgress(percent, '');
         const setRenderDetail = (detail: string) => onProgress(-1, detail);
 
@@ -365,7 +383,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
                 project: mix ? { ...exportProject, soundMix: mix } : exportProject,
                 settings: normalizedSettings,
             });
-            if (!result.ok || !result.outputPath) throw new Error(result.error || 'Unbekannter Fehler.');
+            if (!result.ok || !result.outputPath) throw new Error(result.error || 'Unknown error.');
             return result.outputPath;
         } finally {
             ipc.removeExportProgressListener?.();
@@ -375,7 +393,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
     const executeJob = async (job: ExportJob) => {
         let lastPercent = 0;
         let lastDetail = '';
-        const task: TaskHandle = startTask({ label: `Export · ${job.fileName}`, kind: 'export', provider: job.kind === 'interchange' ? 'text' : job.settings.engine, message: 'Startet …', progress: 0 });
+        const task: TaskHandle = startTask({ label: `Export · ${job.fileName}`, kind: 'export', provider: job.kind === 'interchange' ? 'text' : job.settings.engine, message: 'Starting…', progress: 0 });
         const onProgress = (percent: number, detail: string) => {
             if (percent >= 0) lastPercent = Math.max(0, Math.min(100, percent));
             if (detail) lastDetail = detail;
@@ -390,17 +408,17 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
                 outputPath = job.fileName;
             } else if (job.kind === 'media' && job.settings.engine === 'browser') {
                 outputPath = await recordInBrowser(job, onProgress);
-                detail = 'WebM heruntergeladen.';
+                detail = 'WebM downloaded.';
             } else if (job.kind === 'still' && !electronProject()?.exportVideo) {
                 outputPath = await snapshotInBrowser(job);
-                detail = 'PNG aus der Vorschau heruntergeladen.';
+                detail = 'PNG downloaded from the preview.';
             } else {
                 outputPath = await renderWithFfmpeg(job, onProgress);
-                detail = 'Gespeichert.';
+                detail = 'Saved.';
             }
             patchJob(job.id, { status: 'done', progress: 100, detail, outputPath });
-            task.complete(`Gespeichert: ${outputPath}`);
-            setMessage({ text: `Fertig: ${outputPath}`, tone: 'info' });
+            task.complete(`Saved: ${outputPath}`);
+            setMessage({ text: `Finished: ${outputPath}`, tone: 'info' });
         } catch (error) {
             const text = error instanceof Error ? error.message : String(error);
             const cancelled = cancelRef.current || text === CANCELLED;
@@ -423,7 +441,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         runningRef.current = true;
         cancelRef.current = false;
         currentJobRef.current = job;
-        patchJob(job.id, { status: 'running', progress: 0, detail: 'Startet …' });
+        patchJob(job.id, { status: 'running', progress: 0, detail: 'Starting…' });
         void executeJob(job).finally(() => {
             runningRef.current = false;
             currentJobRef.current = null;
@@ -470,18 +488,22 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         void electronProject()?.openFolder?.({ folderPath: job.kind === 'sequence' ? job.outputPath : dirname(job.outputPath) });
     }, []);
 
-    // ─── Keyboard: Leertaste, I/O, ←/→, Pos1/Ende ───────────────────────
+    // ─── Keyboard: space, I/O, arrows, Home/End ─────────────────────────
+    // React's synthetic onKeyDown doesn't stop the underlying native event from bubbling to
+    // window on its own — without stopPropagation, App.tsx's global shortcut handler also saw
+    // these same keys ('o' most seriously, which it treats as "set roll trim mode" on the main
+    // timeline, an unrelated side effect while the user was only marking an export out point).
     const onKeyDown = (event: React.KeyboardEvent) => {
         const target = event.target as HTMLElement;
         if (target.closest('input, textarea, select')) return;
         const frame = 1 / Math.max(1, fps);
-        if (event.key === ' ') { event.preventDefault(); togglePlay(); }
-        else if (event.key === 'i' || event.key === 'I') markIn();
-        else if (event.key === 'o' || event.key === 'O') markOut();
-        else if (event.key === 'ArrowLeft') seek(previewTime - frame);
-        else if (event.key === 'ArrowRight') seek(previewTime + frame);
-        else if (event.key === 'Home') seek(0);
-        else if (event.key === 'End') seek(timelineDuration);
+        if (event.key === ' ') { event.preventDefault(); event.stopPropagation(); togglePlay(); }
+        else if (event.key === 'i' || event.key === 'I') { event.stopPropagation(); markIn(); }
+        else if (event.key === 'o' || event.key === 'O') { event.stopPropagation(); markOut(); }
+        else if (event.key === 'ArrowLeft') { event.stopPropagation(); seek(previewTime - frame); }
+        else if (event.key === 'ArrowRight') { event.stopPropagation(); seek(previewTime + frame); }
+        else if (event.key === 'Home') { event.stopPropagation(); seek(0); }
+        else if (event.key === 'End') { event.stopPropagation(); seek(timelineDuration); }
     };
 
     // ─── View model ─────────────────────────────────────────────────────
@@ -493,16 +515,16 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
     };
     const relevantKinds = state.view === 'davinci' ? [state.davinciKind] : DESTINATION_KINDS.filter((kind) => state.enabledDestinations[kind]);
     const exportBlockReason = (() => {
-        if (timelineClips.length === 0) return 'Die Timeline ist leer.';
+        if (timelineClips.length === 0) return 'The timeline is empty.';
         const desktopKinds = relevantKinds.filter((kind) => needsDesktop(kind, settings));
-        if (desktopKinds.length > 0 && !hasElectron) return 'FFmpeg-Export nur in der Desktop-App – im Browser: Vorgabe „Schnell (Browser)“, Einzelbild PNG oder Austauschdateien.';
-        if (desktopKinds.length > 0 && !projectPath) return 'Projekt zuerst in einem Ordner speichern.';
+        if (desktopKinds.length > 0 && !hasElectron) return 'FFmpeg export is available only in the desktop app. In the browser, use Fast (Browser), a PNG still, or interchange files.';
+        if (desktopKinds.length > 0 && !projectPath) return 'Save the project in a folder first.';
         return null;
     })();
 
     const preflight = useMemo(
         () => (relevantKinds.some((kind) => kind !== 'interchange' && kind !== 'audio' && needsDesktop(kind, settings))
-            ? ffmpegPreflight(timelineClips, mediaItems, timelineTracks).map((issue) => issue.message)
+            ? [...ffmpegPreflight(timelineClips, mediaItems, timelineTracks).map((issue) => issue.message), ...ffmpegNotes(timelineClips, mediaItems, timelineTracks)]
             : []),
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [timelineClips, mediaItems, timelineTracks, relevantKinds.join(','), settings.engine, settings.still.format, hasElectron],
@@ -577,7 +599,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
                     {summary.running > 0 ? ` · rendert (${summary.overallProgress} %)` : summary.pending > 0 ? ` · ${summary.pending} wartend` : ''}
                 </span>
                 <span className="xp-topbar__spacer" />
-                <div className="xp-seg" role="group" aria-label="Ansicht">
+                <div className="xp-seg" role="group" aria-label="View">
                     <button type="button" className="xp-seg__btn" aria-pressed={state.view === 'premiere'} data-automation-id="export.view.premiere" onClick={() => dispatch('export.view.set', { view: 'premiere' })}>Premiere</button>
                     <button type="button" className="xp-seg__btn" aria-pressed={state.view === 'davinci'} data-automation-id="export.view.davinci" onClick={() => dispatch('export.view.set', { view: 'davinci' })}>DaVinci</button>
                 </div>

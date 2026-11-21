@@ -5,11 +5,11 @@
   --cutp-panel: #1d1d1f;
   --cutp-well: #151516;
   --cutp-head: #252527;
-  --cutp-line: rgb(255 255 255 / 0.07);
-  --cutp-line-strong: rgb(255 255 255 / 0.14);
+  --cutp-line: rgb(var(--wash) / 0.07);
+  --cutp-line-strong: rgb(var(--wash) / 0.14);
   --cutp-text: #d6d6d9;
-  --cutp-dim: #8d8d93;
-  --cutp-hover: rgb(255 255 255 / 0.07);
+  --cutp-dim: #b5b7bf;
+  --cutp-hover: rgb(var(--wash) / 0.07);
   --cutp-accent: var(--app-accent, #7c8cff);
   --cutp-accent-rgb: var(--app-accent-rgb, 124 140 255);
   --cutp-video: #3e5d86;
@@ -39,7 +39,7 @@
   display: inline-flex; align-items: center; gap: 0.35rem;
   height: 24px; padding: 0 0.55rem;
   border: 1px solid transparent; border-radius: 3px;
-  background: rgb(255 255 255 / 0.04); color: var(--cutp-text);
+  background: rgb(var(--wash) / 0.04); color: var(--cutp-text);
   font-size: 11px; white-space: nowrap; cursor: pointer;
 }
 .cutp .cutp-btn:hover { background: var(--cutp-hover); border-color: var(--cutp-line-strong); }
@@ -110,7 +110,7 @@
 .cutp-smart { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; padding: 4px; border-top: 1px solid var(--cutp-line); background: var(--cutp-head); }
 .cutp-smart__btn {
   display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px;
-  border: 1px solid transparent; border-radius: 3px; background: rgb(255 255 255 / 0.03); color: var(--cutp-text); cursor: pointer;
+  border: 1px solid transparent; border-radius: 3px; background: rgb(var(--wash) / 0.03); color: var(--cutp-text); cursor: pointer;
 }
 .cutp-smart__btn span { font-size: 9.5px; color: var(--cutp-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .cutp-smart__btn:hover:not(:disabled) { background: var(--cutp-hover); border-color: var(--cutp-line-strong); }
@@ -140,8 +140,8 @@
 .cutp-surface__cursor { position: absolute; top: 10%; bottom: 10%; width: 1px; background: #ff5050; }
 
 /* Scrubber */
-.cutp-scrub { position: relative; height: 16px; margin: 0; background: #101012; border-top: 1px solid var(--cutp-line); cursor: pointer; touch-action: none; }
-.cutp-scrub__seg { position: absolute; top: 0; bottom: 0; width: 1px; background: rgb(255 255 255 / 0.18); }
+.cutp-scrub { position: relative; height: 16px; margin: 0; background: var(--cutp-well); border-top: 1px solid var(--cutp-line); cursor: pointer; touch-action: none; }
+.cutp-scrub__seg { position: absolute; top: 0; bottom: 0; width: 1px; background: rgb(var(--wash) / 0.18); }
 .cutp-scrub__range { position: absolute; top: 3px; bottom: 3px; background: rgb(var(--cutp-accent-rgb) / 0.35); }
 .cutp-scrub__mark { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--cutp-accent); }
 .cutp-scrub__head { position: absolute; top: -1px; bottom: -1px; width: 2px; margin-left: -1px; background: #ff4040; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.5); }
@@ -167,6 +167,13 @@
 .cutp-divider { height: 5px; cursor: row-resize; background: var(--cutp-gap); }
 .cutp-divider:hover { background: rgb(var(--cutp-accent-rgb) / 0.35); }
 .cutp-tlbar { display: flex; align-items: center; gap: 4px; padding: 3px 6px; background: var(--cutp-head); border-top: 1px solid var(--cutp-line); border-bottom: 1px solid var(--cutp-line); min-width: 0; }
+
+@media (max-width: 760px), (max-height: 520px) {
+  .cutp-bar,
+  .cutp-tlbar { min-height: 40px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+  .cutp-bar > *,
+  .cutp-tlbar > * { flex: 0 0 auto; }
+}
 .cutp-zoom { width: 110px; accent-color: var(--cutp-accent); }
 
 /* Dual timeline */
@@ -175,14 +182,14 @@
 .cutp-ov__label { width: 54px; flex: 0 0 54px; display: flex; align-items: center; justify-content: center; color: var(--cutp-dim); font-size: 10px; border-right: 1px solid var(--cutp-line); }
 .cutp-ov__lanes { position: relative; flex: 1; min-width: 0; overflow: hidden; cursor: pointer; touch-action: none; min-height: 40px; }
 .cutp-ov__ruler { position: absolute; left: 0; right: 0; top: 0; height: 13px; border-bottom: 1px solid var(--cutp-line); }
-.cutp-ov__ruler span { position: absolute; top: 0; padding-left: 3px; border-left: 1px solid rgb(255 255 255 / 0.2); font-size: 9px; color: var(--cutp-dim); line-height: 12px; }
+.cutp-ov__ruler span { position: absolute; top: 0; padding-left: 3px; border-left: 1px solid rgb(var(--wash) / 0.2); font-size: 9px; color: var(--cutp-dim); line-height: 12px; }
 .cutp-ov__row { position: absolute; left: 0; right: 0; }
 .cutp-ov__clip { position: absolute; top: 0; bottom: 0; border-radius: 1px; background: var(--cutp-video); }
 .cutp-ov__clip--image { background: var(--cutp-image); }
 .cutp-ov__clip--audio { background: var(--cutp-audio); }
 .cutp-ov__clip--sel { box-shadow: inset 0 0 0 1px #f3c14b; }
 .cutp-ov__range { position: absolute; top: 13px; bottom: 0; background: rgb(var(--cutp-accent-rgb) / 0.16); }
-.cutp-ov__window { position: absolute; top: 13px; bottom: 0; border: 1px solid rgb(255 255 255 / 0.45); background: rgb(255 255 255 / 0.05); pointer-events: none; }
+.cutp-ov__window { position: absolute; top: 13px; bottom: 0; border: 1px solid rgb(var(--wash) / 0.45); background: rgb(var(--wash) / 0.05); pointer-events: none; }
 
 .cutp-playhead { position: absolute; top: 0; bottom: 0; width: 1px; margin-left: -0.5px; background: #ff4040; pointer-events: none; z-index: 5; }
 .cutp-playhead--fixed { width: 2px; margin-left: -1px; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35); }
@@ -197,12 +204,12 @@
 .cutp-dt__head--locked { opacity: 0.6; }
 .cutp-dt__lanes { position: relative; flex: 1 1 0%; min-width: 0; overflow: hidden; cursor: grab; touch-action: none; background: var(--cutp-well); }
 .cutp-dt__lanes:active { cursor: grabbing; }
-.cutp-dt__ruler { position: absolute; left: 0; right: 0; top: 0; background: #1b1b1d; border-bottom: 1px solid var(--cutp-line); }
-.cutp-dt__tick { position: absolute; bottom: 0; width: 1px; height: 4px; background: rgb(255 255 255 / 0.2); }
-.cutp-dt__tick--major { height: 9px; background: rgb(255 255 255 / 0.45); }
+.cutp-dt__ruler { position: absolute; left: 0; right: 0; top: 0; background: var(--cutp-well); border-bottom: 1px solid var(--cutp-line); }
+.cutp-dt__tick { position: absolute; bottom: 0; width: 1px; height: 4px; background: rgb(var(--wash) / 0.2); }
+.cutp-dt__tick--major { height: 9px; background: rgb(var(--wash) / 0.45); }
 .cutp-dt__tick em { position: absolute; bottom: 8px; left: 3px; font-style: normal; font-size: 9.5px; color: var(--cutp-dim); white-space: nowrap; }
 .cutp-dt__mark { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--cutp-accent); }
-.cutp-dt__before { position: absolute; left: 0; top: 20px; bottom: 0; background: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.025) 0 6px, transparent 6px 12px); pointer-events: none; }
+.cutp-dt__before { position: absolute; left: 0; top: 20px; bottom: 0; background: repeating-linear-gradient(135deg, rgb(var(--wash) / 0.025) 0 6px, transparent 6px 12px); pointer-events: none; }
 .cutp-dt__row { position: absolute; left: 0; right: 0; border-bottom: 1px solid rgb(0 0 0 / 0.4); }
 .cutp-dt__row--active { background: rgb(var(--cutp-accent-rgb) / 0.04); }
 
@@ -225,3 +232,41 @@
 
 .cutp-dt__lanes--roll { cursor: col-resize; }
 .cutp-dt__lanes--slip, .cutp-dt__lanes--slide { cursor: ew-resize; }
+
+/* BEGIN light-theme (generated by scripts/gen-pro-light-themes.py) */
+body[data-theme="light"] .cutp {
+  color-scheme: light;
+  --cutp-gap: #e4e8ee;
+  --cutp-panel: #f6f7f9;
+  --cutp-well: #eceff3;
+  --cutp-head: #eef1f5;
+  --cutp-line: rgb(15 23 42 / 0.10);
+  --cutp-line-strong: rgb(15 23 42 / 0.20);
+  --cutp-text: #1a1f29;
+  --cutp-dim: #586373;
+  --cutp-hover: rgb(15 23 42 / 0.06);
+  --cutp-tc: #0369a1;
+  --app-bg: #f6f7f9;
+  --app-panel: #ffffff;
+  --app-card: #f1f3f6;
+  --app-border: #dfe3e9;
+  --app-border-strong: #c3cad4;
+  --app-text: #1a1f29;
+  --app-muted: #586373;
+  --app-bg-rgb: 246 247 249;
+  --app-panel-rgb: 255 255 255;
+  --app-card-rgb: 241 243 246;
+  --app-muted-rgb: 88 99 115;
+  --edit-hairline: rgb(15 23 42 / 0.10);
+  --edit-hairline-strong: rgb(15 23 42 / 0.18);
+  --edit-surface: #f6f7f9;
+  --edit-surface-soft: #f0f2f5;
+  --edit-control-bg: rgb(15 23 42 / 0.05);
+  --edit-control-hover: rgb(15 23 42 / 0.09);
+}
+body[data-theme="light"] .cutp .cutp-btn--on,
+body[data-theme="light"] .cutp-notice,
+body[data-theme="light"] .cutp-dt__head--active { color: var(--cutp-text) !important; }
+/* END light-theme */
+/* The overview strip sits on a fixed dark bar, so it keeps the dark palette's text colours. */
+body[data-theme="light"] .cutp-ov { --cutp-dim: #b5b7bf; --cutp-text: #d6d6d9; }

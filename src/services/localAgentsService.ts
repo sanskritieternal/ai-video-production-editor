@@ -7,7 +7,7 @@ import type { FunctionDeclaration } from '@google/genai';
  * local MCP server, registered from the renderer via `registerStudioTools`.
  */
 
-export type LocalAgentId = 'claude-code' | 'codex';
+export type LocalAgentId = 'claude-code' | 'codex' | 'gemini-cli';
 
 export type LocalAgentInfo = {
   id: LocalAgentId;
@@ -30,19 +30,20 @@ export type AcpToolCallUpdate = {
 };
 
 export type LocalAgentEvent =
-  | { type: 'update'; agent: LocalAgentId; sessionId: string; update: { sessionUpdate: 'agent_message_chunk' | 'agent_thought_chunk' | 'user_message_chunk'; content: { type: 'text'; text: string } | { type: string } } | ({ sessionUpdate: 'tool_call' | 'tool_call_update' } & AcpToolCallUpdate) | { sessionUpdate: 'plan'; entries: Array<{ content: string; status: string; priority?: string }> } | { sessionUpdate: string; [key: string]: unknown } }
-  | { type: 'permission'; agent: LocalAgentId; requestId: string; toolCall: AcpToolCallUpdate; options: Array<{ optionId: string; name: string; kind: 'allow_once' | 'allow_always' | 'reject_once' | 'reject_always' }> }
-  | { type: 'turn'; agent: LocalAgentId; phase: 'start' | 'end' | 'error'; stopReason?: string; error?: string }
-  | { type: 'session'; agent: LocalAgentId; sessionId: string }
-  | { type: 'exit'; agent: LocalAgentId; code: number | null }
-  | { type: 'log'; agent: LocalAgentId; text: string };
+  | { type: 'update'; agent: LocalAgentId; contextId?: string; sessionId: string; update: { sessionUpdate: 'agent_message_chunk' | 'agent_thought_chunk' | 'user_message_chunk'; content: { type: 'text'; text: string } | { type: string } } | ({ sessionUpdate: 'tool_call' | 'tool_call_update' } & AcpToolCallUpdate) | { sessionUpdate: 'plan'; entries: Array<{ content: string; status: string; priority?: string }> } | { sessionUpdate: string; [key: string]: unknown } }
+  | { type: 'permission'; agent: LocalAgentId; contextId?: string; requestId: string; toolCall: AcpToolCallUpdate; options: Array<{ optionId: string; name: string; kind: 'allow_once' | 'allow_always' | 'reject_once' | 'reject_always' }> }
+  | { type: 'turn'; agent: LocalAgentId; contextId?: string; phase: 'start' | 'end' | 'error'; stopReason?: string; error?: string }
+  | { type: 'session'; agent: LocalAgentId; contextId?: string; sessionId: string }
+  | { type: 'models'; agent: LocalAgentId; contextId?: string; current: string | null; models: Array<{ value: string; name: string }> }
+  | { type: 'exit'; agent: LocalAgentId; contextId?: string; code: number | null }
+  | { type: 'log'; agent: LocalAgentId; contextId?: string; text: string };
 
 type LocalAgentsBridge = {
   list: () => Promise<LocalAgentInfo[]>;
-  prompt: (payload: { agent: LocalAgentId; text: string; cwd?: string | null; permissionPolicy?: 'ask' | 'allow' }) => Promise<{ ok: true; stopReason?: string }>;
-  cancel: (payload: { agent: LocalAgentId }) => Promise<{ ok: boolean }>;
-  stop: (payload: { agent: LocalAgentId }) => Promise<{ ok: boolean }>;
-  answerPermission: (payload: { agent: LocalAgentId; requestId: string; optionId: string }) => Promise<{ ok: boolean }>;
+  prompt: (payload: { agent: LocalAgentId; text: string; cwd?: string | null; permissionPolicy?: 'ask' | 'allow'; contextId?: string; model?: string }) => Promise<{ ok: true; stopReason?: string }>;
+  cancel: (payload: { agent: LocalAgentId; contextId?: string }) => Promise<{ ok: boolean }>;
+  stop: (payload: { agent: LocalAgentId; contextId?: string }) => Promise<{ ok: boolean }>;
+  answerPermission: (payload: { agent: LocalAgentId; contextId?: string; requestId: string; optionId: string }) => Promise<{ ok: boolean }>;
   openLogin: (payload: { agent: LocalAgentId }) => Promise<{ ok: boolean; hint?: string }>;
   onEvent: (callback: (event: LocalAgentEvent) => void) => () => void;
 };
@@ -50,7 +51,7 @@ type LocalAgentsBridge = {
 type StudioToolSource = 'mcp' | 'api' | 'agent';
 type StudioToolsBridge = {
   register: (tools: Array<{ name: string; description: string; inputSchema: Record<string, unknown> }>) => Promise<{ ok: boolean; count: number }>;
-  onCall: (callback: (call: { callId: string; name: string; args: Record<string, unknown>; source?: StudioToolSource }) => void) => () => void;
+  onCall: (callback: (call: { callId: string; name: string; args: Record<string, unknown>; source?: StudioToolSource; contextId?: string | null }) => void) => () => void;
   reply: (payload: { callId: string; result?: unknown; error?: string }) => void;
 };
 
@@ -66,17 +67,65 @@ export const listLocalAgents = async (): Promise<LocalAgentInfo[]> => {
   try { return await api.list(); } catch { return []; }
 };
 
-export const promptLocalAgent = (payload: { agent: LocalAgentId; text: string; cwd?: string | null; permissionPolicy?: 'ask' | 'allow' }) => {
+export const promptLocalAgent = (payload: { agent: LocalAgentId; text: string; cwd?: string | null; permissionPolicy?: 'ask' | 'allow'; contextId?: string; model?: string }) => {
   const api = agentsApi();
   if (!api) throw new Error('Local agents are only available in the desktop app.');
   return api.prompt(payload);
 };
 
-export const cancelLocalAgent = (agent: LocalAgentId) => agentsApi()?.cancel({ agent });
-export const stopLocalAgent = (agent: LocalAgentId) => agentsApi()?.stop({ agent });
-export const answerLocalAgentPermission = (agent: LocalAgentId, requestId: string, optionId: string) => agentsApi()?.answerPermission({ agent, requestId, optionId });
+export const cancelLocalAgent = (agent: LocalAgentId, contextId?: string) => agentsApi()?.cancel({ agent, contextId });
+export const stopLocalAgent = (agent: LocalAgentId, contextId?: string) => agentsApi()?.stop({ agent, contextId });
+export const answerLocalAgentPermission = (agent: LocalAgentId, requestId: string, optionId: string, contextId?: string) => { pendingPermissions.delete(permissionKey(agent, contextId)); pendingPermissions.delete(permissionKey(agent)); return agentsApi()?.answerPermission({ agent, contextId, requestId, optionId }); };
 export const openLocalAgentLogin = (agent: LocalAgentId) => agentsApi()?.openLogin({ agent });
-export const onLocalAgentEvent = (callback: (event: LocalAgentEvent) => void): (() => void) => agentsApi()?.onEvent(callback) || (() => undefined);
+export const onLocalAgentEvent = (callback: (event: LocalAgentEvent) => void): (() => void) => {
+  trackPendingPermissions();
+  return agentsApi()?.onEvent(callback) || (() => undefined);
+};
+
+// A permission request outlives the panel that first showed it: the assistant exists as a popup
+// and as a full page, and switching between them remounts it. The request is kept here until it
+// is answered or its turn ends, so the newly shown panel can put the prompt back.
+export type LocalAgentPermissionRequest = Extract<LocalAgentEvent, { type: 'permission' }>;
+const pendingPermissions = new Map<string, LocalAgentPermissionRequest>();
+const permissionKey = (agent: LocalAgentId, contextId?: string) => `${agent}\u0000${contextId || ''}`;
+let permissionTrackingStarted = false;
+const trackPendingPermissions = () => {
+  if (permissionTrackingStarted) return;
+  const api = agentsApi();
+  if (!api) return;
+  permissionTrackingStarted = true;
+  api.onEvent((event) => {
+    if (event.type === 'permission') pendingPermissions.set(permissionKey(event.agent, event.contextId), event);
+    else if ((event.type === 'turn' && event.phase !== 'start') || event.type === 'exit') {
+      // A turn that ended, failed or was cancelled can no longer be answered.
+      for (const [key, pending] of pendingPermissions) {
+        if (pending.agent === event.agent && (!event.contextId || !pending.contextId || pending.contextId === event.contextId)) pendingPermissions.delete(key);
+      }
+    }
+  });
+};
+/** The permission request still waiting for an answer in this conversation, if any. */
+export const getPendingLocalAgentPermission = (agent: LocalAgentId, contextId?: string): LocalAgentPermissionRequest | null => {
+  trackPendingPermissions();
+  return pendingPermissions.get(permissionKey(agent, contextId)) || pendingPermissions.get(permissionKey(agent)) || null;
+};
+
+/**
+ * Whether an agent counts as a connected provider: installed, runnable, and with a sign-in found.
+ * An agent whose sign-in cannot be detected is not counted, so the totals never overstate.
+ */
+export const isLocalAgentConnected = (agent: LocalAgentInfo) => agent.installed && agent.adapterAvailable && agent.login !== 'unknown';
+
+/**
+ * The backend a new conversation starts on: Gemini when it has a key, otherwise the first local
+ * agent that can actually run (signed-in ones first), so the first message does not fail on a
+ * missing key.
+ */
+export const pickDefaultAssistantBackend = (geminiReady: boolean, agents: LocalAgentInfo[]): 'gemini' | LocalAgentId => {
+  if (geminiReady) return 'gemini';
+  const usable = agents.filter((agent) => agent.installed && agent.adapterAvailable);
+  return (usable.find((agent) => agent.login === 'signed-in') || usable.find((agent) => agent.login === 'likely') || usable[0])?.id || 'gemini';
+};
 
 /** Gemini's FunctionDeclaration schema uses upper-case Type enums; MCP wants plain JSON Schema. */
 const toJsonSchema = (schema: any): any => {
@@ -109,11 +158,11 @@ export const registerStudioTools = (
     inputSchema: toJsonSchema(tool.parameters) || { type: 'object', properties: {} },
   }));
   void api.register(list);
-  return api.onCall(async ({ callId, name, args, source }) => {
+  return api.onCall(async ({ callId, name, args, source, contextId }) => {
     const fn = executor[name];
     if (!fn) { api.reply({ callId, error: `Unknown tool: ${name}` }); return; }
     try {
-      const result = await fn(args || {}, { source: source || 'agent' });
+      const result = await fn(args || {}, { source: source || 'agent', contextId: contextId || undefined });
       api.reply({ callId, result: result ?? { ok: true } });
     } catch (error) {
       api.reply({ callId, error: error instanceof Error ? error.message : String(error) });

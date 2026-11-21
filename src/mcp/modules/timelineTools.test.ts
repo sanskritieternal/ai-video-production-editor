@@ -110,6 +110,26 @@ test('playhead, edit points, ripple delete, lift and extract', async () => {
     }
 });
 
+test('timeline_ripple_delete also removes the linked audio partner and closes both gaps', async () => {
+    const v1: TimelineClip = { id: 'v1', mediaId: 'clipA', trackId: 'v1', start: 0, end: 4, duration: 4, speed: 1, sourceIn: 0, sourceOut: 4, effect: null };
+    const v2: TimelineClip = { id: 'v2', mediaId: 'clipB', trackId: 'v1', start: 4, end: 10, duration: 6, speed: 1, sourceIn: 0, sourceOut: 6, effect: null };
+    const a1: TimelineClip = { id: 'a1', mediaId: 'clipA', trackId: 'a1', start: 0, end: 4, duration: 4, speed: 1, sourceIn: 0, sourceOut: 4, effect: null };
+    const a2: TimelineClip = { id: 'a2', mediaId: 'clipB', trackId: 'a1', start: 4, end: 10, duration: 6, speed: 1, sourceIn: 0, sourceOut: 6, effect: null };
+    const { ctx, state } = createTestContext({ timelineTracks: tracks, timelineClips: [v1, v2, a1, a2] });
+    const mcp = await createMcpHarness(ctx);
+    try {
+        const ripple = await mcp.call('timeline_ripple_delete', { clipId: 'v1' });
+        assert.equal(ripple.removed, 'v1');
+        assert.deepEqual(
+            state.timelineClips.map((c) => [c.id, c.start, c.end]).sort(),
+            [['v2', 0, 6], ['a2', 0, 6]].sort(),
+            'the linked audio half (a1) is removed too, and both tracks closed the gap',
+        );
+    } finally {
+        mcp.dispose();
+    }
+});
+
 test('editor UI tools go through live commands; mode switch sets the workspace', async () => {
     const { ctx, state } = createTestContext({ timelineTracks: tracks });
     const calls: Array<[string, Record<string, unknown>]> = [];
@@ -148,10 +168,14 @@ test('editor UI tools go through live commands; mode switch sets the workspace',
         assert.equal(lift.out, 3);
         disposeState();
 
+        await mcp.call('timeline_mode_switch', { mode: 'export' });
+        assert.equal(state.activeWorkspace, 'EXPORT');
+        await mcp.call('timeline_mode_switch', { mode: 'import' });
+        assert.equal(state.activeWorkspace, 'IMPORT');
+        // The schema's enum is English (it was German until this bug was found and fixed); the
+        // handler still accepts the old German values too, as a harmless leftover synonym.
         await mcp.call('timeline_mode_switch', { mode: 'exportieren' });
         assert.equal(state.activeWorkspace, 'EXPORT');
-        await mcp.call('timeline_mode_switch', { mode: 'importieren' });
-        assert.equal(state.activeWorkspace, 'IMPORT');
         assert.equal((await mcp.call('timeline_mode_switch', { mode: 'x' })).ok, false);
     } finally {
         dispose();
