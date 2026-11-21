@@ -20,6 +20,22 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.62] - 2026-11-21
+
+Tag `v3.2.62`.
+
+### Added
+
+- **Moods and speed for ElevenLabs voices.** 3.2.61 left ElevenLabs out because it has no pitch or volume to change. It has other controls, and a mood or speed (`Meera (excited): …`, `[mood: calm]`, `[speed: 1.1]`) now changes those: its **speed**, its **stability** (lower gives the voice a broader emotional range, higher a steadier one) and its **style** (how much the voice's manner is exaggerated). Excited and angry lower the stability and raise the style, calm and serious do the reverse, and sad and worried go a little in between. A clip shows what its mood did, for example "excited: speed +15%, stability -0.25, style +0.35". Pitch and volume are not ElevenLabs controls, so a whisper there is steadier and a little slower and not quieter. Gemini still ignores moods.
+- **A tuned or cloned voice keeps its character.** The change is added to the voice's own stored settings (read once from ElevenLabs with `GET /v1/voices/{id}/settings`) and a full set is sent with the line, because the API reference does not say whether a setting left out keeps its stored value or falls back to a default. A plain line is sent exactly as before, with no extra request. When the stored settings cannot be read, the reference's defaults are used and the line is still spoken. The speed is kept to 0.7–1.2 and the style to 0–1, ranges the reference does not give, so that a line is never refused for them.
+- Another mood on the same words is another recording in the memory of finished lines, so pressing Speak again does not reuse a line spoken another way.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in for ElevenLabs that records what it receives: the engine set to ElevenLabs and four lines. The stored settings were read once (stability 0.4, similarity 0.9, style 0.1, speed 1); "excited" was sent with stability 0.15, style 0.45, speed 1.15 and the rest kept; "calm" with stability 0.55, style 0.1, speed 0.9; the plain line with no voice settings at all; "[speed: 1.1]" with speed 1.1. The clips showed the matching change.
+- **Not checked.** A real ElevenLabs account, and the sound. The numbers are a starting point, and how much stability and style change a voice depends on the model (the page speaks with ElevenLabs' multilingual v2 model; newer models treat these settings differently). The managed proxy has no route for reading a voice's settings, so there a line is spoken as usual.
+- **Not built.** Moods for Gemini (a style prompt would be needed), a choice of ElevenLabs model on the Voice page, and the sliders for expressiveness and variety.
+
 ## [3.2.61] - 2026-11-21
 
 Tag `v3.2.61`.
