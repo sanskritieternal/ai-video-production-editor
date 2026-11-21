@@ -6,13 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- **Bulk queue** page (Create → Bulk queue): paste or import many prompts (one per line, CSV with a `prompt` column and optional `aspect_ratio`, `duration`, `type`, `model` columns, or a ScriptFlow `.txt` / numbered / `.json` / `.csv` export) into a table. Each row has its own kind (video or image), model, aspect ratio and length, a status with the error, Retry, a result preview and "Media". Video rows go through the Custom video connection (VEO Studio or a self-hosted endpoint), Gemini Omni Flash or the Video page's fal/Higgsfield catalog models; image rows through VEO Studio images, Nano Banana 2 or Imagen 4. Runs 1–6 rows at a time with Pause, Resume and Stop, asks before a batch that can use credits, names results `001_<prompt start>.mp4`, adds them to Media and can place them on the Timeline in row order. The queue is kept when the app closes; a row that was running is queued again.
-- ScriptFlow: **Send to Bulk queue** adds every written prompt as a video row with the page's clip length and aspect ratio.
-- Agent tools `bulk_queue_get`, `bulk_queue_add`, `bulk_queue_update`, `bulk_queue_remove`, `bulk_queue_set`, `bulk_queue_run` (needs `confirm: true`) and `bulk_queue_control` (pause, resume, stop).
-- Voice: **Azure neural voices**, the official paid API for the same Microsoft voices as the free Edge engine (same names, same sound). Needs an Azure Speech key and region, entered and tested on the Voice page and stored on this computer.
-- Voice: **Windows voices**, the voices built into Windows. Free and offline, plainer; other languages need that language's Windows speech pack.
-- Voice: **backup for the free Edge voices**. A status chip shows whether they work (checked once a day, every 30 minutes while they are down; click to check again). "If the free Edge voices fail" chooses Ask me (default), Use my backup automatically or Stop, and the backup engine (Azure, Windows, Gemini, ElevenLabs or MiniMax) with a backup voice per language. Azure redoes only the failed clips, because the voice is the same. Any other backup redoes the whole batch, so a narration never switches voice halfway. Storyboard recording follows the same rule, and every clip is labelled with the engine that made it.
-- `STUDIO_EDGE_TTS_SIMULATE_OUTAGE=1` makes the desktop app act as if the Edge service were refusing requests, for testing the backup.
+- Nothing recorded yet.
 
 ### Changed
 
@@ -25,6 +19,20 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Removed
 
 - Nothing recorded yet.
+
+## [3.2.44] - 2026-11-21
+
+Tag `v3.2.44`.
+
+### Added
+
+- **Bulk queue** page (Create → Bulk queue): paste or import many prompts (one per line, CSV with a `prompt` column and optional `aspect_ratio`, `duration`, `type`, `model` columns, or a ScriptFlow `.txt` / numbered / `.json` / `.csv` export) into a table. Each row has its own kind (video or image), model, aspect ratio and length, a status with the error, Retry, a result preview and "Media". Video rows go through the Custom video connection (VEO Studio or a self-hosted endpoint), Gemini Omni Flash or the Video page's fal/Higgsfield catalog models; image rows through VEO Studio images, Nano Banana 2 or Imagen 4. Runs 1–6 rows at a time with Pause, Resume and Stop, asks before a batch that can use credits, names results `001_<prompt start>.mp4`, adds them to Media and can place them on the Timeline in row order. The queue is kept when the app closes; a row that was running is queued again.
+- ScriptFlow: **Send to Bulk queue** adds every written prompt as a video row with the page's clip length and aspect ratio.
+- Agent tools `bulk_queue_get`, `bulk_queue_add`, `bulk_queue_update`, `bulk_queue_remove`, `bulk_queue_set`, `bulk_queue_run` (needs `confirm: true`) and `bulk_queue_control` (pause, resume, stop).
+- Voice: **Azure neural voices**, the official paid API for the same Microsoft voices as the free Edge engine (same names, same sound). Needs an Azure Speech key and region, entered and tested on the Voice page and stored on this computer.
+- Voice: **Windows voices**, the voices built into Windows. Free and offline, plainer; other languages need that language's Windows speech pack.
+- Voice: **backup for the free Edge voices**. A status chip shows whether they work (checked once a day, every 30 minutes while they are down; click to check again). "If the free Edge voices fail" chooses Ask me (default), Use my backup automatically or Stop, and the backup engine (Azure, Windows, Gemini, ElevenLabs or MiniMax) with a backup voice per language. Azure redoes only the failed clips, because the voice is the same. Any other backup redoes the whole batch, so a narration never switches voice halfway. Storyboard recording follows the same rule, and every clip is labelled with the engine that made it.
+- `STUDIO_EDGE_TTS_SIMULATE_OUTAGE=1` makes the desktop app act as if the Edge service were refusing requests, for testing the backup.
 
 ## [3.2.43] - 2026-11-21
 
