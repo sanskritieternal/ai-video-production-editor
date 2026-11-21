@@ -142,6 +142,7 @@ const tools: StudioTool[] = [
         rate: { type: 'number', minimum: -50, maximum: 100, description: 'Edge, Azure, MiniMax and custom server: speed change in percent' },
         pitch: { type: 'number', minimum: -50, maximum: 50, description: 'Edge: pitch change in Hz' },
         volume: { type: 'number', minimum: -50, maximum: 50, description: 'Edge: volume change in percent' },
+        model: { type: 'string', description: 'ElevenLabs only: the speech model id (default eleven_multilingual_v2). Models list different languages: a text in a script the default does not list (Gujarati, for one) needs a model that lists it.' },
         placeOnTimeline: { type: 'boolean', description: 'Default true' },
         start: { type: 'number', minimum: 0, description: 'Timeline seconds (default: playhead)' },
         applyPronunciations: { type: 'boolean', description: 'Read the text with the Voice page pronunciation list (whole-word "Write → Say as" replacements). Default true. The clip keeps the text as written.' },
@@ -163,6 +164,7 @@ const tools: StudioTool[] = [
         engine,
         voice: typeof args.voice === 'string' && args.voice.trim() ? args.voice.trim() : voice.DEFAULT_VOICE_FOR[engine],
         rate: num('rate'), pitch: num('pitch'), volume: num('volume'),
+        ...(engine === 'elevenlabs' && typeof args.model === 'string' && args.model.trim() ? { model: args.model.trim() } : {}),
       };
       // Pauses and [[shown|spoken]] are handled here, so the voice never reads a directive aloud.
       const plan = planVoiceLine(text, settings);

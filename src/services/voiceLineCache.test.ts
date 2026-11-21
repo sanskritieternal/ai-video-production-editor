@@ -75,3 +75,9 @@ test('an ElevenLabs change of speed, stability or style is another recording', (
   assert.notEqual(partKey(base), partKey({ ...base, expression: '15|-0.25|0.35' }));
   assert.notEqual(partKey({ ...base, expression: '15|-0.25|0.35' }), partKey({ ...base, expression: '15|-0.25|0.3' }));
 });
+
+test('the same words in another ElevenLabs model are another recording', () => {
+  const base = { engine: 'elevenlabs', voice: 'abc', rate: 0, pitch: 0, volume: 0, text: 'Hello there.' };
+  assert.equal(partKey(base), partKey({ ...base, model: '' }));
+  assert.notEqual(partKey(base), partKey({ ...base, model: 'eleven_v3' }));
+});

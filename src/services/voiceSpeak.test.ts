@@ -247,3 +247,18 @@ test('an ElevenLabs voice gets the change of a mood with its settings, and anoth
   assert.equal(speaker.pendingCalls('[mood: excited] Hello there.', eleven), 0);
   assert.equal(speaker.pendingCalls('[mood: sad] Hello there.', eleven), 1);
 });
+
+test('an ElevenLabs model is part of what is spoken and remembered, and other engines ignore it', async () => {
+  const { speaker, calls, settingsSeen } = makeSpeaker();
+  const eleven: VoiceSettings = { engine: 'elevenlabs', voice: 'abc', rate: 0, pitch: 0, volume: 0 };
+  await speaker.speak('Hello there.', eleven);
+  await speaker.speak('Hello there.', { ...eleven, model: 'eleven_v3' });
+  await speaker.speak('Hello there.', { ...eleven, model: 'eleven_v3' });
+  assert.equal(calls.length, 2, 'default once, v3 once');
+  assert.equal(settingsSeen[1].model, 'eleven_v3');
+  await speaker.speak('Hello there.', SETTINGS);
+  await speaker.speak('Hello there.', { ...SETTINGS, model: 'eleven_v3' });
+  assert.equal(calls.length, 3, 'an Edge voice does not care which ElevenLabs model is chosen');
+  assert.equal(speaker.pendingCalls('Hello there.', { ...eleven, model: 'eleven_v3' }), 0);
+  assert.equal(speaker.pendingCalls('Hello there.', { ...eleven, model: 'eleven_flash_v2_5' }), 1);
+});

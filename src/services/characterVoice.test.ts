@@ -148,3 +148,18 @@ test('a voice designed from a description is described, kept and read back from 
   assert.equal(sanitizeProfile({ ...designed, design: 'no' })!.design, undefined);
   assert.equal(lockVoice({ engine: 'edge', voice: 'hi-IN-SwaraNeural', rate: 0, pitch: 0, volume: 0 }).design, undefined);
 });
+
+test('a locked ElevenLabs voice keeps its speech model, and other engines never carry one', () => {
+  const v3 = lockVoice({ engine: 'elevenlabs', voice: 'abc', rate: 0, pitch: 0, volume: 0, model: 'eleven_v3' }, {}, '2026-11-21T00:00:00.000Z');
+  assert.equal(v3.model, 'eleven_v3');
+  assert.deepEqual(profileSettings(v3), { engine: 'elevenlabs', voice: 'abc', rate: 0, pitch: 0, volume: 0, model: 'eleven_v3' });
+  assert.equal(describeProfile(v3), 'ElevenLabs · abc (model eleven_v3)');
+  assert.deepEqual(sanitizeProfile(JSON.parse(JSON.stringify(v3))), v3);
+  const plain = lockVoice({ engine: 'elevenlabs', voice: 'abc', rate: 0, pitch: 0, volume: 0 }, {}, '2026-11-21T00:00:00.000Z');
+  assert.equal('model' in plain, false);
+  assert.deepEqual(profileSettings(plain), { engine: 'elevenlabs', voice: 'abc', rate: 0, pitch: 0, volume: 0 });
+  assert.equal('model' in lockVoice({ engine: 'edge', voice: 'hi-IN-SwaraNeural', rate: 0, pitch: 0, volume: 0, model: 'eleven_v3' }), false);
+  assert.equal(sanitizeProfile({ ...v3, engine: 'edge', voice: 'hi-IN-SwaraNeural' })!.model, undefined);
+  assert.equal(sanitizeProfile({ ...v3, model: 'x'.repeat(300) })!.model!.length, 100);
+  assert.equal(sanitizeProfile({ ...v3, model: 3 })!.model, undefined);
+});

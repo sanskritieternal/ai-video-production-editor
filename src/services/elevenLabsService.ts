@@ -5,6 +5,7 @@ import { byokProxyBinaryUrl, byokProxyJson, shouldUseByokProxy } from './byokPro
 import { assertProviderOutputReady } from './providerOutputPreflight';
 import { trackTask } from './taskCenter';
 import { hasExpression, voiceSettingsFor } from './elevenLabsSettings';
+import { fetchSpeechModels } from './elevenLabsModels';
 import type { Expression } from './voiceMood';
 
 const ELEVENLABS_API_BASE = 'https://api.elevenlabs.io/v1';
@@ -72,7 +73,13 @@ const generateSpeechWithElevenLabsInner = async (
   const modelId = opts?.modelId || DEFAULT_MODEL_ID;
   const outputFormat = opts?.outputFormat || DEFAULT_OUTPUT_FORMAT;
   // A mood or speed in the line changes the voice's own settings for this line; the managed proxy has no route for reading them, so there the line is spoken as usual.
-  const voiceSettings = key && hasExpression(opts?.expression) ? await voiceSettingsFor(voiceId, opts?.expression, { apiKey: key }) : undefined;
+  // A model that takes no style setting (the account's model list says which) gets no change of speed, stability and style.
+  let expression = opts?.expression;
+  if (key && hasExpression(expression) && modelId !== DEFAULT_MODEL_ID) {
+    const chosen = (await fetchSpeechModels({ apiKey: key })).find((entry) => entry.id === modelId);
+    if (chosen?.canUseStyle === false) expression = undefined;
+  }
+  const voiceSettings = key && hasExpression(expression) ? await voiceSettingsFor(voiceId, expression, { apiKey: key }) : undefined;
   const requestBody = {
     text,
     model_id: modelId,

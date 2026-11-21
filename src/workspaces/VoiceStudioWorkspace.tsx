@@ -33,6 +33,7 @@ import { voiceLanguageNote } from '../services/voiceTranslate';
 import { checkLabel, compareSpoken, describeChecks, type SpeechCheck } from '../services/voiceQc';
 import { ELEVENLABS_KEY_STORAGE } from '../services/elevenLabsClone';
 import { MAX_COMPARE, SAMPLE_MODE_LABELS, hearKey, sampleTextFor, toggleCompare, type SampleMode } from '../services/voiceHear';
+import { DEFAULT_SPEECH_MODEL, fetchSpeechModels, modelLabel, modelLanguageNote, type SpeechModel } from '../services/elevenLabsModels';
 import { convertClipVoice } from '../services/voiceConvertClip';
 import { clipLanguage, describeTargets, planCharacterConversions, type ConvertTarget } from '../services/voiceConvert';
 import VoiceTranslateBox from '../components/VoiceTranslateBox';
@@ -118,6 +119,8 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const [edgeVoices, setEdgeVoices] = useState<EdgeVoice[]>([]);
   const [edgeError, setEdgeError] = useState<string | null>(null);
   const [elevenVoices, setElevenVoices] = useState<ElevenVoice[]>([]);
+  // The speech models of the ElevenLabs account and the languages each lists (read once, free): a text in a language the chosen model does not list is flagged.
+  const [speechModelList, setSpeechModelList] = useState<SpeechModel[]>([]);
   const [favorites, setFavorites] = useState<string[]>(() => loadFavoriteVoices());
   const [query, setQuery] = useState('');
   const [language, setLanguage] = useState('all');
@@ -136,6 +139,13 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const heardCache = useRef(new Map<string, MediaItem>());
   const playToken = useRef(0);
   useEffect(() => { setTray([]); setHeard({}); }, [settings.engine]);
+  // The ElevenLabs models are asked for once when the engine is chosen (free: no credits are used).
+  useEffect(() => {
+    if (settings.engine !== 'elevenlabs') return undefined;
+    let alive = true;
+    void fetchSpeechModels().then((list) => { if (alive) setSpeechModelList(list); });
+    return () => { alive = false; };
+  }, [settings.engine]);
   const cancelRef = useRef(false);
   const scriptFileRef = useRef<HTMLInputElement | null>(null);
   const edgeReady = isEdgeAvailable();
@@ -867,9 +877,18 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   );
   const words = wordCount(script.shown);
   // A voice for another language than the text (Devanagari text with an English voice) reads it badly: say so.
-  const languageNote = usesNeuralVoiceList(settings.engine) ? voiceLanguageNote(script.shown, settings.voice) : null;
+  const elevenModel = speechModelList.find((entry) => entry.id === (settings.model || DEFAULT_SPEECH_MODEL));
+  const languageNote = usesNeuralVoiceList(settings.engine) ? voiceLanguageNote(script.shown, settings.voice)
+    : settings.engine === 'elevenlabs' ? modelLanguageNote(elevenModel, script.shown, speechModelList) : null;
   /** How a clip's line was said when it holds a mood or a speed: what changed for the engine it was made with, or that the engine ignores it. */
-  const deliveryNote = (clip: Clip): string => describeDelivery(parseDirectives(clip.raw || '').delivery, clip.voice?.engine || clip.engine || settings.engine);
+  const deliveryNote = (clip: Clip): string => {
+    const engine = clip.voice?.engine || clip.engine || settings.engine;
+    const delivery = parseDirectives(clip.raw || '').delivery;
+    // A model that takes no style setting is not sent a mood's change of speed, stability and style.
+    const modelId = clip.voice?.model || (engine === settings.engine ? settings.model : undefined) || DEFAULT_SPEECH_MODEL;
+    if (engine === 'elevenlabs' && delivery && speechModelList.find((entry) => entry.id === modelId)?.canUseStyle === false) return `${delivery.mood || `speed ${delivery.speed}×`}: this ElevenLabs model takes no speed, stability or style change, so the line is said as usual`;
+    return describeDelivery(delivery, engine);
+  };
   /** How long a script line took to say, when a clip of that line has been made (the newest one). Lines with a speaker name are matched without it. */
   const spokenSeconds = (rawLine: string): number | undefined => {
     // A line of a dub script has the length of the original line it came from: that is the room its translation has.
@@ -1178,6 +1197,12 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
 
           {settings.engine === 'elevenlabs' && (
             <div className="flex min-h-0 flex-col gap-1">
+              <label className="flex flex-col gap-1 text-[11px] text-fg-muted">Model
+                <select className="app-select app-select--compact text-xs" value={settings.model || ''} onChange={(event) => update({ model: event.target.value || undefined })} aria-label="ElevenLabs model" data-testid="eleven-model">
+                  <option value="">{(() => { const standard = speechModelList.find((entry) => entry.id === DEFAULT_SPEECH_MODEL); return `Default (${standard ? modelLabel(standard) : DEFAULT_SPEECH_MODEL})`; })()}</option>
+                  {speechModelList.filter((entry) => entry.id !== DEFAULT_SPEECH_MODEL).map((entry) => <option key={entry.id} value={entry.id}>{modelLabel(entry)}</option>)}
+                </select>
+              </label>
               <button type="button" className="app-button app-secondary text-xs" onClick={() => void loadElevenVoices()}>{elevenVoices.length ? 'Reload my voices' : 'Load my ElevenLabs voices'}</button>
               <input className="app-input app-input--compact text-xs" placeholder="Voice ID" value={settings.voice} onChange={(event) => update({ voice: event.target.value })} aria-label="ElevenLabs voice ID" />
               <ul className="min-h-0 overflow-y-auto">

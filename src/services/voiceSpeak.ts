@@ -48,6 +48,7 @@ export const createSpeaker = (deps: SpeakDeps) => {
     engine: settings.engine, voice: settings.voice, rate: settings.rate, pitch: settings.pitch, volume: settings.volume,
     text, take: options.take, server: deps.serverKey?.(settings),
     expression: settings.expression ? [settings.expression.rate, settings.expression.stability, settings.expression.style].join('|') : undefined,
+    model: settings.engine === 'elevenlabs' ? settings.model : undefined,
   });
   const planFor = (text: string, settings: VoiceSettings): ScriptPlan => planScript(text, { maxChars: deps.maxCharsFor(settings) });
 
