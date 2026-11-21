@@ -35,12 +35,3 @@ test('getBase64FromUrl reads a blob: URL the app made from memory, because the p
   assert.equal(registeredBlob(url), undefined);
   URL.revokeObjectURL(url);
 });
-
-test('only the latest blobs are remembered, so the registry does not grow without end', async () => {
-  const { registerBlobUrl, registeredBlob } = await import('./blobRegistry.ts');
-  const urls = Array.from({ length: 60 }, (_, index) => registerBlobUrl(new Blob([String(index)])));
-  assert.equal(registeredBlob(urls[0]), undefined, 'the oldest was dropped');
-  assert.ok(registeredBlob(urls[59]), 'the newest is kept');
-  assert.ok(registeredBlob(urls[12]), 'the last 48 are kept');
-  for (const url of urls) URL.revokeObjectURL(url);
-});

@@ -576,8 +576,11 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     // A piece the voices already said this session is reused, so only what is not remembered costs credits.
     const paidCount = pieces.filter((piece, index) => engineIsPaid(lineSettings(index).engine) && pendingVoiceCalls(piece, lineSettings(index), { pronunciations }) > 0).length;
     const reusedCount = pieces.length - pieces.filter((piece, index) => pendingVoiceCalls(piece, lineSettings(index), { pronunciations }) > 0).length;
+    // What is sent to the paid engines, in characters of the text as it is spoken (pauses, moods and shown-only words left out): providers bill by it.
+    const paidCharacters = pieces.reduce((sum, piece, index) => (engineIsPaid(lineSettings(index).engine) && pendingVoiceCalls(piece, lineSettings(index), { pronunciations }) > 0 ? sum + [...planVoiceLine(piece, lineSettings(index)).spoken].length : sum), 0);
+    const sizeSentence = paidCharacters ? ` About ${paidCharacters.toLocaleString()} characters are sent.` : '';
     const reuseSentence = reusedCount ? ` ${reusedCount === 1 ? 'One was' : `${reusedCount} were`} already made earlier and ${reusedCount === 1 ? 'is' : 'are'} reused.` : '';
-    if (paidCount > 1 && !(await confirmAction(fixed ? `${paidCount} of the ${pieces.length} clips use paid engines. Each one uses provider credits.${reuseSentence}` : `${paidCount} clips will be made with ${VOICE_ENGINE_LABELS[settings.engine]}. Each one uses provider credits.${reuseSentence}`, { title: 'Make the voice clips?', confirmLabel: `Make ${pieces.length}` }))) return;
+    if (paidCount > 1 && !(await confirmAction(fixed ? `${paidCount} of the ${pieces.length} clips use paid engines. Each one uses provider credits.${sizeSentence}${reuseSentence}` : `${paidCount} clips will be made with ${VOICE_ENGINE_LABELS[settings.engine]}. Each one uses provider credits.${sizeSentence}${reuseSentence}`, { title: 'Make the voice clips?', confirmLabel: `Make ${pieces.length}` }))) return;
     const batchNumber = (batchCounter.current += 1);
     const batch: Clip[] = pieces.map((piece, index) => {
       const plan = planVoiceLine(piece, lineSettings(index));
