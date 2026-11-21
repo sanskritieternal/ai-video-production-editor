@@ -10,6 +10,7 @@ import {
   applyPronunciations, loadPronunciations, mergePronunciations, sanitizePronunciations, savePronunciations,
 } from '../../services/voicePronunciation.ts';
 import { CAPTION_FORMATS, captionsForClip, describeTimingSource, type CaptionFormat } from '../../services/voiceTiming.ts';
+import { describeScriptTools, parseScriptText, planScript } from '../../services/voiceScript.ts';
 import {
   COMMERCIAL_LABELS, CORE_LANGUAGE_LABELS, VOICE_MODELS, VOICE_MODELS_CHECKED, VOICE_MODEL_TASK_LABELS, filterVoiceModels,
   type CoreLanguage, type VoiceModelTask,
@@ -94,12 +95,12 @@ const tools: StudioTool[] = [
   },
   {
     name: 'voice_speak',
-    description: 'Speaks text with the Voice page engines and adds the clip to the Media Bin, optionally on a free audio track (at the playhead unless start is given). engine "edge" is free (desktop app, voice like "en-US-AriaNeural" or "hi-IN-SwaraNeural"); "windows" is free and offline (voice like "Microsoft Zira Desktop"); azure (same voice names as edge, needs an Azure key set on the Voice page), gemini, elevenlabs and minimax spend credits and need confirm: true. "custom" is the voice server set up on the Voice page (VoiceStudio, voxwell, Mirli or any OpenAI-style server): free on this computer or your own network, but a service outside your network spends money and needs confirm: true; the voice is a voice name or id of that server (see voice_server_get).',
+    description: 'Speaks text with the Voice page engines and adds the clip to the Media Bin, optionally on a free audio track (at the playhead unless start is given). engine "edge" is free (desktop app, voice like "en-US-AriaNeural" or "hi-IN-SwaraNeural"); "windows" is free and offline (voice like "Microsoft Zira Desktop"); azure (same voice names as edge, needs an Azure key set on the Voice page), gemini, elevenlabs and minimax spend credits and need confirm: true. "custom" is the voice server set up on the Voice page (VoiceStudio, voxwell, Mirli or any OpenAI-style server): free on this computer or your own network, but a service outside your network spends money and needs confirm: true; the voice is a voice name or id of that server (see voice_server_get). The text may hold directives: [pause 1s], [pause 500ms], [beat], [long pause] (real silence, at most 10 s) and [[shown|spoken]] (captions show the first, the voice says the second, for example [[NPX|N P X]]); any other [tag] is not spoken. Never write stage directions such as (whispering) in the text: the voice would say them aloud. Check a script first with voice_script_check.',
     writes: true,
     parameters: {
       type: 'object',
       properties: {
-        text: { type: 'string', description: 'What the voice says' },
+        text: { type: 'string', description: 'What the voice says; may hold [pause 1s], [beat], [long pause] and [[shown|spoken]]' },
         engine: { type: 'string', enum: [...ENGINES], description: 'Default edge' },
         voice: { type: 'string', description: 'Edge/Azure voice name, Windows voice name, Gemini voice (Kore, Puck…), ElevenLabs voice id or MiniMax voice id' },
         rate: { type: 'number', minimum: -50, maximum: 100, description: 'Edge, Azure, MiniMax and custom server: speed change in percent' },
@@ -118,16 +119,27 @@ const tools: StudioTool[] = [
       // The custom server is free on this computer or your network; one outside it is a paid service.
       const paid = engine === 'custom' ? (await import('../../services/voiceStudio')).engineIsPaid('custom') : !FREE_ENGINES.includes(engine);
       if (paid) requireConfirm(args, engine === 'custom' ? 'Speech with a voice server outside your network' : `Speech with ${engine}`);
-      const spoken = voiceSpeakText(text, args.applyPronunciations !== false);
+      const usePronunciations = args.applyPronunciations !== false;
       const voice = await import('../../services/voiceStudio');
+      const { speakScripted, planVoiceLine } = await import('../../services/voiceScripted');
       const num = (key: string) => (typeof args[key] === 'number' ? args[key] as number : 0);
-      const item = { ...(await voice.synthesizeVoice(spoken, {
+      const settings = {
         engine,
         voice: typeof args.voice === 'string' && args.voice.trim() ? args.voice.trim() : voice.DEFAULT_VOICE_FOR[engine],
         rate: num('rate'), pitch: num('pitch'), volume: num('volume'),
-      })), prompt: text };
+      };
+      // Pauses and [[shown|spoken]] are handled here, so the voice never reads a directive aloud.
+      const plan = planVoiceLine(text, settings);
+      const spoken = voiceSpeakText(plan.spoken, usePronunciations);
+      const item = await speakScripted(text, settings, { pronunciations: usePronunciations ? loadPronunciations() : [] });
+      const warnings = plan.notes.filter((note) => note.level === 'warn').map((note) => note.message);
       const read = {
         ...(spoken !== text ? { spokenText: spoken } : {}),
+        // What captions show: the text without directives.
+        ...(plan.shown !== text.trim() ? { captionText: plan.shown } : {}),
+        ...(plan.pauses ? { pauses: plan.pauses, pauseSeconds: plan.pauseSeconds } : {}),
+        ...(plan.chunked ? { spokenInPieces: plan.speechParts } : {}),
+        ...(warnings.length ? { warnings } : {}),
         // Edge clips carry the time of every word; voice_captions turns them into subtitles.
         ...(item.wordTimings?.length ? { wordTimings: item.wordTimings.length } : {}),
       };
@@ -139,6 +151,41 @@ const tools: StudioTool[] = [
       const start = typeof args.start === 'number' ? args.start : ctx.getState().playheadPosition;
       const result = placeSounds(ctx, [{ media: item, start, kind: 'voice' }]);
       return { mediaId: item.id, duration: item.duration, placed: result.placed === 1, start, ...read };
+    },
+  },
+  {
+    name: 'voice_script_check',
+    description: 'Checks a script for the Voice page directives without speaking anything (read-only and free): [pause 1s], [pause 500ms], [pause 2], [pause] (0.6 s), [short pause], [beat], [long pause] (silence, at most 10 s; a bare number is seconds, over 10 it is milliseconds), [[shown|spoken]] (captions show the first, the voice says the second; [[(laughs)|]] is shown but not spoken), and unknown [tags] (never spoken). Returns the text as captions will show it, the total pause time, warnings with line numbers, and per line how many pieces it is spoken in. Pass maxChars to see how a line would be cut at sentence ends for an engine with a text limit.',
+    parameters: {
+      type: 'object',
+      properties: {
+        text: { type: 'string', description: 'The script, one clip per line' },
+        maxChars: { type: 'number', minimum: 0, maximum: 100000, description: 'Longest text one engine call takes; longer lines are cut at sentence ends (including the Hindi danda). 0 or empty: not cut.' },
+      },
+      required: ['text'],
+    },
+    handler: async (args) => {
+      const text = str(args, 'text');
+      const maxChars = typeof args.maxChars === 'number' ? Math.max(0, Math.round(args.maxChars)) : 0;
+      const script = parseScriptText(text);
+      const plans = text.split(/\r\n?|\n/).map((raw, index) => ({ line: index + 1, plan: planScript(raw, { maxChars, line: index + 1 }) })).filter((entry) => entry.plan.parts.length > 0);
+      return {
+        usesDirectives: script.used,
+        summary: describeScriptTools(script) || 'no directives',
+        shownText: script.shown,
+        pauses: script.pauses,
+        pauseSeconds: script.pauseSeconds,
+        shownSpokenPairs: script.substitutions,
+        warnings: script.notes.filter((note) => note.level === 'warn').map((note) => ({ line: note.line, message: note.message })),
+        notes: script.notes.filter((note) => note.level === 'info').map((note) => ({ line: note.line, message: note.message })),
+        lines: plans.slice(0, 200).map(({ line, plan }) => ({
+          line,
+          pieces: plan.speechParts,
+          silentSeconds: Math.round(plan.parts.reduce((sum, part) => sum + (part.kind === 'pause' ? part.seconds : 0), 0) * 1000) / 1000,
+          ...(plan.chunked ? { cutAtSentenceEnds: true } : {}),
+          ...(plan.spoken !== plan.shown ? { spoken: plan.spoken } : {}),
+        })),
+      };
     },
   },
   {

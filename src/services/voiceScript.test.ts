@@ -1,0 +1,268 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  describeScriptTools, parseDirectives, parseScriptText, planScript, remapToShown, shownText, shownTimings, splitForSpeech, splitSentences,
+  type SpeechPiece,
+} from './voiceScript.ts';
+
+const kinds = (line: ReturnType<typeof parseDirectives>) => line.pieces.map((piece) => (piece.kind === 'pause' ? `pause ${piece.seconds}` : `say ${piece.spoken}`));
+
+test('text without directives is spoken exactly as written', () => {
+  const line = parseDirectives('  Hello   world. It is 10:30 [1] and [a+b] and [].  ');
+  assert.equal(line.plain, true);
+  assert.equal(line.spoken, 'Hello   world. It is 10:30 [1] and [a+b] and [].');
+  assert.equal(line.shown, line.spoken);
+  assert.deepEqual(line.notes, []);
+  assert.equal(line.pieces.length, 1);
+});
+
+test('pauses: units, defaults, names and limits', () => {
+  const seconds = (text: string) => {
+    const line = parseDirectives(`a ${text} b`);
+    const pause = line.pieces.find((piece) => piece.kind === 'pause');
+    return pause && pause.kind === 'pause' ? pause.seconds : null;
+  };
+  assert.equal(seconds('[pause 500ms]'), 0.5);
+  assert.equal(seconds('[pause 1.5s]'), 1.5);
+  assert.equal(seconds('[pause 1,5s]'), 1.5);
+  assert.equal(seconds('[pause 2]'), 2);
+  assert.equal(seconds('[pause: 1 s]'), 1);
+  assert.equal(seconds('[Pause 250 ms]'), 0.25);
+  assert.equal(seconds('[pause 500]'), 0.5, 'a bare number over 10 is milliseconds');
+  assert.equal(seconds('[pause 12]'), 0.012);
+  assert.equal(seconds('[pause]'), 0.6);
+  assert.equal(seconds('[beat]'), 0.4);
+  assert.equal(seconds('[short pause]'), 0.3);
+  assert.equal(seconds('[Long-Pause]'), 1.2);
+  assert.equal(seconds('[pause 0]'), null);
+});
+
+test('a pause longer than 10 seconds is shortened and the page says so', () => {
+  const line = parseDirectives('a [pause 30s] b', 4);
+  assert.deepEqual(kinds(line), ['say a', 'pause 10', 'say b']);
+  assert.equal(line.notes.length, 1);
+  assert.equal(line.notes[0].code, 'long-pause');
+  assert.equal(line.notes[0].line, 4);
+  assert.match(line.notes[0].message, /at most 10 seconds/);
+});
+
+test('a pause of no length is ignored with a note, and pauses next to each other add up', () => {
+  const none = parseDirectives('a [pause 0] b');
+  assert.deepEqual(kinds(none), ['say a b']);
+  assert.equal(none.notes[0].code, 'zero-pause');
+  const two = parseDirectives('a [pause 1s][pause 2s] b');
+  assert.deepEqual(kinds(two), ['say a', 'pause 3', 'say b']);
+  assert.equal(two.pauses, 2);
+  assert.equal(two.pauseSeconds, 3);
+});
+
+test('pauses at the start, the end, or alone', () => {
+  assert.deepEqual(kinds(parseDirectives('[pause 1s] Hello')), ['pause 1', 'say Hello']);
+  assert.deepEqual(kinds(parseDirectives('Hello [pause 1s]')), ['say Hello', 'pause 1']);
+  const alone = parseDirectives('[pause 2s]');
+  assert.deepEqual(kinds(alone), ['pause 2']);
+  assert.equal(alone.shown, '');
+  assert.equal(alone.spoken, '');
+});
+
+test('the shown text has no directives and no double spaces', () => {
+  const line = parseDirectives('Hello [pause 1s] world [beat] again');
+  assert.equal(line.shown, 'Hello world again');
+  assert.equal(shownText('Hello [pause 1s] world'), 'Hello world');
+});
+
+test('an unknown tag is not spoken, not shown, and flagged; text that is not tag-shaped is read', () => {
+  const line = parseDirectives('Hello [Applause] world', 2);
+  assert.deepEqual(kinds(line), ['say Hello world']);
+  assert.equal(line.shown, 'Hello world');
+  assert.equal(line.notes.length, 1);
+  assert.equal(line.notes[0].code, 'unknown-tag');
+  assert.equal(line.notes[0].level, 'warn');
+  assert.equal(parseDirectives('[voice: Swara] Hi').notes[0].code, 'unknown-tag');
+  assert.deepEqual(kinds(parseDirectives('[voice: Swara] Hi')), ['say Hi']);
+  const literal = parseDirectives('See [1] and [2024].');
+  assert.equal(literal.spoken, 'See [1] and [2024].');
+  assert.equal(literal.plain, true);
+});
+
+test('[[shown|spoken]]: captions show one thing and the voice says another', () => {
+  const line = parseDirectives('Use [[NPX|N P X]] now.');
+  assert.equal(line.shown, 'Use NPX now.');
+  assert.equal(line.spoken, 'Use N P X now.');
+  assert.equal(line.substitutions, 1);
+  assert.equal(line.pieces.length, 1);
+  const piece = line.pieces[0] as SpeechPiece;
+  assert.deepEqual(piece.segments.map((segment) => [segment.shown, segment.spoken, segment.sub]), [['Use ', 'Use ', false], ['NPX', 'N P X', true], [' now.', ' now.', false]]);
+});
+
+test('[[shown|]] is shown but not spoken and [[|spoken]] is spoken but not shown', () => {
+  const quiet = parseDirectives('Ha [[(laughs)|]] ok');
+  assert.equal(quiet.shown, 'Ha (laughs) ok');
+  assert.equal(quiet.spoken, 'Ha ok');
+  const hidden = parseDirectives('Call [[|nine one one]] now');
+  assert.equal(hidden.shown, 'Call now');
+  assert.equal(hidden.spoken, 'Call nine one one now');
+});
+
+test('[[word]] without a bar is plain text with a note; an unclosed [[ stays text', () => {
+  const plain = parseDirectives('a [[word]] b');
+  assert.equal(plain.spoken, 'a word b');
+  assert.equal(plain.notes[0].code, 'no-bar');
+  const open = parseDirectives('a [[b and [pause 1s] c');
+  assert.deepEqual(kinds(open), ['say a [[b and', 'pause 1', 'say c']);
+});
+
+test('a whole script: line numbers, totals and whether anything is used', () => {
+  const script = parseScriptText('Hello [pause 1s]\n\n[Applause] world [[NPX|N P X]]\nplain');
+  assert.equal(script.lines.length, 4);
+  assert.equal(script.pauses, 1);
+  assert.equal(script.pauseSeconds, 1);
+  assert.equal(script.substitutions, 1);
+  assert.equal(script.notes.length, 1);
+  assert.equal(script.notes[0].line, 3);
+  assert.equal(script.used, true);
+  assert.equal(script.shown, 'Hello\n\nworld NPX\nplain');
+  assert.equal(parseScriptText('Just text.\nMore text.').used, false);
+  assert.equal(describeScriptTools(script), '1 pause (1 s) · 1 shown/spoken pair · 1 unknown tag');
+  assert.equal(describeScriptTools(parseScriptText('x')), '');
+});
+
+test('sentences: English abbreviations, initials, decimals and acronyms do not end a sentence', () => {
+  assert.deepEqual(splitSentences('Dr. Rao met Mr. Shah. He left.'), ['Dr. Rao met Mr. Shah.', 'He left.']);
+  assert.deepEqual(splitSentences('It cost 3.5 dollars. Fine.'), ['It cost 3.5 dollars.', 'Fine.']);
+  assert.deepEqual(splitSentences('J. K. Rowling wrote it. Yes.'), ['J. K. Rowling wrote it.', 'Yes.']);
+  assert.deepEqual(splitSentences('He lives in the U.S. now. OK.'), ['He lives in the U.S. now.', 'OK.']);
+  assert.deepEqual(splitSentences('1. First item. Second.'), ['1. First item.', 'Second.']);
+  assert.deepEqual(splitSentences('He said "Stop." Then left.'), ['He said "Stop."', 'Then left.']);
+});
+
+test('sentences: ellipsis, brackets and question marks', () => {
+  assert.deepEqual(splitSentences('Well... maybe so. Really?'), ['Well... maybe so.', 'Really?']);
+  assert.deepEqual(splitSentences('Wait... Then he left.'), ['Wait...', 'Then he left.']);
+  assert.deepEqual(splitSentences('See [Fig. 2. Left] now. Done.'), ['See [Fig. 2. Left] now.', 'Done.']);
+  assert.deepEqual(splitSentences('Really?! Yes. No'), ['Really?!', 'Yes.', 'No']);
+});
+
+test('sentences: the Devanagari danda and double danda, Arabic and Chinese enders', () => {
+  assert.deepEqual(splitSentences('यह पहला वाक्य है। यह दूसरा है। अंत॥ फिर'), ['यह पहला वाक्य है।', 'यह दूसरा है।', 'अंत॥', 'फिर']);
+  assert.deepEqual(splitSentences('هل أنت بخير؟ نعم۔ شكرا'), ['هل أنت بخير؟', 'نعم۔', 'شكرا']);
+  assert.deepEqual(splitSentences('你好。今天天气很好！我们走吧？'), ['你好。', '今天天气很好！', '我们走吧？']);
+});
+
+test('text that fits is one piece, unchanged; 0 means no limit', () => {
+  assert.deepEqual(splitForSpeech('Short text.', 100), [{ text: 'Short text.', gapAfter: 0 }]);
+  assert.deepEqual(splitForSpeech('Short text. More.', 0), [{ text: 'Short text. More.', gapAfter: 0 }]);
+  assert.deepEqual(splitForSpeech('   ', 100), []);
+});
+
+test('long text is cut at sentence ends, each piece within the limit, with a sentence gap between', () => {
+  const sentences = ['The first sentence is right here.', 'The second sentence follows it closely.', 'A third one arrives after that.', 'The fourth one closes the paragraph.'];
+  const pieces = splitForSpeech(sentences.join(' '), 70);
+  assert.ok(pieces.length >= 2);
+  for (const piece of pieces) { assert.ok(piece.text.length <= 70, piece.text); assert.ok(piece.text.endsWith('.')); }
+  assert.equal(pieces.map((piece) => piece.text).join(' '), sentences.join(' '));
+  assert.deepEqual(pieces.slice(0, -1).map((piece) => piece.gapAfter), pieces.slice(0, -1).map(() => 0.25));
+  assert.equal(pieces[pieces.length - 1].gapAfter, 0);
+});
+
+test('Hindi text is cut after the danda', () => {
+  const sentence = 'यह एक बहुत लंबा वाक्य है जो काफी देर तक चलता है।';
+  const pieces = splitForSpeech(Array.from({ length: 5 }, () => sentence).join(' '), 80);
+  assert.ok(pieces.length >= 3);
+  for (const piece of pieces) { assert.ok(piece.text.length <= 80); assert.ok(piece.text.endsWith('।')); }
+});
+
+test('a sentence longer than the limit is cut after a comma, then at a space', () => {
+  const clause = 'alpha beta gamma delta';
+  const text = `${Array.from({ length: 12 }, () => clause).join(', ')}.`;
+  const pieces = splitForSpeech(text, 100);
+  for (const piece of pieces) assert.ok(piece.text.length <= 100, piece.text);
+  assert.ok(pieces[0].text.endsWith(','));
+  assert.equal(pieces[0].gapAfter, 0.12);
+  assert.equal(pieces.map((piece) => piece.text).join(' ').replace(/\s+/g, ' '), text);
+  const noCommas = splitForSpeech(Array.from({ length: 40 }, () => 'word').join(' '), 100);
+  for (const piece of noCommas) assert.ok(piece.text.length <= 100);
+  assert.equal(noCommas[0].gapAfter, 0.05);
+  assert.equal(noCommas.map((piece) => piece.text).join(' '), Array.from({ length: 40 }, () => 'word').join(' '));
+});
+
+test('text with no break at all is cut between letters, never before a vowel sign or joiner', () => {
+  const plain = splitForSpeech('x'.repeat(250), 100);
+  assert.deepEqual(plain.map((piece) => piece.text.length), [100, 100, 50]);
+  assert.deepEqual(plain.map((piece) => piece.gapAfter), [0, 0, 0]);
+  const word = 'क्ष‍त्रिय‌विद्या';
+  const long = Array.from({ length: 40 }, () => word).join('');
+  const pieces = splitForSpeech(long, 60);
+  assert.ok(pieces.length > 1);
+  assert.equal(pieces.map((piece) => piece.text).join(''), long);
+  for (const piece of pieces.slice(1)) assert.ok(!/^[\p{M}‌‍]/u.test(piece.text), `starts with a mark: ${piece.text}`);
+});
+
+test('joiners inside a word survive the cut', () => {
+  const sentence = 'नमस्‍ते दोस्तों, यह एक परीक्षा है। ';
+  const text = sentence.repeat(6).trim();
+  const pieces = splitForSpeech(text, 80);
+  assert.ok(pieces.every((piece) => !piece.text.includes('नमस्') || piece.text.includes('‍')));
+  assert.equal(pieces.map((piece) => piece.text).join(' ').replace(/\s+/g, ' '), text.replace(/\s+/g, ' '));
+});
+
+test('the plan: speech pieces, explicit pauses, and the gaps added between cut pieces', () => {
+  const simple = planScript('Hello [pause 1s] world.');
+  assert.deepEqual(simple.parts, [
+    { kind: 'speech', text: 'Hello', piece: 0 },
+    { kind: 'pause', seconds: 1, implicit: false },
+    { kind: 'speech', text: 'world.', piece: 2 },
+  ]);
+  assert.equal(simple.speechParts, 2);
+  assert.equal(simple.chunked, false);
+  const only = planScript('[pause 2s]');
+  assert.equal(only.speechParts, 0);
+  assert.deepEqual(only.parts, [{ kind: 'pause', seconds: 2, implicit: false }]);
+  const sentences = ['The first sentence is right here.', 'The second sentence follows it closely.', 'A third one arrives after that.'].join(' ');
+  const cut = planScript(sentences, { maxChars: 70 });
+  assert.equal(cut.chunked, true);
+  assert.equal(cut.pauseSeconds, 0, 'gaps between cut pieces are not [pause] time');
+  assert.ok(cut.parts.some((part) => part.kind === 'pause' && part.implicit && part.seconds === 0.25));
+  assert.equal(planScript('Fits.', { maxChars: 70 }).parts.length, 1);
+});
+
+const timed = (words: string[], step = 0.2) => words.map((text, index) => ({ text, start: Math.round(index * step * 1000) / 1000, end: Math.round((index + 1) * step * 1000) / 1000 }));
+
+test('captions: a shown word takes the time of the spoken words that replace it', () => {
+  const piece = parseDirectives('Use [[NPX|N P X]] now').pieces[0] as SpeechPiece;
+  const out = remapToShown(piece, timed(['Use', 'N', 'P', 'X', 'now']));
+  assert.deepEqual(out.map(({ text, start, end }) => [text, start, end]), [['Use', 0, 0.2], ['NPX', 0.2, 0.8], ['now', 0.8, 1]]);
+});
+
+test('captions: two shown words share the time of what replaces them', () => {
+  const piece = parseDirectives('[[Dr. Rao|Doctor Rao]] spoke').pieces[0] as SpeechPiece;
+  const out = remapToShown(piece, timed(['Doctor', 'Rao', 'spoke']));
+  assert.deepEqual(out.map((word) => word.text), ['Dr.', 'Rao', 'spoke']);
+  assert.equal(out[0].start, 0);
+  assert.equal(out[1].end, 0.4);
+  assert.ok(out[0].end > 0 && out[0].end <= out[1].start + 1e-9);
+});
+
+test('captions: text shown but not spoken has no length; punctuation after a pair stays with it', () => {
+  const quiet = parseDirectives('Ha [[(laughs)|]] ok').pieces[0] as SpeechPiece;
+  const out = remapToShown(quiet, timed(['Ha', 'ok'], 0.3));
+  assert.deepEqual(out.map(({ text, start, end }) => [text, start, end]), [['Ha', 0, 0.3], ['(laughs)', 0.3, 0.3], ['ok', 0.3, 0.6]]);
+  const dot = parseDirectives('Say [[NPX|N P X]].').pieces[0] as SpeechPiece;
+  const withDot = remapToShown(dot, timed(['Say', 'N', 'P', 'X']));
+  assert.deepEqual(withDot.map((word) => word.text), ['Say', 'NPX.']);
+});
+
+test('captions: a piece without a pair keeps its words as they are', () => {
+  const piece = parseDirectives('Plain words here [pause 1s] then more').pieces[0] as SpeechPiece;
+  const words = timed(['Plain', 'words', 'here']);
+  assert.equal(remapToShown(piece, words), words);
+});
+
+test('a transcription of a whole clip is mapped to the shown words when the line has one piece of speech', () => {
+  const words = timed(['Use', 'N', 'P', 'X', 'now']);
+  const out = shownTimings('[pause 1s] Use [[NPX|N P X]] now', words);
+  assert.deepEqual(out.map((word) => word.text), ['Use', 'NPX', 'now']);
+  const two = shownTimings('Use [[NPX|N P X]] now [pause 1s] and again', words);
+  assert.equal(two, words, 'with two pieces of speech the words are left to the caption alignment');
+  assert.equal(shownTimings('No pair here', words), words);
+});

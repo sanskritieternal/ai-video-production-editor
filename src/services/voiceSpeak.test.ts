@@ -1,0 +1,194 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import type { MediaItem } from '../types.ts';
+import type { VoiceSettings } from './voiceStudio.ts';
+import { ClipCache } from './voiceLineCache.ts';
+import { createSpeaker, type SpeakStats } from './voiceSpeak.ts';
+
+const RATE = 24000;
+const SETTINGS: VoiceSettings = { engine: 'edge', voice: 'en-US-AriaNeural', rate: 0, pitch: 0, volume: 0 };
+const tone = (seconds: number) => Float32Array.from({ length: Math.round(seconds * RATE) }, (_, i) => 0.5 * Math.sin((2 * Math.PI * 220 * i) / RATE));
+
+/** A voice that "speaks" one second per word and times every word. */
+const makeSpeaker = (options: { maxChars?: number; timings?: boolean; fail?: (text: string) => Error | null } = {}) => {
+  const calls: string[] = [];
+  let counter = 0;
+  const speaker = createSpeaker({
+    synth: async (text) => {
+      calls.push(text);
+      const failure = options.fail?.(text);
+      if (failure) throw failure;
+      counter += 1;
+      const words = text.split(/\s+/).filter(Boolean);
+      return {
+        id: `tts-${counter}`,
+        name: `Aria_${counter}.mp3`,
+        type: 'audio',
+        url: `data:audio/mpeg;base64,${'A'.repeat(40)}${counter}`,
+        source: 'generated',
+        generatedBy: 'Edge voice en-US-AriaNeural',
+        prompt: text,
+        duration: words.length,
+        ...(options.timings ? { wordTimings: words.map((word, index) => ({ text: word, start: index, end: index + 1 })), wordTimingSource: 'edge' as const } : {}),
+      } satisfies MediaItem;
+    },
+    decode: async (item) => ({ samples: tone(item.duration || 1), rate: RATE }),
+    toUrl: (bytes, mime) => `blob:${mime}:${bytes.length}`,
+    cache: new ClipCache<MediaItem>(),
+    maxCharsFor: () => options.maxChars ?? 0,
+  });
+  return { speaker, calls };
+};
+
+test('a plain line is one call and comes back as the engine made it', async () => {
+  const { speaker, calls } = makeSpeaker();
+  const item = await speaker.speak('  Hello world.  ', SETTINGS);
+  assert.deepEqual(calls, ['Hello world.']);
+  assert.equal(item.id, 'tts-1');
+  assert.equal(item.name, 'Aria_1.mp3');
+  assert.equal(item.prompt, 'Hello world.');
+  assert.ok(item.url.startsWith('data:audio/mpeg'));
+});
+
+test('saying the same thing again uses the memory, with a new id each time', async () => {
+  const { speaker, calls } = makeSpeaker();
+  const seen: SpeakStats[] = [];
+  const first = await speaker.speak('Hello world.', SETTINGS, { onStats: (stats) => seen.push(stats) });
+  const second = await speaker.speak('Hello world.', SETTINGS, { onStats: (stats) => seen.push(stats) });
+  assert.equal(calls.length, 1);
+  assert.notEqual(first.id, second.id);
+  assert.equal(first.url, second.url);
+  assert.deepEqual(seen, [{ calls: 1, reused: 0 }, { calls: 0, reused: 1 }]);
+});
+
+test('a change of text, voice, speed or take makes a new call', async () => {
+  const { speaker, calls } = makeSpeaker();
+  await speaker.speak('Hello world.', SETTINGS);
+  await speaker.speak('Hello world!', SETTINGS);
+  await speaker.speak('Hello world.', { ...SETTINGS, voice: 'en-US-GuyNeural' });
+  await speaker.speak('Hello world.', { ...SETTINGS, rate: 10 });
+  await speaker.speak('Hello world.', SETTINGS, { take: 1 });
+  assert.equal(calls.length, 5);
+  await speaker.speak('Hello world.', SETTINGS, { take: 1 });
+  assert.equal(calls.length, 5, 'the new take is in the memory too');
+});
+
+test('the pronunciation list changes what the voice reads and what the memory remembers, not the shown text', async () => {
+  const { speaker, calls } = makeSpeaker();
+  const list = [{ write: 'AI', say: 'A I' }];
+  const item = await speaker.speak('AI is here.', SETTINGS, { pronunciations: list });
+  assert.deepEqual(calls, ['A I is here.']);
+  assert.equal(item.prompt, 'AI is here.');
+  await speaker.speak('AI is here.', SETTINGS);
+  assert.deepEqual(calls, ['A I is here.', 'AI is here.']);
+});
+
+test('the memory can be switched off', async () => {
+  const { speaker, calls } = makeSpeaker();
+  await speaker.speak('Hello.', SETTINGS, { useCache: false });
+  await speaker.speak('Hello.', SETTINGS, { useCache: false });
+  assert.equal(calls.length, 2);
+});
+
+test('two identical lines asked for at once share one call', async () => {
+  const { speaker, calls } = makeSpeaker();
+  const [a, b] = await Promise.all([speaker.speak('Same line here.', SETTINGS), speaker.speak('Same line here.', SETTINGS)]);
+  assert.equal(calls.length, 1);
+  assert.notEqual(a.id, b.id);
+});
+
+test('a pause in the middle makes two calls and one clip with real silence between', async () => {
+  const { speaker, calls } = makeSpeaker({ timings: true });
+  const item = await speaker.speak('Hello there [pause 1s] my friend.', SETTINGS);
+  assert.deepEqual(calls, ['Hello there', 'my friend.']);
+  assert.ok(item.name.endsWith('.wav'));
+  assert.equal(item.prompt, 'Hello there my friend.');
+  // 2 s + 2 s of speech (the tone has no quiet ends to trim) + 1 s of silence.
+  assert.ok(Math.abs((item.duration || 0) - 5) < 0.01, String(item.duration));
+  assert.ok(item.url.startsWith('blob:audio/wav:'));
+  const words = item.wordTimings || [];
+  assert.deepEqual(words.map((word) => word.text), ['Hello', 'there', 'my', 'friend.']);
+  assert.ok(words[2].start >= 2 + 1 - 0.01, `third word starts at ${words[2].start}`);
+  assert.equal(item.wordTimingSource, 'edge');
+});
+
+test('a pause at the end or the start is silence around one call', async () => {
+  const { speaker, calls } = makeSpeaker();
+  const tail = await speaker.speak('Goodbye now. [pause 2s]', SETTINGS);
+  assert.deepEqual(calls, ['Goodbye now.']);
+  assert.ok(Math.abs((tail.duration || 0) - 4) < 0.01);
+  const head = await speaker.speak('[beat] Hello again.', SETTINGS);
+  assert.ok(Math.abs((head.duration || 0) - 2.4) < 0.01);
+});
+
+test('a line that is only a pause is silence and needs no voice', async () => {
+  const { speaker, calls } = makeSpeaker();
+  const item = await speaker.speak('[pause 2s]', SETTINGS);
+  assert.equal(calls.length, 0);
+  assert.equal(item.duration, 2);
+  assert.equal(item.name, 'pause_2s.wav');
+  assert.equal(item.prompt, '');
+  assert.equal(item.generatedBy, 'Silence');
+});
+
+test('a line with nothing to say is refused as before', async () => {
+  const { speaker, calls } = makeSpeaker();
+  await assert.rejects(() => speaker.speak('[Applause]', SETTINGS), /no text to speak/);
+  await assert.rejects(() => speaker.speak('   ', SETTINGS), /no text to speak/);
+  assert.equal(calls.length, 0);
+});
+
+test('unknown tags are never spoken', async () => {
+  const { speaker, calls } = makeSpeaker();
+  await speaker.speak('Hello [whispering] there', SETTINGS);
+  assert.deepEqual(calls, ['Hello there']);
+});
+
+test('text for captions and text for the voice can differ, with the times following the shown words', async () => {
+  const { speaker, calls } = makeSpeaker({ timings: true });
+  const item = await speaker.speak('Use [[NPX|N P X]] now', SETTINGS);
+  assert.deepEqual(calls, ['Use N P X now']);
+  assert.equal(item.prompt, 'Use NPX now');
+  assert.deepEqual((item.wordTimings || []).map((word) => [word.text, word.start, word.end]), [['Use', 0, 1], ['NPX', 1, 4], ['now', 4, 5]]);
+});
+
+test('a long text is spoken in pieces cut at sentence ends and joined, with a gap between', async () => {
+  const sentences = ['The first sentence is right here.', 'The second sentence follows it closely.', 'A third one arrives after that.'];
+  const { speaker, calls } = makeSpeaker({ maxChars: 70, timings: true });
+  const item = await speaker.speak(sentences.join(' '), SETTINGS);
+  assert.ok(calls.length >= 2);
+  for (const call of calls) assert.ok(call.length <= 70);
+  assert.equal(calls.join(' '), sentences.join(' '));
+  const words = sentences.join(' ').split(/\s+/).length;
+  const gaps = (calls.length - 1) * 0.25;
+  assert.ok(Math.abs((item.duration || 0) - (words + gaps)) < 0.02, String(item.duration));
+  assert.equal(item.prompt, sentences.join(' '));
+  assert.equal((item.wordTimings || []).length, words);
+});
+
+test('how many calls a line needs, before and after it is in the memory', async () => {
+  const { speaker } = makeSpeaker();
+  assert.equal(speaker.pendingCalls('Hello [pause 1s] world.', SETTINGS), 2);
+  assert.equal(speaker.pendingCalls('Same. [pause 1s] Same.', SETTINGS), 1, 'identical pieces count once');
+  assert.equal(speaker.pendingCalls('[pause 1s]', SETTINGS), 0);
+  await speaker.speak('Hello [pause 1s] world.', SETTINGS);
+  assert.equal(speaker.pendingCalls('Hello [pause 1s] world.', SETTINGS), 0);
+  assert.equal(speaker.pendingCalls('Hello [pause 3s] world.', SETTINGS), 0, 'the pause is not part of what the voice was asked');
+  assert.equal(speaker.pendingCalls('Hello there.', SETTINGS), 1);
+  assert.equal(speaker.pendingCalls('Hello [pause 1s] world.', SETTINGS, { take: 1 }), 2);
+});
+
+test('an engine error reaches the caller unchanged, and nothing failed is remembered', async () => {
+  let fail = true;
+  const { speaker, calls } = makeSpeaker({ fail: () => (fail ? new Error('Edge voice service did not answer.') : null) });
+  await assert.rejects(() => speaker.speak('Hello world.', SETTINGS), (error: Error) => error.message === 'Edge voice service did not answer.');
+  fail = false;
+  const item = await speaker.speak('Hello world.', SETTINGS);
+  assert.equal(calls.length, 2);
+  assert.ok(item.url);
+});
+
+test('an error in the second piece fails the whole line with the engine\'s own words', async () => {
+  const { speaker } = makeSpeaker({ fail: (text) => (text === 'world.' ? new Error('Gemini said no.') : null) });
+  await assert.rejects(() => speaker.speak('Hello [pause 1s] world.', SETTINGS), /Gemini said no\./);
+});

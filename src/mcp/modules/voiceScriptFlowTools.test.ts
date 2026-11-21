@@ -195,3 +195,49 @@ test('the server tools exist, and there is no tool that changes the server', asy
     mcp.dispose();
   }
 });
+
+test('voice_script_check reads directives and warnings without speaking, and is read-only', async () => {
+  const { ctx } = createTestContext();
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const tool = mcp.list().find((entry) => entry.name === 'voice_script_check') as any;
+    assert.ok(tool);
+    assert.ok(!tool.writes);
+    const result = await mcp.call('voice_script_check', { text: 'Hello [pause 1s] world.\n[Applause] Use [[NPX|N P X]] now.\n[pause 30s]' });
+    assert.equal(result.usesDirectives, true);
+    assert.equal(result.pauses, 2);
+    assert.equal(result.pauseSeconds, 11);
+    assert.equal(result.shownSpokenPairs, 1);
+    assert.equal(result.shownText, 'Hello world.\nUse NPX now.\n');
+    const warnings = result.warnings as Array<{ line: number; message: string }>;
+    assert.deepEqual(warnings.map((entry) => entry.line), [2, 3]);
+    assert.match(warnings[0].message, /not a tag/);
+    assert.match(warnings[1].message, /at most 10 seconds/);
+    const lines = result.lines as Array<{ line: number; pieces: number; silentSeconds: number; spoken?: string }>;
+    assert.deepEqual(lines.map((entry) => [entry.line, entry.pieces, entry.silentSeconds]), [[1, 2, 1], [2, 1, 0], [3, 0, 10]]);
+    assert.equal(lines[1].spoken, 'Use N P X now.');
+
+    const plain = await mcp.call('voice_script_check', { text: 'Just words here.' });
+    assert.equal(plain.usesDirectives, false);
+    assert.equal(plain.summary, 'no directives');
+  } finally {
+    mcp.dispose();
+  }
+});
+
+test('voice_script_check shows how a long line is cut at sentence ends for an engine with a limit', async () => {
+  const { ctx } = createTestContext();
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const sentence = 'यह एक बहुत लंबा वाक्य है जो काफी देर तक चलता है।';
+    const result = await mcp.call('voice_script_check', { text: Array.from({ length: 5 }, () => sentence).join(' '), maxChars: 80 });
+    const lines = result.lines as Array<{ pieces: number; cutAtSentenceEnds?: boolean; silentSeconds: number }>;
+    assert.ok(lines[0].pieces >= 3);
+    assert.equal(lines[0].cutAtSentenceEnds, true);
+    assert.ok(lines[0].silentSeconds > 0);
+    const whole = await mcp.call('voice_script_check', { text: sentence, maxChars: 80 });
+    assert.equal((whole.lines as Array<{ pieces: number }>)[0].pieces, 1);
+  } finally {
+    mcp.dispose();
+  }
+});

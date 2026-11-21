@@ -7,6 +7,7 @@
 // starts after it.
 import type { MediaItem, TimelineClip, TimelineTrack, TransitionType } from '../types';
 import { buildCues, clipWords } from './voiceTiming.ts';
+import { shownText } from './voiceScript.ts';
 
 // TransitionType.CROSS_FADE; the value is used directly so this file also runs under node's test runner.
 const CROSS_FADE = 'Cross Fade' as TransitionType;
@@ -133,9 +134,11 @@ export const planRoughCut = (scenes: RoughCutScene[], options: RoughCutOptions, 
       }
     }
     if (voice && voiceLength) entry.voice = { media: voice, start: round(at), length: round(voiceLength) };
-    if (options.subtitles && scene.text.trim()) {
+    // Subtitles show the text without directives: [pause 1s] is not subtitle text, and [[NPX|N P X]] shows NPX.
+    const shownLine = shownText(scene.text);
+    if (options.subtitles && shownLine.trim()) {
       const followVoice = Boolean(voice && voiceLength && voice.wordTimings?.length);
-      entry.subtitles = followVoice ? voiceSubtitles(scene.text, voice!, at) : timeSubtitles(subtitleLines(scene.text), at, voiceLength || length);
+      entry.subtitles = followVoice ? voiceSubtitles(shownLine, voice!, at) : timeSubtitles(subtitleLines(shownLine), at, voiceLength || length);
       entry.subtitleTiming = followVoice ? 'voice' : 'text';
     }
     planned.push(entry);

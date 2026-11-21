@@ -5,8 +5,10 @@ import { confirmAction } from './appDialogs';
 import { BACKUP_ENGINE_LABELS, resolveBackupSettings, runVoiceBatch, type BatchOutcome } from './voiceFallback';
 import {
   VOICE_ENGINE_LABELS, edgeVoiceShortLabel, fetchWindowsVoices, hasAzureCredentials, isDesktopEngineAvailable, loadAzureCredentials,
-  loadBackupSettings, loadVoiceSettings, recordEdgeHealth, synthesizeVoice, type VoiceEngine, type VoiceSettings,
+  loadBackupSettings, loadVoiceSettings, recordEdgeHealth, type VoiceEngine, type VoiceSettings,
 } from './voiceStudio';
+import { loadPronunciations } from './voicePronunciation';
+import { speakScripted } from './voiceScripted';
 
 /** "Edge neural voices (free) · Swara" for the current Voice page choice. */
 export const describeCurrentVoice = () => {
@@ -44,7 +46,8 @@ export const makeNarration = async (
     primary: settings,
     backup,
     backupSettings: target,
-    synth: (text, chosen) => synthesizeVoice(text, chosen as VoiceSettings),
+    // Pauses and [[shown|spoken]] in the scene text work here too, and so does the Voice page's pronunciation list.
+    synth: (text, chosen) => speakScripted(text, chosen as VoiceSettings, { pronunciations: loadPronunciations() }),
     ask: (message, confirmLabel) => confirmAction(message, { title: 'The free Edge voices are down', confirmLabel }),
     concurrency: settings.engine === 'edge' || settings.engine === 'windows' ? 3 : 2,
     isCancelled,

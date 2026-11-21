@@ -20,10 +20,13 @@ import {
   assignBackupSpeakerVoices, assignSpeakerVoices, groupBySpeaker, listSpeakers, parseSpeakerLines, scriptFileToText, voiceForLine, type VoiceOption,
 } from '../services/voiceSpeakers';
 import {
-  PRONUNCIATIONS_CHANGED_EVENT, applyPronunciations, loadPronunciations, mergePronunciations, parsePronunciationJson, pronunciationsToJson,
+  PRONUNCIATIONS_CHANGED_EVENT, loadPronunciations, mergePronunciations, parsePronunciationJson, pronunciationsToJson,
   savePronunciations, type PronunciationEntry,
 } from '../services/voicePronunciation';
 import { CAPTION_FORMATS, captionsForClip, captionsForClips, describeTimingSource, type CaptionFormat } from '../services/voiceTiming';
+import { describeScriptTools, parseScriptText, shownTimings } from '../services/voiceScript';
+import { MAX_PIECE_CHOICES, forgetSpokenLines, loadMaxPiece, pendingVoiceCalls, planVoiceLine, saveMaxPiece, speakScripted, type SpeakStats } from '../services/voiceScripted';
+import { takesVary } from '../services/voiceLineCache';
 import { transcribeClipWordTimings, transcriptionProviderLabel } from '../services/voiceCaptions';
 import { downloadTextFile } from '../utils/fcpxmlExport';
 import { voiceServerProblem } from '../services/voiceServer';
@@ -49,7 +52,18 @@ type Props = {
   onConsumeInitialText?: () => void;
 };
 
-type Clip = { id: string; text: string; status: 'waiting' | 'making' | 'done' | 'error'; item?: MediaItem; error?: string; addedToMedia?: boolean; engine?: string; speaker?: string | null };
+type Clip = {
+  /** `text` is the line as captions show it (no directives); `raw` is the line as written, which "New take" speaks again. */
+  id: string; text: string; status: 'waiting' | 'making' | 'done' | 'error'; item?: MediaItem; error?: string; addedToMedia?: boolean; engine?: string; speaker?: string | null;
+  raw?: string;
+  /** A line that is only a pause: silence, no voice asked. */
+  silent?: boolean;
+  /** The voice settings the clip was made with (engine, voice, speed…). */
+  voice?: VoiceSettings;
+  /** Every recording of this line, oldest first, and which one is the clip now. */
+  takes?: MediaItem[];
+  take?: number;
+};
 /** Several speakers: the voice of each clip and who says it (null = lines before any name, main voice). */
 type SpeakerBatch = { voices: string[]; speakers: Array<string | null> };
 
@@ -98,8 +112,17 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const [pronunciations, setPronunciations] = useState<PronunciationEntry[]>(() => loadPronunciations());
   const [showPronunciations, setShowPronunciations] = useState(false);
   const importInput = useRef<HTMLInputElement | null>(null);
+  const [showScriptTools, setShowScriptTools] = useState(false);
+  const [maxPiece, setMaxPiece] = useState<number>(() => loadMaxPiece());
+  const [takeBusy, setTakeBusy] = useState<string | null>(null);
+  const textBox = useRef<HTMLTextAreaElement | null>(null);
+  /** What the last batch asked of the voices and what it reused, for the message after it. */
+  const statsRef = useRef<SpeakStats>({ calls: 0, reused: 0 });
+  /** The voice settings each clip was made with, by media id, so "New take" speaks with the same voice. */
+  const usedSettings = useRef(new Map<string, VoiceSettings>());
 
   useEffect(() => saveVoiceSettings(settings), [settings]);
+  useEffect(() => saveMaxPiece(maxPiece), [maxPiece]);
   useEffect(() => saveSpeakerVoices(speakerChoices), [speakerChoices]);
   useEffect(() => savePronunciations(pronunciations), [pronunciations]);
   // Agent tools can change the list while the page is open.
@@ -151,6 +174,10 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const shownVoices = useMemo(() => filterEdgeVoices(edgeVoices, { query, locale: language, gender, favoritesOnly, favorites }), [edgeVoices, query, language, gender, favoritesOnly, favorites]);
   const selectedEdge = edgeVoices.find((voice) => voice.name === settings.voice);
   const scriptLines = useMemo(() => parseSpeakerLines(text), [text]);
+  // Directives in the text: [pause 1s], [[shown|spoken]]; what captions show and what the voice says can differ.
+  const script = useMemo(() => parseScriptText(text), [text]);
+  const scriptWarnings = script.notes.filter((note) => note.level === 'warn');
+  const scriptSummary = describeScriptTools(script);
   const speakers = useMemo(() => listSpeakers(scriptLines), [scriptLines]);
   // Characters with a locked voice: a line that starts with their name uses it, and so does a shot that names them.
   const [characterDialog, setCharacterDialog] = useState(false);
@@ -252,6 +279,17 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     return resolved;
   };
 
+  /** Speaks one line (pauses, [[shown|spoken]], long text cut at sentence ends) with the pronunciation list, and notes which voice made it. */
+  const speakLine = async (value: string, chosen: VoiceSettings, take = 0): Promise<MediaItem> => {
+    const item = await speakScripted(value, chosen, {
+      pronunciations,
+      take,
+      onStats: (stats) => { statsRef.current = { calls: statsRef.current.calls + stats.calls, reused: statsRef.current.reused + stats.reused }; },
+    });
+    usedSettings.current.set(item.id, chosen);
+    return item;
+  };
+
   /** Makes the clips with the chosen engine, then follows the backup rule if the free Edge voices are down. */
   const runBatchFlexible = async (texts: string[], label: string, speakerBatch?: SpeakerBatch): Promise<BatchOutcome<MediaItem> & { backupProblem?: string }> => {
     cancelRef.current = false;
@@ -272,8 +310,6 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
         return { ...resolved, voice: (speaker && backupVoices[speaker]) || resolved.voice };
       };
     }
-    // The pronunciation list changes only what the voice reads; the clip keeps the text as written.
-    const synthText = (value: string) => applyPronunciations(value, pronunciations);
     const outcome = await runVoiceBatch<MediaItem>({
       texts,
       primary: settings,
@@ -281,7 +317,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
       backupSettings: target,
       primaryFor: speakerBatch ? (index) => ({ ...settings, voice: speakerBatch.voices[index] || settings.voice }) : undefined,
       backupFor,
-      synth: async (value, chosen) => ({ ...(await synthesizeVoice(synthText(value), chosen as VoiceSettings)), prompt: value }),
+      synth: (value, chosen) => speakLine(value, chosen as VoiceSettings),
       ask: (message, confirmLabel) => confirmAction(message, { title: 'The free Edge voices are down', confirmLabel }),
       concurrency: settings.engine === 'edge' || settings.engine === 'windows' ? 3 : 2,
       isCancelled: () => cancelRef.current,
@@ -313,8 +349,8 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
         const index = fixedIndexes[next++];
         const chosen = fixed[index]!;
         try {
-          const item = await synthesizeVoice(applyPronunciations(texts[index], pronunciations), chosen);
-          results[index] = { ok: true, item: { ...item, prompt: texts[index] }, engine: chosen.engine };
+          const item = await speakLine(texts[index], chosen);
+          results[index] = { ok: true, item, engine: chosen.engine };
         } catch (error) {
           results[index] = { ok: false, error: errorText(error), engine: chosen.engine };
         }
@@ -342,8 +378,10 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     const failure = outcome.results.find((result) => !result.ok);
     const firstError = failure && 'error' in failure ? failure.error : '';
     const backupName = outcome.backupEngine ? VOICE_ENGINE_LABELS[outcome.backupEngine as VoiceEngine] : BACKUP_ENGINE_LABELS[backup.engine];
+    const reused = statsRef.current.reused;
+    const reuseNote = reused ? ` (${reused} piece${reused === 1 ? '' : 's'} already spoken earlier, reused)` : '';
     const messages: Record<BatchOutcome<MediaItem>['fallback'], string> = {
-      none: made === total ? `${count(made)} made.` : `${made} of ${count(total)} made. ${firstError}`,
+      none: made === total ? `${count(made)} made${reuseNote}.` : `${made} of ${count(total)} made${reuseNote}. ${firstError}`,
       'retried-failed': `The free Edge voices are down, so the missing ones were made with ${backupName} in the same voice. ${made} of ${count(total)} ready.`,
       'redone-all': `The free Edge voices are down, so all ${count(total)} were made with ${backupName}, one voice throughout. ${made} of ${total} ready.`,
       declined: `The free Edge voices are down. ${made} of ${count(total)} made; the rest were left for later.`,
@@ -363,9 +401,17 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     const usesPageVoice = !fixed || fixed.some((entry) => !entry);
     const problem = usesPageVoice ? engineProblem(settings.engine) : null;
     if (problem) { notify(problem, { tone: 'warning' }); return; }
-    const paidCount = pieces.filter((_, index) => engineIsPaid(fixed?.[index]?.engine ?? settings.engine)).length;
-    if (paidCount > 1 && !(await confirmAction(fixed ? `${paidCount} of the ${pieces.length} clips use paid engines. Each one uses provider credits.` : `${pieces.length} clips will be made with ${VOICE_ENGINE_LABELS[settings.engine]}. Each one uses provider credits.`, { title: 'Make the voice clips?', confirmLabel: `Make ${pieces.length}` }))) return;
-    const batch: Clip[] = pieces.map((piece, index) => ({ id: `clip-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, text: piece, status: 'making', speaker: lineSpeakers?.[index] }));
+    const lineSettings = (index: number): VoiceSettings => fixed?.[index] ?? settings;
+    // A piece the voices already said this session is reused, so only what is not remembered costs credits.
+    const paidCount = pieces.filter((piece, index) => engineIsPaid(lineSettings(index).engine) && pendingVoiceCalls(piece, lineSettings(index), { pronunciations }) > 0).length;
+    const reusedCount = pieces.length - pieces.filter((piece, index) => pendingVoiceCalls(piece, lineSettings(index), { pronunciations }) > 0).length;
+    const reuseSentence = reusedCount ? ` ${reusedCount === 1 ? 'One was' : `${reusedCount} were`} already made earlier and ${reusedCount === 1 ? 'is' : 'are'} reused.` : '';
+    if (paidCount > 1 && !(await confirmAction(fixed ? `${paidCount} of the ${pieces.length} clips use paid engines. Each one uses provider credits.${reuseSentence}` : `${paidCount} clips will be made with ${VOICE_ENGINE_LABELS[settings.engine]}. Each one uses provider credits.${reuseSentence}`, { title: 'Make the voice clips?', confirmLabel: `Make ${pieces.length}` }))) return;
+    const batch: Clip[] = pieces.map((piece, index) => {
+      const plan = planVoiceLine(piece, lineSettings(index));
+      return { id: `clip-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, text: plan.shown, raw: piece, silent: plan.speechParts === 0 && plan.pauseSeconds > 0, status: 'making', speaker: lineSpeakers?.[index] };
+    });
+    statsRef.current = { calls: 0, reused: 0 };
     setClips((previous) => [...batch, ...previous]);
     const speakerBatch: SpeakerBatch | undefined = lineSpeakers
       ? { speakers: lineSpeakers, voices: scriptLines.map((line) => voiceForLine(line, speakerVoices, settings.voice)) }
@@ -376,7 +422,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
       if (index < 0) return clip;
       const result = outcome.results[index];
       return 'item' in result
-        ? { ...clip, status: 'done', item: result.item, engine: result.engine, error: undefined }
+        ? { ...clip, status: 'done', item: result.item, engine: result.engine, error: undefined, voice: usedSettings.current.get(result.item.id), takes: [result.item], take: 0 }
         : { ...clip, status: 'error', error: result.error, engine: result.engine };
     }));
     report(outcome, 'clip');
@@ -442,7 +488,13 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     setTimingBusy(clip.id);
     try {
       const { provider: used, ...timed } = await transcribeClipWordTimings(clip.item);
-      setClips((previous) => previous.map((entry) => (entry.id === clip.id && entry.item ? { ...entry, item: { ...entry.item, ...timed } } : entry)));
+      // A line with [[shown|spoken]] was transcribed as spoken: the words captions show take the time of the ones they replace.
+      const wordTimings = clip.raw && timed.wordTimings ? shownTimings(clip.raw, timed.wordTimings) : timed.wordTimings;
+      setClips((previous) => previous.map((entry) => {
+        if (entry.id !== clip.id || !entry.item) return entry;
+        const updated = { ...entry.item, ...timed, wordTimings };
+        return { ...entry, item: updated, takes: entry.takes?.map((take) => (take.id === updated.id ? updated : take)) };
+      }));
       notify(`Word timings added from ${used === 'gemini' ? 'Gemini' : 'ElevenLabs Scribe'}. Captions for this clip now follow the voice.`, { tone: 'success' });
     } catch (error) {
       notify(errorText(error), { tone: 'warning' });
@@ -470,6 +522,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
       ? `${lines} will be recorded with ${VOICE_ENGINE_LABELS[settings.engine]} (${voiceName}), the same voice for every shot.${engineIsPaid(settings.engine) ? ' Each recording uses provider credits.' : ''}`
       : `${lines} will be recorded: ${[pageLines ? `${pageLines} with ${VOICE_ENGINE_LABELS[settings.engine]} (${voiceName})` : '', `${characterLines} in their character's voice`].filter(Boolean).join(' and ')}.${paidCount ? ` ${paidCount === 1 ? 'One recording uses' : `${paidCount} recordings use`} provider credits.` : ''}`;
     if (!(await confirmAction(question, { title: 'Voice the storyboard?', confirmLabel: `Record ${todo.length}` }))) return;
+    statsRef.current = { calls: 0, reused: 0 };
     const outcome = await runBatch(todo.map((shot) => String(shot.voiceoverText).trim()), 'Recording lines', undefined, fixed);
     outcome.results.forEach((result, index) => {
       if (!('item' in result)) return;
@@ -508,7 +561,51 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
       {azureStatus && <span className="text-[11px] text-fg-subtle" role="status">{azureStatus}</span>}
     </div>
   );
-  const words = wordCount(text);
+  const words = wordCount(script.shown);
+
+  /** Puts a snippet in the text box at the cursor (after the selection), and puts the cursor after it. */
+  const insertAtCursor = (snippet: string, select?: [number, number]) => {
+    const box = textBox.current;
+    const at = box ? box.selectionEnd : text.length;
+    setText(text.slice(0, at) + snippet + text.slice(at));
+    window.requestAnimationFrame(() => {
+      box?.focus();
+      if (select) box?.setSelectionRange(at + select[0], at + select[1]); else box?.setSelectionRange(at + snippet.length, at + snippet.length);
+    });
+  };
+  /** [[shown|spoken]] around the selected words (they stay as the shown part), with "spoken" selected to type over. */
+  const insertPair = () => {
+    const box = textBox.current;
+    const from = box ? box.selectionStart : text.length;
+    const to = box ? box.selectionEnd : text.length;
+    const chosen = text.slice(from, to).trim();
+    const shown = chosen || 'shown';
+    const snippet = `[[${shown}|spoken]]`;
+    setText(text.slice(0, from) + snippet + text.slice(to));
+    window.requestAnimationFrame(() => { box?.focus(); box?.setSelectionRange(from + shown.length + 3, from + shown.length + 9); });
+  };
+  /** Speaks one clip's line again with the same voice, as a new take. The earlier takes stay: step through them with the arrows. */
+  const newTake = async (clip: Clip) => {
+    if (!clip.raw || !clip.item || takeBusy || busy) return;
+    const voice = clip.voice ?? settings;
+    if (engineIsPaid(voice.engine) && !(await confirmAction('One new recording will use provider credits.', { title: 'Speak this line again?', confirmLabel: 'New take' }))) return;
+    setTakeBusy(clip.id);
+    statsRef.current = { calls: 0, reused: 0 };
+    try {
+      const take = clip.takes?.length ?? 1;
+      const item = await speakLine(clip.raw, voice, take);
+      setClips((previous) => previous.map((entry) => (entry.id === clip.id ? { ...entry, status: 'done', item, error: undefined, addedToMedia: false, takes: [...(entry.takes ?? (entry.item ? [entry.item] : [])), item], take } : entry)));
+    } catch (error) {
+      notify(errorText(error), { tone: 'warning' });
+    } finally {
+      setTakeBusy(null);
+    }
+  };
+  const chooseTake = (clip: Clip, index: number) => {
+    const item = clip.takes?.[index];
+    if (!item) return;
+    setClips((previous) => previous.map((entry) => (entry.id === clip.id ? { ...entry, item, take: index, addedToMedia: false } : entry)));
+  };
 
   return (
     <div className="studio-workspace voice-studio-workspace w-full h-full bg-surface text-fg flex flex-col overflow-hidden" data-testid="voice-studio-workspace">
@@ -649,12 +746,12 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
         </section>
 
         {/* Text */}
-        <section className="flex min-h-[320px] flex-col gap-2 rounded-xl border border-fg/10 bg-panel p-3 lg:min-h-0" aria-label="Text">
+        <section className="flex min-h-[320px] flex-col gap-2 overflow-y-auto rounded-xl border border-fg/10 bg-panel p-3 lg:min-h-0" aria-label="Text">
           <div className="flex items-center justify-between">
             <span className={labelClass}>Text</span>
-            <span className="text-[11px] text-fg-subtle">{text.length} characters · {words} words · ~{Math.round(estimateNarrationSeconds(text))} s</span>
+            <span className="text-[11px] text-fg-subtle">{text.length} characters · {words} words · ~{Math.round(estimateNarrationSeconds(script.shown) + script.pauseSeconds)} s</span>
           </div>
-          <textarea className="app-input min-h-[200px] flex-1 resize-none text-sm leading-relaxed" placeholder="Type or paste what the voice should say. Blank lines split it into separate clips." value={text} onChange={(event) => setText(event.target.value)} aria-label="Text to speak" />
+          <textarea ref={textBox} className="app-input min-h-[200px] flex-1 resize-none text-sm leading-relaxed" placeholder="Type or paste what the voice should say. Blank lines split it into separate clips. Write [pause 1s] for silence." value={text} onChange={(event) => setText(event.target.value)} aria-label="Text to speak" />
           <div className="flex flex-wrap items-end gap-2">
             <label className="flex flex-col gap-1 text-xs text-fg-muted">Make
               <select className="app-select app-select--compact" value={split} disabled={speakerMode} title={speakerMode ? 'With several speakers every line is its own clip.' : undefined} onChange={(event) => setSplit(event.target.value as ClipSplit)} aria-label="Clip split">
@@ -767,6 +864,44 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
               </div>
             )}
           </div>
+          <div className="rounded-lg border border-fg/10 p-2" data-testid="voice-script-tools">
+            <button type="button" className="flex w-full items-center justify-between text-left text-xs" onClick={() => setShowScriptTools((value) => !value)} aria-expanded={showScriptTools}>
+              <span><strong>Script tools:</strong> {scriptSummary || 'none used'}</span>
+              <span className="text-fg-subtle">{showScriptTools ? 'Hide' : 'Show'}</span>
+            </button>
+            {scriptWarnings.length > 0 && (
+              <ul className="mt-1 flex flex-col gap-0.5 text-[11px] text-warn" role="status" aria-label="Script warnings" data-testid="voice-script-warnings">
+                {scriptWarnings.slice(0, 4).map((note, index) => <li key={index}>{note.line ? `Line ${note.line}: ` : ''}{note.message}</li>)}
+                {scriptWarnings.length > 4 && <li>…and {scriptWarnings.length - 4} more.</li>}
+              </ul>
+            )}
+            {showScriptTools && (
+              <div className="mt-2 flex flex-col gap-2">
+                <div className="flex flex-wrap gap-1">
+                  <button type="button" className="app-button app-secondary text-[11px]" onClick={() => insertAtCursor('[pause 1s]')}>Pause 1 s</button>
+                  <button type="button" className="app-button app-secondary text-[11px]" onClick={() => insertAtCursor('[beat]')}>Beat</button>
+                  <button type="button" className="app-button app-secondary text-[11px]" onClick={() => insertAtCursor('[long pause]')}>Long pause</button>
+                  <button type="button" className="app-button app-secondary text-[11px]" onClick={insertPair} title="Captions show the first word, the voice says the second. Select words first to keep them as the shown part.">Shown | spoken</button>
+                </div>
+                <ul className="flex flex-col gap-0.5 text-[11px] text-fg-subtle">
+                  <li><code>[pause 500ms]</code> <code>[pause 1.5s]</code> <code>[pause 2]</code> silence of that length (<code>[pause]</code> 0.6 s, at most 10 s; a bare number is seconds, over 10 it is read as milliseconds).</li>
+                  <li><code>[short pause]</code> 0.3 s · <code>[beat]</code> 0.4 s · <code>[long pause]</code> 1.2 s.</li>
+                  <li><code>{'[[NPX|N P X]]'}</code> captions show NPX, the voice says N P X. <code>{'[[(laughs)|]]'}</code> is shown but not spoken.</li>
+                  <li>Other text in [ ] that looks like a tag is not spoken, and a warning says so. A line that is only a pause becomes a silent clip.</li>
+                </ul>
+                <label className="flex items-center gap-2 text-xs text-fg-muted">Longest piece
+                  <select className="app-select app-select--compact text-xs" value={maxPiece} onChange={(event) => setMaxPiece(Number(event.target.value))} aria-label="Longest piece">
+                    {MAX_PIECE_CHOICES.map((choice) => <option key={choice} value={choice}>{choice === 0 ? 'Automatic' : `${choice} characters`}</option>)}
+                  </select>
+                </label>
+                <p className="text-[11px] text-fg-subtle">A line longer than this is cut at sentence ends (including the Hindi danda । ॥), spoken piece by piece and joined into one clip with short gaps. Automatic: a custom server 800 characters (or its own limit), Edge, Azure and Windows 15,000, the others never cut.</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" className="app-button app-secondary text-[11px]" onClick={() => { forgetSpokenLines(); notify('The lines spoken earlier are forgotten: Speak asks the voice for everything again.', { tone: 'info' }); }}>Forget spoken lines</button>
+                  <span className="text-[11px] text-fg-subtle">Speak again after a change and only the changed lines are asked of the voice; the rest are reused until you close the editor.</span>
+                </div>
+              </div>
+            )}
+          </div>
           {usesNeuralVoiceList(settings.engine) && (
             <div className="grid grid-cols-3 gap-3 rounded-lg border border-fg/10 p-2">
               <Slider label="Speed" value={settings.rate} min={-50} max={100} unit="%" onChange={(rate) => update({ rate })} />
@@ -850,7 +985,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
             {!clips.length && <li className="p-2 text-xs text-fg-muted">Clips you make appear here. Play them, then add them to Media or the Timeline.</li>}
             {clips.map((clip) => (
               <li key={clip.id} className="mb-2 rounded-lg border border-fg/10 bg-card p-2 text-xs" data-testid="voice-clip">
-                <div className="mb-1 line-clamp-2 text-fg-muted" title={clip.text}>{clip.speaker && <strong className="mr-1 text-fg" data-testid="clip-speaker">{clip.speaker}:</strong>}{clip.text}</div>
+                <div className="mb-1 line-clamp-2 text-fg-muted" title={clip.text}>{clip.speaker && <strong className="mr-1 text-fg" data-testid="clip-speaker">{clip.speaker}:</strong>}{clip.silent ? <em data-testid="clip-pause">Pause{clip.item?.duration ? ` · ${clip.item.duration.toFixed(1)} s` : ''}</em> : clip.text}</div>
                 {clip.status === 'making' && <div className="text-accent">Speaking…</div>}
                 {clip.status === 'waiting' && <div className="text-fg-subtle">Waiting…</div>}
                 {clip.status === 'error' && <div className="text-danger">{clip.error}</div>}
@@ -859,13 +994,25 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                     <audio controls src={clip.item.url} className="h-8 w-full" preload="metadata" />
                     <div className="mt-1 flex flex-wrap gap-1">
                       <span className="mr-auto self-center text-[10px] text-fg-subtle">{clip.engine && <span className={`mr-1 rounded px-1 ${clip.engine === settings.engine ? 'bg-fg/5' : 'bg-warn/15 text-warn'}`} data-testid="clip-engine">{ENGINE_SHORT[clip.engine] || clip.engine}</span>}{clip.item.duration ? `${clip.item.duration.toFixed(1)} s` : ''}{clip.addedToMedia ? ' · in Media' : ''}{clip.item.wordTimings?.length ? <span className="ml-1 rounded bg-success/15 px-1 text-success" data-testid="clip-timing" title={describeTimingSource(clip.item.wordTimingSource || 'edge')}>word times</span> : null}</span>
-                      {!clip.item.wordTimings?.length && (
+                      {!clip.item.wordTimings?.length && !clip.silent && (
                         <button type="button" className="app-button text-[11px]" disabled={Boolean(timingBusy)} onClick={() => void getWordTimings(clip)} title={`Transcribe this clip once with ${transcriptionProviderLabel()} to time every word. Without it, captions are estimated from the text.`} data-testid="clip-get-timings">{timingBusy === clip.id ? 'Timing…' : 'Word times'}</button>
                       )}
-                      <select className="app-select app-select--compact text-[11px]" value="" onChange={(event) => { if (event.target.value) saveCaptions(clip, event.target.value as CaptionFormat); }} aria-label="Save captions for this clip" data-testid="clip-captions">
-                        <option value="">Captions…</option>
-                        {CAPTION_FORMATS.map((format) => <option key={format.id} value={format.id}>{format.label}</option>)}
-                      </select>
+                      {!clip.silent && (
+                        <select className="app-select app-select--compact text-[11px]" value="" onChange={(event) => { if (event.target.value) saveCaptions(clip, event.target.value as CaptionFormat); }} aria-label="Save captions for this clip" data-testid="clip-captions">
+                          <option value="">Captions…</option>
+                          {CAPTION_FORMATS.map((format) => <option key={format.id} value={format.id}>{format.label}</option>)}
+                        </select>
+                      )}
+                      {clip.takes && clip.takes.length > 1 && (
+                        <span className="inline-flex items-center gap-1 text-[10px] text-fg-subtle" data-testid="clip-takes">
+                          <button type="button" className="app-button text-[11px]" disabled={(clip.take ?? 0) <= 0} onClick={() => chooseTake(clip, (clip.take ?? 0) - 1)} aria-label="Previous take">‹</button>
+                          Take {(clip.take ?? 0) + 1} of {clip.takes.length}
+                          <button type="button" className="app-button text-[11px]" disabled={(clip.take ?? 0) >= clip.takes.length - 1} onClick={() => chooseTake(clip, (clip.take ?? 0) + 1)} aria-label="Next take">›</button>
+                        </span>
+                      )}
+                      {!clip.silent && clip.raw && takesVary(clip.voice?.engine || clip.engine || '') && (
+                        <button type="button" className="app-button text-[11px]" disabled={Boolean(busy) || Boolean(takeBusy)} onClick={() => void newTake(clip)} title="Speak this line again; the voice may sound a little different. Earlier takes are kept." data-testid="clip-new-take">{takeBusy === clip.id ? 'Speaking…' : 'New take'}</button>
+                      )}
                       <button type="button" className="app-button text-[11px]" disabled={clip.addedToMedia} onClick={() => addToMedia(clip)}>Add to Media</button>
                       <button type="button" className="app-button text-[11px]" onClick={() => addToTimeline(clip)}>Timeline</button>
                       <a className="app-button text-[11px]" href={clip.item.url} download={clip.item.name} title="Download"><DownloadIcon className="h-3 w-3" /></a>
