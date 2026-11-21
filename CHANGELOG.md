@@ -20,6 +20,23 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.56] - 2026-11-21
+
+Tag `v3.2.56`.
+
+### Added
+
+- **Check what was said** (Voice page: a **Check** button on every clip, and **Check all** above the list). A clip is transcribed once with the transcription provider chosen in Settings (after you confirm: one request per clip, which can use credits) and what was heard is compared with what the line was meant to say, as the voice was given it (the pronunciation list applied; `[[shown|spoken]]` as spoken, directives left out). The comparison goes word by word in order, ignoring case and punctuation, and forgives small spelling differences, so a transcription that writes "colour" or a Hindi ending its own way does not count against the voice. Each clip gets a badge: **Heard 96%** (90% or more), **Check: heard 82%** (75% or more) or **Not as written: heard 40%**.
+- **What was heard.** Clicking the badge shows what the transcription heard, the line with the words that were not heard underlined, and those words as buttons that add the word to the pronunciation list ready to be changed. The clip is only flagged, never changed, and a note says that a transcription can get a word wrong that the voice said right: listen before changing anything. The check belongs to the take it was made on; a new take is unchecked.
+- A clip without word times gets them from the same transcription, so **Check** also does what "Word times" does (an Edge clip keeps its own).
+- Agent tool `voice_check_speech`: the same check for a clip in the Media Bin (spends transcription credits, needs `confirm: true`), returning the share of words heard, the verdict, what was heard and the words not heard or extra, so an agent can find skipped or misread lines in a paid, self-hosted or translated voice-over.
+
+### Checked and not checked
+
+- Checked in the real Voice page with the stand-in voice and a stand-in ElevenLabs Scribe that answers three fixed transcripts: **Check all** asked once, made three requests, and gave "Heard 100%", "Not as written: heard 60%" and "Check: heard 86%"; the message read "Checked 3 clips: 1 as written, 1 to check, 1 not as written"; the details showed what was heard, the meant line with the three missing words underlined, and a missing word went into the pronunciation list.
+- **Not checked.** A real transcription of real voices: how often Scribe or Gemini mishears a correct voice, particularly in Hindi and Gujarati (where spelling varies and a transcription may answer in another script, which would score low), and numbers (a voice reads "2024" as words and a transcription may write digits). The thresholds (90% and 75%) are a starting point, not measured.
+- Not built: re-voicing flagged lines automatically, and a check that runs by itself after every Speak.
+
 ## [3.2.55] - 2026-11-21
 
 Tag `v3.2.55`.
