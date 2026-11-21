@@ -396,3 +396,80 @@ test('voice_fit_check compares the length of each translation with its original'
     mcp.dispose();
   }
 });
+
+test('voice_dub_lines needs confirm, cuts the transcript into lines with speakers, and uses Timeline times for a clip on the Timeline', async () => {
+  const media = { id: 'orig', type: 'video', name: 'scene.mp4', url: 'data:video', source: 'upload', duration: 30 } as any;
+  const { ctx } = createTestContext({
+    mediaItems: [media, { id: 'pic', type: 'image', name: 'pic', url: 'x', source: 'upload' } as any],
+    timelineClips: [{ id: 'c1', mediaId: 'orig', trackId: 'v1', start: 20, end: 30, duration: 10, speed: 1, sourceIn: 5, sourceOut: 15, effect: null }],
+  });
+  const mcp = await createMcpHarness(ctx);
+  const { setDubTranscriber } = await import('./voiceScriptFlowTools.ts');
+  const w = (text: string, start: number, end: number, speakerId: string) => ({ text, start, end, speakerId });
+  setDubTranscriber(async () => ({
+    provider: 'elevenlabs', languageCode: 'eng',
+    words: [w('Before', 1, 2, 'a'), w('Hello', 6, 6.5, 'a'), w('there.', 6.6, 7.2, 'a'), w('Hi', 8, 8.3, 'b'), w('back.', 8.4, 9, 'b'), w('After', 20, 21, 'a')],
+  }));
+  try {
+    const refused = await mcp.call('voice_dub_lines', { mediaId: 'orig' });
+    assert.equal(refused.ok, false);
+    assert.match(String(refused.message), /confirm: true/);
+    const result = await mcp.call('voice_dub_lines', { mediaId: 'orig', confirm: true, names: { a: 'Ravi' } });
+    assert.equal(result.language, 'en');
+    assert.equal(result.origin, 20);
+    assert.equal(result.onTimeline, true);
+    assert.deepEqual((result.speakers as Array<{ label: string }>).map((entry) => entry.label), ['Speaker 1', 'Speaker 2']);
+    const lines = result.lines as Array<{ speaker: string; start: number; end: number; seconds: number; startOnTimeline: number; text: string }>;
+    assert.equal(lines.length, 2, 'the words outside the part that plays are left out');
+    assert.deepEqual(lines.map((line) => [line.speaker, line.text]), [['Ravi', 'Hello there.'], ['Speaker 2', 'Hi back.']]);
+    assert.deepEqual([lines[0].start, lines[0].startOnTimeline, lines[0].seconds], [1, 21, 1.2]);
+    assert.equal(result.script, 'Ravi: Hello there.\nSpeaker 2: Hi back.');
+    const bad = async (args: Record<string, unknown>, pattern: RegExp) => { const answer = await mcp.call('voice_dub_lines', args); assert.equal(answer.ok, false); assert.match(String(answer.message), pattern); };
+    await bad({ mediaId: 'missing', confirm: true }, /No media item/);
+    await bad({ mediaId: 'pic', confirm: true }, /not an audio or video clip/);
+  } finally {
+    setDubTranscriber(null);
+    mcp.dispose();
+  }
+});
+
+test('voice_dialogue_place puts a line exactly at the start it is given, as a dub does', async () => {
+  const audio = (id: string, duration: number) => ({ id, type: 'audio', name: `${id}.wav`, url: id, duration, source: 'generated' }) as any;
+  const { ctx, state } = createTestContext({ mediaItems: [audio('a', 2), audio('b', 3), audio('c', 1)] });
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const result = await mcp.call('voice_dialogue_place', {
+      levelSpeakers: false,
+      lines: [{ mediaId: 'a', speaker: 'Ravi', start: 21 }, { mediaId: 'b', speaker: 'Meera', start: 24.5 }, { mediaId: 'c', speaker: 'Ravi' }],
+    });
+    const lines = result.lines as Array<{ start: number; end: number; why: string; gapBefore: number }>;
+    assert.deepEqual([lines[0].start, lines[0].end, lines[0].why], [21, 23, 'given']);
+    assert.deepEqual([lines[1].start, lines[1].end, lines[1].why, lines[1].gapBefore], [24.5, 27.5, 'given', 1.5]);
+    assert.equal(lines[2].why, 'turn', 'a line without a start keeps the natural gap');
+    const ravi = state.timelineTracks.find((track) => track.name === 'Ravi')!;
+    assert.ok(state.timelineClips.filter((clip) => clip.trackId === ravi.id).some((clip) => clip.start === 21 && clip.mediaId === 'a'));
+  } finally {
+    mcp.dispose();
+  }
+});
+
+test('voice_translate_script takes the length of each original line and the language it is in', async () => {
+  const { ctx } = createTestContext();
+  const mcp = await createMcpHarness(ctx);
+  const { setVoiceTranslationAsker } = await import('./voiceScriptFlowTools.ts');
+  const prompts: string[] = [];
+  setVoiceTranslationAsker(async (prompt) => {
+    prompts.push(prompt);
+    const input = JSON.parse(prompt.slice(prompt.indexOf('Input:\n') + 7)) as { lines: Array<{ id: number; text: string }> };
+    return JSON.stringify({ lines: input.lines.map((line) => ({ id: line.id, text: `${line.text} (de)` })) });
+  });
+  try {
+    await mcp.call('voice_translate_script', { text: 'Ravi: Namaste.\n\nMeera: Kaise ho aap?', to: 'de', from: 'hi', lineSeconds: [1.4, 2.9], confirm: true });
+    assert.match(prompts[0], /from Hindi into German/);
+    const sent = JSON.parse(prompts[0].slice(prompts[0].indexOf('Input:\n') + 7)).lines as Array<{ seconds: number }>;
+    assert.deepEqual(sent.map((line) => line.seconds), [1.4, 2.9]);
+  } finally {
+    setVoiceTranslationAsker(null);
+    mcp.dispose();
+  }
+});

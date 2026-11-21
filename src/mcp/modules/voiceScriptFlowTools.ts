@@ -13,6 +13,7 @@ import { CAPTION_FORMATS, captionsForClip, describeTimingSource, type CaptionFor
 import { describeScriptTools, parseScriptText, planScript } from '../../services/voiceScript.ts';
 import { describeLevelling, layoutDialogue, matchSpeakerLevels, trackLabel } from '../../services/voiceDialogue.ts';
 import { LANGUAGES, findLanguage, fitVerdict, parseKeepList, translateScript } from '../../services/voiceTranslate.ts';
+import { buildDubScript, languageFromCode, scopeToClip, segmentTranscript, speakerLabels } from '../../services/voiceDub.ts';
 import { getPipelineTextAvailability, getResolvedPipelineTextSelection } from '../../services/pipelineTextService.ts';
 import {
   COMMERCIAL_LABELS, CORE_LANGUAGE_LABELS, VOICE_MODELS, VOICE_MODELS_CHECKED, VOICE_MODEL_TASK_LABELS, filterVoiceModels,
@@ -27,6 +28,11 @@ type TranslationAsker = (prompt: string, shape: 'lines' | 'line') => Promise<str
 let translationAsker: TranslationAsker | null = null;
 /** Replaces the call to the text provider (for tests, which have no model to ask). */
 export const setVoiceTranslationAsker = (asker: TranslationAsker | null) => { translationAsker = asker; };
+
+type DubTranscriber = (item: { id: string; name: string; url: string; duration?: number }) => Promise<{ words: Array<{ text: string; start: number; end: number; speakerId?: string }>; languageCode?: string; provider: string }>;
+let dubTranscriber: DubTranscriber | null = null;
+/** Replaces the call to the transcription provider (for tests, which have none). */
+export const setDubTranscriber = (transcriber: DubTranscriber | null) => { dubTranscriber = transcriber; };
 
 /** What voice_speak reads: the text with the Voice page's pronunciation list applied, unless turned off. */
 export const voiceSpeakText = (text: string, usePronunciations = true) => (usePronunciations ? applyPronunciations(text, loadPronunciations()) : text);
@@ -178,6 +184,7 @@ const tools: StudioTool[] = [
               speaker: { type: 'string', description: 'Who says it' },
               interrupts: { type: 'boolean', description: 'Starts while the line before it (another speaker) is still finishing' },
               silent: { type: 'boolean', description: 'The clip is only a pause: it takes time but is not placed' },
+              start: { type: 'number', minimum: 0, description: 'Timeline seconds where this line starts, instead of the natural gap after the line before (for a dub: where the original was said)' },
               leadingPause: { type: 'boolean', description: 'The line starts with a pause the script wrote' },
               trailingPause: { type: 'boolean', description: 'The line ends with a pause the script wrote' },
             },
@@ -205,6 +212,7 @@ const tools: StudioTool[] = [
         return {
           media, speaker: typeof entry.speaker === 'string' && entry.speaker.trim() ? entry.speaker.trim() : null,
           silent: entry.silent === true, interrupts: entry.interrupts === true, leadingPause: entry.leadingPause === true, trailingPause: entry.trailingPause === true,
+          start: typeof entry.start === 'number' && entry.start >= 0 ? entry.start : undefined,
         };
       });
       const audioTracks = new Set(state.timelineTracks.filter((track) => track.type === 'audio').map((track) => track.id));
@@ -227,6 +235,13 @@ const tools: StudioTool[] = [
         }
       }
       const { placeDialogue } = await import('../../services/cueTimeline.ts');
+      // A line with its own start goes exactly there (the layout still decides its track).
+      lines.forEach((line, index) => {
+        if (line.start === undefined) return;
+        const length = layout.placements[index].end - layout.placements[index].start;
+        layout.placements[index] = { ...layout.placements[index], start: line.start, end: Math.round((line.start + length) * 1000) / 1000, reason: 'given' };
+      });
+      layout.placements.forEach((placement, index) => { placement.gapBefore = index ? Math.round((placement.start - layout.placements[index - 1].end) * 1000) / 1000 : 0; });
       const spoken = lines.map((line, index) => ({ line, placement: layout.placements[index] })).filter((entry) => !entry.line.silent);
       const result = placeDialogue(ctx, spoken.map(({ line, placement }) => ({
         media: line.media, start: placement.start, track: useTracks ? placement.track : 'Voice', length: line.media.duration || 5, volume: gainBySpeaker.get(trackLabel(line.speaker)) ?? 1,
@@ -249,6 +264,8 @@ const tools: StudioTool[] = [
         mode: { type: 'string', enum: ['fit', 'same'], description: 'fit (default) or same' },
         keep: { type: 'array', items: { type: 'string' }, description: 'Names or terms to keep as names (transliterated, not translated)' },
         glossary: { type: 'array', items: { type: 'object', properties: { source: { type: 'string' }, target: { type: 'string' } }, required: ['source', 'target'] }, description: 'Terms that must always be translated this way' },
+        from: { type: 'string', description: 'Language code of the script, when known (for example from voice_dub_lines)' },
+        lineSeconds: { type: 'array', items: { type: 'number' }, description: 'How long the original of each non-empty line takes to say, in order (the length of each line from voice_dub_lines); used by mode fit instead of an estimate' },
         ...CONFIRM_PROP,
       },
       required: ['text', 'to'],
@@ -265,7 +282,10 @@ const tools: StudioTool[] = [
       if (selection.providerId === 'gemini-api') requireConfirm(args, 'Translating with Gemini');
       const extra = parseKeepList([...(Array.isArray(args.keep) ? args.keep : []).map(String), ...(Array.isArray(args.glossary) ? args.glossary : []).map((entry) => { const row = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>; return `${String(row.source ?? '')} = ${String(row.target ?? '')}`; })].join('\n'));
       const ask = translationAsker || (async (prompt: string, shape: 'lines' | 'line') => (await import('../../services/geminiService')).askVoiceTranslation(prompt, shape));
-      const result = await translateScript(text, { target, mode: args.mode === 'same' ? 'same' : 'fit', keep: extra.keep, glossary: extra.glossary, ask: (prompt) => ask(prompt, 'lines') });
+      const seconds = new Map<string, number>();
+      const spoken = Array.isArray(args.lineSeconds) ? args.lineSeconds : [];
+      text.split(/\r\n?|\n/).filter((line) => line.trim()).forEach((line, index) => { if (typeof spoken[index] === 'number' && spoken[index] > 0) seconds.set(line.trim(), spoken[index]); });
+      const result = await translateScript(text, { target, source: findLanguage(typeof args.from === 'string' ? args.from : ''), mode: args.mode === 'same' ? 'same' : 'fit', keep: extra.keep, glossary: extra.glossary, secondsFor: (raw) => seconds.get(raw.trim()), ask: (prompt) => ask(prompt, 'lines') });
       return {
         language: target.name, code: target.code, mode: args.mode === 'same' ? 'same' : 'fit',
         translatedLines: result.translatedCount, untranslatedLines: result.unanswered,
@@ -305,6 +325,43 @@ const tools: StudioTool[] = [
         return { original: original.id, translation: translation.id, originalSeconds: Math.round(original.duration! * 10) / 10, translationSeconds: Math.round(translation.duration! * 10) / 10, verdict: verdict.level, ratio: Math.round(verdict.ratio * 100) / 100, summary: verdict.label };
       });
       return { pairs: results.length, fits: results.filter((entry) => entry.verdict === 'fits').length, tight: results.filter((entry) => entry.verdict === 'tight').length, long: results.filter((entry) => entry.verdict === 'long').length, short: results.filter((entry) => entry.verdict === 'short').length, results };
+    },
+  },
+  {
+    name: 'voice_dub_lines',
+    description: 'Transcribes a voice or video clip from the Media Bin with the transcription provider chosen in Settings (ElevenLabs Scribe tells who speaks, Gemini usually does not; spends credits, needs confirm: true) and cuts the transcript into dub lines: each has the speaker, the start and end in seconds, the length and the words. If the clip is on the Timeline, only the part that plays is used and the times are Timeline times. Returns the lines, a script of "Name: words" lines ready for voice_translate_script (pass its lineSeconds from the lines\' seconds and from the language), and where the clip starts. Then voice_speak each translated line with placeOnTimeline: false and place them with voice_dialogue_place, giving every line its start from here, so each is said where the original was.',
+    parameters: {
+      type: 'object',
+      properties: {
+        mediaId: { type: 'string', description: 'Media Bin id of the audio or video clip' },
+        names: { type: 'object', description: 'Names for the speakers by speaker id (the ids are in the answer of a first call), so the script reads "Ravi: …" instead of "Speaker 1: …"' },
+        ...CONFIRM_PROP,
+      },
+      required: ['mediaId'],
+    },
+    handler: async (args, ctx) => {
+      const mediaId = str(args, 'mediaId');
+      const state = ctx.getState();
+      const item = state.mediaItems.find((entry) => entry.id === mediaId);
+      if (!item) throw new Error(`No media item "${mediaId}" in the Media Bin.`);
+      if (item.type !== 'audio' && item.type !== 'video') throw new Error(`"${item.name}" is not an audio or video clip.`);
+      requireConfirm(args, `Transcribing "${item.name}"`);
+      const transcribe = dubTranscriber || (await import('../../services/voiceCaptions')).transcribeForDubbing;
+      const result = await transcribe(item);
+      const clip = state.timelineClips.find((entry) => entry.mediaId === item.id);
+      const scoped = scopeToClip(result.words, clip ? { start: clip.start, sourceIn: clip.sourceIn, sourceOut: clip.sourceOut, speed: clip.speed } : null);
+      const lines = segmentTranscript(scoped.words);
+      if (!lines.length) throw new Error('No speech was found in the part of the clip that plays.');
+      const names = (args.names && typeof args.names === 'object' ? args.names : {}) as Record<string, string>;
+      const script = buildDubScript(lines, Object.fromEntries(Object.entries(names).map(([id, name]) => [id, String(name)])));
+      const labels = speakerLabels(lines);
+      return {
+        language: languageFromCode(result.languageCode) ?? null, provider: result.provider,
+        origin: scoped.origin, onTimeline: scoped.onTimeline,
+        speakers: [...labels.entries()].map(([id, label]) => ({ id, label })),
+        lines: lines.map((line, index) => ({ line: index + 1, speakerId: line.speakerId, speaker: script.slots[index].speaker, start: line.start, end: line.end, seconds: Math.round((line.end - line.start) * 10) / 10, startOnTimeline: Math.round((scoped.origin + line.start) * 1000) / 1000, text: line.text })),
+        script: script.text,
+      };
     },
   },
   {

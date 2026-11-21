@@ -30,6 +30,8 @@ import { takesVary } from '../services/voiceLineCache';
 import { voiceSetupProblems as collectVoiceProblems } from '../services/voiceCheck';
 import { voiceLanguageNote } from '../services/voiceTranslate';
 import VoiceTranslateBox from '../components/VoiceTranslateBox';
+import VoiceDubBox, { type DubState } from '../components/VoiceDubBox';
+import { describeDubPlacement, planDubPlacements, type DubEntry } from '../services/voiceDub';
 import {
   describeLevelling, isDialogue, layoutDialogue, loadDialogueOptions, matchSpeakerLevels, saveDialogueOptions, trackLabel,
   type DialogueLine, type DialogueOptions,
@@ -131,6 +133,9 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const [takeBusy, setTakeBusy] = useState<string | null>(null);
   const [dialogueOptions, setDialogueOptions] = useState<DialogueOptions>(() => loadDialogueOptions());
   const batchCounter = useRef(0);
+  /** The clip being dubbed: the dub script is in the text box and each of its lines remembers when the original was said. */
+  const [dub, setDub] = useState<DubState | null>(null);
+  const [dubSummary, setDubSummary] = useState<string | null>(null);
   const textBox = useRef<HTMLTextAreaElement | null>(null);
   /** What the last batch asked of the voices and what it reused, for the message after it. */
   const statsRef = useRef<SpeakStats>({ calls: 0, reused: 0 });
@@ -636,10 +641,41 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const languageNote = usesNeuralVoiceList(settings.engine) ? voiceLanguageNote(script.shown, settings.voice) : null;
   /** How long a script line took to say, when a clip of that line has been made (the newest one). Lines with a speaker name are matched without it. */
   const spokenSeconds = (rawLine: string): number | undefined => {
+    // A line of a dub script has the length of the original line it came from: that is the room its translation has.
+    const slot = dub?.slots.find((entry) => entry.source === rawLine.trim());
+    if (slot) return Math.max(0.1, Math.round((slot.end - slot.start) * 10) / 10);
     const wanted = new Set([rawLine.trim(), speakerPrefix(rawLine)?.rest.trim() ?? ''].filter(Boolean));
     return clips.find((clip) => clip.item && !clip.silent && clip.raw && wanted.has(clip.raw.trim()))?.item?.duration;
   };
   const translateNames = [...new Set([...speakers, ...characters.map((entry) => entry.name)].filter(Boolean))];
+  /**
+   * Puts the voiced lines of the dub on the Timeline: each starts where the original was said, on the track of its speaker. A line is
+   * matched to its slot by its place in the text box, and to its clip by its text, so the text box must still hold the lines that were spoken.
+   */
+  const placeDub = () => {
+    if (!dub) return;
+    if (!studioContext) { notify('The Timeline is not available here.', { tone: 'warning' }); return; }
+    const scriptLines = text.split(/\r\n?|\n/);
+    const entries: DubEntry[] = [];
+    const found: Clip[] = [];
+    let missing = 0;
+    for (const slot of dub.slots) {
+      const line = scriptLines[slot.lineIndex] ?? '';
+      const prefix = speakerPrefix(line);
+      const words = (prefix ? prefix.rest : line).trim();
+      const clip = words ? clips.find((entry) => entry.item && !entry.silent && entry.raw && entry.raw.trim() === words) : undefined;
+      if (!clip?.item) { missing += 1; continue; }
+      entries.push({ slot, speaker: prefix ? prefix.speaker : null, clipSeconds: clip.item.duration || estimateNarrationSeconds(clip.text) });
+      found.push(clip);
+    }
+    if (!entries.length) { notify('No line of the text box has a voice clip yet. Press Speak first.', { tone: 'info' }); return; }
+    const placements = planDubPlacements(entries, dub.origin);
+    placeDialogue(studioContext, placements.map((placement, index) => ({ media: found[index].item!, start: placement.start, track: placement.track, length: entries[index].clipSeconds })));
+    const summary = `${describeDubPlacement(placements, missing)}${dub.onTimeline ? '' : ' The original clip is not on the Timeline, so the lines start from 0 s.'}`;
+    setDubSummary(summary);
+    setClips((previous) => previous.map((clip) => (found.includes(clip) ? { ...clip, addedToMedia: true } : clip)));
+    notify(summary, { tone: placements.some((placement) => placement.fit.level === 'long') || missing ? 'warning' : 'success' });
+  };
 
   /** Puts a snippet in the text box at the cursor (after the selection), and puts the cursor after it. */
   const insertAtCursor = (snippet: string, select?: [number, number]) => {
@@ -991,8 +1027,13 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
             )}
           </div>
           {languageNote && <p className="rounded-lg bg-warn/10 p-2 text-[11px] text-warn" role="status" data-testid="voice-language-note">{languageNote}</p>}
+          <VoiceDubBox
+            mediaItems={studioContext ? studioContext.getState().mediaItems : []} timelineClips={studioContext ? studioContext.getState().timelineClips : []}
+            names={characters.map((entry) => entry.name)} dub={dub} busy={Boolean(busy)} placeSummary={dubSummary} onPlace={placeDub}
+            onUse={(next, script) => { setDub(next); setDubSummary(null); setText(script); notify(`${next.slots.length} line${next.slots.length === 1 ? '' : 's'} are in the text box. Translate them, or speak them as they are.`, { tone: 'success' }); }}
+          />
           <VoiceTranslateBox
-            text={text} setText={setText} names={translateNames} secondsFor={spokenSeconds} engine={settings.engine} voice={settings.voice}
+            text={text} setText={setText} names={translateNames} secondsFor={spokenSeconds} engine={settings.engine} voice={settings.voice} sourceCode={dub?.language}
             voices={edgeVoices.map((entry) => ({ name: entry.name, locale: entry.locale, gender: entry.gender }))} onUseVoice={(name) => update({ voice: name })}
           />
           {usesNeuralVoiceList(settings.engine) && (

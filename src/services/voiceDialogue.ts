@@ -40,7 +40,8 @@ export type DialogueLine = {
   interrupts?: boolean;
 };
 
-export type GapReason = 'first' | 'turn' | 'same' | 'pause' | 'interrupt' | 'overlap' | 'none';
+/** Why a line starts where it does; 'given' means the caller chose the start (a dub places each line where the original was said). */
+export type GapReason = 'first' | 'turn' | 'same' | 'pause' | 'interrupt' | 'overlap' | 'none' | 'given';
 
 export type LinePlacement = {
   key: string;

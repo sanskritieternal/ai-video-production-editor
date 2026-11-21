@@ -38,11 +38,13 @@ type Props = {
   voice: string;
   voices: VoiceChoice[];
   onUseVoice: (voice: string) => void;
+  /** The language the script is in, when it is known (a transcribed clip). */
+  sourceCode?: string;
 };
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-const VoiceTranslateBox: React.FC<Props> = ({ text, setText, names, secondsFor, engine, voice, voices, onUseVoice }) => {
+const VoiceTranslateBox: React.FC<Props> = ({ text, setText, names, secondsFor, engine, voice, voices, onUseVoice, sourceCode }) => {
   const saved = useRef(loadSaved());
   const [open, setOpen] = useState(false);
   const [target, setTarget] = useState(saved.current.target);
@@ -77,7 +79,7 @@ const VoiceTranslateBox: React.FC<Props> = ({ text, setText, names, secondsFor, 
     const extra = parseKeepList(keepText);
     try {
       const outcome = await translateScript(source, {
-        target: language, mode, keep: [...new Set([...names, ...extra.keep])], glossary: extra.glossary, secondsFor, ask: (prompt) => ask(prompt),
+        target: language, source: findLanguage(sourceCode) ?? null, mode, keep: [...new Set([...names, ...extra.keep])], glossary: extra.glossary, secondsFor, ask: (prompt) => ask(prompt),
         isCancelled: () => cancelRef.current,
         onProgress: (done, total) => setBusy(`Translating… ${done} of ${total} lines`),
       });
@@ -154,7 +156,7 @@ const VoiceTranslateBox: React.FC<Props> = ({ text, setText, names, secondsFor, 
             <textarea className="app-input min-h-[44px] resize-y text-xs" rows={2} value={keepText} onChange={(event) => { setKeepText(event.target.value); remember({ keep: event.target.value }); }} aria-label="Names and terms" />
           </label>
           <p className="text-[11px] text-fg-subtle">
-            Uses {provider} (Settings → text provider). Speaker names{names.length ? ` (${names.slice(0, 4).join(', ')}${names.length > 4 ? '…' : ''})` : ''}, <code>[pause]</code>, <code>[interrupt]</code> and <code>[[shown|spoken]]</code> are carried over untouched. “Match the time” tells the model how long each line takes to say.
+            {findLanguage(sourceCode) ? `From ${findLanguage(sourceCode)!.name}. ` : ''}Uses {provider} (Settings → text provider). Speaker names{names.length ? ` (${names.slice(0, 4).join(', ')}${names.length > 4 ? '…' : ''})` : ''}, <code>[pause]</code>, <code>[interrupt]</code> and <code>[[shown|spoken]]</code> are carried over untouched. “Match the time” tells the model how long each line takes to say.
           </p>
           {error && <p className="rounded-lg bg-danger/10 p-2 text-xs text-danger" role="alert">{error}</p>}
           {translations.length > 0 && (
