@@ -20,6 +20,22 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.61] - 2026-11-21
+
+Tag `v3.2.61`.
+
+### Added
+
+- **A mood or a speed changes how a line is said.** `Meera (whispering): …`, `[mood: worried]`, `[emotion: sad, tired]`, a bare `[whispering]` or `[very angry]`, and `[speed: 1.2]` now set the delivery of the whole line as a change of speed, pitch and volume, for the voices that have those controls: Edge, Azure and Windows (Windows has no pitch), speed only for MiniMax and a custom server, and nothing for Gemini and ElevenLabs, which keep the voice as it is (the mood is never read aloud on any engine). A mood is kept from the script's own words: `very` and `really` make the next mood stronger, `a bit` and `slightly` weaker, and several moods add up. The 15 moods are whispering, shouting, angry, sad, happy, excited, afraid, worried, calm, tender, tired, serious, urgent, slowly and quickly, with a few words each. This is what the mood written after a speaker's name in 3.2.57 was waiting for.
+- **Where it works.** In the Voice page, in ScriptFlow's narration (a scene's mood), in the agent tools (`voice_speak` text with the tags; `voice_script_check` lists each line's mood and speed), in the memory of finished recordings (the same words with another mood are another recording) and in translation (the tags are kept as directives). Each clip shows what its mood did for its engine, for example "whispering: speed -10%, pitch -2 Hz, volume -40%", or that the voice has no speed, pitch or volume to change.
+- **A mood the editor does not know changes nothing and says so**, like an unknown tag: in the Voice page's script warnings, including a mood written after a speaker's name.
+
+### Checked and not checked
+
+- Checked in the real Voice and ScriptFlow pages with a stand-in Edge voice that records what it is asked: "Meera (whispering)", "Ravi (very angry)", an unknown mood, a plain narrator line and a "[speed: 1.2]" line reached the voice with speed, pitch and volume of -10/-2/-40, +12/-3/+30, no change, no change and +20; the clips showed those changes; the unknown mood was flagged and was said as usual; in ScriptFlow, Assemble narrated "Meera (worried)" with +4/+3/-8 and "Ravi (angry)" with +8/-2/+20.
+- **Not checked.** The sound. The numbers for each mood are a starting point written for this editor: whether "whispering" sounds like a whisper (it is only quieter and a little slower), or "angry" like anger, has not been listened to, and Edge and Azure may follow speed, pitch and volume differently. A mood is not an Azure speaking style, an ElevenLabs v3 audio tag or a Gemini style prompt; they are not used.
+- **Not built.** Moods for Gemini and ElevenLabs (they have no controls to change, so a prompt or tag per engine would be needed), the `[voice: …]` tag, four sliders for expressiveness and variety, and moods in other languages than English (a Hindi or Gujarati mood word is not known yet).
+
 ## [3.2.60] - 2026-11-21
 
 Tag `v3.2.60`.
