@@ -20,6 +20,23 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.55] - 2026-11-21
+
+Tag `v3.2.55`.
+
+### Added
+
+- **Keep each speaker's own voice in a dub** (Dub a clip box, after **Use these lines**: a new "Keep each speaker's own voice" section). For every named speaker it picks the clean lines to learn from: at least 1.5 s long, with nobody else talking over them (another speaker over a line by more than 0.15 s rules it out), the longest first, about a minute in all and at most ten clips; a line longer than 20 s is used for its first 20 s. It says how much each speaker has ("2 lines, 31 s of clean speech (1 talked over left out)", with a warning under 10 s), and **Make voices from the clip…** cuts those lines out of the original file (using the clip's start point and speed) and opens **Character voices** with them already added for each speaker. A character named after the speaker is made when the project has none.
+- From there the steps are the ones character voices already have: say whose voice it is (asked for each speaker; "They have not agreed, or I am not sure" stops it), read the confirmation, and ElevenLabs makes the voice. The dub script's speaker names are the characters' names, so the lines are then spoken in those voices, and Translate, speaking and **Place the dub** work as before. Agents still cannot make a voice.
+- **Play** on every sample clip in the Character voices dialog, so a line cut out of a clip can be heard before it is used: if the transcription put a line under the wrong speaker, only listening shows it.
+- A speaker name can be given when the clip has one speaker (it used to be offered only with several).
+
+### Checked and not checked
+
+- Checked in the real Voice page with the stand-in voice, Scribe and ElevenLabs of the earlier dub releases: the two speakers of an 8.3 s clip were listed with their clean lines, **Make voices from the clip…** opened the dialog with one line cut out for each (Ravi 0:00.2, 2.6 s) and two new characters, the consent question and the confirmation were asked for each, the stand-in ElevenLabs received the key and one WAV per speaker, both characters showed "cloned voice", and Speak (after the paid-engine confirmation) used those two voices with no Edge request. Play makes no error.
+- **Not checked.** Real ElevenLabs: voices made from film or interview audio carry whatever else is in the recording (music, room noise, a second voice), and the clip in this check was far shorter than the 30 to 90 seconds the dialog advises. A real transcript's speaker labels. Playback was not heard.
+- Not built: taking the speech out of the original before cloning (the Sound page's Demucs step), local cloning, and a similarity check between the original and the new voice.
+
 ## [3.2.54] - 2026-11-21
 
 Tag `v3.2.54`.
