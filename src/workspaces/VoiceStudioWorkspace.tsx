@@ -17,7 +17,7 @@ import {
   type AzureCredentials, type ClipSplit, type EdgeVoice, type VoiceEngine, type VoiceSettings, type WindowsVoice,
 } from '../services/voiceStudio';
 import {
-  assignBackupSpeakerVoices, assignSpeakerVoices, groupBySpeaker, listSpeakers, parseSpeakerLines, voiceForLine, type VoiceOption,
+  assignBackupSpeakerVoices, assignSpeakerVoices, groupBySpeaker, listSpeakers, parseSpeakerLines, scriptFileToText, voiceForLine, type VoiceOption,
 } from '../services/voiceSpeakers';
 import {
   PRONUNCIATIONS_CHANGED_EVENT, applyPronunciations, loadPronunciations, mergePronunciations, parsePronunciationJson, pronunciationsToJson,
@@ -85,6 +85,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const [sampling, setSampling] = useState<string | null>(null);
   const sampleAudio = useRef<HTMLAudioElement | null>(null);
   const cancelRef = useRef(false);
+  const scriptFileRef = useRef<HTMLInputElement | null>(null);
   const edgeReady = isEdgeAvailable();
   const [backup, setBackup] = useState<BackupSettings>(() => loadBackupSettings());
   const [health, setHealth] = useState<EdgeHealth | null>(() => loadEdgeHealth());
@@ -660,6 +661,12 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                 <option value="single">One clip</option><option value="paragraphs">One clip per paragraph</option><option value="lines">One clip per line</option>
               </select>
             </label>
+            <button type="button" className="app-button app-secondary text-xs" onClick={() => scriptFileRef.current?.click()} title="Load a .txt or .md script (Name: line) or a .fountain screenplay" data-testid="voice-import-script">Import script file</button>
+            <input ref={scriptFileRef} type="file" accept=".txt,.md,.fountain,text/plain" hidden data-testid="voice-import-script-input" onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (file) void file.text().then((content) => setText(scriptFileToText(file.name, content))).catch(() => notify('Could not read that file.', { tone: 'error' }));
+            }} />
             {narratedShots.length > 0 && <button type="button" className="app-button app-secondary text-xs" onClick={() => setText(narratedShots.map((shot) => String(shot.voiceoverText).trim()).join('\n\n'))}>Load storyboard narration ({narratedShots.length})</button>}
             <button type="button" className="app-button app-primary ml-auto" disabled={Boolean(busy) || !pieces.length} onClick={() => void generate()}>
               Speak {pieces.length > 1 ? `${pieces.length} clips` : ''}

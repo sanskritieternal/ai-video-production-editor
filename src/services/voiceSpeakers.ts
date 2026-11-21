@@ -137,3 +137,39 @@ export const assignBackupSpeakerVoices = (
 /** Settings key for a line: its speaker's voice, or the main voice for lines before any name. */
 export const voiceForLine = (line: ScriptLine, voices: Record<string, string>, mainVoice: string) =>
   (line.speaker && voices[line.speaker]) || mainVoice;
+
+const FOUNTAIN_CUE = /^[A-Z][A-Z0-9 .'’\-]{0,38}(\s*\((?:V\.O\.|O\.S\.|O\.C\.|CONT'D)\))?\^?$/;
+const FOUNTAIN_SCENE = /^(INT|EXT|EST|INT\.?\/EXT|I\/E)[. ]/i;
+
+const titleCase = (name: string) => name.toLowerCase().replace(/(^|[\s'’\-])([a-z])/g, (_all, lead: string, letter: string) => lead + letter.toUpperCase());
+
+/** Fountain screenplay text to `Name: line` lines: only dialogue is kept, cues become speaker names. */
+export const fountainToSpeakerLines = (text: string): string => {
+  const lines = String(text || '').split(/\r\n?|\n/);
+  const out: string[] = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i].trim();
+    const before = i === 0 ? '' : lines[i - 1].trim();
+    const after = lines[i + 1]?.trim() || '';
+    if (!line || before || !after || FOUNTAIN_SCENE.test(line) || /TO:$/.test(line) || !FOUNTAIN_CUE.test(line)) continue;
+    const name = titleCase(line.replace(/\s*\([^)]*\)/, '').replace(/\^$/, '').trim());
+    const spoken: string[] = [];
+    for (i += 1; i < lines.length && lines[i].trim(); i += 1) {
+      const dialogue = lines[i].trim();
+      if (!/^\(.*\)$/.test(dialogue)) spoken.push(dialogue);
+    }
+    i -= 1;
+    if (spoken.length) out.push(`${name}: ${spoken.join(' ')}`);
+  }
+  return out.join('\n');
+};
+
+/** Text for the Voice box from a loaded script file: plain text as it is, a screenplay as speaker lines. */
+export const scriptFileToText = (fileName: string, content: string): string => {
+  const clean = String(content || '').replace(/^﻿/, '').replace(/\r\n?/g, '\n').trim();
+  if (/\.fountain$/i.test(fileName) || (!hasSpeakerLines(clean) && /^(INT|EXT)[. ]/im.test(clean))) {
+    const converted = fountainToSpeakerLines(clean);
+    if (converted) return converted;
+  }
+  return clean;
+};

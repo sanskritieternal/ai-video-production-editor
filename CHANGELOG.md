@@ -20,6 +20,24 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.49] - 2026-11-21
+
+### Added
+
+- Voice: "Import script file" loads a .txt/.md script (`Name: line`) or a .fountain screenplay (dialogue only, cues become speaker names) into the text box.
+
+### Changed
+
+- ScriptFlow Assemble: when a clip is still too short for its narration at half speed, it now plays again (same speed, last copy cut short) until the scene is covered, instead of leaving the end without picture. The warning says how many times it plays.
+
+### Fixed
+
+- Nothing recorded yet.
+
+### Removed
+
+- Nothing recorded yet.
+
 ## [3.2.48] - 2026-11-21
 
 Tag `v3.2.48`.

@@ -30,11 +30,16 @@ test('scenes follow the narration; long clips are trimmed, short ones slowed', (
   assert.deepEqual(plan.warnings, []);
 });
 
-test('a clip that cannot stretch far enough is reported, not hidden', () => {
+test('a clip that cannot stretch far enough is repeated to cover the scene, and reported', () => {
   const plan = planRoughCut([{ label: 'Scene 1', text: 'x', video: media('v', 'video', 4), voice: media('a', 'audio', 12) }], ALL);
   assert.equal(plan.scenes[0].video!.speed, 0.5);
   assert.equal(plan.scenes[0].video!.timelineLength, 8);
-  assert.match(plan.warnings[0], /only stretches to 8\.0 s/);
+  assert.match(plan.warnings[0], /only stretches to 8\.0 s.*plays 2 times/);
+  assert.deepEqual(plan.scenes[0].video!.repeats, [{ offset: 8, length: 4.5, sourceOut: 2.25 }]);
+  const ctx: any = { getState: () => ({ timelineTracks: [], timelineClips: [], mediaItems: [] }), actions: { addMediaItem() {}, setTimelineTracks() {}, setTimelineClips(clips: any[]) { (ctx.out = clips); } } };
+  applyRoughCut(ctx, plan, { ...ALL, subtitles: false, voice: false }, () => media('t', 'video'));
+  const pieces = ctx.out.filter((clip: any) => clip.mediaId === 'v');
+  assert.deepEqual(pieces.map((clip: any) => [clip.start, clip.end]), [[0, 8], [8, 12.5]]);
 });
 
 test('missing pieces: scenes without clip or voice', () => {

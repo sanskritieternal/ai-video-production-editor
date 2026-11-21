@@ -41,7 +41,7 @@ export type PlannedScene = {
   label: string;
   start: number;
   length: number;
-  video?: { media: MediaItem; speed: number; sourceOut: number; timelineLength: number };
+  video?: { media: MediaItem; speed: number; sourceOut: number; timelineLength: number; /** Repeats of the clip, after the first copy, that cover a scene the clip cannot stretch to fill. */ repeats?: Array<{ offset: number; length: number; sourceOut: number }> };
   voice?: { media: MediaItem; start: number; length: number };
   subtitles: PlannedSubtitle[];
   /** "voice": timed by the narration's word times. "text": spread over the narration by text length. */
@@ -119,7 +119,16 @@ export const planRoughCut = (scenes: RoughCutScene[], options: RoughCutOptions, 
         const timelineLength = clipLength / speed;
         entry.video = { media: video, speed: round(speed), sourceOut: round(clipLength), timelineLength: round(timelineLength) };
         if (timelineLength < length - 0.05) {
-          warnings.push(`${scene.label}: the narration is ${length.toFixed(1)} s but the ${clipLength.toFixed(1)} s clip only stretches to ${timelineLength.toFixed(1)} s at half speed; the last ${(length - timelineLength).toFixed(1)} s has no picture. Split the scene or film a longer clip.`);
+          // Slowing is not enough: play the clip again (same speed) until the scene is covered; the last copy is cut short.
+          const repeats: Array<{ offset: number; length: number; sourceOut: number }> = [];
+          let covered = timelineLength;
+          while (covered < length - 0.01 && repeats.length < 20) {
+            const piece = Math.min(timelineLength, length - covered);
+            repeats.push({ offset: round(covered), length: round(piece), sourceOut: round(piece * speed) });
+            covered += piece;
+          }
+          entry.video.repeats = repeats;
+          warnings.push(`${scene.label}: the narration is ${length.toFixed(1)} s but the ${clipLength.toFixed(1)} s clip only stretches to ${timelineLength.toFixed(1)} s at half speed, so it plays ${repeats.length + 1} times to cover the scene. Film a longer clip or split the scene for a better result.`);
         }
       }
     }
@@ -186,12 +195,23 @@ export const applyRoughCut = (
       const isLast = index === videoScenes.length - 1;
       const next = videoScenes[index + 1];
       // A cross-fade only joins scenes that touch; there is nothing to fade into across a gap.
-      const touches = next && Math.abs(scene.start + video.timelineLength - next.start) < 0.05;
+      const covered = video.repeats?.length ? scene.length : video.timelineLength;
+      const touches = next && Math.abs(scene.start + covered - next.start) < 0.05;
+      const repeats = video.repeats || [];
       created.push({
         id: nextId('video'), mediaId: video.media.id, trackId: track.id,
         start: scene.start, end: round(scene.start + video.timelineLength), duration: video.sourceOut,
         speed: video.speed, sourceIn: 0, sourceOut: video.sourceOut, effect: null,
-        ...(options.crossFade > 0 && !isLast && touches ? { transitionOut: { type: CROSS_FADE, duration: Math.min(options.crossFade, video.timelineLength / 2) } } : {}),
+        ...(options.crossFade > 0 && !isLast && touches && !repeats.length ? { transitionOut: { type: CROSS_FADE, duration: Math.min(options.crossFade, video.timelineLength / 2) } } : {}),
+      });
+      repeats.forEach((repeat, at) => {
+        const last = at === repeats.length - 1;
+        created.push({
+          id: nextId('video'), mediaId: video.media.id, trackId: track.id,
+          start: round(scene.start + repeat.offset), end: round(scene.start + repeat.offset + repeat.length), duration: repeat.sourceOut,
+          speed: video.speed, sourceIn: 0, sourceOut: repeat.sourceOut, effect: null,
+          ...(options.crossFade > 0 && !isLast && touches && last ? { transitionOut: { type: CROSS_FADE, duration: Math.min(options.crossFade, repeat.length / 2) } } : {}),
+        });
       });
       placed.video += 1;
     });
