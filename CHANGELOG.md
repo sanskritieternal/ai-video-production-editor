@@ -20,6 +20,23 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.72] - 2026-11-22
+
+Tag `v3.2.72`.
+
+### Fixed
+
+- **The app can read back its own blob and data addresses.** 3.2.71 found that a clip an engine hands over as a Blob could not be read back, and fixed the producers it knew of. This release fixes the whole class in one place. The page's Content Security Policy (`connect-src` in `studio.html`) allows `fetch()` only to the page itself and to localhost, so `fetch(blobUrl)` and `fetch(dataUrl)` are refused with "Failed to fetch", although the bytes are already in the page, and the desktop request bridge sends only https addresses through the main process and hands every other address to the browser. More than one place in the app does `fetch(media.url)` (the editor, image generation, plugins, the sound runtime, the automatic cut), so any of them given a clip or image made as a Blob would have been refused. At start the app now installs `installInPageUrlFetch`, before the desktop request bridge: it remembers each Blob given to `URL.createObjectURL` (and forgets it when the address is revoked, so it keeps nothing the page was not keeping already), and answers `fetch()` of those addresses, and of any `data:` address, base64 or text, itself. Every other request goes on to the same fetch with the same arguments, so https still goes through the bridge, a write is never answered from memory, an address that was revoked or made before the install is refused as before, and the policy is not loosened.
+
+### Added
+
+- **The question before a paid Speak says how much is sent.** "3 clips will be made with Gemini voices. Each one uses provider credits. About 43 characters are sent." It counts the characters of the text as it is spoken (pauses, moods and shown-only words left out, pronunciation changes in), for the pieces that are not already remembered and that a paid engine speaks, because providers bill by it. It is a count, not a price: no price list was checked.
+
+### Checked and not checked
+
+- Checked in the real page, where the same policy applies: a blob made with a plain `URL.createObjectURL` was fetched (200, its type, its text and bytes), so was a data address and a blob made from a canvas, the app's own reader read the canvas blob, a request to the page itself still went through, and a revoked address was refused. With a stand-in for Gemini, the question for three lines (one with a mood and a pause) said "About 43 characters are sent", exactly the 43 characters spoken, and cancelling made no request. Seven unit tests cover the address handling, including that the app installs it before the desktop request bridge. The full suite and the typecheck pass.
+- **Not checked.** The packaged desktop app: its page carries the same policy text, but it was not run, so the order of the two wrappers there is reasoned and guarded by a test, not seen. A very large video served through this path was not tried. `XMLHttpRequest` of a blob address is not covered. The 3.2.71 registration in the speech producers is kept: it is harmless and works without the install.
+
 ## [3.2.71] - 2026-11-22
 
 Tag `v3.2.71`.
