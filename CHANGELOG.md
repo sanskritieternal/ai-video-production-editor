@@ -20,6 +20,27 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.59] - 2026-11-21
+
+Tag `v3.2.59`.
+
+### Added
+
+- **Change voice** (voice conversion, the cloud route of the research's B9), with the ElevenLabs voice changer: a finished clip is sent to ElevenLabs once and comes back with the same words, timing and delivery in another voice. **Change voice** on a clip opens a panel to choose a character with a locked ElevenLabs voice, or to type an ElevenLabs voice id, with an option to let ElevenLabs remove background noise first. **Change to character voices** above the clips does it for every clip whose speaker is a project character with a locked ElevenLabs voice (clips already in that voice, and speakers without such a voice, are left alone and the button says how many it will change). One confirmation names who the clips become and says it uses ElevenLabs credits. The clip you had stays as an earlier take (use the arrows), the new one carries a "Voice changed into …" label, and the word times of the original are kept when the new clip is within 5% of its length.
+- **One voice per character in any language the first voice speaks.** Speak a script with a free Edge voice (any language Edge has), turn off **Use character voices** so the lines are not spoken in the locked voice directly, and change the clips to the characters' voices. This is the idea of the research's "Gujarati route"; it is the reason for the feature, and it is untested (see below).
+- The voice changer model is chosen from the models of the account that can do voice conversion (ElevenLabs' `/models`): one that lists the language of the clip (the Edge or Azure voice name gives it), else the one with the most languages, else ElevenLabs' default, which is English. When the chosen model does not list the language, or the list could not be read, the result says so.
+- Agent tool `voice_convert`: the same for a Media Bin clip and an ElevenLabs voice id (needs `confirm: true`; returns a new Media Bin item and leaves the original).
+
+### Fixed
+
+- File names of voice clips lost the vowel signs of Hindi and Gujarati words (a clip of "राधा" was named "र_ध"); the signs are kept now.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in Edge voice and a stand-in for ElevenLabs' `/models` and `/voice-changer` that records what is sent: a line spoken by the Hindi voice Swara for the character Meera, then **Change to character voices (1)**. The confirmation named her; the page read the models once and posted the clip (a 67 KB WAV) to `/v1/voice-changer/eleven-meera-voice?output_format=mp3_44100_128` with the key in the header and the widest model, no noise flag; the clip showed "Voice changed into Meera Sharma" and "Take 2 of 2", the result warned that the model does not list "hi", and the button went off because nothing was left to change. On another clip the panel with a typed voice id and noise removal posted to that id with `remove_background_noise` true.
+- **Not checked.** A real ElevenLabs account: the request follows their published API reference, and what a call costs is not shown. How well the voice changer keeps Hindi or Gujarati, and whether a changed line sounds like the same character as the character's other lines; that is for a listener. Word times after a change. Very long clips: the reference gives no size limit and the page sets none.
+- **Not built.** Changing a voice without ElevenLabs (a local converter), a panel to record a line and change it (the tool does it for any Media Bin clip), voice settings and a seed, choosing the model by hand, a price estimate.
+
 ## [3.2.58] - 2026-11-21
 
 Tag `v3.2.58`.
