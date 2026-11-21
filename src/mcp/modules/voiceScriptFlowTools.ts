@@ -12,6 +12,7 @@ import {
 import { CAPTION_FORMATS, CAPTION_SHAPES, captionsAtTimes, captionsForClip, describeTimingSource, type AssLook, type CaptionFormat, type CaptionShape } from '../../services/voiceTiming.ts';
 import { describeScriptTools, parseDirectives, parseScriptText, planScript } from '../../services/voiceScript.ts';
 import { deliveryStyle } from '../../services/voiceMood.ts';
+import { TEST_ENGINES, TEST_ENGINE_LABELS, TEST_LANGUAGES, describeResult, formatReport, testLineFor, type EngineProbe, type EngineTestResult, type PageVoice, type TestEngineId } from '../../services/voiceSelfTest.ts';
 import { checkLabel, compareSpoken } from '../../services/voiceQc.ts';
 import { describeLevelling, layoutDialogue, matchSpeakerLevels, trackLabel } from '../../services/voiceDialogue.ts';
 import { LANGUAGES, findLanguage, fitVerdict, parseKeepList, translateScript } from '../../services/voiceTranslate.ts';
@@ -47,6 +48,11 @@ type DubTranscriber = (item: { id: string; name: string; url: string; duration?:
 let dubTranscriber: DubTranscriber | null = null;
 /** Replaces the call to the transcription provider (for tests, which have none). */
 export const setDubTranscriber = (transcriber: DubTranscriber | null) => { dubTranscriber = transcriber; };
+
+type SelfTestRunner = { probe: () => EngineProbe[]; run: (engines: TestEngineId[], language: string, hearBack: boolean, page: PageVoice) => Promise<EngineTestResult[]> };
+let selfTestRunner: SelfTestRunner | null = null;
+/** Replaces the voice self-test (for tests, which have no engines). */
+export const setSelfTestRunner = (runner: SelfTestRunner | null) => { selfTestRunner = runner; };
 
 type VoiceConverter = (
   item: { id: string; name: string; url: string; duration?: number; prompt?: string },
@@ -512,6 +518,46 @@ const tools: StudioTool[] = [
           line: index + 1, start: placement.start, end: placement.end, speed: placement.speed, timelineSeconds: placement.timelineSeconds,
           usedQuiet: placement.usedRoom, overBy: placement.overBy, verdict: placement.fit.level, label: placement.fit.label,
         })),
+      };
+    },
+  },
+  {
+    name: 'voice_self_test',
+    description: 'Tries the voice engines that are set up: each one speaks one short line (the sample sentence of the language) and what comes back is measured, so you know whether an engine really works here and whether it sounds sane without listening. Returns for each engine: working, to check or failed (with the engine\'s own error), how long it took, how long the audio is, its sample rate, where the speech starts and stops, the peak and voice level, how much is clipped, whether the voice gave word times, and problems in plain sentences (silence, a very short or very long speech for the words, clipping, very quiet, a low sample rate). With hearBack the clip is also played back to the transcription chosen in Settings and what it hears is compared with the line (heard 90% or more is fine). An engine that is not set up is reported as not tried with the reason, and nothing is called. Engines that use credits (Azure, Gemini, ElevenLabs, MiniMax, a server outside the network) and hearBack need confirm: true; Edge, Windows voices and a server on your own side are free. Windows voices are always tried in English. ElevenLabs is tried with elevenLabsVoiceId, which it needs. A measurement is not a judgement of quality: say so, and let the user listen before trusting a voice. Returns report, a text to paste.',
+    parameters: {
+      type: 'object',
+      properties: {
+        engines: { type: 'array', items: { type: 'string', enum: [...TEST_ENGINES] }, description: 'Which engines to try (default: every engine that is set up)' },
+        language: { type: 'string', enum: TEST_LANGUAGES.map((entry) => entry.code), description: 'The language of the test line: en (default), hi or gu. Edge and Azure use a voice of that language; the others read the line in it.' },
+        hearBack: { type: 'boolean', description: 'Also play each clip back to the transcription chosen in Settings (default false; one more request each, may use credits)' },
+        elevenLabsVoiceId: { type: 'string', description: 'The ElevenLabs voice id to try (ElevenLabs is not tried without one)' },
+        ...CONFIRM_PROP,
+      },
+    },
+    handler: async (args) => {
+      const runner = selfTestRunner || (await import('../../services/voiceSelfTestRun')).appSelfTestRunner;
+      const language = TEST_LANGUAGES.some((entry) => entry.code === args.language) ? String(args.language) : 'en';
+      const hearBack = args.hearBack === true;
+      const probes = runner.probe();
+      const asked = (Array.isArray(args.engines) ? args.engines : []).filter((engine): engine is TestEngineId => (TEST_ENGINES as readonly string[]).includes(engine as string));
+      const chosen = asked.length ? [...new Set(asked)] : probes.filter((probe) => probe.ready).map((probe) => probe.engine);
+      const probeOf = (engine: TestEngineId) => probes.find((probe) => probe.engine === engine);
+      const ready = chosen.filter((engine) => probeOf(engine)?.ready);
+      const spending = ready.filter((engine) => probeOf(engine)?.paid);
+      if (spending.length || (hearBack && ready.length)) {
+        requireConfirm(args, `${spending.length ? `A self-test with ${spending.map((engine) => TEST_ENGINE_LABELS[engine]).join(', ')} (one short line each)` : 'Playing the test clips back to the transcription'}${hearBack && spending.length ? ', each played back to the transcription' : ''}`);
+      }
+      const voice = typeof args.elevenLabsVoiceId === 'string' ? args.elevenLabsVoiceId.trim() : '';
+      const page: PageVoice = voice ? { engine: 'elevenlabs', voice } : { engine: '', voice: '' };
+      const results = ready.length ? await runner.run(ready, language, hearBack, page) : [];
+      const skipped: EngineTestResult[] = chosen.filter((engine) => !ready.includes(engine)).map((engine) => ({
+        engine, label: TEST_ENGINE_LABELS[engine], voice: '', language, text: testLineFor(language), verdict: 'skipped', note: probeOf(engine)?.why || 'Not set up.', problems: [],
+      }));
+      const all = [...results, ...skipped].sort((a, b) => TEST_ENGINES.indexOf(a.engine) - TEST_ENGINES.indexOf(b.engine));
+      const count = (verdict: EngineTestResult['verdict']) => all.filter((result) => result.verdict === verdict).length;
+      return {
+        language, hearBack, working: count('working'), toCheck: count('check'), failed: count('failed'), notTried: count('skipped'),
+        results: all, summary: all.map(describeResult), report: formatReport(all, { language, hearBack, when: new Date().toISOString() }),
       };
     },
   },

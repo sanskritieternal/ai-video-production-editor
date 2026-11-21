@@ -1,5 +1,6 @@
 import { MediaItem } from '../types';
 import { getVideoDuration } from '../utils/helpers';
+import { registerBlobUrl } from '../utils/blobRegistry';
 import { recordUsage } from '../utils/usageTracker';
 import { byokProxyBinaryUrl, byokProxyJson, shouldUseByokProxy } from './byokProxyClient';
 import { assertProviderOutputReady } from './providerOutputPreflight';
@@ -149,7 +150,7 @@ const generateSpeechWithElevenLabsInner = async (
   }
 
   const audioBlob = await response.blob();
-  const audioUrl = URL.createObjectURL(audioBlob);
+  const audioUrl = registerBlobUrl(audioBlob);
 
   let duration: number | undefined;
   try {

@@ -9,6 +9,7 @@ import type { DirectorSceneChunk } from '../utils/directorScenes';
 import { DIRECTOR_COUNT_RULE, DIRECTOR_COVERAGE_RULE, DIRECTOR_FORMAT_RULES, DIRECTOR_LIGHTING, DIRECTOR_MOVE_RULE, DIRECTOR_NAMES_RULE, DIRECTOR_PROMPT_RULE, DIRECTOR_SHOT_TYPES, DIRECTOR_TEXT_RULE } from '../utils/directorAgent';
 import { trackTask } from './taskCenter';
 import { keyTermsInstruction } from './voiceKeyTerms';
+import { registerBlobUrl } from '../utils/blobRegistry';
 import { styleLockFromBrief } from './styleLock';
 import { extractVerdictObject, parseVisualContinuityVerdict, VISUAL_CONTINUITY_SCHEMA, type VisualContinuityVerdict } from '../utils/visualContinuity';
 import { getGoogleModelProvider } from './googleModelProvider';
@@ -3900,7 +3901,7 @@ export const generateSpeechWithTTS = async (prompt: string, multiSpeaker?: { spe
     };
 
     const audioBlob = createWavBlob(pcmData, 24000, 1, 16);
-    const audioUrl = URL.createObjectURL(audioBlob);
+    const audioUrl = registerBlobUrl(audioBlob);
 
     let duration: number | undefined;
     try {

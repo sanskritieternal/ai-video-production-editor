@@ -5,6 +5,7 @@ import type { MediaItem } from '../types';
 import { getVideoDuration } from '../utils/helpers';
 import { GEMINI_VOICE_NAMES } from './narratorVoice';
 import { geminiSpeechText } from './voiceMood';
+import { registerBlobUrl } from '../utils/blobRegistry';
 import { DEFAULT_BACKUP, healthIsStale, nextHealth, type BackupSettings, type EdgeHealth } from './voiceFallback';
 import {
   DEFAULT_VOICE_SERVER, bindKeyToServer, buildDownloadRequest, buildSpeechRequest, buildVoicesRequest, keyForServer, parseSpeechResponse, parseVoiceList, sanitizeVoiceServer,
@@ -253,7 +254,7 @@ export const bytesToUrl = (bytes: Uint8Array, mimeType: string): string => {
     for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
     return `data:${mimeType};base64,${btoa(binary)}`;
   }
-  return URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: mimeType }));
+  return registerBlobUrl(new Blob([new Uint8Array(bytes)], { type: mimeType }));
 };
 
 const slug = (text: string) => text.replace(/[^\p{L}\p{M}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '').slice(0, 24) || 'voice';

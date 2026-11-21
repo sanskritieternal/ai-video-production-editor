@@ -8,8 +8,8 @@
 // Timeline with NaN in it is not tried: that would be a bug of whoever made it.
 const base = new URL('../src/services/', import.meta.url).href;
 const load = (name) => import(base + name + '.ts');
-const [speakers, script, mood, flow, translate, timing, qc, hear, exp, design, settings, models, convert, cast, charVoice, dialogue, dub, sample, pron, keyTerms, speechMap] = await Promise.all([
-  'voiceSpeakers', 'voiceScript', 'voiceMood', 'scriptFlow', 'voiceTranslate', 'voiceTiming', 'voiceQc', 'voiceHear', 'voiceExport', 'elevenLabsDesign', 'elevenLabsSettings', 'elevenLabsModels', 'elevenLabsConvert', 'voiceCast', 'characterVoice', 'voiceDialogue', 'voiceDub', 'voiceSample', 'voicePronunciation', 'voiceKeyTerms', 'voiceSpeechMap',
+const [speakers, script, mood, flow, translate, timing, qc, hear, exp, design, settings, models, convert, cast, charVoice, dialogue, dub, sample, pron, keyTerms, speechMap, selfTest] = await Promise.all([
+  'voiceSpeakers', 'voiceScript', 'voiceMood', 'scriptFlow', 'voiceTranslate', 'voiceTiming', 'voiceQc', 'voiceHear', 'voiceExport', 'elevenLabsDesign', 'elevenLabsSettings', 'elevenLabsModels', 'elevenLabsConvert', 'voiceCast', 'characterVoice', 'voiceDialogue', 'voiceDub', 'voiceSample', 'voicePronunciation', 'voiceKeyTerms', 'voiceSpeechMap', 'voiceSelfTest',
 ].map(load));
 
 let seed = Number(process.argv[2] || 12345);
@@ -120,6 +120,11 @@ for (let i = 0; i < rounds; i += 1) {
   run('estimateFromRuns', { t, runList, inside }, () => timing.estimateFromRuns(t, runList, inside), (words) => (words.every((word, index) => finite(word.start) && finite(word.end) && word.end >= word.start && word.start >= 0 && (index === 0 || word.start >= words[index - 1].start)) ? '' : 'a word time that is not finite or not in order'));
   const goodRuns = Array.from({ length: Math.floor(rand() * 12) }, (_, index) => ({ start: index * 1.7 + rand() * 0.3, end: index * 1.7 + 0.5 + rand() }));
   run('estimateFromRuns/good', { t, goodRuns }, () => timing.estimateFromRuns(t, goodRuns), (words) => (words.every((word, index) => finite(word.start) && finite(word.end) && word.end >= word.start && (index === 0 || word.start >= words[index - 1].start - 1e-9)) ? '' : 'words out of order'));
+
+  // ---- the self-test's measurements of a sound that is not what an engine should give
+  run('measureClip/judgeClip', { length: sound.length, sound_rate }, () => selfTest.judgeClip(selfTest.measureClip(sound, sound_rate, t)), (judged) => (Array.isArray(judged.problems) && judged.problems.every((problem) => typeof problem === 'string' && problem.length > 0 && !/NaN|Infinity|undefined/.test(problem)) && (!judged.silent || judged.problems.length === 1) ? '' : 'a problem sentence with NaN, Infinity or nothing in it'));
+  run('probeEngines', t, () => selfTest.probeEngines({ desktop: pick([{}, { edge: true, azure: true, windows: true }]), azureCredentials: rand() < 0.5, serverProblem: pick([null, t]), serverMetered: rand() < 0.5, keys: { gemini: rand() < 0.5, elevenlabs: rand() < 0.5, replicate: rand() < 0.5 } }), (probes) => (probes.length === 7 && probes.every((probe) => probe.ready || (typeof probe.why === 'string' && probe.why.length > 0)) ? '' : 'an engine that is not ready with no reason'));
+  run('voiceForTest', t, () => selfTest.voiceForTest(pick(['edge', 'azure', 'windows', 'gemini', 'elevenlabs', 'minimax', 'custom']), pick(['en', 'hi', 'gu', 'xx', '', t]), { engine: pick(['edge', 'elevenlabs', '']), voice: pick(['', '  ', t, 'abc']) }), (plan) => (typeof plan.voice === 'string' && typeof plan.language === 'string' && selfTest.testLineFor(plan.language).length > 0 ? '' : 'no voice or no test line'));
 
   // ---- files and answers from outside
   let json = t; if (rand() < 0.5) json = JSON.stringify({ format: 'ai-video-editor-character-voices', version: pick([1, 2, '1', null]), voices: [{ name: one, profile: pick([null, {}, { engine: 'edge', voice: one, rate: rand() * 900 - 400 }, 'x', { engine: 'elevenlabs', voice: 'v', model: one, design: { provider: 'elevenlabs', voiceId: one, description: t }, consent: { basis: 'agreed', person: one } }]) }, null, 5] });

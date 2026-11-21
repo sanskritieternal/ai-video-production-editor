@@ -737,3 +737,57 @@ test('voice_script_check says how Gemini would be told to say each line with a m
     mcp.dispose();
   }
 });
+
+test('voice_self_test tries the engines that are set up, asks before spending credits, and says why the others were not tried', async () => {
+  const { setSelfTestRunner } = await import('./voiceScriptFlowTools.ts');
+  const calls: Array<{ engines: string[]; language: string; hearBack: boolean; page: { engine: string; voice: string } }> = [];
+  const probe = (engine: string, ready: boolean, paid: boolean, why?: string) => ({ engine, label: engine.toUpperCase(), ready, paid, ...(why ? { why } : {}) });
+  setSelfTestRunner({
+    probe: () => [probe('edge', true, false), probe('azure', false, true, 'Add your Azure Speech key and region first.'), probe('gemini', true, true), probe('elevenlabs', true, true)] as any,
+    run: async (engines, language, hearBack, page) => {
+      calls.push({ engines, language, hearBack, page });
+      return engines.map((engine) => ({
+        engine, label: engine.toUpperCase(), voice: 'v', language, text: 'Hello!', problems: [], ...(engine === 'gemini' ? { verdict: 'check', problems: ['The voice is very quiet (-40 dB).'] } : engine === 'elevenlabs' ? { verdict: 'failed', error: 'ElevenLabs rejected the API key (401)' } : { verdict: 'working' }),
+        latencySeconds: 1, audioSeconds: 5, speechSeconds: 4.5,
+      })) as any;
+    },
+  });
+  const { ctx } = createTestContext();
+  const mcp = await createMcpHarness(ctx);
+  try {
+    // A free engine alone needs no confirmation.
+    const free = await mcp.call('voice_self_test', { engines: ['edge'] });
+    assert.deepEqual([free.working, free.toCheck, free.failed, free.notTried], [1, 0, 0, 0]);
+    assert.deepEqual(calls[0], { engines: ['edge'], language: 'en', hearBack: false, page: { engine: '', voice: '' } });
+    // The default is every engine that is set up, and it spends credits, so it asks first.
+    const refused = await mcp.call('voice_self_test', {});
+    assert.equal(refused.ok, false);
+    assert.match(String(refused.message), /A self-test with Gemini voices, ElevenLabs \(one short line each\)/);
+    assert.equal(calls.length, 1, 'nothing was called');
+    const all = await mcp.call('voice_self_test', { confirm: true, language: 'hi', elevenLabsVoiceId: ' abc123 ' });
+    assert.deepEqual(calls[1], { engines: ['edge', 'gemini', 'elevenlabs'], language: 'hi', hearBack: false, page: { engine: 'elevenlabs', voice: 'abc123' } });
+    assert.deepEqual([all.working, all.toCheck, all.failed, all.notTried], [1, 1, 1, 0]);
+    assert.deepEqual(all.results.map((result: any) => result.engine), ['edge', 'gemini', 'elevenlabs']);
+    assert.match(all.report, /GEMINI \(v, hi\): CHECK/);
+    assert.match(all.summary.join('\n'), /ELEVENLABS: failed\. ElevenLabs rejected the API key \(401\)/);
+    // An engine asked for that is not set up is reported with its reason and not called; names that are not engines are ignored.
+    const partly = await mcp.call('voice_self_test', { engines: ['azure', 'edge', 'nonsense'], language: 'klingon' });
+    assert.deepEqual(partly.results.map((result: any) => [result.engine, result.verdict]), [['edge', 'working'], ['azure', 'skipped']]);
+    assert.match(partly.results[1].note, /Azure Speech key and region/);
+    assert.deepEqual([calls[2].engines, calls[2].language], [['edge'], 'en']);
+    assert.equal(partly.notTried, 1);
+    // Playing back to a transcription can spend credits too, even with a free engine.
+    assert.equal((await mcp.call('voice_self_test', { engines: ['edge'], hearBack: true })).ok, false);
+    assert.equal((await mcp.call('voice_self_test', { engines: ['edge'], hearBack: true, confirm: true })).working, 1);
+    assert.equal(calls[calls.length - 1].hearBack, true);
+    // Nothing is set up: nothing to run.
+    setSelfTestRunner({ probe: () => [probe('edge', false, false, 'Edge neural voices (free) need the desktop app.')] as any, run: async () => { throw new Error('must not run'); } });
+    const none = await mcp.call('voice_self_test', {});
+    assert.deepEqual([none.results.length, none.working], [0, 0]);
+    const named = await mcp.call('voice_self_test', { engines: ['edge'] });
+    assert.deepEqual([named.notTried, named.results[0].verdict], [1, 'skipped']);
+  } finally {
+    mcp.dispose();
+    setSelfTestRunner(null);
+  }
+});

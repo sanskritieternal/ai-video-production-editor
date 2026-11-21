@@ -39,6 +39,7 @@ import { convertClipVoice } from '../services/voiceConvertClip';
 import { clipLanguage, describeTargets, planCharacterConversions, type ConvertTarget } from '../services/voiceConvert';
 import VoiceTranslateBox from '../components/VoiceTranslateBox';
 import VoiceDubBox, { type DubState } from '../components/VoiceDubBox';
+import VoiceSelfTestBox from '../components/VoiceSelfTestBox';
 import { describeDubPlacement, loadDubFitMode, planDubPlacements, saveDubFitMode, type DubEntry, type DubFitMode, type SpeakerSamplePlan } from '../services/voiceDub';
 import { decodeMediaRanges } from '../services/voiceSampleDecode';
 import type { SampleInput } from '../services/voiceSample';
@@ -1338,6 +1339,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
               )}
             </div>
           )}
+          <VoiceSelfTestBox page={{ engine: settings.engine, voice: settings.voice }} />
           <div className="rounded-lg border border-fg/10 p-2" data-testid="voice-pronunciations">
             <button type="button" className="flex w-full items-center justify-between text-left text-xs" onClick={() => setShowPronunciations((value) => !value)} aria-expanded={showPronunciations}>
               <span><strong>Pronunciation:</strong> {pronunciations.filter((entry) => entry.write.trim()).length ? `${pronunciations.filter((entry) => entry.write.trim()).length} words` : 'none'}{pronunciations.some((entry) => entry.language || entry.voice) ? ' (some for one voice or language)' : ''}{keyTermsOn ? ', key terms on' : ''}</span>
