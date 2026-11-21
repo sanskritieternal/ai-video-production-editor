@@ -971,10 +971,6 @@ const buildRenderPlan = ({ folderPath, project, includeAudio = false, audioOnly 
                 continue;
             }
 
-            if (clip.transitionOut?.type && Number(clip.transitionOut.duration) > 0 && !extras.transitionKind(clip.transitionOut.type)) {
-                issues.push(`${clipLabel}: the "${clip.transitionOut.type}" transition is not supported in HQ FFmpeg export yet (Cross Fade and Fade to Black are).`);
-                continue;
-            }
 
             if (clip.chromaKey) {
                 issues.push(`${clipLabel}: chroma key is not supported in HQ FFmpeg export yet.`);

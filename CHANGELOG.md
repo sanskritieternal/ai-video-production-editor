@@ -20,6 +20,14 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.38] - 2026-11-21
+
+Tag `v3.2.38`.
+
+### Fixed
+
+- A planned transition the export cannot draw (Dip to White, Whip Pan and others) no longer stops the whole export with "Export preflight failed". It is exported as a Cross Fade of the same length, and the Export page lists it as a note instead of a failure.
+
 ## [3.2.37] - 2026-11-21
 
 Tag `v3.2.37`.

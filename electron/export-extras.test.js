@@ -10,7 +10,10 @@ test('only the transitions the export can draw are accepted', () => {
     assert.equal(transitionKind('Cross Fade'), 'crossfade');
     assert.equal(transitionKind('CROSS FADE'), 'crossfade');
     assert.equal(transitionKind('Fade to Black'), 'fadeblack');
-    assert.equal(transitionKind('Whip Pan'), null);
+    // Kinds the export cannot draw are exported as a cross fade of the same length; no transition stays none.
+    assert.equal(transitionKind('Dip to White'), 'crossfade');
+    assert.equal(transitionKind('Whip Pan'), 'crossfade');
+    assert.equal(transitionKind('None'), null);
     assert.equal(transitionKind(undefined), null);
 });
 
@@ -60,4 +63,9 @@ test('the words go into a text file untouched, apostrophes and accents included'
     assert.equal(fs.readFileSync(files.files[1], 'utf8'), 'Ayurveda: Beyond the Herbs');
     files.cleanup();
     assert.equal(fs.existsSync(path.dirname(files.files[0])), false);
+});
+
+test('a transition kind the export cannot draw is planned as a cross fade of the same length', () => {
+    const [a, b] = planTransitions([entry('a', 0, 8, { type: 'Dip to White', duration: 1 }), entry('b', 8, 16)]);
+    assert.deepEqual([a.holdAfter, b.holdBefore, b.fadeIn], [0.5, 0.5, 1]);
 });

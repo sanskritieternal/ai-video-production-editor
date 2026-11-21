@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { ffmpegPreflight } from './preflight.ts';
+import { ffmpegNotes, ffmpegPreflight } from './preflight.ts';
 
 const media: any[] = [{ id: 'v', name: 'Clip', type: 'video', url: 'x' }, { id: 't', name: 'Title', type: 'image', url: 'y' }];
 const tracks: any[] = [{ id: 'tv', type: 'video', name: 'V1' }];
@@ -16,8 +16,11 @@ test('text clips are no longer reported, and neither are cross fades or fades to
   assert.deepEqual(issues, []);
 });
 
-test('transition kinds the export cannot draw are still reported by name', () => {
-  const issues = ffmpegPreflight([clip({ transitionOut: { type: 'Whip Pan', duration: 1 } })], media, tracks);
-  assert.equal(issues.length, 1);
-  assert.match(issues[0].message, /"Whip Pan" transition/);
+test('a transition kind the export cannot draw does not block, and is noted as a cross fade', () => {
+  const clips = [clip({ transitionOut: { type: 'Dip to White', duration: 1 } })];
+  assert.deepEqual(ffmpegPreflight(clips, media, tracks), []);
+  const notes = ffmpegNotes(clips, media, tracks);
+  assert.equal(notes.length, 1);
+  assert.match(notes[0], /"Dip to White" transition is exported as a Cross Fade/);
+  assert.deepEqual(ffmpegNotes([clip({ transitionOut: { type: 'Cross Fade', duration: 1 } }), clip({ transitionOut: { type: 'None', duration: 1 } })], media, tracks), []);
 });

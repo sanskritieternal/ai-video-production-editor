@@ -7,7 +7,7 @@
 // A cross fade needs both pictures at once, but the clips only touch. To keep every other clip, the
 // voiceover and the text where they are, each side is held for half the fade (its first or last frame is
 // repeated) and the incoming picture fades in over the outgoing one for the whole fade. A "fade to black"
-// fades the outgoing picture out over its last seconds. Other transition kinds are reported, not guessed.
+// fades the outgoing picture out over its last seconds. Any other kind is exported as a cross fade of the same length.
 
 const fs = require('fs');
 const os = require('os');
@@ -19,7 +19,21 @@ const SUPPORTED_TRANSITIONS = new Map([
     ['fade to black', 'fadeblack'],
 ]);
 
-const transitionKind = (type) => SUPPORTED_TRANSITIONS.get(String(type || '').trim().toLowerCase()) || null;
+const NO_TRANSITION = /^(none|cut|hard cut)$/i;
+
+/** True when the export draws this kind itself; false when it is exported as a Cross Fade of the same length. */
+const transitionIsDrawn = (type) => SUPPORTED_TRANSITIONS.has(String(type || '').trim().toLowerCase());
+
+/**
+ * How a transition is exported. Cross Fade and Fade to Black are drawn as named. Any other kind (Dip to White,
+ * Whip Pan, ...) is exported as a Cross Fade of the same length, so one transition the export cannot draw never
+ * stops the whole film. null means no transition.
+ */
+const transitionKind = (type) => {
+    const key = String(type || '').trim().toLowerCase();
+    if (!key || NO_TRANSITION.test(key)) return null;
+    return SUPPORTED_TRANSITIONS.get(key) || 'crossfade';
+};
 
 const MAX_TRANSITION_SECONDS = 3;
 const ADJACENT_SECONDS = 0.05;
@@ -145,4 +159,4 @@ const writeTextFiles = (entries) => {
     return { dir, files, cleanup: () => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* temp folder: the OS clears it */ } } };
 };
 
-module.exports = { planTransitions, transitionKind, resolveTextFontFile, buildTextFilter, writeTextFiles, MAX_TRANSITION_SECONDS };
+module.exports = { planTransitions, transitionKind, transitionIsDrawn, resolveTextFontFile, buildTextFilter, writeTextFiles, MAX_TRANSITION_SECONDS };

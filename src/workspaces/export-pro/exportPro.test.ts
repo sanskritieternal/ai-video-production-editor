@@ -185,7 +185,7 @@ test('ffmpeg preflight mirrors the renderer checks', async () => {
     const media = [{ id: 'm1', name: 'Shot', type: 'video' as const, url: '', source: 'upload' as const }];
     const base = { id: 'c1', mediaId: 'm1', trackId: 'v1', start: 0, end: 2, duration: 2, speed: 1, effect: null };
     assert.deepEqual(ffmpegPreflight([base], media, []), []);
-    const issues = ffmpegPreflight([{ ...base, blendMode: 'screen' }, { ...base, id: 'c2', transitionOut: { type: 'Whip Pan', duration: 1 } }], media, []);
+    const issues = ffmpegPreflight([{ ...base, blendMode: 'screen' }, { ...base, id: 'c2', blendMode: 'multiply' }], media, []);
     assert.equal(issues.length, 2);
     assert.match(issues[0].message, /Blend mode/);
     assert.equal(ffmpegPreflight([{ ...base, blendMode: 'screen' }], media, [{ id: 'v1', name: 'V1', type: 'video', isLocked: false, isMuted: true }]).length, 0);

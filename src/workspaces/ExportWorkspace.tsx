@@ -31,7 +31,7 @@ import {
     type DestinationKind,
     type SourceInfo,
 } from './export-pro/deliveryModel';
-import { ffmpegPreflight } from './export-pro/preflight';
+import { ffmpegNotes, ffmpegPreflight } from './export-pro/preflight';
 import { finishRun, nextRunnableJob, queueSummary, updateJob, type ExportJob } from './export-pro/exportState';
 import { dispatchExportCommand, getExportState, setExportState, subscribeExportState } from './export-pro/exportStore';
 import type { ExportDispatch } from './export-pro/ExportFields';
@@ -514,7 +514,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
 
     const preflight = useMemo(
         () => (relevantKinds.some((kind) => kind !== 'interchange' && kind !== 'audio' && needsDesktop(kind, settings))
-            ? ffmpegPreflight(timelineClips, mediaItems, timelineTracks).map((issue) => issue.message)
+            ? [...ffmpegPreflight(timelineClips, mediaItems, timelineTracks).map((issue) => issue.message), ...ffmpegNotes(timelineClips, mediaItems, timelineTracks)]
             : []),
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [timelineClips, mediaItems, timelineTracks, relevantKinds.join(','), settings.engine, settings.still.format, hasElectron],
