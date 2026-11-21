@@ -6,9 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- **ScriptFlow** (Create → ScriptFlow): paste or import a script, split it into scenes (scene headings, paragraphs, lines or clip-sized pieces of whole sentences), and have the chosen text model write one video prompt per scene from a style template. Nine built-in templates (documentary, explainer, mystery, minimal 3D, anime, kids cartoon, mythology & devotional, history, product ad), your own templates, and import of VEO Studio's `prompt_templates.json`. "Vary wording" rewrites prompts with editable instructions. Each scene can be filmed through the VEO Studio connection (or another custom video endpoint), several at a time, then laid on the Timeline in order. Scenes can also be sent to the Storyboard with the script text as narration, handed to the Voice page, copied, or exported as .txt, numbered .txt, .csv or .json.
-- **Voice** (Create → Voice): text to speech with free Microsoft Edge neural voices (318 voices in 140+ languages, including Hindi; desktop app only, no key), Gemini voices, ElevenLabs and MiniMax. Search, language and gender filters, favorites and sample playback; speed, pitch and volume for Edge voices; one clip per paragraph or line; play, download, add to Media, place every clip one after another on a voice track; record the narration of every storyboard shot in one voice and place it under the shots.
-- Agent tools `scriptflow_split`, `scriptflow_templates`, `voice_list_edge_voices` and `voice_speak`.
+- Nothing recorded yet.
 
 ### Changed
 
@@ -21,6 +19,16 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Removed
 
 - Nothing recorded yet.
+
+## [3.2.43] - 2026-11-21
+
+Tag `v3.2.43`.
+
+### Added
+
+- **ScriptFlow** (Create → ScriptFlow): paste or import a script, split it into scenes (scene headings, paragraphs, lines or clip-sized pieces of whole sentences), and have the chosen text model write one video prompt per scene from a style template. Nine built-in templates (documentary, explainer, mystery, minimal 3D, anime, kids cartoon, mythology & devotional, history, product ad), your own templates, and import of VEO Studio's `prompt_templates.json`. "Vary wording" rewrites prompts with editable instructions. Each scene can be filmed through the VEO Studio connection (or another custom video endpoint), several at a time, then laid on the Timeline in order. Scenes can also be sent to the Storyboard with the script text as narration, handed to the Voice page, copied, or exported as .txt, numbered .txt, .csv or .json.
+- **Voice** (Create → Voice): text to speech with free Microsoft Edge neural voices (318 voices in 140+ languages, including Hindi; desktop app only, no key), Gemini voices, ElevenLabs and MiniMax. Search, language and gender filters, favorites and sample playback; speed, pitch and volume for Edge voices; one clip per paragraph or line; play, download, add to Media, place every clip one after another on a voice track; record the narration of every storyboard shot in one voice and place it under the shots.
+- Agent tools `scriptflow_split`, `scriptflow_templates`, `voice_list_edge_voices` and `voice_speak`.
 
 ## [3.2.42] - 2026-11-21
 
