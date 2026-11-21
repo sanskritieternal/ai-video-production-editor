@@ -31,6 +31,7 @@ import { voiceSetupProblems as collectVoiceProblems } from '../services/voiceChe
 import { voiceLanguageNote } from '../services/voiceTranslate';
 import { checkLabel, compareSpoken, describeChecks, type SpeechCheck } from '../services/voiceQc';
 import { ELEVENLABS_KEY_STORAGE } from '../services/elevenLabsClone';
+import { MAX_COMPARE, SAMPLE_MODE_LABELS, hearKey, sampleTextFor, toggleCompare, type SampleMode } from '../services/voiceHear';
 import { convertClipVoice } from '../services/voiceConvertClip';
 import { clipLanguage, describeTargets, planCharacterConversions, type ConvertTarget } from '../services/voiceConvert';
 import VoiceTranslateBox from '../components/VoiceTranslateBox';
@@ -100,8 +101,6 @@ const formatDay = (ms: number) => new Date(ms).toLocaleString(undefined, { day: 
 type ElevenVoice = { voice_id: string; name: string; labels?: Record<string, string>; preview_url?: string };
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
-const SAMPLE_TEXT = 'Hello! This is how I sound. I can narrate your story, your lesson or your next video.';
-
 const Slider: React.FC<{ label: string; value: number; min: number; max: number; unit: string; onChange: (value: number) => void }> = ({ label, value, min, max, unit, onChange }) => (
   <label className="flex flex-col gap-1 text-xs text-fg-muted">
     <span className="flex justify-between"><span>{label}</span><span className="tabular-nums text-fg">{value > 0 ? '+' : ''}{value}{unit}</span></span>
@@ -125,6 +124,17 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [sampling, setSampling] = useState<string | null>(null);
   const sampleAudio = useRef<HTMLAudioElement | null>(null);
+  // Hearing voices: what a sample reads, up to four voices compared on one line, and recordings made once (the same engine, voice, settings and words).
+  const [sampleMode, setSampleMode] = useState<SampleMode>(() => { try { return window.localStorage.getItem('voice_sample_mode_v1') === 'mine' ? 'mine' : 'standard'; } catch { return 'standard'; } });
+  useEffect(() => { try { window.localStorage.setItem('voice_sample_mode_v1', sampleMode); } catch { /* storage blocked */ } }, [sampleMode]);
+  const [tray, setTray] = useState<string[]>([]);
+  const [hearLine, setHearLine] = useState('');
+  const [heard, setHeard] = useState<Record<string, { item?: MediaItem; error?: string }>>({});
+  const [hearBusy, setHearBusy] = useState(false);
+  const [playingVoice, setPlayingVoice] = useState<string | null>(null);
+  const heardCache = useRef(new Map<string, MediaItem>());
+  const playToken = useRef(0);
+  useEffect(() => { setTray([]); setHeard({}); }, [settings.engine]);
   const cancelRef = useRef(false);
   const scriptFileRef = useRef<HTMLInputElement | null>(null);
   const edgeReady = isEdgeAvailable();
@@ -278,20 +288,100 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
 
   const toggleFavorite = (name: string) => setFavorites((previous) => (previous.includes(name) ? previous.filter((entry) => entry !== name) : [...previous, name]));
 
+  /** The sample a voice reads: the standard sentence in its language (a Windows voice by its locale), or the first line of my text. */
+  const sampleFor = (voice: string, engine: VoiceEngine = settings.engine): string =>
+    sampleTextFor({ voice, locale: engine === 'windows' ? windowsVoices.find((entry) => entry.name === voice)?.locale : undefined, text, mode: sampleMode });
+  /** The recording of a line in a voice. The same engine, voice, settings and words are made once, so hearing it again is free. */
+  const hear = async (voice: string, line: string, engine: VoiceEngine = settings.engine): Promise<MediaItem> => {
+    const chosen = { ...settings, engine, voice };
+    const key = hearKey(chosen, line);
+    const known = heardCache.current.get(key);
+    if (known) return known;
+    const item = await synthesizeVoice(line, chosen);
+    heardCache.current.set(key, item);
+    return item;
+  };
+  const stopAudio = () => { playToken.current += 1; sampleAudio.current?.pause(); setPlayingVoice(null); };
+  const playUrl = async (id: string, url: string) => {
+    stopAudio();
+    const audio = new Audio(url);
+    sampleAudio.current = audio;
+    audio.onended = () => setPlayingVoice((current) => (current === id ? null : current));
+    setPlayingVoice(id);
+    await audio.play();
+  };
   const playSample = async (voice: string, engine: VoiceEngine = settings.engine) => {
-    sampleAudio.current?.pause();
     setSampling(voice);
     try {
-      const item = await synthesizeVoice(SAMPLE_TEXT, { ...settings, engine, voice });
-      const audio = new Audio(item.url);
-      sampleAudio.current = audio;
-      await audio.play();
+      await playUrl(voice, (await hear(voice, sampleFor(voice, engine), engine)).url);
     } catch (error) {
       notify(errorText(error), { tone: 'warning' });
     } finally {
       setSampling(null);
     }
   };
+  const toggleTray = (voice: string) => {
+    const next = toggleCompare(tray, voice);
+    if (next.full) { notify(`Compare up to ${MAX_COMPARE} voices at a time. Remove one first.`, { tone: 'info' }); return; }
+    setTray(next.list);
+    setHeard({});
+  };
+  const compareText = () => hearLine.trim() || (tray[0] ? sampleFor(tray[0]) : '');
+  /** One after another, each voice in the tray, so the ear can compare them. */
+  const playInOrder = async (voices: string[], items: Record<string, { item?: MediaItem }>) => {
+    const token = ++playToken.current;
+    for (const voice of voices) {
+      const item = items[voice]?.item;
+      if (!item) continue;
+      if (playToken.current !== token) return;
+      await new Promise<void>((resolve) => {
+        sampleAudio.current?.pause();
+        const audio = new Audio(item.url);
+        sampleAudio.current = audio;
+        setPlayingVoice(voice);
+        audio.onended = () => resolve();
+        audio.onerror = () => resolve();
+        audio.onpause = () => resolve();
+        void audio.play().catch(() => resolve());
+      });
+    }
+    if (playToken.current === token) setPlayingVoice(null);
+  };
+  /** Makes the line in every voice of the tray (the ones already heard are reused), then plays them in order. */
+  const hearAll = async () => {
+    if (tray.length < 2 || hearBusy) return;
+    const line = compareText();
+    if (!line) return;
+    const todo = tray.filter((voice) => !heardCache.current.has(hearKey({ ...settings, voice }, line)));
+    if (todo.length && engineIsPaid(settings.engine) && !(await confirmAction(`${todo.length} short recording${todo.length === 1 ? '' : 's'} will use ${VOICE_ENGINE_LABELS[settings.engine]} credits, one for each voice not heard on this line yet.`, { title: 'Hear all the voices?', confirmLabel: `Hear ${todo.length}` }))) return;
+    stopAudio();
+    setHearBusy(true);
+    setHeard({});
+    const results: Record<string, { item?: MediaItem; error?: string }> = {};
+    let next = 0;
+    const worker = async () => {
+      while (next < tray.length) {
+        const voice = tray[next++];
+        try { results[voice] = { item: await hear(voice, line) }; } catch (error) { results[voice] = { error: errorText(error) }; }
+        setHeard({ ...results });
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(settings.engine === 'edge' || settings.engine === 'windows' ? 3 : 2, tray.length) }, worker));
+    setHearBusy(false);
+    await playInOrder(tray, results);
+  };
+  /** The voice of the tray chosen for the main voice or for a speaker of the script. */
+  const useVoiceFor = (voice: string, target: string) => {
+    if (!target) return;
+    if (target === 'main') update({ voice }); else setSpeakerVoice(target, voice);
+    notify(`${voiceLabel(voice)} is now the ${target === 'main' ? 'main voice' : `voice of ${target}`}.`, { tone: 'success' });
+  };
+  const voiceLabel = (id: string) => (usesNeuralVoiceList(settings.engine) ? edgeVoiceShortLabel(id)
+    : settings.engine === 'windows' ? id.replace(/^Microsoft\s+/, '')
+      : settings.engine === 'elevenlabs' ? (elevenVoices.find((entry) => entry.voice_id === id)?.name || id) : id);
+  const trayToggle = (id: string) => (
+    <button type="button" className={`app-button text-[11px] ${tray.includes(id) ? 'text-accent' : ''}`} title={tray.includes(id) ? 'Remove from the compare tray' : `Add to the compare tray (up to ${MAX_COMPARE}) to hear voices on one line`} aria-pressed={tray.includes(id)} onClick={() => toggleTray(id)} data-testid="compare-toggle">{tray.includes(id) ? '✓' : '+'}</button>
+  );
 
   const loadElevenVoices = async () => {
     try {
@@ -967,6 +1057,42 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
         <section className="flex min-h-[320px] flex-col gap-2 overflow-hidden rounded-xl border border-fg/10 bg-panel p-3 lg:min-h-0" aria-label="Voices">
           <span className={labelClass}>Voice</span>
           <p className="text-[11px] text-fg-subtle">{VOICE_ENGINE_NOTES[settings.engine]}</p>
+          <label className="flex items-center gap-1 text-[11px] text-fg-muted">Sample
+            <select className="app-select app-select--compact min-w-0 flex-1 text-[11px]" value={sampleMode} onChange={(event) => setSampleMode(event.target.value as SampleMode)} aria-label="What a voice sample reads" data-testid="sample-mode">
+              {(Object.keys(SAMPLE_MODE_LABELS) as SampleMode[]).map((mode) => <option key={mode} value={mode}>{SAMPLE_MODE_LABELS[mode]}</option>)}
+            </select>
+          </label>
+          {tray.length > 0 && (
+            <div className="flex flex-col gap-1 rounded-lg border border-fg/10 bg-fg/5 p-2 text-xs" data-testid="compare-tray">
+              <div className="flex items-center gap-2">
+                <span className="font-semibold">Compare ({tray.length}/{MAX_COMPARE})</span>
+                <button type="button" className="ml-auto text-[11px] underline" onClick={() => { stopAudio(); setTray([]); setHeard({}); }}>Clear</button>
+              </div>
+              <input className="app-input app-input--compact text-xs" placeholder={tray[0] ? sampleFor(tray[0]) : ''} value={hearLine} onChange={(event) => setHearLine(event.target.value)} aria-label="Line to hear the voices on" data-testid="compare-line" />
+              <ul className="flex flex-col gap-1">
+                {tray.map((voice) => (
+                  <li key={voice} className={`flex items-center gap-1 rounded px-1 ${playingVoice === voice ? 'bg-accent/15' : ''}`} data-testid="compare-row">
+                    <span className="min-w-0 flex-1 truncate">{voiceLabel(voice)}</span>
+                    {heard[voice]?.item && <button type="button" className="app-button text-[11px]" title="Play this voice" onClick={() => void playUrl(voice, heard[voice]!.item!.url).catch((error) => notify(errorText(error), { tone: 'warning' }))} data-testid="compare-play"><PlayIcon className="h-3 w-3" /></button>}
+                    {heard[voice]?.item && (
+                      <select className="app-select app-select--compact text-[11px]" value="" onChange={(event) => useVoiceFor(voice, event.target.value)} aria-label={`Use ${voiceLabel(voice)} for`} data-testid="compare-use">
+                        <option value="">Use for…</option>
+                        <option value="main">The main voice</option>
+                        {speakers.map((name) => <option key={name} value={name}>{name}</option>)}
+                      </select>
+                    )}
+                    {heard[voice]?.error && <span className="truncate text-danger" title={heard[voice]!.error}>{heard[voice]!.error}</span>}
+                    <button type="button" className="app-button text-[11px]" title="Remove from the tray" aria-label={`Remove ${voiceLabel(voice)} from the tray`} onClick={() => toggleTray(voice)}>✕</button>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex items-center gap-2">
+                <button type="button" className="app-button app-secondary text-[11px]" disabled={tray.length < 2 || hearBusy} onClick={() => void hearAll()} data-testid="compare-hear">{hearBusy ? 'Making the recordings…' : 'Hear all'}</button>
+                {playingVoice && <button type="button" className="text-[11px] underline" onClick={stopAudio}>Stop</button>}
+                <span className="text-fg-subtle">{tray.length < 2 ? 'Add one more voice.' : 'One line, each voice after the other.'}</span>
+              </div>
+            </div>
+          )}
 
           {settings.engine === 'azure' && azureBox}
           {usesNeuralVoiceList(settings.engine) && (!edgeReady ? (
@@ -998,6 +1124,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                       <div className="truncate font-medium">{edgeVoiceShortLabel(voice.name)} <span className="font-normal text-fg-subtle">· {voice.gender === 'Female' ? '♀' : voice.gender === 'Male' ? '♂' : '•'}</span></div>
                       <div className="truncate text-[10px] text-fg-subtle">{localeLabel(voice.locale)}{voice.styles.length ? ` · ${voice.styles.slice(0, 3).join(', ')}` : ''}</div>
                     </button>
+                    {trayToggle(voice.name)}
                     <button type="button" className="app-button text-[11px]" title="Play a sample" disabled={Boolean(sampling)} onClick={() => void playSample(voice.name)}>{sampling === voice.name ? '…' : <PlayIcon className="h-3 w-3" />}</button>
                     <button type="button" className={`text-sm ${favorites.includes(voice.name) ? 'text-warn' : 'text-fg-subtle'}`} title="Favorite" aria-label={`Favorite ${voice.name}`} onClick={() => toggleFavorite(voice.name)}>★</button>
                   </li>
@@ -1016,6 +1143,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                     <div className="truncate font-medium">{voice.name.replace(/^Microsoft\s+/, '')}</div>
                     <div className="truncate text-[10px] text-fg-subtle">{localeLabel(voice.locale)} · {voice.gender}</div>
                   </button>
+                  {trayToggle(voice.name)}
                   <button type="button" className="app-button text-[11px]" title="Play a sample" disabled={Boolean(sampling)} onClick={() => void playSample(voice.name)}>{sampling === voice.name ? '…' : <PlayIcon className="h-3 w-3" />}</button>
                 </li>
               ))}
@@ -1030,6 +1158,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
               {GEMINI_ALL_VOICES.map((voice) => (
                 <div key={voice} className={`flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs ${settings.voice === voice ? 'border-accent/40 bg-accent/10' : 'border-fg/10'}`}>
                   <button type="button" className="flex-1 text-left" onClick={() => update({ voice })} aria-pressed={settings.voice === voice}>{voice}</button>
+                  {trayToggle(voice)}
                   <button type="button" className="app-button text-[11px]" title="Play a sample (uses credits)" disabled={Boolean(sampling)} onClick={() => void playSample(voice)}>{sampling === voice ? '…' : <PlayIcon className="h-3 w-3" />}</button>
                 </div>
               ))}
@@ -1047,6 +1176,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                       <div className="truncate font-medium">{voice.name}</div>
                       <div className="truncate text-[10px] text-fg-subtle">{Object.values(voice.labels || {}).join(' · ')}</div>
                     </button>
+                    {trayToggle(voice.voice_id)}
                     {voice.preview_url && <button type="button" className="app-button text-[11px]" title="Play the free preview" onClick={() => { sampleAudio.current?.pause(); sampleAudio.current = new Audio(voice.preview_url); void sampleAudio.current.play().catch(() => undefined); }}><PlayIcon className="h-3 w-3" /></button>}
                   </li>
                 ))}
