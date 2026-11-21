@@ -20,6 +20,22 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.47] - 2026-11-21
+
+Tag `v3.2.47`.
+
+### Added
+
+- **Custom voice server** (Voice page → **Custom server** tab): use VoiceStudio, voxwell, Mirli (Soundbox), LocalAI, a remote GPU computer or any server that speaks the OpenAI speech shape as a voice. Pick a preset or type the address, choose a voice (**Load voices** asks the server for its list), press **Test**, then Speak as with any engine; clips carry a "Server" tag. A **template** mode covers servers with their own route: you write the JSON body with `{{text}}`, `{{voice}}`, `{{language}}`, `{{speed}}`, `{{model}}` and `{{format}}` (empty values are left out) and say where the audio is in the answer (the answer itself, or base64 or a same-server link inside JSON). The Voice page's speed control, pronunciation list and captions work with it, and so do several-speaker scripts: with a custom server the Speakers box takes a typed voice name or id for each speaker (empty = the main voice), as it does for MiniMax.
+- **Where the server is is shown and enforced.** The address is classed as on this computer, on your network, on Tailscale or outside your network. A server on your own side is free. An outside address is blocked until you tick "Allow this outside service", must use https, and is counted as paid (confirmation for several clips, and `confirm: true` for agents). The API key is stored with the address it was typed for: change the address and the key is not sent to the new server.
+- **Requests go through the desktop app's main process**, with no Origin header (so servers that only allow certain web pages are not in the way; voxwell does, according to its source), no redirects followed so the key never goes elsewhere, a size limit and a time limit. Every failure says what to do: nothing listening at the address, wrong key, wrong route, unknown voice, text too long for the server, a server that answered without audio and what it said, and a server that is still loading or out of memory. In a plain browser the same calls use fetch and only reach servers that allow the page. Checked in a real Electron 41 process with the app's own preload and a stand-in server, and against the source code of VoiceStudio, voxwell and Mirli (their request and answer shapes, access rules and voice lists); **not yet run against the real servers**.
+- **Voice models list** (below the server settings): 23 models with what each does (speak, clone, voice from a description, change a recording's voice, speech to text, translate, speaker labels), whether it handles Hindi, Gujarati and German, its licence with **Commercial use OK / Conditions apply / Personal use only**, and the hardware its project names. Filter by licence, task, language and "needs 4 GB or less". A **models folder** can be chosen (not used yet). **Nothing is downloaded or run, and none of the models has been tried here**; the licences are as the projects stated them on 21 November 2026, so read a model's own page before client work. The only open model on the list that clones Gujarati, OmniVoice, is marked personal use only.
+- Agent tools: `voice_speak` takes engine `custom` (outside services need `confirm: true`); `voice_server_get` shows the configured server without its key; `voice_models_list` lists and filters the models. There is no tool that changes the server address: only you can say where your text is sent.
+
+### Changed
+
+- `voice_speak`'s speed also applies to the custom server and Azure.
+
 ## [3.2.46] - 2026-11-21
 
 Tag `v3.2.46`.
