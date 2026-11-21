@@ -20,6 +20,23 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.60] - 2026-11-21
+
+Tag `v3.2.60`.
+
+### Added
+
+- **Voice samples in the voice's own language.** The play button on a voice read the same English sentence for every voice, so a Hindi or Gujarati voice was judged on English. It now reads a short sentence in the voice's language: an Edge or Azure voice by its name, a Windows voice by its locale, and a voice of another engine (or a Multilingual voice) by the writing of the text in the text box (a Gemini voice with Gujarati text reads the Gujarati sentence). There is a sentence for each of the 24 languages of the Translate box, written without the speaker's gender where the language has one. They are not yet read through by a native speaker of each language.
+- **Sample: the first line of my text**, a choice above the voice list (remembered). A voice then reads your own first line (without the speaker's name and the directives), so you hear it on the words it will speak.
+- **Compare tray.** A **+** on every voice row (Edge, Azure, Windows, Gemini, ElevenLabs) puts the voice in a tray of up to four. **Hear all** makes the same line in each voice and plays them one after the other; the line is the sample of the first voice, or any line typed in the tray. Each voice has its own play button and a **Use for…** choice: the main voice or any speaker of the script. A paid engine asks once and counts only the voices not yet heard on that line. The tray empties when the engine changes.
+- **Hearing the same thing twice is free.** A recording with the same engine, voice, speed, pitch, volume and words is made once for the session, samples and the tray included (each play on a Gemini or ElevenLabs voice used credits again before).
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in Edge voice: the play button on a Hindi, a Gujarati and an English voice read each language's sentence; a second play made no request; "the first line of my text" read "Get out of my house right now." for a script starting "Ravi: …"; the tray took four voices and refused a fifth; **Hear all** made three requests (the fourth voice had just been heard on that line) and showed a play button and **Use for…** (the main voice, Ravi, Meera) on every row; choosing them set the main voice and Ravi's voice; changing the engine emptied the tray.
+- **Not checked.** Anything by ear: the stand-in sends a tone, and the pane does not play sound, so the one-after-the-other playback and the sentences as spoken were not heard. The sentences were not read by native speakers. Only the Edge voice list was seen; the Azure, Windows, Gemini and ElevenLabs lists use the same buttons.
+- **Not built.** Comparing voices of different engines in one tray, samples for the voices in the Character voices dialog, a voice from a text description (the research's B6).
+
 ## [3.2.59] - 2026-11-21
 
 Tag `v3.2.59`.
