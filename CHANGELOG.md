@@ -20,6 +20,14 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.42] - 2026-11-21
+
+Tag `v3.2.42`.
+
+### Fixed
+
+- Script Doctor, Analyze Script and the other text steps stopped with "API Key is missing" when Gemini CLI or Claude Code was the chosen text provider and no Gemini key was set; only Codex was let through. Any chosen CLI agent is now accepted.
+
 ## [3.2.41] - 2026-11-21
 
 Tag `v3.2.41`.

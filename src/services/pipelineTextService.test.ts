@@ -164,3 +164,22 @@ test('errors that repeating cannot fix are not retried', async () => {
   assert.equal(isPermanentPipelineTextError(new Error('429 quota exceeded')), false);
   assert.equal(isPermanentPipelineTextError('503 overloaded'), false);
 });
+
+test('any chosen CLI agent counts as a text provider that needs no Gemini key', async () => {
+  const { isAgentTextReady } = await import('./pipelineTextService.ts');
+  const previousStorage = globalThis.localStorage;
+  const previousWindow = (globalThis as any).window;
+  const choose = (providerId: string) => { (globalThis as any).localStorage = { getItem: (key: string) => key === 'pipeline_text_provider_v2' ? JSON.stringify({ providerId }) : null }; };
+  (globalThis as any).window = { electron: { localAgents: { generateText: async () => ({ text: '' }) } } };
+  try {
+    for (const id of ['codex-agent', 'gemini-cli-agent', 'claude-code-agent']) { choose(id); assert.equal(isAgentTextReady(), true, id); }
+    choose('gemini-api');
+    assert.equal(isAgentTextReady(), false);
+    (globalThis as any).window = {};
+    choose('claude-code-agent');
+    assert.equal(isAgentTextReady(), false, 'no desktop bridge, no agent');
+  } finally {
+    (globalThis as any).localStorage = previousStorage;
+    (globalThis as any).window = previousWindow;
+  }
+});

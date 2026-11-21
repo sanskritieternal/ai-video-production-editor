@@ -12,7 +12,7 @@ import { styleLockFromBrief } from './styleLock';
 import { extractVerdictObject, parseVisualContinuityVerdict, VISUAL_CONTINUITY_SCHEMA, type VisualContinuityVerdict } from '../utils/visualContinuity';
 import { getGoogleModelProvider } from './googleModelProvider';
 import { composeMessageWithDocuments } from './assistantAttachments';
-import { isCodexTextReady, isPermanentPipelineTextError, withPipelineText } from './pipelineTextService';
+import { isAgentTextReady, isPermanentPipelineTextError, withPipelineText } from './pipelineTextService';
 import { assertAnalysisRoute, parseNeurocinematicsResult, resolveLocalVision } from './analysisRouting';
 import { generateImageWithGemini3ProReplicate, generateTextWithGemini3ProReplicate, generateVideoWithVeoReplicate } from './replicateService';
 
@@ -136,7 +136,7 @@ const getAiClient = () => {
 
     const apiKey = envKey || storageKey;
 
-    if (!apiKey && !isLocalLlmReady() && !isCodexTextReady()) {
+    if (!apiKey && !isLocalLlmReady() && !isAgentTextReady()) {
         throw new Error("API Key is missing. Please enter your Google Gemini API Key in the settings, or choose a local model in Local AI.");
     }
     // Without a key, text requests go to the local model and the rest explain what is missing.

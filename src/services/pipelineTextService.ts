@@ -149,6 +149,13 @@ export const getPipelineTextAvailability = (selection = getResolvedPipelineTextS
 export const supportsPipelineTextTask = (selection: PipelineTextSelection, task: PipelineTextTask) => PIPELINE_TEXT_PROVIDERS
   .find((provider) => provider.id === selection.providerId)?.tasks.includes(task) === true;
 
+/** True when the chosen text provider is a signed-in CLI agent (Codex, Gemini CLI or Claude Code), which needs no Gemini key. */
+export const isAgentTextReady = () => {
+  const { providerId } = getResolvedPipelineTextSelection().selection;
+  return (providerId === 'codex-agent' || providerId === 'gemini-cli-agent' || providerId === 'claude-code-agent')
+    && getPipelineTextAvailability({ providerId }).available;
+};
+
 export const isCodexTextReady = () => getResolvedPipelineTextSelection().selection.providerId === 'codex-agent'
   && getPipelineTextAvailability({ providerId: 'codex-agent' }).available;
 
