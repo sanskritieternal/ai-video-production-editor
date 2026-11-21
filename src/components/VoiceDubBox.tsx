@@ -10,6 +10,7 @@ import { keyTermsForTranscription } from '../services/voiceKeyTerms';
 import { buildDubScript, describeSamplePlan, languageFromCode, planSpeakerSamples, scopeToClip, segmentTranscript, speakerLabels, type DubLine, type DubSlot, type SpeakerSamplePlan } from '../services/voiceDub';
 import { findLanguage } from '../services/voiceTranslate';
 import { ORIGINAL_SOUND_LABELS, type OriginalSoundMode } from '../services/voiceDuck';
+import { DUB_FIT, DUB_FIT_LABELS, type DubFitMode } from '../services/voiceDub';
 import type { CaptionFormat } from '../services/voiceTiming';
 
 /** What the page remembers about the clip being dubbed. */
@@ -43,6 +44,9 @@ type Props = {
   /** What happens to the sound of the original clip when the dub is placed. */
   original: OriginalSoundMode;
   onOriginal: (mode: OriginalSoundMode) => void;
+  /** What a voiced line that is longer than its slot may do when the dub is placed. */
+  fit: DubFitMode;
+  onFit: (mode: DubFitMode) => void;
   /** Saves the dub's lines as a subtitle file. */
   onSubtitles: (format: CaptionFormat) => void;
   /** Cuts each speaker's clean lines out of the clip and opens the Character voices dialog with them. */
@@ -52,7 +56,7 @@ type Props = {
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, '0')}`;
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-const VoiceDubBox: React.FC<Props> = ({ mediaItems, timelineClips, names, dub, onUse, onPlace, placeSummary, busy, original, onOriginal, onSubtitles, onKeepVoices }) => {
+const VoiceDubBox: React.FC<Props> = ({ mediaItems, timelineClips, names, dub, onUse, onPlace, placeSummary, busy, original, onOriginal, fit, onFit, onSubtitles, onKeepVoices }) => {
   const [open, setOpen] = useState(false);
   const [mediaId, setMediaId] = useState('');
   const [working, setWorking] = useState<string | null>(null);
@@ -162,6 +166,12 @@ const VoiceDubBox: React.FC<Props> = ({ mediaItems, timelineClips, names, dub, o
                 <label className="flex items-center gap-1">Original sound
                   <select className="app-select app-select--compact text-[11px]" value={original} onChange={(event) => onOriginal(event.target.value as OriginalSoundMode)} aria-label="Original sound under the dub" title="Lowering keeps the music and effects but also lowers the original voice; the clip's volume is set with keyframes. Separating the voice from the music is a separate step in the Sound page.">
                     {(Object.keys(ORIGINAL_SOUND_LABELS) as OriginalSoundMode[]).map((mode) => <option key={mode} value={mode}>{ORIGINAL_SOUND_LABELS[mode]}</option>)}
+                  </select>
+                </label>
+                <label className="flex items-center gap-1">A line that is too long
+                  <select className="app-select app-select--compact text-[11px]" value={fit} onChange={(event) => onFit(event.target.value as DubFitMode)} aria-label="A voiced line longer than its slot" data-testid="voice-dub-fit"
+                    title={`Use the quiet: the line runs on into the silence before the next original line starts (nothing in the audio changes). Then speed it up: by as little as it takes, never above x${DUB_FIT.maxSpeed}, with the pitch kept when the video is exported. Subtitles follow the line.`}>
+                    {(Object.keys(DUB_FIT_LABELS) as DubFitMode[]).map((mode) => <option key={mode} value={mode}>{DUB_FIT_LABELS[mode]}</option>)}
                   </select>
                 </label>
                 <button type="button" className="app-button app-secondary text-[11px]" disabled={busy} onClick={onPlace} data-testid="voice-dub-place">Place the dub on the Timeline</button>

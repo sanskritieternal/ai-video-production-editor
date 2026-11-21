@@ -182,3 +182,21 @@ test('lines that replace earlier lines reuse the speaker\'s track instead of add
   assert.equal(state.timelineTracks.filter((track: any) => /^Ravi/.test(track.name || '')).length, 1);
   assert.deepEqual(state.timelineClips.filter((clip: any) => clip.id.startsWith('dlg-')).map((clip: any) => clip.mediaId), ['b']);
 });
+
+test('a dialogue line played faster takes less room on the Timeline and keeps its own length as the source', async () => {
+  const { placeDialogue } = await import('./cueTimeline.ts');
+  const { state, ctx } = makeCtx();
+  const media = (id: string, duration: number) => ({ id, type: 'audio', name: id, url: id, duration }) as any;
+  placeDialogue(ctx, [
+    { media: media('fast', 4.6), start: 1, track: 'Ravi', speed: 1.15 },
+    { media: media('normal', 2), start: 5, track: 'Ravi' },
+    { media: media('bad', 2), start: 8, track: 'Ravi', speed: 0 },
+  ]);
+  const clip = (id: string) => state.timelineClips.find((entry: any) => entry.mediaId === id);
+  assert.deepEqual([clip('fast').speed, clip('fast').duration, clip('fast').sourceIn, clip('fast').sourceOut, clip('fast').start, Math.round(clip('fast').end * 1000) / 1000], [1.15, 4.6, 0, 4.6, 1, 5]);
+  assert.deepEqual([clip('normal').speed, clip('normal').end], [1, 7]);
+  assert.equal(clip('bad').speed, 1, 'a speed that is not a speed is 1');
+  // The sped-up clip ends at 5.0, so the next line at 5.0 shares its track.
+  const nameOf = (id: string) => state.timelineTracks.find((track: any) => track.id === clip(id).trackId).name;
+  assert.equal(nameOf('normal'), nameOf('fast'));
+});

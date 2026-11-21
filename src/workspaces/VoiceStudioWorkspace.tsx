@@ -39,7 +39,7 @@ import { convertClipVoice } from '../services/voiceConvertClip';
 import { clipLanguage, describeTargets, planCharacterConversions, type ConvertTarget } from '../services/voiceConvert';
 import VoiceTranslateBox from '../components/VoiceTranslateBox';
 import VoiceDubBox, { type DubState } from '../components/VoiceDubBox';
-import { describeDubPlacement, planDubPlacements, type DubEntry, type SpeakerSamplePlan } from '../services/voiceDub';
+import { describeDubPlacement, loadDubFitMode, planDubPlacements, saveDubFitMode, type DubEntry, type DubFitMode, type SpeakerSamplePlan } from '../services/voiceDub';
 import { decodeMediaRanges } from '../services/voiceSampleDecode';
 import type { SampleInput } from '../services/voiceSample';
 import { applyOriginalSound, loadOriginalSoundMode, saveOriginalSoundMode, type OriginalSoundMode } from '../services/voiceDuck';
@@ -177,6 +177,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const [dub, setDub] = useState<DubState | null>(null);
   const [dubSummary, setDubSummary] = useState<string | null>(null);
   const [dubOriginal, setDubOriginal] = useState<OriginalSoundMode>(() => loadOriginalSoundMode());
+  const [dubFit, setDubFit] = useState<DubFitMode>(() => loadDubFitMode());
   /** The dub lines on the Timeline from the last "Place the dub": placing again replaces them, and the original sound follows the choice. */
   const dubPlaced = useRef<{ clipIds: string[]; windows: Array<{ start: number; end: number }> } | null>(null);
   const textBox = useRef<HTMLTextAreaElement | null>(null);
@@ -189,6 +190,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   useEffect(() => saveMaxPiece(maxPiece), [maxPiece]);
   useEffect(() => saveDialogueOptions(dialogueOptions), [dialogueOptions]);
   useEffect(() => saveOriginalSoundMode(dubOriginal), [dubOriginal]);
+  useEffect(() => saveDubFitMode(dubFit), [dubFit]);
   useEffect(() => saveSpeakerVoices(speakerChoices), [speakerChoices]);
   useEffect(() => savePronunciations(pronunciations), [pronunciations]);
   // Agent tools can change the list while the page is open.
@@ -981,7 +983,9 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     if (!dub) return;
     const { entries, found, missing } = matchDubLines();
     if (!entries.length) { notify('No line of the text box has a voice clip yet. Press Speak first.', { tone: 'info' }); return; }
-    const file = captionsAtTimes(found.map((clip, index) => ({ text: clip.text, item: clip.item!, speaker: entries[index].speaker, start: entries[index].slot.start })), format, 'dub-subtitles', assLook);
+    // Times of the original clip, so no origin; a line that is sped up to fit has its words earlier by the same factor.
+    const plan = planDubPlacements(entries, 0, { mode: dubFit, allSlots: dub.slots });
+    const file = captionsAtTimes(found.map((clip, index) => ({ text: clip.text, item: clip.item!, speaker: entries[index].speaker, start: entries[index].slot.start, speed: plan[index].speed })), format, 'dub-subtitles', assLook);
     downloadTextFile(file.filename, file.content, file.mimeType);
     notify(`${file.filename} saved: ${entries.length} line${entries.length === 1 ? '' : 's'}, at the times of the original clip, ${describeTimingSource(file.source)}${missing ? `; ${missing} without a voice clip yet are left out` : ''}.`, { tone: file.source === 'estimated' || missing ? 'warning' : 'success' });
   };
@@ -990,14 +994,14 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     if (!studioContext) { notify('The Timeline is not available here.', { tone: 'warning' }); return; }
     const { entries, found, missing } = matchDubLines();
     if (!entries.length) { notify('No line of the text box has a voice clip yet. Press Speak first.', { tone: 'info' }); return; }
-    const placements = planDubPlacements(entries, dub.origin);
+    const placements = planDubPlacements(entries, dub.origin, { mode: dubFit, allSlots: dub.slots });
     // The original sound is set in the same write as the new lines, so nothing is lost between two updates.
     const windows = placements.map((placement) => ({ start: placement.start, end: placement.end }));
     const notes: string[] = [];
     const earlier = new Set(dubPlaced.current?.clipIds ?? []);
     const placed = placeDialogue(
       studioContext,
-      placements.map((placement, index) => ({ media: found[index].item!, start: placement.start, track: placement.track, length: entries[index].clipSeconds })),
+      placements.map((placement, index) => ({ media: found[index].item!, start: placement.start, track: placement.track, length: entries[index].clipSeconds, speed: placement.speed })),
       {
         // Placing again replaces the lines placed before, so the Timeline never holds two dubs.
         adjust: (existing) => existing.filter((clip) => !earlier.has(clip.id)).map((clip) => {
@@ -1429,7 +1433,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
           {languageNote && <p className="rounded-lg bg-warn/10 p-2 text-[11px] text-warn" role="status" data-testid="voice-language-note">{languageNote}</p>}
           <VoiceDubBox
             mediaItems={studioContext ? studioContext.getState().mediaItems : []} timelineClips={studioContext ? studioContext.getState().timelineClips : []}
-            names={characters.map((entry) => entry.name)} dub={dub} busy={Boolean(busy)} placeSummary={dubSummary} onPlace={placeDub}
+            names={characters.map((entry) => entry.name)} dub={dub} busy={Boolean(busy)} placeSummary={dubSummary} onPlace={placeDub} fit={dubFit} onFit={setDubFit}
             original={dubOriginal} onOriginal={chooseOriginalSound} onSubtitles={saveDubSubtitles} onKeepVoices={(plans) => void keepSpeakerVoices(plans)}
             onUse={(next, script) => { setDub(next); setDubSummary(null); dubPlaced.current = null; setText(script); notify(`${next.slots.length} line${next.slots.length === 1 ? '' : 's'} are in the text box. Translate them, or speak them as they are.`, { tone: 'success' }); }}
           />

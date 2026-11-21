@@ -405,3 +405,12 @@ test('a long text with hundreds of stretches is placed in a moment', async () =>
   assert.equal(words.length, 6000);
   assert.ok(words.every((word, index) => Number.isFinite(word.start) && Number.isFinite(word.end) && (index === 0 || word.start >= words[index - 1].end - 1e-9)));
 });
+
+test('a line played faster has its words earlier by the same factor, so dub subtitles follow the fit', async () => {
+  const { captionsAtTimes } = await import('./voiceTiming.ts');
+  const item = { name: 'a.wav', duration: 2, wordTimings: [{ text: 'Hello', start: 0, end: 1 }, { text: 'there', start: 1, end: 2 }], wordTimingSource: 'edge' as const };
+  const words = (speed?: number) => JSON.parse(captionsAtTimes([{ text: 'Hello there', item, start: 10, ...(speed === undefined ? {} : { speed }) }], 'words').content);
+  assert.deepEqual(words().map((word: any) => [word.start, word.end]), [[10, 11], [11, 12]]);
+  assert.deepEqual(words(2).map((word: any) => [word.start, word.end]), [[10, 10.5], [10.5, 11]]);
+  for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) assert.deepEqual(words(bad).map((word: any) => word.end), [11, 12], 'a speed that is not a speed counts as 1: ' + bad);
+});

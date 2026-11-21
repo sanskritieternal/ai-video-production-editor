@@ -3,8 +3,9 @@
 // and voiced with the tools the Voice page already has (voiceTranslate.ts, characters' voices), and the voiced lines are placed
 // on the Timeline at the times of the originals, one track per speaker.
 // What the original line takes is the room its translation has: translateScript is given those times ("match the time"), and the
-// measured length of each voiced line is compared with them. Nothing squeezes the audio: a line that runs over is shortened
-// (the Shorter button), the way VoiceStudio's default "concise" strategy works.
+// measured length of each voiced line is compared with them. By default nothing squeezes the audio: a line that runs over is shortened
+// (the Shorter button), the way VoiceStudio's default "concise" strategy works. A line may also use the quiet between its slot and the
+// next original line, and, when asked, be sped up a little (D5's "smart fit", the audio part): see planDubPlacements.
 // Pure code, so it runs under node's test runner.
 import type { TimedWord } from './voiceTiming.ts';
 import { trackLabel } from './voiceDialogue.ts';
@@ -153,34 +154,141 @@ export type DubPlacement = {
   lineIndex: number;
   /** Seconds on the Timeline. */
   start: number;
+  /** Where the line stops on the Timeline: its start plus its length at the speed it plays. */
   end: number;
   track: string;
   slotSeconds: number;
   fit: FitVerdict;
-  /** How far the voiced line runs past its slot (0 when it does not). */
+  /** How far the voiced line runs past the time it has (its slot, and the quiet after it when that may be used); 0 when it does not. */
   overBy: number;
+  /** The speed the line plays at (1 = as spoken). Above 1 only when the fit mode is "speed". */
+  speed: number;
+  /** How long the line takes on the Timeline at that speed. */
+  timelineSeconds: number;
+  /** How much of the quiet after the slot the line uses. */
+  usedRoom: number;
 };
 
-/** Each voiced line starts where the original started and goes on the track of its speaker. */
-export const planDubPlacements = (entries: DubEntry[], origin: number): DubPlacement[] => entries.map((entry) => {
-  // A length or a time that is not a number (a clip whose length could not be measured, or reports Infinity) counts as nothing.
-  const finite = (value: number) => (Number.isFinite(value) ? value : 0);
-  const clipSeconds = Math.max(0, finite(entry.clipSeconds));
-  const slotSeconds = Math.max(0, finite(entry.slot.end) - finite(entry.slot.start));
-  const start = Math.round((Math.max(0, finite(origin)) + finite(entry.slot.start)) * 1000) / 1000;
-  const overBy = Math.max(0, Math.round((clipSeconds - slotSeconds) * 1000) / 1000);
-  return {
-    lineIndex: entry.slot.lineIndex, start, end: Math.round((start + clipSeconds) * 1000) / 1000, track: trackLabel(entry.speaker),
-    slotSeconds, fit: fitVerdict(slotSeconds, clipSeconds), overBy,
-  };
-});
+/**
+ * What a line that runs over its slot may do:
+ *  - leave: nothing, it runs over and is flagged (the first cut of 3.2.53);
+ *  - gap: use the quiet between its slot and the start of the next original line, which changes nothing in the audio;
+ *  - speed: use the quiet, then speed the audio up (pitch kept) as little as it takes, up to maxSpeed.
+ */
+export type DubFitMode = 'leave' | 'gap' | 'speed';
+export const DUB_FIT_LABELS: Record<DubFitMode, string> = {
+  leave: 'Leave it as it is',
+  gap: 'Use the quiet after it',
+  speed: 'Use the quiet, then speed it up a little',
+};
+export const DUB_FIT = {
+  /** The fastest a line is played: VoiceStudio's smart fit stops at about 1.2, a little less keeps speech easy to follow. */
+  maxSpeed: 1.15,
+  /** Up to this speed-up a line still counts as fitting; above it the badge says it is tight. */
+  unnoticed: 1.08,
+  /** Quiet kept between a line and the next original line, in seconds. */
+  margin: 0.1,
+  /** The quiet a last line may use after its slot, in seconds (nothing is known about what follows). */
+  lastRoom: 1,
+};
+
+const FIT_KEY = 'voice_studio_dub_fit_v1';
+/** What the user chose for a dub line that runs over its slot (default: use the quiet after it, which changes nothing in the audio). */
+export const loadDubFitMode = (): DubFitMode => {
+  try {
+    const value = window.localStorage.getItem(FIT_KEY);
+    return value === 'leave' || value === 'gap' || value === 'speed' ? value : 'gap';
+  } catch { return 'gap'; }
+};
+export const saveDubFitMode = (mode: DubFitMode) => {
+  try { window.localStorage.setItem(FIT_KEY, mode); } catch { /* storage blocked */ }
+};
+
+export type DubFitOptions = {
+  mode?: DubFitMode;
+  maxSpeed?: number;
+  /** Every slot of the dub, voiced or not: a line must not run into a line that is not voiced yet. Default: the slots of the entries. */
+  allSlots?: Array<{ start: number; end: number }>;
+};
+
+const finiteOr = (value: number, fallback = 0) => (Number.isFinite(value) ? value : fallback);
+const round3 = (value: number) => Math.round(value * 1000) / 1000;
+
+/** The quiet after a slot that its line may use: up to the start of the next original line, less a small margin. */
+const quietAfter = (slot: { start: number; end: number }, others: Array<{ start: number; end: number }>): number => {
+  const start = finiteOr(slot.start);
+  const end = finiteOr(slot.end);
+  let next = Number.POSITIVE_INFINITY;
+  for (const other of others) {
+    const at = finiteOr(other.start, Number.POSITIVE_INFINITY);
+    if (at > start + 1e-6 && at < next) next = at;
+  }
+  const room = Number.isFinite(next) ? next - end - DUB_FIT.margin : DUB_FIT.lastRoom;
+  return Math.max(0, round3(room));
+};
+
+/**
+ * Each voiced line starts where the original started and goes on the track of its speaker. With the fit mode "gap" or "speed" a line that is
+ * longer than its slot may use the quiet before the next original line, and with "speed" it is played faster by just enough to end in time
+ * (never above maxSpeed), so a translation that runs a little long needs no shorter text. The audio is never cut.
+ */
+export const planDubPlacements = (entries: DubEntry[], origin: number, options: DubFitOptions = {}): DubPlacement[] => {
+  const mode: DubFitMode = options.mode === 'gap' || options.mode === 'speed' ? options.mode : 'leave';
+  const cap = Math.min(2, Math.max(1, finiteOr(options.maxSpeed ?? DUB_FIT.maxSpeed, DUB_FIT.maxSpeed)));
+  const slots = options.allSlots?.length ? options.allSlots : entries.map((entry) => entry.slot);
+  return entries.map((entry) => {
+    // A length or a time that is not a number (a clip whose length could not be measured, or reports Infinity) counts as nothing.
+    const clipSeconds = Math.max(0, finiteOr(entry.clipSeconds));
+    const slotSeconds = Math.max(0, finiteOr(entry.slot.end) - finiteOr(entry.slot.start));
+    const start = round3(Math.max(0, finiteOr(origin)) + finiteOr(entry.slot.start));
+    const base = { lineIndex: entry.slot.lineIndex, start, track: trackLabel(entry.speaker), slotSeconds };
+    if (mode === 'leave') {
+      return { ...base, end: round3(start + clipSeconds), fit: fitVerdict(slotSeconds, clipSeconds), overBy: Math.max(0, round3(clipSeconds - slotSeconds)), speed: 1, timelineSeconds: clipSeconds, usedRoom: 0 };
+    }
+    if (clipSeconds <= slotSeconds * 1.0001) {
+      return { ...base, end: round3(start + clipSeconds), fit: fitVerdict(slotSeconds, clipSeconds), overBy: 0, speed: 1, timelineSeconds: clipSeconds, usedRoom: 0 };
+    }
+    const room = quietAfter(entry.slot, slots.filter((slot) => slot !== entry.slot));
+    const available = slotSeconds + room;
+    if (clipSeconds <= available + 1e-6) {
+      const used = round3(clipSeconds - slotSeconds);
+      return {
+        ...base, end: round3(start + clipSeconds), overBy: 0, speed: 1, timelineSeconds: clipSeconds, usedRoom: used,
+        fit: { level: 'fits' as const, ratio: clipSeconds / (slotSeconds || 1), label: `Fits in the quiet after it: ${clipSeconds.toFixed(1)} s for ${slotSeconds.toFixed(1)} s and ${used.toFixed(1)} s of quiet` },
+      };
+    }
+    if (mode === 'gap') {
+      return { ...base, end: round3(start + clipSeconds), fit: fitVerdict(available, clipSeconds), overBy: Math.max(0, round3(clipSeconds - available)), speed: 1, timelineSeconds: clipSeconds, usedRoom: round3(room) };
+    }
+    // Speed it up by as little as it takes to end where the next original line begins (to the hundredth, rounded up).
+    const needed = clipSeconds / available;
+    const speed = Math.min(cap, Math.ceil(needed * 100 - 1e-9) / 100);
+    const timeline = clipSeconds / speed;
+    const stillOver = timeline > available + 1e-6;
+    const label = stillOver
+      ? `Still over at x${speed.toFixed(2)}: ${timeline.toFixed(1)} s for ${available.toFixed(1)} s`
+      : `Sped up x${speed.toFixed(2)}: ${clipSeconds.toFixed(1)} s in ${timeline.toFixed(1)} s`;
+    const verdict: FitVerdict = stillOver
+      ? { ...fitVerdict(available, timeline), label }
+      : { level: speed <= DUB_FIT.unnoticed ? 'fits' : 'tight', ratio: needed, label };
+    return {
+      ...base, end: round3(start + timeline), fit: verdict, overBy: stillOver ? round3(timeline - available) : 0,
+      speed, timelineSeconds: round3(timeline), usedRoom: round3(Math.max(0, Math.min(timeline, available) - slotSeconds)),
+    };
+  });
+};
 
 /** One sentence about a placement: how many lines, on which tracks, and how many run over their slot. */
 export const describeDubPlacement = (placements: DubPlacement[], missing = 0): string => {
   const tracks = [...new Set(placements.map((placement) => placement.track))];
   const long = placements.filter((placement) => placement.fit.level === 'long').length;
-  const tight = placements.filter((placement) => placement.fit.level === 'tight').length;
+  // A line that was sped up to fit is not "a little long": the speed is in its own part of the sentence.
+  const tight = placements.filter((placement) => placement.fit.level === 'tight' && placement.speed === 1).length;
   const parts = [`${placements.length} line${placements.length === 1 ? '' : 's'} placed at the times of the originals on ${tracks.length} track${tracks.length === 1 ? '' : 's'} (${tracks.join(', ')})`];
+  const sped = placements.filter((placement) => placement.speed > 1);
+  const quiet = placements.filter((placement) => placement.speed === 1 && placement.usedRoom > 0 && placement.fit.level === 'fits');
+  if (quiet.length) parts.push(`${quiet.length} use${quiet.length === 1 ? 's' : ''} the quiet after ${quiet.length === 1 ? 'it' : 'them'}`);
+  if (sped.length) parts.push(`${sped.length} sped up (up to x${Math.max(...sped.map((placement) => placement.speed)).toFixed(2)})`);
   if (long) parts.push(`${long} run${long === 1 ? 's' : ''} well over ${long === 1 ? 'its' : 'their'} slot`);
   if (tight) parts.push(`${tight} ${tight === 1 ? 'is' : 'are'} a little long`);
   if (missing) parts.push(`${missing} line${missing === 1 ? ' has' : 's have'} no voice clip yet`);

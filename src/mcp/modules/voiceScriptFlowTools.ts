@@ -215,6 +215,7 @@ const tools: StudioTool[] = [
               start: { type: 'number', minimum: 0, description: 'Timeline seconds where this line starts, instead of the natural gap after the line before (for a dub: where the original was said)' },
               leadingPause: { type: 'boolean', description: 'The line starts with a pause the script wrote' },
               trailingPause: { type: 'boolean', description: 'The line ends with a pause the script wrote' },
+              speed: { type: 'number', minimum: 0.5, maximum: 2, description: 'Play the clip faster (above 1) or slower, with its pitch kept when exported (default 1). For a dub line that is a little too long: the speed voice_dub_fit gave. The line then takes its length divided by this on the Timeline.' },
             },
             required: ['mediaId'],
           },
@@ -241,13 +242,14 @@ const tools: StudioTool[] = [
           media, speaker: typeof entry.speaker === 'string' && entry.speaker.trim() ? entry.speaker.trim() : null,
           silent: entry.silent === true, interrupts: entry.interrupts === true, leadingPause: entry.leadingPause === true, trailingPause: entry.trailingPause === true,
           start: typeof entry.start === 'number' && Number.isFinite(entry.start) && entry.start >= 0 ? entry.start : undefined,
+          speed: typeof entry.speed === 'number' && Number.isFinite(entry.speed) && entry.speed >= 0.5 && entry.speed <= 2 ? entry.speed : 1,
         };
       });
       const audioTracks = new Set(state.timelineTracks.filter((track) => track.type === 'audio').map((track) => track.id));
       const audioEnd = Math.max(0, ...state.timelineClips.filter((clip) => audioTracks.has(clip.trackId)).map((clip) => clip.end));
       const origin = typeof args.start === 'number' ? Math.max(0, args.start) : audioEnd;
       const useTracks = args.tracks !== false;
-      const layout = layoutDialogue(lines.map((line, index) => ({ key: String(index), speaker: line.speaker, duration: line.media.duration || 5, silent: line.silent, interrupts: line.interrupts, leadingPause: line.leadingPause, trailingPause: line.trailingPause })), { origin, gaps: args.gaps === 'none' ? 'none' : 'natural' });
+      const layout = layoutDialogue(lines.map((line, index) => ({ key: String(index), speaker: line.speaker, duration: (line.media.duration || 5) / line.speed, silent: line.silent, interrupts: line.interrupts, leadingPause: line.leadingPause, trailingPause: line.trailingPause })), { origin, gaps: args.gaps === 'none' ? 'none' : 'natural' });
       const gainBySpeaker = new Map<string, number>();
       let levelling = '';
       let levelNote = '';
@@ -272,7 +274,7 @@ const tools: StudioTool[] = [
       layout.placements.forEach((placement, index) => { placement.gapBefore = index ? Math.round((placement.start - layout.placements[index - 1].end) * 1000) / 1000 : 0; });
       const spoken = lines.map((line, index) => ({ line, placement: layout.placements[index] })).filter((entry) => !entry.line.silent);
       const result = placeDialogue(ctx, spoken.map(({ line, placement }) => ({
-        media: line.media, start: placement.start, track: useTracks ? placement.track : 'Voice', length: line.media.duration || 5, volume: gainBySpeaker.get(trackLabel(line.speaker)) ?? 1,
+        media: line.media, start: placement.start, track: useTracks ? placement.track : 'Voice', length: line.media.duration || 5, speed: line.speed, volume: gainBySpeaker.get(trackLabel(line.speaker)) ?? 1,
       })));
       return {
         placed: result.placed, tracks: result.tracks, tracksAdded: result.tracksAdded, start: origin, end: layout.end,
@@ -427,7 +429,7 @@ const tools: StudioTool[] = [
       properties: {
         lines: {
           type: 'array',
-          items: { type: 'object', properties: { mediaId: { type: 'string' }, start: { type: 'number', minimum: 0 }, text: { type: 'string', description: 'Written text (default: the text the clip was made from)' }, speaker: { type: 'string' } }, required: ['mediaId', 'start'] },
+          items: { type: 'object', properties: { mediaId: { type: 'string' }, start: { type: 'number', minimum: 0 }, text: { type: 'string', description: 'Written text (default: the text the clip was made from)' }, speaker: { type: 'string' }, speed: { type: 'number', minimum: 0.5, maximum: 2, description: 'The speed the clip is placed at (see voice_dub_fit): its words come that much sooner after its start. Default 1.' } }, required: ['mediaId', 'start'] },
         },
         format: { type: 'string', enum: CAPTION_FORMATS.map((entry) => entry.id), description: CAPTION_FORMAT_HELP },
         speakerLabels: { type: 'boolean', description: 'Put the speaker names in the file (default false); in ass: a colour for each speaker' },
@@ -447,11 +449,69 @@ const tools: StudioTool[] = [
         const text = typeof entry.text === 'string' && entry.text.trim() ? entry.text : String(item.prompt || '');
         if (!text.trim()) throw new Error(`Line ${index + 1}: "${item.name}" has no saved text. Pass the written text in "text".`);
         if (typeof entry.start !== 'number' || !Number.isFinite(entry.start) || !(entry.start >= 0)) throw new Error(`Line ${index + 1}: pass its start in seconds.`);
-        return { text, start: entry.start, speaker: typeof entry.speaker === 'string' && entry.speaker.trim() ? entry.speaker.trim() : null, item };
+        return {
+          text, start: entry.start, speaker: typeof entry.speaker === 'string' && entry.speaker.trim() ? entry.speaker.trim() : null, item,
+          speed: typeof entry.speed === 'number' && Number.isFinite(entry.speed) && entry.speed >= 0.5 && entry.speed <= 2 ? entry.speed : 1,
+        };
       });
       const format = (CAPTION_FORMATS.some((entry) => entry.id === args.format) ? args.format : 'srt') as CaptionFormat;
       const file = captionsAtTimes(clips, format, 'dub-subtitles', { speakerLabels: args.speakerLabels === true, ...assLook(args) });
       return { format, filename: file.filename, source: file.source, timing: describeTimingSource(file.source), lines: clips.length, words: file.words, content: file.content };
+    },
+  },
+  {
+    name: 'voice_dub_fit',
+    description: 'Plans how each voiced dub line fits the time of its original line (read-only and free). Give each line its slot (start and end in seconds in the original clip, from voice_dub_lines) and how long the voiced line is. mode "gap" (default) lets a line that runs over use the quiet before the next original line, which changes nothing in the audio; "speed" also speeds the line up by as little as it takes, never above maxSpeed (default 1.15), with the pitch kept when exported; "leave" only measures. Returns for each line: speed (pass it as speed to voice_dialogue_place and voice_subtitles_at, so the clip plays at it and its subtitles follow), its length on the Timeline, where it ends, how much quiet it uses, a verdict (fits, tight, long) and how far it still runs over. A line that is still long at the top speed is better shortened (voice_translate_script with mode fit, or a shorter wording) than sped up further.',
+    parameters: {
+      type: 'object',
+      properties: {
+        lines: {
+          type: 'array',
+          description: 'The dub lines in the order of the original',
+          items: {
+            type: 'object',
+            properties: {
+              start: { type: 'number', minimum: 0, description: 'Where the original line starts, seconds in the original clip' },
+              end: { type: 'number', minimum: 0, description: 'Where it ends' },
+              seconds: { type: 'number', minimum: 0, description: 'How long the voiced line is (the duration of its clip)' },
+              speaker: { type: 'string' },
+            },
+            required: ['start', 'end', 'seconds'],
+          },
+        },
+        mode: { type: 'string', enum: ['leave', 'gap', 'speed'], description: 'gap (default), speed or leave' },
+        maxSpeed: { type: 'number', minimum: 1, maximum: 2, description: 'The fastest a line may be played (default 1.15)' },
+        origin: { type: 'number', minimum: 0, description: 'Timeline seconds of the original clip\'s start (default 0): the starts in the answer are Timeline seconds' },
+      },
+      required: ['lines'],
+    },
+    handler: async (args) => {
+      const rows = Array.isArray(args.lines) ? args.lines : [];
+      if (!rows.length) throw new Error('Pass the lines: [{ start, end, seconds }, …].');
+      if (rows.length > 2000) throw new Error('At most 2000 lines at a time.');
+      const { DUB_FIT, planDubPlacements } = await import('../../services/voiceDub.ts');
+      const mode = args.mode === 'leave' || args.mode === 'speed' ? args.mode : 'gap';
+      const maxSpeed = typeof args.maxSpeed === 'number' && Number.isFinite(args.maxSpeed) ? Math.min(2, Math.max(1, args.maxSpeed)) : DUB_FIT.maxSpeed;
+      const number = (value: unknown, index: number, key: string) => {
+        if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) throw new Error(`Line ${index + 1}: "${key}" must be a number of seconds, 0 or more.`);
+        return value;
+      };
+      const entries = rows.map((row, index) => {
+        const entry = (row && typeof row === 'object' ? row : {}) as Record<string, unknown>;
+        const slot = { lineIndex: index, start: number(entry.start, index, 'start'), end: number(entry.end, index, 'end'), speaker: typeof entry.speaker === 'string' && entry.speaker.trim() ? entry.speaker.trim() : null, source: '' };
+        return { slot, speaker: slot.speaker, clipSeconds: number(entry.seconds, index, 'seconds') };
+      });
+      const origin = typeof args.origin === 'number' && Number.isFinite(args.origin) && args.origin >= 0 ? args.origin : 0;
+      const plan = planDubPlacements(entries, origin, { mode, maxSpeed, allSlots: entries.map((entry) => entry.slot) });
+      return {
+        mode, maxSpeed,
+        sped: plan.filter((placement) => placement.speed > 1).length,
+        stillLong: plan.filter((placement) => placement.fit.level === 'long').length,
+        lines: plan.map((placement, index) => ({
+          line: index + 1, start: placement.start, end: placement.end, speed: placement.speed, timelineSeconds: placement.timelineSeconds,
+          usedQuiet: placement.usedRoom, overBy: placement.overBy, verdict: placement.fit.level, label: placement.fit.label,
+        })),
+      };
     },
   },
   {

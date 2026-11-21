@@ -174,8 +174,10 @@ export type PlacedLine = {
   start: number;
   /** The speaker's name: the clip goes on the audio track with this name. */
   track: string;
-  /** Length on the Timeline in seconds (default: the clip's own length). */
+  /** The clip's own length in seconds (default: its media length). On the Timeline it takes length / speed. */
   length?: number;
+  /** Playback speed, 1 = as spoken (a dub line sped up to fit). Default 1. The pitch is kept on export. */
+  speed?: number;
   /** Playback volume, 0 to 1 (default 1). */
   volume?: number;
 };
@@ -211,7 +213,9 @@ export const placeDialogue = (
   const stamp = Date.now().toString(36);
 
   lines.forEach((line, index) => {
-    const length = Math.max(0.05, line.length ?? (line.media.duration || 5));
+    const source = Math.max(0.05, line.length ?? (line.media.duration || 5));
+    const speed = Number.isFinite(line.speed) && (line.speed as number) > 0 ? Math.min(4, Math.max(0.25, line.speed as number)) : 1;
+    const length = source / speed;
     const start = Math.max(0, line.start);
     const end = start + length;
     let track = tracks.find((candidate) => candidate.type === 'audio' && !candidate.isLocked && trackFamily(line.track, candidate.name) && !overlaps([...clips, ...created], candidate.id, start, end));
@@ -227,7 +231,7 @@ export const placeDialogue = (
     if (!used.includes(track.name || line.track)) used.push(track.name || line.track);
     created.push({
       id: `dlg-${stamp}-${index}`, mediaId: line.media.id, trackId: track.id,
-      start, end, duration: length, speed: 1, sourceIn: 0, sourceOut: length,
+      start, end, duration: source, speed, sourceIn: 0, sourceOut: source,
       volume: Math.max(0, Math.min(1, line.volume ?? VOICE_VOLUME)), effect: null,
     });
   });

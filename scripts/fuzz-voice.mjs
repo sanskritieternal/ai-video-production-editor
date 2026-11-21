@@ -159,6 +159,8 @@ for (let i = 0; i < rounds; i += 1) {
   const slots = segmented.map((l, k) => ({ lineIndex: k, start: l.start, end: l.end, source: l.text, speakerId: l.speakerId, speaker: l.speakerId ? 'S' : null }));
   const entries = slots.map((slot) => ({ slot, speaker: slot.speaker, clipSeconds: hostile() }));
   run('planDubPlacements', entries, () => dub.planDubPlacements(entries, hostile()), (ps) => ps.every((p) => finite(p.start) && finite(p.end) && p.end >= p.start) ? '' : 'a placement is not finite');
+  const fitOptions = { mode: pick(['leave', 'gap', 'speed', undefined, 'nonsense']), maxSpeed: hostile(), allSlots: pick([undefined, slots.map((slot) => ({ start: slot.start, end: slot.end })), []]) };
+  run('planDubPlacements/fit', { entries, fitOptions }, () => dub.planDubPlacements(entries, hostile(), fitOptions), (ps) => ps.every((p) => [p.start, p.end, p.speed, p.timelineSeconds, p.usedRoom, p.overBy].every(finite) && p.end >= p.start && p.speed >= 1 && p.speed <= 2 && p.usedRoom >= 0 && p.overBy >= 0) ? '' : 'a placement with a time or speed that is not finite or not in range');
   run('planSpeakerSamples', slots, () => dub.planSpeakerSamples(slots, { sourceIn: pick([0, 1.5, undefined]), speed: pick([1, 2, undefined]) }, pick([undefined, 60, 5])), (plans) => plans.every((p) => p.ranges.every((r) => finite(r.start) && finite(r.end) && r.end > r.start)) ? '' : 'a sample range is not finite or empty');
 
   // ---- sample audio maths

@@ -175,3 +175,108 @@ test('a dub line whose clip has no usable length is placed with no length, never
   const [normal] = planDubPlacements([{ slot, speaker: null, clipSeconds: 3 }], Number.NaN);
   assert.deepEqual([normal.start, normal.end, normal.overBy], [2, 5, 1]);
 });
+
+const slotOf = (lineIndex: number, start: number, end: number) => ({ lineIndex, start, end, speaker: null, source: '' });
+const entryOf = (lineIndex: number, start: number, end: number, clipSeconds: number) => ({ slot: slotOf(lineIndex, start, end), speaker: null, clipSeconds });
+
+test('a line that runs over its slot may use the quiet before the next original line, and nothing else changes', async () => {
+  const { planDubPlacements } = await import('./voiceDub.ts');
+  const entries = [entryOf(0, 0, 3, 3.8), entryOf(1, 5, 8, 2.5)];
+  const left = planDubPlacements(entries, 10);
+  assert.equal(left[0].fit.level, 'long');
+  assert.equal(left[0].overBy, 0.8);
+  assert.deepEqual([left[0].speed, left[0].usedRoom, left[0].end], [1, 0, 13.8]);
+  const gap = planDubPlacements(entries, 10, { mode: 'gap' });
+  assert.equal(gap[0].fit.level, 'fits');
+  assert.match(gap[0].fit.label, /quiet after it/);
+  assert.deepEqual([gap[0].speed, gap[0].usedRoom, gap[0].overBy, gap[0].start, gap[0].end], [1, 0.8, 0, 10, 13.8]);
+  assert.deepEqual([gap[1].fit.level, gap[1].usedRoom], ['fits', 0], 'a line that fits its slot uses no quiet');
+  assert.deepEqual(planDubPlacements(entries, 10, { mode: 'leave' }), left, 'leave is what the placement did before');
+  assert.deepEqual(planDubPlacements(entries, 10), left, 'and it is the default');
+});
+
+test('with only the quiet to use, a line that is still too long is judged against the room it has', async () => {
+  const { planDubPlacements } = await import('./voiceDub.ts');
+  const [placed] = planDubPlacements([entryOf(0, 0, 3, 5.5), entryOf(1, 5, 8, 2)], 0, { mode: 'gap' });
+  assert.equal(placed.fit.level, 'tight', 'room is 3 s + 1.9 s = 4.9 s, so 5.5 s is 12% over');
+  assert.equal(placed.overBy, 0.6);
+  assert.deepEqual([placed.speed, placed.end], [1, 5.5]);
+});
+
+test('speed: a line is sped up by as little as it takes, never above the top speed, and the audio is never cut', async () => {
+  const { planDubPlacements } = await import('./voiceDub.ts');
+  const next = entryOf(1, 5, 8, 2);
+  const easy = planDubPlacements([entryOf(0, 0, 3, 5.1), next], 0, { mode: 'speed' })[0];
+  assert.equal(easy.speed, 1.05);
+  assert.equal(easy.fit.level, 'fits', 'up to x1.08 nobody hears it');
+  assert.ok(easy.end <= 4.9 + 1e-9 && easy.timelineSeconds === 4.857, JSON.stringify(easy));
+  const noticeable = planDubPlacements([entryOf(0, 0, 3, 5.4), next], 0, { mode: 'speed' })[0];
+  assert.equal(noticeable.speed, 1.11);
+  assert.equal(noticeable.fit.level, 'tight');
+  assert.match(noticeable.fit.label, /Sped up x1\.11/);
+  assert.ok(noticeable.end <= 4.9 + 1e-9);
+  const toomuch = planDubPlacements([entryOf(0, 0, 3, 7), next], 0, { mode: 'speed' })[0];
+  assert.equal(toomuch.speed, 1.15, 'the top speed');
+  assert.equal(toomuch.fit.level, 'long');
+  assert.match(toomuch.fit.label, /Still over at x1\.15/);
+  assert.ok(toomuch.overBy > 1);
+  assert.equal(planDubPlacements([entryOf(0, 0, 3, 7), next], 0, { mode: 'speed', maxSpeed: 1.3 })[0].speed, 1.3);
+  assert.equal(planDubPlacements([entryOf(0, 0, 3, 7), next], 0, { mode: 'speed', maxSpeed: 9 })[0].speed <= 2, true);
+  assert.equal(planDubPlacements([entryOf(0, 0, 3, 7), next], 0, { mode: 'speed', maxSpeed: 0.5 })[0].speed, 1, 'a top speed below 1 never slows a line down');
+  assert.equal(planDubPlacements([entryOf(0, 0, 3, 2.5), next], 0, { mode: 'speed' })[0].speed, 1, 'a line that fits is left alone');
+});
+
+test('a line never runs into the next original line, one that starts inside its slot, or one not voiced yet', async () => {
+  const { planDubPlacements } = await import('./voiceDub.ts');
+  const interrupted = planDubPlacements([entryOf(0, 0, 3, 3.5), entryOf(1, 2.5, 5, 2)], 0, { mode: 'gap' })[0];
+  assert.equal(interrupted.usedRoom, 0, 'the next line starts before this one ends: no quiet');
+  assert.equal(interrupted.fit.level, 'tight');
+  const alone = planDubPlacements([entryOf(0, 0, 3, 3.9)], 0, { mode: 'gap' })[0];
+  assert.equal(alone.usedRoom, 0.9, 'nothing is known after the last line: up to a second');
+  assert.equal(planDubPlacements([entryOf(0, 0, 3, 4.5)], 0, { mode: 'gap' })[0].fit.level, 'tight');
+  const knowing = planDubPlacements([entryOf(0, 0, 3, 3.9)], 0, { mode: 'gap', allSlots: [slotOf(0, 0, 3), slotOf(1, 3.5, 6)] })[0];
+  assert.equal(knowing.fit.level, 'tight', 'the line after it is not voiced yet, but it is there: 0.4 s of quiet, not a second');
+  assert.equal(knowing.usedRoom, 0.4);
+});
+
+test('times that are not numbers give a line no room and no speed, never NaN', async () => {
+  const { planDubPlacements } = await import('./voiceDub.ts');
+  for (const mode of ['gap', 'speed'] as const) {
+    const placed = planDubPlacements([
+      { slot: slotOf(0, Number.NaN, 3), speaker: null, clipSeconds: 4 }, { slot: slotOf(1, 1, Number.POSITIVE_INFINITY), speaker: null, clipSeconds: Number.NaN }, entryOf(2, 5, 6, Number.POSITIVE_INFINITY),
+    ], Number.NaN, { mode, maxSpeed: Number.NaN });
+    assert.ok(placed.every((entry) => [entry.start, entry.end, entry.speed, entry.timelineSeconds, entry.usedRoom, entry.overBy].every(Number.isFinite) && entry.speed >= 1), JSON.stringify(placed));
+  }
+});
+
+test('the placement says how many lines use the quiet and how many are sped up', async () => {
+  const { planDubPlacements, describeDubPlacement } = await import('./voiceDub.ts');
+  const placements = planDubPlacements([entryOf(0, 0, 3, 3.8), entryOf(1, 5, 8, 8.2), entryOf(2, 12, 14, 1.5)], 0, { mode: 'speed' });
+  const text = describeDubPlacement(placements);
+  assert.match(text, /1 uses the quiet after it/);
+  assert.match(text, /1 sped up \(up to x\d\.\d\d\)/);
+  assert.doesNotMatch(describeDubPlacement(planDubPlacements([entryOf(0, 0, 3, 2)], 0)), /quiet|sped/);
+  // x1.10 is noticeable (tight) but it fits: it is a sped-up line, not a line that is a little long.
+  const crowded = [entryOf(0, 0, 3, 3.9), entryOf(1, 3.6, 6, 2)];
+  const fitted = describeDubPlacement(planDubPlacements(crowded, 0, { mode: 'speed' }));
+  assert.match(fitted, /1 sped up \(up to x1\.12\)/);
+  assert.doesNotMatch(fitted, /a little long|well over/);
+  assert.match(describeDubPlacement(planDubPlacements(crowded, 0, { mode: 'gap' })), /1 is a little long/);
+});
+
+test('the choice of what a too-long line does is remembered, and gap is the default', async () => {
+  const { loadDubFitMode, saveDubFitMode } = await import('./voiceDub.ts');
+  const store = new Map<string, string>();
+  const g = globalThis as unknown as { window?: unknown };
+  const before = g.window;
+  g.window = { localStorage: { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => store.set(key, value) } };
+  try {
+    assert.equal(loadDubFitMode(), 'gap');
+    saveDubFitMode('speed');
+    assert.equal(loadDubFitMode(), 'speed');
+    store.set('voice_studio_dub_fit_v1', 'nonsense');
+    assert.equal(loadDubFitMode(), 'gap');
+  } finally {
+    g.window = before;
+  }
+});

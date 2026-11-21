@@ -684,3 +684,41 @@ test('pronunciation entries for a language or a voice are kept by the tools and 
     restore();
   }
 });
+
+test('voice_dub_fit plans the speed and the quiet of each line, and voice_dialogue_place and voice_subtitles_at take the speed', async () => {
+  const { ctx, state } = createTestContext({ mediaItems: [
+    { id: 'l1', type: 'audio', name: 'l1.wav', url: 'l1', source: 'generated', duration: 5.4, prompt: 'Hello there my friend.', wordTimings: [{ text: 'Hello', start: 0, end: 2.7 }, { text: 'there', start: 2.7, end: 5.4 }], wordTimingSource: 'edge' } as any,
+  ] });
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const lines = [{ start: 0, end: 3, seconds: 5.4 }, { start: 5, end: 8, seconds: 2 }];
+    const left = await mcp.call('voice_dub_fit', { lines, mode: 'leave' });
+    assert.equal(left.lines[0].verdict, 'long');
+    const gap = await mcp.call('voice_dub_fit', { lines });
+    assert.equal(gap.mode, 'gap');
+    assert.equal(gap.lines[0].verdict, 'tight', '5.4 s in 4.9 s is still 10% over: not enough room');
+    const fit = await mcp.call('voice_dub_fit', { lines, mode: 'speed', origin: 20 });
+    assert.deepEqual([fit.lines[0].speed, fit.lines[0].start, fit.sped, fit.stillLong], [1.11, 20, 1, 0]);
+    assert.ok(fit.lines[0].end <= 24.9 + 1e-9);
+    const crowded = [{ start: 0, end: 1, seconds: 1.6 }, { start: 1.2, end: 3, seconds: 1 }];
+    assert.equal((await mcp.call('voice_dub_fit', { lines: crowded, mode: 'speed', maxSpeed: 1.5 })).lines[0].speed, 1.46);
+    assert.equal((await mcp.call('voice_dub_fit', { lines: crowded, mode: 'speed' })).lines[0].speed, 1.15, 'the default top speed');
+
+    const placed = await mcp.call('voice_dialogue_place', { lines: [{ mediaId: 'l1', speaker: 'Ravi', start: 20, speed: fit.lines[0].speed }], levelSpeakers: false });
+    assert.equal(placed.placed, 1);
+    const clip = state.timelineClips.find((entry: any) => entry.mediaId === 'l1')!;
+    assert.deepEqual([clip.speed, clip.duration], [1.11, 5.4]);
+    assert.ok(Math.abs(clip.end - (20 + 5.4 / 1.11)) < 1e-6);
+
+    const subtitles = await mcp.call('voice_subtitles_at', { lines: [{ mediaId: 'l1', start: 0, speed: 2 }], format: 'words' });
+    const words = JSON.parse(subtitles.content);
+    assert.deepEqual(words.slice(0, 2).map((word: any) => word.end), [1.35, 2.7], 'the two timed words come twice as soon');
+
+    for (const bad of [{ lines: [] }, { lines: [{ start: 0, end: 1 }] }, { lines: [{ start: -1, end: 1, seconds: 1 }] }, { lines: [{ start: 0, end: Number.NaN, seconds: 1 }] }]) {
+      const answer = await mcp.call('voice_dub_fit', bad);
+      assert.equal(answer.ok, false, JSON.stringify(bad));
+    }
+  } finally {
+    mcp.dispose();
+  }
+});
