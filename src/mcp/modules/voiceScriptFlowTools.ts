@@ -6,10 +6,16 @@
 import { registerStudioToolModule, str, type StudioTool } from '../toolModules.ts';
 import { CONFIRM_PROP, requireConfirm } from '../paidGuard.ts';
 import { BUILT_IN_TEMPLATES, SPLIT_MODE_LABELS, buildScenePromptRequest, estimateNarrationSeconds, splitScript, type ScriptFlowSplitMode } from '../../services/scriptFlow.ts';
+import {
+  applyPronunciations, loadPronunciations, mergePronunciations, sanitizePronunciations, savePronunciations,
+} from '../../services/voicePronunciation.ts';
 
 const SPLIT_MODES = Object.keys(SPLIT_MODE_LABELS) as ScriptFlowSplitMode[];
 const ENGINES = ['edge', 'azure', 'windows', 'gemini', 'elevenlabs', 'minimax'] as const;
 const FREE_ENGINES: readonly string[] = ['edge', 'windows'];
+
+/** What voice_speak reads: the text with the Voice page's pronunciation list applied, unless turned off. */
+export const voiceSpeakText = (text: string, usePronunciations = true) => (usePronunciations ? applyPronunciations(text, loadPronunciations()) : text);
 
 const tools: StudioTool[] = [
   {
@@ -96,6 +102,7 @@ const tools: StudioTool[] = [
         volume: { type: 'number', minimum: -50, maximum: 50, description: 'Edge: volume change in percent' },
         placeOnTimeline: { type: 'boolean', description: 'Default true' },
         start: { type: 'number', minimum: 0, description: 'Timeline seconds (default: playhead)' },
+        applyPronunciations: { type: 'boolean', description: 'Read the text with the Voice page pronunciation list (whole-word "Write → Say as" replacements). Default true. The clip keeps the text as written.' },
         ...CONFIRM_PROP,
       },
       required: ['text'],
@@ -104,21 +111,64 @@ const tools: StudioTool[] = [
       const text = str(args, 'text');
       const engine = (ENGINES as readonly string[]).includes(args.engine as string) ? args.engine as typeof ENGINES[number] : 'edge';
       if (!FREE_ENGINES.includes(engine)) requireConfirm(args, `Speech with ${engine}`);
+      const spoken = voiceSpeakText(text, args.applyPronunciations !== false);
       const voice = await import('../../services/voiceStudio');
       const num = (key: string) => (typeof args[key] === 'number' ? args[key] as number : 0);
-      const item = await voice.synthesizeVoice(text, {
+      const item = { ...(await voice.synthesizeVoice(spoken, {
         engine,
         voice: typeof args.voice === 'string' && args.voice.trim() ? args.voice.trim() : voice.DEFAULT_VOICE_FOR[engine],
         rate: num('rate'), pitch: num('pitch'), volume: num('volume'),
-      });
+      })), prompt: text };
+      const read = spoken !== text ? { spokenText: spoken } : {};
       if (args.placeOnTimeline === false) {
         ctx.actions.addMediaItem(item);
-        return { mediaId: item.id, duration: item.duration, placed: false };
+        return { mediaId: item.id, duration: item.duration, placed: false, ...read };
       }
       const { placeSounds } = await import('../../services/cueTimeline.ts');
       const start = typeof args.start === 'number' ? args.start : ctx.getState().playheadPosition;
       const result = placeSounds(ctx, [{ media: item, start, kind: 'voice' }]);
-      return { mediaId: item.id, duration: item.duration, placed: result.placed === 1, start };
+      return { mediaId: item.id, duration: item.duration, placed: result.placed === 1, start, ...read };
+    },
+  },
+  {
+    name: 'voice_pronunciations_get',
+    description: 'Lists the Voice page pronunciation list: "write" is the word as written in a script, "say" what the voice reads instead, matchCase whether the letter case must match. Applied as whole words, longest first, to every engine just before speaking.',
+    parameters: { type: 'object', properties: {} },
+    handler: async () => {
+      const entries = loadPronunciations();
+      return { count: entries.length, entries };
+    },
+  },
+  {
+    name: 'voice_pronunciations_set',
+    description: 'Changes the Voice page pronunciation list. mode "add" (default) adds entries or updates the ones with the same word; "replace" replaces the whole list. remove deletes words. Example entry: { "write": "Ekadashi", "say": "Eka-dashi" }.',
+    writes: true,
+    parameters: {
+      type: 'object',
+      properties: {
+        entries: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              write: { type: 'string', description: 'Word or phrase as written' },
+              say: { type: 'string', description: 'What the voice reads instead' },
+              matchCase: { type: 'boolean', description: 'Only when the case matches exactly. Default false.' },
+            },
+            required: ['write', 'say'],
+          },
+        },
+        mode: { type: 'string', enum: ['add', 'replace'], description: 'Default add' },
+        remove: { type: 'array', items: { type: 'string' }, description: 'Words to delete (any case)' },
+      },
+    },
+    handler: async (args) => {
+      const incoming = sanitizePronunciations(Array.isArray(args.entries) ? args.entries : []);
+      const remove = new Set((Array.isArray(args.remove) ? args.remove : []).filter((word): word is string => typeof word === 'string').map((word) => word.trim().normalize('NFC').toLowerCase()));
+      const mode = args.mode === 'replace' ? 'replace' : 'add';
+      const next = mergePronunciations(loadPronunciations(), incoming, mode).filter((entry) => !remove.has(entry.write.toLowerCase()));
+      savePronunciations(next, { announce: true });
+      return { count: next.length, entries: next };
     },
   },
 ];

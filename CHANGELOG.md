@@ -6,7 +6,9 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- Nothing recorded yet.
+- Voice page, **several speakers in one script**: lines that start with a name of 1–3 words and a colon (`Narrator: …`, `Ravi: …`, `राधा: …`) show a **Speakers** box where each speaker gets a voice from the current engine. The first speaker defaults to the main voice; the others get female and male voices of the same language in turn where the Edge list has them. Speak makes one clip per line in order, each in its speaker's voice, without reading the name aloud; a line without a name continues the previous speaker. "Read speaker names as text" (off) turns this off for scripts that just contain a colon. Voice choices are remembered per speaker name. When the free Edge voices fail, every speaker keeps a distinct voice in the backup: the same voices with Azure, different Gemini or Windows voices where available.
+- Voice page, **pronunciation list**: a small "Write → Say as" table (for example "Ekadashi → Eka-dashi", "AI → A I"), applied as whole words, longest first, with optional "Match case", to what the voice reads with every engine. The text on the page and in the clip list stays as written. Kept on this computer, with JSON import and export.
+- Agent tools: `voice_speak` takes `applyPronunciations` (default true); new `voice_pronunciations_get` and `voice_pronunciations_set` read and change the pronunciation list.
 
 ### Changed
 

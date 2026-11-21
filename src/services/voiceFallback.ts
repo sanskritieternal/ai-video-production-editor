@@ -73,6 +73,10 @@ export type RunBatchOptions<T> = {
   /** Resolved backup settings, or a reason the backup cannot run (for example "Add your Azure key"). */
   backupSettings: PrimarySettings | { unavailable: string };
   synth: (text: string, settings: PrimarySettings) => Promise<T>;
+  /** Several speakers: the settings for clip `index` (same engine as `primary`). Default: `primary` for every clip. */
+  primaryFor?: (index: number) => PrimarySettings;
+  /** Several speakers: the backup settings for clip `index`, given the resolved backup. Default: that backup for every clip. */
+  backupFor?: (index: number, backup: PrimarySettings) => PrimarySettings;
   /** Asks the user; resolves true to go ahead. Used with the "ask" policy. */
   ask: (message: string, confirmLabel: string) => Promise<boolean>;
   concurrency?: number;
@@ -118,7 +122,7 @@ export const runVoiceBatch = async <T,>(options: RunBatchOptions<T>): Promise<Ba
   await runLimited(texts.map((text, index) => ({ text, index })), limit, async ({ text, index }) => {
     if (outage) { results[index] = { ok: false, error: outage, engine: primary.engine }; return; }
     try {
-      results[index] = { ok: true, item: await synth(text, primary), engine: primary.engine };
+      results[index] = { ok: true, item: await synth(text, options.primaryFor?.(index) ?? primary), engine: primary.engine };
     } catch (error) {
       const message = errorText(error);
       results[index] = { ok: false, error: message, engine: primary.engine };
@@ -143,10 +147,11 @@ export const runVoiceBatch = async <T,>(options: RunBatchOptions<T>): Promise<Ba
 
   let redone = 0;
   await runLimited(targets, Math.min(limit, 2), async (index) => {
+    const chosen = options.backupFor?.(index, backupSettings) ?? backupSettings;
     try {
-      results[index] = { ok: true, item: await synth(texts[index], backupSettings), engine: backupSettings.engine };
+      results[index] = { ok: true, item: await synth(texts[index], chosen), engine: chosen.engine };
     } catch (error) {
-      results[index] = { ok: false, error: errorText(error), engine: backupSettings.engine };
+      results[index] = { ok: false, error: errorText(error), engine: chosen.engine };
     }
     redone += 1;
     options.onProgress?.(redone, targets.length, 'backup');
