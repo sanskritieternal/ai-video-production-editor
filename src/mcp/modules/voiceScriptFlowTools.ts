@@ -10,7 +10,8 @@ import {
   applyPronunciations, loadPronunciations, mergePronunciations, sanitizePronunciations, savePronunciations,
 } from '../../services/voicePronunciation.ts';
 import { CAPTION_FORMATS, captionsAtTimes, captionsForClip, describeTimingSource, type CaptionFormat } from '../../services/voiceTiming.ts';
-import { describeScriptTools, parseScriptText, planScript } from '../../services/voiceScript.ts';
+import { describeScriptTools, parseDirectives, parseScriptText, planScript } from '../../services/voiceScript.ts';
+import { checkLabel, compareSpoken } from '../../services/voiceQc.ts';
 import { describeLevelling, layoutDialogue, matchSpeakerLevels, trackLabel } from '../../services/voiceDialogue.ts';
 import { LANGUAGES, findLanguage, fitVerdict, parseKeepList, translateScript } from '../../services/voiceTranslate.ts';
 import { buildDubScript, languageFromCode, scopeToClip, segmentTranscript, speakerLabels } from '../../services/voiceDub.ts';
@@ -424,6 +425,38 @@ const tools: StudioTool[] = [
       const format = (CAPTION_FORMATS.some((entry) => entry.id === args.format) ? args.format : 'srt') as CaptionFormat;
       const file = captionsAtTimes(clips, format, 'dub-subtitles', { speakerLabels: args.speakerLabels === true });
       return { format, filename: file.filename, source: file.source, timing: describeTimingSource(file.source), lines: clips.length, words: file.words, content: file.content };
+    },
+  },
+  {
+    name: 'voice_check_speech',
+    description: 'Hears a voice clip from the Media Bin once (transcribes it with the transcription provider chosen in Settings; spends credits, needs confirm: true) and compares what was heard with what the clip was meant to say, word by word in order, ignoring case and punctuation and forgiving small spelling differences. Returns the share of the words heard, a verdict (ok at 90% or more, check at 75% or more, otherwise bad), what was heard, and the words that were not heard or were extra. Use it after speaking a script with a paid or self-hosted voice, or a translation in Hindi, Gujarati or another language, to find lines the voice skipped or misread; then fix them with the pronunciation list or a new take. The text defaults to the text the clip was made from; if a line holds directives ([pause], [[shown|spoken]]) pass it as written and the spoken form is compared. A transcription can get a word wrong that the voice said right: say so to the user and let them listen.',
+    parameters: {
+      type: 'object',
+      properties: {
+        mediaId: { type: 'string', description: 'Media Bin id of the voice clip (returned by voice_speak)' },
+        text: { type: 'string', description: 'What the clip was meant to say, when it has no saved text or the text differs' },
+        applyPronunciations: { type: 'boolean', description: 'Compare against the text with the Voice page pronunciation list applied (default true, as it was spoken)' },
+        ...CONFIRM_PROP,
+      },
+      required: ['mediaId'],
+    },
+    handler: async (args, ctx) => {
+      const mediaId = str(args, 'mediaId');
+      const item = ctx.getState().mediaItems.find((entry) => entry.id === mediaId);
+      if (!item) throw new Error(`No media item "${mediaId}" in the Media Bin.`);
+      if (item.type !== 'audio') throw new Error(`"${item.name}" is not an audio clip.`);
+      const meant = typeof args.text === 'string' && args.text.trim() ? args.text : String(item.prompt || '');
+      if (!meant.trim()) throw new Error('This clip has no saved text. Pass what it was meant to say in "text".');
+      requireConfirm(args, `Checking "${item.name}" with a transcription`);
+      const transcribe = dubTranscriber || (await import('../../services/voiceCaptions')).transcribeForDubbing;
+      const result = await transcribe(item);
+      const spoken = parseDirectives(meant).spoken || meant;
+      const intended = voiceSpeakText(spoken, args.applyPronunciations !== false);
+      const check = compareSpoken(intended, result.words.map((word) => word.text).join(' '));
+      return {
+        mediaId, provider: result.provider, score: check.score, verdict: check.verdict, summary: checkLabel(check),
+        words: check.total, heardWords: check.heardCount, heard: check.heard, missing: check.missing, extra: check.extra,
+      };
     },
   },
   {

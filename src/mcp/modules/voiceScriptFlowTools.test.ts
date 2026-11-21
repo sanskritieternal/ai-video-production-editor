@@ -522,3 +522,35 @@ test('voice_subtitles_at makes one subtitle file from clips placed at given time
     mcp.dispose();
   }
 });
+
+test('voice_check_speech compares what a transcription heard with what the clip was meant to say', async () => {
+  const media = (id: string, prompt: string | undefined) => ({ id, type: 'audio', name: id + '.wav', url: id, source: 'generated', duration: 4, ...(prompt ? { prompt } : {}) }) as any;
+  const { ctx } = createTestContext({ mediaItems: [media('good', 'Hello there, how are you today?'), media('bad', 'Hello there, how are you today?'), media('plain', undefined), { id: 'pic', type: 'image', name: 'pic', url: 'x', source: 'upload' } as any, media('tagged', 'Use [[NPX|N P X]] now. [pause 1s] Thanks.')] });
+  const mcp = await createMcpHarness(ctx);
+  const { setDubTranscriber } = await import('./voiceScriptFlowTools.ts');
+  const heard: Record<string, string> = { good: 'hello there how are you today', bad: 'hello how you', tagged: 'use N P X now thanks' };
+  setDubTranscriber(async (item) => ({ provider: 'elevenlabs', words: String(heard[item.id] || '').split(' ').filter(Boolean).map((text, index) => ({ text, start: index, end: index + 0.5 })) }));
+  try {
+    const refused = await mcp.call('voice_check_speech', { mediaId: 'good' });
+    assert.equal(refused.ok, false);
+    assert.match(String(refused.message), /confirm: true/);
+    const good = await mcp.call('voice_check_speech', { mediaId: 'good', confirm: true });
+    assert.deepEqual([good.score, good.verdict, good.summary], [1, 'ok', 'Heard 100%']);
+    const bad = await mcp.call('voice_check_speech', { mediaId: 'bad', confirm: true });
+    assert.equal(bad.verdict, 'bad');
+    assert.deepEqual(bad.missing, ['there', 'are', 'today']);
+    assert.equal(bad.heard, 'hello how you');
+    const tagged = await mcp.call('voice_check_speech', { mediaId: 'tagged', confirm: true });
+    assert.equal(tagged.verdict, 'ok', 'the spoken form of [[NPX|N P X]] is compared, and the pause is not a word');
+    const failed = async (args: Record<string, unknown>, pattern: RegExp) => { const answer = await mcp.call('voice_check_speech', args); assert.equal(answer.ok, false); assert.match(String(answer.message), pattern); };
+    await failed({ mediaId: 'missing', confirm: true }, /No media item/);
+    await failed({ mediaId: 'pic', confirm: true }, /not an audio clip/);
+    await failed({ mediaId: 'plain', confirm: true }, /no saved text/);
+    const withText = await mcp.call('voice_check_speech', { mediaId: 'plain', text: 'hello there how are you today', confirm: true });
+    assert.notEqual(withText.ok, false);
+    assert.equal(withText.verdict, 'bad', 'the stand-in heard nothing for this clip');
+  } finally {
+    setDubTranscriber(null);
+    mcp.dispose();
+  }
+});

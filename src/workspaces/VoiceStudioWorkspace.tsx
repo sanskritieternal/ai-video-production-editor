@@ -20,7 +20,7 @@ import {
   assignBackupSpeakerVoices, assignSpeakerVoices, groupBySpeaker, listSpeakers, parseSpeakerLines, scriptFileToText, speakerPrefix, voiceForLine, type VoiceOption,
 } from '../services/voiceSpeakers';
 import {
-  PRONUNCIATIONS_CHANGED_EVENT, loadPronunciations, mergePronunciations, parsePronunciationJson, pronunciationsToJson,
+  PRONUNCIATIONS_CHANGED_EVENT, applyPronunciations, loadPronunciations, mergePronunciations, parsePronunciationJson, pronunciationsToJson,
   savePronunciations, type PronunciationEntry,
 } from '../services/voicePronunciation';
 import { CAPTION_FORMATS, captionsAtTimes, captionsForClip, captionsForClips, describeTimingSource, type CaptionFormat } from '../services/voiceTiming';
@@ -29,6 +29,7 @@ import { MAX_PIECE_CHOICES, forgetSpokenLines, loadMaxPiece, measureSpeakerLevel
 import { takesVary } from '../services/voiceLineCache';
 import { voiceSetupProblems as collectVoiceProblems } from '../services/voiceCheck';
 import { voiceLanguageNote } from '../services/voiceTranslate';
+import { checkLabel, compareSpoken, describeChecks, type SpeechCheck } from '../services/voiceQc';
 import VoiceTranslateBox from '../components/VoiceTranslateBox';
 import VoiceDubBox, { type DubState } from '../components/VoiceDubBox';
 import { describeDubPlacement, planDubPlacements, type DubEntry, type SpeakerSamplePlan } from '../services/voiceDub';
@@ -73,6 +74,8 @@ type Clip = {
   line?: number;
   /** A line that is only a pause: silence, no voice asked. */
   silent?: boolean;
+  /** What a transcription heard when the clip was checked, against what was meant to be said (for the recording it was made for). */
+  check?: SpeechCheck & { itemId: string };
   /** What the script said about the line's place in a dialogue: [interrupt], and a [pause] at its start or end. */
   interrupts?: boolean;
   leadingPause?: boolean;
@@ -134,6 +137,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const [showScriptTools, setShowScriptTools] = useState(false);
   const [maxPiece, setMaxPiece] = useState<number>(() => loadMaxPiece());
   const [takeBusy, setTakeBusy] = useState<string | null>(null);
+  const [checkOpen, setCheckOpen] = useState<string | null>(null);
   const [dialogueOptions, setDialogueOptions] = useState<DialogueOptions>(() => loadDialogueOptions());
   const batchCounter = useRef(0);
   /** The clip being dubbed: the dub script is in the text box and each of its lines remembers when the original was said. */
@@ -585,6 +589,53 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     } finally {
       setTimingBusy(null);
     }
+  };
+
+  /**
+   * Hears each clip again: it is transcribed once and what was heard is compared with what was meant to be said (the line with the pronunciation
+   * list applied). A clip is flagged, never changed. The transcription also gives a clip without word times its word times.
+   */
+  const checkSpeech = async (list: Clip[]) => {
+    const targets = list.filter((clip) => clip.item && !clip.silent && clip.raw);
+    if (!targets.length || timingBusy || busy) return;
+    const provider = transcriptionProviderLabel();
+    const subject = targets.length === 1 ? 'The sound of this clip is' : `The sound of ${targets.length} clips is`;
+    if (!(await confirmAction(`${subject} sent to ${provider}, one request for each, to hear what was said and compare it with the text. This can use ${provider} credits.`, { title: 'Check what was said?', confirmLabel: targets.length === 1 ? 'Check' : `Check ${targets.length}` }))) return;
+    cancelRef.current = false;
+    const results: SpeechCheck[] = [];
+    let failure = '';
+    for (let index = 0; index < targets.length; index += 1) {
+      if (cancelRef.current) break;
+      const clip = targets[index];
+      setBusy(`Checking ${index + 1} of ${targets.length}…`);
+      try {
+        const { provider: _used, ...timed } = await transcribeClipWordTimings(clip.item!);
+        const heard = (timed.wordTimings || []).map((word) => word.text).join(' ');
+        const intended = applyPronunciations(planVoiceLine(clip.raw!, clip.voice ?? settings).spoken, pronunciations);
+        const check = compareSpoken(intended, heard);
+        results.push(check);
+        setClips((previous) => previous.map((entry) => {
+          if (entry.id !== clip.id || !entry.item) return entry;
+          const hadTimes = Boolean(entry.item.wordTimings?.length);
+          const updated = hadTimes ? entry.item : { ...entry.item, ...timed, wordTimings: clip.raw && timed.wordTimings ? shownTimings(clip.raw, timed.wordTimings) : timed.wordTimings };
+          return { ...entry, item: updated, takes: entry.takes?.map((take) => (take.id === updated.id ? updated : take)), check: { ...check, itemId: updated.id } };
+        }));
+      } catch (error) {
+        failure = errorText(error);
+        break;
+      }
+    }
+    setBusy(null);
+    const worst = results.some((entry) => entry.verdict !== 'ok');
+    notify(results.length ? `${describeChecks(results)}${failure ? ` It stopped: ${failure}` : ''}` : failure || 'Nothing was checked.', { tone: failure || worst ? 'warning' : 'success' });
+    if (results.length === 1) setCheckOpen(targets[0].id);
+  };
+  /** A word the voice skipped goes in the pronunciation list as "write → say as" with the same word, ready to be changed. */
+  const addMissingWord = (word: string) => {
+    if (!word.trim()) return;
+    setPronunciations((previous) => (previous.some((entry) => entry.write.trim().toLowerCase() === word.trim().toLowerCase()) ? previous : [...previous, { write: word.trim(), say: word.trim() }]));
+    setShowPronunciations(true);
+    notify(`"${word.trim()}" is in the pronunciation list. Change "Say as" to how it should sound, then speak the line again.`, { tone: 'info' });
   };
 
   const voiceStoryboard = async (redo: boolean) => {
@@ -1201,6 +1252,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
               <option value="">All captions…</option>
               {CAPTION_FORMATS.map((format) => <option key={format.id} value={format.id}>{format.label}</option>)}
             </select>
+            <button type="button" className="app-button app-secondary text-[11px]" disabled={!finished.length || Boolean(busy)} onClick={() => void checkSpeech(inReadingOrder(finished))} title="Hear every clip again (one transcription each) and flag the ones that are not said as written" data-testid="check-all">Check all</button>
             <button type="button" className="app-button app-secondary text-[11px]" disabled={!finished.length} onClick={() => void addAllToTimeline()} title="One after another. A script with several speakers is placed as a dialogue: a track per speaker with natural gaps (see the Speakers box)." data-testid="all-to-timeline">All to Timeline</button>
             <button type="button" className="app-button app-secondary text-[11px]" disabled={!clips.length || Boolean(busy)} onClick={() => setClips([])}>Clear</button>
           </div>
@@ -1237,10 +1289,31 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                         <button type="button" className="app-button text-[11px]" disabled={Boolean(busy) || Boolean(takeBusy)} onClick={() => void newTake(clip)} title="Speak this line again; the voice may sound a little different. Earlier takes are kept." data-testid="clip-new-take">{takeBusy === clip.id ? 'Speaking…' : 'New take'}</button>
                       )}
                       <button type="button" className="app-button text-[11px]" disabled={clip.addedToMedia} onClick={() => addToMedia(clip)}>Add to Media</button>
+                      {!clip.silent && clip.raw && (
+                        <button type="button" className="app-button text-[11px]" disabled={Boolean(busy) || Boolean(timingBusy)} onClick={() => void checkSpeech([clip])} title={`Transcribe this clip once with ${transcriptionProviderLabel()} and compare what was heard with the text`} data-testid="clip-check-run">Check</button>
+                      )}
                       <button type="button" className="app-button text-[11px]" onClick={() => addToTimeline(clip)}>Timeline</button>
                       <a className="app-button text-[11px]" href={clip.item.url} download={clip.item.name} title="Download"><DownloadIcon className="h-3 w-3" /></a>
                       <button type="button" className="app-button text-[11px]" title="Remove" onClick={() => setClips((previous) => previous.filter((entry) => entry.id !== clip.id))}><TrashIcon className="h-3 w-3" /></button>
                     </div>
+                    {clip.check && clip.check.itemId === clip.item.id && (
+                      <div className="mt-1 flex flex-col gap-1" data-testid="clip-check-box">
+                        <button type="button" className={`self-start rounded px-1.5 py-0.5 text-[10px] ${clip.check.verdict === 'ok' ? 'bg-success/15 text-success' : clip.check.verdict === 'check' ? 'bg-warn/15 text-warn' : 'bg-danger/15 text-danger'}`} onClick={() => setCheckOpen(checkOpen === clip.id ? null : clip.id)} aria-expanded={checkOpen === clip.id} data-testid="clip-check">{checkLabel(clip.check)}</button>
+                        {checkOpen === clip.id && (
+                          <div className="flex flex-col gap-1 rounded-md bg-fg/5 p-2 text-[11px]" data-testid="clip-check-details">
+                            <div><span className="text-fg-subtle">Heard: </span>{clip.check.heard || '(nothing)'}</div>
+                            <div><span className="text-fg-subtle">Meant: </span>{clip.check.marks.map((mark, index) => <span key={index} className={mark.status === 'missing' ? 'text-danger underline' : ''}>{mark.text}{' '}</span>)}</div>
+                            {clip.check.missing.length > 0 && (
+                              <div className="flex flex-wrap items-center gap-1">
+                                <span className="text-fg-subtle">Not heard:</span>
+                                {clip.check.missing.slice(0, 6).map((word) => <button key={word} type="button" className="app-button text-[10px]" onClick={() => addMissingWord(word)} title="Add this word to the pronunciation list" data-testid="clip-check-missing">{word} +</button>)}
+                              </div>
+                            )}
+                            <p className="text-fg-subtle">A transcription can get a word wrong that the voice said right: listen before changing anything.</p>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </>
                 )}
               </li>
