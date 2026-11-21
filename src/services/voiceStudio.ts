@@ -246,7 +246,7 @@ export const bytesToUrl = (bytes: Uint8Array, mimeType: string): string => {
   return URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: mimeType }));
 };
 
-const slug = (text: string) => text.replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '').slice(0, 24) || 'voice';
+const slug = (text: string) => text.replace(/[^\p{L}\p{M}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '').slice(0, 24) || 'voice';
 
 const BRIDGE_LABEL: Record<'edge' | 'azure' | 'windows', string> = { edge: 'Edge voice', azure: 'Azure voice', windows: 'Windows voice' };
 

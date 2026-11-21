@@ -596,3 +596,36 @@ test('voice_captions and voice_subtitles_at write ASS karaoke subtitles for a pi
     mcp.dispose();
   }
 });
+
+test('voice_convert changes the voice of a clip with ElevenLabs, needs confirm, and keeps the original', async () => {
+  const media = (id: string, type: string = 'audio') => ({ id, type, name: id + '.mp3', url: id, source: 'generated', duration: 4, prompt: 'Hello there.' }) as any;
+  const { ctx } = createTestContext({ mediaItems: [media('clip'), media('pic', 'image')] });
+  const mcp = await createMcpHarness(ctx);
+  const { setVoiceConverter } = await import('./voiceScriptFlowTools.ts');
+  const calls: unknown[] = [];
+  setVoiceConverter(async (item, target, options) => {
+    calls.push({ item: item.id, target, options });
+    return { item: { id: 'changed-1', name: item.id + '_as_' + target.label + '.mp3', type: 'audio', url: 'changed', source: 'generated', duration: 4.1, wordTimings: [{ text: 'Hello', start: 0, end: 0.4 }] }, model: { id: 'eleven_multilingual_sts_v2', name: 'Multilingual' }, warning: options.language === 'gu' ? 'The model does not list gu.' : '' };
+  });
+  try {
+    const refused = await mcp.call('voice_convert', { mediaId: 'clip', voiceId: 'eleven-meera' });
+    assert.equal(refused.ok, false);
+    assert.match(String(refused.message), /confirm: true/);
+    assert.equal(calls.length, 0, 'nothing was sent');
+    const done = await mcp.call('voice_convert', { mediaId: 'clip', voiceId: ' eleven-meera ', voiceName: 'Meera', language: 'hi', confirm: true });
+    assert.deepEqual([done.mediaId, done.name, done.from, done.voiceId, done.model, done.wordTimings, done.warning], ['changed-1', 'clip_as_Meera.mp3', 'clip', 'eleven-meera', 'eleven_multilingual_sts_v2', 1, undefined]);
+    assert.deepEqual(calls[0], { item: 'clip', target: { voiceId: 'eleven-meera', label: 'Meera' }, options: { removeBackgroundNoise: false, language: 'hi' } });
+    assert.ok(ctx.getState().mediaItems.some((entry) => entry.id === 'changed-1'), 'the new clip is in the Media Bin');
+    assert.ok(ctx.getState().mediaItems.some((entry) => entry.id === 'clip'), 'the original stays');
+    const warned = await mcp.call('voice_convert', { mediaId: 'clip', voiceId: 'v', language: 'gu', removeBackgroundNoise: true, confirm: true });
+    assert.equal(warned.warning, 'The model does not list gu.');
+    assert.deepEqual((calls[1] as any).options, { removeBackgroundNoise: true, language: 'gu' });
+    const failed = async (args: Record<string, unknown>, pattern: RegExp) => { const answer = await mcp.call('voice_convert', args); assert.equal(answer.ok, false); assert.match(String(answer.message), pattern); };
+    await failed({ mediaId: 'missing', voiceId: 'v', confirm: true }, /No media item/);
+    await failed({ mediaId: 'pic', voiceId: 'v', confirm: true }, /not an audio clip/);
+    await failed({ mediaId: 'clip', voiceId: '  ', confirm: true }, /voiceId/);
+  } finally {
+    setVoiceConverter(null);
+    mcp.dispose();
+  }
+});

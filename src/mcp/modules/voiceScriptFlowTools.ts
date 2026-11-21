@@ -47,6 +47,15 @@ let dubTranscriber: DubTranscriber | null = null;
 /** Replaces the call to the transcription provider (for tests, which have none). */
 export const setDubTranscriber = (transcriber: DubTranscriber | null) => { dubTranscriber = transcriber; };
 
+type VoiceConverter = (
+  item: { id: string; name: string; url: string; duration?: number; prompt?: string },
+  target: { voiceId: string; label: string },
+  options: { removeBackgroundNoise?: boolean; language?: string },
+) => Promise<{ item: Record<string, unknown> & { id: string; name: string; duration?: number; wordTimings?: unknown[] }; model: { id: string; name: string }; warning: string }>;
+let voiceConverter: VoiceConverter | null = null;
+/** Replaces the call to the ElevenLabs voice changer (for tests, which have no account). */
+export const setVoiceConverter = (converter: VoiceConverter | null) => { voiceConverter = converter; };
+
 /** What voice_speak reads: the text with the Voice page's pronunciation list applied, unless turned off. */
 export const voiceSpeakText = (text: string, usePronunciations = true) => (usePronunciations ? applyPronunciations(text, loadPronunciations()) : text);
 
@@ -437,6 +446,44 @@ const tools: StudioTool[] = [
       const format = (CAPTION_FORMATS.some((entry) => entry.id === args.format) ? args.format : 'srt') as CaptionFormat;
       const file = captionsAtTimes(clips, format, 'dub-subtitles', { speakerLabels: args.speakerLabels === true, ...assLook(args) });
       return { format, filename: file.filename, source: file.source, timing: describeTimingSource(file.source), lines: clips.length, words: file.words, content: file.content };
+    },
+  },
+  {
+    name: 'voice_convert',
+    description: 'Changes the voice of an audio clip from the Media Bin into another ElevenLabs voice with the ElevenLabs voice changer: the words, timing and delivery of the clip stay and the voice becomes the one given. Use it to give one character one voice in any language the original voice speaks (speak the line with a free voice first, then change it), or to re-voice a recording. The clip is sent to ElevenLabs once and uses credits, so it needs confirm: true. Returns a new Media Bin item and leaves the original. Pass the ElevenLabs voice id of a voice the user may use (their own, a library voice, or a clone they made with consent). A language the voice changer model does not list may come out wrong: the result carries a warning, tell the user and let them listen.',
+    writes: true,
+    parameters: {
+      type: 'object',
+      properties: {
+        mediaId: { type: 'string', description: 'Media Bin id of the audio clip to change' },
+        voiceId: { type: 'string', description: 'ElevenLabs voice id to change it into' },
+        voiceName: { type: 'string', description: 'A name for the voice, used in the new clip\'s name (for example the character)' },
+        language: { type: 'string', description: 'The language of the clip ("hi", "gu", "en"), when known: it decides the model and the warning' },
+        removeBackgroundNoise: { type: 'boolean', description: 'Let ElevenLabs remove background noise from the clip first (default false)' },
+        ...CONFIRM_PROP,
+      },
+      required: ['mediaId', 'voiceId'],
+    },
+    handler: async (args, ctx) => {
+      const mediaId = str(args, 'mediaId');
+      const voiceId = str(args, 'voiceId').trim();
+      const item = ctx.getState().mediaItems.find((entry) => entry.id === mediaId);
+      if (!item) throw new Error(`No media item "${mediaId}" in the Media Bin.`);
+      if (item.type !== 'audio') throw new Error(`"${item.name}" is not an audio clip.`);
+      if (!voiceId) throw new Error('Pass the ElevenLabs voice id to change the clip into.');
+      requireConfirm(args, `Changing the voice of "${item.name}" with ElevenLabs`);
+      const label = typeof args.voiceName === 'string' && args.voiceName.trim() ? args.voiceName.trim() : 'voice';
+      const convert = voiceConverter || (await import('../../services/voiceConvertClip')).convertClipVoice;
+      const result = await convert(item, { voiceId, label }, {
+        removeBackgroundNoise: args.removeBackgroundNoise === true,
+        language: typeof args.language === 'string' ? args.language : undefined,
+      });
+      ctx.actions.addMediaItem(result.item as never);
+      return {
+        mediaId: result.item.id, name: result.item.name, duration: result.item.duration, from: mediaId, voiceId,
+        model: result.model.id, wordTimings: Array.isArray(result.item.wordTimings) ? result.item.wordTimings.length : 0,
+        ...(result.warning ? { warning: result.warning } : {}),
+      };
     },
   },
   {

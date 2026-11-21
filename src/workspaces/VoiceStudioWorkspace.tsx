@@ -30,6 +30,9 @@ import { takesVary } from '../services/voiceLineCache';
 import { voiceSetupProblems as collectVoiceProblems } from '../services/voiceCheck';
 import { voiceLanguageNote } from '../services/voiceTranslate';
 import { checkLabel, compareSpoken, describeChecks, type SpeechCheck } from '../services/voiceQc';
+import { ELEVENLABS_KEY_STORAGE } from '../services/elevenLabsClone';
+import { convertClipVoice } from '../services/voiceConvertClip';
+import { clipLanguage, describeTargets, planCharacterConversions, type ConvertTarget } from '../services/voiceConvert';
 import VoiceTranslateBox from '../components/VoiceTranslateBox';
 import VoiceDubBox, { type DubState } from '../components/VoiceDubBox';
 import { describeDubPlacement, planDubPlacements, type DubEntry, type SpeakerSamplePlan } from '../services/voiceDub';
@@ -82,6 +85,8 @@ type Clip = {
   trailingPause?: boolean;
   /** The voice settings the clip was made with (engine, voice, speed…). */
   voice?: VoiceSettings;
+  /** The voice the clip was changed into (ElevenLabs voice changer), for the recording it was changed in. */
+  convertedTo?: { itemId: string; voiceId: string; label: string };
   /** Every recording of this line, oldest first, and which one is the clip now. */
   takes?: MediaItem[];
   take?: number;
@@ -138,6 +143,11 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const [maxPiece, setMaxPiece] = useState<number>(() => loadMaxPiece());
   const [takeBusy, setTakeBusy] = useState<string | null>(null);
   const [checkOpen, setCheckOpen] = useState<string | null>(null);
+  // Change voice: the clip whose panel is open, what it is changed into ("char:<id>" or "id"), a typed ElevenLabs voice id, noise removal.
+  const [convertOpen, setConvertOpen] = useState<string | null>(null);
+  const [convertTarget, setConvertTarget] = useState('');
+  const [convertVoiceId, setConvertVoiceId] = useState('');
+  const [convertNoise, setConvertNoise] = useState(false);
   const [dialogueOptions, setDialogueOptions] = useState<DialogueOptions>(() => loadDialogueOptions());
   const batchCounter = useRef(0);
   /** The clip being dubbed: the dub script is in the text box and each of its lines remembers when the original was said. */
@@ -642,6 +652,61 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     setPronunciations((previous) => (previous.some((entry) => entry.write.trim().toLowerCase() === word.trim().toLowerCase()) ? previous : [...previous, { write: word.trim(), say: word.trim() }]));
     setShowPronunciations(true);
     notify(`"${word.trim()}" is in the pronunciation list. Change "Say as" to how it should sound, then speak the line again.`, { tone: 'info' });
+  };
+
+  // Characters whose locked voice is an ElevenLabs voice: the voices a clip can be changed into.
+  const eleven = useMemo(() => characters.flatMap((character) => { const match = voiceForShot(character.id, characters); return match && match.profile.engine === 'elevenlabs' ? [match] : []; }), [characters]);
+  const conversionPlan = useMemo(() => planCharacterConversions(
+    clips.filter((clip) => clip.item && !clip.silent).map((clip) => ({ id: clip.id, speaker: clip.speaker ?? null, voice: clip.voice, convertedTo: clip.convertedTo && clip.convertedTo.itemId === clip.item!.id ? clip.convertedTo.voiceId : undefined })),
+    characters,
+  ), [clips, characters]);
+  /**
+   * Changes the voice of finished clips with the ElevenLabs voice changer: the words, timing and delivery stay, the voice becomes the
+   * target's. The clip you had stays as an earlier take, so a change can be undone with the arrows. One request for each clip.
+   */
+  const changeVoices = async (jobs: Array<{ clip: Clip; target: ConvertTarget }>, removeNoise: boolean) => {
+    if (!jobs.length || busy || timingBusy) return;
+    let hasKey = false;
+    try { hasKey = Boolean(window.localStorage.getItem(ELEVENLABS_KEY_STORAGE)); } catch { /* storage blocked */ }
+    if (!hasKey) { notify('Add your ElevenLabs key in Settings first: the voice changer is an ElevenLabs service.', { tone: 'warning' }); return; }
+    const targets = describeTargets({ items: jobs.map((job) => ({ clipId: job.clip.id, target: job.target })), skipped: [] });
+    const subject = jobs.length === 1 ? 'The sound of this clip is' : `The sound of ${jobs.length} clips is`;
+    if (!(await confirmAction(`${subject} sent to ElevenLabs' voice changer, one request each, and changed into ${targets}. The words, timing and delivery stay; the voice changes. This uses ElevenLabs credits. The clips you have now stay as earlier takes.`, { title: 'Change the voice?', confirmLabel: jobs.length === 1 ? 'Change voice' : `Change ${jobs.length}` }))) return;
+    cancelRef.current = false;
+    const warnings = new Set<string>();
+    let made = 0;
+    let failure = '';
+    for (let index = 0; index < jobs.length; index += 1) {
+      if (cancelRef.current) break;
+      const { clip, target } = jobs[index];
+      setBusy(`Changing the voice ${index + 1} of ${jobs.length}…`);
+      try {
+        const result = await convertClipVoice(clip.item!, target, { removeBackgroundNoise: removeNoise, language: clipLanguage(clip.voice) });
+        if (result.warning) warnings.add(result.warning);
+        setClips((previous) => previous.map((entry) => (entry.id === clip.id
+          ? { ...entry, item: result.item, addedToMedia: false, takes: [...(entry.takes ?? (entry.item ? [entry.item] : [])), result.item], take: entry.takes?.length ?? 1, convertedTo: { itemId: result.item.id, voiceId: target.voiceId, label: target.label } }
+          : entry)));
+        made += 1;
+      } catch (error) {
+        failure = errorText(error);
+        break;
+      }
+    }
+    setBusy(null);
+    const note = [...warnings].join(' ');
+    notify(made
+      ? `${made} clip${made === 1 ? '' : 's'} changed into ${targets}.${failure ? ' It stopped: ' + failure : ''}${note ? ' ' + note : ''} The clip you had is the earlier take: use the arrows to compare.`
+      : failure || 'Nothing was changed.', { tone: failure || note ? 'warning' : 'success' });
+  };
+  /** The target chosen in a clip's panel: a locked character voice or a typed ElevenLabs voice id. */
+  const panelTarget = (clip: Clip): ConvertTarget | null => {
+    const choice = convertTarget || (clip.speaker && eleven.find((match) => voiceForSpeaker(clip.speaker!, characters)?.character.id === match.character.id) ? `char:${voiceForSpeaker(clip.speaker, characters)!.character.id}` : eleven[0] ? `char:${eleven[0].character.id}` : 'id');
+    if (choice.startsWith('char:')) {
+      const match = eleven.find((entry) => entry.character.id === choice.slice(5));
+      return match ? { voiceId: match.profile.voice.trim(), label: match.character.name, characterId: match.character.id, characterName: match.character.name } : null;
+    }
+    const typed = convertVoiceId.trim();
+    return typed ? { voiceId: typed, label: 'the ElevenLabs voice' } : null;
   };
 
   const voiceStoryboard = async (redo: boolean) => {
@@ -1261,6 +1326,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
               <option value="">All captions…</option>
               {CAPTION_FORMATS.map((format) => <option key={format.id} value={format.id}>{format.label}</option>)}
             </select>
+            <button type="button" className="app-button app-secondary text-[11px]" disabled={!conversionPlan.items.length || Boolean(busy)} onClick={() => { const byId = new Map(clips.map((clip) => [clip.id, clip])); void changeVoices(inReadingOrder(conversionPlan.items.map((item) => byId.get(item.clipId)!)).map((clip) => ({ clip, target: conversionPlan.items.find((item) => item.clipId === clip.id)!.target })), false); }} title={conversionPlan.items.length ? `Change the voice of ${conversionPlan.items.length} clip${conversionPlan.items.length === 1 ? '' : 's'} into their character's locked ElevenLabs voice (ElevenLabs voice changer, uses credits)` : 'Needs a clip whose speaker is a character with a locked ElevenLabs voice (Character voices), spoken in another voice: turn off "Use character voices" before Speak to hear a free Edge voice (or another engine) instead of the locked one'} data-testid="convert-characters">Change to character voices{conversionPlan.items.length ? ` (${conversionPlan.items.length})` : ''}</button>
             <button type="button" className="app-button app-secondary text-[11px]" disabled={!finished.length || Boolean(busy)} onClick={() => void checkSpeech(inReadingOrder(finished))} title="Hear every clip again (one transcription each) and flag the ones that are not said as written" data-testid="check-all">Check all</button>
             <button type="button" className="app-button app-secondary text-[11px]" disabled={!finished.length} onClick={() => void addAllToTimeline()} title="One after another. A script with several speakers is placed as a dialogue: a track per speaker with natural gaps (see the Speakers box)." data-testid="all-to-timeline">All to Timeline</button>
             <button type="button" className="app-button app-secondary text-[11px]" disabled={!clips.length || Boolean(busy)} onClick={() => setClips([])}>Clear</button>
@@ -1301,10 +1367,35 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                       {!clip.silent && clip.raw && (
                         <button type="button" className="app-button text-[11px]" disabled={Boolean(busy) || Boolean(timingBusy)} onClick={() => void checkSpeech([clip])} title={`Transcribe this clip once with ${transcriptionProviderLabel()} and compare what was heard with the text`} data-testid="clip-check-run">Check</button>
                       )}
+                      {!clip.silent && (
+                        <button type="button" className="app-button text-[11px]" disabled={Boolean(busy) || Boolean(timingBusy)} aria-expanded={convertOpen === clip.id} onClick={() => setConvertOpen(convertOpen === clip.id ? null : clip.id)} title="Change the voice of this clip into another ElevenLabs voice, keeping the words, timing and delivery (ElevenLabs voice changer, uses credits)" data-testid="clip-convert">Change voice</button>
+                      )}
                       <button type="button" className="app-button text-[11px]" onClick={() => addToTimeline(clip)}>Timeline</button>
                       <a className="app-button text-[11px]" href={clip.item.url} download={clip.item.name} title="Download"><DownloadIcon className="h-3 w-3" /></a>
                       <button type="button" className="app-button text-[11px]" title="Remove" onClick={() => setClips((previous) => previous.filter((entry) => entry.id !== clip.id))}><TrashIcon className="h-3 w-3" /></button>
                     </div>
+                    {clip.convertedTo && clip.convertedTo.itemId === clip.item.id && (
+                      <span className="mt-1 self-start rounded bg-accent/15 px-1.5 py-0.5 text-[10px] text-accent" data-testid="clip-converted">Voice changed into {clip.convertedTo.label}</span>
+                    )}
+                    {convertOpen === clip.id && (
+                      <div className="mt-1 flex flex-col gap-1 rounded-md bg-fg/5 p-2 text-[11px]" data-testid="clip-convert-panel">
+                        <label className="flex flex-wrap items-center gap-1">Change into
+                          <select className="app-select app-select--compact text-[11px]" value={convertTarget || (clip.speaker && voiceForSpeaker(clip.speaker, characters) && eleven.some((match) => match.character.id === voiceForSpeaker(clip.speaker!, characters)!.character.id) ? `char:${voiceForSpeaker(clip.speaker, characters)!.character.id}` : eleven[0] ? `char:${eleven[0].character.id}` : 'id')} onChange={(event) => setConvertTarget(event.target.value)} aria-label="Change the voice into" data-testid="convert-target">
+                            {eleven.map((match) => <option key={match.character.id} value={`char:${match.character.id}`}>{match.character.name} (locked voice)</option>)}
+                            <option value="id">An ElevenLabs voice id…</option>
+                          </select>
+                        </label>
+                        {(convertTarget === 'id' || (!convertTarget && !eleven.length)) && (
+                          <input className="app-input app-input--compact text-xs" placeholder="ElevenLabs voice id" value={convertVoiceId} onChange={(event) => setConvertVoiceId(event.target.value)} aria-label="ElevenLabs voice id" data-testid="convert-voice-id" />
+                        )}
+                        <label className="flex items-center gap-1"><input type="checkbox" checked={convertNoise} onChange={(event) => setConvertNoise(event.target.checked)} /> Remove background noise first (ElevenLabs)</label>
+                        <div className="flex items-center gap-2">
+                          <button type="button" className="app-button app-secondary text-[11px]" disabled={Boolean(busy) || !panelTarget(clip)} onClick={() => { const target = panelTarget(clip); if (target) { setConvertOpen(null); void changeVoices([{ clip, target }], convertNoise); } }} data-testid="convert-run">Change voice</button>
+                          <span className="text-fg-subtle">One request to ElevenLabs; uses credits.</span>
+                        </div>
+                        <p className="text-fg-subtle">The words, timing and delivery of the clip stay and the voice becomes the one chosen; the clip you have stays as an earlier take. Use only voices you may use. A language the model does not list may come out wrong: listen before using it.</p>
+                      </div>
+                    )}
                     {clip.check && clip.check.itemId === clip.item.id && (
                       <div className="mt-1 flex flex-col gap-1" data-testid="clip-check-box">
                         <button type="button" className={`self-start rounded px-1.5 py-0.5 text-[10px] ${clip.check.verdict === 'ok' ? 'bg-success/15 text-success' : clip.check.verdict === 'check' ? 'bg-warn/15 text-warn' : 'bg-danger/15 text-danger'}`} onClick={() => setCheckOpen(checkOpen === clip.id ? null : clip.id)} aria-expanded={checkOpen === clip.id} data-testid="clip-check">{checkLabel(clip.check)}</button>
