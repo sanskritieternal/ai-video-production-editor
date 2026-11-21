@@ -23,6 +23,14 @@ declare global {
                 listVoices: (payload?: { refresh?: boolean }) => Promise<{ ok: boolean; voices?: import('./services/voiceStudio').EdgeVoice[]; error?: string }>;
                 synthesize: (payload: { text: string; voice: string; rate?: number; pitch?: number; volume?: number }) => Promise<{ ok: boolean; bytes?: Uint8Array; mimeType?: string; error?: string }>;
             };
+            azureTts?: {
+                listVoices: (payload: { key: string; region: string }) => Promise<{ ok: boolean; voices?: import('./services/voiceStudio').EdgeVoice[]; error?: string }>;
+                synthesize: (payload: { key: string; region: string; text: string; voice: string; rate?: number; pitch?: number; volume?: number }) => Promise<{ ok: boolean; bytes?: Uint8Array; mimeType?: string; error?: string; status?: number }>;
+            };
+            windowsTts?: {
+                listVoices: () => Promise<{ ok: boolean; voices?: Array<{ name: string; locale: string; gender: 'Female' | 'Male' | 'Neutral' }>; error?: string }>;
+                synthesize: (payload: { text: string; voice: string; rate?: number; volume?: number }) => Promise<{ ok: boolean; bytes?: Uint8Array; mimeType?: string; error?: string }>;
+            };
             networkProxy?: {
                 config: () => Promise<{ origin: string; token: string }>;
             };

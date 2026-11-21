@@ -142,6 +142,10 @@ const synthesize = async ({ text, voice, rate = 0, pitch = 0, volume = 0 } = {},
   if (!clean) return { ok: false, error: 'There is no text to speak.' };
   if (clean.length > MAX_TEXT_CHARS) return { ok: false, error: `Text is too long for one clip (${clean.length} characters, at most ${MAX_TEXT_CHARS}). Split it into paragraphs.` };
   if (!isVoiceName(voice)) return { ok: false, error: `"${voice}" is not an Edge voice name (for example en-US-AriaNeural).` };
+  // QA switch: behave as if Microsoft were refusing every request, to test the Voice page's backup rule.
+  if (process.env.STUDIO_EDGE_TTS_SIMULATE_OUTAGE === '1') {
+    return { ok: false, error: 'The Edge voice service refused the request (HTTP 403). Microsoft may have changed its check; the free voices need an app update. (Simulated outage)' };
+  }
   try {
     const parts = [];
     for (const chunk of splitText(clean)) {
@@ -216,5 +220,11 @@ module.exports = {
   registerEdgeTtsIpc,
   synthesize,
   listVoices,
+  // Shared with the Azure engine, which takes the same SSML and voice names.
+  buildSsml,
+  splitText,
+  cleanText,
+  isVoiceName,
+  normalizeVoices,
   _test: { secMsGec, adjustClockSkew, buildSsml, splitText, escapeXml, isVoiceName, audioFromFrame, normalizeVoices, cleanText, signed },
 };

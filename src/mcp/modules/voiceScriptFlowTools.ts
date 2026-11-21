@@ -8,7 +8,8 @@ import { CONFIRM_PROP, requireConfirm } from '../paidGuard.ts';
 import { BUILT_IN_TEMPLATES, SPLIT_MODE_LABELS, buildScenePromptRequest, estimateNarrationSeconds, splitScript, type ScriptFlowSplitMode } from '../../services/scriptFlow.ts';
 
 const SPLIT_MODES = Object.keys(SPLIT_MODE_LABELS) as ScriptFlowSplitMode[];
-const ENGINES = ['edge', 'gemini', 'elevenlabs', 'minimax'] as const;
+const ENGINES = ['edge', 'azure', 'windows', 'gemini', 'elevenlabs', 'minimax'] as const;
+const FREE_ENGINES: readonly string[] = ['edge', 'windows'];
 
 const tools: StudioTool[] = [
   {
@@ -82,14 +83,14 @@ const tools: StudioTool[] = [
   },
   {
     name: 'voice_speak',
-    description: 'Speaks text with the Voice page engines and adds the clip to the Media Bin, optionally on a free audio track (at the playhead unless start is given). engine "edge" is free (desktop app, voice like "en-US-AriaNeural" or "hi-IN-SwaraNeural"); gemini, elevenlabs and minimax spend credits and need confirm: true.',
+    description: 'Speaks text with the Voice page engines and adds the clip to the Media Bin, optionally on a free audio track (at the playhead unless start is given). engine "edge" is free (desktop app, voice like "en-US-AriaNeural" or "hi-IN-SwaraNeural"); "windows" is free and offline (voice like "Microsoft Zira Desktop"); azure (same voice names as edge, needs an Azure key set on the Voice page), gemini, elevenlabs and minimax spend credits and need confirm: true.',
     writes: true,
     parameters: {
       type: 'object',
       properties: {
         text: { type: 'string', description: 'What the voice says' },
         engine: { type: 'string', enum: [...ENGINES], description: 'Default edge' },
-        voice: { type: 'string', description: 'Edge voice name, Gemini voice (Kore, Puck…), ElevenLabs voice id or MiniMax voice id' },
+        voice: { type: 'string', description: 'Edge/Azure voice name, Windows voice name, Gemini voice (Kore, Puck…), ElevenLabs voice id or MiniMax voice id' },
         rate: { type: 'number', minimum: -50, maximum: 100, description: 'Edge: speed change in percent' },
         pitch: { type: 'number', minimum: -50, maximum: 50, description: 'Edge: pitch change in Hz' },
         volume: { type: 'number', minimum: -50, maximum: 50, description: 'Edge: volume change in percent' },
@@ -102,7 +103,7 @@ const tools: StudioTool[] = [
     handler: async (args, ctx) => {
       const text = str(args, 'text');
       const engine = (ENGINES as readonly string[]).includes(args.engine as string) ? args.engine as typeof ENGINES[number] : 'edge';
-      if (engine !== 'edge') requireConfirm(args, `Speech with ${engine}`);
+      if (!FREE_ENGINES.includes(engine)) requireConfirm(args, `Speech with ${engine}`);
       const voice = await import('../../services/voiceStudio');
       const num = (key: string) => (typeof args[key] === 'number' ? args[key] as number : 0);
       const item = await voice.synthesizeVoice(text, {

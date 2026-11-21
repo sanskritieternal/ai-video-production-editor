@@ -68,6 +68,14 @@ contextBridge.exposeInMainWorld('electron', {
     listVoices: (payload) => ipcRenderer.invoke('edgeTts:listVoices', payload),
     synthesize: (payload) => ipcRenderer.invoke('edgeTts:synthesize', payload),
   },
+  azureTts: {
+    listVoices: (payload) => ipcRenderer.invoke('azureTts:listVoices', payload),
+    synthesize: (payload) => ipcRenderer.invoke('azureTts:synthesize', payload),
+  },
+  windowsTts: {
+    listVoices: () => ipcRenderer.invoke('windowsTts:listVoices'),
+    synthesize: (payload) => ipcRenderer.invoke('windowsTts:synthesize', payload),
+  },
   mediaBrowse: {
     listDir: (dirPath) => ipcRenderer.invoke('media:listDir', dirPath),
     places: () => ipcRenderer.invoke('media:places'),

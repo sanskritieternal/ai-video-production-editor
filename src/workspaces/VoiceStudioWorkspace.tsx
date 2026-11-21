@@ -3,12 +3,18 @@ import type { MediaItem, ShotPrompt } from '../types';
 import type { StudioToolContext } from '../mcp/toolModules';
 import { confirmAction, notify } from '../services/appDialogs';
 import { placeSounds, shotSpans } from '../services/cueTimeline';
-import { estimateNarrationSeconds, runLimited, wordCount } from '../services/scriptFlow';
+import { estimateNarrationSeconds, wordCount } from '../services/scriptFlow';
 import {
-  DEFAULT_VOICE_FOR, GEMINI_ALL_VOICES, VOICE_ENGINES, VOICE_ENGINE_LABELS, VOICE_ENGINE_NOTES, edgeLanguages, edgeVoiceShortLabel,
-  engineIsPaid, fetchEdgeVoices, filterEdgeVoices, isEdgeAvailable, loadFavoriteVoices, loadVoiceSettings, localeLabel,
-  saveFavoriteVoices, saveVoiceSettings, splitIntoClips, synthesizeVoice,
-  type ClipSplit, type EdgeVoice, type VoiceEngine, type VoiceSettings,
+  BACKUP_ENGINES, BACKUP_ENGINE_LABELS, FAILURE_POLICY_LABELS, backupKeepsVoice, resolveBackupSettings, runVoiceBatch, voiceLanguage,
+  type BackupEngine, type BackupSettings, type BatchOutcome, type EdgeHealth, type FailurePolicy,
+} from '../services/voiceFallback';
+import {
+  DEFAULT_VOICE_FOR, GEMINI_ALL_VOICES, VOICE_ENGINES, VOICE_ENGINE_LABELS, VOICE_ENGINE_NOTES, checkEdgeHealth, edgeLanguages, edgeVoiceShortLabel,
+  engineIsPaid, fetchEdgeVoices, fetchWindowsVoices, filterEdgeVoices, hasAzureCredentials, isDesktopEngineAvailable, isEdgeAvailable,
+  loadAzureCredentials, loadBackupSettings, loadEdgeHealth, loadFavoriteVoices, loadVoiceSettings, localeLabel, recordEdgeHealth,
+  saveAzureCredentials, saveBackupSettings, saveFavoriteVoices, saveVoiceSettings, splitIntoClips, synthesizeVoice, testAzureCredentials,
+  usesNeuralVoiceList,
+  type AzureCredentials, type ClipSplit, type EdgeVoice, type VoiceEngine, type VoiceSettings, type WindowsVoice,
 } from '../services/voiceStudio';
 import { AudioIcon, DownloadIcon, PlayIcon, SearchIcon, TrashIcon } from '../components/icons';
 
@@ -25,7 +31,10 @@ type Props = {
   onConsumeInitialText?: () => void;
 };
 
-type Clip = { id: string; text: string; status: 'waiting' | 'making' | 'done' | 'error'; item?: MediaItem; error?: string; addedToMedia?: boolean };
+type Clip = { id: string; text: string; status: 'waiting' | 'making' | 'done' | 'error'; item?: MediaItem; error?: string; addedToMedia?: boolean; engine?: string };
+
+const ENGINE_SHORT: Record<string, string> = { edge: 'Edge', azure: 'Azure', windows: 'Windows', gemini: 'Gemini', elevenlabs: 'ElevenLabs', minimax: 'MiniMax' };
+const formatDay = (ms: number) => new Date(ms).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 type ElevenVoice = { voice_id: string; name: string; labels?: Record<string, string>; preview_url?: string };
 
@@ -57,9 +66,27 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const sampleAudio = useRef<HTMLAudioElement | null>(null);
   const cancelRef = useRef(false);
   const edgeReady = isEdgeAvailable();
+  const [backup, setBackup] = useState<BackupSettings>(() => loadBackupSettings());
+  const [health, setHealth] = useState<EdgeHealth | null>(() => loadEdgeHealth());
+  const [azure, setAzure] = useState<AzureCredentials>(() => loadAzureCredentials());
+  const [azureStatus, setAzureStatus] = useState<string | null>(null);
+  const [windowsVoices, setWindowsVoices] = useState<WindowsVoice[]>([]);
+  const [showBackup, setShowBackup] = useState(false);
 
   useEffect(() => saveVoiceSettings(settings), [settings]);
   useEffect(() => saveFavoriteVoices(favorites), [favorites]);
+  useEffect(() => saveBackupSettings(backup), [backup]);
+  // Daily check that the free Edge voices still answer, so an outage shows before a batch runs.
+  useEffect(() => {
+    if (!edgeReady) return;
+    let alive = true;
+    checkEdgeHealth().then((result) => { if (alive && result) setHealth(result); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [edgeReady]);
+  useEffect(() => {
+    if ((settings.engine !== 'windows' && backup.engine !== 'windows') || windowsVoices.length || !isDesktopEngineAvailable('windows')) return;
+    fetchWindowsVoices().then(setWindowsVoices).catch(() => undefined);
+  }, [settings.engine, backup.engine, windowsVoices.length]);
   useEffect(() => {
     if (initialText && initialText.trim()) {
       setText(initialText);
@@ -67,12 +94,24 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     }
   }, [initialText, onConsumeInitialText]);
   useEffect(() => {
-    if (settings.engine !== 'edge' || !edgeReady || edgeVoices.length) return;
+    if (!usesNeuralVoiceList(settings.engine) || !edgeReady || edgeVoices.length) return;
     fetchEdgeVoices().then((voices) => { setEdgeVoices(voices); setEdgeError(null); }).catch((error) => setEdgeError(errorText(error)));
   }, [settings.engine, edgeReady, edgeVoices.length]);
 
   const update = (patch: Partial<VoiceSettings>) => setSettings((previous) => ({ ...previous, ...patch }));
-  const setEngine = (engine: VoiceEngine) => setSettings((previous) => ({ ...previous, engine, voice: previous.engine === engine ? previous.voice : DEFAULT_VOICE_FOR[engine] }));
+  // Edge and Azure share voice names, so switching between them keeps the chosen voice.
+  const setEngine = (engine: VoiceEngine) => setSettings((previous) => ({ ...previous, engine, voice: previous.engine === engine || (usesNeuralVoiceList(previous.engine) && usesNeuralVoiceList(engine)) ? previous.voice : DEFAULT_VOICE_FOR[engine] }));
+  const updateBackup = (patch: Partial<BackupSettings>) => setBackup((previous) => ({ ...previous, ...patch }));
+  const backupLanguage = voiceLanguage(settings.voice) || '*';
+  const backupVoice = backup.voices[backupLanguage] || backup.voices['*'] || '';
+  const setBackupVoice = (voice: string) => setBackup((previous) => ({ ...previous, voices: { ...previous.voices, [backupLanguage]: voice } }));
+  const saveAzure = (next: AzureCredentials) => { setAzure(next); saveAzureCredentials(next); setAzureStatus(null); };
+  const testAzure = async () => {
+    setAzureStatus('Checking…');
+    const result = await testAzureCredentials(azure);
+    setAzureStatus(result.ok ? `Working: ${result.count} voices in ${azure.region}.` : result.error || 'Check failed.');
+  };
+  const recheckEdge = async () => { const result = await checkEdgeHealth(true); if (result) setHealth(result); };
 
   const languages = useMemo(() => edgeLanguages(edgeVoices), [edgeVoices]);
   const shownVoices = useMemo(() => filterEdgeVoices(edgeVoices, { query, locale: language, gender, favoritesOnly, favorites }), [edgeVoices, query, language, gender, favoritesOnly, favorites]);
@@ -107,31 +146,85 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     }
   };
 
+  /** Why an engine cannot run right now, or null. */
+  const engineProblem = (engine: VoiceEngine): string | null => {
+    if (!isDesktopEngineAvailable(engine)) return `${VOICE_ENGINE_LABELS[engine]} need the desktop app. Choose another engine here in the browser.`;
+    if (engine === 'azure' && !hasAzureCredentials(azure)) return 'Add your Azure Speech key and region first.';
+    if (engine === 'windows' && !settings.voice) return 'Choose a Windows voice.';
+    return null;
+  };
+
+  /** The settings the backup runs with, or why it cannot run. */
+  const backupTarget = async (): Promise<VoiceSettings | { unavailable: string }> => {
+    const engine = backup.engine as VoiceEngine;
+    if (!isDesktopEngineAvailable(engine)) return { unavailable: `${BACKUP_ENGINE_LABELS[backup.engine]} need the desktop app` };
+    if (engine === 'azure' && !hasAzureCredentials(azure)) return { unavailable: 'no Azure Speech key and region are set' };
+    // The Windows list may still be loading when Speak is pressed right after choosing the backup.
+    const installed = engine === 'windows' && !windowsVoices.length ? await fetchWindowsVoices().catch(() => []) : windowsVoices;
+    const resolved = resolveBackupSettings(settings, backup, installed) as VoiceSettings;
+    if (engine === 'windows' && !resolved.voice) return { unavailable: 'no Windows voice is installed' };
+    return resolved;
+  };
+
+  /** Makes the clips with the chosen engine, then follows the backup rule if the free Edge voices are down. */
+  const runBatch = async (texts: string[], label: string): Promise<BatchOutcome<MediaItem> & { backupProblem?: string }> => {
+    cancelRef.current = false;
+    setBusy(`${label} 0 of ${texts.length}…`);
+    const target = await backupTarget();
+    const outcome = await runVoiceBatch<MediaItem>({
+      texts,
+      primary: settings,
+      backup,
+      backupSettings: target,
+      synth: (value, chosen) => synthesizeVoice(value, chosen as VoiceSettings),
+      ask: (message, confirmLabel) => confirmAction(message, { title: 'The free Edge voices are down', confirmLabel }),
+      concurrency: settings.engine === 'edge' || settings.engine === 'windows' ? 3 : 2,
+      isCancelled: () => cancelRef.current,
+      onProgress: (done, total, phase) => setBusy(`${phase === 'backup' ? `Backup: ${ENGINE_SHORT[backup.engine]}` : label} ${done} of ${total}…`),
+    });
+    setBusy(null);
+    if (settings.engine === 'edge') {
+      if (outcome.outage) setHealth(recordEdgeHealth(false, outcome.outage));
+      else if (outcome.results.some((result) => result.ok && result.engine === 'edge')) setHealth(recordEdgeHealth(true));
+    }
+    return { ...outcome, backupProblem: 'unavailable' in target ? target.unavailable : undefined };
+  };
+
+  const report = (outcome: BatchOutcome<MediaItem> & { backupProblem?: string }, noun: string) => {
+    const total = outcome.results.length;
+    const made = outcome.results.filter((result) => result.ok).length;
+    const count = (n: number) => `${n} ${noun}${n === 1 ? '' : 's'}`;
+    const failure = outcome.results.find((result) => !result.ok);
+    const firstError = failure && 'error' in failure ? failure.error : '';
+    const backupName = outcome.backupEngine ? VOICE_ENGINE_LABELS[outcome.backupEngine as VoiceEngine] : BACKUP_ENGINE_LABELS[backup.engine];
+    const messages: Record<BatchOutcome<MediaItem>['fallback'], string> = {
+      none: made === total ? `${count(made)} made.` : `${made} of ${count(total)} made. ${firstError}`,
+      'retried-failed': `The free Edge voices are down, so the missing ones were made with ${backupName} in the same voice. ${made} of ${count(total)} ready.`,
+      'redone-all': `The free Edge voices are down, so all ${count(total)} were made with ${backupName}, one voice throughout. ${made} of ${total} ready.`,
+      declined: `The free Edge voices are down. ${made} of ${count(total)} made; the rest were left for later.`,
+      stopped: `The free Edge voices are down and your backup rule is "Stop". ${made} of ${count(total)} made.`,
+      'no-backup': `The free Edge voices are down and the backup could not run (${outcome.backupProblem || 'not set up'}). ${made} of ${count(total)} made.`,
+    };
+    notify(messages[outcome.fallback], { tone: outcome.fallback === 'none' && made === total ? 'success' : 'warning' });
+  };
+
   const generate = async () => {
     if (!pieces.length) { notify('Type or paste the text to speak.', { tone: 'info' }); return; }
-    if (settings.engine === 'edge' && !edgeReady) { notify('The free Edge voices need the desktop app. Choose another engine here in the browser.', { tone: 'warning' }); return; }
+    const problem = engineProblem(settings.engine);
+    if (problem) { notify(problem, { tone: 'warning' }); return; }
     if (engineIsPaid(settings.engine) && pieces.length > 1 && !(await confirmAction(`${pieces.length} clips will be made with ${VOICE_ENGINE_LABELS[settings.engine]}. Each one uses provider credits.`, { title: 'Make the voice clips?', confirmLabel: `Make ${pieces.length}` }))) return;
-    const batch: Clip[] = pieces.map((piece) => ({ id: `clip-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, text: piece, status: 'waiting' }));
+    const batch: Clip[] = pieces.map((piece) => ({ id: `clip-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, text: piece, status: 'making' }));
     setClips((previous) => [...batch, ...previous]);
-    cancelRef.current = false;
-    let done = 0;
-    setBusy(`Making ${batch.length} clip${batch.length === 1 ? '' : 's'}…`);
-    const patch = (id: string, value: Partial<Clip>) => setClips((previous) => previous.map((clip) => (clip.id === id ? { ...clip, ...value } : clip)));
-    const results = await runLimited(batch, settings.engine === 'edge' ? 3 : 2, async (clip) => {
-      patch(clip.id, { status: 'making' });
-      try {
-        const item = await synthesizeVoice(clip.text, settings);
-        patch(clip.id, { status: 'done', item });
-        done += 1;
-        setBusy(`Making clips… ${done} of ${batch.length}`);
-      } catch (error) {
-        patch(clip.id, { status: 'error', error: errorText(error) });
-        throw error;
-      }
-    }, () => cancelRef.current);
-    setBusy(null);
-    const failed = results.filter((result) => result?.status === 'rejected');
-    if (failed.length) notify(`${done} made, ${failed.length} failed: ${failed[0]?.status === 'rejected' ? errorText(failed[0].reason) : ''}`, { tone: 'warning' });
+    const outcome = await runBatch(pieces, 'Making clips');
+    setClips((previous) => previous.map((clip) => {
+      const index = batch.findIndex((entry) => entry.id === clip.id);
+      if (index < 0) return clip;
+      const result = outcome.results[index];
+      return 'item' in result
+        ? { ...clip, status: 'done', item: result.item, engine: result.engine, error: undefined }
+        : { ...clip, status: 'error', error: result.error, engine: result.engine };
+    }));
+    report(outcome, 'clip');
   };
 
   const addToMedia = (clip: Clip) => {
@@ -172,23 +265,19 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const voiceStoryboard = async (redo: boolean) => {
     const todo = narratedShots.filter((shot) => redo || !shot.voiceoverUrl);
     if (!todo.length) { notify(narratedShots.length ? 'Every narrated shot already has a recording.' : 'No storyboard shot has narration text. Send scenes from ScriptFlow with narration first.', { tone: 'info' }); return; }
-    if (settings.engine === 'edge' && !edgeReady) { notify('The free Edge voices need the desktop app.', { tone: 'warning' }); return; }
-    const voiceName = settings.engine === 'edge' ? edgeVoiceShortLabel(settings.voice) : settings.voice || 'default voice';
+    const problem = engineProblem(settings.engine);
+    if (problem) { notify(problem, { tone: 'warning' }); return; }
+    const voiceName = usesNeuralVoiceList(settings.engine) ? edgeVoiceShortLabel(settings.voice) : settings.voice || 'default voice';
     if (!(await confirmAction(`${todo.length} storyboard line${todo.length === 1 ? '' : 's'} will be recorded with ${VOICE_ENGINE_LABELS[settings.engine]} (${voiceName}), the same voice for every shot.${engineIsPaid(settings.engine) ? ' Each recording uses provider credits.' : ''}`, { title: 'Voice the storyboard?', confirmLabel: `Record ${todo.length}` }))) return;
-    cancelRef.current = false;
-    let done = 0;
-    setBusy(`Recording ${todo.length} storyboard lines…`);
-    const results = await runLimited(todo, settings.engine === 'edge' ? 3 : 2, async (shot) => {
-      const item = await synthesizeVoice(String(shot.voiceoverText).trim(), settings);
-      const named = { ...item, name: `Shot ${shot.shot} narration.mp3` };
+    const outcome = await runBatch(todo.map((shot) => String(shot.voiceoverText).trim()), 'Recording lines');
+    outcome.results.forEach((result, index) => {
+      if (!('item' in result)) return;
+      const shot = todo[index];
+      const named = { ...result.item, name: `Shot ${shot.shot} narration.${result.item.name.split('.').pop() || 'mp3'}` };
       onAddGeneratedMedia(named);
       setShotPrompts((previous) => previous.map((entry) => (entry.shot === shot.shot ? { ...entry, voiceoverUrl: named.url, voiceoverDurationSeconds: named.duration ?? entry.voiceoverDurationSeconds } : entry)));
-      done += 1;
-      setBusy(`Recording… ${done} of ${todo.length}`);
-    }, () => cancelRef.current);
-    setBusy(null);
-    const failed = results.filter((result) => result?.status === 'rejected');
-    notify(failed.length ? `${done} recorded, ${failed.length} failed: ${failed[0]?.status === 'rejected' ? errorText(failed[0].reason) : ''}` : `${done} storyboard line${done === 1 ? '' : 's'} recorded. Use "Place under shots" once the clips are on the Timeline.`, { tone: failed.length ? 'warning' : 'success' });
+    });
+    report(outcome, 'storyboard line');
   };
 
   const placeUnderShots = () => {
@@ -207,6 +296,17 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   };
 
   const labelClass = 'text-[11px] font-semibold uppercase tracking-wide text-fg-muted';
+  const azureBox = (
+    <div className="flex flex-col gap-1 rounded-lg border border-fg/10 p-2" data-testid="azure-credentials">
+      <span className="text-[11px] text-fg-muted">Azure Speech key and region (Azure portal → Speech resource → Keys and Endpoint). Stored on this computer only.</span>
+      <input className="app-input app-input--compact text-xs" type="password" placeholder="Key" value={azure.key} onChange={(event) => saveAzure({ ...azure, key: event.target.value })} aria-label="Azure Speech key" autoComplete="off" />
+      <div className="flex gap-1">
+        <input className="app-input app-input--compact flex-1 text-xs" placeholder="Region, e.g. centralindia" value={azure.region} onChange={(event) => saveAzure({ ...azure, region: event.target.value })} aria-label="Azure Speech region" />
+        <button type="button" className="app-button app-secondary text-[11px]" disabled={!hasAzureCredentials(azure)} onClick={() => void testAzure()}>Test</button>
+      </div>
+      {azureStatus && <span className="text-[11px] text-fg-subtle" role="status">{azureStatus}</span>}
+    </div>
+  );
   const words = wordCount(text);
 
   return (
@@ -217,7 +317,13 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
           <h1 className="text-base font-semibold leading-tight">Voice</h1>
           <p className="text-xs text-fg-muted">Text to speech: pick a voice, speak a script, put it on the Timeline or under your shots.</p>
         </div>
-        <div className="ml-auto flex flex-wrap gap-1" role="tablist" aria-label="Voice engine">
+        {edgeReady && (
+          <button type="button" onClick={() => void recheckEdge()} title={health?.error ? `${health.error}\nClick to check again.` : 'Click to check the free Edge voices again.'}
+            className={`ml-auto rounded-full px-3 py-1 text-[11px] ${!health ? 'bg-fg/5 text-fg-muted' : health.ok ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger'}`} data-testid="edge-health">
+            {!health ? 'Edge voices: not checked' : health.ok ? 'Edge voices: working' : `Edge voices: down since ${formatDay(health.failingSince || health.checkedAt)}`}
+          </button>
+        )}
+        <div className={`${edgeReady ? '' : 'ml-auto '}flex flex-wrap gap-1`} role="tablist" aria-label="Voice engine">
           {VOICE_ENGINES.map((engine) => (
             <button key={engine} type="button" role="tab" aria-selected={settings.engine === engine}
               className={`rounded-lg border px-3 py-1.5 text-xs transition ${settings.engine === engine ? 'border-accent/40 bg-accent/10 text-accent' : 'border-fg/10 bg-fg/5 text-fg-muted hover:text-fg'}`}
@@ -237,8 +343,9 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
           <span className={labelClass}>Voice</span>
           <p className="text-[11px] text-fg-subtle">{VOICE_ENGINE_NOTES[settings.engine]}</p>
 
-          {settings.engine === 'edge' && (!edgeReady ? (
-            <div className="rounded-lg bg-warn/10 p-2 text-xs text-warn">Open the desktop app to use the free Edge voices.</div>
+          {settings.engine === 'azure' && azureBox}
+          {usesNeuralVoiceList(settings.engine) && (!edgeReady ? (
+            <div className="rounded-lg bg-warn/10 p-2 text-xs text-warn">Open the desktop app to use the Microsoft neural voices.</div>
           ) : (
             <>
               <div className="relative">
@@ -275,6 +382,24 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
             </>
           ))}
 
+          {settings.engine === 'windows' && (
+            <ul className="min-h-0 flex-1 overflow-y-auto pr-1" aria-label="Windows voices">
+              {!isDesktopEngineAvailable('windows') && <li className="p-2 text-xs text-warn">Windows voices need the desktop app.</li>}
+              {windowsVoices.map((voice) => (
+                <li key={voice.name} className={`mb-1 flex items-center gap-2 rounded-lg border px-2 py-1.5 text-xs ${settings.voice === voice.name ? 'border-accent/40 bg-accent/10' : 'border-transparent hover:bg-fg/5'}`}>
+                  <button type="button" className="min-w-0 flex-1 text-left" onClick={() => update({ voice: voice.name })} aria-pressed={settings.voice === voice.name}>
+                    <div className="truncate font-medium">{voice.name.replace(/^Microsoft\s+/, '')}</div>
+                    <div className="truncate text-[10px] text-fg-subtle">{localeLabel(voice.locale)} · {voice.gender}</div>
+                  </button>
+                  <button type="button" className="app-button text-[11px]" title="Play a sample" disabled={Boolean(sampling)} onClick={() => void playSample(voice.name)}>{sampling === voice.name ? '…' : <PlayIcon className="h-3 w-3" />}</button>
+                </li>
+              ))}
+              {isDesktopEngineAvailable('windows') && windowsVoices.length > 0 && (
+                <li className="p-2 text-[11px] text-fg-subtle">More languages: Windows Settings → Time &amp; language → Speech → Add voices.</li>
+              )}
+            </ul>
+          )}
+
           {settings.engine === 'gemini' && (
             <div className="grid min-h-0 grid-cols-2 gap-1 overflow-y-auto">
               {GEMINI_ALL_VOICES.map((voice) => (
@@ -309,7 +434,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
               <input className="app-input app-input--compact text-xs" placeholder="e.g. Wise_Woman" value={settings.voice} onChange={(event) => update({ voice: event.target.value })} aria-label="MiniMax voice ID" />
             </label>
           )}
-          {settings.engine !== 'edge' && <button type="button" className="self-start text-[11px] text-fg-muted underline" onClick={onOpenSettings}>API keys in Settings</button>}
+          {engineIsPaid(settings.engine) && settings.engine !== 'azure' && <button type="button" className="self-start text-[11px] text-fg-muted underline" onClick={onOpenSettings}>API keys in Settings</button>}
         </section>
 
         {/* Text */}
@@ -330,7 +455,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
               Speak {pieces.length > 1 ? `${pieces.length} clips` : ''}
             </button>
           </div>
-          {settings.engine === 'edge' && (
+          {usesNeuralVoiceList(settings.engine) && (
             <div className="grid grid-cols-3 gap-3 rounded-lg border border-fg/10 p-2">
               <Slider label="Speed" value={settings.rate} min={-50} max={100} unit="%" onChange={(rate) => update({ rate })} />
               <Slider label="Pitch" value={settings.pitch} min={-50} max={50} unit="Hz" onChange={(pitch) => update({ pitch })} />
@@ -338,9 +463,64 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
             </div>
           )}
           {settings.engine === 'minimax' && <Slider label="Speed" value={settings.rate} min={-50} max={100} unit="%" onChange={(rate) => update({ rate })} />}
+          {settings.engine === 'windows' && (
+            <div className="grid grid-cols-2 gap-3 rounded-lg border border-fg/10 p-2">
+              <Slider label="Speed" value={settings.rate} min={-50} max={100} unit="%" onChange={(rate) => update({ rate })} />
+              <Slider label="Volume" value={settings.volume} min={-50} max={0} unit="%" onChange={(volume) => update({ volume })} />
+            </div>
+          )}
           <div className="text-[11px] text-fg-subtle">
-            Voice: <strong className="text-fg">{settings.engine === 'edge' ? `${edgeVoiceShortLabel(settings.voice)}${selectedEdge ? ` · ${localeLabel(selectedEdge.locale)}` : ''}` : settings.voice || 'provider default'}</strong>
+            Voice: <strong className="text-fg">{usesNeuralVoiceList(settings.engine) ? `${edgeVoiceShortLabel(settings.voice)}${selectedEdge ? ` · ${localeLabel(selectedEdge.locale)}` : ''}` : settings.voice || 'provider default'}</strong>
           </div>
+          {settings.engine === 'edge' && (
+            <div className="rounded-lg border border-fg/10 p-2" data-testid="voice-backup">
+              <button type="button" className="flex w-full items-center justify-between text-left text-xs" onClick={() => setShowBackup((value) => !value)} aria-expanded={showBackup}>
+                <span><strong>If the free Edge voices fail:</strong> {FAILURE_POLICY_LABELS[backup.policy]}{backup.policy !== 'stop' ? ` · backup ${ENGINE_SHORT[backup.engine]}` : ''}</span>
+                <span className="text-fg-subtle">{showBackup ? 'Hide' : 'Change'}</span>
+              </button>
+              {showBackup && (
+                <div className="mt-2 flex flex-col gap-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="flex flex-col gap-1 text-xs text-fg-muted">When they fail
+                      <select className="app-select app-select--compact" value={backup.policy} onChange={(event) => updateBackup({ policy: event.target.value as FailurePolicy })} aria-label="When the free voices fail">
+                        {(Object.keys(FAILURE_POLICY_LABELS) as FailurePolicy[]).map((policy) => <option key={policy} value={policy}>{FAILURE_POLICY_LABELS[policy]}</option>)}
+                      </select>
+                    </label>
+                    <label className="flex flex-col gap-1 text-xs text-fg-muted">Backup engine
+                      <select className="app-select app-select--compact" value={backup.engine} disabled={backup.policy === 'stop'} onChange={(event) => updateBackup({ engine: event.target.value as BackupEngine })} aria-label="Backup engine">
+                        {BACKUP_ENGINES.map((engine) => <option key={engine} value={engine}>{BACKUP_ENGINE_LABELS[engine]}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                  {backup.policy !== 'stop' && backup.engine === 'azure' && azureBox}
+                  {backup.policy !== 'stop' && !backupKeepsVoice(backup.engine) && (
+                    <label className="flex flex-col gap-1 text-xs text-fg-muted">Backup voice for {backupLanguage === '*' ? 'any language' : localeLabel(backupLanguage)}
+                      {backup.engine === 'gemini' ? (
+                        <select className="app-select app-select--compact" value={backupVoice || 'Kore'} onChange={(event) => setBackupVoice(event.target.value)} aria-label="Backup voice">
+                          {GEMINI_ALL_VOICES.map((voice) => <option key={voice} value={voice}>{voice}</option>)}
+                        </select>
+                      ) : backup.engine === 'windows' ? (
+                        <select className="app-select app-select--compact" value={backupVoice} onChange={(event) => setBackupVoice(event.target.value)} aria-label="Backup voice">
+                          <option value="">Automatic (matching language)</option>
+                          {windowsVoices.map((voice) => <option key={voice.name} value={voice.name}>{voice.name.replace(/^Microsoft\s+/, '')} · {voice.locale}</option>)}
+                        </select>
+                      ) : (
+                        <input className="app-input app-input--compact text-xs" placeholder={backup.engine === 'elevenlabs' ? 'ElevenLabs voice ID' : 'MiniMax voice ID (empty = default)'} value={backupVoice} onChange={(event) => setBackupVoice(event.target.value)} aria-label="Backup voice" />
+                      )}
+                    </label>
+                  )}
+                  <p className="text-[11px] text-fg-subtle">
+                    {backup.policy === 'stop'
+                      ? 'Nothing else runs; the clips that failed stay marked.'
+                      : backupKeepsVoice(backup.engine)
+                        ? 'Azure has the same voices, so only the clips that failed are made again and they match the rest.'
+                        : 'This backup sounds different, so the whole batch is made again with it; one narration never mixes two voices.'}
+                    {backup.policy === 'ask' ? ' You are asked first.' : ''}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
         </section>
 
         {/* Clips */}
@@ -362,7 +542,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                   <>
                     <audio controls src={clip.item.url} className="h-8 w-full" preload="metadata" />
                     <div className="mt-1 flex flex-wrap gap-1">
-                      <span className="mr-auto self-center text-[10px] text-fg-subtle">{clip.item.duration ? `${clip.item.duration.toFixed(1)} s` : ''}{clip.addedToMedia ? ' · in Media' : ''}</span>
+                      <span className="mr-auto self-center text-[10px] text-fg-subtle">{clip.engine && <span className={`mr-1 rounded px-1 ${clip.engine === settings.engine ? 'bg-fg/5' : 'bg-warn/15 text-warn'}`} data-testid="clip-engine">{ENGINE_SHORT[clip.engine] || clip.engine}</span>}{clip.item.duration ? `${clip.item.duration.toFixed(1)} s` : ''}{clip.addedToMedia ? ' · in Media' : ''}</span>
                       <button type="button" className="app-button text-[11px]" disabled={clip.addedToMedia} onClick={() => addToMedia(clip)}>Add to Media</button>
                       <button type="button" className="app-button text-[11px]" onClick={() => addToTimeline(clip)}>Timeline</button>
                       <a className="app-button text-[11px]" href={clip.item.url} download={clip.item.name} title="Download"><DownloadIcon className="h-3 w-3" /></a>
