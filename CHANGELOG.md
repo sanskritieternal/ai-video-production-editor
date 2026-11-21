@@ -20,6 +20,25 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.54] - 2026-11-21
+
+Tag `v3.2.54`.
+
+### Added
+
+- **Original sound under the dub** (Dub a clip box → **Original sound**): **Lower it under the dub** (the default), **Mute it** or **Keep the original sound**. Lowering dips the original clip to 15% of its volume just before each dub line (a 0.15 s ramp down) and brings it back 0.35 s after the line; lines closer together than half a second share one dip so the sound does not rise and fall between them. It is set with volume keyframes on the original Timeline clip, which the preview and the export already follow, and keyframes the clip already had are never replaced (the message says when that left the clip as it was). A new choice applies at once to a dub that is already placed.
+- **Subtitles of the dub** (Dub a clip box → **Subtitles…** → SRT or WebVTT): the text of each voiced line at the time the original was said (the times of the original clip, so the file fits the original video), with the words timed by the voice itself for Edge voices and estimated from the text and length for the others (the message says which). Long lines are cut into cues of at most 42 characters; speaker names are left out, like subtitles.
+- Agent tools: `voice_duck_original` (lowers, mutes or restores the sound of an original clip on the Timeline under given dub lines) and `voice_subtitles_at` (one subtitle file from voice clips placed at given times: SRT, WebVTT, Remotion captions or word timings).
+
+### Changed
+
+- **Placing the dub again replaces the lines placed before**, on the same tracks. Before, every press added another set of lines on new "Ravi 2" and "Meera 2" tracks.
+
+### Checked and not checked
+
+- Checked in the real Voice page with the stand-in voice, Scribe and text model of 3.2.53: after placing the dub, the message says "The original sound drops to 15% under the dub"; the SRT starts its cues at 0.55 s and 3.65 s (the originals' times plus the voice's lead-in) with the long Hindi line cut into three cues; Mute and Keep change the original at once without placing again; placing three times in a row leaves only the Ravi and Meera tracks; the choice is remembered.
+- **Not checked.** Listening to the dips in the preview or an export: the keyframe times and values are covered by tests and are the kind the player and the export already read, but a dipped video clip was not played or exported. The original voice is lowered together with the music and effects; taking the speech out and keeping the rest is the Sound page's Demucs step, which spends credits and was not built into the dub.
+
 ## [3.2.53] - 2026-11-21
 
 Tag `v3.2.53`.
