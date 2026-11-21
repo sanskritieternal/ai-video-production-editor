@@ -20,6 +20,31 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.51] - 2026-11-21
+
+Tag `v3.2.51`.
+
+### Added
+
+- **Dialogue on the Timeline.** For a script with two or more named speakers, **All to Timeline** on the Voice page now places a dialogue: each speaker gets an audio track named after them ("Ravi", "Meera"; a track with that name is reused when it is free, otherwise "Ravi 2"). Lines start with natural turn-taking gaps: about 0.35 s when the speaker changes and about 0.21 s when the same speaker goes on, each varying by up to 12% in a fixed way, so the same script always lays out the same. Next to a pause the script wrote there is no extra gap (the pause is the gap), and a line that is only a pause keeps its time but gets no clip. Because every speaker has a track, moving or overlapping one line leaves the others alone.
+- **`[interrupt]`** at the start of a line: the line starts 0.3 s before the line it cuts into ends (never more than half of that line), on its own speaker's track so both are heard. The same speaker interrupting themselves only gets a 0.05 s gap. The tag is never spoken or shown; the Script tools box has a button for it.
+- **Level the speakers.** The speech level of each speaker's clips is measured, and a speaker who is louder than the others is turned down to the quietest one: never made louder (the Timeline plays a clip at most at full volume), and by at most about 9 dB. The message says who was turned down and by how much. Three tick boxes in the Speakers box (a track per speaker, natural gaps between turns, level the speakers) are remembered.
+- **Every voice is checked before anything is spoken.** If a voice a batch needs cannot run (a desktop-only engine in a browser, no Azure key, a custom server that is not set up), the message names the speaker and nothing is spoken or recorded. Before, a character's locked voice was not checked at all, so a run could fail on a later line after the earlier ones had been paid for. Record storyboard lines does the same check.
+- Agent tools: new `voice_dialogue_place` places clips from the Media Bin as a dialogue with the same rules (make the lines first with `voice_speak` and `placeOnTimeline: false`); `voice_speak` and `voice_script_check` know `[interrupt]`.
+
+### Changed
+
+- **All to Timeline** for one voice, or paragraphs without speaker names, places the clips one after another exactly as before.
+
+### Fixed
+
+- **All to Timeline and All captions put the clips of one Speak in reverse order.** The clip list shows the newest batch on top and the code reversed the whole list, so a script's lines came out last line first. Clips are now placed and captioned in the order they were spoken: older batches first, each batch in script order.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in Edge voice, one speaker made 12 dB quieter: a four-line two-speaker script with an interruption and a pause, spoken and placed with **All to Timeline**. The message read "4 lines placed on 2 tracks (Ravi, Meera), with gaps between turns, 1 overlapping the line before. Ravi turned down 9.1 dB", and the Timeline showed tracks named Ravi and Meera with clips where the rules put them (the interrupting line starting 0.3 s before the one it cuts into ends, no extra gap after the pause). A voice that could not run stopped the batch before any request.
+- **Not checked.** A character's locked voice failing the check before a batch is covered by tests only. The turned-down volume is set on the Timeline clips; playback and export were not listened to. Real voices were not used.
+
 ## [3.2.50] - 2026-11-21
 
 Tag `v3.2.50`.
