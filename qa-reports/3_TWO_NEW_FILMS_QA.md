@@ -55,7 +55,7 @@ Scripts, bibles and shot lists were written by me (the app had no usable text pr
 
 | App finding | What changed |
 |---|---|
-| 1 No text provider works | Claude Code can be chosen as the text provider (Settings and per project). Checked in the installed app: it answered a JSON request through the app's own path. |
+| 1 No text provider works | Claude Code can be chosen as the text provider (Settings and per project). A check that only let Codex through ("API Key is missing") also blocked Gemini CLI and Claude Code; any chosen CLI agent is now accepted (3.2.42). Checked live: Script Doctor on the horror script ran through Claude Code in 101 seconds and returned a full report. |
 | 2 Failure slow and easy to miss | A signed-out Codex, Gemini CLI or Claude Code fails at once with how to sign in (the retry loop no longer repeats "not signed in", which took about 45 s); the page scrolls up to show the error banner. |
 | 4 Export keeps another project's range and name | Opening a different project resets the range, folder and file name (checked: the horror project showed its own name, not the cartoon's). |
 | 5 "No voice" still asks who speaks | A voice chosen on the Filming page answers the question (unit tests only; the live check needs a new project's first filming run). |
