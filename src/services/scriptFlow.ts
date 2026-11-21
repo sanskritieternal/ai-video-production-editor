@@ -27,6 +27,11 @@ export type ScriptFlowScene = {
   videoMediaId?: string;
   videoStatus?: 'idle' | 'filming' | 'done' | 'error';
   videoError?: string;
+  /** Narration made for this scene, and the text it speaks (to notice when the text changed). */
+  voiceUrl?: string;
+  voiceMediaId?: string;
+  voiceDuration?: number;
+  voiceText?: string;
 };
 
 export type PromptTemplate = {
@@ -299,3 +304,23 @@ export const runLimited = async <T, R>(items: T[], limit: number, task: (item: T
   await Promise.all(Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, worker));
   return results;
 };
+
+/** Scenes whose narration is missing or no longer matches their text. */
+export const scenesNeedingNarration = (scenes: ScriptFlowScene[]) =>
+  scenes.filter((scene) => scene.text.trim() && (!scene.voiceUrl || (scene.voiceText ?? '').trim() !== scene.text.trim()));
+
+type MediaLike = { id: string; url: string; type: 'video' | 'image' | 'audio'; name: string; duration?: number; source: 'upload' | 'generated' | 'unsplash' };
+
+/** The pieces of each scene for Assemble, found in the project's media (or rebuilt from the scene). */
+export const scenesToRoughCut = (scenes: ScriptFlowScene[], mediaItems: MediaLike[], clipSeconds: number) =>
+  scenes.map((scene, index) => {
+    const find = (id?: string, url?: string) => mediaItems.find((item) => (id && item.id === id) || (url && item.url === url));
+    const video = scene.videoUrl
+      ? find(scene.videoMediaId, scene.videoUrl) || { id: scene.videoMediaId || `scriptflow-video-${scene.id}`, name: `ScriptFlow scene ${index + 1}.mp4`, type: 'video' as const, url: scene.videoUrl, source: 'generated' as const, duration: clipSeconds }
+      : null;
+    const voiceCurrent = scene.voiceUrl && (scene.voiceText ?? '').trim() === scene.text.trim();
+    const voice = voiceCurrent
+      ? find(scene.voiceMediaId, scene.voiceUrl) || { id: scene.voiceMediaId || `scriptflow-voice-${scene.id}`, name: `ScriptFlow scene ${index + 1} narration.mp3`, type: 'audio' as const, url: scene.voiceUrl!, source: 'generated' as const, duration: scene.voiceDuration }
+      : null;
+    return { label: `Scene ${index + 1}`, text: scene.text, video, voice };
+  });

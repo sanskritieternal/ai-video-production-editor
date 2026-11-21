@@ -5,10 +5,13 @@ import { appendClipsInOrder } from '../services/cueTimeline';
 import { confirmAction, notify } from '../services/appDialogs';
 import { upsertShots } from '../services/projectAgentTools';
 import { addBulkPrompts } from '../services/bulkQueue';
+import { applyRoughCut, describeResult, makeTransparentTextMedia, planRoughCut, timelineEnd, withMeasuredDurations } from '../services/roughCut';
+import { getVideoDuration } from '../utils/helpers';
+import { currentVoiceProblem, describeCurrentVoice, makeNarration } from '../services/voiceBatch';
 import { describePipelineTextSelection, getPipelineTextAvailability } from '../services/pipelineTextService';
 import {
   BUILT_IN_TEMPLATES, DEFAULT_REWRITE_INSTRUCTIONS, SPLIT_MODE_LABELS, buildRewriteRequest, buildScenePromptRequest,
-  cleanModelPrompt, estimateNarrationSeconds, exportScenes, makeScenes, parseTemplateFile, runLimited,
+  cleanModelPrompt, estimateNarrationSeconds, scenesNeedingNarration, scenesToRoughCut, exportScenes, makeScenes, parseTemplateFile, runLimited,
   scenesToShotInputs, splitScript, templatesToFile, wordCount,
   type ExportFormat, type PromptTemplate, type ScriptFlowScene, type ScriptFlowSplitMode,
 } from '../services/scriptFlow';
@@ -41,6 +44,10 @@ const DEFAULT_SETTINGS: Settings = {
   parallel: 3, rewriteInstructions: DEFAULT_REWRITE_INSTRUCTIONS, filmParallel: 2,
 };
 const DRAFT_KEY = 'scriptflow_draft_v1';
+const ASSEMBLE_KEY = 'scriptflow_assemble_v1';
+
+type AssembleSettings = { clips: boolean; voice: boolean; makeMissingVoice: boolean; subtitles: boolean; musicId: string; crossFade: number };
+const DEFAULT_ASSEMBLE: AssembleSettings = { clips: true, voice: true, makeMissingVoice: true, subtitles: true, musicId: '', crossFade: 0.5 };
 const TEMPLATES_KEY = 'scriptflow_templates_v1';
 
 const loadJson = <T,>(key: string, fallback: T): T => {
@@ -74,6 +81,8 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
   const [customTemplates, setCustomTemplates] = useState<PromptTemplate[]>(() => loadJson<PromptTemplate[]>(TEMPLATES_KEY, []));
   const [editingTemplate, setEditingTemplate] = useState<PromptTemplate | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [assemble, setAssemble] = useState<AssembleSettings>(() => ({ ...DEFAULT_ASSEMBLE, ...loadJson<Partial<AssembleSettings>>(ASSEMBLE_KEY, {}) }));
+  const [showAssemble, setShowAssemble] = useState(false);
   const [showRewrite, setShowRewrite] = useState(false);
   const cancelRef = useRef(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -84,6 +93,7 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
     return () => clearTimeout(timer);
   }, [script, scenes, settings]);
   useEffect(() => saveJson(TEMPLATES_KEY, customTemplates), [customTemplates]);
+  useEffect(() => saveJson(ASSEMBLE_KEY, assemble), [assemble]);
 
   const templates = useMemo(() => [...BUILT_IN_TEMPLATES, ...customTemplates], [customTemplates]);
   const template = templates.find((entry) => entry.id === settings.templateId) || BUILT_IN_TEMPLATES[0];
@@ -218,6 +228,67 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
     });
     const result = appendClipsInOrder(studioContext, items, settings.clipSeconds);
     notify(`${result.placed} clip${result.placed === 1 ? '' : 's'} placed on the Timeline in scene order, from ${Math.round(result.start)} s.`, { tone: 'success' });
+  };
+
+  const audioMedia = (studioContext?.getState().mediaItems || []).filter((item) => item.type === 'audio' && !/narration|_tts|tts-|voice/i.test(`${item.name} ${item.id} ${item.generatedBy || ''}`));
+  const missingNarration = scenesNeedingNarration(scenes);
+
+  /** Makes narration for the scenes that need it, with the Voice page's voice and backup rule. */
+  const voiceScenes = async (targets: ScriptFlowScene[]) => {
+    const problem = currentVoiceProblem();
+    if (problem) { notify(`${problem} Or untick "Make missing narration".`, { tone: 'warning' }); return false; }
+    const outcome = await makeNarration(targets.map((scene) => scene.text.trim()), (done, total, phase) => setBusy(`${phase === 'backup' ? 'Backup voice' : 'Narration'} ${done} of ${total}…`), () => cancelRef.current);
+    const updates = new Map<string, Partial<ScriptFlowScene>>();
+    outcome.results.forEach((result, index) => {
+      if (!('item' in result)) return;
+      const scene = targets[index];
+      const number = scenes.findIndex((entry) => entry.id === scene.id) + 1;
+      const named = { ...result.item, name: `ScriptFlow scene ${number} narration.${result.item.name.split('.').pop() || 'mp3'}` };
+      onAddGeneratedMedia(named);
+      studioContext?.actions.addMediaItem(named);
+      updates.set(scene.id, { voiceUrl: named.url, voiceMediaId: named.id, voiceDuration: named.duration, voiceText: scene.text });
+    });
+    setScenes((previous) => previous.map((scene) => (updates.has(scene.id) ? { ...scene, ...updates.get(scene.id) } : scene)));
+    const failed = outcome.results.length - updates.size;
+    if (failed) {
+      const reason = outcome.fallback === 'no-backup' ? ` The free Edge voices are down and the backup could not run (${outcome.backupProblem}).`
+        : outcome.fallback === 'declined' || outcome.fallback === 'stopped' ? ' The free Edge voices are down.' : '';
+      notify(`${failed} of ${targets.length} narration line${targets.length === 1 ? '' : 's'} could not be made.${reason} Assemble continues without them.`, { tone: 'warning' });
+    }
+    return updates;
+  };
+
+  const assembleRoughCut = async () => {
+    if (!studioContext) { notify('The Timeline is not available here.', { tone: 'warning' }); return; }
+    if (!scenes.length) { notify('Split a script into scenes first.', { tone: 'info' }); return; }
+    if (!assemble.clips && !assemble.voice && !assemble.subtitles) { notify('Tick at least one of clips, narration or subtitles.', { tone: 'info' }); return; }
+    cancelRef.current = false;
+    let current = scenes;
+    if (assemble.voice && assemble.makeMissingVoice && missingNarration.length) {
+      const voice = describeCurrentVoice();
+      const paid = !['edge', 'windows'].includes(voice.settings.engine);
+      if (paid && !(await confirmAction(`${missingNarration.length} narration line${missingNarration.length === 1 ? '' : 's'} will be made with ${voice.label}. This uses provider credits.`, { title: 'Make the narration?', confirmLabel: `Make ${missingNarration.length}` }))) return;
+      setBusy(`Narration 0 of ${missingNarration.length}…`);
+      const updates = await voiceScenes(missingNarration);
+      setBusy(null);
+      if (updates === false) return;
+      current = scenes.map((scene) => (updates.has(scene.id) ? { ...scene, ...updates.get(scene.id) } : scene));
+    }
+    if (cancelRef.current) return;
+    const state = studioContext.getState();
+    const options = {
+      clips: assemble.clips, voice: assemble.voice, subtitles: assemble.subtitles, crossFade: assemble.crossFade,
+      music: assemble.musicId ? state.mediaItems.find((item) => item.id === assemble.musicId) || null : null,
+      fallbackSeconds: settings.clipSeconds,
+    };
+    setBusy('Measuring clips…');
+    const pieces = await withMeasuredDurations(scenesToRoughCut(current, state.mediaItems, settings.clipSeconds), (url) => getVideoDuration(url));
+    setBusy(null);
+    const plan = planRoughCut(pieces, options, timelineEnd(studioContext.getState().timelineClips));
+    if (!plan.scenes.length) { notify(`Nothing to assemble yet. ${plan.warnings[0] || ''}`, { tone: 'info' }); return; }
+    const result = applyRoughCut(studioContext, plan, options, makeTransparentTextMedia);
+    const notes = result.warnings.length ? `\n\n${result.warnings.slice(0, 4).join('\n')}${result.warnings.length > 4 ? `\n…and ${result.warnings.length - 4} more.` : ''}` : '';
+    notify(`${describeResult(result)}${notes}`, { tone: result.warnings.length ? 'warning' : 'success' });
   };
 
   const sendToStoryboard = async (narration: boolean) => {
@@ -453,6 +524,38 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
           <span className={`${labelClass} mt-2`}>4 · Use the scenes</span>
           <button type="button" className="app-button app-primary justify-center" disabled={Boolean(busy) || !withPrompt} onClick={() => void film(scenes)}><VideoIcon className="h-4 w-4" /> Film all scenes</button>
           <button type="button" className="app-button app-secondary justify-center text-xs" disabled={!scenes.some((scene) => scene.videoUrl)} onClick={() => void addFilmedToTimeline()}>Put filmed clips on the Timeline</button>
+          <div className="rounded-lg border border-accent/30 bg-accent/5 p-2" data-testid="assemble-panel">
+            <div className="flex items-center gap-2">
+              <button type="button" className="app-button app-primary flex-1 justify-center text-xs" disabled={Boolean(busy) || !scenes.length} onClick={() => void assembleRoughCut()}>
+                <ClapperboardIcon className="h-3.5 w-3.5" /> Assemble rough cut
+              </button>
+              <button type="button" className="text-[11px] text-fg-muted underline" onClick={() => setShowAssemble((value) => !value)} aria-expanded={showAssemble}>{showAssemble ? 'Hide options' : 'Options'}</button>
+            </div>
+            <p className="mt-1 text-[11px] text-fg-subtle">
+              {[assemble.clips && 'clips', assemble.voice && 'narration', assemble.subtitles && 'subtitles', assemble.musicId && 'music', assemble.crossFade > 0 && 'cross-fades'].filter(Boolean).join(' + ') || 'nothing ticked'}
+              {' '}placed after what is on the Timeline.{assemble.voice && assemble.makeMissingVoice && missingNarration.length ? ` ${missingNarration.length} narration line${missingNarration.length === 1 ? '' : 's'} will be made first.` : ''}
+            </p>
+            {showAssemble && (
+              <div className="mt-2 flex flex-col gap-1 text-xs text-fg-muted">
+                <label className="flex items-center gap-2"><input type="checkbox" checked={assemble.clips} onChange={(event) => setAssemble({ ...assemble, clips: event.target.checked })} /> Filmed clips, trimmed or slowed to each scene</label>
+                <label className="flex items-center gap-2"><input type="checkbox" checked={assemble.voice} onChange={(event) => setAssemble({ ...assemble, voice: event.target.checked })} /> Narration under each scene</label>
+                <label className={`ml-5 flex items-center gap-2 ${assemble.voice ? '' : 'opacity-50'}`}><input type="checkbox" disabled={!assemble.voice} checked={assemble.makeMissingVoice} onChange={(event) => setAssemble({ ...assemble, makeMissingVoice: event.target.checked })} /> Make missing narration with {describeCurrentVoice().label}</label>
+                <label className="flex items-center gap-2"><input type="checkbox" checked={assemble.subtitles} onChange={(event) => setAssemble({ ...assemble, subtitles: event.target.checked })} /> Subtitles from the script text</label>
+                <label className="flex flex-col gap-1">Music bed (quiet, under the whole cut)
+                  <select className="app-select app-select--compact" value={assemble.musicId} onChange={(event) => setAssemble({ ...assemble, musicId: event.target.value })} aria-label="Music bed">
+                    <option value="">None</option>
+                    {audioMedia.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </select>
+                </label>
+                {!audioMedia.length && <span className="text-[11px] text-fg-subtle">Make or import music on the Music page to use it here.</span>}
+                <label className="flex flex-col gap-1">Between scenes
+                  <select className="app-select app-select--compact" value={assemble.crossFade} onChange={(event) => setAssemble({ ...assemble, crossFade: Number(event.target.value) })} aria-label="Between scenes">
+                    <option value={0}>Straight cut</option><option value={0.5}>Cross-fade 0.5 s</option><option value={1}>Cross-fade 1 s</option>
+                  </select>
+                </label>
+              </div>
+            )}
+          </div>
           <button type="button" className="app-button app-secondary justify-center text-xs" disabled={!withPrompt} onClick={sendToBulkQueue} title="Add every prompt as a row of the Bulk queue (pick models, retry, run many at once)">Send to Bulk queue</button>
           <button type="button" className="app-button app-secondary justify-center text-xs" disabled={!scenes.length} onClick={() => void sendToStoryboard(true)}><ClapperboardIcon className="h-3.5 w-3.5" /> Send to Storyboard (with narration)</button>
           <button type="button" className="app-button app-secondary justify-center text-xs" disabled={!scenes.length} onClick={() => void sendToStoryboard(false)}>Send to Storyboard (pictures only)</button>

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BUILT_IN_TEMPLATES, buildRewriteRequest, buildScenePromptRequest, cleanModelPrompt, exportScenes, groupSentences,
-  makeScenes, parseTemplateFile, runLimited, scenesToShotInputs, splitScript, templatesToFile,
+  makeScenes, parseTemplateFile, runLimited, scenesNeedingNarration, scenesToRoughCut, scenesToShotInputs, splitScript, templatesToFile,
 } from './scriptFlow.ts';
 
 test('auto split uses scene headings when the script has them', () => {
@@ -99,4 +99,18 @@ test('runLimited keeps order, limits concurrency and records failures', async ()
   });
   assert.equal(peak, 2);
   assert.deepEqual(results.map((r) => (r?.status === 'fulfilled' ? r.value : 'x')), [10, 20, 'x', 40, 50]);
+});
+
+test('narration is redone when the scene text changed, and scenes map to rough-cut pieces', () => {
+  const scenes = makeScenes([{ text: 'One.' }, { text: 'Two.' }, { text: 'Three.' }]);
+  scenes[0] = { ...scenes[0], voiceUrl: 'data:a', voiceMediaId: 'a1', voiceText: 'One.', voiceDuration: 2, videoUrl: 'data:v', videoMediaId: 'v1' };
+  scenes[1] = { ...scenes[1], voiceUrl: 'data:b', voiceText: 'Old text.' };
+  assert.deepEqual(scenesNeedingNarration(scenes).map((scene) => scene.text), ['Two.', 'Three.']);
+  const media = [{ id: 'v1', url: 'data:v', type: 'video' as const, name: 'v.mp4', duration: 6, source: 'generated' as const }];
+  const pieces = scenesToRoughCut(scenes, media, 8);
+  assert.equal(pieces[0].video?.duration, 6);
+  assert.equal(pieces[0].voice?.duration, 2);
+  assert.equal(pieces[1].voice, null, 'stale narration is not used');
+  assert.equal(pieces[2].video, null);
+  assert.equal(pieces[2].label, 'Scene 3');
 });

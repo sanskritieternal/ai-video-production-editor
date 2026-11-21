@@ -4,6 +4,8 @@ import type { StudioToolContext } from '../mcp/toolModules';
 import { GEMINI_VOICE_NAMES, NARRATION_PROVIDERS, NARRATION_PROVIDER_LABELS, isNarratorVoice, modelVoiceWarning, shotsToRecord, type NarratorVoice } from '../services/narratorVoice';
 import { placeSounds, shotSpans } from '../services/cueTimeline';
 import { confirmAction, notify } from '../services/appDialogs';
+import { applyRoughCut, describeResult, makeTransparentTextMedia, planRoughCut, timelineEnd, withMeasuredDurations } from '../services/roughCut';
+import { getVideoDuration } from '../utils/helpers';
 
 type Props = {
   shots: ShotPrompt[];
@@ -75,6 +77,23 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
     { tone: lastError ? 'warning' : 'success' });
   };
 
+  /** Filmed shots + their recordings + subtitles, in shot order, after what is on the Timeline. */
+  const assembleRoughCut = async () => {
+    if (!context) { notify('The timeline is not available here.', { tone: 'warning' }); return; }
+    const state = context.getState();
+    const byUrl = (url?: string | null) => (url ? state.mediaItems.find((item) => item.url === url) || null : null);
+    const ordered = [...shots].sort((a, b) => a.shot - b.shot);
+    const pieces = ordered.map((shot) => ({ label: `Shot ${shot.shot}`, text: String(shot.voiceoverText || '').trim(), video: byUrl(shot.videoUrl), voice: byUrl(shot.voiceoverUrl) }))
+      .filter((piece) => piece.video || piece.voice);
+    if (!pieces.length) { notify('No shot has a filmed clip or a recording yet.', { tone: 'info' }); return; }
+    const options = { clips: true, voice: true, subtitles: true, crossFade: 0.5 };
+    const measured = await withMeasuredDurations(pieces, (url) => getVideoDuration(url));
+    const plan = planRoughCut(measured, options, timelineEnd(context.getState().timelineClips));
+    const result = applyRoughCut(context, plan, options, makeTransparentTextMedia);
+    const notes = result.warnings.length ? `\n\n${result.warnings.slice(0, 4).join('\n')}` : '';
+    notify(`${describeResult(result)}${notes}`, { tone: result.warnings.length ? 'warning' : 'success' });
+  };
+
   const placeVoiceovers = () => {
     if (!context) { notify('The timeline is not available here.', { tone: 'warning' }); return; }
     const spans = shotSpans(context.getState(), shots);
@@ -115,6 +134,7 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
             <button type="button" className="app-button app-primary" disabled={todo.length === 0} onClick={() => { void recordAll(false); }} title="Record every spoken line with this one voice">Record narrator ({todo.length} left)</button>
             <button type="button" className="app-button app-secondary" disabled={recorded === 0} onClick={() => { void recordAll(true); }} title="Record all lines again with the voice above">Redo all {spoken}</button>
             <button type="button" className="app-button app-secondary" disabled={recorded === 0} onClick={placeVoiceovers} title="Lay each recording on the Timeline at the start of its shot">Place voiceovers on Timeline</button>
+            <button type="button" className="app-button app-secondary" disabled={!context} onClick={() => void assembleRoughCut()} title="Filmed shots, their recordings and subtitles, in shot order, cross-faded, after what is on the Timeline">Assemble rough cut</button>
           </>
         )}
     </div>

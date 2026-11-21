@@ -6,7 +6,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- Nothing recorded yet.
+- **Assemble rough cut** (ScriptFlow → 4 · Use the scenes, and the Storyboard's narrator bar): one button puts a first edit on the Timeline, after what is already there. Each scene lasts as long as its narration plus a short pause. Its clip is trimmed, or slowed down (never below half speed) when it is shorter, and a clip that still falls short is reported instead of hidden. Narration goes under each scene, subtitles are timed from the script text, an optional music bed loops quietly under the whole cut, and scenes can cross-fade. Options choose what to include. In ScriptFlow, missing or outdated narration is made first with the voice chosen on the Voice page, following its backup rule.
+- Agent tool `scriptflow_assemble` (with `dryRun` to see the plan first).
 
 ### Changed
 
