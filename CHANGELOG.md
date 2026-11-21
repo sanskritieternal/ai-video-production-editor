@@ -20,6 +20,22 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.65] - 2026-11-21
+
+Tag `v3.2.65`.
+
+### Added
+
+- **A choice of ElevenLabs model, and a check that it lists the language of the text** (the research's D1, for ElevenLabs). The Voice page always spoke with one fixed model, `eleven_multilingual_v2`, and said nothing about which languages it covers, so a text in a language it does not list could spend credits on a voice that reads it wrongly. With the ElevenLabs engine chosen, the page now asks the account for its speaking models once (free, no credits) and shows them under **Model**, each with the number of languages it lists; the choice is remembered. When the text is written in a script whose language the chosen model does not list (Gujarati letters, for one; Devanagari counts as listed if Hindi or Marathi is), a note says so, names the models of the account that do list it, and when none does suggests speaking with an Edge or Azure voice and then using **Change voice**. Latin letters say nothing about the language, so they get no note.
+- **The model stays with the voice.** A character's locked ElevenLabs voice keeps the model it was locked with, so its lines are spoken the same way on every page; the model is part of the memory of finished recordings (the same words in another model are another recording); the `voice_speak` agent tool takes a `model`.
+- **A mood is not sent to a model that takes no style.** The change of speed, stability and style that a mood asks of an ElevenLabs voice (3.2.62) is left out when the account's model list says the chosen model takes no style setting, and the clip says so instead of showing a change that was not made.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in for ElevenLabs that records what it receives and a model list where the default lists five languages (no Gujarati) and "Eleven v3" lists Gujarati and takes no style: the models were read once and shown ("Default (Eleven Multilingual v2 · 5 languages)", "Eleven v3 · 6 languages"); a Gujarati text got the note naming Eleven v3; a Hindi text got none; choosing Eleven v3 removed the note and was remembered; the Gujarati line was sent with `model_id` `eleven_v3`; "Meera (excited)" under Eleven v3 was sent with no voice settings and the clip said the model takes no change; with the default model the same kind of mood was sent with its full settings and `eleven_multilingual_v2`.
+- **Not checked.** A real ElevenLabs account: which models it lists, which languages each lists, and whether a model that lists Gujarati speaks it well, with a cloned voice or any other. Only the list is used, as ElevenLabs gives it. Models that take stability but not style are treated as taking no change at all; the model list has no other flag to go by.
+- **Not built.** A model for the voice changer, an automatic choice of the model from the text, a model per character other than the one locked with the voice, and the language check for Gemini, MiniMax and the custom server (they have no list to read).
+
 ## [3.2.64] - 2026-11-21
 
 Tag `v3.2.64`.
