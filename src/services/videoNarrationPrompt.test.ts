@@ -156,3 +156,13 @@ test('every clip carries the same fixed voice profile for the narrator', () => {
   assert.ok(buildNarrationSentence('A different line.', speaker).includes(profile));
   assert.ok(buildNarrationSentence('Hello.', { ...speaker, voiceType: 'woman' }).includes('a middle-aged woman, mid-register alto'));
 });
+
+test('the narrator question is skipped once a voice was chosen on the Filming page', async () => {
+  const { shouldAskWhoSpeaks } = await import('./videoNarrationPrompt.ts');
+  assert.equal(shouldAskWhoSpeaks({ voiceChoicePending: true }, true), true);
+  assert.equal(shouldAskWhoSpeaks({ voiceChoicePending: true, voiceSource: 'none' }, true), false);
+  assert.equal(shouldAskWhoSpeaks({ voiceChoicePending: true, voiceSource: 'auto' }, true), false);
+  assert.equal(shouldAskWhoSpeaks({ voiceChoicePending: true }, false), false);
+  assert.equal(shouldAskWhoSpeaks({ voiceChoicePending: false }, true), false);
+  assert.equal(shouldAskWhoSpeaks(null, true), false);
+});

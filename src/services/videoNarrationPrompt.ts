@@ -205,3 +205,10 @@ export const withNarration = (prompt: string, line: string | null | undefined, s
   const sentence = buildNarrationSentence(spoken, speaker);
   return `${body.replace(/\s+$/, '')}${/[.!?"”]$/.test(body) ? '' : '.'} ${sentence}`;
 };
+
+/**
+ * Whether the first filming batch should ask who speaks the narration: only when the project asked to be asked
+ * and no voice was chosen since (a choice on the Filming page, such as "No voice", answers the question).
+ */
+export const shouldAskWhoSpeaks = (bible: { voiceChoicePending?: boolean; voiceSource?: unknown } | null | undefined, hasNarration: boolean): boolean =>
+  Boolean(bible?.voiceChoicePending) && !isVoiceSource(bible?.voiceSource) && hasNarration;

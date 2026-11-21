@@ -11,7 +11,7 @@ import {
 const LEGACY_KEY = 'pipeline_text_provider';
 const SETTINGS_KEY = 'pipeline_text_provider_v2';
 
-export type PipelineTextProviderId = 'gemini-api' | 'local-server' | 'codex-agent' | 'gemini-cli-agent';
+export type PipelineTextProviderId = 'gemini-api' | 'local-server' | 'codex-agent' | 'gemini-cli-agent' | 'claude-code-agent';
 export type PipelineTextConnectionType = 'api-key' | 'local-server' | 'subscription-agent';
 export type PipelineTextTask = 'plain-text' | 'structured-output' | 'script-writing' | 'script-analysis' | 'shot-planning' | 'concept-writing' | 'review-analysis';
 export type PipelineTextSelection = { providerId: PipelineTextProviderId; modelId?: string };
@@ -51,6 +51,12 @@ export const PIPELINE_TEXT_PROVIDERS: readonly PipelineTextProviderCapability[] 
     tasks: PIPELINE_TASKS,
   },
   {
+    id: 'claude-code-agent', label: 'Claude Code', connectionType: 'subscription-agent', structuredOutput: true,
+    streaming: false, cancellation: true, modelSource: 'agent-login',
+    billingNote: 'Uses your Claude Code sign-in (run claude once in a terminal) and that account\'s limits. No tools and no project files are given to it.',
+    tasks: PIPELINE_TASKS,
+  },
+  {
     id: 'gemini-cli-agent', label: 'Gemini CLI', connectionType: 'subscription-agent', structuredOutput: true,
     streaming: false, cancellation: true, modelSource: 'agent-login',
     billingNote: 'Uses the official Gemini CLI with the sign-in or API key you set up in it, and that account\'s limits.',
@@ -62,7 +68,7 @@ const providerIds = new Set<PipelineTextProviderId>(PIPELINE_TEXT_PROVIDERS.map(
 let currentProjectOverride: PipelineTextProjectOverride | null = null;
 const activeCodexRequests = new Set<string>();
 /** The CLI that answers a text request for a subscription-agent provider. */
-const agentOf = (providerId: PipelineTextProviderId): 'codex' | 'gemini-cli' => (providerId === 'gemini-cli-agent' ? 'gemini-cli' : 'codex');
+const agentOf = (providerId: PipelineTextProviderId): 'codex' | 'gemini-cli' | 'claude-code' => (providerId === 'gemini-cli-agent' ? 'gemini-cli' : providerId === 'claude-code-agent' ? 'claude-code' : 'codex');
 
 const safeStorage = () => typeof localStorage === 'undefined' ? null : localStorage;
 
@@ -122,7 +128,7 @@ export const getResolvedPipelineTextSelection = (): { selection: PipelineTextSel
 export const describePipelineTextSelection = (selection = getResolvedPipelineTextSelection().selection) => {
   const provider = PIPELINE_TEXT_PROVIDERS.find((entry) => entry.id === selection.providerId)!;
   const local = getLocalLlmConfig();
-  const model = selection.modelId || (selection.providerId === 'local-server' ? local.model : selection.providerId === 'codex-agent' || selection.providerId === 'gemini-cli-agent' ? 'CLI selected model' : 'Studio Gemini model');
+  const model = selection.modelId || (selection.providerId === 'local-server' ? local.model : selection.providerId === 'codex-agent' || selection.providerId === 'gemini-cli-agent' || selection.providerId === 'claude-code-agent' ? 'CLI selected model' : 'Studio Gemini model');
   return `${provider.label} · ${model || 'model not selected'} · ${provider.connectionType}`;
 };
 
@@ -136,7 +142,7 @@ export const getPipelineTextAvailability = (selection = getResolvedPipelineTextS
     return { available: isLocalLlmReady(config), reason: isLocalLlmReady(config) ? '' : 'Choose and test a model in Local AI.' };
   }
   const bridge = typeof window !== 'undefined' && Boolean((window as any).electron?.localAgents?.generateText);
-  const name = selection.providerId === 'gemini-cli-agent' ? 'Gemini CLI' : 'Codex';
+  const name = selection.providerId === 'gemini-cli-agent' ? 'Gemini CLI' : selection.providerId === 'claude-code-agent' ? 'Claude Code' : 'Codex';
   return { available: bridge, reason: bridge ? '' : `Install and sign in to ${name} from Settings → Local agents.` };
 };
 
@@ -208,6 +214,23 @@ const toGeminiResponse = (text: string, modelVersion: string) => ({
   modelVersion,
 });
 
+/**
+ * Fails at once, with the reason, when the chosen CLI is installed but not signed in. Without this the request
+ * went to the CLI, which retried for minutes before the same answer came back.
+ */
+export const assertAgentSignedIn = async (providerId: PipelineTextProviderId) => {
+  const agent = agentOf(providerId);
+  const list = (window as any).electron?.localAgents?.list;
+  if (typeof list !== 'function') return;
+  let agents: Array<{ id: string; installed?: boolean; login?: string }> = [];
+  try { agents = await list(); } catch { return; }
+  const entry = agents.find((item) => item.id === agent);
+  if (!entry || !entry.installed || entry.login !== 'unknown') return;
+  const name = agent === 'claude-code' ? 'Claude Code' : agent === 'gemini-cli' ? 'Gemini CLI' : 'Codex';
+  const how = agent === 'claude-code' ? 'Run `claude` in a terminal once and sign in' : agent === 'gemini-cli' ? 'Run `gemini` in a terminal once and sign in, or set GEMINI_API_KEY' : 'Run `codex login` in a terminal';
+  throw new Error(`${name} is installed but not signed in on this computer. ${how}, or choose another text provider in Settings.`);
+};
+
 /** Route eligible text-only calls through the explicit selection, without paid fallback. */
 export const withPipelineText = (ai: GoogleGenAI): GoogleGenAI => {
   const marked = ai as GoogleGenAI & { __pipelineText?: boolean };
@@ -226,7 +249,7 @@ export const withPipelineText = (ai: GoogleGenAI): GoogleGenAI => {
       const cleaned = cleanJsonText(response.text || '', true, request.response_format?.json_schema?.schema);
       return { ...response, text: cleaned };
     }
-    if (selection.providerId === 'codex-agent' || selection.providerId === 'gemini-cli-agent') {
+    if (selection.providerId === 'codex-agent' || selection.providerId === 'gemini-cli-agent' || selection.providerId === 'claude-code-agent') {
       const request = buildChatCompletionRequest(params, selection.modelId || agentOf(selection.providerId), 'openai-compatible');
       const requestId = `pipeline-text-${Date.now()}-${Math.random().toString(16).slice(2)}`;
       activeCodexRequests.add(requestId);
@@ -235,6 +258,9 @@ export const withPipelineText = (ai: GoogleGenAI): GoogleGenAI => {
       const cancel = () => { void (window as any).electron.localAgents.cancelText?.({ requestId }); };
       signal?.addEventListener('abort', cancel, { once: true });
       try {
+        await assertAgentSignedIn(selection.providerId);
+        // The check above takes a moment; a cancel that arrived meanwhile must stop the request before it starts.
+        if (signal?.aborted) throw new Error('Pipeline text request cancelled.');
         const { text } = await (window as any).electron.localAgents.generateText({
           prompt: JSON.stringify({ messages: request.messages, response_format: request.response_format }),
           requestId,
@@ -243,7 +269,7 @@ export const withPipelineText = (ai: GoogleGenAI): GoogleGenAI => {
         });
         const schema = request.response_format?.json_schema?.schema;
         const cleaned = cleanJsonText(text, expectJson, schema);
-        return toGeminiResponse(cleaned, selection.modelId || (selection.providerId === 'gemini-cli-agent' ? 'gemini-cli' : 'codex-cli'));
+        return toGeminiResponse(cleaned, selection.modelId || (selection.providerId === 'gemini-cli-agent' ? 'gemini-cli' : selection.providerId === 'claude-code-agent' ? 'claude-code' : 'codex-cli'));
       } catch (error) {
         // Electron prefixes errors from the main process with its own wording; show only the reason.
         const message = error instanceof Error ? error.message : String(error);

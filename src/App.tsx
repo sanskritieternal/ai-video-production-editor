@@ -1394,6 +1394,7 @@ function App() {
         });
     }, [changeRequests, shotPrompts]);
     const autosaveTimerRef = useRef<number | null>(null);
+    const autosaveRetryRef = useRef<(() => void) | null>(null);
     const lastAutoSaveRef = useRef<number>(0);
     const suppressAutosaveRef = useRef(true);
     const autoSaveFailureNotifiedRef = useRef(false);
@@ -3944,6 +3945,13 @@ It may have been moved or deleted.`);
         if (projectSyncStatus.state === 'incoming') return;
         const now = Date.now();
         if (now - lastAutoSaveRef.current < autosaveSettings.minIntervalMs) {
+            // Too soon after the last save. Returning here left the change unsaved until the next edit, which
+            // may never come (an import or a batch is one edit), so try again when the wait is over.
+            if (autosaveTimerRef.current) window.clearTimeout(autosaveTimerRef.current);
+            autosaveTimerRef.current = window.setTimeout(() => {
+                autosaveTimerRef.current = null;
+                autosaveRetryRef.current?.();
+            }, autosaveSettings.minIntervalMs - (now - lastAutoSaveRef.current) + 250);
             return;
         }
         setIsAutoSaving(true);
@@ -4058,6 +4066,8 @@ It may have been moved or deleted.`);
         pushProjectToCloud,
         upsertRecentProject,
     ]);
+
+    autosaveRetryRef.current = runAutoSave;
 
     const scheduleAutoSave = useCallback(() => {
         if (!autosaveSettings.enabled) {

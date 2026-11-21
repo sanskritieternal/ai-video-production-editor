@@ -413,6 +413,9 @@ const parseShots = (body: string, pkg: ParsedProjectPackage, registry: Registry)
       visualTriggers: list(fields.visualTriggers),
       analysisNotes: text(fields.analysisNotes) ? [text(fields.analysisNotes)!] : undefined,
     }));
+    // "Continuity context: Auto" is the app's own default and needs no import; any other value has no place here.
+    const continuity = (fields['Continuity context'] || '').trim();
+    if (continuity && !/^auto$/i.test(continuity)) pkg.warnings.push(`Shot ${shotNumber}: the app has no place for "Continuity context: ${continuity}", so it was not imported.`);
     const environment = text(fields.environment);
     if (environment) { const name = nameOf(environment); if (name) shot.environment = name; }
     for (const field of ['characters', 'products'] as const) {
@@ -719,6 +722,14 @@ export const applyProjectPackage = (state: ProjectPackageState, pkg: ParsedProje
       const index = assets.findIndex((entry) => entry.category === category && sameName(entry.name, asset.name));
       if (index >= 0) assets[index] = { ...assets[index], ...patch };
       else assets.push({ id: makeId('asset'), category, name: asset.name, imageUrl: null, createdAt: new Date(now()).toISOString(), ...patch } as unknown as ExtraAsset);
+    }
+    // The YouTube file's thumbnail prompt is the picture brief for a thumbnail that has none of its own.
+    const thumbnailBrief = (storyBible.publishDetails as PublishDetails | undefined)?.thumbnailPrompt?.trim();
+    if (thumbnailBrief) {
+      let given = false;
+      for (let index = 0; index < assets.length && !given; index += 1) {
+        if (assets[index].category === 'thumbnail' && !assets[index].description?.trim()) { assets[index] = { ...assets[index], description: thumbnailBrief }; given = true; }
+      }
     }
     storyBible.extraAssets = { ...(storyBible.extraAssets || {}), assets };
   }

@@ -128,3 +128,30 @@ test('structured output must satisfy required fields before it reaches callers',
     (globalThis as any).window = previousWindow;
   }
 });
+
+test('Claude Code can be chosen as the text provider, and a signed-out CLI fails at once with the reason', async () => {
+  const previousStorage = globalThis.localStorage;
+  const previousWindow = (globalThis as any).window;
+  const values = new Map<string, string>();
+  (globalThis as any).localStorage = { getItem: (key: string) => values.get(key) || null, setItem: (key: string, value: string) => values.set(key, value) };
+  let agentsLogin = 'unknown';
+  let asked: string | null = null;
+  (globalThis as any).window = { electron: { localAgents: {
+    list: async () => [{ id: 'claude-code', installed: true, login: agentsLogin }],
+    generateText: async ({ agent }: { agent: string }) => { asked = agent; return { text: '{"ok":true}' }; },
+  } } };
+  try {
+    assert.deepEqual(setPipelineTextSelection({ providerId: 'claude-code-agent' }), { providerId: 'claude-code-agent' });
+    const ai = withPipelineText({ models: { generateContent: async () => ({ text: 'original' }) } } as any);
+    const params = { contents: 'Write beats', config: { responseMimeType: 'application/json' } };
+    await assert.rejects(() => ai.models.generateContent(params), /Claude Code is installed but not signed in/);
+    assert.equal(asked, null, 'no request was sent to the CLI');
+    agentsLogin = 'likely';
+    const result = await ai.models.generateContent(params);
+    assert.deepEqual(JSON.parse(result.text!), { ok: true });
+    assert.equal(asked, 'claude-code');
+  } finally {
+    (globalThis as any).localStorage = previousStorage;
+    (globalThis as any).window = previousWindow;
+  }
+});

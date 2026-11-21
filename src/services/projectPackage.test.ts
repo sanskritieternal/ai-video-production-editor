@@ -334,9 +334,9 @@ test('a shot keeps its music cue, sound cue and planned transition as notes', ()
 });
 
 test('fields the app has no place for are reported, not dropped silently', () => {
-  const pkg = parseProjectPackage([{ name: '5_Shots.md', text: '### Shot S01-01 — Scene 1\n\nshot: 1\nprompt: x\nstart: 00:00\nend: 00:08\nContinuity context: carries on from before\n' }]);
+  const pkg = parseProjectPackage([{ name: '5_Shots.md', text: '### Shot S01-01 — Scene 1\n\nshot: 1\nprompt: x\nstart: 00:00\nend: 00:08\nCatering notes: carries on from before\n' }]);
   const warning = pkg.warnings.find((entry) => /no place for/.test(entry)) || '';
-  assert.match(warning, /^Shot: the app has no place for start, end, Continuity context/);
+  assert.match(warning, /^Shot: the app has no place for start, end, Catering notes/);
   assert.ok(!/prompt/.test(warning), 'a field that was read is not listed');
 });
 
@@ -371,4 +371,19 @@ test('a YouTube metadata file is read into the project and a chosen title is kep
   assert.equal(first.storyBible.publishDetails?.chosenTitle, 'First');
   const picked = { ...first, storyBible: { ...first.storyBible, publishDetails: { ...first.storyBible.publishDetails!, chosenTitle: 'My own title' } } };
   assert.equal(applyProjectPackage(picked, pkg).state.storyBible.publishDetails?.chosenTitle, 'My own title');
+});
+
+test('the YouTube file thumbnail prompt becomes the brief of a thumbnail asset that has none', () => {
+  const sheet = '# YouTube metadata — X\n\n## Titles\n\n```\n1. First\n```\n\nrecommended: 1\n\n## Thumbnail\n\n```\nbasedOnShot: 2\nthumbnailText: Hi\nthumbnailPrompt: a lamp at dusk, warm light\n```\n';
+  const pkg = parseProjectPackage([...FILES, { name: 'YouTube_Metadata.md', text: sheet }]);
+  const { state } = applyProjectPackage(emptyState(), pkg, { now: () => 1000 });
+  const thumbnail = state.storyBible.extraAssets!.assets.find((entry) => entry.category === 'thumbnail')!;
+  assert.equal(thumbnail.description, 'a lamp at dusk, warm light');
+});
+
+test('"Continuity context: Auto" in a shot is not reported as lost, another value is', () => {
+  const shots = (value: string) => `# Shots\n\n\`\`\`\n### Shot S001-01 — Scene 1\n\nshot: 1\nprompt: a lamp\nContinuity context: ${value}\n\`\`\`\n`;
+  const warn = (value: string) => parseProjectPackage([{ name: '5_Shots.md', text: shots(value) }]).warnings.filter((entry) => /Continuity context/.test(entry));
+  assert.deepEqual(warn('Auto'), []);
+  assert.equal(warn('Locked to shot 3').length, 1);
 });

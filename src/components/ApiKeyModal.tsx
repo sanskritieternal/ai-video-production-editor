@@ -777,7 +777,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                         }}
                                     >
                                         {PIPELINE_TEXT_PROVIDERS.map(provider => (
-                                            <option key={provider.id} value={provider.id} disabled={(provider.id === 'codex-agent' && !localAgents.some(agent => agent.id === 'codex' && agent.installed)) || (provider.id === 'gemini-cli-agent' && !localAgents.some(agent => agent.id === 'gemini-cli' && agent.installed))}>
+                                            <option key={provider.id} value={provider.id} disabled={(provider.id === 'codex-agent' && !localAgents.some(agent => agent.id === 'codex' && agent.installed)) || (provider.id === 'gemini-cli-agent' && !localAgents.some(agent => agent.id === 'gemini-cli' && agent.installed)) || (provider.id === 'claude-code-agent' && !localAgents.some(agent => agent.id === 'claude-code' && agent.installed))}>
                                                 {provider.label} · {provider.connectionType}
                                             </option>
                                         ))}

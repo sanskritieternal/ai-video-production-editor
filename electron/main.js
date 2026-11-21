@@ -854,12 +854,12 @@ ipcMain.handle('corridorKey:process', async (_event, payload) => {
 // Local coding agents over ACP (see local-agents.js); the editor's tools reach them through studio-mcp-server.js
 localAi.register(ipcMain);
 ipcMain.handle('localAgents:list', async () => localAgents.list());
-// Text-only requests go to the CLI named in the payload (Codex unless it says Gemini CLI).
-const textAgent = (payload) => (payload && payload.agent === 'gemini-cli' ? require('./gemini-text') : require('./codex-text'));
+// Text-only requests go to the CLI named in the payload (Codex unless it says Gemini CLI or Claude Code).
+const textAgent = (payload) => (payload && payload.agent === 'gemini-cli' ? require('./gemini-text') : payload && payload.agent === 'claude-code' ? require('./claude-text') : require('./codex-text'));
 ipcMain.handle('localAgents:generateText', async (_event, payload) => textAgent(payload).generate(payload));
 // A cancel names only the request, so try both CLIs; the one that owns it stops.
 ipcMain.handle('localAgents:cancelText', async (_event, payload) => {
-  const results = [require('./codex-text').cancel(payload), require('./gemini-text').cancel(payload)];
+  const results = [require('./codex-text').cancel(payload), require('./gemini-text').cancel(payload), require('./claude-text').cancel(payload)];
   return { ok: results.some((result) => result && result.ok) };
 });
 ipcMain.handle('localAgents:prompt', async (_event, payload) => localAgents.prompt(payload));

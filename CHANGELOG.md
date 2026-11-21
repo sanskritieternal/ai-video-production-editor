@@ -20,6 +20,24 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.40] - 2026-11-21
+
+Tag `v3.2.40`.
+
+### Added
+
+- Claude Code can be chosen as the text provider (Settings, and per project) for script analysis, prompts, continuity checks and marketing text. It runs with every tool off, in an empty folder, and keeps no session.
+
+### Fixed
+
+- A text provider that is installed but not signed in now fails at once with the reason and how to sign in, instead of after two or three minutes. When an error appears and the page is scrolled down, the page scrolls up to show it.
+- Autosave could leave a change unsaved for good: a save that came less than a minute after the last one gave up and never tried again, so an import, a batch or a set of transitions might never reach the project file. It now tries again when the minute is over.
+- The Export page kept the range and file name of another project (a 25-second range from one film would cut the next one). Opening a different project resets the range, the output folder and the file name.
+- Choosing "No voice" (or any voice) on the Filming page no longer leaves the "Who speaks the narration?" question to appear anyway.
+- Marketing assets: Linked concepts now lists every cast member, place and prop (it stopped at the first eight), Linked shots lists every shot (it stopped at twelve), and an imported thumbnail gets the YouTube file's thumbnail prompt as its description.
+- Character reference images are asked to show one character only, so bystanders no longer appear behind them and leak into shots.
+- Package import no longer reports "Continuity context: Auto" as lost.
+
 ## [3.2.39] - 2026-11-21
 
 Tag `v3.2.39`.

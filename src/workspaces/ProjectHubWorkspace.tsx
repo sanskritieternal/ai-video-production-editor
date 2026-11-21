@@ -68,7 +68,7 @@ import { getDefaultHubImageModel, getDefaultHubVideoModel, subscribeAiProviderDe
 import { defineModelCatalog, describeModelStatus, findModelCapability, isModelTaskSupported } from '../services/modelCapabilityRegistry';
 import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, getCustomVideoDurationConfig } from '../services/customVideoAdapter';
 import { adaptPromptForModel, promptStyleGuide } from '../services/promptStyle';
-import { applyVoicePlan, modelSpeaksFromPrompt, planVoice, resolveVoiceSource, resolveVoiceType, VOICE_SOURCES, VOICE_SOURCE_HINTS, VOICE_SOURCE_LABELS, VOICE_TYPES, VOICE_TYPE_LABELS, type VoiceSource, type VoiceType } from '../services/videoNarrationPrompt';
+import { applyVoicePlan, modelSpeaksFromPrompt, planVoice, resolveVoiceSource, resolveVoiceType, shouldAskWhoSpeaks, VOICE_SOURCES, VOICE_SOURCE_HINTS, VOICE_SOURCE_LABELS, VOICE_TYPES, VOICE_TYPE_LABELS, type VoiceSource, type VoiceType } from '../services/videoNarrationPrompt';
 import type { BatchItem } from '../services/batchRun';
 import { CuePlanPanel } from '../components/CuePlanPanel';
 import { NarratorPanel } from '../components/NarratorPanel';
@@ -1630,6 +1630,8 @@ const composeReferencePrompt = (reference: ReferenceItem, opts?: { includeCamera
         if (reference.baseAge && !/\b\d{1,3}[- ]?(?:year|yr)s?[- ]?old\b|\bage[d]?\s*\d{1,3}\b/i.test(basePrompt)) {
             extras.push(`The person looks about ${reference.baseAge} years old, not older`);
         }
+        // A reference image shows one character. Without this the picture often adds bystanders behind them, who then leak into shots.
+        extras.push('Only this one character is in the picture: no other people, children, animals or creatures anywhere in the frame');
         extras.push(getOptionPrompt(CHARACTER_BACKGROUND_OPTIONS, reference.characterBackground));
         extras.push(getOptionPrompt(CHARACTER_PERSPECTIVE_OPTIONS, reference.characterPerspective));
         const locks = reference.consistencyLocks || [];
@@ -4417,6 +4419,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const setError = useCallback((value: string | null) => {
         lastErrorRef.current = value;
         setErrorState(value);
+        // The error banner is at the top of the page; scrolled down, a failure was invisible.
+        if (value) requestAnimationFrame(() => phaseScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' }));
     }, []);
     // An error belongs to the project it happened in.
     useEffect(() => { setError(null); }, [projectPath, setError]);
@@ -14101,8 +14105,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         // A new project may have asked to be asked who speaks the narration; the first filming batch asks.
         beforeStartAsk: async () => {
             const live = batchLiveRef.current;
-            if (!live.storyBible?.voiceChoicePending) return true;
-            if (!live.shotPrompts.some((shot: ShotPrompt) => shot.voiceoverText?.trim())) return true;
+            // A voice chosen on this page (such as "No voice") already answers the question.
+            if (!shouldAskWhoSpeaks(live.storyBible, live.shotPrompts.some((shot: ShotPrompt) => shot.voiceoverText?.trim()))) {
+                if (live.storyBible?.voiceChoicePending && live.storyBible?.voiceSource) live.setStoryBible((previous: StoryBible) => ({ ...previous, voiceChoicePending: false }));
+                return true;
+            }
             const record = await confirmAction(
                 'Some shots have narration. Who should speak it?\n\nRecord it once: one voice in every shot, the clips are filmed silent. It needs a voice provider key and uses voice credits.\n\nVideo model speaks: free with each clip, but each clip is made on its own, so the voice can change from clip to clip.\n\nClosing this window picks "Video model speaks". You can change it later on this page.',
                 { title: 'Who speaks the narration?', confirmLabel: 'Record it once', cancelLabel: 'Video model speaks' },

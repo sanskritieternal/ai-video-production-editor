@@ -297,8 +297,8 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                             {references.length > 0 && (
                                 <div className="field-group">
                                     <label>Linked Concepts</label>
-                                    <div className="concept-chips">
-                                        {references.slice(0, 8).map((ref) => {
+                                    <div className="concept-chips" style={{ maxHeight: 180, overflowY: 'auto' }}>
+                                        {references.map((ref) => {
                                             const isLinked =
                                                 selectedAsset.linkedConceptIds?.includes(ref.id);
                                             return (
@@ -329,8 +329,8 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                             {shotPrompts.length > 0 && (
                                 <div className="field-group">
                                     <label>Linked Shots</label>
-                                    <div className="shot-chips">
-                                        {shotPrompts.slice(0, 12).map((shot) => {
+                                    <div className="shot-chips" style={{ maxHeight: 180, overflowY: 'auto' }}>
+                                        {shotPrompts.map((shot) => {
                                             const isLinked =
                                                 selectedAsset.linkedShotNumbers?.includes(
                                                     shot.shot

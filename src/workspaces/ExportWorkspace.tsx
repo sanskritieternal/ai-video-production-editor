@@ -34,6 +34,7 @@ import {
 import { ffmpegNotes, ffmpegPreflight } from './export-pro/preflight';
 import { finishRun, nextRunnableJob, queueSummary, updateJob, type ExportJob } from './export-pro/exportState';
 import { dispatchExportCommand, getExportState, setExportState, subscribeExportState } from './export-pro/exportStore';
+import { projectChanged, resetForProject } from './export-pro/projectReset';
 import type { ExportDispatch } from './export-pro/ExportFields';
 import type { ExportViewModel } from './export-pro/ExportViewShared';
 import ExportViewer from './export-pro/ExportViewer';
@@ -122,6 +123,15 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         const base = projectPath ? projectPath.replace(/[/\\]+$/, '').split(/[/\\]/).pop() : '';
         return base || 'Sequence 01';
     }, [projectPath]);
+    // The range and the file name belong to one project: a different project starts from the whole sequence.
+    useEffect(() => {
+        if (!projectPath) return;
+        let last: string | null = null;
+        try { last = window.localStorage?.getItem('avpe.exportPage.project.v1') ?? null; } catch { /* no storage */ }
+        if (!projectChanged(last, projectPath)) return;
+        try { window.localStorage?.setItem('avpe.exportPage.project.v1', projectPath); } catch { /* no storage */ }
+        setExportState((current) => resetForProject(current, timelineName));
+    }, [projectPath, timelineName]);
     const range = resolveRange(settings.range, timelineDuration);
     const fps = settings.video.fps;
 
