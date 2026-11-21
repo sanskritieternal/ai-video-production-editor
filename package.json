@@ -1,7 +1,7 @@
 {
   "name": "ai-video-production-editor",
   "private": true,
-  "version": "3.2.72",
+  "version": "3.2.73",
   "description": "Local-first open-source AI video production editor for multi-model media workflows.",
   "author": "Eternal",
   "license": "GPL-3.0-or-later",
@@ -40,6 +40,7 @@
     "test": "node scripts/run-tests.mjs",
     "fuzz:voice": "node --no-warnings scripts/fuzz-voice.mjs",
     "measure:speech": "node --no-warnings scripts/measure-speech-timing.mjs",
+    "measure:clean": "node --no-warnings scripts/measure-voice-clean.mjs",
     "bake-looks": "node scripts/bake-look-library.mjs",
     "test:provider-defaults:ui": "node scripts/test-ai-provider-defaults-ui.mjs",
     "check:icons": "node scripts/check-icons.mjs",

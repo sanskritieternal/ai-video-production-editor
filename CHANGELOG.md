@@ -20,6 +20,27 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.73] - 2026-11-22
+
+Tag `v3.2.73`.
+
+### Added
+
+- **Clean voice** (the research's item I, the voice clean-up chain of hildegard, as parameters and not code). A recording of a person often carries what a voice does not: rumble from wind, handling or a desk, and the steady tone of mains power at 50 or 60 Hz with its harmonics. Clean voice takes out what can be taken out safely: a 4th-order high-pass at 80 Hz for the rumble; a narrow notch for each mains line, found by looking **only in the quiet pauses**, where a voice cannot be mistaken for hum (a voice's own harmonics often fall on 100, 120 or 150 Hz); and a level change to a loudness (ITU-R BS.1770 integrated loudness, gated, -16 LUFS by default), never raised by more than 12 dB (a much quieter clip would raise its noise as much as its voice) and never past a -1 dBFS peak. It does **not** remove noise, gate, compress or de-click: those change a voice in ways that need listening to judge. It is in three places:
+  - **Character voices:** "Clean the samples first (rumble, mains hum)", on by default, before the reference clips are tidied and joined into the clone sample (the level is left to the join); the question before the clip goes to ElevenLabs says what was done to each sample.
+  - **The Voice page:** a **Clean voice** button on each clip makes a cleaned new take at -16 LUFS; the clip you had stays as the earlier take, and the words, their timing and where the speech is carry over. It is for a recording of a person; a voice an engine made has nothing to clean.
+  - **The agent tool `voice_clean`:** adds the cleaned clip to the Media Bin and returns a report: the hum lines found and how far each stood out, the share of the sound that was rumble, loudness and peak before and after, the gain, and notes (for example that no pause was long enough to tell hum from the voice).
+- `npm run measure:clean` (Windows): the measurement below, repeatable.
+- The fuzz script (`npm run fuzz:voice`) also throws hostile samples, rates and options at the cleaner.
+
+### Checked and not checked
+
+- **Measured on real speech.** The two Windows desktop voices read three texts each; 50, 100 and 150 Hz hum (about -38, -40 and -44 dBFS), a 25 Hz rumble (-28 dBFS) and a little hiss were added; the clips were cleaned; and what changed was measured with a correlation written separately from the cleaner. Hum was found at 50, 100 and 150 Hz in all six clips and came down by 31 to 65 dB (48 dB on average), the rumble by 40 dB, and the voice's level stayed within 0.31 dB of the clean original (0.26 dB on average).
+- **Three things the checking found.** The first version found no hum on those clips, because the rumble made the pauses too loud to count as quiet; quietness is now judged without the band below 40 Hz, and a test covers it. The loudness meter I first wrote read 0.26 dB low, because its K-weighting filter was derived from a formula and did not match the standard's own coefficients (the standard has +0.691 dB at 997 Hz, mine +0.43); it now uses the standard's 48 kHz coefficients (a clip at another rate is brought to 48 kHz for the measurement), and a 1 kHz sine at -23 dBFS reads -23.0 LUFS within 0.15 LU from 16 to 96 kHz. The fuzz script found that a clip with an unusable sample rate came back with its non-numbers in it; it now comes back clean.
+- Checked in the real Voice page with a stand-in recording (voice-like bursts and pauses, 50 Hz hum and its harmonics, 25 Hz rumble): the button gave "Cleaned: rumble below 80 Hz removed, 50 Hz hum notched (3 lines), level -23 to -17.8 LUFS", the clip became "Take 2 of 2" with the same length and the speech map kept, and a correlation written in the page measured the hum down by 59, 46 and 18 dB at 50, 100 and 150 Hz (the last limited by the hiss under it), the rumble down by 34 dB and the voice up by the level change. The full suite and the typecheck pass.
+- **Not checked.** Nothing was listened to. Recordings from real microphones and rooms: hum that drifts in frequency, buzz and other interference, music behind a voice. A recording with no pause of 0.4 s that is quiet enough is not searched for hum (and says so). A voice whose fundamental wanders through 100 or 150 Hz loses a little where a notch sits (up to about a dB in the test). The peak ceiling is a sample peak, not a true peak. Whether cleaning the samples makes a better ElevenLabs clone was not tried.
+- **Not built.** Noise reduction, a gate, compression, de-clicking, a true-peak limiter, cleaning the sound of a clip before it is dubbed, and cleaning many clips at once.
+
 ## [3.2.72] - 2026-11-22
 
 Tag `v3.2.72`.
