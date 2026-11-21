@@ -20,6 +20,26 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.66] - 2026-11-21
+
+Tag `v3.2.66`.
+
+### Fixed
+
+- **A very long text with few full stops no longer makes the Voice page wait.** The splitter that finds where a sentence ends looked back over everything before each full stop, so the time it took grew with the square of the text; a long chapter pasted as one paragraph could keep the page busy for a long time before the first word was spoken. It now looks at the few characters before and after each full stop only. In the real Voice page a text of about 150,000 characters was cut and spoken in about 1.3 seconds. The rules for where a sentence ends are unchanged (initials such as "J. K.", abbreviations such as "Dr.", numbers in a list); tests pin them.
+- **The sample a voice plays for its model.** Listening to a voice with the ElevenLabs engine played the recording kept from an earlier model when the model had been changed, because the memory of samples did not know the model. The model is now part of the key (other engines are not affected).
+- **A clip whose length cannot be measured no longer puts NaN or Infinity in a file or on the Timeline.** A media item with a missing, NaN, Infinity or negative duration (a recording whose length could not be read) gave captions with `NaN` or `Infinity` in the SRT, VTT and ASS files, a dialogue layout with lines pushed out of the Timeline, and a dub placement with no end. Such a length now counts as zero: its captions are timed from the text, a dialogue line takes no room, a dub line is placed at its slot. The same for a caption start or Timeline origin that is not a number, a picture size that is not a number in an ASS file, a sample rate of zero when resampling, and an agent tool call with an infinite `start` (refused with a message, or ignored where the start is optional).
+
+### Added
+
+- **A fuzz script for the voice code**: `npm run fuzz:voice [seed] [rounds]` throws random hostile text (speaker lines, directives, brackets, Hindi, Gujarati, emoji, control characters) and random lengths and times (missing, NaN, Infinity, negative) at the parsers and builders of the Voice page, ScriptFlow's dialogue split, captions, dubbing, character-voice files and the ElevenLabs request helpers, and reports an exception, a call that takes longer than 150 ms, or a broken rule (a letter lost when a long text is cut, a time that is not a number, a line with no text, a sound level out of range). It exits with 1 on a finding and takes about 3 seconds for 3000 rounds. The scripts it was made from are what found the three fixes above.
+
+### Checked and not checked
+
+- Checked: the full suite (1861 tests, 1860 pass, 1 skipped on purpose) and the typecheck pass; the fuzz script finds nothing on seven seeds (12345, 2 and 31337 with 3000 rounds each; 7, 99, 2024 and 555 with 4000); with the fixes in `voiceScript.ts`, `voiceTiming.ts`, `voiceDub.ts` and `voiceDialogue.ts` taken out it reports 10 findings in 8 functions, so it does catch what it was made for; the long text was spoken in the real Voice page with a stand-in voice (no real engine).
+- **Not checked.** Random input is a search, not a proof: the script tries the inputs that can really arrive (a length that could not be measured, a start that is not a number), not a clip or a Timeline window that already has NaN inside it, which would be a bug of whoever made it and is left alone on purpose. Nothing was listened to, and no real engine or account was used.
+- **Not built.** A fuzz run as part of the normal test suite (it is run by hand for now; with a fixed seed it would be repeatable), and fuzzing of the engines' answers beyond the ElevenLabs ones.
+
 ## [3.2.65] - 2026-11-21
 
 Tag `v3.2.65`.
