@@ -722,3 +722,18 @@ test('voice_dub_fit plans the speed and the quiet of each line, and voice_dialog
     mcp.dispose();
   }
 });
+
+test('voice_script_check says how Gemini would be told to say each line with a mood or a speed', async () => {
+  const { ctx } = createTestContext();
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const result = await mcp.call('voice_script_check', { text: ['[mood: very sad] Please stay.', 'Plain line.', '[speed: 1.3] Quickly now.', '[mood: mysterious] Hmm.'].join(String.fromCharCode(10)) });
+    const byLine = (line: number) => result.lines.find((entry: any) => entry.line === line);
+    assert.equal(byLine(1).geminiStyle, 'very sadly');
+    assert.equal(byLine(2).geminiStyle, undefined);
+    assert.equal(byLine(3).geminiStyle, 'quickly');
+    assert.equal(byLine(4).geminiStyle, undefined, 'a mood the editor does not know tells Gemini nothing');
+  } finally {
+    mcp.dispose();
+  }
+});

@@ -224,8 +224,8 @@ test('an engine without speed, pitch and volume says the line as usual, and a mo
   const { speaker, calls, settingsSeen } = makeSpeaker();
   const gemini: VoiceSettings = { engine: 'gemini', voice: 'Kore', rate: 0, pitch: 0, volume: 0 };
   await speaker.speak('[mood: angry] Get out.', gemini);
-  assert.deepEqual(calls, ['Get out.']);
-  assert.deepEqual(settingsSeen[0], gemini);
+  assert.deepEqual(calls, ['Get out.'], 'the engine gets the words only: Gemini is told how to say them with its settings, not in the text');
+  assert.deepEqual(settingsSeen[0], { ...gemini, style: 'angrily' });
   await speaker.speak('[mood: mysterious] Hello.', SETTINGS);
   assert.deepEqual(calls[1], 'Hello.');
   assert.deepEqual(settingsSeen[1], SETTINGS, 'an unknown mood changes nothing');
@@ -343,4 +343,20 @@ test('a clip that cannot be read, or has no speech in it, is still spoken, with 
   assert.equal(item.prompt, 'Hello there.');
   const silent = makeRoomySpeaker({ decode: async () => ({ samples: new Float32Array(RATE_OF_SOUND), rate: RATE_OF_SOUND }) });
   assert.equal((await silent.speaker.speak('Hello there.', SETTINGS)).speechRuns, undefined);
+});
+
+test('a Gemini line told to be said angrily is another recording than the same words said plainly, and is remembered', async () => {
+  const { speaker, calls, settingsSeen } = makeSpeaker();
+  const gemini: VoiceSettings = { engine: 'gemini', voice: 'Kore', rate: 0, pitch: 0, volume: 0 };
+  await speaker.speak('Get out.', gemini);
+  await speaker.speak('[mood: angry] Get out.', gemini);
+  await speaker.speak('[mood: sad] Get out.', gemini);
+  await speaker.speak('[mood: angry] Get out.', gemini);
+  assert.equal(calls.length, 3, 'plain, angry and sad are three recordings; angry again is remembered');
+  assert.deepEqual(settingsSeen.map((used) => used.style), [undefined, 'angrily', 'sadly']);
+  assert.equal(speaker.pendingCalls('[mood: angry] Get out.', gemini), 0);
+  assert.equal(speaker.pendingCalls('[mood: tired] Get out.', gemini), 1);
+  // Other engines do not care about a style: the same words in the same voice are the same recording.
+  await speaker.speak('Hello.', SETTINGS);
+  assert.equal(speaker.pendingCalls('Hello.', { ...SETTINGS, style: 'angrily' }), 0);
 });

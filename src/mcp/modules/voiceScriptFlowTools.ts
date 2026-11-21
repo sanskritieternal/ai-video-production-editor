@@ -11,6 +11,7 @@ import {
 } from '../../services/voicePronunciation.ts';
 import { CAPTION_FORMATS, CAPTION_SHAPES, captionsAtTimes, captionsForClip, describeTimingSource, type AssLook, type CaptionFormat, type CaptionShape } from '../../services/voiceTiming.ts';
 import { describeScriptTools, parseDirectives, parseScriptText, planScript } from '../../services/voiceScript.ts';
+import { deliveryStyle } from '../../services/voiceMood.ts';
 import { checkLabel, compareSpoken } from '../../services/voiceQc.ts';
 import { describeLevelling, layoutDialogue, matchSpeakerLevels, trackLabel } from '../../services/voiceDialogue.ts';
 import { LANGUAGES, findLanguage, fitVerdict, parseKeepList, translateScript } from '../../services/voiceTranslate.ts';
@@ -587,7 +588,7 @@ const tools: StudioTool[] = [
   },
   {
     name: 'voice_script_check',
-    description: 'Checks a script for the Voice page directives without speaking anything (read-only and free): [mood: worried], [emotion: sad, tired], a bare [whispering] and [speed: 1.2] set how the whole line is said (speed, pitch and volume of Edge, Azure and Windows voices, speed, stability and style of ElevenLabs voices; the result lists them per line), and [pause 1s], [pause 500ms], [pause 2], [pause] (0.6 s), [short pause], [beat], [long pause] (silence, at most 10 s; a bare number is seconds, over 10 it is milliseconds), [[shown|spoken]] (captions show the first, the voice says the second; [[(laughs)|]] is shown but not spoken), [interrupt] (the line starts before the one it cuts into ends, when placed with voice_dialogue_place), and unknown [tags] (never spoken). Returns the text as captions will show it, the total pause time, warnings with line numbers, and per line how many pieces it is spoken in. Pass maxChars to see how a line would be cut at sentence ends for an engine with a text limit.',
+    description: 'Checks a script for the Voice page directives without speaking anything (read-only and free): [mood: worried], [emotion: sad, tired], a bare [whispering] and [speed: 1.2] set how the whole line is said (speed, pitch and volume of Edge, Azure and Windows voices, speed, stability and style of ElevenLabs voices, and for Gemini voices a short instruction in front of the line such as "Say sadly:", which Gemini follows as it sees fit; the result lists them per line, with the Gemini instruction as geminiStyle), and [pause 1s], [pause 500ms], [pause 2], [pause] (0.6 s), [short pause], [beat], [long pause] (silence, at most 10 s; a bare number is seconds, over 10 it is milliseconds), [[shown|spoken]] (captions show the first, the voice says the second; [[(laughs)|]] is shown but not spoken), [interrupt] (the line starts before the one it cuts into ends, when placed with voice_dialogue_place), and unknown [tags] (never spoken). Returns the text as captions will show it, the total pause time, warnings with line numbers, and per line how many pieces it is spoken in. Pass maxChars to see how a line would be cut at sentence ends for an engine with a text limit.',
     parameters: {
       type: 'object',
       properties: {
@@ -619,6 +620,7 @@ const tools: StudioTool[] = [
           ...(plan.chunked ? { cutAtSentenceEnds: true } : {}),
           ...(plan.interrupts ? { interrupts: true } : {}),
           ...(plan.delivery ? { delivery: plan.delivery } : {}),
+          ...(deliveryStyle(plan.delivery) ? { geminiStyle: deliveryStyle(plan.delivery) } : {}),
           ...(plan.spoken !== plan.shown ? { spoken: plan.spoken } : {}),
         })),
       };

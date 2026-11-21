@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MOODS, deliveryExpression, deliveryProsody, describeDelivery, describeExpression, describeProsody, isMoodPhrase, mergeDelivery, moodProblem, readMood, withDelivery } from './voiceMood.ts';
+import {
+  MOODS, deliveryExpression, deliveryProsody, deliveryStyle, describeDelivery, describeExpression, describeProsody, geminiSpeechText, isMoodPhrase, mergeDelivery, moodProblem, readMood, withDelivery,
+} from './voiceMood.ts';
 
 const edge = { engine: 'edge', voice: 'hi-IN-SwaraNeural', rate: 0, pitch: 0, volume: 0 };
 
 test('moods are read from words, with modifiers for the next mood word', () => {
-  assert.deepEqual(readMood('worried'), { used: ['worried'], unknown: [], delta: { rate: 4, pitch: 3, volume: -8 }, expression: { stability: -0.1, style: 0.1 } });
+  assert.deepEqual(readMood('worried'), { used: ['worried'], unknown: [], delta: { rate: 4, pitch: 3, volume: -8 }, expression: { stability: -0.1, style: 0.1 }, says: ['anxiously'] });
   assert.deepEqual(readMood('Whispering').used, ['whisper']);
   assert.equal(readMood('very angry').delta.rate, 12, 'very: one and a half times');
   assert.equal(readMood('a bit tired').delta.rate, -10, 'a bit: half');
@@ -49,7 +51,9 @@ test('engines take only the controls they have, and the others get the settings 
   const minimax = { engine: 'minimax', voice: '', rate: 0, pitch: 0, volume: 0 };
   assert.deepEqual(withDelivery(minimax, { mood: 'whispering' }), { ...minimax, rate: -10 }, 'speed only');
   const gemini = { engine: 'gemini', voice: 'Kore', rate: 0, pitch: 0, volume: 0 };
-  assert.equal(withDelivery(gemini, { mood: 'whispering' }), gemini);
+  assert.deepEqual(withDelivery(gemini, { mood: 'whispering' }), { ...gemini, style: 'softly, in a whisper' }, 'Gemini is told how to say it; its controls stay as they are');
+  assert.equal(withDelivery(gemini, { mood: 'mysterious' }), gemini, 'an unknown mood tells it nothing');
+  assert.equal(withDelivery(gemini, { speed: 1.05 }), gemini, 'a speed only a little off normal says nothing');
   const eleven = { engine: 'elevenlabs', voice: 'abc', rate: 0, pitch: 0, volume: 0 };
   assert.deepEqual(withDelivery(eleven, { mood: 'angry', speed: 1.5 }), { ...eleven, expression: { rate: 20, stability: -0.2, style: 0.3 } }, 'ElevenLabs: its own speed, stability and style, and the speed stops at +20%');
   assert.equal(withDelivery(edge, undefined), edge);
@@ -72,7 +76,9 @@ test('a delivery is described for people, with what the engine does with it', ()
   assert.equal(describeProsody({ rate: 0, pitch: 0, volume: 0 }), '');
   assert.equal(describeDelivery({ mood: 'whispering' }, 'edge'), 'whispering: speed -10%, pitch -2 Hz, volume -40%');
   assert.equal(describeDelivery({ mood: 'whispering' }, 'windows'), 'whispering: speed -10%, volume -40%');
-  assert.match(describeDelivery({ mood: 'whispering' }, 'gemini'), /^whispering: this voice has no speed, pitch or volume to change/);
+  assert.match(describeDelivery({ mood: 'whispering' }, 'gemini'), /^whispering: Gemini is told to say it softly, in a whisper \(an instruction in front of the line/);
+  assert.equal(describeDelivery({ mood: 'mysterious' }, 'gemini'), 'mysterious: no change for this voice');
+  assert.match(describeDelivery({ mood: 'whispering' }, 'custom'), /^whispering: speed -10%/, 'the other engines are described as before');
   assert.equal(describeDelivery({ mood: 'whispering' }, 'elevenlabs'), 'whispering: speed -10%, stability +0.15');
   assert.equal(describeDelivery({ mood: 'excited' }, 'elevenlabs'), 'excited: speed +15%, stability -0.25, style +0.35');
   assert.equal(describeDelivery({ mood: 'mysterious' }, 'elevenlabs'), 'mysterious: no change for this voice');
@@ -104,4 +110,33 @@ test('an ElevenLabs voice gets changes to its own speed, stability and style, ne
   assert.deepEqual(deliveryExpression({ mood: 'sad', speed: 1.1 }), { rate: -5, stability: -0.1, style: 0.1 });
   assert.deepEqual(deliveryExpression(undefined), { rate: 0, stability: 0, style: 0 });
   assert.equal(describeExpression({ rate: 0, stability: 0, style: 0 }), '');
+});
+
+test('Gemini is told how to say a line: moods as phrases, strength words in front, a speed written out', () => {
+  assert.equal(deliveryStyle(undefined), '');
+  assert.equal(deliveryStyle({}), '');
+  assert.equal(deliveryStyle({ mood: 'sad' }), 'sadly');
+  assert.equal(deliveryStyle({ mood: 'very sad' }), 'very sadly');
+  assert.equal(deliveryStyle({ mood: 'a bit tired' }), 'slightly wearily');
+  assert.equal(deliveryStyle({ mood: 'angry, tired' }), 'angrily and wearily');
+  assert.equal(deliveryStyle({ mood: 'whispering' }), 'softly, in a whisper');
+  assert.equal(deliveryStyle({ mood: 'mysterious' }), '', 'a word that is not a mood tells it nothing');
+  assert.equal(deliveryStyle({ speed: 1.2 }), 'quickly');
+  assert.equal(deliveryStyle({ speed: 1.5 }), 'very quickly');
+  assert.equal(deliveryStyle({ speed: 0.8 }), 'slowly');
+  assert.equal(deliveryStyle({ speed: 0.6 }), 'very slowly');
+  assert.equal(deliveryStyle({ speed: 1.1 }), '');
+  assert.equal(deliveryStyle({ speed: Number.NaN }), '');
+  assert.equal(deliveryStyle({ mood: 'angry', speed: 1.3 }), 'angrily and quickly');
+  assert.equal(deliveryStyle({ mood: 'fast', speed: 1.3 }), 'quickly', 'a mood that already says it is quick is not told twice');
+  assert.equal(deliveryStyle({ mood: 'tired', speed: 1.3 }), 'wearily and quickly');
+  for (const id of Object.keys(MOODS)) assert.ok(MOODS[id].say.length > 0 && !/[:\n]/.test(MOODS[id].say), id + ' has a phrase that cannot break the "Say …:" form');
+});
+
+test('what Gemini is sent is the line told how to be said, or the line alone', () => {
+  assert.equal(geminiSpeechText('Get out.', 'angrily'), 'Say angrily: Get out.');
+  assert.equal(geminiSpeechText('Get out.', '  very sadly  '), 'Say very sadly: Get out.');
+  assert.equal(geminiSpeechText('Get out.', ''), 'Get out.');
+  assert.equal(geminiSpeechText('Get out.', undefined), 'Get out.');
+  assert.equal(geminiSpeechText('નમસ્તે.', 'cheerfully'), 'Say cheerfully: નમસ્તે.');
 });

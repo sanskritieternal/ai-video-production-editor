@@ -66,6 +66,9 @@ for (let i = 0; i < rounds; i += 1) {
     const delivery = { mood: rand() < 0.7 ? one : undefined, speed: rand() < 0.5 ? (rand() < 0.2 ? NaN : rand() * 8 - 1) : undefined };
     run('withDelivery/' + engine, delivery, () => mood.withDelivery({ engine, voice: 'v', rate: Math.floor(rand() * 150 - 50), pitch: 0, volume: 0 }, delivery), (r) => (Number.isFinite(r.rate) && r.rate >= -50 && r.rate <= 100 && Number.isFinite(r.volume) && (!r.expression || (Number.isFinite(r.expression.rate) && Math.abs(r.expression.stability) <= 1 && Math.abs(r.expression.style) <= 1))) ? '' : 'out of range');
   }
+  const told = { mood: rand() < 0.7 ? one : undefined, speed: pick([undefined, NaN, Infinity, -1, 0, 0.5, 0.8, 1, 1.2, 1.5, 3]) };
+  run('deliveryStyle', told, () => mood.deliveryStyle(told), (style) => (typeof style === 'string' && !style.includes(':') && !style.includes(String.fromCharCode(10)) && !style.includes(String.fromCharCode(13)) ? '' : 'a colon or a line break in what Gemini is told'));
+  run('geminiSpeechText', { t, told }, () => mood.geminiSpeechText(t, mood.deliveryStyle(told)), (sent) => (typeof sent === 'string' && sent.endsWith(t) ? '' : 'the text is not what Gemini is sent last'));
   for (const mode of ['auto', 'headings', 'paragraphs', 'lines', 'words', 'dialogue']) {
     run('splitScript/' + mode, t, () => flow.splitScript(t, { mode, targetWords: Math.floor(rand() * 40) }), (pieces) => {
       if (pieces.some((p) => typeof p.text !== 'string' || !p.text.trim())) return 'an empty scene';

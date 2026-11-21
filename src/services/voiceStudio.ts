@@ -4,6 +4,7 @@
 import type { MediaItem } from '../types';
 import { getVideoDuration } from '../utils/helpers';
 import { GEMINI_VOICE_NAMES } from './narratorVoice';
+import { geminiSpeechText } from './voiceMood';
 import { DEFAULT_BACKUP, healthIsStale, nextHealth, type BackupSettings, type EdgeHealth } from './voiceFallback';
 import {
   DEFAULT_VOICE_SERVER, bindKeyToServer, buildDownloadRequest, buildSpeechRequest, buildVoicesRequest, keyForServer, parseSpeechResponse, parseVoiceList, sanitizeVoiceServer,
@@ -64,6 +65,8 @@ export type VoiceSettings = {
    * speed, stability and style (see voiceMood.ts and elevenLabsSettings.ts).
    */
   expression?: import('./voiceMood').Expression;
+  /** Set for one line only (never saved): how Gemini is told to say it, from a mood or a speed in the line ("sadly", "very quickly"). */
+  style?: string;
 };
 
 export const DEFAULT_VOICE_SETTINGS: VoiceSettings = { engine: 'edge', voice: 'en-US-AriaNeural', rate: 0, pitch: 0, volume: 0 };
@@ -368,7 +371,7 @@ export const synthesizeVoice = async (text: string, settings: VoiceSettings): Pr
   if (settings.engine === 'edge' || settings.engine === 'azure' || settings.engine === 'windows') return synthesizeDesktop(settings.engine, clean, settings);
   const voice = settings.voice?.trim() || undefined;
   let item: MediaItem;
-  if (settings.engine === 'gemini') item = await (await import('./geminiService')).generateSpeechWithTTS(clean, undefined, voice || 'Kore');
+  if (settings.engine === 'gemini') item = await (await import('./geminiService')).generateSpeechWithTTS(geminiSpeechText(clean, settings.style), undefined, voice || 'Kore');
   else if (settings.engine === 'minimax') item = await (await import('./replicateService')).generateSpeechWithMinimax(clean, { voice, speed: Math.max(0.5, Math.min(2, 1 + settings.rate / 100)) });
   else item = await (await import('./elevenLabsService')).generateSpeechWithElevenLabs(clean, { voiceId: voice, modelId: settings.model || undefined, expression: settings.expression });
   return { ...item, name: `${settings.engine}_${slug(clean)}.${item.name?.split('.').pop() || 'mp3'}`, prompt: clean, generatedBy: `${VOICE_ENGINE_LABELS[settings.engine]} ${voice || 'default'}` };
