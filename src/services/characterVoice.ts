@@ -1,0 +1,190 @@
+// A character's voice: which engine and voice speaks for them, kept with the character so every page uses the same one.
+// "Locking" a voice pins the engine, the voice and the speed, pitch and volume it was chosen with; a cloned voice also
+// remembers where it came from and who agreed to it. Pure code (no browser), so it runs under node's test runner.
+
+export const VOICE_PROFILE_ENGINES = ['edge', 'azure', 'windows', 'gemini', 'elevenlabs', 'minimax', 'custom'] as const;
+export const ENGINE_NAMES: Record<string, string> = {
+  edge: 'Edge', azure: 'Azure', windows: 'Windows', gemini: 'Gemini', elevenlabs: 'ElevenLabs', minimax: 'MiniMax', custom: 'Server',
+};
+
+// ---------------------------------------------------------------- consent
+
+/** Whose voice is in the samples. Cloning needs one of the first three; the last one stops it. */
+export type ConsentAnswer = 'own' | 'agreed' | 'synthetic' | 'not-agreed';
+export type VoiceConsentBasis = Exclude<ConsentAnswer, 'not-agreed'>;
+
+export const CONSENT_ANSWERS: Array<{ id: ConsentAnswer; label: string; detail: string }> = [
+  { id: 'own', label: 'It is my own voice', detail: 'The samples are me speaking.' },
+  { id: 'agreed', label: 'The person agreed to this', detail: 'They know their voice will be copied for this project, and said yes. Write their name below.' },
+  { id: 'synthetic', label: 'It is an AI-made voice', detail: 'Made by a video model or a voice engine, not recorded from a real person.' },
+  { id: 'not-agreed', label: 'They have not agreed, or I am not sure', detail: 'Then the voice must not be copied.' },
+];
+
+export type VoiceConsent = { basis: VoiceConsentBasis; /** Who agreed, when basis is "agreed". */ person?: string; at: string };
+
+export type ConsentCheck = { ok: boolean; message?: string; consent?: VoiceConsent };
+
+/** Whether the answer lets a voice be cloned, with the consent to keep when it does. */
+export const checkConsent = (answer: ConsentAnswer | '' | null | undefined, person: string, now: string = new Date().toISOString()): ConsentCheck => {
+  if (!answer) return { ok: false, message: 'Say whose voice is in the samples first.' };
+  if (answer === 'not-agreed') return { ok: false, message: 'A voice is only copied with the agreement of the person it belongs to. Ask them first, or use a different voice.' };
+  const name = String(person || '').trim().replace(/\s+/g, ' ');
+  if (answer === 'agreed' && name.length < 2) return { ok: false, message: 'Write the name of the person who agreed.' };
+  return { ok: true, consent: { basis: answer, ...(name ? { person: name.slice(0, 80) } : {}), at: now } };
+};
+
+export const describeConsent = (consent: VoiceConsent | undefined): string => {
+  if (!consent) return '';
+  if (consent.basis === 'own') return 'Own voice';
+  if (consent.basis === 'synthetic') return 'AI-made voice';
+  return consent.person ? `${consent.person} agreed` : 'Person agreed';
+};
+
+// ---------------------------------------------------------------- the profile
+
+export type CloneInfo = {
+  provider: 'elevenlabs';
+  voiceId: string;
+  sampleCount: number;
+  sampleSeconds: number;
+  /** ElevenLabs wants the voice verified before it can speak. */
+  requiresVerification: boolean;
+  /** ElevenLabs says the samples match a protected voice in its library. */
+  libraryMatch: boolean;
+};
+
+export type CharacterVoiceProfile = {
+  engine: string;
+  voice: string;
+  rate: number;
+  pitch: number;
+  volume: number;
+  lockedAt: string;
+  clone?: CloneInfo;
+  consent?: VoiceConsent;
+};
+
+export type VoiceSettingsLike = { engine: string; voice: string; rate: number; pitch: number; volume: number };
+
+/** Pins the voice chosen on the Voice page for a character. */
+export const lockVoice = (settings: VoiceSettingsLike, extras: { clone?: CloneInfo; consent?: VoiceConsent } = {}, now: string = new Date().toISOString()): CharacterVoiceProfile => ({
+  engine: settings.engine, voice: settings.voice, rate: settings.rate, pitch: settings.pitch, volume: settings.volume, lockedAt: now,
+  ...(extras.clone ? { clone: extras.clone } : {}),
+  ...(extras.consent ? { consent: extras.consent } : {}),
+});
+
+/** What to speak with: the same fields the Voice page uses. */
+export const profileSettings = (profile: CharacterVoiceProfile): VoiceSettingsLike => ({
+  engine: profile.engine, voice: profile.voice, rate: profile.rate, pitch: profile.pitch, volume: profile.volume,
+});
+
+/** "hi-IN-SwaraNeural" is "Swara"; other voice names stay as they are. */
+const shortVoice = (voice: string) => (/^[a-z]{2,3}-[A-Za-z0-9]{2,8}(-[A-Za-z0-9]+)*-[A-Za-z0-9]+Neural$/.test(voice)
+  ? voice.split('-').slice(2).join(' ').replace(/Neural$/, '').replace(/Multilingual/, ' Multilingual').trim() : voice);
+
+/** "Edge · Swara", "ElevenLabs · cloned voice". */
+export const describeProfile = (profile: CharacterVoiceProfile): string => {
+  const engine = ENGINE_NAMES[profile.engine] || profile.engine;
+  const voice = profile.clone ? 'cloned voice' : shortVoice(profile.voice) || 'default voice';
+  const tweaks = [
+    profile.rate ? `speed ${profile.rate > 0 ? '+' : ''}${profile.rate}%` : '',
+    profile.pitch ? `pitch ${profile.pitch > 0 ? '+' : ''}${profile.pitch} Hz` : '',
+    profile.volume ? `volume ${profile.volume > 0 ? '+' : ''}${profile.volume}%` : '',
+  ].filter(Boolean);
+  return `${engine} · ${voice}${tweaks.length ? ` (${tweaks.join(', ')})` : ''}`;
+};
+
+/** Why a locked voice cannot be used right now, or null. */
+export const profileUnusableReason = (profile: CharacterVoiceProfile): string | null => {
+  if (profile.clone?.requiresVerification) return 'ElevenLabs wants this cloned voice verified before it can speak. Verify it in your ElevenLabs account first.';
+  if (profile.engine === 'elevenlabs' && !profile.voice.trim()) return 'The ElevenLabs voice id is empty.';
+  return null;
+};
+
+const finite = (value: unknown, min: number, max: number, fallback = 0) => {
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : fallback;
+};
+
+/** A profile read from a saved project: wrong shapes are dropped, numbers are clamped. */
+export const sanitizeProfile = (value: unknown): CharacterVoiceProfile | undefined => {
+  if (!value || typeof value !== 'object') return undefined;
+  const input = value as Record<string, unknown>;
+  if (typeof input.engine !== 'string' || !(VOICE_PROFILE_ENGINES as readonly string[]).includes(input.engine)) return undefined;
+  const profile: CharacterVoiceProfile = {
+    engine: input.engine,
+    voice: typeof input.voice === 'string' ? input.voice.slice(0, 200) : '',
+    rate: finite(input.rate, -50, 100), pitch: finite(input.pitch, -50, 50), volume: finite(input.volume, -50, 50),
+    lockedAt: typeof input.lockedAt === 'string' ? input.lockedAt.slice(0, 40) : new Date(0).toISOString(),
+  };
+  const clone = input.clone as Record<string, unknown> | undefined;
+  if (clone && typeof clone === 'object' && clone.provider === 'elevenlabs' && typeof clone.voiceId === 'string' && clone.voiceId) {
+    profile.clone = {
+      provider: 'elevenlabs', voiceId: clone.voiceId.slice(0, 100), sampleCount: finite(clone.sampleCount, 0, 1000), sampleSeconds: finite(clone.sampleSeconds, 0, 100000),
+      requiresVerification: clone.requiresVerification === true, libraryMatch: clone.libraryMatch === true,
+    };
+  }
+  const consent = input.consent as Record<string, unknown> | undefined;
+  if (consent && typeof consent === 'object' && (consent.basis === 'own' || consent.basis === 'agreed' || consent.basis === 'synthetic')) {
+    profile.consent = {
+      basis: consent.basis,
+      ...(typeof consent.person === 'string' && consent.person.trim() ? { person: consent.person.trim().slice(0, 80) } : {}),
+      at: typeof consent.at === 'string' ? consent.at.slice(0, 40) : new Date(0).toISOString(),
+    };
+  }
+  return profile;
+};
+
+// ---------------------------------------------------------------- finding a character
+
+export type CharacterLike = { id: string; name: string; type?: string; voiceProfile?: CharacterVoiceProfile };
+
+/** Lower case, no punctuation or symbols, single spaces: "  Dr. RAVI " matches "dr ravi". */
+export const normalizeName = (name: string): string =>
+  String(name || '').normalize('NFKC').toLowerCase().replace(/[\p{P}\p{S}]/gu, ' ').replace(/\s+/g, ' ').trim();
+
+/**
+ * The character a script's speaker name means: the same name, or the first word of a full name when only one
+ * character starts with it ("Ravi" for "Ravi Sharma"). Null when none or several fit.
+ */
+export const findCharacterForSpeaker = <T extends CharacterLike>(speaker: string, characters: T[]): T | null => {
+  const wanted = normalizeName(speaker);
+  if (!wanted) return null;
+  const people = characters.filter((entry) => !entry.type || entry.type === 'character');
+  const exact = people.filter((entry) => normalizeName(entry.name) === wanted);
+  if (exact.length === 1) return exact[0];
+  if (exact.length > 1) return null;
+  const byFirstWord = people.filter((entry) => normalizeName(entry.name).split(' ')[0] === wanted);
+  return byFirstWord.length === 1 ? byFirstWord[0] : null;
+};
+
+export type CharacterVoiceMatch<T extends CharacterLike> = { character: T; profile: CharacterVoiceProfile };
+
+/** The character and locked voice for a speaker name, only when the character has a voice that can be used. */
+export const voiceForSpeaker = <T extends CharacterLike>(speaker: string, characters: T[]): CharacterVoiceMatch<T> | null => {
+  const character = findCharacterForSpeaker(speaker, characters);
+  const profile = character?.voiceProfile;
+  return character && profile && !profileUnusableReason(profile) ? { character, profile } : null;
+};
+
+/** The locked voice of the character a shot names (voiceCharacterId), when it can be used. */
+export const voiceForShot = <T extends CharacterLike>(voiceCharacterId: string | undefined, characters: T[]): CharacterVoiceMatch<T> | null => {
+  if (!voiceCharacterId) return null;
+  const character = characters.find((entry) => entry.id === voiceCharacterId);
+  const profile = character?.voiceProfile;
+  return character && profile && !profileUnusableReason(profile) ? { character, profile } : null;
+};
+
+export type VoiceSummary = { id: string; name: string; locked: boolean; voice?: string; engine?: string; cloned?: boolean; consent?: string; unusable?: string };
+
+/** A short summary for agents and lists: the voice in words, never a voice id or a key. */
+export const summarizeVoices = <T extends CharacterLike>(characters: T[]): VoiceSummary[] =>
+  characters.filter((entry) => !entry.type || entry.type === 'character').map((entry) => {
+    const profile = entry.voiceProfile;
+    return profile
+      ? {
+        id: entry.id, name: entry.name, locked: true, voice: describeProfile(profile), engine: profile.engine, cloned: Boolean(profile.clone),
+        consent: describeConsent(profile.consent) || undefined, unusable: profileUnusableReason(profile) || undefined,
+      }
+      : { id: entry.id, name: entry.name, locked: false };
+  });

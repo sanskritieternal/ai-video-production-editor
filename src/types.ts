@@ -1379,6 +1379,8 @@ export type ReferenceItem = {
   elevenLabsVoiceId?: string;
   elevenLabsModelId?: string;
   elevenLabsOutputFormat?: string;
+  /** The voice locked for this character on the Voice page: engine, voice and settings, and where a cloned voice came from. */
+  voiceProfile?: import('./services/characterVoice').CharacterVoiceProfile;
   /** A narrator or other character heard but never shown: skips base-ref image generation
    * entirely and is never attached as visual context to a shot, even one that mentions them
    * by name or has no other characters set. */

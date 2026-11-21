@@ -3,6 +3,7 @@ import { persistMarketingImages } from './marketingAssetPersistence.ts';
 import { getFileExtension } from '../utils/fileExtension.ts';
 import { dataUrlMime, decodeDataUrl } from './dataUrl.ts';
 import { openEmbeddedAssetLedger, type EmbeddedAssetLedger } from './embeddedAssetLedger.ts';
+import { sanitizeProfile } from './characterVoice.ts';
 import type {
   ElectronProjectApi,
   AngleMetadata,
@@ -1471,6 +1472,8 @@ export const loadProjectFromFolder = async (folderPath: string) => {
     });
     return {
       ...ref,
+      // A locked voice read from a file is checked, so a damaged or hand-edited project cannot break the Voice page.
+      ...(ref.voiceProfile ? { voiceProfile: sanitizeProfile(ref.voiceProfile) } : {}),
       imageUrl,
       imageVersions: imageVersions.length > 0 ? imageVersions : undefined,
       multiAngleUrls: multiAngleUrls.length > 0 ? multiAngleUrls : undefined,

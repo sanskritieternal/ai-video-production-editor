@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { decodeDataUrl } from './dataUrl.ts';
-import { saveProjectToFolder, toFileUrl } from './projectService.ts';
+import { loadProjectFromFolder, saveProjectToFolder, toFileUrl } from './projectService.ts';
 
 test('decodeDataUrl decodes base64 media without fetch', () => {
   const result = decodeDataUrl('data:image/jpeg;base64,AQIDBA==');
@@ -160,4 +160,46 @@ test('saveProjectToFolder keeps a context reference\'s real extension instead of
   }
   const ctx = savedProject.projectHub.shotPrompts[0].contextReferences[0];
   assert.match(ctx.imagePath, /\.jpg$/, `expected a .jpg path, got ${ctx.imagePath}`);
+});
+
+test('a character’s locked voice is saved with the project and read back checked', async () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const profile = {
+    engine: 'elevenlabs', voice: 'el_voice_123', rate: 0, pitch: 0, volume: 0, lockedAt: '2026-11-21T10:00:00.000Z',
+    clone: { provider: 'elevenlabs', voiceId: 'el_voice_123', sampleCount: 2, sampleSeconds: 24, requiresVerification: false, libraryMatch: false },
+    consent: { basis: 'agreed', person: 'Asha Patel', at: '2026-11-21T10:00:00.000Z' },
+  };
+  let savedProject: any = null;
+  const api = {
+    saveProject: async ({ project }: { project: any }) => { savedProject = project; return { ok: true }; },
+    loadProject: async () => ({ project: savedProject }),
+  };
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: { electron: { project: api } } });
+  try {
+    await saveProjectToFolder('/tmp/project', {
+      storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' } as any,
+      references: [
+        { id: 'c1', type: 'character', name: 'Asha', description: '', prompt: '', imageUrl: null, isGenerating: false, voiceProfile: profile },
+        { id: 'c2', type: 'character', name: 'Ravi', description: '', prompt: '', imageUrl: null, isGenerating: false },
+      ] as any,
+      avatars: [], mediaItems: [], timelineClips: [], timelineTracks: [], waveformCache: {},
+    } as any, 'Test project');
+    // Saved as it is: the voice, who agreed and where a cloned voice came from travel with the character.
+    assert.deepEqual(savedProject.references[0].voiceProfile, profile);
+    assert.equal('voiceProfile' in savedProject.references[1], false);
+    const loaded = await loadProjectFromFolder('/tmp/project');
+    assert.deepEqual(loaded.references[0].voiceProfile, profile);
+    assert.equal(loaded.references[1].voiceProfile, undefined);
+
+    // A damaged or hand-edited file cannot break the Voice page: bad profiles are dropped, odd numbers clamped.
+    savedProject.references[0].voiceProfile = { engine: 'nonsense', voice: 7 };
+    savedProject.references[1].voiceProfile = { engine: 'edge', voice: 'en-US-AriaNeural', rate: 9000, pitch: 'x' };
+    const damaged = await loadProjectFromFolder('/tmp/project');
+    assert.equal(damaged.references[0].voiceProfile, undefined);
+    assert.equal(damaged.references[1].voiceProfile?.rate, 100);
+    assert.equal(damaged.references[1].voiceProfile?.pitch, 0);
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'window', original);
+    else delete (globalThis as { window?: unknown }).window;
+  }
 });

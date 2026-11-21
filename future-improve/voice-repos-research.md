@@ -1,12 +1,13 @@
 # Voice research: eight outside sources, feature list for the editor
 
 Recorded: 2026-11-21, against 3.2.44 (branch `feat/veo-studio-integration`).
-Status: **research, with the first two stages built.** Track 26 in the [main index](README.md).
+Status: **research, with the first three stages built.** Track 26 in the [main index](README.md).
 
 Built so far (the rest is still a proposal):
 - **3.2.45** (another session): several speakers in one script (C1, partly: on the Voice page, not yet in ScriptFlow) and the pronunciation list (F2).
 - **3.2.46, timed voice:** Edge word times (E1), SRT, WebVTT, Remotion captions and word timings (E6), and a "Word times" button that transcribes a clip once and lines its words up with the script (E3). Rough cut subtitles follow the voice. Gemini and Scribe were only tested with fixtures.
 - **3.2.47, voice server slot:** a Custom server on the Voice page for VoiceStudio, voxwell, Mirli or any OpenAI-style server (A2), the model list with licence labels and a models folder, with nothing downloaded (A4, partly: no "fits my GPU" detection, no self-test, no licence acceptance), and plain error messages for the server (A6, for the server only). Tested against a stand-in server, not against a real VoiceStudio or voxwell.
+- **3.2.48, character voices:** a voice locked per character (B3, as a pinned engine, voice and settings, not yet a locked take with a seed), the sample checks, tidy and join (B1, B2), the consent question (B5), compare (B8), a voice made from samples with ElevenLabs only, and a character's voice used for script speaker names and storyboard shots (C1, partly). Not built: the speaker-similarity drift check (B4), voice from a description (B6), voice export and import (B7), voice conversion (B9), and any local cloning. Tested with stand-ins, not with the real ElevenLabs.
 
 Related: [Multi-language voice](multi-language-voice-proposal.md) (track 24), [Voice source choice](voice-source-choice-proposal.md) (track 25), [Voice from clips: one locked voice per character](../future-improvements/14-voice-from-clips-character-voices.md), [One narrator voice](../future-improvements/03-single-narrator-voice.md).
 

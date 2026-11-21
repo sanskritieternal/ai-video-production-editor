@@ -236,7 +236,7 @@ export const fetchEdgeVoices = (refresh = false): Promise<EdgeVoice[]> => {
   return edgeVoicesPromise;
 };
 
-const bytesToUrl = (bytes: Uint8Array, mimeType: string): string => {
+export const bytesToUrl = (bytes: Uint8Array, mimeType: string): string => {
   // Data URLs stay readable from every part of the app until the project saves the file to disk.
   if (bytes.byteLength <= 8 * 1024 * 1024) {
     let binary = '';

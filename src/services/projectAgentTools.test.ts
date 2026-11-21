@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createProjectAgentExecutor, describeMediaUrl, dropContextOfReference, mergeWorld, upsertOutfits, upsertReference, upsertShots, withImageVersion, type ProjectAgentState } from './projectAgentTools.ts';
+import { createProjectAgentExecutor, describeMediaUrl, summarizeReference, dropContextOfReference, mergeWorld, upsertOutfits, upsertReference, upsertShots, withImageVersion, type ProjectAgentState } from './projectAgentTools.ts';
 
 const ids = () => { let n = 0; return () => `ref-${++n}`; };
 
@@ -566,4 +566,23 @@ test('a character\'s voice type can be set by an agent and bad values are ignore
   assert.equal(kept.reference.voiceType, 'man', 'an unknown value does not clear the choice');
   const changed = upsertReference(kept.references, { name: 'Narrator', voiceType: 'girl' }, ids());
   assert.equal(changed.reference.voiceType, 'girl');
+});
+
+test('a character’s locked voice is shown to agents in words, never as a voice id', () => {
+  const ref: any = {
+    id: 'c1', type: 'character', name: 'Ravi', description: 'A farmer', prompt: '', imageUrl: null, isGenerating: false,
+    voiceProfile: {
+      engine: 'elevenlabs', voice: 'secret-voice-id', rate: 0, pitch: 0, volume: 0, lockedAt: '2026-11-21T10:00:00.000Z',
+      clone: { provider: 'elevenlabs', voiceId: 'secret-voice-id', sampleCount: 2, sampleSeconds: 30, requiresVerification: false, libraryMatch: false },
+      consent: { basis: 'agreed', person: 'Ravi', at: '2026-11-21T10:00:00.000Z' },
+    },
+  };
+  const short: any = summarizeReference(ref);
+  assert.equal(short.lockedVoice, 'ElevenLabs · cloned voice');
+  const full: any = summarizeReference(ref, true);
+  assert.equal(full.lockedVoice, 'ElevenLabs · cloned voice');
+  assert.equal(full.voiceConsent, 'Ravi agreed');
+  assert.ok(!JSON.stringify([short, full]).includes('secret-voice-id') || JSON.stringify(full).split('secret-voice-id').length === 1, 'no voice id in the summary');
+  const bare: any = summarizeReference({ ...ref, voiceProfile: undefined, voiceType: undefined });
+  assert.equal(bare.lockedVoice, undefined);
 });

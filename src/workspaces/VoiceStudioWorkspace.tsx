@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import type { MediaItem, ShotPrompt } from '../types';
+import type { MediaItem, ReferenceItem, ShotPrompt } from '../types';
 import type { StudioToolContext } from '../mcp/toolModules';
 import { confirmAction, notify } from '../services/appDialogs';
 import { placeSounds, shotSpans } from '../services/cueTimeline';
 import { estimateNarrationSeconds, wordCount } from '../services/scriptFlow';
 import {
   BACKUP_ENGINES, BACKUP_ENGINE_LABELS, FAILURE_POLICY_LABELS, backupKeepsVoice, resolveBackupSettings, runVoiceBatch, voiceLanguage,
-  type BackupEngine, type BackupSettings, type BatchOutcome, type EdgeHealth, type FailurePolicy, type PrimarySettings,
+  type BackupEngine, type BackupSettings, type BatchOutcome, type ClipResult, type EdgeHealth, type FailurePolicy, type PrimarySettings,
 } from '../services/voiceFallback';
 import {
   DEFAULT_VOICE_FOR, GEMINI_ALL_VOICES, VOICE_ENGINES, VOICE_ENGINE_LABELS, VOICE_ENGINE_NOTES, checkEdgeHealth, edgeLanguages, edgeVoiceShortLabel,
@@ -29,6 +29,8 @@ import { downloadTextFile } from '../utils/fcpxmlExport';
 import { voiceServerProblem } from '../services/voiceServer';
 import VoiceServerBox from '../components/VoiceServerBox';
 import VoiceModelsPanel from '../components/VoiceModelsPanel';
+import CharacterVoicesDialog from '../components/CharacterVoicesDialog';
+import { describeProfile, profileSettings, voiceForShot, voiceForSpeaker, type CharacterVoiceMatch } from '../services/characterVoice';
 import { AudioIcon, DownloadIcon, PlayIcon, SearchIcon, TrashIcon } from '../components/icons';
 
 type Props = {
@@ -39,6 +41,9 @@ type Props = {
   onSwitchToEdit: () => void;
   onOpenSettings: () => void;
   studioContext?: StudioToolContext;
+  /** The project's characters (and other references): a character's locked voice speaks the lines that name them. */
+  references: ReferenceItem[];
+  setReferences: React.Dispatch<React.SetStateAction<ReferenceItem[]>>;
   /** Text handed over from ScriptFlow; consumed once. */
   initialText?: string | null;
   onConsumeInitialText?: () => void;
@@ -63,7 +68,7 @@ const Slider: React.FC<{ label: string; value: number; min: number; max: number;
   </label>
 );
 
-const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onAddGeneratedMedia, onAddToTimeline, onSwitchToEdit, onOpenSettings, studioContext, initialText, onConsumeInitialText }) => {
+const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onAddGeneratedMedia, onAddToTimeline, onSwitchToEdit, onOpenSettings, studioContext, references, setReferences, initialText, onConsumeInitialText }) => {
   const [settings, setSettings] = useState<VoiceSettings>(() => loadVoiceSettings());
   const [text, setText] = useState('');
   const [split, setSplit] = useState<ClipSplit>('paragraphs');
@@ -146,6 +151,17 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const selectedEdge = edgeVoices.find((voice) => voice.name === settings.voice);
   const scriptLines = useMemo(() => parseSpeakerLines(text), [text]);
   const speakers = useMemo(() => listSpeakers(scriptLines), [scriptLines]);
+  // Characters with a locked voice: a line that starts with their name uses it, and so does a shot that names them.
+  const [characterDialog, setCharacterDialog] = useState(false);
+  const [useCharacterVoices, setUseCharacterVoices] = useState(true);
+  const characters = useMemo(() => references.filter((reference) => reference.type === 'character'), [references]);
+  const lockedCount = characters.filter((entry) => entry.voiceProfile).length;
+  const speakerCharacters = useMemo(() => {
+    const found: Record<string, CharacterVoiceMatch<ReferenceItem> | null> = {};
+    for (const name of speakers) found[name] = voiceForSpeaker(name, characters);
+    return found;
+  }, [speakers, characters]);
+  const anyCharacterSpeaker = speakers.some((name) => Boolean(speakerCharacters[name]));
   const speakerGroups = useMemo(() => groupBySpeaker(scriptLines), [scriptLines]);
   // Speaker mode: one clip per line in its speaker's voice. Off when there are no names or names should be read.
   const speakerMode = speakers.length > 0 && !readNames;
@@ -236,7 +252,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   };
 
   /** Makes the clips with the chosen engine, then follows the backup rule if the free Edge voices are down. */
-  const runBatch = async (texts: string[], label: string, speakerBatch?: SpeakerBatch): Promise<BatchOutcome<MediaItem> & { backupProblem?: string }> => {
+  const runBatchFlexible = async (texts: string[], label: string, speakerBatch?: SpeakerBatch): Promise<BatchOutcome<MediaItem> & { backupProblem?: string }> => {
     cancelRef.current = false;
     setBusy(`${label} 0 of ${texts.length}…`);
     const target = await backupTarget();
@@ -278,6 +294,46 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     return { ...outcome, backupProblem: 'unavailable' in target ? target.unavailable : undefined };
   };
 
+  /**
+   * Makes the clips. A line with a character's locked voice (`fixed[index]`) is spoken with that voice and engine on its own;
+   * the others follow the page's engine, voice and backup rule, exactly as before.
+   */
+  const runBatch = async (texts: string[], label: string, speakerBatch?: SpeakerBatch, fixed?: Array<VoiceSettings | null>): Promise<BatchOutcome<MediaItem> & { backupProblem?: string }> => {
+    if (!fixed || fixed.every((entry) => !entry)) return runBatchFlexible(texts, label, speakerBatch);
+    cancelRef.current = false;
+    const results: Array<ClipResult<MediaItem>> = texts.map(() => ({ ok: false, error: 'Not made.', engine: settings.engine }));
+    const fixedIndexes = fixed.map((entry, index) => (entry ? index : -1)).filter((index) => index >= 0);
+    const flexIndexes = fixed.map((entry, index) => (entry ? -1 : index)).filter((index) => index >= 0);
+    let done = 0;
+    let next = 0;
+    setBusy(`${label} 0 of ${fixedIndexes.length} in character voices…`);
+    const worker = async () => {
+      while (next < fixedIndexes.length && !cancelRef.current) {
+        const index = fixedIndexes[next++];
+        const chosen = fixed[index]!;
+        try {
+          const item = await synthesizeVoice(applyPronunciations(texts[index], pronunciations), chosen);
+          results[index] = { ok: true, item: { ...item, prompt: texts[index] }, engine: chosen.engine };
+        } catch (error) {
+          results[index] = { ok: false, error: errorText(error), engine: chosen.engine };
+        }
+        done += 1;
+        setBusy(`${label} ${done} of ${fixedIndexes.length} in character voices…`);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(2, fixedIndexes.length) }, worker));
+    let outcome: (BatchOutcome<MediaItem> & { backupProblem?: string }) | undefined;
+    if (flexIndexes.length && !cancelRef.current) {
+      outcome = await runBatchFlexible(
+        flexIndexes.map((index) => texts[index]), label,
+        speakerBatch ? { speakers: flexIndexes.map((index) => speakerBatch.speakers[index]), voices: flexIndexes.map((index) => speakerBatch.voices[index]) } : undefined,
+      );
+      outcome.results.forEach((result, position) => { results[flexIndexes[position]] = result; });
+    }
+    setBusy(null);
+    return { results, fallback: outcome?.fallback ?? 'none', outage: outcome?.outage, backupEngine: outcome?.backupEngine, backupProblem: outcome?.backupProblem };
+  };
+
   const report = (outcome: BatchOutcome<MediaItem> & { backupProblem?: string }, noun: string) => {
     const total = outcome.results.length;
     const made = outcome.results.filter((result) => result.ok).length;
@@ -298,16 +354,22 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
 
   const generate = async () => {
     if (!pieces.length) { notify('Type or paste the text to speak.', { tone: 'info' }); return; }
-    const problem = engineProblem(settings.engine);
-    if (problem) { notify(problem, { tone: 'warning' }); return; }
-    if (engineIsPaid(settings.engine) && pieces.length > 1 && !(await confirmAction(`${pieces.length} clips will be made with ${VOICE_ENGINE_LABELS[settings.engine]}. Each one uses provider credits.`, { title: 'Make the voice clips?', confirmLabel: `Make ${pieces.length}` }))) return;
     const lineSpeakers = speakerMode ? scriptLines.map((line) => line.speaker) : null;
+    // A line whose speaker is a character with a locked voice is spoken with that voice, whatever engine the page is set to.
+    const fixed: Array<VoiceSettings | null> | undefined = lineSpeakers && useCharacterVoices
+      ? lineSpeakers.map((name) => { const match = name ? speakerCharacters[name] : null; return match ? { ...profileSettings(match.profile), engine: match.profile.engine as VoiceEngine } : null; })
+      : undefined;
+    const usesPageVoice = !fixed || fixed.some((entry) => !entry);
+    const problem = usesPageVoice ? engineProblem(settings.engine) : null;
+    if (problem) { notify(problem, { tone: 'warning' }); return; }
+    const paidCount = pieces.filter((_, index) => engineIsPaid(fixed?.[index]?.engine ?? settings.engine)).length;
+    if (paidCount > 1 && !(await confirmAction(fixed ? `${paidCount} of the ${pieces.length} clips use paid engines. Each one uses provider credits.` : `${pieces.length} clips will be made with ${VOICE_ENGINE_LABELS[settings.engine]}. Each one uses provider credits.`, { title: 'Make the voice clips?', confirmLabel: `Make ${pieces.length}` }))) return;
     const batch: Clip[] = pieces.map((piece, index) => ({ id: `clip-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, text: piece, status: 'making', speaker: lineSpeakers?.[index] }));
     setClips((previous) => [...batch, ...previous]);
     const speakerBatch: SpeakerBatch | undefined = lineSpeakers
       ? { speakers: lineSpeakers, voices: scriptLines.map((line) => voiceForLine(line, speakerVoices, settings.voice)) }
       : undefined;
-    const outcome = await runBatch(pieces, 'Making clips', speakerBatch);
+    const outcome = await runBatch(pieces, 'Making clips', speakerBatch, fixed);
     setClips((previous) => previous.map((clip) => {
       const index = batch.findIndex((entry) => entry.id === clip.id);
       if (index < 0) return clip;
@@ -391,11 +453,23 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const voiceStoryboard = async (redo: boolean) => {
     const todo = narratedShots.filter((shot) => redo || !shot.voiceoverUrl);
     if (!todo.length) { notify(narratedShots.length ? 'Every narrated shot already has a recording.' : 'No storyboard shot has narration text. Send scenes from ScriptFlow with narration first.', { tone: 'info' }); return; }
-    const problem = engineProblem(settings.engine);
+    // A shot that names a character with a locked voice (voiceCharacterId) is recorded in that voice.
+    const fixed: Array<VoiceSettings | null> = todo.map((shot) => {
+      const match = useCharacterVoices ? voiceForShot(shot.voiceCharacterId, characters) : null;
+      return match ? { ...profileSettings(match.profile), engine: match.profile.engine as VoiceEngine } : null;
+    });
+    const characterLines = fixed.filter(Boolean).length;
+    const pageLines = todo.length - characterLines;
+    const problem = pageLines > 0 ? engineProblem(settings.engine) : null;
     if (problem) { notify(problem, { tone: 'warning' }); return; }
     const voiceName = usesNeuralVoiceList(settings.engine) ? edgeVoiceShortLabel(settings.voice) : settings.voice || 'default voice';
-    if (!(await confirmAction(`${todo.length} storyboard line${todo.length === 1 ? '' : 's'} will be recorded with ${VOICE_ENGINE_LABELS[settings.engine]} (${voiceName}), the same voice for every shot.${engineIsPaid(settings.engine) ? ' Each recording uses provider credits.' : ''}`, { title: 'Voice the storyboard?', confirmLabel: `Record ${todo.length}` }))) return;
-    const outcome = await runBatch(todo.map((shot) => String(shot.voiceoverText).trim()), 'Recording lines');
+    const paidCount = todo.filter((_, index) => engineIsPaid(fixed[index]?.engine ?? settings.engine)).length;
+    const lines = `${todo.length} storyboard line${todo.length === 1 ? '' : 's'}`;
+    const question = characterLines === 0
+      ? `${lines} will be recorded with ${VOICE_ENGINE_LABELS[settings.engine]} (${voiceName}), the same voice for every shot.${engineIsPaid(settings.engine) ? ' Each recording uses provider credits.' : ''}`
+      : `${lines} will be recorded: ${[pageLines ? `${pageLines} with ${VOICE_ENGINE_LABELS[settings.engine]} (${voiceName})` : '', `${characterLines} in their character's voice`].filter(Boolean).join(' and ')}.${paidCount ? ` ${paidCount === 1 ? 'One recording uses' : `${paidCount} recordings use`} provider credits.` : ''}`;
+    if (!(await confirmAction(question, { title: 'Voice the storyboard?', confirmLabel: `Record ${todo.length}` }))) return;
+    const outcome = await runBatch(todo.map((shot) => String(shot.voiceoverText).trim()), 'Recording lines', undefined, fixed);
     outcome.results.forEach((result, index) => {
       if (!('item' in result)) return;
       const shot = todo[index];
@@ -456,6 +530,9 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
               onClick={() => setEngine(engine)}>{VOICE_ENGINE_LABELS[engine]}</button>
           ))}
         </div>
+        <button type="button" className="app-button app-secondary text-xs" onClick={() => setCharacterDialog(true)} title="Give each character one voice that the Voice page and the storyboard use" data-testid="open-character-voices">
+          Character voices{characters.length ? ` (${lockedCount}/${characters.length})` : ''}
+        </button>
         {busy && (
           <span className="flex items-center gap-2 rounded-full bg-accent/10 px-3 py-1 text-xs text-accent" role="status">
             {busy}<button type="button" className="underline" onClick={() => { cancelRef.current = true; }}>Stop</button>
@@ -592,9 +669,16 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
             <div className="flex flex-col gap-2 rounded-lg border border-fg/10 p-2" data-testid="voice-speakers">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs"><strong>Speakers ({speakers.length})</strong></span>
-                <label className="ml-auto flex items-center gap-2 text-[11px] text-fg-muted">
-                  <input type="checkbox" checked={readNames} onChange={(event) => setReadNames(event.target.checked)} /> Read speaker names as text
-                </label>
+                <div className="ml-auto flex flex-wrap items-center gap-3">
+                  {anyCharacterSpeaker && (
+                    <label className="flex items-center gap-2 text-[11px] text-fg-muted" title="A speaker who is a character with a locked voice is spoken in that voice.">
+                      <input type="checkbox" checked={useCharacterVoices} onChange={(event) => setUseCharacterVoices(event.target.checked)} aria-label="Use character voices" /> Use character voices
+                    </label>
+                  )}
+                  <label className="flex items-center gap-2 text-[11px] text-fg-muted">
+                    <input type="checkbox" checked={readNames} onChange={(event) => setReadNames(event.target.checked)} /> Read speaker names as text
+                  </label>
+                </div>
               </div>
               {readNames ? (
                 <p className="text-[11px] text-fg-subtle">The names and colons are read as written, with the main voice.</p>
@@ -604,13 +688,16 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                     {speakers.map((speaker) => {
                       const voice = speakerVoices[speaker] || settings.voice;
                       const group = speakerGroups.find((entry) => entry.speaker === speaker);
+                      const characterMatch = useCharacterVoices ? speakerCharacters[speaker] : null;
                       const sameLanguage = speakerOptions.filter((option) => !mainLanguage || !option.locale || option.locale.toLowerCase().startsWith(`${mainLanguage}-`));
                       const otherLanguages = speakerOptions.filter((option) => !sameLanguage.includes(option));
                       return (
                         <li key={speaker} className="flex items-center gap-2 text-xs">
                           <span className="w-28 min-w-0 truncate font-medium" title={speaker}>{speaker}</span>
                           <span className="w-14 shrink-0 text-[10px] text-fg-subtle">{group?.lines || 0} line{group?.lines === 1 ? '' : 's'}</span>
-                          {speakerOptions.length ? (
+                          {characterMatch ? (
+                            <span className="min-w-0 flex-1 truncate rounded-md bg-success/10 px-2 py-1 text-[11px] text-success" title={`${characterMatch.character.name}'s locked voice`} data-testid="speaker-character-voice">Character voice · {describeProfile(characterMatch.profile)}</span>
+                          ) : speakerOptions.length ? (
                             <select className="app-select app-select--compact min-w-0 flex-1 text-xs" value={voice} onChange={(event) => setSpeakerVoice(speaker, event.target.value)} aria-label={`Voice for ${speaker}`}>
                               {!speakerOptions.some((option) => option.id === voice) && <option value={voice}>{voice || 'provider default'}</option>}
                               {sameLanguage.map((option) => <option key={option.id} value={option.id}>{option.label || option.id}</option>)}
@@ -794,6 +881,16 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
           </div>
         </section>
       </div>
+      {characterDialog && (
+        <CharacterVoicesDialog
+          references={references}
+          setReferences={setReferences}
+          settings={settings}
+          mediaItems={studioContext ? studioContext.getState().mediaItems : []}
+          onAddMedia={onAddGeneratedMedia}
+          onClose={() => setCharacterDialog(false)}
+        />
+      )}
     </div>
   );
 };
