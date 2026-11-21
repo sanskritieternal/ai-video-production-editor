@@ -20,6 +20,21 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.46] - 2026-11-21
+
+Tag `v3.2.46`.
+
+### Added
+
+- **Word timings for the free Edge voices.** Edge now sends the time of every spoken word with the audio, and the clip keeps them (a "word times" tag on the Voice page's clip). Checked against the live Edge service on 21 November 2026 in English, Hindi, Gujarati and German. Long text that goes to the service in several parts keeps its times in order; the offset between parts comes from the audio size (the bit rate is constant), which matched the real length of a 4½-minute test file within 0.05 s. Azure, Windows, Gemini, ElevenLabs and MiniMax do not send word times.
+- **Captions from Voice clips** (Voice page: a **Captions** menu on each clip, and **All captions** above the list): save SRT, WebVTT, `@remotion/captions` JSON or the word timings as JSON. The captions show the script as written (punctuation, the Hindi danda, spellings), lined up with the voice's times, also where the voice read a word differently (a pronunciation fix, "2024"). Cues end at sentence ends, at a long silence and at a change of speaker, and long sentences are cut into similar-sized cues, after a comma where possible. With several speakers, SRT names the speaker at the start of each turn and every WebVTT cue carries a `<v Name>` tag. A clip without word times is estimated from its text and length, and the message after saving says so.
+- **Word times for any clip** (the "Word times" button on a clip without them): transcribes the clip once with the transcription provider chosen in Settings (Gemini or ElevenLabs Scribe), asks first because it can use credits, and keeps the time of every word on the clip. This was only tested with fixtures, not yet with a real Gemini or Scribe transcription.
+- Agent tool `voice_captions`: SRT, WebVTT, Remotion captions or word timings for a clip in the Media Bin, with the same rules (`transcribe: true` needs `confirm: true`; its word times are used for that reply only and are not saved on the clip). `voice_speak` now reports `wordTimings` when the clip has them.
+
+### Changed
+
+- **Assemble rough cut**: subtitles follow the narration's word times when the narration has them (an Edge voice, or a clip with word times), so each subtitle appears when its words are spoken. Narration without word times is timed by text length as before. The dry run's `subtitleTiming` says which was used.
+
 ## [3.2.45] - 2026-11-21
 
 Tag `v3.2.45`.
