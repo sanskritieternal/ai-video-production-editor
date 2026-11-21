@@ -183,3 +183,92 @@ export const describeDubPlacement = (placements: DubPlacement[], missing = 0): s
   if (missing) parts.push(`${missing} line${missing === 1 ? ' has' : 's have'} no voice clip yet`);
   return `${parts.join('; ')}.`;
 };
+
+// --- Keeping each speaker's own voice -------------------------------------------------------------------------------------
+// A voice for each speaker is made from the clip itself, with the Character voices dialog (which asks whose voice it is first).
+// This only chooses which lines of each speaker are clean enough to learn from: long enough, with nobody else speaking over them,
+// the longest first, about a minute in all (more does not help), at most the ten clips the dialog takes.
+
+export const SAMPLE_PICK = {
+  /** A line shorter than this is not used. */
+  minLineSeconds: 1.5,
+  /** A longer line is used for its first part only. */
+  maxLineSeconds: 20,
+  /** Lines are added until a speaker has this much (a clone does not improve past about 90 s). */
+  targetSeconds: 60,
+  maxClips: 10,
+  /** Another speaker talking over a line by more than this rules the line out. */
+  overlapSeconds: 0.15,
+  /** A little air kept before and after a line, never into someone else's speech. */
+  padSeconds: 0.08,
+  /** A speaker with less than this has too little to make a voice from. */
+  enoughSeconds: 10,
+} as const;
+
+export type SpeakerRange = {
+  lineIndex: number;
+  /** Seconds in the original clip's own time (not Timeline time). */
+  start: number;
+  end: number;
+};
+
+export type SpeakerSamplePlan = {
+  speaker: string;
+  ranges: SpeakerRange[];
+  seconds: number;
+  /** How many of the speaker's lines were used, and how many were left out and why. */
+  lines: number;
+  skippedOverlap: number;
+  skippedShort: number;
+  enough: boolean;
+};
+
+/** Slot times are Timeline-clip times; the original file's time is the clip's in point plus the slot time times its speed. */
+export const toSourceTime = (slotTime: number, clip: { sourceIn?: number; speed?: number } = {}): number =>
+  Math.round(((clip.sourceIn ?? 0) + slotTime * (clip.speed && clip.speed > 0 ? clip.speed : 1)) * 1000) / 1000;
+
+export const planSpeakerSamples = (slots: DubSlot[], clip: { sourceIn?: number; speed?: number } = {}, mediaSeconds?: number): SpeakerSamplePlan[] => {
+  const speakers = [...new Set(slots.map((slot) => slot.speaker).filter((name): name is string => Boolean(name)))];
+  return speakers.map((speaker) => {
+    const mine = slots.filter((slot) => slot.speaker === speaker);
+    const others = slots.filter((slot) => slot.speaker !== speaker);
+    let skippedOverlap = 0;
+    let skippedShort = 0;
+    const candidates = mine.filter((slot) => {
+      if (slot.end - slot.start < SAMPLE_PICK.minLineSeconds) { skippedShort += 1; return false; }
+      const talkedOver = others.some((other) => Math.min(slot.end, other.end) - Math.max(slot.start, other.start) > SAMPLE_PICK.overlapSeconds);
+      if (talkedOver) { skippedOverlap += 1; return false; }
+      return true;
+    }).sort((a, b) => (b.end - b.start) - (a.end - a.start));
+    const chosen: DubSlot[] = [];
+    let seconds = 0;
+    for (const slot of candidates) {
+      if (chosen.length >= SAMPLE_PICK.maxClips || seconds >= SAMPLE_PICK.targetSeconds) break;
+      chosen.push(slot);
+      seconds += Math.min(slot.end - slot.start, SAMPLE_PICK.maxLineSeconds);
+    }
+    chosen.sort((a, b) => a.lineIndex - b.lineIndex);
+    const ranges: SpeakerRange[] = chosen.map((slot) => {
+      const before = Math.max(-Infinity, ...slots.filter((other) => other !== slot && other.end <= slot.start).map((other) => other.end));
+      const after = Math.min(Infinity, ...slots.filter((other) => other !== slot && other.start >= slot.end).map((other) => other.start));
+      const padStart = Math.min(SAMPLE_PICK.padSeconds, Number.isFinite(before) ? Math.max(0, (slot.start - before) / 2) : SAMPLE_PICK.padSeconds, slot.start);
+      const padEnd = Math.min(SAMPLE_PICK.padSeconds, Number.isFinite(after) ? Math.max(0, (after - slot.end) / 2) : SAMPLE_PICK.padSeconds);
+      const start = slot.start - padStart;
+      const end = Math.min(slot.end + padEnd, slot.start + SAMPLE_PICK.maxLineSeconds);
+      const from = toSourceTime(start, clip);
+      let to = toSourceTime(end, clip);
+      if (mediaSeconds && mediaSeconds > 0) to = Math.min(to, mediaSeconds);
+      return { lineIndex: slot.lineIndex, start: Math.max(0, from), end: to };
+    }).filter((range) => range.end > range.start);
+    const total = Math.round(ranges.reduce((sum, range) => sum + (range.end - range.start), 0) * 10) / 10;
+    return { speaker, ranges, seconds: total, lines: ranges.length, skippedOverlap, skippedShort, enough: total >= SAMPLE_PICK.enoughSeconds };
+  });
+};
+
+/** One sentence per speaker for the box: how much clean speech there is. */
+export const describeSamplePlan = (plan: SpeakerSamplePlan): string => {
+  const left = [plan.skippedOverlap ? `${plan.skippedOverlap} talked over` : '', plan.skippedShort ? `${plan.skippedShort} too short` : ''].filter(Boolean).join(', ');
+  const base = `${plan.lines} line${plan.lines === 1 ? '' : 's'}, ${Math.round(plan.seconds)} s of clean speech${left ? ` (${left} left out)` : ''}`;
+  if (!plan.lines) return `No clean line to learn from${left ? ` (${left})` : ''}.`;
+  return plan.enough ? base : `${base}: that is short, so the voice may not be steady.`;
+};

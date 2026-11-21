@@ -31,7 +31,9 @@ import { voiceSetupProblems as collectVoiceProblems } from '../services/voiceChe
 import { voiceLanguageNote } from '../services/voiceTranslate';
 import VoiceTranslateBox from '../components/VoiceTranslateBox';
 import VoiceDubBox, { type DubState } from '../components/VoiceDubBox';
-import { describeDubPlacement, planDubPlacements, type DubEntry } from '../services/voiceDub';
+import { describeDubPlacement, planDubPlacements, type DubEntry, type SpeakerSamplePlan } from '../services/voiceDub';
+import { decodeMediaRanges } from '../services/voiceSampleDecode';
+import type { SampleInput } from '../services/voiceSample';
 import { applyOriginalSound, loadOriginalSoundMode, saveOriginalSoundMode, type OriginalSoundMode } from '../services/voiceDuck';
 import {
   describeLevelling, isDialogue, layoutDialogue, loadDialogueOptions, matchSpeakerLevels, saveDialogueOptions, trackLabel,
@@ -208,6 +210,8 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const speakers = useMemo(() => listSpeakers(scriptLines), [scriptLines]);
   // Characters with a locked voice: a line that starts with their name uses it, and so does a shot that names them.
   const [characterDialog, setCharacterDialog] = useState(false);
+  /** Samples (and the character to show first) the Character voices dialog opens with, when it is opened from a dub. */
+  const [dialogSeed, setDialogSeed] = useState<{ characterId?: string; samples?: Record<string, SampleInput[]> } | null>(null);
   const [useCharacterVoices, setUseCharacterVoices] = useState(true);
   const characters = useMemo(() => references.filter((reference) => reference.type === 'character'), [references]);
   const lockedCount = characters.filter((entry) => entry.voiceProfile).length;
@@ -671,6 +675,41 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     }));
     if (notes.length) { setDubSummary(notes.join(' ')); notify(notes.join(' '), { tone: 'success' }); }
   };
+  /**
+   * Cuts each speaker's clean lines out of the clip being dubbed and opens the Character voices dialog with them, so each voice is made
+   * only after the dialog's question of whose voice it is. A character is created for a speaker who has none (named like the speaker).
+   */
+  const keepSpeakerVoices = async (plans: SpeakerSamplePlan[]) => {
+    if (!dub || !studioContext) return;
+    const media = studioContext.getState().mediaItems.find((item) => item.id === dub.mediaId);
+    if (!media) { notify('The clip is no longer in the Media Bin.', { tone: 'warning' }); return; }
+    const usable = plans.filter((plan) => plan.ranges.length > 0);
+    if (!usable.length) { notify('No speaker has a clean line to learn from.', { tone: 'info' }); return; }
+    setBusy('Cutting out the speakers\' lines…');
+    try {
+      const pieces = await decodeMediaRanges(media, usable.flatMap((plan) => plan.ranges.map((range) => ({ start: range.start, end: range.end, name: `${plan.speaker} ${Math.floor(range.start / 60)}:${(range.start % 60).toFixed(1).padStart(4, '0')}` }))));
+      let at = 0;
+      const created: ReferenceItem[] = [];
+      const ids: Record<string, string> = {};
+      const samples: Record<string, SampleInput[]> = {};
+      for (const plan of usable) {
+        const existing = characters.find((entry) => entry.name.trim().toLowerCase() === plan.speaker.trim().toLowerCase());
+        const id = existing?.id ?? `char-${Date.now()}-${created.length}`;
+        if (!existing) created.push({ id, type: 'character', name: plan.speaker, description: `Voice made from "${dub.mediaName}".`, prompt: '', imageUrl: null, isGenerating: false, tags: [], characterBackground: 'white', characterPerspective: 'full_body' });
+        ids[plan.speaker] = id;
+        samples[id] = pieces.slice(at, at + plan.ranges.length);
+        at += plan.ranges.length;
+      }
+      if (created.length) setReferences((previous) => [...previous, ...created]);
+      setDialogSeed({ characterId: ids[usable[0].speaker], samples });
+      setCharacterDialog(true);
+      notify(`Lines of ${usable.length} speaker${usable.length === 1 ? '' : 's'} are in the Character voices dialog${created.length ? ` (${created.length} new character${created.length === 1 ? '' : 's'} named after the speakers)` : ''}. Say whose voice each is, then make the voices.`, { tone: 'success' });
+    } catch (failure) {
+      notify(errorText(failure), { tone: 'warning' });
+    } finally {
+      setBusy(null);
+    }
+  };
   const matchDubLines = () => {
     const scriptLines = text.split(/\r\n?|\n/);
     const entries: DubEntry[] = [];
@@ -791,7 +830,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
               onClick={() => setEngine(engine)}>{VOICE_ENGINE_LABELS[engine]}</button>
           ))}
         </div>
-        <button type="button" className="app-button app-secondary text-xs" onClick={() => setCharacterDialog(true)} title="Give each character one voice that the Voice page and the storyboard use" data-testid="open-character-voices">
+        <button type="button" className="app-button app-secondary text-xs" onClick={() => { setDialogSeed(null); setCharacterDialog(true); }} title="Give each character one voice that the Voice page and the storyboard use" data-testid="open-character-voices">
           Character voices{characters.length ? ` (${lockedCount}/${characters.length})` : ''}
         </button>
         {busy && (
@@ -1079,7 +1118,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
           <VoiceDubBox
             mediaItems={studioContext ? studioContext.getState().mediaItems : []} timelineClips={studioContext ? studioContext.getState().timelineClips : []}
             names={characters.map((entry) => entry.name)} dub={dub} busy={Boolean(busy)} placeSummary={dubSummary} onPlace={placeDub}
-            original={dubOriginal} onOriginal={chooseOriginalSound} onSubtitles={saveDubSubtitles}
+            original={dubOriginal} onOriginal={chooseOriginalSound} onSubtitles={saveDubSubtitles} onKeepVoices={(plans) => void keepSpeakerVoices(plans)}
             onUse={(next, script) => { setDub(next); setDubSummary(null); dubPlaced.current = null; setText(script); notify(`${next.slots.length} line${next.slots.length === 1 ? '' : 's'} are in the text box. Translate them, or speak them as they are.`, { tone: 'success' }); }}
           />
           <VoiceTranslateBox
@@ -1226,7 +1265,9 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
           settings={settings}
           mediaItems={studioContext ? studioContext.getState().mediaItems : []}
           onAddMedia={onAddGeneratedMedia}
-          onClose={() => setCharacterDialog(false)}
+          initialCharacterId={dialogSeed?.characterId}
+          initialSamples={dialogSeed?.samples}
+          onClose={() => { setCharacterDialog(false); setDialogSeed(null); }}
         />
       )}
     </div>

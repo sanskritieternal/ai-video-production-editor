@@ -1,14 +1,14 @@
 // Character voices: give each character one voice that every page uses. Lock the voice chosen on the Voice page, or make
 // a voice from samples of a real person (with ElevenLabs, after saying whose voice it is), and compare the voices of
 // all characters side by side. The data is saved with the character (ReferenceItem.voiceProfile).
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { MediaItem, ReferenceItem } from '../types';
 import { confirmAction, notify } from '../services/appDialogs';
 import {
   checkConsent, describeConsent, describeProfile, lockVoice, profileSettings, profileUnusableReason, type CharacterVoiceProfile, type ConsentAnswer,
 } from '../services/characterVoice';
 import {
-  SAMPLE_RATE, SAMPLE_RULES, analyzeSample, prepareReference, resampleLinear, totalAdvice, type SampleAnalysis, type SampleInput,
+  SAMPLE_RATE, SAMPLE_RULES, analyzeSample, encodeWav16, prepareReference, resampleLinear, totalAdvice, type SampleAnalysis, type SampleInput,
 } from '../services/voiceSample';
 import { decodeAudioFile, decodeMediaItem } from '../services/voiceSampleDecode';
 import { ELEVENLABS_KEY_STORAGE, cloneVoiceWithElevenLabs } from '../services/elevenLabsClone';
@@ -25,6 +25,8 @@ type Props = {
   /** Keeps the joined sample in the project's Media Bin. */
   onAddMedia: (item: MediaItem) => void;
   initialCharacterId?: string;
+  /** Samples to start with, by character id (for example each speaker's lines cut out of a clip that is being dubbed). */
+  initialSamples?: Record<string, SampleInput[]>;
   onClose: () => void;
 };
 
@@ -37,10 +39,13 @@ const asSettings = (profile: CharacterVoiceProfile): VoiceSettings => ({ ...prof
 const hasElevenLabsKey = () => { try { return Boolean(window.localStorage.getItem(ELEVENLABS_KEY_STORAGE)?.trim()); } catch { return false; } };
 const heading = 'text-[11px] font-semibold uppercase tracking-wide text-fg-muted';
 
-const CharacterVoicesDialog: React.FC<Props> = ({ references, setReferences, settings, mediaItems, onAddMedia, initialCharacterId, onClose }) => {
+const CharacterVoicesDialog: React.FC<Props> = ({ references, setReferences, settings, mediaItems, onAddMedia, initialCharacterId, initialSamples, onClose }) => {
   const characters = useMemo(() => references.filter((reference) => reference.type === 'character'), [references]);
   const [selectedId, setSelectedId] = useState<string | null>(() => initialCharacterId && characters.some((entry) => entry.id === initialCharacterId) ? initialCharacterId : characters[0]?.id ?? null);
-  const [samples, setSamples] = useState<Record<string, SampleEntry[]>>({});
+  const [samples, setSamples] = useState<Record<string, SampleEntry[]>>(() => Object.fromEntries(Object.entries(initialSamples || {}).map(([id, inputs]) => [
+    id,
+    inputs.slice(0, MAX_SAMPLE_CLIPS).map((input, index): SampleEntry => ({ ...input, id: `sample-start-${id}-${index}`, analysis: analyzeSample(resampleLinear(input.samples, input.rate, SAMPLE_RATE), SAMPLE_RATE) })),
+  ])));
   const [answer, setAnswer] = useState<ConsentAnswer | ''>('');
   const [person, setPerson] = useState('');
   const [testText, setTestText] = useState('');
@@ -122,6 +127,17 @@ const CharacterVoicesDialog: React.FC<Props> = ({ references, setReferences, set
     setBusy('read');
     await addSample(character, () => decodeMediaItem(item));
     setBusy(null);
+  };
+  // A sample can be played before it is used: lines cut out of a clip may belong to the wrong speaker, and only listening tells.
+  const player = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => () => { player.current?.pause(); }, []);
+  const playSample = (entry: SampleEntry) => {
+    player.current?.pause();
+    const url = URL.createObjectURL(new Blob([new Uint8Array(encodeWav16(entry.samples, entry.rate))], { type: 'audio/wav' }));
+    const audio = new Audio(url);
+    audio.onended = () => URL.revokeObjectURL(url);
+    player.current = audio;
+    void audio.play().catch(() => notify('This sample could not be played here.', { tone: 'info' }));
   };
   const removeSample = (character: ReferenceItem, id: string) => setSamples((previous) => ({ ...previous, [character.id]: (previous[character.id] || []).filter((entry) => entry.id !== id) }));
 
@@ -280,6 +296,7 @@ This replaces the voice ${character.name} has now (${describeProfile(character.v
                               <div className="flex items-center gap-2">
                                 <span className="min-w-0 flex-1 truncate font-medium" title={entry.name}>{entry.name}</span>
                                 <span className="shrink-0 tabular-nums text-fg-muted">{entry.analysis.seconds.toFixed(1)} s</span>
+                                <button type="button" className="app-button text-[11px]" onClick={() => playSample(entry)} aria-label={`Play ${entry.name}`} data-testid="sample-play">Play</button>
                                 <button type="button" className="app-button text-[11px]" onClick={() => removeSample(selected, entry.id)} aria-label={`Remove ${entry.name}`}>Remove</button>
                               </div>
                               {entry.analysis.tips.length > 0 && (

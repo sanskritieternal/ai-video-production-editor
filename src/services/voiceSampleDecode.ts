@@ -2,7 +2,7 @@
 // Browser only: it uses the browser's own decoder, which reads the audio of common audio and video files.
 import type { MediaItem } from '../types';
 import { getBase64FromUrl } from '../utils/helpers';
-import type { SampleInput } from './voiceSample';
+import { sliceRanges, type SampleInput } from './voiceSample';
 
 /** Larger files are refused before decoding: the whole file is decoded into memory. */
 export const MAX_SAMPLE_FILE_BYTES = 120 * 1024 * 1024;
@@ -47,3 +47,7 @@ export const decodeMediaItem = async (item: MediaItem): Promise<SampleInput> => 
   const { base64 } = await getBase64FromUrl(item.url);
   return decodeAudioBytes(base64ToBuffer(base64), item.name);
 };
+
+/** Several pieces of one clip as samples: the clip is decoded once and each range (seconds in the clip's own time) is cut out. */
+export const decodeMediaRanges = async (item: MediaItem, ranges: Array<{ start: number; end: number; name: string }>): Promise<SampleInput[]> =>
+  sliceRanges(await decodeMediaItem(item), ranges);

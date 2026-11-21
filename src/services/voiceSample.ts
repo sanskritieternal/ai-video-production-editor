@@ -267,3 +267,13 @@ export const prepareReference = (inputs: SampleInput[], options: { tidy?: boolea
   }
   return { ok: true, clips, seconds: round(seconds), samples: joined, wav: encodeWav16(joined, SAMPLE_RATE), rate: SAMPLE_RATE, advice: totalAdvice(seconds) };
 };
+
+/** Cuts pieces out of one decoded clip: each range is seconds in the clip's own time. Empty pieces are left out. */
+export const sliceRanges = (whole: SampleInput, ranges: Array<{ start: number; end: number; name: string }>): SampleInput[] =>
+  ranges
+    .map((range) => ({
+      name: range.name,
+      samples: whole.samples.slice(Math.max(0, Math.round(range.start * whole.rate)), Math.min(whole.samples.length, Math.round(range.end * whole.rate))),
+      rate: whole.rate,
+    }))
+    .filter((entry) => entry.samples.length > 0);

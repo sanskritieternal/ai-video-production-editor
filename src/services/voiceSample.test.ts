@@ -189,3 +189,10 @@ test('total length advice', () => {
   assert.match(totalAdvice(120)!, /more than the 90/);
   assert.ok(db(0.5) < 0);
 });
+
+test('pieces are cut out of a decoded clip by seconds, kept in order, and empty ones are left out', async () => {
+  const { sliceRanges } = await import('./voiceSample.ts');
+  const whole = { name: 'clip', rate: 10, samples: Float32Array.from({ length: 100 }, (_, i) => i) };
+  const pieces = sliceRanges(whole, [{ start: 1, end: 2.5, name: 'a' }, { start: 9, end: 12, name: 'b' }, { start: 20, end: 21, name: 'gone' }, { start: 3, end: 3, name: 'empty' }]);
+  assert.deepEqual(pieces.map((piece) => [piece.name, piece.samples.length, piece.samples[0], piece.rate]), [['a', 15, 10, 10], ['b', 10, 90, 10]]);
+});

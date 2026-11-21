@@ -6,7 +6,7 @@ import React, { useMemo, useState } from 'react';
 import type { MediaItem, TimelineClip } from '../types';
 import { confirmAction, notify } from '../services/appDialogs';
 import { transcribeForDubbing, transcriptionProviderLabel } from '../services/voiceCaptions';
-import { buildDubScript, languageFromCode, scopeToClip, segmentTranscript, speakerLabels, type DubLine, type DubSlot } from '../services/voiceDub';
+import { buildDubScript, describeSamplePlan, languageFromCode, planSpeakerSamples, scopeToClip, segmentTranscript, speakerLabels, type DubLine, type DubSlot, type SpeakerSamplePlan } from '../services/voiceDub';
 import { findLanguage } from '../services/voiceTranslate';
 import { ORIGINAL_SOUND_LABELS, type OriginalSoundMode } from '../services/voiceDuck';
 import type { CaptionFormat } from '../services/voiceTiming';
@@ -21,6 +21,10 @@ export type DubState = {
   /** Our language code of what is spoken in the clip, when the transcription said. */
   language?: string;
   slots: DubSlot[];
+  /** Where the part that plays starts in the original file, and the clip's speed: slot times are turned back into file times with these. */
+  sourceIn?: number;
+  speed?: number;
+  mediaSeconds?: number;
 };
 
 type Props = {
@@ -40,19 +44,21 @@ type Props = {
   onOriginal: (mode: OriginalSoundMode) => void;
   /** Saves the dub's lines as a subtitle file. */
   onSubtitles: (format: CaptionFormat) => void;
+  /** Cuts each speaker's clean lines out of the clip and opens the Character voices dialog with them. */
+  onKeepVoices: (plans: SpeakerSamplePlan[]) => void;
 };
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, '0')}`;
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-const VoiceDubBox: React.FC<Props> = ({ mediaItems, timelineClips, names, dub, onUse, onPlace, placeSummary, busy, original, onOriginal, onSubtitles }) => {
+const VoiceDubBox: React.FC<Props> = ({ mediaItems, timelineClips, names, dub, onUse, onPlace, placeSummary, busy, original, onOriginal, onSubtitles, onKeepVoices }) => {
   const [open, setOpen] = useState(false);
   const [mediaId, setMediaId] = useState('');
   const [working, setWorking] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lines, setLines] = useState<DubLine[]>([]);
   const [speakerNames, setSpeakerNames] = useState<Record<string, string>>({});
-  const [found, setFound] = useState<{ mediaId: string; mediaName: string; origin: number; onTimeline: boolean; language?: string; provider: string } | null>(null);
+  const [found, setFound] = useState<{ mediaId: string; mediaName: string; origin: number; onTimeline: boolean; language?: string; provider: string; sourceIn?: number; speed?: number; mediaSeconds?: number } | null>(null);
 
   const sources = useMemo(() => mediaItems.filter((item) => (item.type === 'audio' || item.type === 'video') && item.url), [mediaItems]);
   const labels = useMemo(() => speakerLabels(lines), [lines]);
@@ -73,7 +79,7 @@ const VoiceDubBox: React.FC<Props> = ({ mediaItems, timelineClips, names, dub, o
       if (!segmented.length) { setError('No speech was found in the part of the clip that plays.'); return; }
       setLines(segmented);
       setSpeakerNames({});
-      setFound({ mediaId: item.id, mediaName: item.name, origin: scoped.origin, onTimeline: scoped.onTimeline, language: languageFromCode(result.languageCode), provider: result.provider });
+      setFound({ mediaId: item.id, mediaName: item.name, origin: scoped.origin, onTimeline: scoped.onTimeline, language: languageFromCode(result.languageCode), provider: result.provider, sourceIn: clip?.sourceIn, speed: clip?.speed, mediaSeconds: item.duration });
       notify(`${segmented.length} line${segmented.length === 1 ? '' : 's'} found${result.languageCode ? ` (${findLanguage(languageFromCode(result.languageCode))?.name || result.languageCode})` : ''}. Check the text and the speaker names, then press "Use these lines".`, { tone: 'success' });
     } catch (failure) {
       setError(errorText(failure));
@@ -85,9 +91,10 @@ const VoiceDubBox: React.FC<Props> = ({ mediaItems, timelineClips, names, dub, o
   const useLines = () => {
     if (!found) return;
     const script = buildDubScript(lines, speakerNames);
-    onUse({ mediaId: found.mediaId, mediaName: found.mediaName, origin: found.origin, onTimeline: found.onTimeline, language: found.language, slots: script.slots }, script.text);
+    onUse({ mediaId: found.mediaId, mediaName: found.mediaName, origin: found.origin, onTimeline: found.onTimeline, language: found.language, slots: script.slots, sourceIn: found.sourceIn, speed: found.speed, mediaSeconds: found.mediaSeconds }, script.text);
   };
 
+  const plans = useMemo(() => (dub ? planSpeakerSamples(dub.slots, { sourceIn: dub.sourceIn, speed: dub.speed }, dub.mediaSeconds) : []), [dub]);
   const editText = (index: number, value: string) => setLines((previous) => previous.map((line, position) => (position === index ? { ...line, text: value } : line)));
 
   return (
@@ -116,10 +123,10 @@ const VoiceDubBox: React.FC<Props> = ({ mediaItems, timelineClips, names, dub, o
             <>
               <div className="flex flex-col gap-1">
                 <span className="text-[11px] text-fg-subtle">{found.language ? `${findLanguage(found.language)?.name} · ` : ''}{lines.length} lines · timed by {found.provider}{found.onTimeline ? '' : ' · the clip is not on the Timeline, so the dub will start at 0 s'}</span>
-                {speakerIds.length > 1 && speakerIds.map((id) => (
+                {speakerIds.length > 0 && speakerIds.map((id) => (
                   <label key={id} className="flex items-center gap-2 text-xs text-fg-muted">
-                    <span className="w-20 shrink-0">{labels.get(id)}</span>
-                    <input className="app-input app-input--compact min-w-0 flex-1 text-xs" list="dub-speaker-names" placeholder="Name, for example a character" value={speakerNames[id] || ''} onChange={(event) => setSpeakerNames((previous) => ({ ...previous, [id]: event.target.value }))} aria-label={`Name for ${labels.get(id)}`} />
+                    <span className="w-20 shrink-0">{labels.get(id) || 'Speaker'}</span>
+                    <input className="app-input app-input--compact min-w-0 flex-1 text-xs" list="dub-speaker-names" placeholder="Name, for example a character" value={speakerNames[id] || ''} onChange={(event) => setSpeakerNames((previous) => ({ ...previous, [id]: event.target.value }))} aria-label={`Name for ${labels.get(id) || 'the speaker'}`} />
                   </label>
                 ))}
                 <datalist id="dub-speaker-names">{names.map((name) => <option key={name} value={name} />)}</datalist>
@@ -134,6 +141,16 @@ const VoiceDubBox: React.FC<Props> = ({ mediaItems, timelineClips, names, dub, o
               </ul>
               <button type="button" className="app-button app-secondary self-start text-[11px]" onClick={useLines} data-testid="voice-dub-use">Use these lines</button>
             </>
+          )}
+          {dub && plans.length > 0 && (
+            <div className="flex flex-col gap-1 rounded-lg border border-fg/10 p-2 text-[11px] text-fg-muted" data-testid="voice-dub-voices">
+              <span className="font-medium text-fg">Keep each speaker's own voice</span>
+              <ul className="flex flex-col gap-0.5">
+                {plans.map((plan) => <li key={plan.speaker} data-testid="voice-dub-voice-plan"><strong className="text-fg">{plan.speaker}</strong>: {describeSamplePlan(plan)}</li>)}
+              </ul>
+              <p>Each speaker's clean lines (nobody talking over them) are cut out of the clip and put into the Character voices dialog, which asks whose voice it is before anything is sent to ElevenLabs. Use the speaker's name as the character's name, so the dub speaks in that voice.</p>
+              <button type="button" className="app-button app-secondary self-start text-[11px]" disabled={busy || !plans.some((plan) => plan.ranges.length)} onClick={() => onKeepVoices(plans)} data-testid="voice-dub-keep-voices">Make voices from the clip…</button>
+            </div>
           )}
           {dub && (
             <div className="flex flex-col gap-1 rounded-lg bg-accent/10 p-2 text-[11px] text-fg-muted" data-testid="voice-dub-ready">

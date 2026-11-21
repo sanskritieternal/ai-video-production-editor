@@ -104,3 +104,63 @@ test('the sentence about a placement counts lines, tracks, lines that run over a
   assert.equal(describeDubPlacement(placements), '2 lines placed at the times of the originals on 2 tracks (Ravi, Meera); 1 runs well over its slot.');
   assert.equal(describeDubPlacement(placements.slice(0, 1), 2), '1 line placed at the times of the originals on 1 track (Ravi); 2 lines have no voice clip yet.');
 });
+
+test("the original file's time is the in point plus the slot time times the speed", async () => {
+  const { toSourceTime } = await import('./voiceDub.ts');
+  assert.equal(toSourceTime(4), 4);
+  assert.equal(toSourceTime(4, { sourceIn: 10 }), 14);
+  assert.equal(toSourceTime(4, { sourceIn: 10, speed: 2 }), 18);
+});
+
+const slot = (lineIndex: number, speaker: string, start: number, end: number) => ({ lineIndex, speaker, start, end, source: `${speaker}: line ${lineIndex}` });
+
+test("a speaker's lines are chosen longest first, skipping short ones and ones another speaker talks over, in the order they were said", async () => {
+  const { planSpeakerSamples } = await import('./voiceDub.ts');
+  const plans = planSpeakerSamples([
+    slot(0, 'Ravi', 0, 4), slot(1, 'Meera', 4.5, 9), slot(2, 'Ravi', 10, 11), slot(3, 'Ravi', 12, 20), slot(4, 'Meera', 18, 22), slot(5, 'Ravi', 23, 27),
+  ]);
+  const ravi = plans.find((plan) => plan.speaker === 'Ravi')!;
+  assert.deepEqual(ravi.ranges.map((range) => range.lineIndex), [0, 5], 'line 2 is too short and line 3 is talked over by Meera');
+  assert.equal(ravi.skippedShort, 1);
+  assert.equal(ravi.skippedOverlap, 1);
+  assert.equal(ravi.lines, 2);
+  const meera = plans.find((plan) => plan.speaker === 'Meera')!;
+  assert.deepEqual(meera.ranges.map((range) => range.lineIndex), [1], 'line 4 starts while Ravi is still speaking');
+  assert.equal(meera.skippedOverlap, 1);
+  assert.deepEqual(plans.map((plan) => plan.speaker), ['Ravi', 'Meera']);
+});
+
+test("a little air is kept around each line, never into the next speaker, and times are the original file's", async () => {
+  const { planSpeakerSamples } = await import('./voiceDub.ts');
+  const [ravi] = planSpeakerSamples([slot(0, 'Ravi', 5, 9), slot(1, 'Meera', 9.1, 12)], { sourceIn: 100 });
+  assert.equal(ravi.ranges[0].start, 104.92);
+  assert.equal(ravi.ranges[0].end, 109.05, 'only half of the 0.1 s gap to Meera is used');
+  const [first] = planSpeakerSamples([slot(0, 'Ravi', 0, 3)]);
+  assert.equal(first.ranges[0].start, 0, 'nothing before the start of the clip');
+  const [capped] = planSpeakerSamples([slot(0, 'Ravi', 1, 4)], {}, 3.5);
+  assert.equal(capped.ranges[0].end, 3.5, 'nothing past the end of the file');
+});
+
+test('a speaker gets about a minute at most, in at most ten clips, and a very long line is used for its first 20 seconds', async () => {
+  const { planSpeakerSamples, SAMPLE_PICK } = await import('./voiceDub.ts');
+  const many = Array.from({ length: 30 }, (_, i) => slot(i, 'Ravi', i * 10, i * 10 + 8));
+  const [plan] = planSpeakerSamples(many);
+  assert.ok(plan.ranges.length <= SAMPLE_PICK.maxClips);
+  assert.ok(plan.seconds <= 90 && plan.seconds >= 60, String(plan.seconds));
+  const [long] = planSpeakerSamples([slot(0, 'Ravi', 0, 50)]);
+  assert.ok(long.ranges[0].end - long.ranges[0].start <= 20.1);
+});
+
+test('too little speech is said so, and lines without a name are never used', async () => {
+  const { planSpeakerSamples, describeSamplePlan } = await import('./voiceDub.ts');
+  const plans = planSpeakerSamples([slot(0, 'Ravi', 0, 3), { lineIndex: 1, speaker: null, start: 4, end: 9, source: 'Narration.' }]);
+  assert.equal(plans.length, 1);
+  assert.equal(plans[0].enough, false);
+  assert.match(describeSamplePlan(plans[0]), /1 line, 3 s of clean speech: that is short/);
+  const none = planSpeakerSamples([slot(0, 'Ravi', 0, 1)])[0];
+  assert.equal(none.lines, 0);
+  assert.match(describeSamplePlan(none), /No clean line to learn from \(1 too short\)/);
+  const good = planSpeakerSamples(Array.from({ length: 4 }, (_, i) => slot(i, 'Ravi', i * 10, i * 10 + 6)))[0];
+  assert.equal(good.enough, true);
+  assert.equal(describeSamplePlan(good), '4 lines, 25 s of clean speech');
+});
