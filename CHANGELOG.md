@@ -20,6 +20,22 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.64] - 2026-11-21
+
+Tag `v3.2.64`.
+
+### Added
+
+- **Export and import character voices** (the research's B7), in **Character voices**, to carry a cast from one project to the next: a series keeps its characters across episodes, and every new project used to start with no voices locked. **Export voices** saves a `character-voices-<date>.json` with, for every character that has a locked voice, the name and the voice profile: engine, voice, speed, pitch, volume, when it was locked and, for a cloned or designed ElevenLabs voice, where it came from and the consent that was recorded. It holds no audio and no keys, and it does hold the name of anyone who agreed to a cloned voice (the message after saving says so).
+- **Import voices…** reads such a file and shows what it would do before anything changes: each voice goes to the character of the project with the same name (letters, case and spaces ignored; never a character that only starts with the name), and can be sent to another character or skipped; a character that already has a voice is named, because the import replaces it; two voices for one character are marked and block the import until one is changed. A file that is not a character voices file, is too large or comes from a newer version is refused with a sentence; a voice in it that cannot be read is left out and listed.
+- **What a file cannot promise** is said next to each voice: an ElevenLabs voice (cloned, designed or chosen) works only in the account that made it and is not found in another; a Windows voice must be installed on the computer; a custom-server voice needs the same server. An Edge, Azure, Gemini or MiniMax voice is just a name and works anywhere that engine does.
+
+### Checked and not checked
+
+- Checked in the real Voice page: four characters, three with voices (an Edge voice with speed and pitch, a cloned ElevenLabs voice with the person who agreed, a designed ElevenLabs voice) saved a file with those three, their clone and design details and consent, and the message about names; in a project with other characters (" RAVI ", "meera sharma" that already had an Edge voice, "Asha Rao"), a file that was not ours was refused, and the right file showed the voices with Ravi and Meera matched, a warning that Meera's voice would be replaced, the ElevenLabs note, and Asha without a match; sending Asha's voice to Meera showed the conflict and turned the button off; sending it to Asha Rao and importing asked about the replacement and then gave all three characters their voices.
+- **Not checked.** Importing in another ElevenLabs account (the voice is then not found, which the note says), and a file made by hand or by another version.
+- **Not built.** Creating a character from a voice with no match (add the character in the Project Hub first), a shared library of voices across projects without a file, matching by the first word of a name, an agent tool, and exporting the voice samples.
+
 ## [3.2.63] - 2026-11-21
 
 Tag `v3.2.63`.
