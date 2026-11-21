@@ -1,6 +1,7 @@
 // Character voices: give each character one voice that every page uses. Lock the voice chosen on the Voice page, make
 // a voice from samples of a real person (with ElevenLabs, after saying whose voice it is), or design one from a description
 // (ElevenLabs Text to Voice, an AI-made voice that needs no agreement), and compare the voices of all characters side by side.
+// The voices can be saved as a file and read into another project (a series keeps its characters across episodes).
 // The data is saved with the character (ReferenceItem.voiceProfile).
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { MediaItem, ReferenceItem } from '../types';
@@ -15,6 +16,8 @@ import { decodeAudioFile, decodeMediaItem } from '../services/voiceSampleDecode'
 import { ELEVENLABS_KEY_STORAGE, cloneVoiceWithElevenLabs } from '../services/elevenLabsClone';
 import { DESIGN_RULES, checkDescription, createDesignedVoice, designVoicePreviews, previewUrl, type VoicePreview } from '../services/elevenLabsDesign';
 import { VOICE_ENGINE_LABELS, bytesToUrl, engineIsPaid, synthesizeVoice, type VoiceEngine, type VoiceSettings } from '../services/voiceStudio';
+import { buildVoiceExport, exportFileName, parseVoiceExport, planVoiceImport, resolveVoiceImport, type ImportRow } from '../services/voiceExport';
+import { downloadTextFile } from '../utils/fcpxmlExport';
 import VoiceConsentCard from './VoiceConsentCard';
 
 type Props = {
@@ -58,6 +61,11 @@ const CharacterVoicesDialog: React.FC<Props> = ({ references, setReferences, set
   const [compare, setCompare] = useState<CompareResult[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [design, setDesign] = useState<Record<string, DesignState>>({});
+  // Voices read from a file: who each one is for (the character with the same name unless changed), before anything is applied.
+  const [importRows, setImportRows] = useState<ImportRow[] | null>(null);
+  const [importChoices, setImportChoices] = useState<Record<number, string | null>>({});
+  const [importSkipped, setImportSkipped] = useState<string[]>([]);
+  const importFile = useRef<HTMLInputElement>(null);
 
   const selected = characters.find((entry) => entry.id === selectedId) || null;
   const list = (selected && samples[selected.id]) || [];
@@ -107,6 +115,44 @@ const CharacterVoicesDialog: React.FC<Props> = ({ references, setReferences, set
     } finally {
       setBusy(null);
     }
+  };
+
+  // ---- voices as a file
+  const exportVoices = () => {
+    const count = characters.filter((entry) => entry.voiceProfile).length;
+    if (!count) { notify('No character has a locked voice yet.', { tone: 'info' }); return; }
+    downloadTextFile(exportFileName(), buildVoiceExport(characters), 'application/json');
+    notify(`${count} voice${count === 1 ? '' : 's'} saved. The file holds no audio and no keys, but it does hold the name of anyone who agreed to a cloned voice.`, { tone: 'success' });
+  };
+  const readImport = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const parsed = parseVoiceExport(await file.text());
+      if (!parsed.entries.length) { notify(parsed.skipped[0] || 'The file has no voices.', { tone: 'info' }); return; }
+      setImportRows(planVoiceImport(parsed.entries, characters));
+      setImportChoices({});
+      setImportSkipped(parsed.skipped);
+    } catch (error) {
+      notify(errorText(error), { tone: 'warning' });
+    }
+  };
+  const importPlan = importRows ? resolveVoiceImport(importRows, importChoices) : null;
+  const applyImport = async () => {
+    if (!importRows || !importPlan) return;
+    if (importPlan.conflicts.length) { notify('Two voices are set for the same character. Change one of them.', { tone: 'warning' }); return; }
+    if (!importPlan.assignments.length) { notify('No voice is set for a character yet. Choose who each voice is for, or cancel.', { tone: 'info' }); return; }
+    const replaced = importPlan.assignments.filter((entry) => characters.find((character) => character.id === entry.characterId)?.voiceProfile).length;
+    if (replaced && !(await confirmAction(`${replaced} of these characters already ${replaced === 1 ? 'has a voice' : 'have voices'}. The imported ${replaced === 1 ? 'voice replaces it' : 'voices replace them'}.`, { title: 'Replace voices?', confirmLabel: 'Import' }))) return;
+    for (const entry of importPlan.assignments) {
+      patchCharacter(entry.characterId, (reference) => ({
+        ...reference,
+        voiceProfile: entry.profile,
+        // The existing ElevenLabs voiceover flows read this field.
+        ...(entry.profile.engine === 'elevenlabs' && entry.profile.voice.trim() ? { elevenLabsVoiceId: entry.profile.voice.trim() } : {}),
+      }));
+    }
+    notify(`${importPlan.assignments.length} voice${importPlan.assignments.length === 1 ? '' : 's'} imported.`, { tone: 'success' });
+    setImportRows(null);
   };
 
   // ---- a voice designed from a description
@@ -264,8 +310,45 @@ This replaces the voice ${character.name} has now (${describeProfile(character.v
             <h2 className="text-base font-semibold leading-tight">Character voices</h2>
             <p className="text-xs text-fg-muted">One voice per character, used by the Voice page for lines that start with their name and for storyboard shots that name them. {lockedCount} of {characters.length} have one.</p>
           </div>
-          <button type="button" className="app-button ml-auto text-xs" onClick={onClose} disabled={Boolean(busy)} aria-label="Close character voices">Close</button>
+          <div className="ml-auto flex items-center gap-1">
+            <button type="button" className="app-button app-secondary text-xs" onClick={exportVoices} disabled={!lockedCount || Boolean(busy)} title="Save the locked voices of all characters as a file, to use them in another project" data-testid="voices-export">Export voices</button>
+            <button type="button" className="app-button app-secondary text-xs" onClick={() => importFile.current?.click()} disabled={!characters.length || Boolean(busy)} title="Read voices from a file made by Export voices" data-testid="voices-import">Import voices…</button>
+            <input ref={importFile} type="file" accept=".json,application/json" className="sr-only" aria-label="Voices file" data-testid="voices-import-file" onChange={(event) => { void readImport(event.target.files?.[0]); event.target.value = ''; }} />
+            <button type="button" className="app-button text-xs" onClick={onClose} disabled={Boolean(busy)} aria-label="Close character voices">Close</button>
+          </div>
         </div>
+        {importRows && importPlan && (
+          <div className="flex max-h-[45vh] flex-col gap-2 overflow-y-auto border-b border-fg/10 bg-fg/5 p-3 text-xs" data-testid="import-panel">
+            <div className="flex items-center gap-2"><span className={heading}>Voices in the file ({importRows.length})</span><span className="text-fg-subtle">Each goes to the character with the same name; choose another or skip it.</span></div>
+            <ul className="flex flex-col gap-1" aria-label="Voices to import">
+              {importRows.map((row, index) => {
+                const target = Object.prototype.hasOwnProperty.call(importChoices, index) ? importChoices[index] : row.matchId;
+                const current = characters.find((character) => character.id === target);
+                const conflict = importPlan.conflicts.includes(index);
+                return (
+                  <li key={index} className={`rounded-lg border p-2 ${conflict ? 'border-danger/40' : 'border-fg/10'}`} data-testid="import-row">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <strong className="min-w-[100px]">{row.entry.name}</strong>
+                      <span className="text-fg-muted">{describeProfile(row.entry.profile)}{row.entry.profile.consent ? ` · ${describeConsent(row.entry.profile.consent)}` : ''}</span>
+                      <select className="app-select app-select--compact ml-auto text-[11px]" value={target ?? ''} onChange={(event) => setImportChoices((previous) => ({ ...previous, [index]: event.target.value || null }))} aria-label={`Character for ${row.entry.name}`} data-testid="import-target">
+                        <option value="">{row.ambiguous ? 'Several characters have this name: choose' : 'No character with this name: skip'}</option>
+                        {characters.map((character) => <option key={character.id} value={character.id}>{character.name}</option>)}
+                      </select>
+                    </div>
+                    {current?.voiceProfile && <div className="mt-1 text-warn">{current.name} has {describeProfile(current.voiceProfile)} now: it is replaced.</div>}
+                    {conflict && <div className="mt-1 text-danger">Another voice is set for {current?.name}: change one.</div>}
+                    {row.notes.map((note) => <div key={note} className="mt-1 text-fg-subtle">{note}</div>)}
+                  </li>
+                );
+              })}
+            </ul>
+            {importSkipped.length > 0 && <ul className="text-[11px] text-warn" aria-label="Voices left out">{importSkipped.map((line) => <li key={line}>{line}</li>)}</ul>}
+            <div className="flex items-center gap-2">
+              <button type="button" className="app-button text-xs" disabled={!importPlan.assignments.length || importPlan.conflicts.length > 0} onClick={() => void applyImport()} data-testid="import-apply">Import {importPlan.assignments.length} voice{importPlan.assignments.length === 1 ? '' : 's'}</button>
+              <button type="button" className="app-button text-xs" onClick={() => setImportRows(null)}>Cancel</button>
+            </div>
+          </div>
+        )}
 
         {!characters.length ? (
           <p className="p-6 text-sm text-fg-muted" data-testid="no-characters">This project has no characters yet. Add characters in the Project Hub, then give each one a voice here.</p>
