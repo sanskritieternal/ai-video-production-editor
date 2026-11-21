@@ -147,6 +147,10 @@ export type MediaItem = {
   imageVersions?: string[];
   selectedVersionIndex?: number;
   analysisNotes?: string[];
+  /** Time of every word in a voice clip, in seconds from the start of the audio, as the voice or a transcription gave them. */
+  wordTimings?: SubtitleWordTiming[];
+  /** Where wordTimings came from: the Edge voice itself, or a transcription of the clip. */
+  wordTimingSource?: 'edge' | 'transcript';
 };
 
 export type DesignCanvasPreset = '16:9' | '9:16' | '1:1' | '4:5';
@@ -1375,6 +1379,8 @@ export type ReferenceItem = {
   elevenLabsVoiceId?: string;
   elevenLabsModelId?: string;
   elevenLabsOutputFormat?: string;
+  /** The voice locked for this character on the Voice page: engine, voice and settings, and where a cloned voice came from. */
+  voiceProfile?: import('./services/characterVoice').CharacterVoiceProfile;
   /** A narrator or other character heard but never shown: skips base-ref image generation
    * entirely and is never attached as visual context to a shot, even one that mentions them
    * by name or has no other characters set. */

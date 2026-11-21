@@ -21,6 +21,7 @@ import {
   normalizeShotPresetFields, SHOT_TYPE_PRESET_OPTIONS, type ShotPresetField,
 } from '../data/shotPresetIds.ts';
 import { applyProjectPackage, parseProjectPackage, summarizeProjectPackage, type PackageFile } from './projectPackage.ts';
+import { describeConsent, describeProfile } from './characterVoice.ts';
 
 export type ProjectAgentPhase = 'script' | 'worldbuilding' | 'director' | 'concept' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing';
 export const PROJECT_AGENT_PHASES: ProjectAgentPhase[] = ['script', 'worldbuilding', 'director', 'concept', 'scene_wall', 'storyboard', 'filming', 'review', 'marketing'];
@@ -424,6 +425,8 @@ export const summarizeReference = (ref: ReferenceItem, full = false) => clean({
   imageUrl: describeMediaUrl(ref.imageUrl),
   imageVersions: full && ref.imageVersions?.length ? ref.imageVersions.length : undefined,
   voiceOnly: ref.voiceOnly || undefined,
+  // The locked voice in words ("Edge · Swara"); never a voice id. Agents cannot change it: only the user locks or clones a voice.
+  lockedVoice: ref.voiceProfile ? describeProfile(ref.voiceProfile) : undefined,
   angleCount: ref.multiAngleUrls?.length || undefined,
   outfits: ref.outfits?.length ? ref.outfits.map((outfit) => clean({ id: full ? outfit.id : undefined, name: outfit.name, description: full ? outfit.description : undefined, imageUrl: describeMediaUrl(outfit.imageUrl) })) : undefined,
   ...(full ? clean({
@@ -441,6 +444,7 @@ export const summarizeReference = (ref: ReferenceItem, full = false) => clean({
     baseAge: ref.baseAge,
     characterPerspective: ref.characterPerspective,
     characterBackground: ref.characterBackground,
+    voiceConsent: ref.voiceProfile?.consent ? describeConsent(ref.voiceProfile.consent) : undefined,
     elevenLabsVoiceId: ref.elevenLabsVoiceId,
     elevenLabsModelId: ref.elevenLabsModelId,
     elevenLabsOutputFormat: ref.elevenLabsOutputFormat,

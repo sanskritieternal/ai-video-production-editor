@@ -1,0 +1,131 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  CONSENT_ANSWERS, checkConsent, describeConsent, describeProfile, findCharacterForSpeaker, lockVoice, normalizeName, profileSettings, profileUnusableReason,
+  sanitizeProfile, summarizeVoices, voiceForShot, voiceForSpeaker, type CharacterVoiceProfile,
+} from './characterVoice.ts';
+
+const NOW = '2026-11-21T10:00:00.000Z';
+const edge = (extra: Partial<CharacterVoiceProfile> = {}): CharacterVoiceProfile => ({ ...lockVoice({ engine: 'edge', voice: 'hi-IN-SwaraNeural', rate: 0, pitch: 0, volume: 0 }, {}, NOW), ...extra });
+
+test('cloning needs an answer, and "not agreed" or "not sure" stops it', () => {
+  assert.equal(checkConsent('', '').ok, false);
+  assert.match(checkConsent(null, '').message!, /whose voice/);
+  const refused = checkConsent('not-agreed', 'Ravi');
+  assert.equal(refused.ok, false);
+  assert.match(refused.message!, /only copied with the agreement/);
+  // The stop answer covers "not sure" too, and every answer is offered once.
+  assert.ok(CONSENT_ANSWERS.find((answer) => answer.id === 'not-agreed')!.label.includes('not sure'));
+  assert.deepEqual(CONSENT_ANSWERS.map((answer) => answer.id), ['own', 'agreed', 'synthetic', 'not-agreed']);
+});
+
+test('own and AI-made voices are allowed; a person who agreed must be named', () => {
+  assert.deepEqual(checkConsent('own', '', NOW), { ok: true, consent: { basis: 'own', at: NOW } });
+  assert.deepEqual(checkConsent('synthetic', '', NOW), { ok: true, consent: { basis: 'synthetic', at: NOW } });
+  assert.match(checkConsent('agreed', ' ').message!, /name of the person/);
+  assert.match(checkConsent('agreed', 'R').message!, /name of the person/);
+  const agreed = checkConsent('agreed', '  Ravi   Sharma ', NOW);
+  assert.deepEqual(agreed, { ok: true, consent: { basis: 'agreed', person: 'Ravi Sharma', at: NOW } });
+  assert.equal(describeConsent(agreed.consent), 'Ravi Sharma agreed');
+  assert.equal(describeConsent({ basis: 'own', at: NOW }), 'Own voice');
+  assert.equal(describeConsent({ basis: 'synthetic', at: NOW }), 'AI-made voice');
+  assert.equal(describeConsent(undefined), '');
+});
+
+test('locking pins the engine, voice and settings, and reads back as the same settings', () => {
+  const profile = lockVoice({ engine: 'edge', voice: 'hi-IN-SwaraNeural', rate: 10, pitch: -5, volume: 0 }, {}, NOW);
+  assert.deepEqual(profile, { engine: 'edge', voice: 'hi-IN-SwaraNeural', rate: 10, pitch: -5, volume: 0, lockedAt: NOW });
+  assert.deepEqual(profileSettings(profile), { engine: 'edge', voice: 'hi-IN-SwaraNeural', rate: 10, pitch: -5, volume: 0 });
+  assert.equal(describeProfile(profile), 'Edge · Swara (speed +10%, pitch -5 Hz)');
+  assert.equal(describeProfile(edge()), 'Edge · Swara');
+  assert.equal(describeProfile(lockVoice({ engine: 'gemini', voice: 'Kore', rate: 0, pitch: 0, volume: 0 })), 'Gemini · Kore');
+  assert.equal(describeProfile(lockVoice({ engine: 'custom', voice: '', rate: 0, pitch: 0, volume: 0 })), 'Server · default voice');
+  const cloned = lockVoice({ engine: 'elevenlabs', voice: 'abc123', rate: 0, pitch: 0, volume: 0 }, {
+    clone: { provider: 'elevenlabs', voiceId: 'abc123', sampleCount: 2, sampleSeconds: 40, requiresVerification: false, libraryMatch: false },
+    consent: { basis: 'own', at: NOW },
+  }, NOW);
+  assert.equal(describeProfile(cloned), 'ElevenLabs · cloned voice');
+  assert.equal(cloned.consent?.basis, 'own');
+});
+
+test('a cloned voice that needs verification, or an empty ElevenLabs voice, is not used', () => {
+  const clone = { provider: 'elevenlabs' as const, voiceId: 'v1', sampleCount: 1, sampleSeconds: 20, requiresVerification: true, libraryMatch: false };
+  assert.match(profileUnusableReason(lockVoice({ engine: 'elevenlabs', voice: 'v1', rate: 0, pitch: 0, volume: 0 }, { clone }))!, /verified/);
+  assert.match(profileUnusableReason(lockVoice({ engine: 'elevenlabs', voice: ' ', rate: 0, pitch: 0, volume: 0 }))!, /empty/);
+  assert.equal(profileUnusableReason(edge()), null);
+  assert.equal(profileUnusableReason(lockVoice({ engine: 'elevenlabs', voice: 'v1', rate: 0, pitch: 0, volume: 0 }, { clone: { ...clone, requiresVerification: false } })), null);
+});
+
+test('a saved profile is cleaned: unknown engines are dropped, numbers clamped, odd extras ignored', () => {
+  assert.equal(sanitizeProfile(null), undefined);
+  assert.equal(sanitizeProfile('x'), undefined);
+  assert.equal(sanitizeProfile({ engine: 'nope', voice: 'a' }), undefined);
+  const clean = sanitizeProfile({ engine: 'edge', voice: 'en-US-AriaNeural', rate: 900, pitch: -900, volume: 'x', lockedAt: NOW, extra: 'ignored', consent: { basis: 'agreed', person: ' Asha ', at: NOW }, clone: { provider: 'other', voiceId: 'v' } });
+  assert.deepEqual(clean, { engine: 'edge', voice: 'en-US-AriaNeural', rate: 100, pitch: -50, volume: 0, lockedAt: NOW, consent: { basis: 'agreed', person: 'Asha', at: NOW } });
+  const withClone = sanitizeProfile({ engine: 'elevenlabs', voice: 'v1', lockedAt: NOW, clone: { provider: 'elevenlabs', voiceId: 'v1', sampleCount: 3, sampleSeconds: 61.4, requiresVerification: 'yes', libraryMatch: true } });
+  assert.deepEqual(withClone?.clone, { provider: 'elevenlabs', voiceId: 'v1', sampleCount: 3, sampleSeconds: 61, requiresVerification: false, libraryMatch: true });
+  assert.equal(sanitizeProfile({ engine: 'edge', consent: { basis: 'not-agreed', at: NOW } })?.consent, undefined);
+  assert.deepEqual(sanitizeProfile(edge()), edge());
+});
+
+test('names are compared without case, punctuation or extra spaces', () => {
+  assert.equal(normalizeName('  Dr.  RAVI '), 'dr ravi');
+  assert.equal(normalizeName('राधा'), 'राधा');
+  assert.equal(normalizeName(''), '');
+});
+
+test('a script speaker finds the character: same name, or the first name when only one fits', () => {
+  const people = [
+    { id: 'c1', name: 'Ravi Sharma', type: 'character', voiceProfile: edge() },
+    { id: 'c2', name: 'Asha', type: 'character' },
+    { id: 'c3', name: 'Ravi Kumar', type: 'character' },
+    { id: 'e1', name: 'Garden', type: 'environment' },
+    { id: 'c4', name: 'राधा', type: 'character', voiceProfile: edge() },
+  ];
+  assert.equal(findCharacterForSpeaker('Asha', people)?.id, 'c2');
+  assert.equal(findCharacterForSpeaker(' asha ', people)?.id, 'c2');
+  assert.equal(findCharacterForSpeaker('Ravi Sharma', people)?.id, 'c1');
+  assert.equal(findCharacterForSpeaker('Ravi', people), null, 'two Ravis: not guessed');
+  assert.equal(findCharacterForSpeaker('Sharma', people), null, 'only the first word counts');
+  assert.equal(findCharacterForSpeaker('Garden', people), null, 'only characters speak');
+  assert.equal(findCharacterForSpeaker('राधा', people)?.id, 'c4');
+  assert.equal(findCharacterForSpeaker('', people), null);
+  const first = [{ id: 'c1', name: 'Ravi Sharma', type: 'character' }, { id: 'c2', name: 'Asha', type: 'character' }];
+  assert.equal(findCharacterForSpeaker('Ravi', first)?.id, 'c1');
+  assert.equal(findCharacterForSpeaker('Ravi', [...first, { id: 'c9', name: 'Ravi', type: 'character' }])?.id, 'c9', 'an exact name wins over a first name');
+});
+
+test('only a character with a usable locked voice gives a voice for a speaker or a shot', () => {
+  const clone = { provider: 'elevenlabs' as const, voiceId: 'v1', sampleCount: 1, sampleSeconds: 20, requiresVerification: true, libraryMatch: false };
+  const people = [
+    { id: 'c1', name: 'Ravi', type: 'character', voiceProfile: edge() },
+    { id: 'c2', name: 'Asha', type: 'character' },
+    { id: 'c3', name: 'Mira', type: 'character', voiceProfile: lockVoice({ engine: 'elevenlabs', voice: 'v1', rate: 0, pitch: 0, volume: 0 }, { clone }) },
+  ];
+  assert.equal(voiceForSpeaker('Ravi', people)?.profile.voice, 'hi-IN-SwaraNeural');
+  assert.equal(voiceForSpeaker('Asha', people), null);
+  assert.equal(voiceForSpeaker('Mira', people), null, 'waiting for verification');
+  assert.equal(voiceForSpeaker('Nobody', people), null);
+  assert.equal(voiceForShot('c1', people)?.character.name, 'Ravi');
+  assert.equal(voiceForShot('c2', people), null);
+  assert.equal(voiceForShot('c3', people), null);
+  assert.equal(voiceForShot(undefined, people), null);
+  assert.equal(voiceForShot('missing', people), null);
+});
+
+test('the summary for agents names the voice and consent but never a voice id', () => {
+  const people = [
+    {
+      id: 'c1', name: 'Ravi', type: 'character',
+      voiceProfile: lockVoice({ engine: 'elevenlabs', voice: 'secret-voice-id', rate: 0, pitch: 0, volume: 0 }, { clone: { provider: 'elevenlabs', voiceId: 'secret-voice-id', sampleCount: 2, sampleSeconds: 30, requiresVerification: false, libraryMatch: false }, consent: { basis: 'agreed', person: 'Ravi', at: NOW } }),
+    },
+    { id: 'c2', name: 'Asha', type: 'character' },
+    { id: 'p1', name: 'Lamp', type: 'prop' },
+  ];
+  const summary = summarizeVoices(people);
+  assert.deepEqual(summary, [
+    { id: 'c1', name: 'Ravi', locked: true, voice: 'ElevenLabs · cloned voice', engine: 'elevenlabs', cloned: true, consent: 'Ravi agreed', unusable: undefined },
+    { id: 'c2', name: 'Asha', locked: false },
+  ]);
+  assert.ok(!JSON.stringify(summary).includes('secret-voice-id'));
+});

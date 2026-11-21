@@ -20,6 +20,77 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.49] - 2026-11-21
+
+### Added
+
+- Voice: "Import script file" loads a .txt/.md script (`Name: line`) or a .fountain screenplay (dialogue only, cues become speaker names) into the text box.
+
+### Changed
+
+- ScriptFlow Assemble: when a clip is still too short for its narration at half speed, it now plays again (same speed, last copy cut short) until the scene is covered, instead of leaving the end without picture. The warning says how many times it plays.
+
+### Fixed
+
+- Nothing recorded yet.
+
+### Removed
+
+- Nothing recorded yet.
+
+## [3.2.48] - 2026-11-21
+
+Tag `v3.2.48`.
+
+### Added
+
+- **Character voices** (Voice page → **Character voices**; the button shows how many characters have one, for example 2/3): each character can have one locked voice, the engine, voice, speed, pitch and volume chosen on the Voice page, saved with the character in the project. **Lock** pins the Voice page's current voice, **Play test line** lets you hear it, and **Replace** and **Remove** change it. **Compare the voices** speaks one line in every locked voice, side by side (with more than one paid voice it asks first).
+- **Locked voices are used.** In a script, a line that starts with a character's name (`Ravi: …`; a first name is enough when only one character has it) is spoken in that character's voice, whatever engine the page is set to, so one scene can mix Edge, Windows and ElevenLabs voices. The Speakers box shows "Character voice · …" for those speakers, and a "Use character voices" switch turns this off. Storyboard narration records a shot in the voice of the character it names (the shot's voice character); the other shots keep sharing the page's voice, and the confirmation says how many lines use character voices. A voice that is waiting for verification is skipped.
+- **Make a voice from samples (ElevenLabs).** Add audio or video files, or clips from the Media Bin. Each clip is checked (1–60 seconds; silent, clipped, very quiet, noisy or mostly non-speech clips get advice, and unusable clips are marked in red and left out). The rest are tidied (offset removed, quiet ends trimmed, hot peaks lowered but never boosted), brought to the same loudness and joined into one 24 kHz file of at most 90 seconds. After you say whose voice it is, you confirm that file is sent to ElevenLabs. A voice is made in your ElevenLabs account and locked for the character, and the character's ElevenLabs voice id is set so the existing ElevenLabs voiceover buttons use it. The joined file stays in the Media Bin. If ElevenLabs asks for the voice to be verified, it is kept but not used until you verify it; if it reports a match with a protected library voice, you are told. Without an ElevenLabs key the section is greyed out with "Needs a voice model".
+- **A consent question comes first.** Nothing is chosen at the start: "It is my own voice", "The person agreed to this" (their name is required), "It is an AI-made voice", or "They have not agreed, or I am not sure", which stops it. The answer, the person's name and the date are saved with the voice. Agents cannot lock or clone a voice.
+- The agent tools that describe a character now say which voice it has in words ("Edge · Swara", who agreed), never a voice id.
+
+### Changed
+
+- A character's saved voice is checked when a project is opened, so a damaged or edited file cannot break the Voice page.
+- Cloning over a character that already has a voice says so in the confirmation.
+
+### Checked and not checked
+
+- Checked in the real Voice page with stand-in voices and a stand-in ElevenLabs: locking, test lines, compare, the sample checks (with the browser's own decoder on WAV clips), the consent rules, the request that would go to ElevenLabs (one 24-second WAV, the key in the header), scripts and storyboard shots using three engines, a voice that needs verification, and saving and reopening a project.
+- **Not yet run against the real ElevenLabs.** The request follows ElevenLabs' reference page as read on 21 November 2026, which lists no file limits and no way to delete a voice; delete a voice you no longer need in your ElevenLabs account. Reading MP3 and MP4 samples depends on the browser's decoder and was tested here only with WAV clips.
+
+## [3.2.47] - 2026-11-21
+
+Tag `v3.2.47`.
+
+### Added
+
+- **Custom voice server** (Voice page → **Custom server** tab): use VoiceStudio, voxwell, Mirli (Soundbox), LocalAI, a remote GPU computer or any server that speaks the OpenAI speech shape as a voice. Pick a preset or type the address, choose a voice (**Load voices** asks the server for its list), press **Test**, then Speak as with any engine; clips carry a "Server" tag. A **template** mode covers servers with their own route: you write the JSON body with `{{text}}`, `{{voice}}`, `{{language}}`, `{{speed}}`, `{{model}}` and `{{format}}` (empty values are left out) and say where the audio is in the answer (the answer itself, or base64 or a same-server link inside JSON). The Voice page's speed control, pronunciation list and captions work with it, and so do several-speaker scripts: with a custom server the Speakers box takes a typed voice name or id for each speaker (empty = the main voice), as it does for MiniMax.
+- **Where the server is is shown and enforced.** The address is classed as on this computer, on your network, on Tailscale or outside your network. A server on your own side is free. An outside address is blocked until you tick "Allow this outside service", must use https, and is counted as paid (confirmation for several clips, and `confirm: true` for agents). The API key is stored with the address it was typed for: change the address and the key is not sent to the new server.
+- **Requests go through the desktop app's main process**, with no Origin header (so servers that only allow certain web pages are not in the way; voxwell does, according to its source), no redirects followed so the key never goes elsewhere, a size limit and a time limit. Every failure says what to do: nothing listening at the address, wrong key, wrong route, unknown voice, text too long for the server, a server that answered without audio and what it said, and a server that is still loading or out of memory. In a plain browser the same calls use fetch and only reach servers that allow the page. Checked in a real Electron 41 process with the app's own preload and a stand-in server, and against the source code of VoiceStudio, voxwell and Mirli (their request and answer shapes, access rules and voice lists); **not yet run against the real servers**.
+- **Voice models list** (below the server settings): 23 models with what each does (speak, clone, voice from a description, change a recording's voice, speech to text, translate, speaker labels), whether it handles Hindi, Gujarati and German, its licence with **Commercial use OK / Conditions apply / Personal use only**, and the hardware its project names. Filter by licence, task, language and "needs 4 GB or less". A **models folder** can be chosen (not used yet). **Nothing is downloaded or run, and none of the models has been tried here**; the licences are as the projects stated them on 21 November 2026, so read a model's own page before client work. The only open model on the list that clones Gujarati, OmniVoice, is marked personal use only.
+- Agent tools: `voice_speak` takes engine `custom` (outside services need `confirm: true`); `voice_server_get` shows the configured server without its key; `voice_models_list` lists and filters the models. There is no tool that changes the server address: only you can say where your text is sent.
+
+### Changed
+
+- `voice_speak`'s speed also applies to the custom server and Azure.
+
+## [3.2.46] - 2026-11-21
+
+Tag `v3.2.46`.
+
+### Added
+
+- **Word timings for the free Edge voices.** Edge now sends the time of every spoken word with the audio, and the clip keeps them (a "word times" tag on the Voice page's clip). Checked against the live Edge service on 21 November 2026 in English, Hindi, Gujarati and German. Long text that goes to the service in several parts keeps its times in order; the offset between parts comes from the audio size (the bit rate is constant), which matched the real length of a 4½-minute test file within 0.05 s. Azure, Windows, Gemini, ElevenLabs and MiniMax do not send word times.
+- **Captions from Voice clips** (Voice page: a **Captions** menu on each clip, and **All captions** above the list): save SRT, WebVTT, `@remotion/captions` JSON or the word timings as JSON. The captions show the script as written (punctuation, the Hindi danda, spellings), lined up with the voice's times, also where the voice read a word differently (a pronunciation fix, "2024"). Cues end at sentence ends, at a long silence and at a change of speaker, and long sentences are cut into similar-sized cues, after a comma where possible. With several speakers, SRT names the speaker at the start of each turn and every WebVTT cue carries a `<v Name>` tag. A clip without word times is estimated from its text and length, and the message after saving says so.
+- **Word times for any clip** (the "Word times" button on a clip without them): transcribes the clip once with the transcription provider chosen in Settings (Gemini or ElevenLabs Scribe), asks first because it can use credits, and keeps the time of every word on the clip. This was only tested with fixtures, not yet with a real Gemini or Scribe transcription.
+- Agent tool `voice_captions`: SRT, WebVTT, Remotion captions or word timings for a clip in the Media Bin, with the same rules (`transcribe: true` needs `confirm: true`; its word times are used for that reply only and are not saved on the clip). `voice_speak` now reports `wordTimings` when the clip has them.
+
+### Changed
+
+- **Assemble rough cut**: subtitles follow the narration's word times when the narration has them (an Edge voice, or a clip with word times), so each subtitle appears when its words are spoken. Narration without word times is timed by text length as before. The dry run's `subtitleTiming` says which was used.
+
 ## [3.2.45] - 2026-11-21
 
 Tag `v3.2.45`.

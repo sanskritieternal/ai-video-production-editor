@@ -9941,6 +9941,8 @@ It may have been moved or deleted.`);
                     onSwitchToEdit={() => setActiveWorkspace('EDIT')}
                     onOpenSettings={() => setShowSettings(true)}
                     studioContext={mcpContextRef.current}
+                    references={references}
+                    setReferences={setReferences}
                     initialText={voiceSeedText}
                     onConsumeInitialText={() => setVoiceSeedText(null)}
                 />

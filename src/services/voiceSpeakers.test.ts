@@ -78,3 +78,16 @@ test('voiceForLine falls back to the main voice for lines before any name', () =
   assert.equal(voiceForLine({ speaker: null, text: 'x' }, { A: 'v1' }, 'main'), 'main');
   assert.equal(voiceForLine({ speaker: 'A', text: 'x' }, { A: 'v1' }, 'main'), 'v1');
 });
+
+import { fountainToSpeakerLines, scriptFileToText } from './voiceSpeakers.ts';
+
+test('a Fountain screenplay becomes speaker lines (dialogue only)', () => {
+  const script = 'INT. HUT - DAY\n\nThe sage sits by the fire.\n\nRAVI\n(softly)\nWhy do you wait?\nThe night is long.\n\nSAGE (V.O.)\nFor the first light.\n\nCUT TO:\n';
+  assert.equal(fountainToSpeakerLines(script), 'Ravi: Why do you wait? The night is long.\nSage: For the first light.');
+  assert.equal(scriptFileToText('scene.fountain', script), 'Ravi: Why do you wait? The night is long.\nSage: For the first light.');
+});
+
+test('plain and Name: scripts are loaded as they are, minus BOM and Windows line ends', () => {
+  assert.equal(scriptFileToText('a.txt', '﻿Ravi: Hello.\r\nSage: Hi.\r\n'), 'Ravi: Hello.\nSage: Hi.');
+  assert.equal(scriptFileToText('b.txt', 'Just one line.'), 'Just one line.');
+});

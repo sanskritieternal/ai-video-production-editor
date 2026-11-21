@@ -1,9 +1,12 @@
 // Assemble rough cut: scenes (clip + narration + text) become a first edit on the Timeline in one step.
 // Each scene lasts as long as its narration (plus a short pause), or as long as its clip when it has no
 // narration. A clip longer than its scene is trimmed; a shorter one is slowed down, never below half speed.
-// Subtitles are timed across the narration in proportion to their length. A music bed runs under the whole
-// cut at a low level. Nothing already on the Timeline is moved or covered: the cut starts after it.
+// Subtitles follow the narration's own word times when it has them (Edge voices, or a clip that was
+// transcribed); otherwise they are timed across the narration in proportion to their length. A music bed
+// runs under the whole cut at a low level. Nothing already on the Timeline is moved or covered: the cut
+// starts after it.
 import type { MediaItem, TimelineClip, TimelineTrack, TransitionType } from '../types';
+import { buildCues, clipWords } from './voiceTiming.ts';
 
 // TransitionType.CROSS_FADE; the value is used directly so this file also runs under node's test runner.
 const CROSS_FADE = 'Cross Fade' as TransitionType;
@@ -38,9 +41,11 @@ export type PlannedScene = {
   label: string;
   start: number;
   length: number;
-  video?: { media: MediaItem; speed: number; sourceOut: number; timelineLength: number };
+  video?: { media: MediaItem; speed: number; sourceOut: number; timelineLength: number; /** Repeats of the clip, after the first copy, that cover a scene the clip cannot stretch to fill. */ repeats?: Array<{ offset: number; length: number; sourceOut: number }> };
   voice?: { media: MediaItem; start: number; length: number };
   subtitles: PlannedSubtitle[];
+  /** "voice": timed by the narration's word times. "text": spread over the narration by text length. */
+  subtitleTiming?: 'voice' | 'text';
 };
 
 export type RoughCutPlan = { start: number; end: number; scenes: PlannedScene[]; warnings: string[] };
@@ -83,6 +88,10 @@ export const timeSubtitles = (lines: string[], start: number, length: number): P
   });
 };
 
+/** Subtitles that follow the voice: the narration's word times lined up with the written text, starting at `start`. */
+export const voiceSubtitles = (text: string, voice: MediaItem, start: number): PlannedSubtitle[] =>
+  buildCues(clipWords(text, voice).words).map((cue) => ({ start: round(start + cue.start), end: round(start + cue.end), text: cue.text }));
+
 /** Works out where every piece goes. Pure: no Timeline changes. */
 export const planRoughCut = (scenes: RoughCutScene[], options: RoughCutOptions, timelineStart = 0): RoughCutPlan => {
   const pause = options.pause ?? 0.4;
@@ -110,13 +119,24 @@ export const planRoughCut = (scenes: RoughCutScene[], options: RoughCutOptions, 
         const timelineLength = clipLength / speed;
         entry.video = { media: video, speed: round(speed), sourceOut: round(clipLength), timelineLength: round(timelineLength) };
         if (timelineLength < length - 0.05) {
-          warnings.push(`${scene.label}: the narration is ${length.toFixed(1)} s but the ${clipLength.toFixed(1)} s clip only stretches to ${timelineLength.toFixed(1)} s at half speed; the last ${(length - timelineLength).toFixed(1)} s has no picture. Split the scene or film a longer clip.`);
+          // Slowing is not enough: play the clip again (same speed) until the scene is covered; the last copy is cut short.
+          const repeats: Array<{ offset: number; length: number; sourceOut: number }> = [];
+          let covered = timelineLength;
+          while (covered < length - 0.01 && repeats.length < 20) {
+            const piece = Math.min(timelineLength, length - covered);
+            repeats.push({ offset: round(covered), length: round(piece), sourceOut: round(piece * speed) });
+            covered += piece;
+          }
+          entry.video.repeats = repeats;
+          warnings.push(`${scene.label}: the narration is ${length.toFixed(1)} s but the ${clipLength.toFixed(1)} s clip only stretches to ${timelineLength.toFixed(1)} s at half speed, so it plays ${repeats.length + 1} times to cover the scene. Film a longer clip or split the scene for a better result.`);
         }
       }
     }
     if (voice && voiceLength) entry.voice = { media: voice, start: round(at), length: round(voiceLength) };
     if (options.subtitles && scene.text.trim()) {
-      entry.subtitles = timeSubtitles(subtitleLines(scene.text), at, voiceLength || length);
+      const followVoice = Boolean(voice && voiceLength && voice.wordTimings?.length);
+      entry.subtitles = followVoice ? voiceSubtitles(scene.text, voice!, at) : timeSubtitles(subtitleLines(scene.text), at, voiceLength || length);
+      entry.subtitleTiming = followVoice ? 'voice' : 'text';
     }
     planned.push(entry);
     at += length;
@@ -175,12 +195,23 @@ export const applyRoughCut = (
       const isLast = index === videoScenes.length - 1;
       const next = videoScenes[index + 1];
       // A cross-fade only joins scenes that touch; there is nothing to fade into across a gap.
-      const touches = next && Math.abs(scene.start + video.timelineLength - next.start) < 0.05;
+      const covered = video.repeats?.length ? scene.length : video.timelineLength;
+      const touches = next && Math.abs(scene.start + covered - next.start) < 0.05;
+      const repeats = video.repeats || [];
       created.push({
         id: nextId('video'), mediaId: video.media.id, trackId: track.id,
         start: scene.start, end: round(scene.start + video.timelineLength), duration: video.sourceOut,
         speed: video.speed, sourceIn: 0, sourceOut: video.sourceOut, effect: null,
-        ...(options.crossFade > 0 && !isLast && touches ? { transitionOut: { type: CROSS_FADE, duration: Math.min(options.crossFade, video.timelineLength / 2) } } : {}),
+        ...(options.crossFade > 0 && !isLast && touches && !repeats.length ? { transitionOut: { type: CROSS_FADE, duration: Math.min(options.crossFade, video.timelineLength / 2) } } : {}),
+      });
+      repeats.forEach((repeat, at) => {
+        const last = at === repeats.length - 1;
+        created.push({
+          id: nextId('video'), mediaId: video.media.id, trackId: track.id,
+          start: round(scene.start + repeat.offset), end: round(scene.start + repeat.offset + repeat.length), duration: repeat.sourceOut,
+          speed: video.speed, sourceIn: 0, sourceOut: repeat.sourceOut, effect: null,
+          ...(options.crossFade > 0 && !isLast && touches && last ? { transitionOut: { type: CROSS_FADE, duration: Math.min(options.crossFade, repeat.length / 2) } } : {}),
+        });
       });
       placed.video += 1;
     });

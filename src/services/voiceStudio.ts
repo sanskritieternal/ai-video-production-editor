@@ -1,12 +1,17 @@
 // Voice studio: text to speech with one place to pick the engine and voice.
-// Engines: free Microsoft Edge neural voices (desktop app only, no key), Gemini voices, ElevenLabs and MiniMax.
+// Engines: free Microsoft Edge neural voices (desktop app only, no key), Azure, Windows, Gemini, ElevenLabs, MiniMax,
+// and a custom voice server (VoiceStudio, voxwell, Mirli, any OpenAI-style server on this computer, your network or the cloud).
 import type { MediaItem } from '../types';
 import { getVideoDuration } from '../utils/helpers';
 import { GEMINI_VOICE_NAMES } from './narratorVoice';
 import { DEFAULT_BACKUP, healthIsStale, nextHealth, type BackupSettings, type EdgeHealth } from './voiceFallback';
+import {
+  DEFAULT_VOICE_SERVER, bindKeyToServer, buildDownloadRequest, buildSpeechRequest, buildVoicesRequest, keyForServer, parseSpeechResponse, parseVoiceList, sanitizeVoiceServer,
+  serverHostLabel, voiceServerFailureMessage, voiceServerIsMetered, type ServerVoice, type StoredServerKey, type VoiceServerSettings,
+} from './voiceServer';
 
-export type VoiceEngine = 'edge' | 'azure' | 'windows' | 'gemini' | 'elevenlabs' | 'minimax';
-export const VOICE_ENGINES: VoiceEngine[] = ['edge', 'azure', 'windows', 'gemini', 'elevenlabs', 'minimax'];
+export type VoiceEngine = 'edge' | 'azure' | 'windows' | 'gemini' | 'elevenlabs' | 'minimax' | 'custom';
+export const VOICE_ENGINES: VoiceEngine[] = ['edge', 'azure', 'windows', 'gemini', 'elevenlabs', 'minimax', 'custom'];
 export const VOICE_ENGINE_LABELS: Record<VoiceEngine, string> = {
   edge: 'Edge neural voices (free)',
   azure: 'Azure neural voices',
@@ -14,6 +19,7 @@ export const VOICE_ENGINE_LABELS: Record<VoiceEngine, string> = {
   gemini: 'Gemini voices',
   elevenlabs: 'ElevenLabs',
   minimax: 'MiniMax',
+  custom: 'Custom server',
 };
 export const VOICE_ENGINE_NOTES: Record<VoiceEngine, string> = {
   edge: 'Free Microsoft neural voices in 140+ languages. No key needed; desktop app only. Uses an unofficial Microsoft service that can change without notice.',
@@ -22,6 +28,7 @@ export const VOICE_ENGINE_NOTES: Record<VoiceEngine, string> = {
   gemini: 'Uses your Gemini key. 30 expressive voices that read most languages.',
   elevenlabs: 'Uses your ElevenLabs key and credits. Your own and library voices.',
   minimax: 'Uses your Replicate key (MiniMax Speech 02 HD).',
+  custom: 'Your own voice server: VoiceStudio, voxwell, Mirli or any server with an OpenAI-style speech route, on this computer, your network or the cloud. Free when it runs on your side; a service outside your network is treated as paid.',
 };
 
 export type EdgeVoice = {
@@ -53,7 +60,7 @@ export type VoiceSettings = {
 };
 
 export const DEFAULT_VOICE_SETTINGS: VoiceSettings = { engine: 'edge', voice: 'en-US-AriaNeural', rate: 0, pitch: 0, volume: 0 };
-export const DEFAULT_VOICE_FOR: Record<VoiceEngine, string> = { edge: 'en-US-AriaNeural', azure: 'en-US-AriaNeural', windows: 'Microsoft Zira Desktop', gemini: 'Kore', elevenlabs: '', minimax: '' };
+export const DEFAULT_VOICE_FOR: Record<VoiceEngine, string> = { edge: 'en-US-AriaNeural', azure: 'en-US-AriaNeural', windows: 'Microsoft Zira Desktop', gemini: 'Kore', elevenlabs: '', minimax: '', custom: '' };
 
 /** Language name for a locale like "hi-IN", in English ("Hindi (India)"). */
 export const localeLabel = (locale: string): string => {
@@ -165,6 +172,36 @@ export const speakerVoiceGroup = (engine: VoiceEngine) => (usesNeuralVoiceList(e
 export const loadSpeakerVoices = (): Record<string, Record<string, string>> => readStorage<Record<string, Record<string, string>>>(SPEAKER_VOICES_KEY, {});
 export const saveSpeakerVoices = (choices: Record<string, Record<string, string>>) => writeStorage(SPEAKER_VOICES_KEY, choices);
 
+const SERVER_KEY = 'voice_studio_server_v1';
+const SERVER_SECRET_KEY = 'voice_studio_server_key_v1';
+const MODELS_FOLDER_KEY = 'voice_studio_models_folder_v1';
+/** The custom voice server's address and routes. */
+export const loadVoiceServer = (): VoiceServerSettings => sanitizeVoiceServer(readStorage<VoiceServerSettings>(SERVER_KEY, DEFAULT_VOICE_SERVER));
+export const saveVoiceServer = (settings: VoiceServerSettings) => writeStorage(SERVER_KEY, sanitizeVoiceServer(settings));
+/**
+ * Its API key, kept apart from the settings (like the Azure key) and stored with the server it was typed for:
+ * with another address in the form, the key is not used, so it can never be sent to a different server.
+ */
+export const loadVoiceServerKey = (baseUrl: string = loadVoiceServer().baseUrl): string => {
+  try {
+    const raw = window.localStorage.getItem(SERVER_SECRET_KEY);
+    return keyForServer(raw ? JSON.parse(raw) as StoredServerKey : null, baseUrl);
+  } catch { return ''; }
+};
+export const saveVoiceServerKey = (key: string, baseUrl: string = loadVoiceServer().baseUrl) => {
+  try {
+    const bound = bindKeyToServer(key, baseUrl);
+    if (bound) window.localStorage.setItem(SERVER_SECRET_KEY, JSON.stringify(bound)); else window.localStorage.removeItem(SERVER_SECRET_KEY);
+  } catch { /* storage blocked */ }
+};
+/** Where voice models will be kept once they can be added (empty = not chosen). */
+export const loadVoiceModelsFolder = (): string => {
+  try { return window.localStorage.getItem(MODELS_FOLDER_KEY) || ''; } catch { return ''; }
+};
+export const saveVoiceModelsFolder = (folder: string) => {
+  try { if (folder.trim()) window.localStorage.setItem(MODELS_FOLDER_KEY, folder.trim()); else window.localStorage.removeItem(MODELS_FOLDER_KEY); } catch { /* storage blocked */ }
+};
+
 export const loadEdgeHealth =(): EdgeHealth | null => {
   try { const raw = window.localStorage.getItem(HEALTH_KEY); return raw ? JSON.parse(raw) as EdgeHealth : null; } catch { return null; }
 };
@@ -199,7 +236,7 @@ export const fetchEdgeVoices = (refresh = false): Promise<EdgeVoice[]> => {
   return edgeVoicesPromise;
 };
 
-const bytesToUrl = (bytes: Uint8Array, mimeType: string): string => {
+export const bytesToUrl = (bytes: Uint8Array, mimeType: string): string => {
   // Data URLs stay readable from every part of the app until the project saves the file to disk.
   if (bytes.byteLength <= 8 * 1024 * 1024) {
     let binary = '';
@@ -213,7 +250,16 @@ const slug = (text: string) => text.replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_
 
 const BRIDGE_LABEL: Record<'edge' | 'azure' | 'windows', string> = { edge: 'Edge voice', azure: 'Azure voice', windows: 'Windows voice' };
 
-type BridgeResult = { ok: boolean; bytes?: Uint8Array; mimeType?: string; error?: string };
+type BridgeResult = {
+  ok: boolean; bytes?: Uint8Array; mimeType?: string; error?: string;
+  timings?: { words: Array<{ text: string; start: number; end: number }>; sentences?: Array<{ text: string; start: number; end: number }> };
+};
+
+/** The word times a desktop voice sent with its audio, or nothing when it sent none (Azure, Windows). */
+const wordTimingsFrom = (result: BridgeResult): Pick<MediaItem, 'wordTimings' | 'wordTimingSource'> => {
+  const words = (result.timings?.words || []).filter((word) => word && typeof word.text === 'string' && Number.isFinite(word.start) && Number.isFinite(word.end));
+  return words.length ? { wordTimings: words.map(({ text, start, end }) => ({ text, start, end })), wordTimingSource: 'edge' } : {};
+};
 
 /** Edge, Azure and Windows voices run in the desktop app's main process. */
 const synthesizeDesktop = async (engine: 'edge' | 'azure' | 'windows', text: string, settings: VoiceSettings): Promise<MediaItem> => {
@@ -240,13 +286,78 @@ const synthesizeDesktop = async (engine: 'edge' | 'azure' | 'windows', text: str
     generatedBy: `${BRIDGE_LABEL[engine]} ${settings.voice}`,
     prompt: text,
     duration,
+    ...wordTimingsFrom(result),
   };
+};
+
+/**
+ * One clip from the custom voice server. The request is built and the answer checked in voiceServer.ts, so every
+ * failure reaches the page as a sentence that says what to do (server not running, wrong key, wrong route…).
+ */
+const synthesizeWithServer = async (text: string, settings: VoiceSettings): Promise<MediaItem> => {
+  const server = loadVoiceServer();
+  const key = loadVoiceServerKey();
+  const built = buildSpeechRequest(server, key, { text, voice: settings.voice, rate: settings.rate });
+  if (!built.ok) throw new Error(built.error);
+  const { sendVoiceServerRequest } = await import('./voiceServerClient');
+  let speech = parseSpeechResponse(server, await sendVoiceServerRequest(built.spec));
+  if (speech.kind === 'download') {
+    const download = buildDownloadRequest(server, key, speech.url);
+    if (!download.ok) throw new Error(download.error);
+    // The link's answer is audio itself, so it is read as a plain speech answer.
+    speech = parseSpeechResponse({ ...server, mode: 'openai' }, await sendVoiceServerRequest(download.spec));
+  }
+  if (speech.kind !== 'audio') throw new Error('The server did not return audio.');
+  const url = bytesToUrl(speech.bytes, speech.mimeType);
+  let duration: number | undefined;
+  try { duration = await getVideoDuration(url); } catch { duration = undefined; }
+  const host = serverHostLabel(server);
+  return {
+    id: `custom-tts-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    name: `${slug(settings.voice || 'server')}_${slug(text)}.${speech.extension}`,
+    type: 'audio',
+    url,
+    source: 'generated',
+    generatedBy: `Voice server ${host}${settings.voice ? ` ${settings.voice}` : ''}`,
+    prompt: text,
+    duration,
+  };
+};
+
+/** The voices the custom server lists (its voices route), or a sentence saying why not. */
+export const fetchServerVoices = async (): Promise<ServerVoice[]> => {
+  const server = loadVoiceServer();
+  const built = buildVoicesRequest(server, loadVoiceServerKey());
+  if (!built.ok) throw new Error(built.error);
+  const { sendVoiceServerRequest } = await import('./voiceServerClient');
+  const answer = await sendVoiceServerRequest(built.spec);
+  if (!answer.ok) throw new Error(voiceServerFailureMessage(server, answer, server.voicesPath));
+  let json: unknown;
+  try { json = JSON.parse(new TextDecoder().decode(answer.bytes || new Uint8Array())); } catch { json = undefined; }
+  const voices = parseVoiceList(json);
+  if (!voices.length) throw new Error('The server answered, but its answer holds no voices this app can read. Type the voice name yourself.');
+  return voices;
+};
+
+/** `ok` says whether the clip (item) and its time (seconds) are there, or the sentence (error) saying why not. */
+export type VoiceServerTestResult = { ok: boolean; item?: MediaItem; seconds?: number; error?: string };
+
+/** Speaks one short sentence with the custom server, to check the address, key, route and voice together. */
+export const testVoiceServer = async (settings: VoiceSettings): Promise<VoiceServerTestResult> => {
+  const started = Date.now();
+  try {
+    const item = await synthesizeVoice('Hello. This is a test of your voice server.', { ...settings, engine: 'custom' });
+    return { ok: true, item, seconds: (Date.now() - started) / 1000 };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) };
+  }
 };
 
 /** Speaks `text` with the chosen engine and voice and returns an audio media item. */
 export const synthesizeVoice = async (text: string, settings: VoiceSettings): Promise<MediaItem> => {
   const clean = String(text || '').trim();
   if (!clean) throw new Error('There is no text to speak.');
+  if (settings.engine === 'custom') return synthesizeWithServer(clean, settings);
   if (settings.engine === 'edge' || settings.engine === 'azure' || settings.engine === 'windows') return synthesizeDesktop(settings.engine, clean, settings);
   const voice = settings.voice?.trim() || undefined;
   let item: MediaItem;
@@ -256,8 +367,8 @@ export const synthesizeVoice = async (text: string, settings: VoiceSettings): Pr
   return { ...item, name: `${settings.engine}_${slug(clean)}.${item.name?.split('.').pop() || 'mp3'}`, prompt: clean, generatedBy: `${VOICE_ENGINE_LABELS[settings.engine]} ${voice || 'default'}` };
 };
 
-/** Paid engines spend credits; Edge and Windows voices are free. */
-export const engineIsPaid = (engine: VoiceEngine) => engine !== 'edge' && engine !== 'windows';
+/** Paid engines spend credits; Edge and Windows voices are free, and so is a custom server on your own side. */
+export const engineIsPaid = (engine: VoiceEngine) => (engine === 'custom' ? voiceServerIsMetered(loadVoiceServer()) : engine !== 'edge' && engine !== 'windows');
 
 /** Engines whose voices are Microsoft neural voice names (the Edge voice list applies to both). */
 export const usesNeuralVoiceList = (engine: VoiceEngine) => engine === 'edge' || engine === 'azure';

@@ -21,7 +21,11 @@ declare global {
             };
             edgeTts?: {
                 listVoices: (payload?: { refresh?: boolean }) => Promise<{ ok: boolean; voices?: import('./services/voiceStudio').EdgeVoice[]; error?: string }>;
-                synthesize: (payload: { text: string; voice: string; rate?: number; pitch?: number; volume?: number }) => Promise<{ ok: boolean; bytes?: Uint8Array; mimeType?: string; error?: string }>;
+                synthesize: (payload: { text: string; voice: string; rate?: number; pitch?: number; volume?: number }) => Promise<{
+                    ok: boolean; bytes?: Uint8Array; mimeType?: string; error?: string;
+                    /** Time of every spoken word and sentence, in seconds from the start of the audio. */
+                    timings?: { words: Array<{ text: string; start: number; end: number }>; sentences: Array<{ text: string; start: number; end: number }> };
+                }>;
             };
             azureTts?: {
                 listVoices: (payload: { key: string; region: string }) => Promise<{ ok: boolean; voices?: import('./services/voiceStudio').EdgeVoice[]; error?: string }>;
@@ -30,6 +34,10 @@ declare global {
             windowsTts?: {
                 listVoices: () => Promise<{ ok: boolean; voices?: Array<{ name: string; locale: string; gender: 'Female' | 'Male' | 'Neutral' }>; error?: string }>;
                 synthesize: (payload: { text: string; voice: string; rate?: number; volume?: number }) => Promise<{ ok: boolean; bytes?: Uint8Array; mimeType?: string; error?: string }>;
+            };
+            customVoice?: {
+                /** Sends one request to the user's own voice server from the main process (no page rules, no redirects followed). */
+                request: (payload: { url: string; method?: 'GET' | 'POST'; headers?: Record<string, string>; body?: string; timeoutMs?: number; maxBytes?: number }) => Promise<import('./services/voiceServer').ServerResponse>;
             };
             networkProxy?: {
                 config: () => Promise<{ origin: string; token: string }>;

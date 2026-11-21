@@ -9,9 +9,14 @@ import { BUILT_IN_TEMPLATES, SPLIT_MODE_LABELS, buildScenePromptRequest, estimat
 import {
   applyPronunciations, loadPronunciations, mergePronunciations, sanitizePronunciations, savePronunciations,
 } from '../../services/voicePronunciation.ts';
+import { CAPTION_FORMATS, captionsForClip, describeTimingSource, type CaptionFormat } from '../../services/voiceTiming.ts';
+import {
+  COMMERCIAL_LABELS, CORE_LANGUAGE_LABELS, VOICE_MODELS, VOICE_MODELS_CHECKED, VOICE_MODEL_TASK_LABELS, filterVoiceModels,
+  type CoreLanguage, type VoiceModelTask,
+} from '../../services/voiceModels.ts';
 
 const SPLIT_MODES = Object.keys(SPLIT_MODE_LABELS) as ScriptFlowSplitMode[];
-const ENGINES = ['edge', 'azure', 'windows', 'gemini', 'elevenlabs', 'minimax'] as const;
+const ENGINES = ['edge', 'azure', 'windows', 'gemini', 'elevenlabs', 'minimax', 'custom'] as const;
 const FREE_ENGINES: readonly string[] = ['edge', 'windows'];
 
 /** What voice_speak reads: the text with the Voice page's pronunciation list applied, unless turned off. */
@@ -89,7 +94,7 @@ const tools: StudioTool[] = [
   },
   {
     name: 'voice_speak',
-    description: 'Speaks text with the Voice page engines and adds the clip to the Media Bin, optionally on a free audio track (at the playhead unless start is given). engine "edge" is free (desktop app, voice like "en-US-AriaNeural" or "hi-IN-SwaraNeural"); "windows" is free and offline (voice like "Microsoft Zira Desktop"); azure (same voice names as edge, needs an Azure key set on the Voice page), gemini, elevenlabs and minimax spend credits and need confirm: true.',
+    description: 'Speaks text with the Voice page engines and adds the clip to the Media Bin, optionally on a free audio track (at the playhead unless start is given). engine "edge" is free (desktop app, voice like "en-US-AriaNeural" or "hi-IN-SwaraNeural"); "windows" is free and offline (voice like "Microsoft Zira Desktop"); azure (same voice names as edge, needs an Azure key set on the Voice page), gemini, elevenlabs and minimax spend credits and need confirm: true. "custom" is the voice server set up on the Voice page (VoiceStudio, voxwell, Mirli or any OpenAI-style server): free on this computer or your own network, but a service outside your network spends money and needs confirm: true; the voice is a voice name or id of that server (see voice_server_get).',
     writes: true,
     parameters: {
       type: 'object',
@@ -97,7 +102,7 @@ const tools: StudioTool[] = [
         text: { type: 'string', description: 'What the voice says' },
         engine: { type: 'string', enum: [...ENGINES], description: 'Default edge' },
         voice: { type: 'string', description: 'Edge/Azure voice name, Windows voice name, Gemini voice (Kore, Puck…), ElevenLabs voice id or MiniMax voice id' },
-        rate: { type: 'number', minimum: -50, maximum: 100, description: 'Edge: speed change in percent' },
+        rate: { type: 'number', minimum: -50, maximum: 100, description: 'Edge, Azure, MiniMax and custom server: speed change in percent' },
         pitch: { type: 'number', minimum: -50, maximum: 50, description: 'Edge: pitch change in Hz' },
         volume: { type: 'number', minimum: -50, maximum: 50, description: 'Edge: volume change in percent' },
         placeOnTimeline: { type: 'boolean', description: 'Default true' },
@@ -110,7 +115,9 @@ const tools: StudioTool[] = [
     handler: async (args, ctx) => {
       const text = str(args, 'text');
       const engine = (ENGINES as readonly string[]).includes(args.engine as string) ? args.engine as typeof ENGINES[number] : 'edge';
-      if (!FREE_ENGINES.includes(engine)) requireConfirm(args, `Speech with ${engine}`);
+      // The custom server is free on this computer or your network; one outside it is a paid service.
+      const paid = engine === 'custom' ? (await import('../../services/voiceStudio')).engineIsPaid('custom') : !FREE_ENGINES.includes(engine);
+      if (paid) requireConfirm(args, engine === 'custom' ? 'Speech with a voice server outside your network' : `Speech with ${engine}`);
       const spoken = voiceSpeakText(text, args.applyPronunciations !== false);
       const voice = await import('../../services/voiceStudio');
       const num = (key: string) => (typeof args[key] === 'number' ? args[key] as number : 0);
@@ -119,7 +126,11 @@ const tools: StudioTool[] = [
         voice: typeof args.voice === 'string' && args.voice.trim() ? args.voice.trim() : voice.DEFAULT_VOICE_FOR[engine],
         rate: num('rate'), pitch: num('pitch'), volume: num('volume'),
       })), prompt: text };
-      const read = spoken !== text ? { spokenText: spoken } : {};
+      const read = {
+        ...(spoken !== text ? { spokenText: spoken } : {}),
+        // Edge clips carry the time of every word; voice_captions turns them into subtitles.
+        ...(item.wordTimings?.length ? { wordTimings: item.wordTimings.length } : {}),
+      };
       if (args.placeOnTimeline === false) {
         ctx.actions.addMediaItem(item);
         return { mediaId: item.id, duration: item.duration, placed: false, ...read };
@@ -128,6 +139,99 @@ const tools: StudioTool[] = [
       const start = typeof args.start === 'number' ? args.start : ctx.getState().playheadPosition;
       const result = placeSounds(ctx, [{ media: item, start, kind: 'voice' }]);
       return { mediaId: item.id, duration: item.duration, placed: result.placed === 1, start, ...read };
+    },
+  },
+  {
+    name: 'voice_captions',
+    description: 'Returns captions for a voice clip in the Media Bin as SRT, WebVTT, @remotion/captions JSON or word timings (JSON). Edge voice clips carry the time of every word from the voice itself (source "edge"); other clips are estimated from the text and the clip length (source "estimated", say so to the user) unless transcribe is true: that transcribes the clip once with the Settings transcription provider (Gemini or ElevenLabs Scribe, spends credits, needs confirm: true) and uses its word times for this reply only. The written text, with its punctuation, is what the captions show; it defaults to the text the clip was made from.',
+    parameters: {
+      type: 'object',
+      properties: {
+        mediaId: { type: 'string', description: 'Media Bin id of the voice clip (returned by voice_speak)' },
+        format: { type: 'string', enum: CAPTION_FORMATS.map((entry) => entry.id), description: 'srt (default), vtt, remotion or words' },
+        text: { type: 'string', description: 'The written text of the clip, when the clip has no saved text' },
+        speaker: { type: 'string', description: 'Speaker name to put in the captions' },
+        transcribe: { type: 'boolean', description: 'Get real word times by transcribing the clip (needs confirm: true). Default false.' },
+        ...CONFIRM_PROP,
+      },
+      required: ['mediaId'],
+    },
+    handler: async (args, ctx) => {
+      const mediaId = str(args, 'mediaId');
+      const item = ctx.getState().mediaItems.find((entry) => entry.id === mediaId);
+      if (!item) throw new Error(`No media item "${mediaId}" in the Media Bin.`);
+      if (item.type !== 'audio') throw new Error(`"${item.name}" is not an audio clip.`);
+      const text = typeof args.text === 'string' && args.text.trim() ? args.text : String(item.prompt || '');
+      if (!text.trim()) throw new Error('This clip has no saved text. Pass the written text in "text".');
+      const format = (CAPTION_FORMATS.some((entry) => entry.id === args.format) ? args.format : 'srt') as CaptionFormat;
+      let clip = item;
+      if (args.transcribe === true) {
+        requireConfirm(args, 'Transcribing this clip');
+        const { provider: _provider, ...timed } = await (await import('../../services/voiceCaptions')).transcribeClipWordTimings(item);
+        clip = { ...item, ...timed };
+      }
+      const file = captionsForClip({ text, item: clip, speaker: typeof args.speaker === 'string' ? args.speaker : null }, format);
+      if (!file.words) throw new Error('Nothing to caption: the clip has no length, so its words cannot be placed.');
+      return {
+        mediaId, format, filename: file.filename, source: file.source, timing: describeTimingSource(file.source),
+        words: file.words, matched: file.matched, total: file.total, content: file.content,
+      };
+    },
+  },
+  {
+    name: 'voice_server_get',
+    description: 'Shows the custom voice server set up on the Voice page: its address, where it is (this computer, your network, Tailscale or outside), whether it is ready to use or why not, and whether a key is stored (never the key itself). Read-only. The server can only be changed by the user on the Voice page, so ask them if it is missing or wrong. Use voice_speak with engine "custom" to speak with it.',
+    parameters: { type: 'object', properties: {} },
+    handler: async () => {
+      const voice = await import('../../services/voiceStudio');
+      const server = voice.loadVoiceServer();
+      const { parseServerUrl, HOST_KIND_LABELS, voiceServerProblem, voiceServerIsMetered } = await import('../../services/voiceServer.ts');
+      const parsed = parseServerUrl(server.baseUrl);
+      return {
+        configured: Boolean(server.baseUrl.trim()),
+        address: parsed.ok ? parsed.href : server.baseUrl,
+        where: parsed.ok ? HOST_KIND_LABELS[parsed.kind!] : null,
+        outsideYourNetwork: voiceServerIsMetered(server),
+        problem: voiceServerProblem(server),
+        mode: server.mode,
+        model: server.model || null,
+        language: server.language || null,
+        audioFormat: server.responseFormat,
+        hasKey: Boolean(voice.loadVoiceServerKey(server.baseUrl)),
+        hasVoiceList: Boolean(server.voicesPath.trim()),
+      };
+    },
+  },
+  {
+    name: 'voice_models_list',
+    description: 'Lists voice models the editor will be able to use once models can be added (speech, cloning, voice from a description, voice conversion, speech to text, translation, speaker labels), with their licence and whether commercial use is allowed ("yes", "conditional" or "no" = personal use only), the languages among Hindi, Gujarati and German they handle, and the hardware the projects say they need. Read-only and nothing is installed: the list shows what exists, not what is available here. Licences are as the projects stated them on ' + VOICE_MODELS_CHECKED + '; tell the user to read the model page before client work.',
+    parameters: {
+      type: 'object',
+      properties: {
+        use: { type: 'string', enum: ['all', 'commercial', 'allowed'], description: 'commercial = commercial use allowed outright; allowed = also models with conditions. Default all.' },
+        task: { type: 'string', enum: ['all', ...Object.keys(VOICE_MODEL_TASK_LABELS)], description: 'speak, clone, design, convert, transcribe, translate or speakers' },
+        language: { type: 'string', enum: Object.keys(CORE_LANGUAGE_LABELS), description: 'hi, gu or de' },
+        fitsGb: { type: 'number', minimum: 0, maximum: 80, description: 'Only models whose projects name at most this much video memory (their estimate, often from a bigger card)' },
+        cpuOnly: { type: 'boolean', description: 'Only models the projects say can run on a processor (maybe slowly)' },
+        query: { type: 'string', description: 'Search name, language, licence or note' },
+      },
+    },
+    handler: async (args) => {
+      const found = filterVoiceModels({
+        use: args.use === 'commercial' || args.use === 'allowed' ? args.use : 'all',
+        task: typeof args.task === 'string' && args.task in VOICE_MODEL_TASK_LABELS ? args.task as VoiceModelTask : 'all',
+        language: typeof args.language === 'string' && args.language in CORE_LANGUAGE_LABELS ? args.language as CoreLanguage : undefined,
+        fitsGb: typeof args.fitsGb === 'number' ? args.fitsGb : undefined,
+        cpuOnly: args.cpuOnly === true,
+        query: typeof args.query === 'string' ? args.query : undefined,
+      });
+      return {
+        checked: VOICE_MODELS_CHECKED, total: VOICE_MODELS.length, matches: found.length, installed: 0,
+        models: found.map((model) => ({
+          id: model.id, name: model.name, tasks: model.tasks, languages: model.languages, covers: model.covers, licence: model.licence,
+          commercialUse: model.commercial, commercialUseLabel: COMMERCIAL_LABELS[model.commercial], hardware: model.hardware, note: model.note, tried: model.verified,
+        })),
+      };
     },
   },
   {

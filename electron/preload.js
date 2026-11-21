@@ -76,6 +76,9 @@ contextBridge.exposeInMainWorld('electron', {
     listVoices: () => ipcRenderer.invoke('windowsTts:listVoices'),
     synthesize: (payload) => ipcRenderer.invoke('windowsTts:synthesize', payload),
   },
+  customVoice: {
+    request: (payload) => ipcRenderer.invoke('customVoice:request', payload),
+  },
   mediaBrowse: {
     listDir: (dirPath) => ipcRenderer.invoke('media:listDir', dirPath),
     places: () => ipcRenderer.invoke('media:places'),

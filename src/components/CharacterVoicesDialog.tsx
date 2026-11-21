@@ -1,0 +1,336 @@
+// Character voices: give each character one voice that every page uses. Lock the voice chosen on the Voice page, or make
+// a voice from samples of a real person (with ElevenLabs, after saying whose voice it is), and compare the voices of
+// all characters side by side. The data is saved with the character (ReferenceItem.voiceProfile).
+import React, { useEffect, useMemo, useState } from 'react';
+import type { MediaItem, ReferenceItem } from '../types';
+import { confirmAction, notify } from '../services/appDialogs';
+import {
+  checkConsent, describeConsent, describeProfile, lockVoice, profileSettings, profileUnusableReason, type CharacterVoiceProfile, type ConsentAnswer,
+} from '../services/characterVoice';
+import {
+  SAMPLE_RATE, SAMPLE_RULES, analyzeSample, prepareReference, resampleLinear, totalAdvice, type SampleAnalysis, type SampleInput,
+} from '../services/voiceSample';
+import { decodeAudioFile, decodeMediaItem } from '../services/voiceSampleDecode';
+import { ELEVENLABS_KEY_STORAGE, cloneVoiceWithElevenLabs } from '../services/elevenLabsClone';
+import { VOICE_ENGINE_LABELS, bytesToUrl, engineIsPaid, synthesizeVoice, type VoiceEngine, type VoiceSettings } from '../services/voiceStudio';
+import VoiceConsentCard from './VoiceConsentCard';
+
+type Props = {
+  references: ReferenceItem[];
+  setReferences: React.Dispatch<React.SetStateAction<ReferenceItem[]>>;
+  /** The voice currently chosen on the Voice page: what "Lock" pins. */
+  settings: VoiceSettings;
+  /** Audio and video in the Media Bin, offered as sample sources. */
+  mediaItems: MediaItem[];
+  /** Keeps the joined sample in the project's Media Bin. */
+  onAddMedia: (item: MediaItem) => void;
+  initialCharacterId?: string;
+  onClose: () => void;
+};
+
+type SampleEntry = SampleInput & { id: string; analysis: SampleAnalysis };
+type CompareResult = { id: string; name: string; voice: string; url?: string; error?: string };
+
+const MAX_SAMPLE_CLIPS = 10;
+const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
+const asSettings = (profile: CharacterVoiceProfile): VoiceSettings => ({ ...profileSettings(profile), engine: profile.engine as VoiceEngine });
+const hasElevenLabsKey = () => { try { return Boolean(window.localStorage.getItem(ELEVENLABS_KEY_STORAGE)?.trim()); } catch { return false; } };
+const heading = 'text-[11px] font-semibold uppercase tracking-wide text-fg-muted';
+
+const CharacterVoicesDialog: React.FC<Props> = ({ references, setReferences, settings, mediaItems, onAddMedia, initialCharacterId, onClose }) => {
+  const characters = useMemo(() => references.filter((reference) => reference.type === 'character'), [references]);
+  const [selectedId, setSelectedId] = useState<string | null>(() => initialCharacterId && characters.some((entry) => entry.id === initialCharacterId) ? initialCharacterId : characters[0]?.id ?? null);
+  const [samples, setSamples] = useState<Record<string, SampleEntry[]>>({});
+  const [answer, setAnswer] = useState<ConsentAnswer | ''>('');
+  const [person, setPerson] = useState('');
+  const [testText, setTestText] = useState('');
+  const [testClip, setTestClip] = useState<{ id: string; url: string } | null>(null);
+  const [compareText, setCompareText] = useState('Good morning. Today we begin.');
+  const [compare, setCompare] = useState<CompareResult[]>([]);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const selected = characters.find((entry) => entry.id === selectedId) || null;
+  const list = (selected && samples[selected.id]) || [];
+  const keyReady = hasElevenLabsKey();
+  const mediaChoices = useMemo(() => mediaItems.filter((item) => item.type === 'audio' || item.type === 'video').slice(0, 80), [mediaItems]);
+
+  useEffect(() => { setAnswer(''); setPerson(''); setTestClip(null); }, [selectedId]);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && !busy) onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [busy, onClose]);
+
+  const patchCharacter = (id: string, patch: (reference: ReferenceItem) => ReferenceItem) =>
+    setReferences((previous) => previous.map((reference) => (reference.id === id ? patch(reference) : reference)));
+
+  // ---- the voice
+  const lockCurrent = async (character: ReferenceItem) => {
+    if ((settings.engine === 'windows' || settings.engine === 'elevenlabs') && !settings.voice.trim()) { notify('Choose a voice on the Voice page first.', { tone: 'info' }); return; }
+    const profile = lockVoice(settings);
+    if (character.voiceProfile && !(await confirmAction(`${character.name} speaks with ${describeProfile(character.voiceProfile)}. Replace it with ${describeProfile(profile)}?`, { title: 'Replace the locked voice?', confirmLabel: 'Replace' }))) return;
+    patchCharacter(character.id, (reference) => ({
+      ...reference,
+      voiceProfile: profile,
+      // The existing ElevenLabs voiceover flows read this field.
+      ...(profile.engine === 'elevenlabs' && profile.voice.trim() ? { elevenLabsVoiceId: profile.voice.trim() } : {}),
+    }));
+    notify(`${character.name} now speaks with ${describeProfile(profile)}.`, { tone: 'success' });
+  };
+  const clearVoice = async (character: ReferenceItem) => {
+    if (!character.voiceProfile) return;
+    if (!(await confirmAction(`Remove the locked voice of ${character.name}? Lines will use the voice chosen on the Voice page again. A voice made at ElevenLabs stays in your ElevenLabs account.`, { title: 'Remove the locked voice?', confirmLabel: 'Remove', danger: true }))) return;
+    patchCharacter(character.id, ({ voiceProfile: _removed, ...reference }) => reference as ReferenceItem);
+    setTestClip(null);
+  };
+  const playTest = async (character: ReferenceItem) => {
+    const profile = character.voiceProfile;
+    if (!profile) return;
+    const why = profileUnusableReason(profile);
+    if (why) { notify(why, { tone: 'warning' }); return; }
+    setBusy('test');
+    try {
+      const item = await synthesizeVoice(testText.trim() || `Hello, this is ${character.name}. This is how I sound.`, asSettings(profile));
+      setTestClip({ id: character.id, url: item.url });
+    } catch (error) {
+      notify(errorText(error), { tone: 'warning' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // ---- samples
+  const addSample = async (character: ReferenceItem, read: () => Promise<SampleInput>) => {
+    if ((samples[character.id] || []).length >= MAX_SAMPLE_CLIPS) { notify(`Use at most ${MAX_SAMPLE_CLIPS} clips.`, { tone: 'info' }); return; }
+    try {
+      const input = await read();
+      const analysis = analyzeSample(resampleLinear(input.samples, input.rate, SAMPLE_RATE), SAMPLE_RATE);
+      setSamples((previous) => ({ ...previous, [character.id]: [...(previous[character.id] || []), { ...input, id: `sample-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, analysis }] }));
+    } catch (error) {
+      notify(errorText(error), { tone: 'warning' });
+    }
+  };
+  const addFiles = async (character: ReferenceItem, files: FileList | null) => {
+    if (!files?.length) return;
+    setBusy('read');
+    for (const file of Array.from(files)) await addSample(character, () => decodeAudioFile(file));
+    setBusy(null);
+  };
+  const addFromMedia = async (character: ReferenceItem, mediaId: string) => {
+    const item = mediaItems.find((entry) => entry.id === mediaId);
+    if (!item) return;
+    setBusy('read');
+    await addSample(character, () => decodeMediaItem(item));
+    setBusy(null);
+  };
+  const removeSample = (character: ReferenceItem, id: string) => setSamples((previous) => ({ ...previous, [character.id]: (previous[character.id] || []).filter((entry) => entry.id !== id) }));
+
+  // ---- a voice made from the samples
+  const makeVoice = async (character: ReferenceItem) => {
+    const consent = checkConsent(answer, person);
+    if (!consent.ok) { notify(consent.message || 'Say whose voice this is first.', { tone: 'warning' }); return; }
+    if (!hasElevenLabsKey()) { notify('Add your ElevenLabs key in Settings first.', { tone: 'warning' }); return; }
+    // A clip marked as refused is left out; the others are tidied, levelled and joined.
+    const used = list.filter((entry) => !entry.analysis.refuse);
+    const leftOut = list.length - used.length;
+    const prepared = prepareReference(used.map(({ name, samples: data, rate }) => ({ name, samples: data, rate })), { tidy: true });
+    if (!prepared.ok || !prepared.wav) { notify(prepared.error || 'The samples could not be prepared.', { tone: 'warning' }); return; }
+    const sure = await confirmAction(
+      `One audio file of ${Math.round(prepared.seconds)} seconds, made from ${used.length} clip${used.length === 1 ? '' : 's'}${leftOut ? ` (${leftOut} left out because ${leftOut === 1 ? 'it' : 'they'} cannot be used)` : ''}, will be sent to ElevenLabs to make a voice for ${character.name} (${describeConsent(consent.consent)}).\n\nThe voice stays in your ElevenLabs account until you delete it there, and it may use your plan's voice allowance.${character.voiceProfile ? `
+
+This replaces the voice ${character.name} has now (${describeProfile(character.voiceProfile)}).` : ''}`,
+      { title: 'Send the samples to ElevenLabs?', confirmLabel: 'Make the voice' },
+    );
+    if (!sure) return;
+    setBusy('clone');
+    try {
+      const result = await cloneVoiceWithElevenLabs({ name: character.name, wav: prepared.wav, description: `Voice of ${character.name}, made with AI Video Production Editor` });
+      const profile = lockVoice(
+        { engine: 'elevenlabs', voice: result.voiceId, rate: 0, pitch: 0, volume: 0 },
+        { clone: { provider: 'elevenlabs', voiceId: result.voiceId, sampleCount: used.length, sampleSeconds: prepared.seconds, requiresVerification: result.requiresVerification, libraryMatch: result.libraryMatch }, consent: consent.consent },
+      );
+      patchCharacter(character.id, (reference) => ({ ...reference, voiceProfile: profile, elevenLabsVoiceId: result.voiceId }));
+      // The joined sample stays with the project, for any engine that can use it later.
+      onAddMedia({ id: `voice-sample-${Date.now().toString(36)}`, name: `${character.name} voice sample.wav`, type: 'audio', url: bytesToUrl(prepared.wav, 'audio/wav'), source: 'generated', generatedBy: 'Voice sample (tidied and joined)', duration: prepared.seconds });
+      notify(
+        result.requiresVerification
+          ? `The voice for ${character.name} was made, but ElevenLabs wants it verified before it can speak. Verify it in your ElevenLabs account; until then it is not used.`
+          : `${character.name} now speaks with a voice made from the samples.${result.libraryMatch ? ' ElevenLabs says the samples match a protected voice in its library.' : ''}`,
+        { tone: result.requiresVerification || result.libraryMatch ? 'warning' : 'success' },
+      );
+    } catch (error) {
+      notify(errorText(error), { tone: 'warning' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // ---- compare
+  const runCompare = async () => {
+    const entries = characters.filter((entry) => entry.voiceProfile && !profileUnusableReason(entry.voiceProfile)).slice(0, 6);
+    if (entries.length < 2) { notify('Lock a voice for at least two characters to compare them.', { tone: 'info' }); return; }
+    const paid = entries.filter((entry) => engineIsPaid(entry.voiceProfile!.engine as VoiceEngine)).length;
+    if (paid > 1 && !(await confirmAction(`${paid} of the ${entries.length} voices use paid engines. Each line uses provider credits.`, { title: 'Compare the voices?', confirmLabel: 'Compare' }))) return;
+    setBusy('compare');
+    setCompare([]);
+    for (const entry of entries) {
+      const profile = entry.voiceProfile!;
+      try {
+        const item = await synthesizeVoice(compareText.trim() || 'Good morning. Today we begin.', asSettings(profile));
+        setCompare((previous) => [...previous, { id: entry.id, name: entry.name, voice: describeProfile(profile), url: item.url }]);
+      } catch (error) {
+        setCompare((previous) => [...previous, { id: entry.id, name: entry.name, voice: describeProfile(profile), error: errorText(error) }]);
+      }
+    }
+    setBusy(null);
+  };
+
+  const usableClips = list.filter((entry) => !entry.analysis.refuse);
+  const usableCount = usableClips.length;
+  // Only clips that can be used count toward the total and its advice.
+  const total = usableClips.reduce((sum, entry) => sum + entry.analysis.seconds, 0);
+  const advice = totalAdvice(total);
+  const lockedCount = characters.filter((entry) => entry.voiceProfile).length;
+
+  return (
+    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Character voices"
+      onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}>
+      <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-fg/10 bg-panel text-fg shadow-xl" data-testid="character-voices-dialog">
+        <div className="flex items-center gap-3 border-b border-fg/10 px-4 py-3">
+          <div>
+            <h2 className="text-base font-semibold leading-tight">Character voices</h2>
+            <p className="text-xs text-fg-muted">One voice per character, used by the Voice page for lines that start with their name and for storyboard shots that name them. {lockedCount} of {characters.length} have one.</p>
+          </div>
+          <button type="button" className="app-button ml-auto text-xs" onClick={onClose} disabled={Boolean(busy)} aria-label="Close character voices">Close</button>
+        </div>
+
+        {!characters.length ? (
+          <p className="p-6 text-sm text-fg-muted" data-testid="no-characters">This project has no characters yet. Add characters in the Project Hub, then give each one a voice here.</p>
+        ) : (
+          <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden md:grid-cols-[220px_1fr]">
+            <ul className="flex max-h-48 flex-col gap-1 overflow-y-auto border-b border-fg/10 p-2 md:max-h-none md:border-b-0 md:border-r" aria-label="Characters">
+              {characters.map((character) => (
+                <li key={character.id}>
+                  <button type="button" className={`flex w-full flex-col rounded-lg border px-2 py-1.5 text-left text-xs ${character.id === selectedId ? 'border-accent/40 bg-accent/10' : 'border-transparent hover:bg-fg/5'}`} onClick={() => setSelectedId(character.id)} data-testid="character-row">
+                    <span className="truncate font-medium">{character.name}</span>
+                    <span className={`truncate text-[10px] ${character.voiceProfile ? (profileUnusableReason(character.voiceProfile) ? 'text-warn' : 'text-success') : 'text-fg-subtle'}`}>
+                      {character.voiceProfile ? describeProfile(character.voiceProfile) : 'No voice yet'}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+
+            <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-4">
+              {selected && (
+                <>
+                  <section className="flex flex-col gap-2" aria-label="Voice">
+                    <span className={heading}>Voice of {selected.name}</span>
+                    {selected.voiceProfile ? (
+                      <div className="flex flex-col gap-2 rounded-lg border border-fg/10 p-2 text-xs" data-testid="locked-voice">
+                        <div><strong>{describeProfile(selected.voiceProfile)}</strong>{selected.voiceProfile.clone && <span className="ml-2 text-fg-muted">made from {selected.voiceProfile.clone.sampleCount} clip{selected.voiceProfile.clone.sampleCount === 1 ? '' : 's'} ({Math.round(selected.voiceProfile.clone.sampleSeconds)} s)</span>}</div>
+                        <div className="text-[11px] text-fg-subtle">Locked {new Date(selected.voiceProfile.lockedAt).toLocaleDateString()}{selected.voiceProfile.consent ? ` · ${describeConsent(selected.voiceProfile.consent)}` : ''}</div>
+                        {profileUnusableReason(selected.voiceProfile) && <div className="rounded bg-warn/10 px-2 py-1 text-warn" role="status">{profileUnusableReason(selected.voiceProfile)}</div>}
+                        {selected.voiceProfile.clone?.libraryMatch && <div className="rounded bg-warn/10 px-2 py-1 text-warn" role="status">ElevenLabs says the samples match a protected voice in its library.</div>}
+                        <div className="flex flex-wrap gap-1">
+                          <input className="app-input app-input--compact min-w-[160px] flex-1 text-xs" placeholder={`Hello, this is ${selected.name}. This is how I sound.`} value={testText} onChange={(event) => setTestText(event.target.value)} aria-label="Test line" />
+                          <button type="button" className="app-button app-secondary text-[11px]" disabled={Boolean(busy)} onClick={() => void playTest(selected)} data-testid="character-test">{busy === 'test' ? 'Speaking…' : 'Play test line'}</button>
+                          <button type="button" className="app-button app-secondary text-[11px]" disabled={Boolean(busy)} onClick={() => void lockCurrent(selected)} data-testid="character-relock">Replace with the Voice page voice</button>
+                          <button type="button" className="app-button text-[11px]" disabled={Boolean(busy)} onClick={() => void clearVoice(selected)}>Remove</button>
+                        </div>
+                        {testClip?.id === selected.id && <audio controls src={testClip.url} className="h-8 w-full" preload="metadata" data-testid="character-test-audio" />}
+                      </div>
+                    ) : (
+                      <div className="flex flex-col gap-2 rounded-lg border border-dashed border-fg/15 p-2 text-xs">
+                        <p className="text-fg-muted">No voice yet. Choose a voice on the Voice page, then lock it for {selected.name}.</p>
+                        <div>
+                          <button type="button" className="app-button app-secondary text-[11px]" disabled={Boolean(busy)} onClick={() => void lockCurrent(selected)} data-testid="character-lock">
+                            Lock {VOICE_ENGINE_LABELS[settings.engine]}{settings.voice ? ` · ${settings.voice}` : ''} for {selected.name}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </section>
+
+                  <section className="flex flex-col gap-2" aria-label="Make a voice from samples">
+                    <span className={heading}>Make a voice from samples</span>
+                    {!keyReady ? (
+                      <p className="rounded-lg bg-fg/5 p-2 text-xs text-fg-muted" data-testid="clone-unavailable">
+                        Needs a voice model. Add your ElevenLabs key in Settings to make a voice from samples with ElevenLabs. A model that runs on your own computer can be added later (see Voice models on the Custom server tab).
+                      </p>
+                    ) : (
+                      <>
+                        <p className="text-[11px] text-fg-subtle">{SAMPLE_RULES.minSeconds}–{SAMPLE_RULES.maxSeconds} seconds per clip, {SAMPLE_RULES.maxTotalSeconds} seconds in all. Clear speech of one person, no music. The clips are tidied and levelled, then sent to ElevenLabs as one file.</p>
+                        <div className="flex flex-wrap items-center gap-1">
+                          <label className="app-button app-secondary cursor-pointer text-[11px]">
+                            Add audio files…
+                            <input type="file" accept="audio/*,video/*" multiple className="sr-only" aria-label="Add audio files" onChange={(event) => { void addFiles(selected, event.target.files); event.target.value = ''; }} />
+                          </label>
+                          {mediaChoices.length > 0 && (
+                            <select className="app-select app-select--compact text-[11px]" value="" onChange={(event) => { if (event.target.value) void addFromMedia(selected, event.target.value); }} aria-label="Add a clip from Media">
+                              <option value="">Add from Media…</option>
+                              {mediaChoices.map((item) => <option key={item.id} value={item.id}>{item.name}{item.duration ? ` (${item.duration.toFixed(0)} s)` : ''}</option>)}
+                            </select>
+                          )}
+                          {busy === 'read' && <span className="text-[11px] text-fg-muted" role="status">Reading…</span>}
+                        </div>
+                        <ul className="flex flex-col gap-1" aria-label="Sample clips">
+                          {list.map((entry) => (
+                            <li key={entry.id} className="rounded-lg border border-fg/10 p-2 text-xs" data-testid="sample-row">
+                              <div className="flex items-center gap-2">
+                                <span className="min-w-0 flex-1 truncate font-medium" title={entry.name}>{entry.name}</span>
+                                <span className="shrink-0 tabular-nums text-fg-muted">{entry.analysis.seconds.toFixed(1)} s</span>
+                                <button type="button" className="app-button text-[11px]" onClick={() => removeSample(selected, entry.id)} aria-label={`Remove ${entry.name}`}>Remove</button>
+                              </div>
+                              {entry.analysis.tips.length > 0 && (
+                                <ul className="mt-1 flex flex-col gap-0.5">
+                                  {entry.analysis.problems.map((problem, index) => (
+                                    <li key={problem} className={`text-[11px] ${entry.analysis.refuse === problem ? 'text-danger' : 'text-warn'}`} data-testid="sample-tip">{entry.analysis.tips[index]}</li>
+                                  ))}
+                                </ul>
+                              )}
+                            </li>
+                          ))}
+                          {!list.length && <li className="text-[11px] text-fg-subtle">No clips yet.</li>}
+                        </ul>
+                        {list.length > 0 && <p className="text-[11px] text-fg-muted" data-testid="sample-total">{usableCount} of {list.length} clip{list.length === 1 ? '' : 's'} usable, {Math.round(total)} s in all.{usableCount < list.length ? ' Clips marked in red are left out.' : ''}{advice ? ` ${advice}` : ''}</p>}
+                        <VoiceConsentCard answer={answer} person={person} onAnswer={setAnswer} onPerson={setPerson} />
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button type="button" className="app-button text-xs" disabled={Boolean(busy) || usableCount === 0 || answer === '' || answer === 'not-agreed'} onClick={() => void makeVoice(selected)} data-testid="make-voice">
+                            {busy === 'clone' ? 'Making the voice…' : 'Make the voice with ElevenLabs'}
+                          </button>
+                          <span className="text-[11px] text-fg-subtle">Uses your ElevenLabs plan. To remove the voice later, delete it in your ElevenLabs account.</span>
+                        </div>
+                      </>
+                    )}
+                  </section>
+                </>
+              )}
+
+              <section className="flex flex-col gap-2" aria-label="Compare voices">
+                <span className={heading}>Compare the voices</span>
+                <div className="flex flex-wrap gap-1">
+                  <input className="app-input app-input--compact min-w-[200px] flex-1 text-xs" value={compareText} onChange={(event) => setCompareText(event.target.value)} aria-label="Line to compare" />
+                  <button type="button" className="app-button app-secondary text-[11px]" disabled={Boolean(busy)} onClick={() => void runCompare()} data-testid="compare-voices">{busy === 'compare' ? 'Speaking…' : 'Speak it in every locked voice'}</button>
+                </div>
+                {compare.length > 0 && (
+                  <ul className="grid gap-2 sm:grid-cols-2" aria-label="Compared voices">
+                    {compare.map((entry) => (
+                      <li key={entry.id} className="rounded-lg border border-fg/10 p-2 text-xs" data-testid="compare-result">
+                        <div className="font-medium">{entry.name}</div>
+                        <div className="text-[10px] text-fg-subtle">{entry.voice}</div>
+                        {entry.url ? <audio controls src={entry.url} className="mt-1 h-8 w-full" preload="metadata" /> : <div className="mt-1 text-danger">{entry.error}</div>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default CharacterVoicesDialog;
