@@ -57,6 +57,11 @@ export type VoiceSettings = {
   pitch: number;
   /** Edge: percent change, -50..+50. */
   volume: number;
+  /**
+   * Set for one line only (never saved): what a mood or speed in the line asks of an ElevenLabs voice, as changes to the voice's own
+   * speed, stability and style (see voiceMood.ts and elevenLabsSettings.ts).
+   */
+  expression?: import('./voiceMood').Expression;
 };
 
 export const DEFAULT_VOICE_SETTINGS: VoiceSettings = { engine: 'edge', voice: 'en-US-AriaNeural', rate: 0, pitch: 0, volume: 0 };
@@ -363,7 +368,7 @@ export const synthesizeVoice = async (text: string, settings: VoiceSettings): Pr
   let item: MediaItem;
   if (settings.engine === 'gemini') item = await (await import('./geminiService')).generateSpeechWithTTS(clean, undefined, voice || 'Kore');
   else if (settings.engine === 'minimax') item = await (await import('./replicateService')).generateSpeechWithMinimax(clean, { voice, speed: Math.max(0.5, Math.min(2, 1 + settings.rate / 100)) });
-  else item = await (await import('./elevenLabsService')).generateSpeechWithElevenLabs(clean, { voiceId: voice });
+  else item = await (await import('./elevenLabsService')).generateSpeechWithElevenLabs(clean, { voiceId: voice, expression: settings.expression });
   return { ...item, name: `${settings.engine}_${slug(clean)}.${item.name?.split('.').pop() || 'mp3'}`, prompt: clean, generatedBy: `${VOICE_ENGINE_LABELS[settings.engine]} ${voice || 'default'}` };
 };
 

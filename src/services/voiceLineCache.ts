@@ -14,10 +14,12 @@ export type CacheKeyParts = {
   take?: number;
   /** Tells servers apart that share voice names (the custom server's address and model). */
   server?: string;
+  /** An ElevenLabs voice's changes of speed, stability and style for this line (a mood): another change is another recording. */
+  expression?: string;
 };
 
 export const partKey = (parts: CacheKeyParts): string =>
-  JSON.stringify([parts.engine, parts.voice, parts.rate, parts.pitch, parts.volume, parts.take || 0, parts.server || '', parts.text]);
+  JSON.stringify([parts.engine, parts.voice, parts.rate, parts.pitch, parts.volume, parts.take || 0, parts.server || '', parts.expression || '', parts.text]);
 
 /** Engines whose answer can differ each time, so a "new take" can sound different. The others repeat exactly. */
 export const takesVary = (engine: string): boolean => engine !== 'edge' && engine !== 'azure' && engine !== 'windows';

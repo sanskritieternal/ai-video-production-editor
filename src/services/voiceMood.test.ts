@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MOODS, deliveryProsody, describeDelivery, describeProsody, isMoodPhrase, mergeDelivery, moodProblem, readMood, withDelivery } from './voiceMood.ts';
+import { MOODS, deliveryExpression, deliveryProsody, describeDelivery, describeExpression, describeProsody, isMoodPhrase, mergeDelivery, moodProblem, readMood, withDelivery } from './voiceMood.ts';
 
 const edge = { engine: 'edge', voice: 'hi-IN-SwaraNeural', rate: 0, pitch: 0, volume: 0 };
 
 test('moods are read from words, with modifiers for the next mood word', () => {
-  assert.deepEqual(readMood('worried'), { used: ['worried'], unknown: [], delta: { rate: 4, pitch: 3, volume: -8 } });
+  assert.deepEqual(readMood('worried'), { used: ['worried'], unknown: [], delta: { rate: 4, pitch: 3, volume: -8 }, expression: { stability: -0.1, style: 0.1 } });
   assert.deepEqual(readMood('Whispering').used, ['whisper']);
   assert.equal(readMood('very angry').delta.rate, 12, 'very: one and a half times');
   assert.equal(readMood('a bit tired').delta.rate, -10, 'a bit: half');
@@ -51,7 +51,7 @@ test('engines take only the controls they have, and the others get the settings 
   const gemini = { engine: 'gemini', voice: 'Kore', rate: 0, pitch: 0, volume: 0 };
   assert.equal(withDelivery(gemini, { mood: 'whispering' }), gemini);
   const eleven = { engine: 'elevenlabs', voice: 'abc', rate: 0, pitch: 0, volume: 0 };
-  assert.equal(withDelivery(eleven, { mood: 'angry', speed: 1.5 }), eleven);
+  assert.deepEqual(withDelivery(eleven, { mood: 'angry', speed: 1.5 }), { ...eleven, expression: { rate: 20, stability: -0.2, style: 0.3 } }, 'ElevenLabs: its own speed, stability and style, and the speed stops at +20%');
   assert.equal(withDelivery(edge, undefined), edge);
   assert.equal(withDelivery(edge, {}), edge);
   assert.equal(withDelivery(edge, { mood: 'mysterious' }), edge, 'an unknown mood changes nothing');
@@ -72,7 +72,10 @@ test('a delivery is described for people, with what the engine does with it', ()
   assert.equal(describeProsody({ rate: 0, pitch: 0, volume: 0 }), '');
   assert.equal(describeDelivery({ mood: 'whispering' }, 'edge'), 'whispering: speed -10%, pitch -2 Hz, volume -40%');
   assert.equal(describeDelivery({ mood: 'whispering' }, 'windows'), 'whispering: speed -10%, volume -40%');
-  assert.match(describeDelivery({ mood: 'whispering' }, 'elevenlabs'), /^whispering: this voice has no speed, pitch or volume to change/);
+  assert.match(describeDelivery({ mood: 'whispering' }, 'gemini'), /^whispering: this voice has no speed, pitch or volume to change/);
+  assert.equal(describeDelivery({ mood: 'whispering' }, 'elevenlabs'), 'whispering: speed -10%, stability +0.15');
+  assert.equal(describeDelivery({ mood: 'excited' }, 'elevenlabs'), 'excited: speed +15%, stability -0.25, style +0.35');
+  assert.equal(describeDelivery({ mood: 'mysterious' }, 'elevenlabs'), 'mysterious: no change for this voice');
   assert.equal(describeDelivery({ speed: 1.2 }, 'edge'), 'speed 1.2×: speed +20%');
   assert.equal(describeDelivery({ mood: 'mysterious' }, 'edge'), 'mysterious: no change for this voice');
   assert.equal(describeDelivery(undefined, 'edge'), '');
@@ -86,4 +89,19 @@ test('every mood word belongs to one mood only', () => {
       seen.set(word, id);
     }
   }
+});
+
+test('an ElevenLabs voice gets changes to its own speed, stability and style, never pitch or volume', () => {
+  const eleven = { engine: 'elevenlabs', voice: 'abc', rate: 0, pitch: 0, volume: 0 };
+  assert.deepEqual(withDelivery(eleven, { mood: 'excited' }), { ...eleven, expression: { rate: 15, stability: -0.25, style: 0.35 } });
+  assert.deepEqual(withDelivery(eleven, { mood: 'very angry' }), { ...eleven, expression: { rate: 12, stability: -0.3, style: 0.45 } });
+  assert.deepEqual((withDelivery(eleven, { mood: 'angry, excited, afraid, shouting' }) as typeof eleven & { expression: unknown }).expression, { rate: 20, stability: -0.85, style: 1 }, 'style stops at +1');
+  assert.deepEqual(withDelivery(eleven, { mood: 'slowly' }), { ...eleven, expression: { rate: -25, stability: 0, style: 0 } });
+  assert.deepEqual(withDelivery(eleven, { speed: 0.5 }), { ...eleven, expression: { rate: -30, stability: 0, style: 0 } }, 'speed stops at -30% (0.7)');
+  assert.equal(withDelivery(eleven, { speed: 1 }), eleven, 'nothing asked, nothing changed');
+  assert.equal(withDelivery(eleven, { mood: 'mysterious' }), eleven);
+  assert.equal((withDelivery({ ...eleven, rate: 30 }, { mood: 'calm' }) as { rate: number }).rate, 30, 'the page\'s own speed setting is left alone: only the change is carried');
+  assert.deepEqual(deliveryExpression({ mood: 'sad', speed: 1.1 }), { rate: -5, stability: -0.1, style: 0.1 });
+  assert.deepEqual(deliveryExpression(undefined), { rate: 0, stability: 0, style: 0 });
+  assert.equal(describeExpression({ rate: 0, stability: 0, style: 0 }), '');
 });

@@ -4,6 +4,8 @@ import { recordUsage } from '../utils/usageTracker';
 import { byokProxyBinaryUrl, byokProxyJson, shouldUseByokProxy } from './byokProxyClient';
 import { assertProviderOutputReady } from './providerOutputPreflight';
 import { trackTask } from './taskCenter';
+import { hasExpression, voiceSettingsFor } from './elevenLabsSettings';
+import type { Expression } from './voiceMood';
 
 const ELEVENLABS_API_BASE = 'https://api.elevenlabs.io/v1';
 const DEFAULT_VOICE_ID = 'JBFqnCBsd6RMkjVDRZzb';
@@ -61,7 +63,7 @@ export const fetchElevenLabsVoices = async (): Promise<ElevenLabsVoice[]> => {
 
 const generateSpeechWithElevenLabsInner = async (
   text: string,
-  opts?: { voiceId?: string; modelId?: string; outputFormat?: string },
+  opts?: { voiceId?: string; modelId?: string; outputFormat?: string; expression?: Expression },
 ): Promise<MediaItem> => {
   const key = getElevenLabsKeyOptional();
   const managedProxy = shouldUseByokProxy('elevenlabs');
@@ -69,10 +71,13 @@ const generateSpeechWithElevenLabsInner = async (
   const voiceId = opts?.voiceId || DEFAULT_VOICE_ID;
   const modelId = opts?.modelId || DEFAULT_MODEL_ID;
   const outputFormat = opts?.outputFormat || DEFAULT_OUTPUT_FORMAT;
+  // A mood or speed in the line changes the voice's own settings for this line; the managed proxy has no route for reading them, so there the line is spoken as usual.
+  const voiceSettings = key && hasExpression(opts?.expression) ? await voiceSettingsFor(voiceId, opts?.expression, { apiKey: key }) : undefined;
   const requestBody = {
     text,
     model_id: modelId,
     output_format: outputFormat,
+    ...(voiceSettings ? { voice_settings: voiceSettings } : {}),
   };
 
   if (!key && managedProxy) {
@@ -167,7 +172,7 @@ const generateSpeechWithElevenLabsInner = async (
 
 export const generateSpeechWithElevenLabs = async (
   text: string,
-  opts?: { voiceId?: string; modelId?: string; outputFormat?: string },
+  opts?: { voiceId?: string; modelId?: string; outputFormat?: string; expression?: Expression },
 ): Promise<MediaItem> => trackTask({
   label: 'ElevenLabs voice', kind: 'audio', provider: 'elevenlabs', estimatedMs: 45_000, message: 'Generating voice…',
 }, () => generateSpeechWithElevenLabsInner(text, opts));

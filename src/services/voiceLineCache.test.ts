@@ -68,3 +68,10 @@ test('a new take can differ only for engines whose answer varies', () => {
   assert.equal(takesVary('windows'), false);
   for (const engine of ['gemini', 'elevenlabs', 'minimax', 'custom']) assert.equal(takesVary(engine), true);
 });
+
+test('an ElevenLabs change of speed, stability or style is another recording', () => {
+  const base = { engine: 'elevenlabs', voice: 'abc', rate: 0, pitch: 0, volume: 0, text: 'Hello there.' };
+  assert.equal(partKey(base), partKey({ ...base, expression: '' }));
+  assert.notEqual(partKey(base), partKey({ ...base, expression: '15|-0.25|0.35' }));
+  assert.notEqual(partKey({ ...base, expression: '15|-0.25|0.35' }), partKey({ ...base, expression: '15|-0.25|0.3' }));
+});

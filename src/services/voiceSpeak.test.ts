@@ -230,3 +230,20 @@ test('an engine without speed, pitch and volume says the line as usual, and a mo
   assert.deepEqual(calls[1], 'Hello.');
   assert.deepEqual(settingsSeen[1], SETTINGS, 'an unknown mood changes nothing');
 });
+
+test('an ElevenLabs voice gets the change of a mood with its settings, and another mood is another recording', async () => {
+  const { speaker, calls, settingsSeen } = makeSpeaker();
+  const eleven: VoiceSettings = { engine: 'elevenlabs', voice: 'abc', rate: 0, pitch: 0, volume: 0 };
+  await speaker.speak('[mood: excited] Hello there.', eleven);
+  assert.deepEqual(calls, ['Hello there.']);
+  assert.deepEqual(settingsSeen[0].expression, { rate: 15, stability: -0.25, style: 0.35 });
+  assert.deepEqual([settingsSeen[0].rate, settingsSeen[0].pitch, settingsSeen[0].volume], [0, 0, 0], 'pitch and volume are not ElevenLabs controls');
+  await speaker.speak('[mood: excited] Hello there.', eleven);
+  await speaker.speak('[mood: calm] Hello there.', eleven);
+  await speaker.speak('Hello there.', eleven);
+  assert.equal(calls.length, 3, 'excited once, calm once, plain once');
+  assert.equal(settingsSeen[1].expression!.stability, 0.15, 'calm');
+  assert.equal(settingsSeen[2].expression, undefined, 'a plain line asks for nothing extra');
+  assert.equal(speaker.pendingCalls('[mood: excited] Hello there.', eleven), 0);
+  assert.equal(speaker.pendingCalls('[mood: sad] Hello there.', eleven), 1);
+});

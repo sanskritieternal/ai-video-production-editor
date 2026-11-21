@@ -136,7 +136,7 @@ const tools: StudioTool[] = [
     parameters: {
       type: 'object',
       properties: {
-        text: { type: 'string', description: 'What the voice says; may hold [pause 1s], [beat], [long pause], [[shown|spoken]], and [mood: worried], [whispering] or [speed: 1.2] (how the whole line is said: speed, pitch and volume of Edge, Azure and Windows voices, speed only for MiniMax and a custom server, nothing for Gemini and ElevenLabs; never spoken)' },
+        text: { type: 'string', description: 'What the voice says; may hold [pause 1s], [beat], [long pause], [[shown|spoken]], and [mood: worried], [whispering] or [speed: 1.2] (how the whole line is said: speed, pitch and volume of Edge, Azure and Windows voices, speed only for MiniMax and a custom server, speed, stability and style of an ElevenLabs voice, nothing for Gemini; never spoken)' },
         engine: { type: 'string', enum: [...ENGINES], description: 'Default edge' },
         voice: { type: 'string', description: 'Edge/Azure voice name, Windows voice name, Gemini voice (Kore, Puck…), ElevenLabs voice id or MiniMax voice id' },
         rate: { type: 'number', minimum: -50, maximum: 100, description: 'Edge, Azure, MiniMax and custom server: speed change in percent' },
@@ -520,7 +520,7 @@ const tools: StudioTool[] = [
   },
   {
     name: 'voice_script_check',
-    description: 'Checks a script for the Voice page directives without speaking anything (read-only and free): [mood: worried], [emotion: sad, tired], a bare [whispering] and [speed: 1.2] set how the whole line is said (speed, pitch and volume of Edge, Azure and Windows voices; the result lists them per line), and [pause 1s], [pause 500ms], [pause 2], [pause] (0.6 s), [short pause], [beat], [long pause] (silence, at most 10 s; a bare number is seconds, over 10 it is milliseconds), [[shown|spoken]] (captions show the first, the voice says the second; [[(laughs)|]] is shown but not spoken), [interrupt] (the line starts before the one it cuts into ends, when placed with voice_dialogue_place), and unknown [tags] (never spoken). Returns the text as captions will show it, the total pause time, warnings with line numbers, and per line how many pieces it is spoken in. Pass maxChars to see how a line would be cut at sentence ends for an engine with a text limit.',
+    description: 'Checks a script for the Voice page directives without speaking anything (read-only and free): [mood: worried], [emotion: sad, tired], a bare [whispering] and [speed: 1.2] set how the whole line is said (speed, pitch and volume of Edge, Azure and Windows voices, speed, stability and style of ElevenLabs voices; the result lists them per line), and [pause 1s], [pause 500ms], [pause 2], [pause] (0.6 s), [short pause], [beat], [long pause] (silence, at most 10 s; a bare number is seconds, over 10 it is milliseconds), [[shown|spoken]] (captions show the first, the voice says the second; [[(laughs)|]] is shown but not spoken), [interrupt] (the line starts before the one it cuts into ends, when placed with voice_dialogue_place), and unknown [tags] (never spoken). Returns the text as captions will show it, the total pause time, warnings with line numbers, and per line how many pieces it is spoken in. Pass maxChars to see how a line would be cut at sentence ends for an engine with a text limit.',
     parameters: {
       type: 'object',
       properties: {
