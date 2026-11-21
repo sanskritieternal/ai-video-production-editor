@@ -60,6 +60,8 @@ const CharacterVoicesDialog: React.FC<Props> = ({ references, setReferences, set
   const [compareText, setCompareText] = useState('Good morning. Today we begin.');
   const [compare, setCompare] = useState<CompareResult[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
+  // Clean voice on the samples before they are joined and sent: low rumble and mains hum out, what was done said in the question.
+  const [cleanSamples, setCleanSamples] = useState(true);
   const [design, setDesign] = useState<Record<string, DesignState>>({});
   // Voices read from a file: who each one is for (the character with the same name unless changed), before anything is applied.
   const [importRows, setImportRows] = useState<ImportRow[] | null>(null);
@@ -242,10 +244,10 @@ const CharacterVoicesDialog: React.FC<Props> = ({ references, setReferences, set
     // A clip marked as refused is left out; the others are tidied, levelled and joined.
     const used = list.filter((entry) => !entry.analysis.refuse);
     const leftOut = list.length - used.length;
-    const prepared = prepareReference(used.map(({ name, samples: data, rate }) => ({ name, samples: data, rate })), { tidy: true });
+    const prepared = prepareReference(used.map(({ name, samples: data, rate }) => ({ name, samples: data, rate })), { tidy: true, clean: cleanSamples });
     if (!prepared.ok || !prepared.wav) { notify(prepared.error || 'The samples could not be prepared.', { tone: 'warning' }); return; }
     const sure = await confirmAction(
-      `One audio file of ${Math.round(prepared.seconds)} seconds, made from ${used.length} clip${used.length === 1 ? '' : 's'}${leftOut ? ` (${leftOut} left out because ${leftOut === 1 ? 'it' : 'they'} cannot be used)` : ''}, will be sent to ElevenLabs to make a voice for ${character.name} (${describeConsent(consent.consent)}).\n\nThe voice stays in your ElevenLabs account until you delete it there, and it may use your plan's voice allowance.${character.voiceProfile ? `
+      `One audio file of ${Math.round(prepared.seconds)} seconds, made from ${used.length} clip${used.length === 1 ? '' : 's'}${leftOut ? ` (${leftOut} left out because ${leftOut === 1 ? 'it' : 'they'} cannot be used)` : ''}, will be sent to ElevenLabs to make a voice for ${character.name} (${describeConsent(consent.consent)}).${prepared.cleanedNotes?.length ? `\n\nCleaned first: ${prepared.cleanedNotes.join(' ')}` : ''}\n\nThe voice stays in your ElevenLabs account until you delete it there, and it may use your plan's voice allowance.${character.voiceProfile ? `
 
 This replaces the voice ${character.name} has now (${describeProfile(character.voiceProfile)}).` : ''}`,
       { title: 'Send the samples to ElevenLabs?', confirmLabel: 'Make the voice' },
@@ -475,6 +477,10 @@ This replaces the voice ${character.name} has now (${describeProfile(character.v
                           <button type="button" className="app-button text-xs" disabled={Boolean(busy) || usableCount === 0 || answer === '' || answer === 'not-agreed'} onClick={() => void makeVoice(selected)} data-testid="make-voice">
                             {busy === 'clone' ? 'Making the voice…' : 'Make the voice with ElevenLabs'}
                           </button>
+                          <label className="flex items-center gap-1 text-[11px] text-fg-muted" title="Takes out low rumble (a high-pass at 80 Hz) and mains hum at 50 or 60 Hz before the clips are joined. It does not remove noise or change the voice.">
+                            <input type="checkbox" checked={cleanSamples} onChange={(event) => setCleanSamples(event.target.checked)} aria-label="Clean the samples first" data-testid="clean-samples" />
+                            Clean the samples first (rumble, mains hum)
+                          </label>
                           <span className="text-[11px] text-fg-subtle">Uses your ElevenLabs plan. To remove the voice later, delete it in your ElevenLabs account.</span>
                         </div>
                       </>

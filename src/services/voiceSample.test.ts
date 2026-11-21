@@ -203,3 +203,25 @@ test('resampling with a rate that is not a positive number returns the samples a
     assert.deepEqual(Array.from(resampleLinear(samples, from, to)), [0.1, 0.2, 0.3].map((value) => Math.fround(value)), from + ' to ' + to);
   }
 });
+
+test('reference samples can be cleaned before they are joined, and what was done is reported for each clip', () => {
+  const rate = 24000;
+  const speechy = (hum: boolean) => {
+    const out = new Float32Array(rate * 12);
+    for (let i = 0; i < out.length; i += 1) {
+      const t = i / rate;
+      const voiced = (t % 3) < 2.2;
+      out[i] = (voiced ? 0.25 * Math.sin(2 * Math.PI * 160 * t) * (0.6 + 0.4 * Math.sin(2 * Math.PI * 3 * t)) + 0.1 * Math.sin(2 * Math.PI * 1200 * t) : 0)
+        + (hum ? 0.012 * Math.sin(2 * Math.PI * 50 * t) + 0.01 * Math.sin(2 * Math.PI * 100 * t) + 0.03 * Math.sin(2 * Math.PI * 25 * t) : 0);
+    }
+    return out;
+  };
+  const plain = prepareReference([{ name: 'a.wav', samples: speechy(true), rate }], {});
+  assert.equal(plain.ok, true);
+  assert.equal(plain.cleanedNotes, undefined, 'not asked for, not done');
+  const cleaned = prepareReference([{ name: 'a.wav', samples: speechy(true), rate }, { name: 'b.wav', samples: speechy(false), rate }], { clean: true });
+  assert.equal(cleaned.ok, true);
+  assert.equal(cleaned.cleanedNotes?.length, 2);
+  assert.match(String(cleaned.clips[0].cleaned), /^a\.wav: rumble below 80 Hz removed, 50 Hz hum notched/);
+  assert.match(String(cleaned.clips[1].cleaned), /^b\.wav: rumble below 80 Hz removed, no hum found/);
+});

@@ -1061,6 +1061,24 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
       setTakeBusy(null);
     }
   };
+  /**
+   * Cleans one clip (low rumble and mains hum out, the level brought to -16 LUFS) into a new take: it keeps the words, their timing and the clip
+   * you had, which stays as an earlier take. Made for a recording; a voice made by an engine has nothing to clean.
+   */
+  const cleanClip = async (clip: Clip) => {
+    if (!clip.item || takeBusy || busy) return;
+    setTakeBusy(clip.id);
+    try {
+      const { cleanMediaItem } = await import('../services/voiceCleanClip');
+      const { item, summary } = await cleanMediaItem(clip.item);
+      setClips((previous) => previous.map((entry) => (entry.id === clip.id ? { ...entry, status: 'done', item, error: undefined, addedToMedia: false, takes: [...(entry.takes ?? (entry.item ? [entry.item] : [])), item], take: (entry.takes ?? [entry.item]).length } : entry)));
+      notify(`Cleaned: ${summary} The clip you had is the earlier take.`, { tone: 'success' });
+    } catch (error) {
+      notify(errorText(error), { tone: 'warning' });
+    } finally {
+      setTakeBusy(null);
+    }
+  };
   const chooseTake = (clip: Clip, index: number) => {
     const item = clip.takes?.[index];
     if (!item) return;
@@ -1559,6 +1577,9 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                           Take {(clip.take ?? 0) + 1} of {clip.takes.length}
                           <button type="button" className="app-button text-[11px]" disabled={(clip.take ?? 0) >= clip.takes.length - 1} onClick={() => chooseTake(clip, (clip.take ?? 0) + 1)} aria-label="Next take">›</button>
                         </span>
+                      )}
+                      {clip.item && !clip.silent && (
+                        <button type="button" className="app-button text-[11px]" disabled={Boolean(busy) || Boolean(takeBusy)} onClick={() => void cleanClip(clip)} title="Take low rumble and mains hum out of this clip and bring it to a steady level (-16 LUFS). For a recording; the clip you have stays as an earlier take. Free, nothing is sent anywhere." data-testid="clip-clean">Clean voice</button>
                       )}
                       {!clip.silent && clip.raw && takesVary(clip.voice?.engine || clip.engine || '') && (
                         <button type="button" className="app-button text-[11px]" disabled={Boolean(busy) || Boolean(takeBusy)} onClick={() => void newTake(clip)} title="Speak this line again; the voice may sound a little different. Earlier takes are kept." data-testid="clip-new-take">{takeBusy === clip.id ? 'Speaking…' : 'New take'}</button>

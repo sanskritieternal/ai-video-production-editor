@@ -54,6 +54,11 @@ let selfTestRunner: SelfTestRunner | null = null;
 /** Replaces the voice self-test (for tests, which have no engines). */
 export const setSelfTestRunner = (runner: SelfTestRunner | null) => { selfTestRunner = runner; };
 
+type VoiceCleaner = (item: { id: string; name: string; type: string; url: string; duration?: number }, options: Record<string, unknown>) => Promise<{ item: { id: string; name: string; duration?: number } & Record<string, unknown>; report: Record<string, unknown>; summary: string }>;
+let voiceCleaner: VoiceCleaner | null = null;
+/** Replaces the cleaning of a clip (for tests, which have no audio decoder). */
+export const setVoiceCleaner = (cleaner: VoiceCleaner | null) => { voiceCleaner = cleaner; };
+
 type VoiceConverter = (
   item: { id: string; name: string; url: string; duration?: number; prompt?: string },
   target: { voiceId: string; label: string },
@@ -559,6 +564,37 @@ const tools: StudioTool[] = [
         language, hearBack, working: count('working'), toCheck: count('check'), failed: count('failed'), notTried: count('skipped'),
         results: all, summary: all.map(describeResult), report: formatReport(all, { language, hearBack, when: new Date().toISOString() }),
       };
+    },
+  },
+  {
+    name: 'voice_clean',
+    description: 'Cleans a voice clip from the Media Bin and adds the result as a new clip (free, local, nothing is sent anywhere, the original is left as it is): rumble below 80 Hz is taken out with a high-pass; mains hum (50 or 60 Hz and its harmonics up to 400 Hz) is looked for only in the quiet pauses, where a voice cannot be mistaken for it, and notched out; the level is brought to a loudness (-16 LUFS by default, ITU-R BS.1770 integrated, never raised more than 12 dB or past a -1 dBFS peak). It does not remove noise, gate, compress or de-click. Use it on a recording of a person (before voice_convert, transcription or a clone sample), not on a voice an engine made. Returns the new clip and a report: the hum lines found with how far they stood out, the share of the sound that was rumble, the loudness and peak before and after, the gain, and notes (for example that no pause was long enough to tell hum from the voice). Say honestly that it was measured, not listened to.',
+    writes: true,
+    parameters: {
+      type: 'object',
+      properties: {
+        mediaId: { type: 'string', description: 'Media Bin id of the audio clip' },
+        highPassHz: { type: 'number', minimum: 0, maximum: 300, description: 'High-pass corner in Hz (default 80; 0 turns it off)' },
+        hum: { type: 'boolean', description: 'Look for mains hum (default true)' },
+        targetLufs: { type: 'number', minimum: -40, maximum: -6, description: 'Loudness to bring the clip to (default -16)' },
+        level: { type: 'boolean', description: 'false leaves the level alone (default true)' },
+      },
+      required: ['mediaId'],
+    },
+    handler: async (args, ctx) => {
+      const mediaId = str(args, 'mediaId');
+      const item = ctx.getState().mediaItems.find((entry) => entry.id === mediaId);
+      if (!item) throw new Error(`No media item "${mediaId}" in the Media Bin.`);
+      if (item.type !== 'audio') throw new Error(`"${item.name}" is not an audio clip.`);
+      const options = {
+        ...(typeof args.highPassHz === 'number' && Number.isFinite(args.highPassHz) ? { highPassHz: Math.min(300, Math.max(0, args.highPassHz)) } : {}),
+        ...(args.hum === false ? { hum: false } : {}),
+        targetLufs: args.level === false ? null : (typeof args.targetLufs === 'number' && Number.isFinite(args.targetLufs) ? Math.min(-6, Math.max(-40, args.targetLufs)) : -16),
+      };
+      const cleaner = voiceCleaner || (await import('../../services/voiceCleanClip')).cleanMediaItem;
+      const { item: cleaned, report, summary } = await cleaner(item, options);
+      ctx.actions.addMediaItem(cleaned as never);
+      return { mediaId: cleaned.id, name: cleaned.name, duration: cleaned.duration, summary, report, original: item.id };
     },
   },
   {

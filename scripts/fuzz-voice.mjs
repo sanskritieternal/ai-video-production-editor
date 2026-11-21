@@ -8,8 +8,8 @@
 // Timeline with NaN in it is not tried: that would be a bug of whoever made it.
 const base = new URL('../src/services/', import.meta.url).href;
 const load = (name) => import(base + name + '.ts');
-const [speakers, script, mood, flow, translate, timing, qc, hear, exp, design, settings, models, convert, cast, charVoice, dialogue, dub, sample, pron, keyTerms, speechMap, selfTest] = await Promise.all([
-  'voiceSpeakers', 'voiceScript', 'voiceMood', 'scriptFlow', 'voiceTranslate', 'voiceTiming', 'voiceQc', 'voiceHear', 'voiceExport', 'elevenLabsDesign', 'elevenLabsSettings', 'elevenLabsModels', 'elevenLabsConvert', 'voiceCast', 'characterVoice', 'voiceDialogue', 'voiceDub', 'voiceSample', 'voicePronunciation', 'voiceKeyTerms', 'voiceSpeechMap', 'voiceSelfTest',
+const [speakers, script, mood, flow, translate, timing, qc, hear, exp, design, settings, models, convert, cast, charVoice, dialogue, dub, sample, pron, keyTerms, speechMap, selfTest, voiceClean] = await Promise.all([
+  'voiceSpeakers', 'voiceScript', 'voiceMood', 'scriptFlow', 'voiceTranslate', 'voiceTiming', 'voiceQc', 'voiceHear', 'voiceExport', 'elevenLabsDesign', 'elevenLabsSettings', 'elevenLabsModels', 'elevenLabsConvert', 'voiceCast', 'characterVoice', 'voiceDialogue', 'voiceDub', 'voiceSample', 'voicePronunciation', 'voiceKeyTerms', 'voiceSpeechMap', 'voiceSelfTest', 'voiceClean',
 ].map(load));
 
 let seed = Number(process.argv[2] || 12345);
@@ -120,6 +120,11 @@ for (let i = 0; i < rounds; i += 1) {
   run('estimateFromRuns', { t, runList, inside }, () => timing.estimateFromRuns(t, runList, inside), (words) => (words.every((word, index) => finite(word.start) && finite(word.end) && word.end >= word.start && word.start >= 0 && (index === 0 || word.start >= words[index - 1].start)) ? '' : 'a word time that is not finite or not in order'));
   const goodRuns = Array.from({ length: Math.floor(rand() * 12) }, (_, index) => ({ start: index * 1.7 + rand() * 0.3, end: index * 1.7 + 0.5 + rand() }));
   run('estimateFromRuns/good', { t, goodRuns }, () => timing.estimateFromRuns(t, goodRuns), (words) => (words.every((word, index) => finite(word.start) && finite(word.end) && word.end >= word.start && (index === 0 || word.start >= words[index - 1].start - 1e-9)) ? '' : 'words out of order'));
+
+  // ---- cleaning a sound that is not what a recording should be: hostile samples, rates and options
+  const cleanOptions = { highPassHz: pick([undefined, 0, 80, 5000, NaN, -3]), hum: pick([undefined, true, false]), targetLufs: pick([undefined, null, -16, -3, -90, NaN, 5]), ceilingDb: pick([undefined, -1, -40, 3]) };
+  run('cleanVoice', { length: sound.length, sound_rate, cleanOptions }, () => voiceClean.cleanVoice(sound, sound_rate, cleanOptions), (r) => (r.samples.length === sound.length && Array.from(r.samples).every(Number.isFinite) && Number.isFinite(r.report.gainDb) && r.report.gainDb <= 12.0001 && r.report.hum.every((line) => Number.isFinite(line.frequency) && Number.isFinite(line.aboveBackgroundDb)) && r.report.notes.every((note) => !/NaN|Infinity|undefined/.test(note)) ? '' : 'a sample or a number in the report that is not finite, or a gain over 12 dB'));
+  run('integratedLoudness', { length: sound.length, sound_rate }, () => voiceClean.integratedLoudness(sound, sound_rate), (value) => (value === null || Number.isFinite(value) ? '' : 'a loudness that is NaN or Infinity'));
 
   // ---- the self-test's measurements of a sound that is not what an engine should give
   run('measureClip/judgeClip', { length: sound.length, sound_rate }, () => selfTest.judgeClip(selfTest.measureClip(sound, sound_rate, t)), (judged) => (Array.isArray(judged.problems) && judged.problems.every((problem) => typeof problem === 'string' && problem.length > 0 && !/NaN|Infinity|undefined/.test(problem)) && (!judged.silent || judged.problems.length === 1) ? '' : 'a problem sentence with NaN, Infinity or nothing in it'));

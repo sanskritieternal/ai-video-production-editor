@@ -791,3 +791,37 @@ test('voice_self_test tries the engines that are set up, asks before spending cr
     setSelfTestRunner(null);
   }
 });
+
+test('voice_clean adds a cleaned clip to the Media Bin, passes the options, and refuses what it cannot clean', async () => {
+  const { setVoiceCleaner } = await import('./voiceScriptFlowTools.ts');
+  const seen: Array<Record<string, unknown>> = [];
+  setVoiceCleaner(async (item, options) => {
+    seen.push(options);
+    return { item: { id: 'clean-1', name: 'a_clean.wav', type: 'audio', url: 'data:clean', duration: item.duration, source: 'generated' }, report: { hum: [{ frequency: 50, aboveBackgroundDb: 30 }] }, summary: 'rumble below 80 Hz removed, 50 Hz hum notched (1 line).' };
+  });
+  const { ctx, state } = createTestContext({ mediaItems: [
+    { id: 'a', type: 'audio', name: 'a.wav', url: 'data:a', source: 'generated', duration: 4 } as any,
+    { id: 'v', type: 'video', name: 'v.mp4', url: 'data:v', source: 'generated', duration: 4 } as any,
+  ] });
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const answer = await mcp.call('voice_clean', { mediaId: 'a' });
+    assert.equal(answer.mediaId, 'clean-1');
+    assert.match(answer.summary, /50 Hz hum notched/);
+    assert.deepEqual(seen[0], { targetLufs: -16 });
+    assert.ok(state.mediaItems.some((item: any) => item.id === 'clean-1'), 'the cleaned clip is in the Media Bin');
+    assert.ok(state.mediaItems.some((item: any) => item.id === 'a'), 'and the original is left');
+    await mcp.call('voice_clean', { mediaId: 'a', highPassHz: 120, hum: false, targetLufs: -20 });
+    assert.deepEqual(seen[1], { highPassHz: 120, hum: false, targetLufs: -20 });
+    await mcp.call('voice_clean', { mediaId: 'a', level: false, highPassHz: 9999, targetLufs: -3 });
+    assert.deepEqual(seen[2], { highPassHz: 300, targetLufs: null }, 'level off wins, and a corner is kept to 300 Hz');
+    await mcp.call('voice_clean', { mediaId: 'a', targetLufs: 5 });
+    assert.deepEqual(seen[3], { targetLufs: -6 }, 'a target is kept within -40 to -6');
+    assert.equal((await mcp.call('voice_clean', { mediaId: 'v' })).ok, false, 'a video is not an audio clip');
+    assert.equal((await mcp.call('voice_clean', { mediaId: 'nope' })).ok, false);
+    assert.equal(seen.length, 4);
+  } finally {
+    mcp.dispose();
+    setVoiceCleaner(null);
+  }
+});

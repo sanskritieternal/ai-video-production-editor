@@ -4,6 +4,7 @@
 // silent clip is refused, tidying never makes a clip louder or changes its tone, clips are brought to the same
 // loudness and joined with a short gap, and a joined file gets a new name each time so no cache replays an old one.
 // Pure code on samples (Float32 mono, -1..1): no browser, so it runs under node's test runner.
+import { cleanVoice, describeClean } from './voiceClean.ts';
 
 export const SAMPLE_RATE = 24000;
 
@@ -220,7 +221,7 @@ export const encodeWav16 = (samples: Float32Array, rate: number): Uint8Array => 
 };
 
 export type SampleInput = { name: string; samples: Float32Array; rate: number };
-export type PreparedSample = { name: string; seconds: number; analysis: SampleAnalysis };
+export type PreparedSample = { name: string; seconds: number; analysis: SampleAnalysis; /** What Clean voice found and did to this clip, when it was asked for. */ cleaned?: string };
 export type PreparedReference = {
   ok: boolean;
   error?: string;
@@ -231,6 +232,8 @@ export type PreparedReference = {
   rate: number;
   /** Advice about the total length, or null. */
   advice: string | null;
+  /** What Clean voice did, one sentence for each clip that was cleaned. */
+  cleanedNotes?: string[];
 };
 
 /** What the total length of the samples means for the clone. */
@@ -246,15 +249,25 @@ export const totalAdvice = (seconds: number): string | null => {
  * Checks every clip, then (optionally tidies and) joins them into one reference: mono, 24 kHz. A refused clip, or too much
  * audio, stops it with a message saying which clip and why.
  */
-export const prepareReference = (inputs: SampleInput[], options: { tidy?: boolean } = {}): PreparedReference => {
+export const prepareReference = (inputs: SampleInput[], options: { tidy?: boolean; clean?: boolean } = {}): PreparedReference => {
   const clips: PreparedSample[] = [];
   const ready: Float32Array[] = [];
+  const cleanedNotes: string[] = [];
   for (const input of inputs) {
     const at24 = resampleLinear(input.samples, input.rate, SAMPLE_RATE);
     const analysis = analyzeSample(at24, SAMPLE_RATE);
     clips.push({ name: input.name, seconds: analysis.seconds, analysis });
     if (analysis.refuse) return { ok: false, error: `"${input.name}": ${SAMPLE_TIPS[analysis.refuse]}`, clips, seconds: 0, rate: SAMPLE_RATE, advice: null };
-    const used = options.tidy === false ? at24 : tidySample(at24, SAMPLE_RATE);
+    // Clean voice first (rumble and mains hum; the level is left to the join below), then the tidy.
+    let source = at24;
+    if (options.clean) {
+      const cleaned = cleanVoice(at24, SAMPLE_RATE, { targetLufs: null });
+      source = cleaned.samples;
+      const note = `${input.name}: ${describeClean(cleaned.report)}`;
+      clips[clips.length - 1].cleaned = note;
+      cleanedNotes.push(note);
+    }
+    const used = options.tidy === false ? source : tidySample(source, SAMPLE_RATE);
     // Tidying can cut a clip below the minimum; check it again after.
     const after = options.tidy === false ? analysis : analyzeSample(used, SAMPLE_RATE);
     if (after.refuse) return { ok: false, error: `"${input.name}" is too short or too quiet once its quiet ends are trimmed: ${SAMPLE_TIPS[after.refuse]}`, clips, seconds: 0, rate: SAMPLE_RATE, advice: null };
@@ -266,7 +279,7 @@ export const prepareReference = (inputs: SampleInput[], options: { tidy?: boolea
   if (seconds > SAMPLE_RULES.maxTotalSeconds) {
     return { ok: false, error: `${totalAdvice(seconds)}`, clips, seconds: round(seconds), rate: SAMPLE_RATE, advice: totalAdvice(seconds) };
   }
-  return { ok: true, clips, seconds: round(seconds), samples: joined, wav: encodeWav16(joined, SAMPLE_RATE), rate: SAMPLE_RATE, advice: totalAdvice(seconds) };
+  return { ok: true, clips, seconds: round(seconds), samples: joined, wav: encodeWav16(joined, SAMPLE_RATE), rate: SAMPLE_RATE, advice: totalAdvice(seconds), ...(cleanedNotes.length ? { cleanedNotes } : {}) };
 };
 
 /** Cuts pieces out of one decoded clip: each range is seconds in the clip's own time. Empty pieces are left out. */
