@@ -6,7 +6,9 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- Nothing recorded yet.
+- **Bulk queue** page (Create → Bulk queue): paste or import many prompts (one per line, CSV with a `prompt` column and optional `aspect_ratio`, `duration`, `type`, `model` columns, or a ScriptFlow `.txt` / numbered / `.json` / `.csv` export) into a table. Each row has its own kind (video or image), model, aspect ratio and length, a status with the error, Retry, a result preview and "Media". Video rows go through the Custom video connection (VEO Studio or a self-hosted endpoint), Gemini Omni Flash or the Video page's fal/Higgsfield catalog models; image rows through VEO Studio images, Nano Banana 2 or Imagen 4. Runs 1–6 rows at a time with Pause, Resume and Stop, asks before a batch that can use credits, names results `001_<prompt start>.mp4`, adds them to Media and can place them on the Timeline in row order. The queue is kept when the app closes; a row that was running is queued again.
+- ScriptFlow: **Send to Bulk queue** adds every written prompt as a video row with the page's clip length and aspect ratio.
+- Agent tools `bulk_queue_get`, `bulk_queue_add`, `bulk_queue_update`, `bulk_queue_remove`, `bulk_queue_set`, `bulk_queue_run` (needs `confirm: true`) and `bulk_queue_control` (pause, resume, stop).
 
 ### Changed
 

@@ -79,6 +79,7 @@ export const WORKSPACE_NAV_GROUPS: WorkspaceNavGroup[] = [
     icon: SparklesIcon,
     items: [
       { id: 'SCRIPTFLOW', name: 'ScriptFlow', description: 'Script to scenes, prompts and clips in one pass', icon: ScriptIcon },
+      { id: 'BULK_QUEUE', name: 'Bulk queue', description: 'Many prompts to many videos or images', icon: ListIcon },
       { id: 'IMPORT', name: 'Import', description: 'Bring footage and audio in', icon: UploadIcon },
       { id: 'DESIGN', name: 'Design', description: 'Compose title cards and social assets', icon: ImageIcon },
       { id: 'IMAGE_GEN', name: 'Images', description: 'Create stills and references', icon: WandSparklesIcon },

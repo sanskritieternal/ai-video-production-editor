@@ -137,6 +137,7 @@ import { setActiveBrandKitId } from './services/brandKitStore';
 import NotebookLMWorkspace from './workspaces/NotebookLMWorkspace';
 import ScriptFlowWorkspace from './workspaces/ScriptFlowWorkspace';
 import VoiceStudioWorkspace from './workspaces/VoiceStudioWorkspace';
+import BulkQueueWorkspace from './workspaces/BulkQueueWorkspace';
 import MicrodramaWorkspace from './workspaces/MicrodramaWorkspace';
 import PluginsWorkspace from './workspaces/PluginsWorkspace';
 import LocalAiWorkspace from './workspaces/LocalAiWorkspace';
@@ -9916,6 +9917,15 @@ It may have been moved or deleted.`);
                     studioContext={mcpContextRef.current}
                     onOpenProject={() => setActiveWorkspace('PROJECT')}
                     onOpenVoice={(text) => { setVoiceSeedText(text); setActiveWorkspace('VOICE'); }}
+                    onOpenBulkQueue={() => setActiveWorkspace('BULK_QUEUE')}
+                    onOpenSettings={() => setShowSettings(true)}
+                />
+            );
+            case 'BULK_QUEUE': return (
+                <BulkQueueWorkspace
+                    onAddGeneratedMedia={(item) => setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
+                    studioContext={mcpContextRef.current}
+                    onOpenMedia={() => setActiveWorkspace('IMPORT')}
                     onOpenSettings={() => setShowSettings(true)}
                 />
             );

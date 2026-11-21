@@ -40,6 +40,7 @@ export const WORKSPACE_TOOL_PREFIXES: Partial<Record<Workspace, string[]>> = {
   EXPORT: ['export_'],
   SCRIPTFLOW: ['scriptflow_'],
   VOICE: ['voice_'],
+  BULK_QUEUE: ['bulk_queue_'],
 };
 
 const allTools = () => listStudioToolModules().flatMap((module) => module.tools.map((tool) => ({ module, tool })));

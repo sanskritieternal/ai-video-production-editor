@@ -36,7 +36,8 @@ export type Workspace =
   | 'TEAM'
   | 'NOTEBOOKLM'
   | 'SCRIPTFLOW'
-  | 'VOICE';
+  | 'VOICE'
+  | 'BULK_QUEUE';
 
 export interface NeurocinematicsAnalysisResult {
   analysisProcess: string;

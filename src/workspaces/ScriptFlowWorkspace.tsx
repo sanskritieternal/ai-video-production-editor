@@ -4,6 +4,7 @@ import type { StudioToolContext } from '../mcp/toolModules';
 import { appendClipsInOrder } from '../services/cueTimeline';
 import { confirmAction, notify } from '../services/appDialogs';
 import { upsertShots } from '../services/projectAgentTools';
+import { addBulkPrompts } from '../services/bulkQueue';
 import { describePipelineTextSelection, getPipelineTextAvailability } from '../services/pipelineTextService';
 import {
   BUILT_IN_TEMPLATES, DEFAULT_REWRITE_INSTRUCTIONS, SPLIT_MODE_LABELS, buildRewriteRequest, buildScenePromptRequest,
@@ -20,6 +21,7 @@ type Props = {
   studioContext?: StudioToolContext;
   onOpenProject: () => void;
   onOpenVoice: (text: string) => void;
+  onOpenBulkQueue?: () => void;
   onOpenSettings: () => void;
 };
 
@@ -62,7 +64,7 @@ const statusChip: Record<string, string> = {
   filming: 'bg-accent/15 text-accent',
 };
 
-const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onAddGeneratedMedia, studioContext, onOpenProject, onOpenVoice, onOpenSettings }) => {
+const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onAddGeneratedMedia, studioContext, onOpenProject, onOpenVoice, onOpenBulkQueue, onOpenSettings }) => {
   const draft = useMemo(() => loadJson<{ script?: string; scenes?: ScriptFlowScene[]; settings?: Partial<Settings> }>(DRAFT_KEY, {}), []);
   const [script, setScript] = useState(draft.script || '');
   const [scenes, setScenes] = useState<ScriptFlowScene[]>(() => (draft.scenes || []).map((scene) => ({
@@ -229,6 +231,14 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
     setShotPrompts((previous) => upsertShots(previous, inputs, replace).shots);
     notify(`${inputs.length} shot${inputs.length === 1 ? '' : 's'} ${replace ? 'replaced the storyboard' : 'added to the storyboard'}${narration ? ', with the script text as narration' : ''}.`, { tone: 'success' });
     onOpenProject();
+  };
+
+  const sendToBulkQueue = () => {
+    const ready = scenes.filter((scene) => scene.prompt.trim());
+    if (!ready.length) { notify('Write the prompts first.', { tone: 'info' }); return; }
+    const added = addBulkPrompts(ready.map((scene) => ({ prompt: scene.prompt.replace(/\s*\n\s*/g, ' ').trim(), kind: 'video' as const, aspectRatio: settings.aspectRatio, seconds: settings.clipSeconds })));
+    notify(`${added.length} prompt${added.length === 1 ? '' : 's'} sent to the Bulk queue as ${settings.clipSeconds} s ${settings.aspectRatio} video rows.`, { tone: 'success' });
+    onOpenBulkQueue?.();
   };
 
   const copyPrompts = async () => {
@@ -443,6 +453,7 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
           <span className={`${labelClass} mt-2`}>4 · Use the scenes</span>
           <button type="button" className="app-button app-primary justify-center" disabled={Boolean(busy) || !withPrompt} onClick={() => void film(scenes)}><VideoIcon className="h-4 w-4" /> Film all scenes</button>
           <button type="button" className="app-button app-secondary justify-center text-xs" disabled={!scenes.some((scene) => scene.videoUrl)} onClick={() => void addFilmedToTimeline()}>Put filmed clips on the Timeline</button>
+          <button type="button" className="app-button app-secondary justify-center text-xs" disabled={!withPrompt} onClick={sendToBulkQueue} title="Add every prompt as a row of the Bulk queue (pick models, retry, run many at once)">Send to Bulk queue</button>
           <button type="button" className="app-button app-secondary justify-center text-xs" disabled={!scenes.length} onClick={() => void sendToStoryboard(true)}><ClapperboardIcon className="h-3.5 w-3.5" /> Send to Storyboard (with narration)</button>
           <button type="button" className="app-button app-secondary justify-center text-xs" disabled={!scenes.length} onClick={() => void sendToStoryboard(false)}>Send to Storyboard (pictures only)</button>
           <button type="button" className="app-button app-secondary justify-center text-xs" disabled={!scenes.length} onClick={() => onOpenVoice(scenes.map((scene) => scene.text).join('\n\n'))}><MusicNoteIcon className="h-3.5 w-3.5" /> Voice the narration</button>
