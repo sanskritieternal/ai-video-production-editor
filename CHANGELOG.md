@@ -20,6 +20,14 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.39] - 2026-11-21
+
+Tag `v3.2.39`.
+
+### Fixed
+
+- Check sound and Export to Timeline failed on clips that had just been filmed ("could not be read" / "source file is missing or offline") until the project was reopened, because a new clip is held in memory as video data rather than as its saved file. Both now use the clip's saved file. Remove clip sound on such a clip now says to wait for the save and reopen.
+
 ## [3.2.38] - 2026-11-21
 
 Tag `v3.2.38`.
