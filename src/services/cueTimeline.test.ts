@@ -111,3 +111,44 @@ test('clips are appended in order after what is on the track', async () => {
   assert.equal(voice.start, 0);
   assert.equal(state.timelineClips.at(-1).trackId, 'a1');
 });
+
+test('dialogue lines go on a track named after each speaker, and a new track is added when none is free', async () => {
+  const { placeDialogue } = await import('./cueTimeline.ts');
+  const { state, ctx } = makeCtx();
+  const media = (id: string, duration: number) => ({ id, type: 'audio', name: `${id}.wav`, url: `data:${id}`, duration }) as any;
+  const result = placeDialogue(ctx, [
+    { media: media('l1', 2), start: 0, track: 'Ravi' },
+    { media: media('l2', 3), start: 2.35, track: 'Meera', volume: 0.5 },
+    { media: media('l3', 1), start: 5.6, track: 'Ravi' },
+  ]);
+  assert.deepEqual(result, { placed: 3, tracksAdded: 2, tracks: ['Ravi', 'Meera'] });
+  const named = state.timelineTracks.filter((track: any) => track.type === 'audio');
+  assert.deepEqual(named.map((track: any) => track.name), ['A1', 'Ravi', 'Meera']);
+  const added = state.timelineClips.filter((clip: any) => clip.id.startsWith('dlg-'));
+  const nameOf = (clip: any) => state.timelineTracks.find((track: any) => track.id === clip.trackId).name;
+  assert.deepEqual(added.map((clip: any) => [clip.mediaId, nameOf(clip), clip.start, clip.end, clip.volume]), [['l1', 'Ravi', 0, 2, 1], ['l2', 'Meera', 2.35, 5.35, 0.5], ['l3', 'Ravi', 5.6, 6.6, 1]]);
+  assert.ok(state.mediaItems.some((item: any) => item.id === 'l3'));
+  assert.equal(added.every((clip: any) => clip.trackId !== 'a1'), true, 'the existing A1 is left for music');
+});
+
+test('dialogue lines use the speaker\'s existing track when it is free, and "Ravi 2" when it is taken', async () => {
+  const { placeDialogue } = await import('./cueTimeline.ts');
+  const { state, ctx } = makeCtx();
+  state.timelineTracks = [...state.timelineTracks, { id: 'a-ravi', type: 'audio', name: 'Ravi', isLocked: false, isMuted: false }];
+  state.timelineClips = [...state.timelineClips, { id: 'old', mediaId: 'x', trackId: 'a-ravi', start: 0, end: 4, duration: 4, speed: 1, effect: null }];
+  const media = (id: string) => ({ id, type: 'audio', name: id, url: id, duration: 2 }) as any;
+  placeDialogue(ctx, [{ media: media('free'), start: 5, track: 'Ravi' }, { media: media('busy'), start: 1, track: 'Ravi' }]);
+  const nameOf = (id: string) => state.timelineTracks.find((track: any) => track.id === state.timelineClips.find((clip: any) => clip.mediaId === id).trackId).name;
+  assert.equal(nameOf('free'), 'Ravi');
+  assert.equal(nameOf('busy'), 'Ravi 2');
+});
+
+test('a locked track named after the speaker is never used', async () => {
+  const { placeDialogue } = await import('./cueTimeline.ts');
+  const { state, ctx } = makeCtx();
+  state.timelineTracks = [...state.timelineTracks, { id: 'a-ravi', type: 'audio', name: 'Ravi', isLocked: true, isMuted: false }];
+  const result = placeDialogue(ctx, [{ media: { id: 'm', type: 'audio', name: 'm', url: 'm', duration: 1 } as any, start: 0, track: 'Ravi' }]);
+  assert.equal(result.tracksAdded, 1);
+  assert.deepEqual(result.tracks, ['Ravi 2']);
+  assert.equal(placeDialogue(ctx, []).placed, 0);
+});

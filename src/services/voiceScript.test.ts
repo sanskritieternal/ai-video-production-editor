@@ -266,3 +266,25 @@ test('a transcription of a whole clip is mapped to the shown words when the line
   assert.equal(two, words, 'with two pieces of speech the words are left to the caption alignment');
   assert.equal(shownTimings('No pair here', words), words);
 });
+
+test('[interrupt] marks the line and is never spoken or shown', () => {
+  const line = parseDirectives('[interrupt] Wait, stop!');
+  assert.equal(line.interrupts, true);
+  assert.equal(line.spoken, 'Wait, stop!');
+  assert.equal(line.shown, 'Wait, stop!');
+  assert.deepEqual(line.notes, []);
+  assert.equal(line.plain, false);
+  assert.equal(parseDirectives('Wait, stop [Interrupting] now').interrupts, true);
+  assert.equal(parseDirectives('Wait, stop!').interrupts, false);
+  assert.equal(parseScriptText('a\n[interrupt] b\n[interrupt] c').interrupts, 2);
+  assert.equal(describeScriptTools(parseScriptText('a\n[interrupt] b')), '1 interruption');
+});
+
+test('a line that starts or ends with a pause says so, for the gaps on the Timeline', () => {
+  assert.deepEqual([parseDirectives('[pause 1s] Hi').leadingPause, parseDirectives('[pause 1s] Hi').trailingPause], [true, false]);
+  assert.deepEqual([parseDirectives('Hi [pause 1s]').leadingPause, parseDirectives('Hi [pause 1s]').trailingPause], [false, true]);
+  assert.deepEqual([parseDirectives('Hi [pause 1s] there').leadingPause, parseDirectives('Hi [pause 1s] there').trailingPause], [false, false]);
+  assert.deepEqual([parseDirectives('Plain').leadingPause, parseDirectives('Plain').trailingPause], [false, false]);
+  const only = parseDirectives('[pause 2s]');
+  assert.deepEqual([only.leadingPause, only.trailingPause], [true, true]);
+});

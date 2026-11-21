@@ -3,6 +3,7 @@
 import type { MediaItem } from '../types';
 import { bytesToUrl, loadVoiceServer, synthesizeVoice, type VoiceEngine, type VoiceSettings } from './voiceStudio';
 import { decodeMediaItem } from './voiceSampleDecode';
+import { speechLevelDb } from './voiceSample';
 import { ClipCache } from './voiceLineCache';
 import { createSpeaker, type SpeakOptions, type SpeakStats } from './voiceSpeak';
 import type { ScriptPlan } from './voiceScript';
@@ -64,3 +65,18 @@ export const pendingVoiceCalls = speaker.pendingCalls;
 export const planVoiceLine = (text: string, settings: VoiceSettings): ScriptPlan => speaker.planFor(text, settings);
 export const forgetSpokenLines = () => memory.clear();
 export type { SpeakOptions, SpeakStats };
+
+/**
+ * The speech level (dB) of each clip, for levelling speakers on the Timeline. A clip that cannot be read is left out, so it
+ * plays at full volume. Needs the browser's audio decoder.
+ */
+export const measureSpeakerLevels = async (entries: Array<{ item: MediaItem; speaker: string | null }>): Promise<Array<{ speaker: string | null; db: number }>> => {
+  const levels: Array<{ speaker: string | null; db: number }> = [];
+  for (const entry of entries) {
+    try {
+      const decoded = await decodeMediaItem(entry.item);
+      levels.push({ speaker: entry.speaker, db: speechLevelDb(decoded.samples, decoded.rate) });
+    } catch { /* unreadable: left at full volume */ }
+  }
+  return levels;
+};

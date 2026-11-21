@@ -241,3 +241,85 @@ test('voice_script_check shows how a long line is cut at sentence ends for an en
     mcp.dispose();
   }
 });
+
+const audio = (id: string, duration: number) => ({ id, type: 'audio', name: `${id}.wav`, url: `data:${id}`, duration, source: 'generated' }) as any;
+
+test('voice_dialogue_place puts each speaker on a track of their own with gaps between turns', async () => {
+  const { ctx, state } = createTestContext({ mediaItems: [audio('l1', 2), audio('l2', 3), audio('l3', 1), audio('l4', 2)] });
+  const mcp = await createMcpHarness(ctx);
+  try {
+    assert.ok(mcp.list().some((entry) => entry.name === 'voice_dialogue_place'));
+    const result = await mcp.call('voice_dialogue_place', {
+      levelSpeakers: false,
+      lines: [{ mediaId: 'l1', speaker: 'Ravi' }, { mediaId: 'l2', speaker: 'Meera' }, { mediaId: 'l3', speaker: 'Ravi' }, { mediaId: 'l4', speaker: 'Meera', interrupts: true }],
+    });
+    assert.equal(result.placed, 4);
+    assert.deepEqual(result.tracks, ['Ravi', 'Meera']);
+    assert.equal(result.tracksAdded, 2);
+    const lines = result.lines as Array<{ mediaId: string; start: number; end: number; track: string; gapBefore: number; why: string }>;
+    assert.equal(lines[0].start, 0);
+    assert.equal(lines[1].why, 'turn');
+    assert.ok(lines[1].gapBefore > 0.3 && lines[1].gapBefore < 0.4, String(lines[1].gapBefore));
+    assert.equal(lines[3].why, 'overlap');
+    assert.ok(lines[3].start < lines[2].end, 'the interrupting line starts before the line it cuts into ends');
+    const names = state.timelineTracks.filter((track) => track.type === 'audio').map((track) => track.name);
+    assert.deepEqual(names, ['A1', 'Ravi', 'Meera']);
+    const meera = state.timelineTracks.find((track) => track.name === 'Meera')!;
+    assert.equal(state.timelineClips.filter((clip) => clip.trackId === meera.id).length, 2);
+    assert.equal(result.levelNote, undefined, 'levelling was switched off, so there is nothing to say about it');
+  } finally {
+    mcp.dispose();
+  }
+});
+
+test('voice_dialogue_place: back to back, a shared track, silent clips, a start time, and bad input', async () => {
+  const { ctx, state } = createTestContext({ mediaItems: [audio('a', 2), audio('b', 3), audio('gap', 1.5), { id: 'pic', type: 'image', name: 'pic', url: 'x', source: 'upload' } as any] });
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const result = await mcp.call('voice_dialogue_place', {
+      levelSpeakers: false, gaps: 'none', tracks: false, start: 10,
+      lines: [{ mediaId: 'a', speaker: 'Ravi' }, { mediaId: 'gap', speaker: 'Ravi', silent: true }, { mediaId: 'b', speaker: 'Meera' }],
+    });
+    assert.equal(result.placed, 2, 'the silent clip keeps its time but is not placed');
+    assert.deepEqual(result.tracks, ['Voice']);
+    const lines = result.lines as Array<{ start: number; end: number; placed: boolean }>;
+    assert.deepEqual(lines.map((line) => [line.start, line.end, line.placed]), [[10, 12, true], [12, 13.5, false], [13.5, 16.5, true]]);
+    assert.equal(state.timelineClips.filter((clip) => clip.mediaId === 'gap').length, 0);
+
+    const refused = async (args: Record<string, unknown>, pattern: RegExp) => {
+      const answer = await mcp.call('voice_dialogue_place', args);
+      assert.equal(answer.ok, false);
+      assert.match(String(answer.message), pattern);
+    };
+    await refused({ lines: [] }, /Pass the lines/);
+    await refused({ lines: [{ mediaId: 'nope' }] }, /no media item "nope"/);
+    await refused({ lines: [{ mediaId: 'pic' }] }, /not an audio clip/);
+  } finally {
+    mcp.dispose();
+  }
+});
+
+test('voice_dialogue_place says so when the speakers cannot be measured, and still places everything', async () => {
+  const { ctx } = createTestContext({ mediaItems: [audio('a', 2), audio('b', 2)] });
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const result = await mcp.call('voice_dialogue_place', { lines: [{ mediaId: 'a', speaker: 'Ravi' }, { mediaId: 'b', speaker: 'Meera' }] });
+    assert.equal(result.placed, 2);
+    assert.match(String(result.levelNote), /could not be measured/);
+  } finally {
+    mcp.dispose();
+  }
+});
+
+test('voice_script_check counts interruptions', async () => {
+  const { ctx } = createTestContext();
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const result = await mcp.call('voice_script_check', { text: 'Ravi: I think\nMeera: [interrupt] No!' });
+    assert.equal(result.interruptions, 1);
+    assert.equal((result.lines as Array<{ interrupts?: boolean }>)[1].interrupts, true);
+    assert.equal((result.warnings as unknown[]).length, 0);
+  } finally {
+    mcp.dispose();
+  }
+});

@@ -5,6 +5,8 @@
 //   [pause]  [pause 500ms]  [pause 1.5s]  [pause 2]   silence of that length (default 0.6 s, at most 10 s; a bare number
 //                                                     is seconds, and a number over 10 is read as milliseconds)
 //   [short pause]  [beat]  [long pause]               0.3 s, 0.4 s and 1.2 s of silence
+//   [interrupt]                                       this line starts while the one before it (another speaker) is still finishing;
+//                                                     it only matters when the clips are placed on the Timeline as a dialogue
 //   [[shown|spoken]]                                  captions show the first, the voice says the second ("NPX" / "N P X");
 //                                                     [[(laughs)|]] is shown but not spoken, [[|N P X]] spoken but not shown
 // Text in [ ] that does not look like a tag ("[1]", "[a+b]") is read as written.
@@ -38,6 +40,11 @@ export type ParsedLine = {
   notes: ScriptNote[];
   /** True when the text holds no directive at all: it is spoken exactly as written. */
   plain: boolean;
+  /** [interrupt]: the line starts before the one before it has finished (used when clips are placed as a dialogue). */
+  interrupts: boolean;
+  /** The line starts or ends with a [pause]: that silence is already the gap to its neighbour. */
+  leadingPause: boolean;
+  trailingPause: boolean;
 };
 
 const round = (value: number) => Math.round(value * 1000) / 1000;
@@ -52,7 +59,7 @@ const NAMED_PAUSES: Array<[RegExp, number]> = [
 /** What a tag looks like: a word or two, optionally followed by ": something". "[1]" and "[a+b]" are not tags. */
 const TAG_SHAPE = /^[\p{L}][\p{L}\p{N} _-]{0,30}(?:\s*[:=].{0,100})?$/u;
 
-type TagRead = { kind: 'pause'; seconds: number; clamped?: boolean; ignored?: boolean } | { kind: 'unknown' } | { kind: 'literal' };
+type TagRead = { kind: 'pause'; seconds: number; clamped?: boolean; ignored?: boolean } | { kind: 'interrupt' } | { kind: 'unknown' } | { kind: 'literal' };
 
 const readTag = (content: string): TagRead => {
   const pause = PAUSE_TAG.exec(content);
@@ -67,6 +74,7 @@ const readTag = (content: string): TagRead => {
     return { kind: 'pause', seconds: round(seconds), clamped };
   }
   for (const [pattern, seconds] of NAMED_PAUSES) if (pattern.test(content)) return { kind: 'pause', seconds };
+  if (/^interrupt(s|ing)?$/i.test(content)) return { kind: 'interrupt' };
   return TAG_SHAPE.test(content) ? { kind: 'unknown' } : { kind: 'literal' };
 };
 
@@ -82,6 +90,7 @@ export const parseDirectives = (input: string, line?: number): ParsedLine => {
   let pauseSeconds = 0;
   let substitutions = 0;
   let plain = true;
+  let interrupts = false;
 
   const addText = (shown: string, spoken: string, sub: boolean) => {
     if (!shown && !spoken) return;
@@ -138,7 +147,10 @@ export const parseDirectives = (input: string, line?: number): ParsedLine => {
     if (read.kind === 'literal') { i = close + 1; continue; }
     flushPlain(i);
     plain = false;
-    if (read.kind === 'pause') {
+    if (read.kind === 'interrupt') {
+      // The line goes on as one piece of speech; only the Timeline placement reads this.
+      interrupts = true;
+    } else if (read.kind === 'pause') {
       if (read.ignored) {
         note('zero-pause', 'info', `[${content.trim()}]`, `[${content.trim()}] is a pause of no length, so it is ignored.`);
       } else {
@@ -163,10 +175,14 @@ export const parseDirectives = (input: string, line?: number): ParsedLine => {
     // Nothing to interpret: the voice gets the text exactly as written.
     const trimmed = text.trim();
     const hasSpeech = /[\p{L}\p{N}]/u.test(trimmed);
-    return { pieces: hasSpeech ? [{ kind: 'speech', shown: trimmed, spoken: trimmed, segments: [{ shown: trimmed, spoken: trimmed, sub: false }] }] : [], shown: trimmed, spoken: hasSpeech ? trimmed : '', pauses: 0, pauseSeconds: 0, substitutions: 0, notes, plain: true };
+    return { pieces: hasSpeech ? [{ kind: 'speech', shown: trimmed, spoken: trimmed, segments: [{ shown: trimmed, spoken: trimmed, sub: false }] }] : [], shown: trimmed, spoken: hasSpeech ? trimmed : '', pauses: 0, pauseSeconds: 0, substitutions: 0, notes, plain: true, interrupts: false, leadingPause: false, trailingPause: false };
   }
   const spoken = pieces.filter((piece): piece is SpeechPiece => piece.kind === 'speech').map((piece) => piece.spoken).join(' ');
-  return { pieces, shown: tidy(shownAll), spoken, pauses, pauseSeconds, substitutions, notes, plain: false };
+  return {
+    pieces, shown: tidy(shownAll), spoken, pauses, pauseSeconds, substitutions, notes, plain: false, interrupts,
+    leadingPause: pieces[0]?.kind === 'pause',
+    trailingPause: pieces.length > 0 && pieces[pieces.length - 1].kind === 'pause',
+  };
 };
 
 export type ParsedScript = {
@@ -175,6 +191,8 @@ export type ParsedScript = {
   pauses: number;
   pauseSeconds: number;
   substitutions: number;
+  /** Lines marked [interrupt]. */
+  interrupts: number;
   notes: ScriptNote[];
   /** True when any line uses a directive or holds an unknown tag. */
   used: boolean;
@@ -189,6 +207,7 @@ export const parseScriptText = (text: string): ParsedScript => {
     pauses: lines.reduce((sum, entry) => sum + entry.pauses, 0),
     pauseSeconds: round(lines.reduce((sum, entry) => sum + entry.pauseSeconds, 0)),
     substitutions: lines.reduce((sum, entry) => sum + entry.substitutions, 0),
+    interrupts: lines.filter((entry) => entry.interrupts).length,
     notes: lines.flatMap((entry) => entry.notes),
     used: lines.some((entry) => !entry.plain || entry.notes.length > 0),
   };
@@ -471,9 +490,10 @@ export const shownTimings = (text: string, timed: TimedWord[]): TimedWord[] => {
 };
 
 /** One sentence per kind of thing the script holds, for the line under the text box ("2 pauses (1.5 s) · 1 respelling"). */
-export const describeScriptTools = (script: Pick<ParsedScript, 'pauses' | 'pauseSeconds' | 'substitutions' | 'notes'>): string => {
+export const describeScriptTools = (script: Pick<ParsedScript, 'pauses' | 'pauseSeconds' | 'substitutions' | 'notes'> & { interrupts?: number }): string => {
   const parts: string[] = [];
   if (script.pauses) parts.push(`${script.pauses} pause${script.pauses === 1 ? '' : 's'} (${round(script.pauseSeconds)} s)`);
+  if (script.interrupts) parts.push(`${script.interrupts} interruption${script.interrupts === 1 ? '' : 's'}`);
   if (script.substitutions) parts.push(`${script.substitutions} shown/spoken pair${script.substitutions === 1 ? '' : 's'}`);
   const unknown = script.notes.filter((entry) => entry.code === 'unknown-tag').length;
   if (unknown) parts.push(`${unknown} unknown tag${unknown === 1 ? '' : 's'}`);

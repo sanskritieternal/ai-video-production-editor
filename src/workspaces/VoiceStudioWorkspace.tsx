@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { MediaItem, ReferenceItem, ShotPrompt } from '../types';
 import type { StudioToolContext } from '../mcp/toolModules';
 import { confirmAction, notify } from '../services/appDialogs';
-import { placeSounds, shotSpans } from '../services/cueTimeline';
+import { placeDialogue, placeSounds, shotSpans } from '../services/cueTimeline';
 import { estimateNarrationSeconds, wordCount } from '../services/scriptFlow';
 import {
   BACKUP_ENGINES, BACKUP_ENGINE_LABELS, FAILURE_POLICY_LABELS, backupKeepsVoice, resolveBackupSettings, runVoiceBatch, voiceLanguage,
@@ -25,8 +25,13 @@ import {
 } from '../services/voicePronunciation';
 import { CAPTION_FORMATS, captionsForClip, captionsForClips, describeTimingSource, type CaptionFormat } from '../services/voiceTiming';
 import { describeScriptTools, parseScriptText, shownTimings } from '../services/voiceScript';
-import { MAX_PIECE_CHOICES, forgetSpokenLines, loadMaxPiece, pendingVoiceCalls, planVoiceLine, saveMaxPiece, speakScripted, type SpeakStats } from '../services/voiceScripted';
+import { MAX_PIECE_CHOICES, forgetSpokenLines, loadMaxPiece, measureSpeakerLevels, pendingVoiceCalls, planVoiceLine, saveMaxPiece, speakScripted, type SpeakStats } from '../services/voiceScripted';
 import { takesVary } from '../services/voiceLineCache';
+import { voiceSetupProblems as collectVoiceProblems } from '../services/voiceCheck';
+import {
+  describeLevelling, isDialogue, layoutDialogue, loadDialogueOptions, matchSpeakerLevels, saveDialogueOptions, trackLabel,
+  type DialogueLine, type DialogueOptions,
+} from '../services/voiceDialogue';
 import { transcribeClipWordTimings, transcriptionProviderLabel } from '../services/voiceCaptions';
 import { downloadTextFile } from '../utils/fcpxmlExport';
 import { voiceServerProblem } from '../services/voiceServer';
@@ -56,8 +61,15 @@ type Clip = {
   /** `text` is the line as captions show it (no directives); `raw` is the line as written, which "New take" speaks again. */
   id: string; text: string; status: 'waiting' | 'making' | 'done' | 'error'; item?: MediaItem; error?: string; addedToMedia?: boolean; engine?: string; speaker?: string | null;
   raw?: string;
+  /** Which Speak (or Record) made the clip, and its place in that script: clips are placed and captioned in this order. */
+  batch?: number;
+  line?: number;
   /** A line that is only a pause: silence, no voice asked. */
   silent?: boolean;
+  /** What the script said about the line's place in a dialogue: [interrupt], and a [pause] at its start or end. */
+  interrupts?: boolean;
+  leadingPause?: boolean;
+  trailingPause?: boolean;
   /** The voice settings the clip was made with (engine, voice, speed…). */
   voice?: VoiceSettings;
   /** Every recording of this line, oldest first, and which one is the clip now. */
@@ -115,6 +127,8 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const [showScriptTools, setShowScriptTools] = useState(false);
   const [maxPiece, setMaxPiece] = useState<number>(() => loadMaxPiece());
   const [takeBusy, setTakeBusy] = useState<string | null>(null);
+  const [dialogueOptions, setDialogueOptions] = useState<DialogueOptions>(() => loadDialogueOptions());
+  const batchCounter = useRef(0);
   const textBox = useRef<HTMLTextAreaElement | null>(null);
   /** What the last batch asked of the voices and what it reused, for the message after it. */
   const statsRef = useRef<SpeakStats>({ calls: 0, reused: 0 });
@@ -123,6 +137,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
 
   useEffect(() => saveVoiceSettings(settings), [settings]);
   useEffect(() => saveMaxPiece(maxPiece), [maxPiece]);
+  useEffect(() => saveDialogueOptions(dialogueOptions), [dialogueOptions]);
   useEffect(() => saveSpeakerVoices(speakerChoices), [speakerChoices]);
   useEffect(() => savePronunciations(pronunciations), [pronunciations]);
   // Agent tools can change the list while the page is open.
@@ -259,13 +274,23 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   };
 
   /** Why an engine cannot run right now, or null. */
-  const engineProblem = (engine: VoiceEngine): string | null => {
+  const engineProblem = (engine: VoiceEngine, voice: string = settings.voice): string | null => {
     if (!isDesktopEngineAvailable(engine)) return `${VOICE_ENGINE_LABELS[engine]} need the desktop app. Choose another engine here in the browser.`;
     if (engine === 'azure' && !hasAzureCredentials(azure)) return 'Add your Azure Speech key and region first.';
-    if (engine === 'windows' && !settings.voice) return 'Choose a Windows voice.';
+    if (engine === 'windows' && !voice) return 'Choose a Windows voice.';
     if (engine === 'custom') return voiceServerProblem(loadVoiceServer());
     return null;
   };
+
+  /**
+   * Checks every voice a batch needs before anything is spoken, so a run cannot fail on line 40 because one speaker's engine is not
+   * set up. `fixed` holds a character's own voice for the lines that have one (null: the page's voice); `names` says whose line it is.
+   */
+  const voiceSetupProblems = (names: Array<string | null> | null, fixed: Array<VoiceSettings | null> | undefined): string[] => collectVoiceProblems(
+    (fixed ?? [null]).map((entry, index) => ({ who: names?.[index] ?? null, own: entry ? { engine: entry.engine, voice: entry.voice } : null })),
+    (engine, voice) => engineProblem(engine as VoiceEngine, voice),
+    () => engineProblem(settings.engine),
+  );
 
   /** The settings the backup runs with, or why it cannot run. */
   const backupTarget = async (): Promise<VoiceSettings | { unavailable: string }> => {
@@ -398,18 +423,22 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     const fixed: Array<VoiceSettings | null> | undefined = lineSpeakers && useCharacterVoices
       ? lineSpeakers.map((name) => { const match = name ? speakerCharacters[name] : null; return match ? { ...profileSettings(match.profile), engine: match.profile.engine as VoiceEngine } : null; })
       : undefined;
-    const usesPageVoice = !fixed || fixed.some((entry) => !entry);
-    const problem = usesPageVoice ? engineProblem(settings.engine) : null;
-    if (problem) { notify(problem, { tone: 'warning' }); return; }
+    const problems = voiceSetupProblems(lineSpeakers, fixed);
+    if (problems.length) { notify(`Nothing was spoken. ${problems.join(' ')}`, { tone: 'warning' }); return; }
     const lineSettings = (index: number): VoiceSettings => fixed?.[index] ?? settings;
     // A piece the voices already said this session is reused, so only what is not remembered costs credits.
     const paidCount = pieces.filter((piece, index) => engineIsPaid(lineSettings(index).engine) && pendingVoiceCalls(piece, lineSettings(index), { pronunciations }) > 0).length;
     const reusedCount = pieces.length - pieces.filter((piece, index) => pendingVoiceCalls(piece, lineSettings(index), { pronunciations }) > 0).length;
     const reuseSentence = reusedCount ? ` ${reusedCount === 1 ? 'One was' : `${reusedCount} were`} already made earlier and ${reusedCount === 1 ? 'is' : 'are'} reused.` : '';
     if (paidCount > 1 && !(await confirmAction(fixed ? `${paidCount} of the ${pieces.length} clips use paid engines. Each one uses provider credits.${reuseSentence}` : `${paidCount} clips will be made with ${VOICE_ENGINE_LABELS[settings.engine]}. Each one uses provider credits.${reuseSentence}`, { title: 'Make the voice clips?', confirmLabel: `Make ${pieces.length}` }))) return;
+    const batchNumber = (batchCounter.current += 1);
     const batch: Clip[] = pieces.map((piece, index) => {
       const plan = planVoiceLine(piece, lineSettings(index));
-      return { id: `clip-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, text: plan.shown, raw: piece, silent: plan.speechParts === 0 && plan.pauseSeconds > 0, status: 'making', speaker: lineSpeakers?.[index] };
+      return {
+        batch: batchNumber, line: index,
+        id: `clip-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, text: plan.shown, raw: piece, silent: plan.speechParts === 0 && plan.pauseSeconds > 0,
+        interrupts: plan.interrupts, leadingPause: plan.leadingPause, trailingPause: plan.trailingPause, status: 'making', speaker: lineSpeakers?.[index],
+      };
     });
     statsRef.current = { calls: 0, reused: 0 };
     setClips((previous) => [...batch, ...previous]);
@@ -439,14 +468,53 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     setClips((previous) => previous.map((entry) => (entry.id === clip.id ? { ...entry, addedToMedia: true } : entry)));
   };
   const finished = clips.filter((clip) => clip.item);
-  const addAllToTimeline = () => {
-    // Oldest first, so paragraphs land in reading order one after another.
-    const ordered = [...finished].reverse();
+  /** The finished clips as they were spoken: older batches first, and each batch in script order (the list shows the newest batch on top). */
+  const inReadingOrder = (list: Clip[]) => [...list].sort((a, b) => (a.batch ?? 0) - (b.batch ?? 0) || (a.line ?? 0) - (b.line ?? 0));
+  /**
+   * A script with two or more named speakers lands as a dialogue: each speaker on a track of their own, with a short gap when the
+   * speaker changes (a little less when the same one goes on), [interrupt] lines overlapping the line before, and a pause the script
+   * wrote left as it is. The louder speakers are turned down to the quietest (never boosted). Returns the sentence to show.
+   */
+  const placeAsDialogue = async (ordered: Clip[], origin: number): Promise<string> => {
+    if (!studioContext) return '';
+    const lines: DialogueLine[] = ordered.map((clip) => ({
+      key: clip.id, speaker: clip.speaker ?? null, duration: clip.item!.duration || estimateNarrationSeconds(clip.text), silent: clip.silent,
+      interrupts: clip.interrupts, leadingPause: clip.leadingPause, trailingPause: clip.trailingPause,
+    }));
+    const { placements } = layoutDialogue(lines, { origin, gaps: dialogueOptions.gaps ? 'natural' : 'none' });
+    let levelling = '';
+    const gainBySpeaker = new Map<string, number>();
+    if (dialogueOptions.level) {
+      setBusy('Measuring how loud each speaker is…');
+      const levels = await measureSpeakerLevels(ordered.filter((clip) => !clip.silent).map((clip) => ({ item: clip.item!, speaker: clip.speaker ?? null })));
+      const gains = matchSpeakerLevels(levels);
+      gains.forEach((entry) => gainBySpeaker.set(entry.track, entry.gain));
+      levelling = describeLevelling(gains);
+      setBusy(null);
+    }
+    const spoken = ordered.map((clip, index) => ({ clip, placement: placements[index] })).filter((entry) => !entry.clip.silent);
+    const result = placeDialogue(studioContext, spoken.map(({ clip, placement }) => ({
+      media: clip.item!, start: placement.start, track: dialogueOptions.tracks ? placement.track : 'Voice',
+      length: lines[ordered.indexOf(clip)].duration, volume: gainBySpeaker.get(trackLabel(clip.speaker)) ?? 1,
+    })));
+    const gaps = placements.filter((placement) => placement.reason === 'overlap').length;
+    const pauses = ordered.filter((clip) => clip.silent).length;
+    return `${result.placed} lines placed${dialogueOptions.tracks ? ` on ${result.tracks.length} track${result.tracks.length === 1 ? '' : 's'} (${result.tracks.join(', ')})` : ''}${dialogueOptions.gaps ? ', with gaps between turns' : ', back to back'}${gaps ? `, ${gaps} overlapping the line before` : ''}${pauses ? `, ${pauses} pause${pauses === 1 ? '' : 's'} kept as silence` : ''}.${levelling ? ` ${levelling}.` : ''}`;
+  };
+
+  const addAllToTimeline = async () => {
+    // Reading order, so paragraphs land one after another as the script has them.
+    const ordered = inReadingOrder(finished);
     if (!ordered.length) return;
     if (studioContext) {
       const state = studioContext.getState();
       // Start after the last sound already on an audio track, so nothing is covered.
       const end = Math.max(0, ...state.timelineClips.filter((clip) => state.timelineTracks.find((track) => track.id === clip.trackId)?.type === 'audio').map((clip) => clip.end));
+      if (isDialogue(ordered.map((clip) => ({ speaker: clip.speaker ?? null })))) {
+        notify(await placeAsDialogue(ordered, end), { tone: 'success' });
+        setClips((previous) => previous.map((clip) => (clip.item ? { ...clip, addedToMedia: true } : clip)));
+        return;
+      }
       let at = end;
       const placed = ordered.map((clip) => {
         if (!state.mediaItems.some((item) => item.id === clip.item!.id)) studioContext.actions.addMediaItem(clip.item!);
@@ -474,7 +542,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   };
   const saveAllCaptions = (format: CaptionFormat) => {
     // Oldest first, one after another like "All to Timeline".
-    const ordered = [...finished].reverse().map((clip) => ({ text: clip.text, item: clip.item!, speaker: clip.speaker }));
+    const ordered = inReadingOrder(finished).map((clip) => ({ text: clip.text, item: clip.item!, speaker: clip.speaker }));
     if (!ordered.length) return;
     const file = captionsForClips(ordered, format);
     if (!file.words) { notify('The clips have no text to caption.', { tone: 'info' }); return; }
@@ -513,8 +581,8 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     });
     const characterLines = fixed.filter(Boolean).length;
     const pageLines = todo.length - characterLines;
-    const problem = pageLines > 0 ? engineProblem(settings.engine) : null;
-    if (problem) { notify(problem, { tone: 'warning' }); return; }
+    const problems = voiceSetupProblems(todo.map((shot) => characters.find((entry) => entry.id === shot.voiceCharacterId)?.name ?? null), fixed);
+    if (problems.length) { notify(`Nothing was recorded. ${problems.join(' ')}`, { tone: 'warning' }); return; }
     const voiceName = usesNeuralVoiceList(settings.engine) ? edgeVoiceShortLabel(settings.voice) : settings.voice || 'default voice';
     const paidCount = todo.filter((_, index) => engineIsPaid(fixed[index]?.engine ?? settings.engine)).length;
     const lines = `${todo.length} storyboard line${todo.length === 1 ? '' : 's'}`;
@@ -821,6 +889,14 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                       );
                     })}
                   </ul>
+                  {speakers.length > 1 && (
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-fg-muted" data-testid="voice-dialogue-options" title="How All to Timeline places this script">
+                      <span className="font-medium text-fg">On the Timeline:</span>
+                      <label className="flex items-center gap-1"><input type="checkbox" checked={dialogueOptions.tracks} onChange={(event) => setDialogueOptions((previous) => ({ ...previous, tracks: event.target.checked }))} aria-label="A track per speaker" /> a track per speaker</label>
+                      <label className="flex items-center gap-1"><input type="checkbox" checked={dialogueOptions.gaps} onChange={(event) => setDialogueOptions((previous) => ({ ...previous, gaps: event.target.checked }))} aria-label="Natural gaps between turns" /> natural gaps between turns</label>
+                      <label className="flex items-center gap-1" title="Turns the louder speakers down to the quietest. Nothing is made louder."><input type="checkbox" checked={dialogueOptions.level} onChange={(event) => setDialogueOptions((previous) => ({ ...previous, level: event.target.checked }))} aria-label="Level the speakers" /> level the speakers</label>
+                    </div>
+                  )}
                   <p className="text-[11px] text-fg-subtle">
                     One clip per line, each in its speaker&apos;s voice; the names are not read aloud. A line without a name continues the previous speaker{speakerGroups.some((entry) => entry.speaker === null) ? '; lines before the first name use the main voice' : ''}.
                   </p>
@@ -881,11 +957,13 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                   <button type="button" className="app-button app-secondary text-[11px]" onClick={() => insertAtCursor('[pause 1s]')}>Pause 1 s</button>
                   <button type="button" className="app-button app-secondary text-[11px]" onClick={() => insertAtCursor('[beat]')}>Beat</button>
                   <button type="button" className="app-button app-secondary text-[11px]" onClick={() => insertAtCursor('[long pause]')}>Long pause</button>
+                  <button type="button" className="app-button app-secondary text-[11px]" onClick={() => insertAtCursor('[interrupt] ')} title="At the start of a line: it begins before the line before it has finished (another speaker), when the clips are placed as a dialogue.">Interrupt</button>
                   <button type="button" className="app-button app-secondary text-[11px]" onClick={insertPair} title="Captions show the first word, the voice says the second. Select words first to keep them as the shown part.">Shown | spoken</button>
                 </div>
                 <ul className="flex flex-col gap-0.5 text-[11px] text-fg-subtle">
                   <li><code>[pause 500ms]</code> <code>[pause 1.5s]</code> <code>[pause 2]</code> silence of that length (<code>[pause]</code> 0.6 s, at most 10 s; a bare number is seconds, over 10 it is read as milliseconds).</li>
                   <li><code>[short pause]</code> 0.3 s · <code>[beat]</code> 0.4 s · <code>[long pause]</code> 1.2 s.</li>
+                  <li><code>[interrupt]</code> at the start of a line: with several speakers, All to Timeline starts it 0.3 s before the line before it ends.</li>
                   <li><code>{'[[NPX|N P X]]'}</code> captions show NPX, the voice says N P X. <code>{'[[(laughs)|]]'}</code> is shown but not spoken.</li>
                   <li>Other text in [ ] that looks like a tag is not spoken, and a warning says so. A line that is only a pause becomes a silent clip.</li>
                 </ul>
@@ -978,7 +1056,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
               <option value="">All captions…</option>
               {CAPTION_FORMATS.map((format) => <option key={format.id} value={format.id}>{format.label}</option>)}
             </select>
-            <button type="button" className="app-button app-secondary text-[11px]" disabled={!finished.length} onClick={addAllToTimeline}>All to Timeline</button>
+            <button type="button" className="app-button app-secondary text-[11px]" disabled={!finished.length} onClick={() => void addAllToTimeline()} title="One after another. A script with several speakers is placed as a dialogue: a track per speaker with natural gaps (see the Speakers box)." data-testid="all-to-timeline">All to Timeline</button>
             <button type="button" className="app-button app-secondary text-[11px]" disabled={!clips.length || Boolean(busy)} onClick={() => setClips([])}>Clear</button>
           </div>
           <ul className="min-h-0 flex-1 overflow-y-auto pr-1">

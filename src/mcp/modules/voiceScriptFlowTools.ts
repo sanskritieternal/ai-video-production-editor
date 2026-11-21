@@ -11,6 +11,7 @@ import {
 } from '../../services/voicePronunciation.ts';
 import { CAPTION_FORMATS, captionsForClip, describeTimingSource, type CaptionFormat } from '../../services/voiceTiming.ts';
 import { describeScriptTools, parseScriptText, planScript } from '../../services/voiceScript.ts';
+import { describeLevelling, layoutDialogue, matchSpeakerLevels, trackLabel } from '../../services/voiceDialogue.ts';
 import {
   COMMERCIAL_LABELS, CORE_LANGUAGE_LABELS, VOICE_MODELS, VOICE_MODELS_CHECKED, VOICE_MODEL_TASK_LABELS, filterVoiceModels,
   type CoreLanguage, type VoiceModelTask,
@@ -95,7 +96,7 @@ const tools: StudioTool[] = [
   },
   {
     name: 'voice_speak',
-    description: 'Speaks text with the Voice page engines and adds the clip to the Media Bin, optionally on a free audio track (at the playhead unless start is given). engine "edge" is free (desktop app, voice like "en-US-AriaNeural" or "hi-IN-SwaraNeural"); "windows" is free and offline (voice like "Microsoft Zira Desktop"); azure (same voice names as edge, needs an Azure key set on the Voice page), gemini, elevenlabs and minimax spend credits and need confirm: true. "custom" is the voice server set up on the Voice page (VoiceStudio, voxwell, Mirli or any OpenAI-style server): free on this computer or your own network, but a service outside your network spends money and needs confirm: true; the voice is a voice name or id of that server (see voice_server_get). The text may hold directives: [pause 1s], [pause 500ms], [beat], [long pause] (real silence, at most 10 s) and [[shown|spoken]] (captions show the first, the voice says the second, for example [[NPX|N P X]]); any other [tag] is not spoken. Never write stage directions such as (whispering) in the text: the voice would say them aloud. Check a script first with voice_script_check.',
+    description: 'Speaks text with the Voice page engines and adds the clip to the Media Bin, optionally on a free audio track (at the playhead unless start is given). engine "edge" is free (desktop app, voice like "en-US-AriaNeural" or "hi-IN-SwaraNeural"); "windows" is free and offline (voice like "Microsoft Zira Desktop"); azure (same voice names as edge, needs an Azure key set on the Voice page), gemini, elevenlabs and minimax spend credits and need confirm: true. "custom" is the voice server set up on the Voice page (VoiceStudio, voxwell, Mirli or any OpenAI-style server): free on this computer or your own network, but a service outside your network spends money and needs confirm: true; the voice is a voice name or id of that server (see voice_server_get). The text may hold directives: [pause 1s], [pause 500ms], [beat], [long pause] (real silence, at most 10 s) and [[shown|spoken]] (captions show the first, the voice says the second, for example [[NPX|N P X]]); any other [tag] is not spoken. Never write stage directions such as (whispering) in the text: the voice would say them aloud. Check a script first with voice_script_check. To build a scene with several speakers, make each line with placeOnTimeline: false and then place them all with voice_dialogue_place.',
     writes: true,
     parameters: {
       type: 'object',
@@ -154,8 +155,85 @@ const tools: StudioTool[] = [
     },
   },
   {
+    name: 'voice_dialogue_place',
+    description: 'Places voice clips from the Media Bin on the Timeline as a dialogue, in the order given: every speaker gets an audio track of their own, named after them ("Ravi", "Meera"; lines without a speaker share "Voice"), with natural turn-taking gaps (about 0.35 s when the speaker changes, about 0.21 s when the same one goes on, small fixed variations, no gap next to a pause the script wrote), and a line marked interrupts starts 0.3 s before the line it cuts into ends. A speaker who is louder than the others is turned down to the quietest speaker (never boosted) unless levelSpeakers is false. Make the lines first with voice_speak (placeOnTimeline: false). Silent clips (a line that was only a [pause]) keep their time but get no clip on the Timeline.',
+    writes: true,
+    parameters: {
+      type: 'object',
+      properties: {
+        lines: {
+          type: 'array',
+          description: 'The clips in speaking order',
+          items: {
+            type: 'object',
+            properties: {
+              mediaId: { type: 'string', description: 'Media Bin id of the voice clip (returned by voice_speak)' },
+              speaker: { type: 'string', description: 'Who says it' },
+              interrupts: { type: 'boolean', description: 'Starts while the line before it (another speaker) is still finishing' },
+              silent: { type: 'boolean', description: 'The clip is only a pause: it takes time but is not placed' },
+              leadingPause: { type: 'boolean', description: 'The line starts with a pause the script wrote' },
+              trailingPause: { type: 'boolean', description: 'The line ends with a pause the script wrote' },
+            },
+            required: ['mediaId'],
+          },
+        },
+        start: { type: 'number', minimum: 0, description: 'Timeline seconds for the first line (default: after the last sound on an audio track)' },
+        gaps: { type: 'string', enum: ['natural', 'none'], description: 'natural (default) or none: back to back' },
+        tracks: { type: 'boolean', description: 'A track per speaker (default true); false puts every line on a shared "Voice" track' },
+        levelSpeakers: { type: 'boolean', description: 'Turn louder speakers down to the quietest (default true; needs the app, not available in a plain test)' },
+      },
+      required: ['lines'],
+    },
+    handler: async (args, ctx) => {
+      const rows = Array.isArray(args.lines) ? args.lines : [];
+      if (!rows.length) throw new Error('Pass the lines in speaking order: [{ mediaId, speaker }, …].');
+      if (rows.length > 500) throw new Error('At most 500 lines at a time.');
+      const state = ctx.getState();
+      const lines = rows.map((row, index) => {
+        const entry = (row && typeof row === 'object' ? row : {}) as Record<string, unknown>;
+        const mediaId = typeof entry.mediaId === 'string' ? entry.mediaId : '';
+        const media = state.mediaItems.find((item) => item.id === mediaId);
+        if (!media) throw new Error(`Line ${index + 1}: there is no media item "${mediaId}" in the Media Bin.`);
+        if (media.type !== 'audio') throw new Error(`Line ${index + 1}: "${media.name}" is not an audio clip.`);
+        return {
+          media, speaker: typeof entry.speaker === 'string' && entry.speaker.trim() ? entry.speaker.trim() : null,
+          silent: entry.silent === true, interrupts: entry.interrupts === true, leadingPause: entry.leadingPause === true, trailingPause: entry.trailingPause === true,
+        };
+      });
+      const audioTracks = new Set(state.timelineTracks.filter((track) => track.type === 'audio').map((track) => track.id));
+      const audioEnd = Math.max(0, ...state.timelineClips.filter((clip) => audioTracks.has(clip.trackId)).map((clip) => clip.end));
+      const origin = typeof args.start === 'number' ? Math.max(0, args.start) : audioEnd;
+      const useTracks = args.tracks !== false;
+      const layout = layoutDialogue(lines.map((line, index) => ({ key: String(index), speaker: line.speaker, duration: line.media.duration || 5, silent: line.silent, interrupts: line.interrupts, leadingPause: line.leadingPause, trailingPause: line.trailingPause })), { origin, gaps: args.gaps === 'none' ? 'none' : 'natural' });
+      const gainBySpeaker = new Map<string, number>();
+      let levelling = '';
+      let levelNote = '';
+      if (args.levelSpeakers !== false && new Set(lines.filter((line) => !line.silent).map((line) => trackLabel(line.speaker))).size > 1) {
+        try {
+          const { measureSpeakerLevels } = await import('../../services/voiceScripted');
+          const gains = matchSpeakerLevels(await measureSpeakerLevels(lines.filter((line) => !line.silent).map((line) => ({ item: line.media, speaker: line.speaker }))));
+          gains.forEach((entry) => gainBySpeaker.set(entry.track, entry.gain));
+          levelling = describeLevelling(gains);
+          if (!gains.length) levelNote = 'The speakers could not be measured, so every line plays at full volume.';
+        } catch {
+          levelNote = 'The speakers could not be measured here, so every line plays at full volume.';
+        }
+      }
+      const { placeDialogue } = await import('../../services/cueTimeline.ts');
+      const spoken = lines.map((line, index) => ({ line, placement: layout.placements[index] })).filter((entry) => !entry.line.silent);
+      const result = placeDialogue(ctx, spoken.map(({ line, placement }) => ({
+        media: line.media, start: placement.start, track: useTracks ? placement.track : 'Voice', length: line.media.duration || 5, volume: gainBySpeaker.get(trackLabel(line.speaker)) ?? 1,
+      })));
+      return {
+        placed: result.placed, tracks: result.tracks, tracksAdded: result.tracksAdded, start: origin, end: layout.end,
+        ...(levelling ? { levelling } : {}), ...(levelNote ? { levelNote } : {}),
+        lines: layout.placements.map((placement, index) => ({ mediaId: lines[index].media.id, speaker: lines[index].speaker, track: placement.track, start: placement.start, end: placement.end, gapBefore: placement.gapBefore, why: placement.reason, placed: !placement.silent })),
+      };
+    },
+  },
+  {
     name: 'voice_script_check',
-    description: 'Checks a script for the Voice page directives without speaking anything (read-only and free): [pause 1s], [pause 500ms], [pause 2], [pause] (0.6 s), [short pause], [beat], [long pause] (silence, at most 10 s; a bare number is seconds, over 10 it is milliseconds), [[shown|spoken]] (captions show the first, the voice says the second; [[(laughs)|]] is shown but not spoken), and unknown [tags] (never spoken). Returns the text as captions will show it, the total pause time, warnings with line numbers, and per line how many pieces it is spoken in. Pass maxChars to see how a line would be cut at sentence ends for an engine with a text limit.',
+    description: 'Checks a script for the Voice page directives without speaking anything (read-only and free): [pause 1s], [pause 500ms], [pause 2], [pause] (0.6 s), [short pause], [beat], [long pause] (silence, at most 10 s; a bare number is seconds, over 10 it is milliseconds), [[shown|spoken]] (captions show the first, the voice says the second; [[(laughs)|]] is shown but not spoken), [interrupt] (the line starts before the one it cuts into ends, when placed with voice_dialogue_place), and unknown [tags] (never spoken). Returns the text as captions will show it, the total pause time, warnings with line numbers, and per line how many pieces it is spoken in. Pass maxChars to see how a line would be cut at sentence ends for an engine with a text limit.',
     parameters: {
       type: 'object',
       properties: {
@@ -175,6 +253,7 @@ const tools: StudioTool[] = [
         shownText: script.shown,
         pauses: script.pauses,
         pauseSeconds: script.pauseSeconds,
+        interruptions: script.interrupts,
         shownSpokenPairs: script.substitutions,
         warnings: script.notes.filter((note) => note.level === 'warn').map((note) => ({ line: note.line, message: note.message })),
         notes: script.notes.filter((note) => note.level === 'info').map((note) => ({ line: note.line, message: note.message })),
@@ -183,6 +262,7 @@ const tools: StudioTool[] = [
           pieces: plan.speechParts,
           silentSeconds: Math.round(plan.parts.reduce((sum, part) => sum + (part.kind === 'pause' ? part.seconds : 0), 0) * 1000) / 1000,
           ...(plan.chunked ? { cutAtSentenceEnds: true } : {}),
+          ...(plan.interrupts ? { interrupts: true } : {}),
           ...(plan.spoken !== plan.shown ? { spoken: plan.spoken } : {}),
         })),
       };
