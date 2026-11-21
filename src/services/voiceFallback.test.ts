@@ -81,6 +81,31 @@ test('a different-voice backup redoes the whole batch so the voice never changes
   assert.ok(out.results.every((r) => r.engine === 'gemini'));
 });
 
+test('several speakers: each clip uses its own voice, also in the backup', async () => {
+  const voices = ['hi-IN-SwaraNeural', 'hi-IN-MadhurNeural', 'hi-IN-SwaraNeural'];
+  const backupVoices = ['Kore', 'Puck', 'Kore'];
+  let edgeCalls = 0;
+  const synth = async (text: string, settings: PrimarySettings) => {
+    if (settings.engine === 'edge') { edgeCalls += 1; if (edgeCalls > 1) throw new Error(OUTAGE); }
+    return `${settings.engine}/${settings.voice}/${text}`;
+  };
+  const ok = await runVoiceBatch({
+    texts: ['a', 'b', 'c'], primary, backup: DEFAULT_BACKUP, backupSettings: { ...primary, engine: 'azure' },
+    synth: async (text, settings) => `${settings.voice}/${text}`, primaryFor: (index) => ({ ...primary, voice: voices[index] }),
+    ask: async () => true,
+  });
+  assert.deepEqual(ok.results.map((r) => r.ok && r.item), ['hi-IN-SwaraNeural/a', 'hi-IN-MadhurNeural/b', 'hi-IN-SwaraNeural/c']);
+  const backup: BackupSettings = { policy: 'auto', engine: 'gemini', voices: {} };
+  const out = await runVoiceBatch({
+    texts: ['a', 'b', 'c'], primary, backup, backupSettings: resolveBackupSettings(primary, backup), synth, concurrency: 1,
+    primaryFor: (index) => ({ ...primary, voice: voices[index] }),
+    backupFor: (index, resolved) => ({ ...resolved, voice: backupVoices[index] }),
+    ask: async () => true,
+  });
+  assert.equal(out.fallback, 'redone-all');
+  assert.deepEqual(out.results.map((r) => r.ok && r.item), ['gemini/Kore/a', 'gemini/Puck/b', 'gemini/Kore/c']);
+});
+
 test('stop, decline and missing backup leave the failures as they are', async () => {
   const base = { texts: ['a'], primary, synth: fakeSynth(true, []), backupSettings: { ...primary, engine: 'azure' } as PrimarySettings };
   assert.equal((await runVoiceBatch({ ...base, backup: { ...DEFAULT_BACKUP, policy: 'stop' }, ask: async () => true })).fallback, 'stopped');

@@ -158,7 +158,14 @@ export const loadBackupSettings = (): BackupSettings => {
 };
 export const saveBackupSettings = (settings: BackupSettings) => writeStorage(BACKUP_KEY, settings);
 
-export const loadEdgeHealth = (): EdgeHealth | null => {
+const SPEAKER_VOICES_KEY = 'voice_studio_speaker_voices_v1';
+/** Edge and Azure share voice names, so they share speaker choices; every other engine has its own. */
+export const speakerVoiceGroup = (engine: VoiceEngine) => (usesNeuralVoiceList(engine) ? 'neural' : engine);
+/** Voice chosen per speaker name, per engine group ({ neural: { Ravi: "hi-IN-MadhurNeural" } }). */
+export const loadSpeakerVoices = (): Record<string, Record<string, string>> => readStorage<Record<string, Record<string, string>>>(SPEAKER_VOICES_KEY, {});
+export const saveSpeakerVoices = (choices: Record<string, Record<string, string>>) => writeStorage(SPEAKER_VOICES_KEY, choices);
+
+export const loadEdgeHealth =(): EdgeHealth | null => {
   try { const raw = window.localStorage.getItem(HEALTH_KEY); return raw ? JSON.parse(raw) as EdgeHealth : null; } catch { return null; }
 };
 export const recordEdgeHealth = (ok: boolean, error?: string): EdgeHealth => {

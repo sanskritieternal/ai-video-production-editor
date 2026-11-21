@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  assignBackupSpeakerVoices, assignSpeakerVoices, groupBySpeaker, hasSpeakerLines, listSpeakers, parseSpeakerLines, speakerPrefix, voiceForLine,
+  type VoiceOption,
+} from './voiceSpeakers.ts';
+
+test('speaker prefixes: 1 to 3 words in Latin or Devanagari, then a colon', () => {
+  assert.deepEqual(speakerPrefix('Narrator: Once upon a time.'), { speaker: 'Narrator', rest: 'Once upon a time.' });
+  assert.deepEqual(speakerPrefix('राधा: नमस्ते'), { speaker: 'राधा', rest: 'नमस्ते' });
+  assert.deepEqual(speakerPrefix('  Dr. Ravi Kumar : Hello'), { speaker: 'Dr. Ravi Kumar', rest: 'Hello' });
+  assert.equal(speakerPrefix('The old man said: hello'), null, 'four words is not a name');
+  assert.equal(speakerPrefix('10:30 is the time'), null);
+  assert.equal(speakerPrefix('https://example.com'), null);
+  assert.equal(speakerPrefix('No colon here'), null);
+  assert.ok(hasSpeakerLines('Hello\nRavi: hi'));
+  assert.ok(!hasSpeakerLines('Just a plain line.\nAnother one.'));
+});
+
+test('lines: one per line, names removed, unnamed lines continue the previous speaker', () => {
+  const lines = parseSpeakerLines('Intro line.\nNarrator: It was late.\nRavi: Who is there?\nIt is me.\n\nराधा: मैं हूँ।\nRavi:\nCome in.');
+  assert.deepEqual(lines, [
+    { speaker: null, text: 'Intro line.' },
+    { speaker: 'Narrator', text: 'It was late.' },
+    { speaker: 'Ravi', text: 'Who is there?' },
+    { speaker: 'Ravi', text: 'It is me.' },
+    { speaker: 'राधा', text: 'मैं हूँ।' },
+    { speaker: 'Ravi', text: 'Come in.' },
+  ]);
+  assert.deepEqual(listSpeakers(lines), ['Narrator', 'Ravi', 'राधा']);
+  assert.deepEqual(groupBySpeaker(lines).map((group) => [group.speaker, group.lines, group.words]), [[null, 1, 2], ['Narrator', 1, 3], ['Ravi', 3, 8], ['राधा', 1, 2]]);
+});
+
+const hindi: VoiceOption[] = [
+  { id: 'hi-IN-SwaraNeural', locale: 'hi-IN', gender: 'Female' },
+  { id: 'hi-IN-MadhurNeural', locale: 'hi-IN', gender: 'Male' },
+  { id: 'hi-IN-AaravNeural', locale: 'hi-IN', gender: 'Male' },
+  { id: 'hi-IN-AnanyaNeural', locale: 'hi-IN', gender: 'Female' },
+  { id: 'en-US-AriaNeural', locale: 'en-US', gender: 'Female' },
+];
+
+test('default voices: main voice first, then alternating gender in the same language', () => {
+  const voices = assignSpeakerVoices(['Narrator', 'Ravi', 'Radha', 'Mohan', 'Five'], 'hi-IN-SwaraNeural', hindi);
+  assert.equal(voices.Narrator, 'hi-IN-SwaraNeural');
+  assert.equal(voices.Ravi, 'hi-IN-MadhurNeural');
+  assert.equal(voices.Radha, 'hi-IN-AnanyaNeural');
+  assert.equal(voices.Mohan, 'hi-IN-AaravNeural');
+  assert.equal(voices.Five, 'hi-IN-SwaraNeural', 'no unused Hindi voice left: share the main voice, never another language');
+});
+
+test('saved choices win when the voice exists; unknown ones are ignored', () => {
+  const voices = assignSpeakerVoices(['A', 'B'], 'hi-IN-SwaraNeural', hindi, { B: 'hi-IN-AnanyaNeural', A: 'xx-Gone' });
+  assert.deepEqual(voices, { A: 'hi-IN-SwaraNeural', B: 'hi-IN-AnanyaNeural' });
+  // No voice list (MiniMax): everyone shares the main voice unless chosen.
+  assert.deepEqual(assignSpeakerVoices(['A', 'B'], 'Wise_Woman', [], { B: 'Calm_Man' }), { A: 'Wise_Woman', B: 'Calm_Man' });
+});
+
+test('gender-less lists (Gemini) still give distinct voices', () => {
+  const gemini = ['Kore', 'Puck', 'Leda'].map((id) => ({ id }));
+  assert.deepEqual(assignSpeakerVoices(['A', 'B', 'C'], 'Kore', gemini), { A: 'Kore', B: 'Puck', C: 'Leda' });
+});
+
+test('backup voices keep speakers distinct', () => {
+  const primary = { A: 'hi-IN-SwaraNeural', B: 'hi-IN-MadhurNeural' };
+  assert.deepEqual(assignBackupSpeakerVoices('azure', ['A', 'B'], primary, '', []), primary);
+  const gemini = ['Kore', 'Puck', 'Leda'].map((id) => ({ id }));
+  assert.deepEqual(assignBackupSpeakerVoices('gemini', ['A', 'B'], primary, 'Leda', gemini), { A: 'Leda', B: 'Kore' });
+  const windows: VoiceOption[] = [
+    { id: 'Microsoft Kalpana', locale: 'hi-IN', gender: 'Female' },
+    { id: 'Microsoft Hemant', locale: 'hi-IN', gender: 'Male' },
+    { id: 'Microsoft Zira Desktop', locale: 'en-US', gender: 'Female' },
+  ];
+  assert.deepEqual(assignBackupSpeakerVoices('windows', ['A', 'B', 'C'], primary, 'Microsoft Kalpana', windows), { A: 'Microsoft Kalpana', B: 'Microsoft Hemant', C: 'Microsoft Kalpana' });
+  assert.deepEqual(assignBackupSpeakerVoices('elevenlabs', ['A', 'B'], primary, 'voice-1', []), { A: 'voice-1', B: 'voice-1' });
+});
+
+test('voiceForLine falls back to the main voice for lines before any name', () => {
+  assert.equal(voiceForLine({ speaker: null, text: 'x' }, { A: 'v1' }, 'main'), 'main');
+  assert.equal(voiceForLine({ speaker: 'A', text: 'x' }, { A: 'v1' }, 'main'), 'v1');
+});
