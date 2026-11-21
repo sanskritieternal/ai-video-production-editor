@@ -1,6 +1,7 @@
-// Character voices: give each character one voice that every page uses. Lock the voice chosen on the Voice page, or make
-// a voice from samples of a real person (with ElevenLabs, after saying whose voice it is), and compare the voices of
-// all characters side by side. The data is saved with the character (ReferenceItem.voiceProfile).
+// Character voices: give each character one voice that every page uses. Lock the voice chosen on the Voice page, make
+// a voice from samples of a real person (with ElevenLabs, after saying whose voice it is), or design one from a description
+// (ElevenLabs Text to Voice, an AI-made voice that needs no agreement), and compare the voices of all characters side by side.
+// The data is saved with the character (ReferenceItem.voiceProfile).
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { MediaItem, ReferenceItem } from '../types';
 import { confirmAction, notify } from '../services/appDialogs';
@@ -12,6 +13,7 @@ import {
 } from '../services/voiceSample';
 import { decodeAudioFile, decodeMediaItem } from '../services/voiceSampleDecode';
 import { ELEVENLABS_KEY_STORAGE, cloneVoiceWithElevenLabs } from '../services/elevenLabsClone';
+import { DESIGN_RULES, checkDescription, createDesignedVoice, designVoicePreviews, previewUrl, type VoicePreview } from '../services/elevenLabsDesign';
 import { VOICE_ENGINE_LABELS, bytesToUrl, engineIsPaid, synthesizeVoice, type VoiceEngine, type VoiceSettings } from '../services/voiceStudio';
 import VoiceConsentCard from './VoiceConsentCard';
 
@@ -32,6 +34,8 @@ type Props = {
 
 type SampleEntry = SampleInput & { id: string; analysis: SampleAnalysis };
 type CompareResult = { id: string; name: string; voice: string; url?: string; error?: string };
+/** A voice being designed for one character: the words, the text the previews say, and the previews made from them. */
+type DesignState = { description: string; text: string; previews: Array<VoicePreview & { url: string }>; spoken: string };
 
 const MAX_SAMPLE_CLIPS = 10;
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -53,6 +57,7 @@ const CharacterVoicesDialog: React.FC<Props> = ({ references, setReferences, set
   const [compareText, setCompareText] = useState('Good morning. Today we begin.');
   const [compare, setCompare] = useState<CompareResult[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
+  const [design, setDesign] = useState<Record<string, DesignState>>({});
 
   const selected = characters.find((entry) => entry.id === selectedId) || null;
   const list = (selected && samples[selected.id]) || [];
@@ -97,6 +102,48 @@ const CharacterVoicesDialog: React.FC<Props> = ({ references, setReferences, set
     try {
       const item = await synthesizeVoice(testText.trim() || `Hello, this is ${character.name}. This is how I sound.`, asSettings(profile));
       setTestClip({ id: character.id, url: item.url });
+    } catch (error) {
+      notify(errorText(error), { tone: 'warning' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // ---- a voice designed from a description
+  // The character's voice notes (from the character bible) start the description.
+  const designFor = (character: ReferenceItem): DesignState => design[character.id] ?? { description: String(character.voiceNotes || '').slice(0, DESIGN_RULES.maxDescription), text: '', previews: [], spoken: '' };
+  const patchDesign = (character: ReferenceItem, patch: Partial<DesignState>) => setDesign((previous) => ({ ...previous, [character.id]: { ...designFor(character), ...(previous[character.id] ?? {}), ...patch } }));
+  const makePreviews = async (character: ReferenceItem) => {
+    const state = designFor(character);
+    try { checkDescription(state.description); } catch (error) { notify(errorText(error), { tone: 'warning' }); return; }
+    if (!hasElevenLabsKey()) { notify('Add your ElevenLabs key in Settings first.', { tone: 'warning' }); return; }
+    if (!(await confirmAction(`The description of the voice of ${character.name} is sent to ElevenLabs, which makes a few voices to listen to. This uses ElevenLabs credits. Nothing is kept in your ElevenLabs account until you choose one.`, { title: 'Make voice previews?', confirmLabel: 'Make previews' }))) return;
+    setBusy('design');
+    try {
+      const result = await designVoicePreviews({ description: state.description, text: state.text });
+      patchDesign(character, { previews: result.previews.map((preview) => ({ ...preview, url: previewUrl(preview) })), spoken: result.text });
+    } catch (error) {
+      notify(errorText(error), { tone: 'warning' });
+    } finally {
+      setBusy(null);
+    }
+  };
+  const useDesigned = async (character: ReferenceItem, preview: VoicePreview) => {
+    const state = designFor(character);
+    const consent = checkConsent('synthetic', '');
+    const sure = await confirmAction(
+      `A voice named "${character.name}" is made in your ElevenLabs account from the preview you chose, and locked as the voice of ${character.name}. It is an AI-made voice, not a real person's.\n\nIt stays in your ElevenLabs account until you delete it there, and it may use your plan's voice allowance.${character.voiceProfile ? `\n\nThis replaces the voice ${character.name} has now (${describeProfile(character.voiceProfile)}).` : ''}`,
+      { title: 'Use this voice?', confirmLabel: 'Make the voice' },
+    );
+    if (!sure) return;
+    setBusy('design-create');
+    try {
+      const description = checkDescription(state.description);
+      const voiceId = await createDesignedVoice({ name: character.name, description, generatedVoiceId: preview.generatedVoiceId });
+      const profile = lockVoice({ engine: 'elevenlabs', voice: voiceId, rate: 0, pitch: 0, volume: 0 }, { design: { provider: 'elevenlabs', voiceId, description }, consent: consent.consent });
+      patchCharacter(character.id, (reference) => ({ ...reference, voiceProfile: profile, elevenLabsVoiceId: voiceId }));
+      patchDesign(character, { previews: [] });
+      notify(`${character.name} now speaks with a voice designed from the description.`, { tone: 'success' });
     } catch (error) {
       notify(errorText(error), { tone: 'warning' });
     } finally {
@@ -244,7 +291,7 @@ This replaces the voice ${character.name} has now (${describeProfile(character.v
                     <span className={heading}>Voice of {selected.name}</span>
                     {selected.voiceProfile ? (
                       <div className="flex flex-col gap-2 rounded-lg border border-fg/10 p-2 text-xs" data-testid="locked-voice">
-                        <div><strong>{describeProfile(selected.voiceProfile)}</strong>{selected.voiceProfile.clone && <span className="ml-2 text-fg-muted">made from {selected.voiceProfile.clone.sampleCount} clip{selected.voiceProfile.clone.sampleCount === 1 ? '' : 's'} ({Math.round(selected.voiceProfile.clone.sampleSeconds)} s)</span>}</div>
+                        <div><strong>{describeProfile(selected.voiceProfile)}</strong>{selected.voiceProfile.clone && <span className="ml-2 text-fg-muted">made from {selected.voiceProfile.clone.sampleCount} clip{selected.voiceProfile.clone.sampleCount === 1 ? '' : 's'} ({Math.round(selected.voiceProfile.clone.sampleSeconds)} s)</span>}{selected.voiceProfile.design && <span className="ml-2 text-fg-muted" title={selected.voiceProfile.design.description} data-testid="designed-from">designed from “{selected.voiceProfile.design.description.slice(0, 80)}{selected.voiceProfile.design.description.length > 80 ? '…' : ''}”</span>}</div>
                         <div className="text-[11px] text-fg-subtle">Locked {new Date(selected.voiceProfile.lockedAt).toLocaleDateString()}{selected.voiceProfile.consent ? ` · ${describeConsent(selected.voiceProfile.consent)}` : ''}</div>
                         {profileUnusableReason(selected.voiceProfile) && <div className="rounded bg-warn/10 px-2 py-1 text-warn" role="status">{profileUnusableReason(selected.voiceProfile)}</div>}
                         {selected.voiceProfile.clone?.libraryMatch && <div className="rounded bg-warn/10 px-2 py-1 text-warn" role="status">ElevenLabs says the samples match a protected voice in its library.</div>}
@@ -265,6 +312,35 @@ This replaces the voice ${character.name} has now (${describeProfile(character.v
                           </button>
                         </div>
                       </div>
+                    )}
+                  </section>
+
+                  <section className="flex flex-col gap-2" aria-label="Design a voice from a description">
+                    <span className={heading}>Design a voice from a description</span>
+                    {!keyReady ? (
+                      <p className="rounded-lg bg-fg/5 p-2 text-xs text-fg-muted" data-testid="design-unavailable">Needs an ElevenLabs key: add it in Settings to design a voice from a description.</p>
+                    ) : (
+                      <>
+                        <p className="text-[11px] text-fg-subtle">For a character with no recording to copy: describe the voice in words and ElevenLabs makes a few voices to listen to. It is an AI-made voice, not a real person's, so there is no one to ask.{selected.voiceNotes && !design[selected.id] ? ' Started from the voice notes of this character.' : ''}</p>
+                        <textarea className="app-input min-h-[64px] w-full resize-y text-xs" placeholder="For example: a warm woman in her sixties with a soft Indian English accent, speaking slowly like a storyteller." value={designFor(selected).description} onChange={(event) => patchDesign(selected, { description: event.target.value })} aria-label="Describe the voice" data-testid="design-description" />
+                        <div className="text-[11px] text-fg-subtle">{designFor(selected).description.trim().length} characters ({DESIGN_RULES.minDescription} to {DESIGN_RULES.maxDescription})</div>
+                        <textarea className="app-input min-h-[44px] w-full resize-y text-xs" placeholder={`Optional: the words the previews say, ${DESIGN_RULES.minText} to ${DESIGN_RULES.maxText} characters, in the language you want to hear. Empty: ElevenLabs writes one.`} value={designFor(selected).text} onChange={(event) => patchDesign(selected, { text: event.target.value })} aria-label="Text the previews say" data-testid="design-text" />
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button type="button" className="app-button text-xs" disabled={Boolean(busy)} onClick={() => void makePreviews(selected)} data-testid="design-make">{busy === 'design' ? 'Making previews…' : 'Make previews'}</button>
+                          <span className="text-[11px] text-fg-subtle">Uses ElevenLabs credits. Nothing stays in your account until you choose a voice.</span>
+                        </div>
+                        {designFor(selected).previews.length > 0 && (
+                          <ul className="flex flex-col gap-1" aria-label="Voice previews">
+                            {designFor(selected).previews.map((preview, index) => (
+                              <li key={preview.generatedVoiceId} className="flex flex-wrap items-center gap-2 rounded-lg border border-fg/10 p-2 text-xs" data-testid="design-preview">
+                                <span className="font-medium">Voice {index + 1}</span>
+                                <audio controls src={preview.url} className="h-8 min-w-[180px] flex-1" preload="metadata" />
+                                <button type="button" className="app-button text-[11px]" disabled={Boolean(busy)} onClick={() => void useDesigned(selected, preview)} data-testid="design-use">{busy === 'design-create' ? 'Making the voice…' : 'Use this voice'}</button>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </>
                     )}
                   </section>
 

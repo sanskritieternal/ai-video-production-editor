@@ -129,3 +129,22 @@ test('the summary for agents names the voice and consent but never a voice id', 
   ]);
   assert.ok(!JSON.stringify(summary).includes('secret-voice-id'));
 });
+
+test('a voice designed from a description is described, kept and read back from a saved project', () => {
+  const consent = checkConsent('synthetic', '', '2026-11-21T00:00:00.000Z').consent;
+  const designed = lockVoice(
+    { engine: 'elevenlabs', voice: 'new-voice', rate: 0, pitch: 0, volume: 0 },
+    { design: { provider: 'elevenlabs', voiceId: 'new-voice', description: 'A warm woman in her sixties with a soft accent.' }, consent },
+    '2026-11-21T00:00:00.000Z',
+  );
+  assert.equal(describeProfile(designed), 'ElevenLabs · designed voice');
+  assert.equal(describeConsent(designed.consent), 'AI-made voice');
+  assert.equal(profileUnusableReason(designed), null);
+  assert.deepEqual(sanitizeProfile(JSON.parse(JSON.stringify(designed))), designed);
+  const read = sanitizeProfile({ ...designed, design: { provider: 'elevenlabs', voiceId: 'v', description: 'x'.repeat(2000) } });
+  assert.equal(read!.design!.description.length, 1000);
+  assert.equal(sanitizeProfile({ ...designed, design: { provider: 'other', voiceId: 'v' } })!.design, undefined);
+  assert.equal(sanitizeProfile({ ...designed, design: { provider: 'elevenlabs', voiceId: '' } })!.design, undefined);
+  assert.equal(sanitizeProfile({ ...designed, design: 'no' })!.design, undefined);
+  assert.equal(lockVoice({ engine: 'edge', voice: 'hi-IN-SwaraNeural', rate: 0, pitch: 0, volume: 0 }).design, undefined);
+});
