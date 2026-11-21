@@ -20,6 +20,25 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.57] - 2026-11-21
+
+Tag `v3.2.57`.
+
+### Added
+
+- **Dialogue in ScriptFlow.** A new split mode, **Dialogue (a scene for each speaker turn)**, and **Auto** now picks it when the script has no scene headings and two or more people speak. A name starts a turn and the lines under it with no new name belong to it (the Voice page's rule); a scene heading is kept as the heading of the scenes after it and ends the turn; lines before any name are narration; a long turn is cut at sentence ends into clip-sized scenes that keep the speaker and the mood. Every scene card shows who speaks (and the mood), and **Merge** is off between scenes of different speakers.
+- **More ways to write a speaker line**, on the Voice page too: `[Ravi]: …`, `**Ravi:** …`, `- Ravi: …`, and a mood after the name, `Ravi (angry): …` or `Ravi [angry]: …`. The mood is never spoken (before, `Ravi (angry): Hello` was read aloud whole); it is kept for the picture prompt, and dub translation keeps it after the name. A directive such as `[emotion: sad]` is still a directive, and a number in the brackets (`Ravi (page 3):`) is not a mood.
+- **Voices for the dialogue**, a panel above the scenes that says which voice each speaker gets, decided as the Voice page decides it for the same names: a project character with a locked voice (the same name, or the first word of a full name when only one character starts with it), else the voice chosen for that name on the Voice page, else the next free voice of the page's language, else the main voice. **Assemble** then speaks each scene in its speaker's voice. A character's locked voice may be on another engine than the page's (the confirmation counts it as paid when it is), and the backup rule gives each speaker a distinct backup voice on Azure, Gemini and Windows.
+- **Scene prompts know who speaks.** The instruction to the text model says "This line is spoken by Meera, worried. Show Meera speaking it, and keep the same look for Meera in every scene", and the previous and next scene carry their names. A speaker called Narrator, Narration, Voice-over or V.O. is narration: nobody is shown speaking.
+- **Send to Storyboard (with narration)** makes a dialogue scene a character shot that names the matching project character, so **Voice the storyboard** uses that character's locked voice; a Narrator stays a narrator shot. **Voice the narration** (and the **Voice** button of a scene) opens the Voice page with the script as speaker lines (`Meera (worried): …`); narration that follows a named scene is labelled "Narrator", because an unnamed line there would continue the last speaker.
+- Agent tool `scriptflow_split`: mode `dialogue`, and the scenes come back with their speaker and mood.
+
+### Checked and not checked
+
+- Checked in the real ScriptFlow and Voice pages with a stand-in Edge voice and a stand-in text model: a script of narration, `Meera (worried):` with a continuation line, `Ravi:`, `**Narrator:**` and `[Meera]:` split into 5 scenes under **Auto**; the panel listed Meera's locked voice, Ravi and Narrator; **Assemble** made 5 narration lines with Meera's two in her locked voice, the unnamed opening line in the main voice, Ravi and Narrator in the next free voices, the same voices the Voice page showed for the same script; the storyboard shots named Meera and Ravi and kept the Narrator as narration; the prompts sent to the stand-in model carried "spoken by Meera, worried" and the neighbours' names.
+- **Not checked.** Real ElevenLabs, Gemini or Azure voices as character voices from ScriptFlow; the backup voices per speaker during a real Edge outage in ScriptFlow (the code follows the Voice page's, and was not exercised); a real text model's pictures.
+- **Not built.** The cast block at the top of a script (`Name: actor=ID`), speakers written as prose ("…, whispered Mara") or as a name alone in capitals, `#` and `//` comments, a mood that changes how the voice speaks (that needs the tag vocabulary per engine), choosing a scene's speaker in its card (a different name needs a new split), and voice lists for ElevenLabs and MiniMax in ScriptFlow (only voices saved on the Voice page and the main voice there).
+
 ## [3.2.56] - 2026-11-21
 
 Tag `v3.2.56`.
