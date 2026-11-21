@@ -2,14 +2,16 @@
 // vary prompts with a rewriter, and export or send the scenes on. Pure logic only; the workspace calls
 // the text model and the video provider.
 import { isSceneHeading, splitScriptIntoScenes } from '../utils/directorScenes.ts';
+import { listSpeakers, parseSpeakerLines, speakerPrefix } from './voiceSpeakers.ts';
 
-export type ScriptFlowSplitMode = 'auto' | 'headings' | 'paragraphs' | 'lines' | 'words';
+export type ScriptFlowSplitMode = 'auto' | 'headings' | 'paragraphs' | 'lines' | 'words' | 'dialogue';
 export const SPLIT_MODE_LABELS: Record<ScriptFlowSplitMode, string> = {
-  auto: 'Auto (headings, else paragraphs)',
+  auto: 'Auto (headings, else dialogue or paragraphs)',
   headings: 'Scene headings (INT./EXT., Scene 1…)',
   paragraphs: 'Paragraphs (blank line)',
   lines: 'Every line',
   words: 'By length (clip-sized pieces)',
+  dialogue: 'Dialogue (a scene for each speaker turn)',
 };
 
 export type ScriptFlowSceneStatus = 'idle' | 'writing' | 'done' | 'error';
@@ -19,6 +21,9 @@ export type ScriptFlowScene = {
   /** The script text this scene covers; it is also the narration line. */
   text: string;
   slugline?: string;
+  /** Dialogue: who says the line (the name as written in the script) and the mood written after it. */
+  speaker?: string;
+  mood?: string;
   prompt: string;
   status: ScriptFlowSceneStatus;
   error?: string;
@@ -170,12 +175,83 @@ export const groupSentences = (text: string, targetWords: number): string[] => {
 const hasHeadings = (text: string) => text.split('\n').some((line) => isSceneHeading(line));
 
 export type SplitOptions = { mode: ScriptFlowSplitMode; targetWords?: number };
+export type ScenePiece = { text: string; slugline?: string; speaker?: string; mood?: string };
+
+/** A script where at least two different people speak ("Ravi: …", "Meera (worried): …"): a dialogue. */
+export const looksLikeDialogue = (text: string): boolean => listSpeakers(parseSpeakerLines(text)).length >= 2;
+
+/**
+ * One scene for each turn of speech: a name starts a turn and the lines under it, with no new name, belong to it (as on the
+ * Voice page). A scene heading is kept as the scene heading of what follows and ends the turn. Lines before any name are
+ * narration (no speaker). A long turn is cut at sentence ends into clip-sized pieces; each piece keeps the speaker and mood.
+ */
+export const splitDialogue = (script: string, targetWords = 20): ScenePiece[] => {
+  type Turn = { speaker: string | null; mood?: string; slugline?: string; parts: string[] };
+  const turns: Turn[] = [];
+  let slugline: string | undefined;
+  let open: Turn | null = null;
+  const begin = (speaker: string | null, mood?: string): Turn => {
+    const turn: Turn = { speaker, mood, slugline, parts: [] };
+    turns.push(turn);
+    return turn;
+  };
+  for (const raw of String(script || '').replace(/\r\n?/g, '\n').split('\n')) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (isSceneHeading(line)) { slugline = line; open = null; continue; }
+    const prefix = speakerPrefix(line);
+    if (prefix) {
+      open = begin(prefix.speaker, prefix.mood);
+      if (prefix.rest) open.parts.push(prefix.rest);
+      continue;
+    }
+    if (!open) open = begin(null);
+    open.parts.push(line);
+  }
+  const limit = Math.max(8, Math.round(targetWords * 1.5));
+  const pieces: ScenePiece[] = [];
+  for (const turn of turns) {
+    const spoken = turn.parts.join(' ').replace(/\s+/g, ' ').trim();
+    if (!spoken) continue;
+    const texts = wordCount(spoken) > limit ? groupSentences(spoken, targetWords) : [spoken];
+    for (const piece of texts) {
+      pieces.push({ text: piece, ...(turn.slugline ? { slugline: turn.slugline } : {}), ...(turn.speaker ? { speaker: turn.speaker } : {}), ...(turn.mood ? { mood: turn.mood } : {}) });
+    }
+  }
+  return pieces;
+};
+
+/** A speaker name that means the narration, not a person in the picture ("Narrator", "Voice-over", "V.O."). */
+export const isNarratorName = (name: string | undefined): boolean => /^(narrator|narration|voice[ -]?over|v\.?o\.?)$/i.test(String(name || '').trim());
+
+/** The scene as a script line: "Ravi: Who is there?", or just the text for narration. */
+export const sceneLine = (scene: Pick<ScriptFlowScene, 'text' | 'speaker'>): string =>
+  (scene.speaker ? `${scene.speaker}: ${scene.text.trim()}` : scene.text.trim());
+
+/**
+ * The scenes as a script for the Voice page: dialogue scenes keep their names (and moods), so each speaker gets a voice there.
+ * Narration that follows a named scene is labelled "Narrator" because an unnamed line would continue the last speaker.
+ */
+export const scenesToVoiceText = (scenes: Array<Pick<ScriptFlowScene, 'text' | 'speaker' | 'mood'>>): string => {
+  if (!scenes.some((scene) => scene.speaker)) return scenes.map((scene) => scene.text.trim()).filter(Boolean).join('\n\n');
+  let named = false;
+  const lines: string[] = [];
+  for (const scene of scenes) {
+    const text = scene.text.trim();
+    if (!text) continue;
+    const label = scene.speaker || (named ? 'Narrator' : '');
+    if (scene.speaker) named = true;
+    lines.push(label ? `${label}${scene.speaker && scene.mood ? ` (${scene.mood})` : ''}: ${text}` : text);
+  }
+  return lines.join('\n');
+};
 
 /** Splits a script into scene texts. Empty pieces are dropped; the order is kept. */
-export const splitScript = (script: string, options: SplitOptions): Array<{ text: string; slugline?: string }> => {
+export const splitScript = (script: string, options: SplitOptions): ScenePiece[] => {
   const text = String(script || '').replace(/\r\n?/g, '\n').trim();
   if (!text) return [];
-  const mode = options.mode === 'auto' ? (hasHeadings(text) ? 'headings' : 'paragraphs') : options.mode;
+  const mode = options.mode === 'auto' ? (hasHeadings(text) ? 'headings' : looksLikeDialogue(text) ? 'dialogue' : 'paragraphs') : options.mode;
+  if (mode === 'dialogue') return splitDialogue(text, options.targetWords ?? 20);
   if (mode === 'headings') {
     return splitScriptIntoScenes(text)
       // The block starts with its heading line; the heading is kept as the slugline, not as narration.
@@ -191,12 +267,14 @@ export const splitScript = (script: string, options: SplitOptions): Array<{ text
   return text.split(/\n\s*\n/).map((block) => block.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean).map((block) => ({ text: block }));
 };
 
-export const makeScenes = (pieces: Array<{ text: string; slugline?: string }>): ScriptFlowScene[] =>
-  pieces.map((piece) => ({ id: id('scene'), text: piece.text, slugline: piece.slugline, prompt: '', status: 'idle' }));
+export const makeScenes = (pieces: ScenePiece[]): ScriptFlowScene[] =>
+  pieces.map((piece) => ({
+    id: id('scene'), text: piece.text, slugline: piece.slugline, ...(piece.speaker ? { speaker: piece.speaker } : {}), ...(piece.mood ? { mood: piece.mood } : {}), prompt: '', status: 'idle',
+  }));
 
 export type ScenePromptContext = {
   template: Pick<PromptTemplate, 'content'>;
-  scene: Pick<ScriptFlowScene, 'text' | 'slugline'>;
+  scene: Pick<ScriptFlowScene, 'text' | 'slugline'> & Partial<Pick<ScriptFlowScene, 'speaker' | 'mood'>>;
   index: number;
   total: number;
   previousText?: string;
@@ -219,6 +297,7 @@ export const buildScenePromptRequest = (ctx: ScenePromptContext): string => {
     ctx.previousText?.trim() ? `Previous scene (context only, do not depict): ${ctx.previousText.trim().slice(0, 400)}` : '',
     ctx.nextText?.trim() ? `Next scene (context only, do not depict): ${ctx.nextText.trim().slice(0, 400)}` : '',
     ctx.scene.slugline ? `Scene heading: ${ctx.scene.slugline}` : '',
+    ctx.scene.speaker && !isNarratorName(ctx.scene.speaker) ? `This line is spoken by ${ctx.scene.speaker}${ctx.scene.mood ? `, ${ctx.scene.mood}` : ''}. Show ${ctx.scene.speaker} speaking it, and keep the same look for ${ctx.scene.speaker} in every scene.` : '',
     `Script segment to visualize:\n"""\n${ctx.scene.text.trim()}\n"""`,
     '',
     'Reply with the video prompt only, in English, as one paragraph: no heading, no quotes, no scene number, no explanation. Never put readable text, subtitles or logos in the picture.',
@@ -278,7 +357,7 @@ export const exportScenes = (scenes: ScriptFlowScene[], format: ExportFormat): s
 };
 
 /** Shots for the Project storyboard: one shot per scene, the prompt as image/video prompt, the scene text as voiceover. */
-export const scenesToShotInputs = (scenes: ScriptFlowScene[], options: { firstShotNumber: number; narration: boolean }) =>
+export const scenesToShotInputs = (scenes: ScriptFlowScene[], options: { firstShotNumber: number; narration: boolean; characterIdFor?: (speaker: string) => string | undefined }) =>
   scenes.map((scene, index) => ({
     shot: options.firstShotNumber + index,
     prompt: scene.prompt.trim() || scene.text.trim(),
@@ -286,7 +365,12 @@ export const scenesToShotInputs = (scenes: ScriptFlowScene[], options: { firstSh
     motionPrompt: scene.prompt.trim() || undefined,
     sceneSlugline: scene.slugline || undefined,
     sceneNumber: index + 1,
-    ...(options.narration ? { voiceoverText: scene.text.trim(), speakerType: 'narrator' } : {}),
+    ...(options.narration
+      ? scene.speaker
+        // A line of dialogue is a character's: the shot names the project character it matched, so the Voice page uses that voice.
+        ? { voiceoverText: scene.text.trim(), speakerType: isNarratorName(scene.speaker) ? 'narrator' as const : 'character' as const, ...(options.characterIdFor?.(scene.speaker) ? { voiceCharacterId: options.characterIdFor(scene.speaker) } : {}) }
+        : { voiceoverText: scene.text.trim(), speakerType: 'narrator' as const }
+      : {}),
   }));
 
 /** Runs `task` over items with at most `limit` running at once; results keep input order. */

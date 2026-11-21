@@ -219,3 +219,14 @@ test('a spoken translation fits, is tight, will not fit, or is much shorter than
   assert.equal(fitVerdict(4, 2).level, 'short');
   assert.equal(fitVerdict(0, 3).level, 'fits', 'with no original length there is nothing to compare');
 });
+
+test('a mood written after the name survives translation and is not sent to the model', () => {
+  const line = protectLine('Meera (worried): [pause 1s] Where is he?');
+  assert.equal(line.speaker, 'Meera');
+  assert.equal(line.mood, 'worried');
+  assert.equal(line.body, 'Where is he?');
+  const back = restoreLine(line, 'वह कहाँ है?');
+  assert.equal(back.text, 'Meera (worried): [pause 1s] वह कहाँ है?');
+  assert.equal(protectLine('Ravi: Hello').mood, undefined);
+  assert.equal(restoreLine(protectLine('Ravi: Hello'), 'नमस्ते').text, 'Ravi: नमस्ते');
+});

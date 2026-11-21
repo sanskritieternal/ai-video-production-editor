@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BUILT_IN_TEMPLATES, buildRewriteRequest, buildScenePromptRequest, cleanModelPrompt, exportScenes, groupSentences,
-  makeScenes, parseTemplateFile, runLimited, scenesNeedingNarration, scenesToRoughCut, scenesToShotInputs, splitScript, templatesToFile,
+  isNarratorName, looksLikeDialogue, makeScenes, parseTemplateFile, runLimited, sceneLine, scenesNeedingNarration, scenesToRoughCut, scenesToShotInputs, scenesToVoiceText,
+  splitDialogue, splitScript, templatesToFile, wordCount,
 } from './scriptFlow.ts';
+import { parseSpeakerLines } from './voiceSpeakers.ts';
 
 test('auto split uses scene headings when the script has them', () => {
   const script = 'INT. TEMPLE - NIGHT\nA lamp flickers.\n\nEXT. RIVER - DAWN\nThe sun rises over the water.';
@@ -113,4 +115,82 @@ test('narration is redone when the scene text changed, and scenes map to rough-c
   assert.equal(pieces[1].voice, null, 'stale narration is not used');
   assert.equal(pieces[2].video, null);
   assert.equal(pieces[2].label, 'Scene 3');
+});
+
+const SCENE = [
+  'INT. TEMPLE - NIGHT',
+  '',
+  'Meera (worried): Where is he? He should be back by now.',
+  'It is almost midnight.',
+  '',
+  'Ravi: Do not worry.',
+  '**Narrator:** The bell rang twice.',
+  '[Meera]: Listen.',
+].join('\n');
+
+test('dialogue split: one scene per speaker turn, moods kept, continuation lines joined, heading kept', () => {
+  const pieces = splitScript(SCENE, { mode: 'dialogue' });
+  assert.deepEqual(pieces, [
+    { text: 'Where is he? He should be back by now. It is almost midnight.', slugline: 'INT. TEMPLE - NIGHT', speaker: 'Meera', mood: 'worried' },
+    { text: 'Do not worry.', slugline: 'INT. TEMPLE - NIGHT', speaker: 'Ravi' },
+    { text: 'The bell rang twice.', slugline: 'INT. TEMPLE - NIGHT', speaker: 'Narrator' },
+    { text: 'Listen.', slugline: 'INT. TEMPLE - NIGHT', speaker: 'Meera' },
+  ]);
+});
+
+test('dialogue split: lines before a name are narration, a heading ends a turn, a long turn is cut at sentence ends', () => {
+  const pieces = splitDialogue('The room was quiet.\nRavi: Hello.\nINT. GARDEN - DAY\nA bird sang.\nMeera: ' + 'This is a sentence that has quite a few words in it. '.repeat(6), 10);
+  assert.deepEqual(pieces.slice(0, 3).map((piece) => [piece.speaker, piece.text, piece.slugline]), [
+    [undefined, 'The room was quiet.', undefined],
+    ['Ravi', 'Hello.', undefined],
+    [undefined, 'A bird sang.', 'INT. GARDEN - DAY'],
+  ]);
+  const meera = pieces.filter((piece) => piece.speaker === 'Meera');
+  assert.ok(meera.length > 1, 'cut into clip-sized pieces');
+  assert.ok(meera.every((piece) => piece.slugline === 'INT. GARDEN - DAY' && wordCount(piece.text) <= 25));
+  assert.equal(meera.map((piece) => piece.text).join(' '), 'This is a sentence that has quite a few words in it. '.repeat(6).trim());
+  assert.deepEqual(splitDialogue('   \n\n'), []);
+  assert.deepEqual(splitDialogue('Ravi:\n\nMeera:'), [], 'a name with nothing said makes no scene');
+});
+
+test('auto split picks dialogue when two or more people speak and there are no headings', () => {
+  assert.equal(looksLikeDialogue('Ravi: Hi.\nMeera: Hello.'), true);
+  assert.equal(looksLikeDialogue('Narrator: Once upon a time.\nIt was late.'), false, 'one speaker is a narration');
+  assert.equal(looksLikeDialogue('Just a plain paragraph.\n\nAnother one.'), false);
+  const auto = splitScript('Ravi: Hi.\nMeera: Hello.\nRavi: Bye.', { mode: 'auto' });
+  assert.deepEqual(auto.map((piece) => piece.speaker), ['Ravi', 'Meera', 'Ravi']);
+  const withHeading = splitScript('INT. HALL - DAY\nRavi: Hi.\nMeera: Hello.', { mode: 'auto' });
+  assert.equal(withHeading.length, 1, 'headings still win in auto');
+  assert.equal(splitScript('First.\n\nSecond.', { mode: 'auto' }).length, 2);
+});
+
+test('scenes keep speaker and mood; the prompt request says who speaks; shots name the matched character', () => {
+  const scenes = makeScenes(splitScript(SCENE, { mode: 'dialogue' }));
+  assert.deepEqual(scenes.map((scene) => [scene.speaker, scene.mood]), [['Meera', 'worried'], ['Ravi', undefined], ['Narrator', undefined], ['Meera', undefined]]);
+  const request = buildScenePromptRequest({ template: BUILT_IN_TEMPLATES[0], scene: scenes[0], index: 0, total: 4 });
+  assert.match(request, /spoken by Meera, worried/);
+  assert.doesNotMatch(buildScenePromptRequest({ template: BUILT_IN_TEMPLATES[0], scene: { text: 'Plain.' }, index: 0, total: 1 }), /spoken by/);
+  const shots = scenesToShotInputs(scenes, { firstShotNumber: 1, narration: true, characterIdFor: (name) => (name === 'Meera' ? 'char-meera' : undefined) });
+  assert.deepEqual(shots.map((shot) => [(shot as any).speakerType, (shot as any).voiceCharacterId]), [['character', 'char-meera'], ['character', undefined], ['narrator', undefined], ['character', 'char-meera']], 'a Narrator is narration, not a character in the picture');
+  assert.equal(isNarratorName('Narrator'), true);
+  assert.equal(isNarratorName(' voice-over '), true);
+  assert.equal(isNarratorName('V.O.'), true);
+  assert.equal(isNarratorName('Ravi'), false);
+  assert.doesNotMatch(request.replace(/This line is spoken by Meera[^\n]*/, ''), /spoken by/);
+  assert.doesNotMatch(buildScenePromptRequest({ template: BUILT_IN_TEMPLATES[0], scene: scenes[2], index: 2, total: 4 }), /spoken by/, 'nobody is shown speaking a narration');
+  assert.equal((scenesToShotInputs(makeScenes([{ text: 'Plain.' }]), { firstShotNumber: 1, narration: true })[0] as any).speakerType, 'narrator');
+  assert.equal(sceneLine(scenes[1]), 'Ravi: Do not worry.');
+  assert.equal(sceneLine({ text: ' Plain. ' }), 'Plain.');
+});
+
+test('scenes go to the Voice page as a script with names, moods, and a Narrator label where an unnamed line would continue a speaker', () => {
+  assert.equal(scenesToVoiceText([{ text: 'One.' }, { text: 'Two.' }]), 'One.\n\nTwo.');
+  const text = scenesToVoiceText([
+    { text: 'The room was quiet.' },
+    { text: 'Where is he?', speaker: 'Meera', mood: 'worried' },
+    { text: 'A bird sang.' },
+    { text: 'Do not worry.', speaker: 'Ravi' },
+  ]);
+  assert.equal(text, 'The room was quiet.\nMeera (worried): Where is he?\nNarrator: A bird sang.\nRavi: Do not worry.');
+  assert.deepEqual(parseSpeakerLines(text).map((line) => [line.speaker, line.mood]), [[null, undefined], ['Meera', 'worried'], ['Narrator', undefined], ['Ravi', undefined]]);
 });

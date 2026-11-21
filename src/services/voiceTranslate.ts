@@ -120,6 +120,8 @@ export const suggestVoiceFor = (code: string, voices: VoiceChoice[], preferGende
 export type ProtectedLine = {
   raw: string;
   speaker: string | null;
+  /** The mood written after the name ("Ravi (angry):"); it is kept as it is, not translated. */
+  mood?: string;
   /** Directives at the very start and the very end of the words: they are put back there, not sent. */
   lead: string;
   tail: string;
@@ -157,7 +159,7 @@ export const protectLine = (raw: string): ProtectedLine => {
   }
   body += rest.slice(at, to);
   const words = body.replace(MARKER, ' ');
-  return { raw, speaker, lead: leadParts.join(' '), tail: tailParts.join(' '), body: body.trim(), markers, hasSpeech: /[\p{L}\p{N}]/u.test(words) };
+  return { raw, speaker, ...(prefix?.mood ? { mood: prefix.mood } : {}), lead: leadParts.join(' '), tail: tailParts.join(' '), body: body.trim(), markers, hasSpeech: /[\p{L}\p{N}]/u.test(words) };
 };
 
 /** The line again with the translated words: the name, the directives at the start and end, and the ones in the middle where the model left their markers. */
@@ -176,7 +178,7 @@ export const restoreLine = (line: ProtectedLine, translated: string): { text: st
     notes.push(`${marker} was moved to the end of the line: the translation did not keep its place.`);
   });
   body = body.replace(/[ \t]{2,}/g, ' ').trim();
-  const text = [line.speaker ? `${line.speaker}:` : '', line.lead, body, line.tail].filter(Boolean).join(' ');
+  const text = [line.speaker ? `${line.speaker}${line.mood ? ` (${line.mood})` : ''}:` : '', line.lead, body, line.tail].filter(Boolean).join(' ');
   return { text, notes };
 };
 

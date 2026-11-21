@@ -554,3 +554,18 @@ test('voice_check_speech compares what a transcription heard with what the clip 
     mcp.dispose();
   }
 });
+
+test('scriptflow_split picks dialogue for a conversation and returns the speaker and mood of each turn', async () => {
+  const { ctx } = createTestContext();
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const script = 'Meera (worried): Where is he?\nRavi: Do not worry.\nMeera: I will wait.';
+    const auto = await mcp.call('scriptflow_split', { script });
+    const scenes = auto.scenes as Array<{ speaker?: string; mood?: string; text: string }>;
+    assert.deepEqual(scenes.map((scene) => [scene.speaker, scene.mood, scene.text]), [['Meera', 'worried', 'Where is he?'], ['Ravi', undefined, 'Do not worry.'], ['Meera', undefined, 'I will wait.']]);
+    assert.equal((await mcp.call('scriptflow_split', { script, mode: 'paragraphs' })).count, 1, 'other modes still work as before');
+    assert.equal((await mcp.call('scriptflow_split', { script, mode: 'dialogue' })).count, 3);
+  } finally {
+    mcp.dispose();
+  }
+});

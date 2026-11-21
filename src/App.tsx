@@ -9917,6 +9917,7 @@ It may have been moved or deleted.`);
                     studioContext={mcpContextRef.current}
                     onOpenProject={() => setActiveWorkspace('PROJECT')}
                     onOpenVoice={(text) => { setVoiceSeedText(text); setActiveWorkspace('VOICE'); }}
+                    references={references}
                     onOpenBulkQueue={() => setActiveWorkspace('BULK_QUEUE')}
                     onOpenSettings={() => setShowSettings(true)}
                 />

@@ -42,12 +42,12 @@ export const voiceSpeakText = (text: string, usePronunciations = true) => (usePr
 const tools: StudioTool[] = [
   {
     name: 'scriptflow_split',
-    description: 'Splits a script into scenes the way the ScriptFlow page does (scene headings, paragraphs, lines, or clip-sized pieces of whole sentences). Read-only: returns the scenes with their estimated narration length.',
+    description: 'Splits a script into scenes the way the ScriptFlow page does (scene headings, paragraphs, lines, clip-sized pieces of whole sentences, or dialogue: one scene for each speaker turn, with the speaker and mood). Read-only: returns the scenes with their estimated narration length.',
     parameters: {
       type: 'object',
       properties: {
         script: { type: 'string', description: 'The script or narration text' },
-        mode: { type: 'string', enum: SPLIT_MODES, description: 'Default auto: headings when present, else paragraphs' },
+        mode: { type: 'string', enum: SPLIT_MODES, description: 'Default auto: headings when present, else dialogue when two or more people speak ("Ravi: …", "Meera (worried): …"), else paragraphs' },
         clipSeconds: { type: 'number', minimum: 2, maximum: 30, description: 'For mode "words": target clip length (about 2.5 words a second). Default 8.' },
       },
       required: ['script'],
@@ -56,7 +56,7 @@ const tools: StudioTool[] = [
       const mode = SPLIT_MODES.includes(args.mode as ScriptFlowSplitMode) ? args.mode as ScriptFlowSplitMode : 'auto';
       const clipSeconds = typeof args.clipSeconds === 'number' ? args.clipSeconds : 8;
       const scenes = splitScript(str(args, 'script'), { mode, targetWords: Math.round(clipSeconds * 2.5) });
-      return { count: scenes.length, scenes: scenes.map((scene, index) => ({ scene: index + 1, slugline: scene.slugline, text: scene.text, narrationSeconds: estimateNarrationSeconds(scene.text) })) };
+      return { count: scenes.length, scenes: scenes.map((scene, index) => ({ scene: index + 1, slugline: scene.slugline, speaker: scene.speaker, mood: scene.mood, text: scene.text, narrationSeconds: estimateNarrationSeconds(scene.text) })) };
     },
   },
   {
