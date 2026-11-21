@@ -284,3 +284,63 @@ test('a voice with no language in its name takes the language of the text for th
   await speaker.speak('Hello Ravi', eleven, { pronunciations: list });
   assert.deepEqual(calls, ['નમસ્તે રવિ', 'Hello Ravi']);
 });
+
+/** A voice whose sound is 0.5 s of quiet, one second of speech and 0.5 s of quiet, whatever it says. */
+const RATE_OF_SOUND = 24000;
+const roomy = (): Float32Array => {
+  const out = new Float32Array(RATE_OF_SOUND * 2);
+  for (let i = Math.round(RATE_OF_SOUND * 0.5); i < Math.round(RATE_OF_SOUND * 1.5); i += 1) out[i] = 0.3 * Math.sin((2 * Math.PI * 220 * i) / RATE_OF_SOUND);
+  return out;
+};
+const makeRoomySpeaker = (options: { timed?: boolean; decode?: (item: MediaItem) => Promise<{ samples: Float32Array; rate: number }> } = {}) => {
+  let counter = 0;
+  const decodes: string[] = [];
+  const speaker = createSpeaker({
+    synth: async (text) => {
+      counter += 1;
+      return {
+        id: `room-${counter}`, name: `Room_${counter}.wav`, type: 'audio', url: `data:audio/wav;base64,AAAA${counter}`, source: 'generated', generatedBy: 'test voice', prompt: text, duration: 2,
+        ...(options.timed ? { wordTimings: [{ text: 'Hello', start: 0.5, end: 1 }, { text: 'there.', start: 1, end: 1.5 }], wordTimingSource: 'edge' as const } : {}),
+      } satisfies MediaItem;
+    },
+    decode: options.decode ?? (async (item) => { decodes.push(item.id); return { samples: roomy(), rate: RATE_OF_SOUND }; }),
+    toUrl: (bytes, mime) => `blob:${mime}:${bytes.length}`,
+    cache: new ClipCache<MediaItem>(),
+    maxCharsFor: () => 0,
+  });
+  return { speaker, decodes };
+};
+
+test('a clip the voice did not time carries where the speech is in its sound, found once and free', async () => {
+  const { speaker, decodes } = makeRoomySpeaker();
+  const item = await speaker.speak('Hello there.', SETTINGS);
+  assert.equal(item.speechRuns?.length, 1);
+  assert.ok(Math.abs(item.speechRuns![0].start - 0.5) < 0.03 && Math.abs(item.speechRuns![0].end - 1.5) < 0.03, JSON.stringify(item.speechRuns));
+  assert.equal(decodes.length, 1);
+  assert.equal(item.wordTimings, undefined, 'no word times are invented: only where the speech is');
+});
+
+test('a clip the voice timed itself is not analysed', async () => {
+  const { speaker, decodes } = makeRoomySpeaker({ timed: true });
+  const item = await speaker.speak('Hello there.', SETTINGS);
+  assert.equal(item.speechRuns, undefined);
+  assert.equal(decodes.length, 0);
+  assert.equal(item.wordTimings?.length, 2);
+});
+
+test('a line cut and joined, with a pause, is analysed as a whole and its pause is a gap in the speech', async () => {
+  const { speaker } = makeRoomySpeaker();
+  const item = await speaker.speak('Hello there. [pause 1s] How are you?', SETTINGS);
+  assert.ok(item.speechRuns && item.speechRuns.length >= 2, JSON.stringify(item.speechRuns));
+  const gap = item.speechRuns![1].start - item.speechRuns![0].end;
+  assert.ok(gap >= 1, 'the written pause is at least a second of quiet: ' + gap);
+});
+
+test('a clip that cannot be read, or has no speech in it, is still spoken, with no speech map', async () => {
+  const broken = makeRoomySpeaker({ decode: async () => { throw new Error('cannot decode'); } });
+  const item = await broken.speaker.speak('Hello there.', SETTINGS);
+  assert.equal(item.speechRuns, undefined);
+  assert.equal(item.prompt, 'Hello there.');
+  const silent = makeRoomySpeaker({ decode: async () => ({ samples: new Float32Array(RATE_OF_SOUND), rate: RATE_OF_SOUND }) });
+  assert.equal((await silent.speaker.speak('Hello there.', SETTINGS)).speechRuns, undefined);
+});

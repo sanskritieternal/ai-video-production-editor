@@ -8,9 +8,11 @@
 //  - Any other clip can be transcribed once (Gemini or ElevenLabs Scribe); the recognised words are lined up with the script.
 //  - With neither, times are estimated from the text and the clip length, and the export says so.
 import type { SubtitleWordTiming } from '../types.ts';
+import { tidyRuns, type SpeechRun } from './voiceSpeechMap.ts';
 
 export type TimedWord = SubtitleWordTiming;
-export type TimingSource = 'edge' | 'transcript' | 'estimated';
+/** edge: the voice timed its words; transcript: a transcription did; sound: placed on the stretches where the clip's sound is speech; estimated: spread over the clip. */
+export type TimingSource = 'edge' | 'transcript' | 'sound' | 'estimated';
 export type Cue = { start: number; end: number; text: string; speaker?: string };
 
 const round = (value: number) => Math.round(value * 1000) / 1000;
@@ -64,9 +66,10 @@ const MIN_WORD_SECONDS = 0.04;
  * Spreads words over [from, to] in proportion to their weight. Used between two matched words, and
  * across the whole clip when nothing matched.
  */
-const spread = (tokens: ScriptToken[], from: number, to: number, pauseWeights = false): TimedWord[] => {
+const spread = (tokens: ScriptToken[], from: number, to: number, pauseWeights = false, trailingPause = true): TimedWord[] => {
   const span = Math.max(to - from, tokens.length * MIN_WORD_SECONDS);
-  const weights = tokens.map((token) => wordWeight(token.text) + (pauseWeights ? (SENTENCE_END.test(token.text) ? 4 : CLAUSE_END.test(token.text) ? 2 : 0) : 0));
+  // trailingPause false: the last word is followed by real silence, so no pause is reserved after it.
+  const weights = tokens.map((token, index) => wordWeight(token.text) + (pauseWeights && (trailingPause || index < tokens.length - 1) ? (SENTENCE_END.test(token.text) ? 4 : CLAUSE_END.test(token.text) ? 2 : 0) : 0));
   const total = weights.reduce((sum, weight) => sum + weight, 0) || 1;
   let at = from;
   return tokens.map((token, index) => {
@@ -84,6 +87,106 @@ export const estimateWordTimings = (text: string, duration: number, leadIn = 0):
   const tokens = scriptTokens(text);
   if (!tokens.length || !(duration > 0)) return [];
   return spread(tokens, Math.min(leadIn, duration / 4), duration, true);
+};
+
+/**
+ * Which words are spoken in which stretch of speech: returns, for each pause between two stretches, how many words come before it.
+ * Every way of cutting the words into one group per stretch costs something: a group whose words are far too many or too few for the
+ * time of its stretch (the speaking rate stays about even through a clip), a stretch with no word at all, and a pause that falls inside
+ * a phrase instead of after a comma or a sentence end. The cheapest way is found by dynamic programming over the boundaries near where
+ * an even speaking rate would put each pause.
+ */
+const EMPTY_STRETCH_COST = 1.2;
+const INSIDE_PHRASE_COST = 0.7;
+const AFTER_COMMA_COST = 0.15;
+
+const assignWordsToRuns = (tokens: ScriptToken[], lengths: number[]): number[] => {
+  const n = tokens.length;
+  const gaps = lengths.length - 1;
+  const cumulative = [0];
+  for (const token of tokens) cumulative.push(cumulative[cumulative.length - 1] + wordWeight(token.text));
+  const totalWeight = cumulative[n] || 1;
+  const totalSpeech = lengths.reduce((sum, length) => sum + length, 0) || 1;
+  const perSecond = totalWeight / totalSpeech;
+  // Where an even speaking rate would put each pause: the word boundary nearest to it.
+  const nearest = (weight: number) => {
+    let low = 0;
+    let high = n;
+    while (low < high) { const mid = (low + high) >> 1; if (cumulative[mid] < weight) low = mid + 1; else high = mid; }
+    return low > 0 && weight - cumulative[low - 1] < cumulative[low] - weight ? low - 1 : low;
+  };
+  const centres: number[] = [];
+  let heard = 0;
+  for (let gap = 0; gap < gaps; gap += 1) { heard += lengths[gap]; centres.push(nearest((heard / totalSpeech) * totalWeight)); }
+  const greedy = () => { let floor = 0; return centres.map((centre) => (floor = Math.max(floor, centre))); };
+
+  const boundary = new Float64Array(n + 1);
+  for (let k = 1; k < n; k += 1) boundary[k] = SENTENCE_END.test(tokens[k - 1].text) ? 0 : CLAUSE_END.test(tokens[k - 1].text) ? AFTER_COMMA_COST : INSIDE_PHRASE_COST;
+  const group = (stretch: number, from: number, to: number) => {
+    const weight = cumulative[to] - cumulative[from];
+    if (weight <= 0) return EMPTY_STRETCH_COST + lengths[stretch];
+    const ratio = Math.log(weight / (lengths[stretch] * perSecond));
+    return ratio * ratio;
+  };
+
+  const reach = Math.min(150, Math.max(10, Math.ceil(0.15 * n)));
+  const options = centres.map((centre) => {
+    const list: number[] = [];
+    for (let k = Math.max(0, centre - reach); k <= Math.min(n, centre + reach); k += 1) list.push(k);
+    return list;
+  });
+  const cost: Float64Array[] = [];
+  const back: Int32Array[] = [];
+  for (let gap = 0; gap < gaps; gap += 1) {
+    const here = options[gap];
+    const costs = new Float64Array(here.length).fill(Number.POSITIVE_INFINITY);
+    const from = new Int32Array(here.length).fill(-1);
+    here.forEach((k, index) => {
+      if (gap === 0) { costs[index] = group(0, 0, k) + boundary[k]; return; }
+      const before = options[gap - 1];
+      for (let previous = 0; previous < before.length && before[previous] <= k; previous += 1) {
+        const value = cost[gap - 1][previous] + group(gap, before[previous], k) + boundary[k];
+        if (value < costs[index]) { costs[index] = value; from[index] = previous; }
+      }
+    });
+    cost.push(costs);
+    back.push(from);
+  }
+  let bestIndex = -1;
+  let bestCost = Number.POSITIVE_INFINITY;
+  options[gaps - 1].forEach((k, index) => {
+    const value = cost[gaps - 1][index] + group(gaps, k, n);
+    if (value < bestCost) { bestCost = value; bestIndex = index; }
+  });
+  if (bestIndex < 0 || !Number.isFinite(bestCost)) return greedy();
+  const splits: number[] = new Array(gaps);
+  for (let gap = gaps - 1, index = bestIndex; gap >= 0; gap -= 1) {
+    splits[gap] = options[gap][index];
+    index = back[gap][index];
+    if (gap > 0 && index < 0) return greedy();
+  }
+  return splits;
+};
+
+/**
+ * Times for a script placed on the stretches of a clip where someone speaks (see voiceSpeechMap.ts): the first word starts where the speech
+ * starts and the last ends where it stops, and a real pause between two stretches falls between two words (after a comma or a sentence end
+ * where that fits the speaking rate) instead of inside one. Inside a stretch the words are spread by length, as for any estimate.
+ */
+export const estimateFromRuns = (text: string, runs: SpeechRun[] | undefined, duration?: number): TimedWord[] => {
+  const tokens = scriptTokens(text);
+  const spans = tidyRuns(runs, duration);
+  if (!tokens.length || !spans.length) return [];
+  if (spans.length === 1) return spread(tokens, spans[0].start, spans[0].end, true, false);
+  const splits = assignWordsToRuns(tokens, spans.map((span) => span.end - span.start));
+  const out: TimedWord[] = [];
+  let start = 0;
+  spans.forEach((span, index) => {
+    const end = index < spans.length - 1 ? splits[index] : tokens.length;
+    if (end > start) out.push(...spread(tokens.slice(start, end), span.start, span.end, true, false));
+    start = end;
+  });
+  return out;
 };
 
 /**
@@ -380,7 +483,7 @@ export const formatCaptions = (words: TimedWord[], format: CaptionFormat, option
 };
 
 /** What a clip's words are for captions: lined up with the written text. */
-export type ClipTimingInput = { wordTimings?: TimedWord[]; wordTimingSource?: TimingSource; duration?: number };
+export type ClipTimingInput = { wordTimings?: TimedWord[]; wordTimingSource?: TimingSource; speechRuns?: SpeechRun[]; duration?: number };
 
 export type ClipWords = { words: TimedWord[]; source: TimingSource; matched: number; total: number };
 
@@ -391,7 +494,11 @@ export const clipWords = (text: string, item: ClipTimingInput): ClipWords => {
     if (aligned.words.length) return { words: aligned.words, source: aligned.estimated ? 'estimated' : (item.wordTimingSource || 'edge'), matched: aligned.matched, total: aligned.total };
   }
   // A length that is missing, NaN or Infinity (a recording whose length could not be measured) is not a length.
-  const words = estimateWordTimings(text, Number.isFinite(item.duration) && (item.duration as number) > 0 ? (item.duration as number) : 0, 0.1);
+  const length = Number.isFinite(item.duration) && (item.duration as number) > 0 ? (item.duration as number) : 0;
+  // The clip's own sound says where it speaks: place the words there, not over the silence around them.
+  const onSpeech = estimateFromRuns(text, item.speechRuns, length || undefined);
+  if (onSpeech.length) return { words: onSpeech, source: 'sound', matched: 0, total: onSpeech.length };
+  const words = estimateWordTimings(text, length, 0.1);
   return { words, source: 'estimated', matched: 0, total: words.length };
 };
 
@@ -419,7 +526,12 @@ const suffix = (format: CaptionFormat) => (format === 'words' ? '.words' : forma
 export const describeTimingSource = (source: TimingSource): string => (
   source === 'edge' ? 'timed by the Edge voice itself'
     : source === 'transcript' ? 'timed from a transcription of the clip'
-      : 'estimated from the text and the clip length');
+      : source === 'sound' ? 'placed by the text on the stretches where the clip\'s sound is speech (not timed by the voice)'
+        : 'estimated from the text and the clip length');
+
+/** The least exact source of several: one estimated clip makes the whole file estimated. */
+export const weakestSource = (sources: Set<TimingSource>): TimingSource =>
+  sources.has('estimated') ? 'estimated' : sources.has('sound') ? 'sound' : sources.has('transcript') ? 'transcript' : 'edge';
 
 /**
  * Several clips placed at given times (a dub: each line where the original was said) as one caption file. Each clip's words move to
@@ -437,7 +549,7 @@ export const captionsAtTimes = (clips: TimedCaptionClip[], format: CaptionFormat
     .sort((a, b) => a.start - b.start);
   const info = formatInfo(format);
   const sources = new Set(found.map(({ timing }) => timing.source));
-  const source: TimingSource = sources.has('estimated') ? 'estimated' : (sources.has('transcript') ? 'transcript' : 'edge');
+  const source: TimingSource = weakestSource(sources);
   return {
     filename: `${name}${suffix(format)}.${info.extension}`,
     content: formatCaptions(words, format, { ...options, speakerLabels: options.speakerLabels ?? false }),
@@ -471,7 +583,7 @@ export const captionsForClips = (clips: CaptionClip[], format: CaptionFormat, na
   const info = formatInfo(format);
   const sources = new Set(found.map(({ timing }) => timing.source));
   // One estimated clip makes the whole file "estimated".
-  const source: TimingSource = sources.has('estimated') ? 'estimated' : (sources.has('transcript') ? 'transcript' : 'edge');
+  const source: TimingSource = weakestSource(sources);
   return {
     filename: `${name}${suffix(format)}.${info.extension}`,
     content: formatCaptions(words, format, look),

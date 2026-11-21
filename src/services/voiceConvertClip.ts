@@ -38,7 +38,10 @@ export const convertClipVoice = async (item: MediaItem, target: { voiceId: strin
   const url = bytesToUrl(result.bytes, result.mimeType);
   let duration: number | undefined;
   try { duration = await getVideoDuration(url); } catch { duration = undefined; }
-  const keepTimings = Boolean(item.wordTimings?.length) && keepsWordTimings(item.duration, duration);
+  const sameLength = keepsWordTimings(item.duration, duration);
+  const keepTimings = Boolean(item.wordTimings?.length) && sameLength;
+  // A clip timed by its sound keeps where it speaks too: the voice changer says the same words in the same time.
+  const keepRuns = !keepTimings && Boolean(item.speechRuns?.length) && sameLength;
   const changed: MediaItem = {
     id: `elevenlabs-vc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     name: convertedFileName(item.name, target.label),
@@ -50,6 +53,7 @@ export const convertClipVoice = async (item: MediaItem, target: { voiceId: strin
     duration,
     // The word times of the original still fit when the clip is about as long; otherwise captions are estimated or timed again.
     ...(keepTimings ? { wordTimings: item.wordTimings, wordTimingSource: item.wordTimingSource } : {}),
+    ...(keepRuns ? { speechRuns: item.speechRuns } : {}),
   };
   return { item: changed, model, warning };
 };

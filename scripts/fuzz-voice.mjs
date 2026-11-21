@@ -8,8 +8,8 @@
 // Timeline with NaN in it is not tried: that would be a bug of whoever made it.
 const base = new URL('../src/services/', import.meta.url).href;
 const load = (name) => import(base + name + '.ts');
-const [speakers, script, mood, flow, translate, timing, qc, hear, exp, design, settings, models, convert, cast, charVoice, dialogue, dub, sample, pron, keyTerms] = await Promise.all([
-  'voiceSpeakers', 'voiceScript', 'voiceMood', 'scriptFlow', 'voiceTranslate', 'voiceTiming', 'voiceQc', 'voiceHear', 'voiceExport', 'elevenLabsDesign', 'elevenLabsSettings', 'elevenLabsModels', 'elevenLabsConvert', 'voiceCast', 'characterVoice', 'voiceDialogue', 'voiceDub', 'voiceSample', 'voicePronunciation', 'voiceKeyTerms',
+const [speakers, script, mood, flow, translate, timing, qc, hear, exp, design, settings, models, convert, cast, charVoice, dialogue, dub, sample, pron, keyTerms, speechMap] = await Promise.all([
+  'voiceSpeakers', 'voiceScript', 'voiceMood', 'scriptFlow', 'voiceTranslate', 'voiceTiming', 'voiceQc', 'voiceHear', 'voiceExport', 'elevenLabsDesign', 'elevenLabsSettings', 'elevenLabsModels', 'elevenLabsConvert', 'voiceCast', 'characterVoice', 'voiceDialogue', 'voiceDub', 'voiceSample', 'voicePronunciation', 'voiceKeyTerms', 'voiceSpeechMap',
 ].map(load));
 
 let seed = Number(process.argv[2] || 12345);
@@ -106,6 +106,18 @@ for (let i = 0; i < rounds; i += 1) {
   });
   run('keyTermsInstruction', termNames, () => keyTerms.keyTermsInstruction(termNames), (r) => (typeof r === 'string' && !/[<>{}[\]]/.test(r.replace(/^[^:]*:/, '')) ? '' : 'a bad character in the sentence'));
 
+  // ---- where the speech is in a sound, and words placed on it
+  const sound = Float32Array.from({ length: Math.floor(rand() * 900) }, () => pick([0, 0, 0.4, -0.4, 0.001, Number.NaN, Number.POSITIVE_INFINITY, rand() - 0.5]));
+  const sound_rate = pick([8000, 16000, 24000, 0, Number.NaN, -1]);
+  const sane = (runs) => (runs.every((run, index) => finite(run.start) && finite(run.end) && run.start >= 0 && run.end > run.start && (index === 0 || run.start >= runs[index - 1].end)) ? '' : 'a run that is not finite, empty or in order');
+  run('analyzeSpeechRuns', { length: sound.length, sound_rate }, () => speechMap.analyzeSpeechRuns(sound, sound_rate), sane);
+  const runList = Array.from({ length: Math.floor(rand() * 9) }, () => ({ start: hostile(), end: hostile() }));
+  const inside = hostile();
+  run('tidyRuns', { runList, inside }, () => speechMap.tidyRuns(runList, inside), sane);
+  run('estimateFromRuns', { t, runList, inside }, () => timing.estimateFromRuns(t, runList, inside), (words) => (words.every((word, index) => finite(word.start) && finite(word.end) && word.end >= word.start && word.start >= 0 && (index === 0 || word.start >= words[index - 1].start)) ? '' : 'a word time that is not finite or not in order'));
+  const goodRuns = Array.from({ length: Math.floor(rand() * 12) }, (_, index) => ({ start: index * 1.7 + rand() * 0.3, end: index * 1.7 + 0.5 + rand() }));
+  run('estimateFromRuns/good', { t, goodRuns }, () => timing.estimateFromRuns(t, goodRuns), (words) => (words.every((word, index) => finite(word.start) && finite(word.end) && word.end >= word.start && (index === 0 || word.start >= words[index - 1].start - 1e-9)) ? '' : 'words out of order'));
+
   // ---- files and answers from outside
   let json = t; if (rand() < 0.5) json = JSON.stringify({ format: 'ai-video-editor-character-voices', version: pick([1, 2, '1', null]), voices: [{ name: one, profile: pick([null, {}, { engine: 'edge', voice: one, rate: rand() * 900 - 400 }, 'x', { engine: 'elevenlabs', voice: 'v', model: one, design: { provider: 'elevenlabs', voiceId: one, description: t }, consent: { basis: 'agreed', person: one } }]) }, null, 5] });
   run('parseVoiceExport', json, refusing('VoiceImportError', () => exp.parseVoiceExport(json)));
@@ -129,7 +141,7 @@ for (let i = 0; i < rounds; i += 1) {
   }
   run('alignTextToTimedWords', t, () => timing.alignTextToTimedWords(t, words));
   run('estimateWordTimings', t, () => timing.estimateWordTimings(t, rand() * 20, 0.1));
-  const clips = Array.from({ length: Math.floor(rand() * 4) }, () => ({ text: pick(['Hello there.', '', ' ', 'नमस्ते दोस्तों']), start: hostile(), speaker: pick([null, 'Ravi']), item: { name: 'a.wav', duration: hostile(), wordTimings: rand() < 0.5 ? words.filter((w) => finite(w.start) && finite(w.end)) : undefined, wordTimingSource: 'edge' } }));
+  const clips = Array.from({ length: Math.floor(rand() * 4) }, () => ({ text: pick(['Hello there.', '', ' ', 'नमस्ते दोस्तों']), start: hostile(), speaker: pick([null, 'Ravi']), item: { name: 'a.wav', duration: hostile(), wordTimings: rand() < 0.5 ? words.filter((w) => finite(w.start) && finite(w.end)) : undefined, wordTimingSource: 'edge', speechRuns: rand() < 0.4 ? runList : undefined } }));
   for (const format of ['srt', 'vtt', 'ass']) {
     run('captionsAtTimes/' + format, clips, () => timing.captionsAtTimes(clips, format, 'x', { speakerLabels: rand() < 0.5 }), (f) => (typeof f.content === 'string' && !/NaN|Infinity|undefined/.test(f.content)) ? '' : 'NaN, Infinity or undefined in the file');
     run('captionsForClips/' + format, clips, () => timing.captionsForClips(clips.map(({ text: tx, item, speaker }) => ({ text: tx, item, speaker })), format), (f) => (typeof f.content === 'string' && !/NaN|Infinity|undefined/.test(f.content)) ? '' : 'NaN, Infinity or undefined in the file');

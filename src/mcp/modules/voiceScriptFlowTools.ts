@@ -421,7 +421,7 @@ const tools: StudioTool[] = [
   },
   {
     name: 'voice_subtitles_at',
-    description: 'Makes one subtitle file from voice clips placed at given times, for example a dub: each line\'s words are moved to where the clip starts (use the original clip\'s own time to get subtitles for the original video, or Timeline seconds for the cut). The words come from the clip\'s own word times (Edge voices) or are estimated from its text and length (the answer says which). Returns SRT, WebVTT, @remotion/captions JSON or word timings. Read-only and free.',
+    description: 'Makes one subtitle file from voice clips placed at given times, for example a dub: each line\'s words are moved to where the clip starts (use the original clip\'s own time to get subtitles for the original video, or Timeline seconds for the cut). The words come from the clip\'s own word times (Edge voices), are placed on the speech found in its sound (source "sound"), or are estimated from its text and length (the answer says which). Returns SRT, WebVTT, @remotion/captions JSON or word timings. Read-only and free.',
     parameters: {
       type: 'object',
       properties: {
@@ -566,7 +566,7 @@ const tools: StudioTool[] = [
   },
   {
     name: 'voice_captions',
-    description: 'Returns captions for a voice clip in the Media Bin as SRT, WebVTT, ASS karaoke subtitles, @remotion/captions JSON or word timings (JSON). Edge voice clips carry the time of every word from the voice itself (source "edge"); other clips are estimated from the text and the clip length (source "estimated", say so to the user) unless transcribe is true: that transcribes the clip once with the Settings transcription provider (Gemini or ElevenLabs Scribe, spends credits, needs confirm: true) and uses its word times for this reply only. The written text, with its punctuation, is what the captions show; it defaults to the text the clip was made from. If the user turned on key terms (Voice page, Pronunciation), the written words of the pronunciation list go with the request (the Voice page also adds the names of the project characters; this tool does not), and ElevenLabs Scribe charges 20% more for a request with key terms.',
+    description: 'Returns captions for a voice clip in the Media Bin as SRT, WebVTT, ASS karaoke subtitles, @remotion/captions JSON or word timings (JSON). Edge voice clips carry the time of every word from the voice itself (source "edge"); a clip made by voice_speak or the Voice page with another engine carries where its speech is in its sound, and its words are placed on that speech (source "sound": better than a plain estimate, still not timed by the voice, say so to the user); any other clip is estimated from the text and the clip length (source "estimated", say so to the user) unless transcribe is true: that transcribes the clip once with the Settings transcription provider (Gemini or ElevenLabs Scribe, spends credits, needs confirm: true) and uses its word times for this reply only. The written text, with its punctuation, is what the captions show; it defaults to the text the clip was made from. If the user turned on key terms (Voice page, Pronunciation), the written words of the pronunciation list go with the request (the Voice page also adds the names of the project characters; this tool does not), and ElevenLabs Scribe charges 20% more for a request with key terms.',
     parameters: {
       type: 'object',
       properties: {

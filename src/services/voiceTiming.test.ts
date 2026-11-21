@@ -324,3 +324,84 @@ test('a start that is not a finite number is refused by the tools, and a caption
   assert.doesNotMatch(captionsAtTimes([{ ...clip, start: Number.NaN }, { ...clip, start: Number.POSITIVE_INFINITY }], 'srt').content, /NaN|Infinity/);
   assert.match(captionsAtTimes([{ ...clip, start: Number.NaN }], 'srt').content, /^1\n00:00:00,/);
 });
+
+test('words placed on the speech start where it starts and end where it stops, not at the edges of the clip', async () => {
+  const { estimateFromRuns, estimateWordTimings } = await import('./voiceTiming.ts');
+  const text = 'Hello there, my good friend.';
+  const placed = estimateFromRuns(text, [{ start: 0.5, end: 2.5 }], 3.5);
+  assert.equal(placed.length, 5);
+  assert.equal(placed[0].start, 0.5);
+  assert.equal(placed[placed.length - 1].end, 2.5, 'no pause is kept back after the last word: the silence after it is real');
+  assert.ok(placed.every((word, index) => word.end > word.start && (index === 0 || word.start >= placed[index - 1].end)), 'in order, none overlapping');
+  const spread = estimateWordTimings(text, 3.5, 0.1);
+  assert.ok(spread[0].start < 0.2 && placed[0].start - spread[0].start > 0.3, 'the plain estimate starts at the edge of the clip');
+});
+
+test('a real pause between two stretches falls between two words, after the sentence end where there is one', async () => {
+  const { estimateFromRuns } = await import('./voiceTiming.ts');
+  const sentences = estimateFromRuns('Hello there. How are you today?', [{ start: 0.4, end: 1.3 }, { start: 2.0, end: 3.4 }]);
+  const byText = Object.fromEntries(sentences.map((word) => [word.text, word]));
+  assert.ok(byText['there.'].end <= 1.3 && byText['Hello'].start === 0.4);
+  assert.equal(byText['How'].start, 2.0);
+  assert.equal(byText['today?'].end, 3.4);
+  // Without punctuation the pause goes to the nearest word boundary; no word straddles it.
+  const plain = estimateFromRuns('one two three four', [{ start: 0, end: 1 }, { start: 1.5, end: 2.5 }]);
+  const spans = [{ start: 0, end: 1 }, { start: 1.5, end: 2.5 }];
+  assert.ok(plain.every((word) => spans.some((span) => word.start >= span.start && word.end <= span.end + 1e-9)), JSON.stringify(plain));
+  assert.deepEqual(plain.map((word) => word.start >= 1.5), [false, false, true, true]);
+});
+
+test('more stretches than words, no stretches, and stretches that make no sense', async () => {
+  const { estimateFromRuns } = await import('./voiceTiming.ts');
+  const one = estimateFromRuns('Hi.', [{ start: 0, end: 0.5 }, { start: 1, end: 1.5 }, { start: 2, end: 2.5 }]);
+  assert.equal(one.length, 1);
+  assert.ok([0, 1, 2].includes(one[0].start));
+  assert.deepEqual(estimateFromRuns('Hello', []), []);
+  assert.deepEqual(estimateFromRuns('Hello', undefined), []);
+  assert.deepEqual(estimateFromRuns('', [{ start: 0, end: 1 }]), []);
+  assert.deepEqual(estimateFromRuns('Hello', [{ start: Number.NaN, end: 1 }, { start: 2, end: 1 }]), []);
+  const clipped = estimateFromRuns('Hello there', [{ start: 0.2, end: 9 }], 2);
+  assert.ok(clipped[clipped.length - 1].end <= 2.0001, 'speech that runs past the clip is cut at its end');
+});
+
+test('a clip that carries where it speaks is captioned on that speech, and the voice\'s own word times still win', async () => {
+  const { clipWords, captionsForClip, captionsForClips, describeTimingSource, weakestSource } = await import('./voiceTiming.ts');
+  const item = { name: 'a.wav', duration: 3.5, speechRuns: [{ start: 0.5, end: 2.5 }] };
+  const sound = clipWords('Hello there, my friend.', item);
+  assert.equal(sound.source, 'sound');
+  assert.equal(sound.words[0].start, 0.5);
+  const timed = clipWords('Hello there, my friend.', { ...item, wordTimings: [{ text: 'Hello', start: 0.1, end: 0.4 }, { text: 'there', start: 0.4, end: 0.8 }, { text: 'my', start: 0.8, end: 1 }, { text: 'friend', start: 1, end: 1.5 }], wordTimingSource: 'edge' });
+  assert.equal(timed.source, 'edge');
+  assert.equal(clipWords('Hello there.', { name: 'a.wav', duration: 3, speechRuns: [] }).source, 'estimated');
+  assert.equal(clipWords('Hello there.', { name: 'a.wav', duration: 3, speechRuns: [{ start: Number.NaN, end: 1 }] }).source, 'estimated');
+  const srt = captionsForClip({ text: 'Hello there, my friend.', item: { ...item, name: 'a.wav' } }, 'srt');
+  assert.equal(srt.source, 'sound');
+  assert.match(srt.content, /^1\n00:00:00,500 --> /);
+  assert.match(describeTimingSource('sound'), /sound is speech/);
+  assert.equal(weakestSource(new Set(['edge', 'sound', 'transcript'])), 'sound');
+  assert.equal(weakestSource(new Set(['edge', 'sound', 'estimated'])), 'estimated');
+  assert.equal(weakestSource(new Set(['edge', 'transcript'])), 'transcript');
+  const two = captionsForClips([{ text: 'Hello there.', item: { ...item, name: 'a.wav' } }, { text: 'Hi again.', item: { name: 'b.wav', duration: 2, wordTimings: [{ text: 'Hi', start: 0, end: 0.3 }, { text: 'again', start: 0.3, end: 0.8 }], wordTimingSource: 'edge' } }], 'srt');
+  assert.equal(two.source, 'sound', 'one clip placed by sound and one timed by its voice');
+});
+
+test('pauses after short words fall where the voice paused (stretches from a real Windows voice clip)', async () => {
+  const { estimateFromRuns } = await import('./voiceTiming.ts');
+  // The stretches of speech found in a clip of Microsoft Zira reading this text: she lingers on "First," and "Second," and pauses after each.
+  const runs = [[0.22, 0.581], [1.002, 1.844], [2.746, 3.207], [3.648, 5.222], [6.184, 6.595], [7.076, 7.838], [7.958, 8.459]].map(([start, end]) => ({ start, end }));
+  const words = estimateFromRuns('First, open the box. Second, take out the small blue cable. Finally, plug it in and wait for the light.', runs, 9.25);
+  const startOf = (text: string) => words.find((word) => word.text === text)!.start;
+  for (const [word, at] of [['First,', 0.22], ['open', 1.002], ['Second,', 2.746], ['take', 3.648], ['Finally,', 6.184], ['plug', 7.076], ['for', 7.958]] as const) assert.equal(startOf(word), at, word);
+  assert.ok(words.every((word, index) => index === 0 || word.start >= words[index - 1].end - 1e-9), 'in order');
+});
+
+test('a long text with hundreds of stretches is placed in a moment', async () => {
+  const { estimateFromRuns } = await import('./voiceTiming.ts');
+  const text = Array.from({ length: 6000 }, (_, index) => (index % 12 === 11 ? 'word.' : 'word')).join(' ');
+  const runs = Array.from({ length: 300 }, (_, index) => ({ start: index * 2, end: index * 2 + 1.5 }));
+  const started = performance.now();
+  const words = estimateFromRuns(text, runs);
+  assert.ok(performance.now() - started < 3000, 'took ' + Math.round(performance.now() - started) + ' ms');
+  assert.equal(words.length, 6000);
+  assert.ok(words.every((word, index) => Number.isFinite(word.start) && Number.isFinite(word.end) && (index === 0 || word.start >= words[index - 1].end - 1e-9)));
+});

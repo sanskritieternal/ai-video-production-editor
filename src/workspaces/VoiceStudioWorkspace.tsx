@@ -688,7 +688,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     const file = captionsForClip({ text: clip.text, item: clip.item, speaker: clip.speaker }, format, assLook);
     if (!file.words) { notify('This clip has no text to caption.', { tone: 'info' }); return; }
     downloadTextFile(file.filename, file.content, file.mimeType);
-    notify(`${file.filename} saved, ${describeTimingSource(file.source)}.`, { tone: file.source === 'estimated' ? 'warning' : 'success' });
+    notify(`${file.filename} saved, ${describeTimingSource(file.source)}.`, { tone: file.source === 'estimated' ? 'warning' : file.source === 'sound' ? 'info' : 'success' });
   };
   const saveAllCaptions = (format: CaptionFormat) => {
     // Oldest first, one after another like "All to Timeline".
@@ -697,7 +697,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     const file = captionsForClips(ordered, format, 'voice-clips', 0, assLook);
     if (!file.words) { notify('The clips have no text to caption.', { tone: 'info' }); return; }
     downloadTextFile(file.filename, file.content, file.mimeType);
-    notify(`${file.filename} saved for ${ordered.length} clip${ordered.length === 1 ? '' : 's'}${file.source === 'estimated' ? ', with at least one clip estimated from its text' : ''}.`, { tone: file.source === 'estimated' ? 'warning' : 'success' });
+    notify(`${file.filename} saved for ${ordered.length} clip${ordered.length === 1 ? '' : 's'}${file.source === 'estimated' ? ', with at least one clip estimated from its text' : file.source === 'sound' ? ', with at least one clip placed by the speech in its sound' : ''}.`, { tone: file.source === 'estimated' ? 'warning' : file.source === 'sound' ? 'info' : 'success' });
   };
   const getWordTimings = async (clip: Clip) => {
     if (!clip.item || timingBusy) return;

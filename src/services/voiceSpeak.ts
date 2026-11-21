@@ -10,6 +10,7 @@ import { joinParts, silenceWav, type JoinPart } from './voiceJoin.ts';
 import { partKey, type ClipCache } from './voiceLineCache.ts';
 import { planScript, remapToShown, type PlanPart, type ScriptPlan, type SpeechPiece } from './voiceScript.ts';
 import { encodeWav16 } from './voiceSample.ts';
+import { analyzeSpeechRuns } from './voiceSpeechMap.ts';
 import { withDelivery } from './voiceMood.ts';
 import type { TimedWord } from './voiceTiming.ts';
 
@@ -92,6 +93,21 @@ export const createSpeaker = (deps: SpeakDeps) => {
     return { item, fromMemory: false };
   };
 
+  /**
+   * A clip whose voice gave no word times gets the stretches where it speaks, found in its sound (free; nothing is sent anywhere), so
+   * captions follow the speech and not the silence around it. A clip that cannot be read, or has no speech in it, is returned as it is.
+   */
+  const withSpeechRuns = async (item: MediaItem): Promise<MediaItem> => {
+    if (item.wordTimings?.length || item.speechRuns?.length) return item;
+    try {
+      const decoded = await deps.decode(item);
+      const runs = analyzeSpeechRuns(decoded.samples, decoded.rate);
+      return runs.length ? { ...item, speechRuns: runs } : item;
+    } catch {
+      return item;
+    }
+  };
+
   const silenceItem = (seconds: number): MediaItem => ({
     id: newId(),
     name: `pause_${round(seconds)}s.wav`,
@@ -118,7 +134,8 @@ export const createSpeaker = (deps: SpeakDeps) => {
 
     if (plan.parts.length === 1) {
       const part = plan.parts[0] as Extract<PlanPart, { kind: 'speech' }>;
-      const { item, fromMemory } = await speakPart(part.text, settings, options, stats);
+      const { item: spoken, fromMemory } = await speakPart(part.text, settings, options, stats);
+      const item = await withSpeechRuns(spoken);
       const out: MediaItem = { ...item, ...(fromMemory ? { id: newId() } : {}), prompt: plan.shown };
       const piece = pieceOf(part);
       if (item.wordTimings?.length && piece.segments.some((segment) => segment.sub)) out.wordTimings = remapToShown(piece, item.wordTimings);
@@ -141,6 +158,9 @@ export const createSpeaker = (deps: SpeakDeps) => {
       if (pieceWords) words.push(...(piece.kind === 'speech' ? remapToShown(piece, pieceWords) : pieceWords));
     });
     const base = (first?.name || 'voice').replace(/\.[a-z0-9]{2,4}$/i, '');
+    // A joined clip without word times is analysed once, as a whole: its pauses are silences the captions then step over.
+    const timed = joined.timed && words.length > 0;
+    const runs = timed ? [] : analyzeSpeechRuns(joined.samples, joined.rate);
     return finish({
       id: newId(),
       name: `${base}.wav`,
@@ -150,7 +170,8 @@ export const createSpeaker = (deps: SpeakDeps) => {
       generatedBy: first?.generatedBy,
       prompt: plan.shown,
       duration: round(joined.seconds),
-      ...(joined.timed && words.length ? { wordTimings: words, wordTimingSource: first?.wordTimingSource || 'edge' } : {}),
+      ...(timed ? { wordTimings: words, wordTimingSource: first?.wordTimingSource || 'edge' } : {}),
+      ...(runs.length ? { speechRuns: runs } : {}),
     });
   };
 
