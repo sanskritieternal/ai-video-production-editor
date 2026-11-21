@@ -4,7 +4,7 @@
 import type { MediaItem } from '../types';
 import { getVideoDuration } from '../utils/helpers';
 import { GEMINI_VOICE_NAMES } from './narratorVoice';
-import { geminiSpeechText } from './voiceMood';
+import { audioTagsText, geminiSpeechText, usesAudioTags } from './voiceMood';
 import { registerBlobUrl } from '../utils/blobRegistry';
 import { DEFAULT_BACKUP, healthIsStale, nextHealth, type BackupSettings, type EdgeHealth } from './voiceFallback';
 import {
@@ -66,7 +66,7 @@ export type VoiceSettings = {
    * speed, stability and style (see voiceMood.ts and elevenLabsSettings.ts).
    */
   expression?: import('./voiceMood').Expression;
-  /** Set for one line only (never saved): how Gemini is told to say it, from a mood or a speed in the line ("sadly", "very quickly"). */
+  /** Set for one line only (never saved): how Gemini is told to say it ("sadly", "very quickly"), or the audio tags an Eleven v3 voice is sent ("[sad] [quickly]"), from a mood or a speed in the line. */
   style?: string;
 };
 
@@ -374,7 +374,7 @@ export const synthesizeVoice = async (text: string, settings: VoiceSettings): Pr
   let item: MediaItem;
   if (settings.engine === 'gemini') item = await (await import('./geminiService')).generateSpeechWithTTS(geminiSpeechText(clean, settings.style), undefined, voice || 'Kore');
   else if (settings.engine === 'minimax') item = await (await import('./replicateService')).generateSpeechWithMinimax(clean, { voice, speed: Math.max(0.5, Math.min(2, 1 + settings.rate / 100)) });
-  else item = await (await import('./elevenLabsService')).generateSpeechWithElevenLabs(clean, { voiceId: voice, modelId: settings.model || undefined, expression: settings.expression });
+  else item = await (await import('./elevenLabsService')).generateSpeechWithElevenLabs(usesAudioTags(settings.model) ? audioTagsText(clean, settings.style) : clean, { voiceId: voice, modelId: settings.model || undefined, expression: settings.expression });
   return { ...item, name: `${settings.engine}_${slug(clean)}.${item.name?.split('.').pop() || 'mp3'}`, prompt: clean, generatedBy: `${VOICE_ENGINE_LABELS[settings.engine]} ${voice || 'default'}` };
 };
 

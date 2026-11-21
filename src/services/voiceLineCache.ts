@@ -18,7 +18,7 @@ export type CacheKeyParts = {
   expression?: string;
   /** The ElevenLabs model: the same words in another model are another recording. */
   model?: string;
-  /** How Gemini was told to say the line (a mood): another instruction is another recording. */
+  /** How Gemini was told to say the line, or the audio tags an Eleven v3 voice was sent (a mood): another instruction is another recording. */
   style?: string;
 };
 

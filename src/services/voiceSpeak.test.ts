@@ -360,3 +360,22 @@ test('a Gemini line told to be said angrily is another recording than the same w
   await speaker.speak('Hello.', SETTINGS);
   assert.equal(speaker.pendingCalls('Hello.', { ...SETTINGS, style: 'angrily' }), 0);
 });
+
+test('an Eleven v3 line is told with audio tags, which are another recording than the plain line, and other models do not care', async () => {
+  const { speaker, calls, settingsSeen } = makeSpeaker();
+  const v3: VoiceSettings = { engine: 'elevenlabs', voice: 'abc', rate: 0, pitch: 0, volume: 0, model: 'eleven_v3' };
+  await speaker.speak('Get out.', v3);
+  await speaker.speak('[mood: angry] Get out.', v3);
+  await speaker.speak('[mood: sad] [speed: 1.3] Get out.', v3);
+  await speaker.speak('[mood: angry] Get out.', v3);
+  assert.equal(calls.length, 3, 'plain, angry and sad-and-quick are three recordings; angry again is remembered');
+  assert.deepEqual(calls, ['Get out.', 'Get out.', 'Get out.'], 'the words are the same; the tags travel with the settings');
+  assert.deepEqual(settingsSeen.map((used) => used.style), [undefined, '[angry]', '[sad] [quickly]']);
+  assert.equal(settingsSeen[1].expression, undefined);
+  // The same words on the older model use the speed, stability and style and no tags.
+  const v2: VoiceSettings = { ...v3, model: 'eleven_multilingual_v2' };
+  await speaker.speak('[mood: angry] Get out.', v2);
+  const last = settingsSeen[settingsSeen.length - 1];
+  assert.equal(last.style, undefined);
+  assert.ok(last.expression);
+});

@@ -2,7 +2,10 @@
 //   - Edge, Azure and Windows have speed, pitch and volume (Windows no pitch); MiniMax and a custom server have speed only.
 //   - ElevenLabs has no pitch or volume: a mood changes its speed and how steady (stability) and how exaggerated (style) the voice is.
 //   - Gemini has none of these, but it is told in plain words how to say a line ("Say very sadly: …", the way its speech guide does):
-//     a mood becomes a short adverbial phrase in front of the text. Any other engine never gets a mood as words, so it is never read aloud.
+//     a mood becomes a short adverbial phrase in front of the text.
+//   - ElevenLabs Eleven v3 (and later) takes no stability or style but is directed with bracketed audio tags ("[whispers] …", "[excited] …"), its own
+//     documented way: a mood becomes one tag in front of the text. The other ElevenLabs models keep the speed, stability and style above.
+//   Any other engine never gets a mood as words, so it is never read aloud.
 // Written in a script as [mood: worried], [emotion: sad, tired], a bare [whispering], [speed: 1.2], or after a speaker's name,
 // "Meera (worried): …". The numbers are a starting point written for this editor and not yet judged by ear.
 // No imports: pure logic, shared by the script parser, the speaker and the pages.
@@ -13,28 +16,29 @@ export type Prosody = { rate: number; pitch: number; volume: number };
 export type Expression = { rate: number; stability: number; style: number };
 
 /** `say`: the mood as Gemini is told to say a line, an adverbial phrase that "very" or "slightly" can go in front of ("very angrily"). */
-type MoodEntry = { label: string; say: string; rate: number; pitch: number; volume: number; stability: number; style: number; words: string[] };
+/** `tag`: the mood as an Eleven v3 audio tag (without brackets); `degree`: whether "very" or "slightly" can go in front of it ("very sad", not "very whispers"). */
+type MoodEntry = { label: string; say: string; tag: string; degree: boolean; rate: number; pitch: number; volume: number; stability: number; style: number; words: string[] };
 
 /**
  * Speed in percent, pitch in Hz and volume in percent for Edge and the like, added to the voice's own settings; stability and style
  * for ElevenLabs (lower stability gives the voice a broader emotional range, a higher style exaggerates its manner).
  */
 export const MOODS: Record<string, MoodEntry> = {
-  whisper: { label: 'whispering', say: 'softly, in a whisper', rate: -10, pitch: -2, volume: -40, stability: 0.15, style: 0, words: ['whisper', 'whispers', 'whispering', 'whispered', 'hushed', 'quietly', 'softly'] },
-  shout: { label: 'shouting', say: 'loudly, almost shouting', rate: 8, pitch: 6, volume: 40, stability: -0.2, style: 0.3, words: ['shout', 'shouts', 'shouting', 'shouted', 'yell', 'yells', 'yelling', 'yelled', 'loud', 'loudly'] },
-  angry: { label: 'angry', say: 'angrily', rate: 8, pitch: -2, volume: 20, stability: -0.2, style: 0.3, words: ['angry', 'anger', 'angrily', 'furious', 'rage', 'enraged', 'mad', 'irritated', 'annoyed'] },
-  sad: { label: 'sad', say: 'sadly', rate: -15, pitch: -6, volume: -10, stability: -0.1, style: 0.1, words: ['sad', 'sadly', 'sorrowful', 'crying', 'tearful', 'grieving', 'mournful', 'depressed', 'heartbroken', 'gloomy'] },
-  happy: { label: 'happy', say: 'cheerfully', rate: 8, pitch: 5, volume: 5, stability: -0.15, style: 0.2, words: ['happy', 'happily', 'cheerful', 'joyful', 'delighted', 'glad', 'pleased', 'smiling'] },
-  excited: { label: 'excited', say: 'excitedly', rate: 15, pitch: 8, volume: 15, stability: -0.25, style: 0.35, words: ['excited', 'thrilled', 'eager', 'enthusiastic', 'elated'] },
-  afraid: { label: 'afraid', say: 'fearfully, with a trembling voice', rate: 10, pitch: 8, volume: -10, stability: -0.2, style: 0.2, words: ['afraid', 'scared', 'frightened', 'terrified', 'fearful', 'nervous', 'trembling'] },
-  worried: { label: 'worried', say: 'anxiously', rate: 4, pitch: 3, volume: -8, stability: -0.1, style: 0.1, words: ['worried', 'anxious', 'concerned', 'uneasy', 'troubled'] },
-  calm: { label: 'calm', say: 'calmly', rate: -10, pitch: -2, volume: -10, stability: 0.15, style: 0, words: ['calm', 'calmly', 'relaxed', 'peaceful', 'soothing', 'steady'] },
-  tender: { label: 'tender', say: 'tenderly', rate: -10, pitch: 0, volume: -20, stability: 0.05, style: 0.1, words: ['tender', 'tenderly', 'gentle', 'gently', 'soft', 'loving', 'warm', 'affectionate'] },
-  tired: { label: 'tired', say: 'wearily', rate: -20, pitch: -6, volume: -15, stability: 0.1, style: 0, words: ['tired', 'exhausted', 'sleepy', 'weary', 'drained'] },
-  serious: { label: 'serious', say: 'seriously, in a firm tone', rate: -6, pitch: -4, volume: 5, stability: 0.15, style: 0, words: ['serious', 'stern', 'grave', 'solemn', 'firm', 'severe'] },
-  urgent: { label: 'urgent', say: 'urgently', rate: 20, pitch: 3, volume: 15, stability: -0.1, style: 0.2, words: ['urgent', 'urgently', 'hurried', 'hurry', 'rushed', 'panicked', 'panicking'] },
-  slow: { label: 'slowly', say: 'slowly', rate: -25, pitch: 0, volume: 0, stability: 0, style: 0, words: ['slow', 'slowly'] },
-  fast: { label: 'quickly', say: 'quickly', rate: 25, pitch: 0, volume: 0, stability: 0, style: 0, words: ['fast', 'quickly', 'quick', 'rapid', 'rapidly'] },
+  whisper: { tag: 'whispers', degree: false, label: 'whispering', say: 'softly, in a whisper', rate: -10, pitch: -2, volume: -40, stability: 0.15, style: 0, words: ['whisper', 'whispers', 'whispering', 'whispered', 'hushed', 'quietly', 'softly'] },
+  shout: { tag: 'shouts', degree: false, label: 'shouting', say: 'loudly, almost shouting', rate: 8, pitch: 6, volume: 40, stability: -0.2, style: 0.3, words: ['shout', 'shouts', 'shouting', 'shouted', 'yell', 'yells', 'yelling', 'yelled', 'loud', 'loudly'] },
+  angry: { tag: 'angry', degree: true, label: 'angry', say: 'angrily', rate: 8, pitch: -2, volume: 20, stability: -0.2, style: 0.3, words: ['angry', 'anger', 'angrily', 'furious', 'rage', 'enraged', 'mad', 'irritated', 'annoyed'] },
+  sad: { tag: 'sad', degree: true, label: 'sad', say: 'sadly', rate: -15, pitch: -6, volume: -10, stability: -0.1, style: 0.1, words: ['sad', 'sadly', 'sorrowful', 'crying', 'tearful', 'grieving', 'mournful', 'depressed', 'heartbroken', 'gloomy'] },
+  happy: { tag: 'happy', degree: true, label: 'happy', say: 'cheerfully', rate: 8, pitch: 5, volume: 5, stability: -0.15, style: 0.2, words: ['happy', 'happily', 'cheerful', 'joyful', 'delighted', 'glad', 'pleased', 'smiling'] },
+  excited: { tag: 'excited', degree: true, label: 'excited', say: 'excitedly', rate: 15, pitch: 8, volume: 15, stability: -0.25, style: 0.35, words: ['excited', 'thrilled', 'eager', 'enthusiastic', 'elated'] },
+  afraid: { tag: 'scared', degree: true, label: 'afraid', say: 'fearfully, with a trembling voice', rate: 10, pitch: 8, volume: -10, stability: -0.2, style: 0.2, words: ['afraid', 'scared', 'frightened', 'terrified', 'fearful', 'nervous', 'trembling'] },
+  worried: { tag: 'worried', degree: true, label: 'worried', say: 'anxiously', rate: 4, pitch: 3, volume: -8, stability: -0.1, style: 0.1, words: ['worried', 'anxious', 'concerned', 'uneasy', 'troubled'] },
+  calm: { tag: 'calm', degree: true, label: 'calm', say: 'calmly', rate: -10, pitch: -2, volume: -10, stability: 0.15, style: 0, words: ['calm', 'calmly', 'relaxed', 'peaceful', 'soothing', 'steady'] },
+  tender: { tag: 'gently', degree: true, label: 'tender', say: 'tenderly', rate: -10, pitch: 0, volume: -20, stability: 0.05, style: 0.1, words: ['tender', 'tenderly', 'gentle', 'gently', 'soft', 'loving', 'warm', 'affectionate'] },
+  tired: { tag: 'tired', degree: true, label: 'tired', say: 'wearily', rate: -20, pitch: -6, volume: -15, stability: 0.1, style: 0, words: ['tired', 'exhausted', 'sleepy', 'weary', 'drained'] },
+  serious: { tag: 'serious', degree: true, label: 'serious', say: 'seriously, in a firm tone', rate: -6, pitch: -4, volume: 5, stability: 0.15, style: 0, words: ['serious', 'stern', 'grave', 'solemn', 'firm', 'severe'] },
+  urgent: { tag: 'urgently', degree: true, label: 'urgent', say: 'urgently', rate: 20, pitch: 3, volume: 15, stability: -0.1, style: 0.2, words: ['urgent', 'urgently', 'hurried', 'hurry', 'rushed', 'panicked', 'panicking'] },
+  slow: { tag: 'slowly', degree: true, label: 'slowly', say: 'slowly', rate: -25, pitch: 0, volume: 0, stability: 0, style: 0, words: ['slow', 'slowly'] },
+  fast: { tag: 'quickly', degree: true, label: 'quickly', say: 'quickly', rate: 25, pitch: 0, volume: 0, stability: 0, style: 0, words: ['fast', 'quickly', 'quick', 'rapid', 'rapidly'] },
 };
 
 const WORD_TO_MOOD = new Map<string, string>(Object.entries(MOODS).flatMap(([id, entry]) => entry.words.map((word) => [word, id] as const)));
@@ -56,6 +60,8 @@ export type MoodRead = {
   expression: { stability: number; style: number };
   /** The moods as Gemini is told to say the line, one phrase each, with the strength words in front ("very sadly"). */
   says: string[];
+  /** The moods as Eleven v3 audio tags without their brackets, with the strength words in front where they fit ("very sad"). */
+  tags: string[];
 };
 
 const words = (text: string): string[] => String(text || '').toLowerCase().split(/[^\p{L}\p{N}'’-]+/u).filter(Boolean);
@@ -68,6 +74,7 @@ export const readMood = (text: string): MoodRead => {
   const delta: Prosody = { rate: 0, pitch: 0, volume: 0 };
   const expression = { stability: 0, style: 0 };
   const says: string[] = [];
+  const tags: string[] = [];
   let factor = 1;
   for (const word of words(text)) {
     const id = WORD_TO_MOOD.get(word);
@@ -76,6 +83,7 @@ export const readMood = (text: string): MoodRead => {
       if (!used.includes(id)) {
         used.push(id);
         says.push(`${factor >= 1.5 ? 'very ' : factor <= 0.5 ? 'slightly ' : ''}${MOODS[id].say}`);
+        tags.push(`${MOODS[id].degree ? (factor >= 1.5 ? 'very ' : factor <= 0.5 ? 'slightly ' : '') : ''}${MOODS[id].tag}`);
         delta.rate += MOODS[id].rate * factor;
         delta.pitch += MOODS[id].pitch * factor;
         delta.volume += MOODS[id].volume * factor;
@@ -94,6 +102,7 @@ export const readMood = (text: string): MoodRead => {
     delta: { rate: Math.round(delta.rate), pitch: Math.round(delta.pitch), volume: Math.round(delta.volume) },
     expression: { stability: round2(expression.stability), style: round2(expression.style) },
     says,
+    tags,
   };
 };
 
@@ -173,6 +182,27 @@ export const deliveryStyle = (delivery: Delivery | undefined): string => {
   return parts.join(' and ');
 };
 
+/**
+ * How an Eleven v3 voice is directed: the moods and a speed as audio tags ("[very angry] [quickly]"), or '' for a line that asks for nothing.
+ * The tags are plain words from the table, written for this editor; v3 reads any word in brackets in its own way.
+ */
+export const deliveryTags = (delivery: Delivery | undefined): string => {
+  if (!delivery) return '';
+  const parts = delivery.mood ? readMood(delivery.mood).tags.slice() : [];
+  const speed = delivery.speed;
+  if (speed !== undefined && Number.isFinite(speed) && speed > 0) {
+    const phrase = speed >= 1.4 ? 'very quickly' : speed >= 1.15 ? 'quickly' : speed <= 0.7 ? 'very slowly' : speed <= 0.87 ? 'slowly' : '';
+    if (phrase && !parts.some((part) => part.endsWith(phrase.replace('very ', '')))) parts.push(phrase);
+  }
+  return parts.map((part) => `[${part}]`).join(' ');
+};
+
+/** True for the ElevenLabs models that are directed with audio tags instead of stability and style: Eleven v3 and the later ones (eleven_v3, eleven_v4…). */
+export const usesAudioTags = (modelId: string | undefined): boolean => /^eleven_v([3-9]|[1-9]\d)(_|$)/i.test(String(modelId || '').trim());
+
+/** What an audio-tag model is sent: the tags in front of the line, or the line itself when there are none. */
+export const audioTagsText = (text: string, tags: string | undefined): string => (tags && tags.trim() ? `${tags.trim()} ${text}` : text);
+
 /** What Gemini is sent: the line told how to be said ("Say sadly: …"), or the line itself when there is nothing to tell. */
 export const geminiSpeechText = (text: string, style: string | undefined): string => (style && style.trim() ? `Say ${style.trim()}: ${text}` : text);
 
@@ -187,6 +217,11 @@ export const withDelivery = <T extends { engine: string; rate: number; pitch: nu
   if (settings.engine === 'gemini') {
     const style = deliveryStyle(delivery);
     return style ? { ...settings, style } : settings;
+  }
+  // Eleven v3 takes no stability or style: it is directed with audio tags, kept in `style` like Gemini's instruction.
+  if (settings.engine === 'elevenlabs' && usesAudioTags((settings as { model?: string }).model)) {
+    const tags = deliveryTags(delivery);
+    return tags ? { ...settings, style: tags } : settings;
   }
   if (settings.engine === 'elevenlabs') {
     const expression = deliveryExpression(delivery);
@@ -219,9 +254,13 @@ export const describeExpression = (expression: Expression): string => [
 ].filter(Boolean).join(', ');
 
 /** A line's delivery for people: "worried: speed +4%, pitch +3 Hz, volume -8%", and a note when the engine ignores it. */
-export const describeDelivery = (delivery: Delivery | undefined, engine: string): string => {
+export const describeDelivery = (delivery: Delivery | undefined, engine: string, modelId?: string): string => {
   if (!delivery || (!delivery.mood && delivery.speed === undefined)) return '';
   const name = [delivery.mood, delivery.speed !== undefined ? `speed ${delivery.speed}×` : ''].filter(Boolean).join(', ');
+  if (engine === 'elevenlabs' && usesAudioTags(modelId)) {
+    const tags = deliveryTags(delivery);
+    return tags ? `${name}: Eleven v3 is sent the audio tags ${tags} in front of the line (it follows them as it sees fit)` : `${name}: no change for this voice`;
+  }
   if (engine === 'elevenlabs') return `${name}: ${describeExpression(deliveryExpression(delivery)) || 'no change for this voice'}`;
   if (engine === 'gemini') {
     const style = deliveryStyle(delivery);

@@ -68,6 +68,8 @@ for (let i = 0; i < rounds; i += 1) {
   }
   const told = { mood: rand() < 0.7 ? one : undefined, speed: pick([undefined, NaN, Infinity, -1, 0, 0.5, 0.8, 1, 1.2, 1.5, 3]) };
   run('deliveryStyle', told, () => mood.deliveryStyle(told), (style) => (typeof style === 'string' && !style.includes(':') && !style.includes(String.fromCharCode(10)) && !style.includes(String.fromCharCode(13)) ? '' : 'a colon or a line break in what Gemini is told'));
+  run('deliveryTags', told, () => mood.deliveryTags(told), (tags) => (typeof tags === 'string' && (tags === '' || /^\[[a-z ]+\]( \[[a-z ]+\])*$/.test(tags)) ? '' : 'tags that are not plain words in brackets'));
+  run('usesAudioTags', t, () => mood.usesAudioTags(pick([t, 'eleven_v3', 'eleven_v2', undefined, null, 5])), (flag) => (typeof flag === 'boolean' ? '' : 'not a boolean'));
   run('geminiSpeechText', { t, told }, () => mood.geminiSpeechText(t, mood.deliveryStyle(told)), (sent) => (typeof sent === 'string' && sent.endsWith(t) ? '' : 'the text is not what Gemini is sent last'));
   for (const mode of ['auto', 'headings', 'paragraphs', 'lines', 'words', 'dialogue']) {
     run('splitScript/' + mode, t, () => flow.splitScript(t, { mode, targetWords: Math.floor(rand() * 40) }), (pieces) => {

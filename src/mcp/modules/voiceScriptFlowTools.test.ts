@@ -825,3 +825,19 @@ test('voice_clean adds a cleaned clip to the Media Bin, passes the options, and 
     setVoiceCleaner(null);
   }
 });
+
+test('voice_script_check says which audio tags an Eleven v3 voice would be sent for each line', async () => {
+  const { ctx } = createTestContext();
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const text = ['[mood: very sad] Please stay.', 'Plain line.', '[speed: 1.3] Quickly now.', '[mood: whispering] [mood: tired] Hush.'].join(String.fromCharCode(10));
+    const result = await mcp.call('voice_script_check', { text });
+    const byLine = (line: number) => result.lines.find((entry: any) => entry.line === line);
+    assert.equal(byLine(1).elevenV3Tags, '[very sad]');
+    assert.equal(byLine(2).elevenV3Tags, undefined);
+    assert.equal(byLine(3).elevenV3Tags, '[quickly]');
+    assert.equal(byLine(4).elevenV3Tags, '[whispers] [tired]');
+  } finally {
+    mcp.dispose();
+  }
+});

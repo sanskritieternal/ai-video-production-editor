@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  MOODS, deliveryExpression, deliveryProsody, deliveryStyle, describeDelivery, describeExpression, describeProsody, geminiSpeechText, isMoodPhrase, mergeDelivery, moodProblem, readMood, withDelivery,
+  MOODS, audioTagsText, deliveryExpression, deliveryProsody, deliveryStyle, deliveryTags, describeDelivery, usesAudioTags, describeExpression, describeProsody, geminiSpeechText, isMoodPhrase, mergeDelivery, moodProblem, readMood, withDelivery,
 } from './voiceMood.ts';
 
 const edge = { engine: 'edge', voice: 'hi-IN-SwaraNeural', rate: 0, pitch: 0, volume: 0 };
 
 test('moods are read from words, with modifiers for the next mood word', () => {
-  assert.deepEqual(readMood('worried'), { used: ['worried'], unknown: [], delta: { rate: 4, pitch: 3, volume: -8 }, expression: { stability: -0.1, style: 0.1 }, says: ['anxiously'] });
+  assert.deepEqual(readMood('worried'), { used: ['worried'], unknown: [], delta: { rate: 4, pitch: 3, volume: -8 }, expression: { stability: -0.1, style: 0.1 }, says: ['anxiously'], tags: ['worried'] });
   assert.deepEqual(readMood('Whispering').used, ['whisper']);
   assert.equal(readMood('very angry').delta.rate, 12, 'very: one and a half times');
   assert.equal(readMood('a bit tired').delta.rate, -10, 'a bit: half');
@@ -139,4 +139,52 @@ test('what Gemini is sent is the line told how to be said, or the line alone', (
   assert.equal(geminiSpeechText('Get out.', ''), 'Get out.');
   assert.equal(geminiSpeechText('Get out.', undefined), 'Get out.');
   assert.equal(geminiSpeechText('નમસ્તે.', 'cheerfully'), 'Say cheerfully: નમસ્તે.');
+});
+
+test('Eleven v3 and the later models are directed with audio tags, the others with stability and style', () => {
+  for (const model of ['eleven_v3', 'eleven_v4', 'eleven_v3_alpha', 'ELEVEN_V3', ' eleven_v3 ', 'eleven_v10']) assert.equal(usesAudioTags(model), true, model);
+  for (const model of ['', undefined, 'eleven_multilingual_v2', 'eleven_flash_v2_5', 'eleven_turbo_v2', 'eleven_monolingual_v1', 'eleven_v2', 'v3', 'eleven_v3x', 'my_eleven_v3']) assert.equal(usesAudioTags(model), false, String(model));
+});
+
+test('moods and a speed become audio tags in brackets, with strength words where they fit', () => {
+  assert.equal(deliveryTags(undefined), '');
+  assert.equal(deliveryTags({}), '');
+  assert.equal(deliveryTags({ mood: 'whispering' }), '[whispers]');
+  assert.equal(deliveryTags({ mood: 'shouting' }), '[shouts]');
+  assert.equal(deliveryTags({ mood: 'very whispering' }), '[whispers]', 'a verb has no "very"');
+  assert.equal(deliveryTags({ mood: 'very sad' }), '[very sad]');
+  assert.equal(deliveryTags({ mood: 'a bit tired' }), '[slightly tired]');
+  assert.equal(deliveryTags({ mood: 'angry, tired' }), '[angry] [tired]');
+  assert.equal(deliveryTags({ mood: 'tender' }), '[gently]');
+  assert.equal(deliveryTags({ mood: 'afraid' }), '[scared]');
+  assert.equal(deliveryTags({ mood: 'mysterious' }), '', 'a word that is not a mood is not a tag');
+  assert.equal(deliveryTags({ speed: 1.3 }), '[quickly]');
+  assert.equal(deliveryTags({ speed: 1.5 }), '[very quickly]');
+  assert.equal(deliveryTags({ speed: 0.8 }), '[slowly]');
+  assert.equal(deliveryTags({ speed: 1.05 }), '');
+  assert.equal(deliveryTags({ mood: 'angry', speed: 1.3 }), '[angry] [quickly]');
+  assert.equal(deliveryTags({ mood: 'fast', speed: 1.3 }), '[quickly]', 'not told twice');
+  for (const id of Object.keys(MOODS)) assert.match(MOODS[id].tag, /^[a-z]+$/, id + ' is one plain word, so it cannot break the bracket');
+  assert.equal(audioTagsText('Get out.', '[angry] [quickly]'), '[angry] [quickly] Get out.');
+  assert.equal(audioTagsText('Get out.', ''), 'Get out.');
+  assert.equal(audioTagsText('Get out.', undefined), 'Get out.');
+});
+
+test('an Eleven v3 voice is given tags; another ElevenLabs model keeps its speed, stability and style; no mood changes nothing', () => {
+  const v3 = { engine: 'elevenlabs', voice: 'abc', rate: 0, pitch: 0, volume: 0, model: 'eleven_v3' };
+  assert.deepEqual(withDelivery(v3, { mood: 'whispering' }), { ...v3, style: '[whispers]' });
+  assert.equal(withDelivery(v3, { mood: 'mysterious' }), v3);
+  assert.equal(withDelivery(v3, undefined), v3);
+  const v2 = { ...v3, model: 'eleven_multilingual_v2' };
+  assert.deepEqual(withDelivery(v2, { mood: 'angry' }), { ...v2, expression: { rate: 8, stability: -0.2, style: 0.3 } });
+  const unset = { engine: 'elevenlabs', voice: 'abc', rate: 0, pitch: 0, volume: 0 };
+  assert.ok((withDelivery(unset, { mood: 'angry' }) as { expression?: unknown }).expression, 'the default model keeps the settings');
+  assert.equal((withDelivery(v3, { mood: 'angry' }) as { expression?: unknown }).expression, undefined, 'v3 takes no stability or style');
+});
+
+test('what a v3 line is told is described for people, and the other models are described as before', () => {
+  assert.match(describeDelivery({ mood: 'whispering' }, 'elevenlabs', 'eleven_v3'), /^whispering: Eleven v3 is sent the audio tags \[whispers\] in front of the line/);
+  assert.equal(describeDelivery({ mood: 'mysterious' }, 'elevenlabs', 'eleven_v3'), 'mysterious: no change for this voice');
+  assert.equal(describeDelivery({ mood: 'whispering' }, 'elevenlabs', 'eleven_multilingual_v2'), 'whispering: speed -10%, stability +0.15');
+  assert.equal(describeDelivery({ mood: 'whispering' }, 'elevenlabs'), 'whispering: speed -10%, stability +0.15');
 });

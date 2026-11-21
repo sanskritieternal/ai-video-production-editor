@@ -19,7 +19,7 @@ import {
 import {
   assignBackupSpeakerVoices, assignSpeakerVoices, groupBySpeaker, lineWithMood, listSpeakers, parseSpeakerLines, scriptFileToText, speakerPrefix, voiceForLine, type VoiceOption,
 } from '../services/voiceSpeakers';
-import { describeDelivery, moodProblem } from '../services/voiceMood';
+import { describeDelivery, moodProblem, usesAudioTags } from '../services/voiceMood';
 import {
   PRONUNCIATIONS_CHANGED_EVENT, applyPronunciations, entryApplies, loadPronunciations, mergePronunciations, parsePronunciationJson, pronunciationContext,
   pronunciationScope, pronunciationsToJson, savePronunciations, scopeChoices, withScope, type PronunciationEntry, type PronunciationScope,
@@ -900,8 +900,8 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     const delivery = parseDirectives(clip.raw || '').delivery;
     // A model that takes no style setting is not sent a mood's change of speed, stability and style.
     const modelId = clip.voice?.model || (engine === settings.engine ? settings.model : undefined) || DEFAULT_SPEECH_MODEL;
-    if (engine === 'elevenlabs' && delivery && speechModelList.find((entry) => entry.id === modelId)?.canUseStyle === false) return `${delivery.mood || `speed ${delivery.speed}×`}: this ElevenLabs model takes no speed, stability or style change, so the line is said as usual`;
-    return describeDelivery(delivery, engine);
+    if (engine === 'elevenlabs' && delivery && !usesAudioTags(modelId) && speechModelList.find((entry) => entry.id === modelId)?.canUseStyle === false) return `${delivery.mood || `speed ${delivery.speed}×`}: this ElevenLabs model takes no speed, stability or style change, so the line is said as usual`;
+    return describeDelivery(delivery, engine, modelId);
   };
   /** How long a script line took to say, when a clip of that line has been made (the newest one). Lines with a speaker name are matched without it. */
   const spokenSeconds = (rawLine: string): number | undefined => {
