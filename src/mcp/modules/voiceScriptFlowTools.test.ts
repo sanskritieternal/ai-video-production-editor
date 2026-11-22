@@ -879,3 +879,28 @@ test('voice_account reports the plan for free, says whether a batch fits, and sa
     setAccountReader(null);
   }
 });
+
+test('voice_script_check lists sound cues, and says whether the model would be sent them', async () => {
+  const { ctx } = createTestContext();
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const text = ['Well [sighs] fine.', 'Plain line.', '[laughs] Ha. [voice: x] Ok.'].join(String.fromCharCode(10));
+    const without = await mcp.call('voice_script_check', { text });
+    assert.equal(without.soundCues, 2);
+    assert.equal(without.soundCuesSent, false);
+    assert.ok(without.warnings.some((entry: any) => /sighs/.test(entry.message)), 'for a voice without cues it is an unknown tag, as before');
+    const v3 = await mcp.call('voice_script_check', { text, model: 'eleven_v3' });
+    assert.equal(v3.soundCuesSent, true);
+    assert.match(v3.summary, /2 sound cues/);
+    assert.ok(!v3.warnings.some((entry: any) => /sighs|laughs/.test(entry.message)), 'a voice that acts on cues is not warned about them');
+    assert.ok(v3.warnings.some((entry: any) => /voice: x/.test(entry.message)), 'a tag with a colon is still unknown');
+    const byLine = (line: number) => v3.lines.find((entry: any) => entry.line === line);
+    assert.deepEqual(byLine(1).soundCues, ['sighs']);
+    assert.equal(byLine(2).soundCues, undefined);
+    assert.deepEqual(byLine(3).soundCues, ['laughs']);
+    const older = await mcp.call('voice_script_check', { text, model: 'eleven_multilingual_v2' });
+    assert.equal(older.soundCuesSent, false);
+  } finally {
+    mcp.dispose();
+  }
+});

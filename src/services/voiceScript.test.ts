@@ -356,3 +356,125 @@ test('the word before a full stop is read from a short stretch of text: initials
   assert.deepEqual(splitSentences(longWord + '. Next one.'), [longWord + '.', 'Next one.']);
   assert.deepEqual(splitSentences('a'.repeat(60) + ' 7. Then this.'), ['a'.repeat(60) + ' 7.', 'Then this.'], 'a number after other words ends a sentence; only one at the very start is a list number');
 });
+
+test('a sound cue is kept where it stands for a voice that acts on cues, and is never shown or counted as a word', async () => {
+  const { parseDirectives, extraSentCharacters } = await import('./voiceScript.ts');
+  const line = parseDirectives('Well [sighs] I suppose so. [clears throat] [laughs] Fine.', 1, { soundCues: true });
+  assert.equal(line.spoken, 'Well I suppose so. Fine.', 'the words alone');
+  assert.equal(line.shown, 'Well I suppose so. Fine.', 'captions never show a cue');
+  assert.deepEqual(line.cues, ['sighs', 'clears throat', 'laughs']);
+  assert.equal(line.cuesSent, true);
+  const piece = line.pieces[0];
+  assert.equal(piece.kind === 'speech' && piece.sent, 'Well [sighs] I suppose so. [clears throat] [laughs] Fine.');
+  assert.deepEqual(line.notes.map((entry) => [entry.code, entry.level]), [['sound-cue', 'info'], ['sound-cue', 'info'], ['sound-cue', 'info']]);
+  assert.equal(extraSentCharacters(line), 'Well [sighs] I suppose so. [clears throat] [laughs] Fine.'.length - 'Well I suppose so. Fine.'.length);
+  assert.equal(line.plain, false);
+});
+
+test('for every other voice the same cue is skipped and flagged as before, and the line is spoken as without it', async () => {
+  const { parseDirectives } = await import('./voiceScript.ts');
+  const line = parseDirectives('Well [sighs] I suppose so.', 3);
+  assert.equal(line.spoken, 'Well I suppose so.');
+  assert.deepEqual(line.cues, ['sighs'], 'the cue is still listed');
+  assert.equal(line.cuesSent, undefined);
+  const piece = line.pieces[0];
+  assert.equal(piece.kind === 'speech' && piece.sent, undefined, 'nothing extra is sent');
+  assert.equal(line.notes.length, 1);
+  assert.equal(line.notes[0].code, 'unknown-tag');
+  assert.match(line.notes[0].message, /Eleven v3/);
+  assert.equal(line.notes[0].line, 3);
+});
+
+test('only a bare word or two is a cue: a tag with a colon, a mood, a pause and text like [1] keep their meaning', async () => {
+  const { parseDirectives } = await import('./voiceScript.ts');
+  const line = parseDirectives('[voice: Swara] [whispering] [pause 1s] See [1] [Applause] [strong French accent] now.', 1, { soundCues: true });
+  assert.deepEqual(line.cues, ['Applause', 'strong French accent']);
+  assert.equal(line.notes.filter((entry) => entry.code === 'unknown-tag').length, 1, '[voice: Swara] is still an unknown tag');
+  assert.deepEqual(line.delivery, { mood: 'whispering' }, 'a bare mood is still a mood, not a cue');
+  assert.equal(line.pauses, 1);
+  assert.match(line.spoken, /See \[1\]/);
+  const sent = line.pieces.filter((piece) => piece.kind === 'speech').map((piece) => (piece.kind === 'speech' ? piece.sent : ''));
+  assert.deepEqual(sent, ['See [1] [Applause] [strong French accent] now.']);
+});
+
+test('a cue that has no words next to it is flagged and not sent alone', async () => {
+  const { parseDirectives } = await import('./voiceScript.ts');
+  const alone = parseDirectives('[laughs]', 4, { soundCues: true });
+  assert.deepEqual(alone.pieces, []);
+  assert.equal(alone.notes.length, 1);
+  assert.equal(alone.notes[0].level, 'warn');
+  assert.match(alone.notes[0].message, /no words next to it/);
+  // A cue left alone between two pauses has nothing to go with; a cue after words stays with them.
+  const between = parseDirectives('Hello. [pause 1s] [laughs] [pause 1s] Bye.', 1, { soundCues: true });
+  assert.equal(between.notes.filter((entry) => entry.level === 'warn').length, 1);
+  const sent = between.pieces.filter((piece) => piece.kind === 'speech').map((piece) => (piece.kind === 'speech' ? piece.sent : ''));
+  assert.deepEqual(sent, [undefined, undefined]);
+  const trailing = parseDirectives('Hello. [sighs] [pause 1s]', 1, { soundCues: true });
+  assert.equal(trailing.pieces[0].kind === 'speech' && trailing.pieces[0].sent, 'Hello. [sighs]');
+});
+
+test('a long line is cut with its cues whole, and a piece that is only a cue is still a piece for the speaker to skip', async () => {
+  const { planScript, hasSpokenWords, withoutCues } = await import('./voiceScript.ts');
+  const text = 'The quick brown fox jumps over the lazy dog every morning. [sighs]';
+  const plan = planScript(text, { maxChars: 60, soundCues: true });
+  const pieces = plan.parts.filter((part) => part.kind === 'speech').map((part) => (part.kind === 'speech' ? part.text : ''));
+  assert.deepEqual(pieces, ['The quick brown fox jumps over the lazy dog every morning.', '[sighs]']);
+  assert.equal(hasSpokenWords(pieces[1]), false);
+  assert.equal(hasSpokenWords(pieces[0]), true);
+  assert.equal(withoutCues('Well [sighs] fine [clears throat]').replace(/\s+/g, ' ').trim(), 'Well fine');
+  // Without cues the same line is spoken as one piece of words.
+  const plain = planScript(text, { maxChars: 60 });
+  assert.equal(plain.parts.filter((part) => part.kind === 'speech').length, 1);
+  // A cue is never cut in two.
+  const many = planScript(`${'word '.repeat(30)}[clears throat] ${'more '.repeat(30)}`, { maxChars: 60, soundCues: true });
+  for (const part of many.parts) if (part.kind === 'speech') assert.equal((part.text.match(/\[/g) || []).length, (part.text.match(/\]/g) || []).length, part.text);
+});
+
+test('a respelling can be kept outside the cues', async () => {
+  const { mapOutsideCues } = await import('./voiceScript.ts');
+  assert.equal(mapOutsideCues('laughs [laughs] laughs [clears throat]', (part) => part.toUpperCase()), 'LAUGHS [laughs] LAUGHS [clears throat]');
+  assert.equal(mapOutsideCues('no cue at all', (part) => part.toUpperCase()), 'NO CUE AT ALL');
+  assert.equal(mapOutsideCues('[1] and [a+b]', (part) => part.toUpperCase()), '[1] AND [A+B]', 'text like [1] is not a cue');
+  assert.equal(mapOutsideCues('', (part) => part + '!'), '!');
+});
+
+test('a script counts its sound cues, and says so only when they are sent', async () => {
+  const { parseScriptText, describeScriptTools } = await import('./voiceScript.ts');
+  const text = 'Hello [sighs] there.\nSecond [laughs] line [clears throat] here.';
+  const sent = parseScriptText(text, { soundCues: true });
+  assert.equal(sent.cues, 3);
+  assert.equal(sent.cuesSent, true);
+  assert.equal(describeScriptTools(sent), '3 sound cues');
+  const skipped = parseScriptText(text);
+  assert.equal(skipped.cues, 3);
+  assert.equal(describeScriptTools(skipped), '3 unknown tags', 'for another voice they are unknown tags, as before');
+  assert.equal(describeScriptTools(parseScriptText('Hello [sighs] there.', { soundCues: true })), '1 sound cue');
+});
+
+test('captions keep their words when a line has a cue and a respelling', async () => {
+  const { parseDirectives, remapToShown } = await import('./voiceScript.ts');
+  const line = parseDirectives('See [[NPX|N P X]] [sighs] now', 1, { soundCues: true });
+  const piece = line.pieces[0];
+  assert.ok(piece.kind === 'speech');
+  const timed = [
+    { text: 'See', start: 0, end: 0.4 }, { text: 'N', start: 0.5, end: 0.7 }, { text: 'P', start: 0.7, end: 0.9 },
+    { text: 'X', start: 0.9, end: 1.1 }, { text: 'now', start: 1.2, end: 1.5 },
+  ];
+  assert.deepEqual(remapToShown(piece, timed).map((word) => word.text), ['See', 'NPX', 'now']);
+  assert.equal(line.shown, 'See NPX now');
+});
+
+test('a cue is set apart from its words, and punctuation stays next to the word it follows', async () => {
+  const { parseDirectives } = await import('./voiceScript.ts');
+  const sentOf = (text: string) => {
+    const piece = parseDirectives(text, 1, { soundCues: true }).pieces[0];
+    return piece.kind === 'speech' ? piece.sent : undefined;
+  };
+  assert.equal(sentOf('Well[sighs], fine.'), 'Well [sighs], fine.');
+  assert.equal(sentOf('Well [sighs] fine.'), 'Well [sighs] fine.');
+  assert.equal(sentOf('Well[sighs]fine.'), 'Well [sighs] fine.');
+  assert.equal(sentOf('[laughs] No way!'), '[laughs] No way!');
+  assert.equal(sentOf('No way! [laughs]'), 'No way! [laughs]');
+  assert.equal(sentOf('Hi (really [laughs]) there'), 'Hi (really [laughs]) there');
+  assert.equal(sentOf('So [sighs][laughs] ok'), 'So [sighs] [laughs] ok');
+});

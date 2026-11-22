@@ -11,7 +11,7 @@ import {
 } from '../../services/voicePronunciation.ts';
 import { CAPTION_FORMATS, CAPTION_SHAPES, captionsAtTimes, captionsForClip, describeTimingSource, type AssLook, type CaptionFormat, type CaptionShape } from '../../services/voiceTiming.ts';
 import { describeScriptTools, parseDirectives, parseScriptText, planScript } from '../../services/voiceScript.ts';
-import { deliveryStyle, deliveryTags } from '../../services/voiceMood.ts';
+import { acceptsCues, deliveryStyle, deliveryTags } from '../../services/voiceMood.ts';
 import { TEST_ENGINES, TEST_ENGINE_LABELS, TEST_LANGUAGES, describeResult, formatReport, testLineFor, type EngineProbe, type EngineTestResult, type PageVoice, type TestEngineId } from '../../services/voiceSelfTest.ts';
 import { checkLabel, compareSpoken } from '../../services/voiceQc.ts';
 import { accountNotes, charactersAdvice, cloneAdvice, describeAccount, fetchAccount, type AccountFacts } from '../../services/elevenLabsAccount.ts';
@@ -199,6 +199,8 @@ const tools: StudioTool[] = [
         ...(plan.shown !== text.trim() ? { captionText: plan.shown } : {}),
         ...(plan.pauses ? { pauses: plan.pauses, pauseSeconds: plan.pauseSeconds } : {}),
         ...(plan.chunked ? { spokenInPieces: plan.speechParts } : {}),
+        // Sound cues like [laughs]: sent where they stand to Eleven v3 and later models, left out for every other voice.
+        ...(plan.cues?.length ? { soundCues: plan.cues, soundCuesSent: Boolean(plan.cuesSent) } : {}),
         ...(warnings.length ? { warnings } : {}),
         // Edge clips carry the time of every word; voice_captions turns them into subtitles.
         ...(item.wordTimings?.length ? { wordTimings: item.wordTimings.length } : {}),
@@ -704,23 +706,26 @@ const tools: StudioTool[] = [
   },
   {
     name: 'voice_script_check',
-    description: 'Checks a script for the Voice page directives without speaking anything (read-only and free): [mood: worried], [emotion: sad, tired], a bare [whispering] and [speed: 1.2] set how the whole line is said (speed, pitch and volume of Edge, Azure and Windows voices, speed, stability and style of ElevenLabs voices, and for Gemini voices a short instruction in front of the line such as "Say sadly:", which Gemini follows as it sees fit; the result lists them per line, with the Gemini instruction as geminiStyle, and for Eleven v3 voices, which take no stability or style, the audio tags it would be sent as elevenV3Tags), and [pause 1s], [pause 500ms], [pause 2], [pause] (0.6 s), [short pause], [beat], [long pause] (silence, at most 10 s; a bare number is seconds, over 10 it is milliseconds), [[shown|spoken]] (captions show the first, the voice says the second; [[(laughs)|]] is shown but not spoken), [interrupt] (the line starts before the one it cuts into ends, when placed with voice_dialogue_place), and unknown [tags] (never spoken). Returns the text as captions will show it, the total pause time, warnings with line numbers, and per line how many pieces it is spoken in. Pass maxChars to see how a line would be cut at sentence ends for an engine with a text limit.',
+    description: 'Checks a script for the Voice page directives without speaking anything (read-only and free): [mood: worried], [emotion: sad, tired], a bare [whispering] and [speed: 1.2] set how the whole line is said (speed, pitch and volume of Edge, Azure and Windows voices, speed, stability and style of ElevenLabs voices, and for Gemini voices a short instruction in front of the line such as "Say sadly:", which Gemini follows as it sees fit; the result lists them per line, with the Gemini instruction as geminiStyle, and for Eleven v3 voices, which take no stability or style, the audio tags it would be sent as elevenV3Tags), and [pause 1s], [pause 500ms], [pause 2], [pause] (0.6 s), [short pause], [beat], [long pause] (silence, at most 10 s; a bare number is seconds, over 10 it is milliseconds), [[shown|spoken]] (captions show the first, the voice says the second; [[(laughs)|]] is shown but not spoken), [interrupt] (the line starts before the one it cuts into ends, when placed with voice_dialogue_place), and unknown [tags] (never spoken), except that a sound cue (a word or two in brackets without a colon: [laughs], [sighs], [clears throat]) is sent where it stands to Eleven v3 and later ElevenLabs models, which act on it as they see fit (pass model, for example eleven_v3, to check for such a model; the result lists soundCues and whether they are sent; for every other voice a cue is skipped and flagged). Returns the text as captions will show it, the total pause time, warnings with line numbers, and per line how many pieces it is spoken in. Pass maxChars to see how a line would be cut at sentence ends for an engine with a text limit.',
     parameters: {
       type: 'object',
       properties: {
         text: { type: 'string', description: 'The script, one clip per line' },
         maxChars: { type: 'number', minimum: 0, maximum: 100000, description: 'Longest text one engine call takes; longer lines are cut at sentence ends (including the Hindi danda). 0 or empty: not cut.' },
+        model: { type: 'string', description: 'The ElevenLabs model id to check for (for example eleven_v3). With a model that takes audio tags, sound cues like [laughs] are kept and reported as sent; without one they are skipped.' },
       },
       required: ['text'],
     },
     handler: async (args) => {
       const text = str(args, 'text');
       const maxChars = typeof args.maxChars === 'number' ? Math.max(0, Math.round(args.maxChars)) : 0;
-      const script = parseScriptText(text);
-      const plans = text.split(/\r\n?|\n/).map((raw, index) => ({ line: index + 1, plan: planScript(raw, { maxChars, line: index + 1 }) })).filter((entry) => entry.plan.parts.length > 0);
+      const soundCues = typeof args.model === 'string' && acceptsCues({ engine: 'elevenlabs', model: args.model });
+      const script = parseScriptText(text, { soundCues });
+      const plans = text.split(/\r\n?|\n/).map((raw, index) => ({ line: index + 1, plan: planScript(raw, { maxChars, line: index + 1, soundCues }) })).filter((entry) => entry.plan.parts.length > 0);
       return {
         usesDirectives: script.used,
         summary: describeScriptTools(script) || 'no directives',
+        ...(script.cues ? { soundCues: script.cues, soundCuesSent: script.cuesSent } : {}),
         shownText: script.shown,
         pauses: script.pauses,
         pauseSeconds: script.pauseSeconds,
@@ -739,6 +744,7 @@ const tools: StudioTool[] = [
           ...(deliveryStyle(plan.delivery) ? { geminiStyle: deliveryStyle(plan.delivery) } : {}),
           ...(deliveryTags(plan.delivery) ? { elevenV3Tags: deliveryTags(plan.delivery) } : {}),
           ...(plan.spoken !== plan.shown ? { spoken: plan.spoken } : {}),
+          ...(plan.cues?.length ? { soundCues: plan.cues } : {}),
         })),
       };
     },

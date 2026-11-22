@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  MOODS, audioTagsText, deliveryExpression, deliveryProsody, deliveryStyle, deliveryTags, describeDelivery, usesAudioTags, describeExpression, describeProsody, geminiSpeechText, isMoodPhrase, mergeDelivery, moodProblem, readMood, withDelivery,
+  MOODS, acceptsCues, describeCues, audioTagsText, deliveryExpression, deliveryProsody, deliveryStyle, deliveryTags, describeDelivery, usesAudioTags, describeExpression, describeProsody, geminiSpeechText, isMoodPhrase, mergeDelivery, moodProblem, readMood, withDelivery,
 } from './voiceMood.ts';
 
 const edge = { engine: 'edge', voice: 'hi-IN-SwaraNeural', rate: 0, pitch: 0, volume: 0 };
@@ -187,4 +187,25 @@ test('what a v3 line is told is described for people, and the other models are d
   assert.equal(describeDelivery({ mood: 'mysterious' }, 'elevenlabs', 'eleven_v3'), 'mysterious: no change for this voice');
   assert.equal(describeDelivery({ mood: 'whispering' }, 'elevenlabs', 'eleven_multilingual_v2'), 'whispering: speed -10%, stability +0.15');
   assert.equal(describeDelivery({ mood: 'whispering' }, 'elevenlabs'), 'whispering: speed -10%, stability +0.15');
+});
+
+test('only Eleven v3 and the later ElevenLabs models act on sound cues', () => {
+  assert.equal(acceptsCues({ engine: 'elevenlabs', model: 'eleven_v3' }), true);
+  assert.equal(acceptsCues({ engine: 'elevenlabs', model: 'eleven_v4' }), true);
+  assert.equal(acceptsCues({ engine: 'elevenlabs', model: 'eleven_v4_turbo' }), true);
+  assert.equal(acceptsCues({ engine: 'elevenlabs', model: 'eleven_multilingual_v2' }), false);
+  assert.equal(acceptsCues({ engine: 'elevenlabs', model: '' }), false, 'the account default is not assumed to be v3');
+  assert.equal(acceptsCues({ engine: 'elevenlabs' }), false);
+  assert.equal(acceptsCues({ engine: 'gemini', model: 'eleven_v3' }), false, 'only ElevenLabs takes them');
+  assert.equal(acceptsCues({ engine: 'edge' }), false);
+  assert.equal(acceptsCues(undefined), false);
+});
+
+test('what a voice did with the cues of a line is one sentence', () => {
+  assert.equal(describeCues([], 'elevenlabs', 'eleven_v3'), '');
+  assert.equal(describeCues(undefined, 'edge'), '');
+  assert.equal(describeCues(['sighs', 'laughs', 'sighs'], 'elevenlabs', 'eleven_v3'), 'Sound cues [sighs] [laughs]: sent to Eleven v3 where they stand (it acts on them as it sees fit)');
+  assert.equal(describeCues(['sighs'], 'elevenlabs', 'eleven_multilingual_v2'), 'Sound cues [sighs]: left out, this voice does not act on them (Eleven v3 does)');
+  assert.match(describeCues(['laughs'], 'edge'), /left out/);
+  assert.equal(describeCues(['  ', ''], 'elevenlabs', 'eleven_v3'), '');
 });

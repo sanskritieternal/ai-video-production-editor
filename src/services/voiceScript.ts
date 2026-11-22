@@ -11,6 +11,9 @@
 //                                                     [[(laughs)|]] is shown but not spoken, [[|N P X]] spoken but not shown
 //   [mood: worried]  [emotion: sad, tired]  [whispering]  how the whole line is said, as a change of speed, pitch and volume
 //   [speed: 1.2]                                      for voices that have them (voiceMood.ts); neither is spoken or shown
+//   [laughs]  [sighs]  [clears throat]                a sound cue: any other tag-shaped word without a colon. A voice that acts on cues
+//                                                     (Eleven v3 and later, see acceptsCues) is sent it where it stands; every other voice
+//                                                     skips it, as it skips any unknown tag. Never shown in captions.
 // Text in [ ] that does not look like a tag ("[1]", "[a+b]") is read as written.
 //
 // Long text is cut at sentence ends (. ! ? … the Devanagari danda । ॥ Arabic ؟ ۔ and CJK 。！？), never after a known
@@ -24,11 +27,15 @@ export const PAUSE_SECONDS = { short: 0.3, beat: 0.4, pause: 0.6, long: 1.2, max
 export const JOIN_GAP_SECONDS = { sentence: 0.25, clause: 0.12, word: 0.05 } as const;
 
 /** A run of text inside a line: plain (shown and spoken are the same) or a [[shown|spoken]] pair. */
-export type Segment = { shown: string; spoken: string; sub: boolean };
-export type SpeechPiece = { kind: 'speech'; shown: string; spoken: string; segments: Segment[] };
+export type Segment = { shown: string; spoken: string; sub: boolean; /** A sound cue ("laughs"): neither shown nor spoken, but sent where it stands to a voice that acts on cues. */ cue?: string };
+export type SpeechPiece = {
+  kind: 'speech'; shown: string; spoken: string; segments: Segment[];
+  /** What the voice is sent: `spoken` with its sound cues written where they stand ("Well [sighs] fine."). Absent when there are none. */
+  sent?: string;
+};
 export type PausePiece = { kind: 'pause'; seconds: number };
 export type ScriptPiece = SpeechPiece | PausePiece;
-export type ScriptNote = { line?: number; tag: string; code: 'unknown-tag' | 'unknown-mood' | 'long-pause' | 'zero-pause' | 'no-bar' | 'empty-pair'; level: 'info' | 'warn'; message: string };
+export type ScriptNote = { line?: number; tag: string; code: 'unknown-tag' | 'sound-cue' | 'unknown-mood' | 'long-pause' | 'zero-pause' | 'no-bar' | 'empty-pair'; level: 'info' | 'warn'; message: string };
 
 export type ParsedLine = {
   pieces: ScriptPiece[];
@@ -50,7 +57,14 @@ export type ParsedLine = {
   trailingPause: boolean;
   /** [mood: worried], [whispering] or [speed: 1.2] in the line: how all of it is said (see voiceMood.ts). Not spoken, not shown. */
   delivery?: Delivery;
+  /** The sound cues in the line, in order ("laughs", "clears throat"): tag-shaped words without a colon that are no other directive. */
+  cues?: string[];
+  /** True when those cues are kept in what the voice is sent (see ParseOptions.soundCues). */
+  cuesSent?: boolean;
 };
+
+/** `soundCues`: the voice acts on sound cues, so they stay in what it is sent (without it they are skipped like any unknown tag). */
+export type ParseOptions = { soundCues?: boolean };
 
 const round = (value: number) => Math.round(value * 1000) / 1000;
 const tidy = (value: string) => value.replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').trim();
@@ -104,9 +118,32 @@ const readTag = (content: string): TagRead => {
   return TAG_SHAPE.test(content) ? { kind: 'unknown' } : { kind: 'literal' };
 };
 
+/**
+ * The words of a run with its sound cues written where they stand ("Well [sighs], fine."): a cue is set apart from the word before it, and
+ * from the word after it unless punctuation follows, so "Well[sighs], fine" does not become "Well [sighs] , fine".
+ */
+const sentText = (run: Segment[]): string => {
+  let out = '';
+  let afterCue = false;
+  for (const segment of run) {
+    if (segment.cue) {
+      if (out && !/[\s(“"‘']$/u.test(out)) out += ' ';
+      out += `[${segment.cue}]`;
+      afterCue = true;
+      continue;
+    }
+    if (!segment.spoken) continue;
+    if (afterCue && !/^[\s.,;:!?…)\]”"’'।॥؟۔。！？]/u.test(segment.spoken)) out += ' ';
+    afterCue = false;
+    out += segment.spoken;
+  }
+  return tidy(out);
+};
+
 /** Splits one line of script into speech and pauses. Never throws: anything it does not understand stays text. */
-export const parseDirectives = (input: string, line?: number): ParsedLine => {
+export const parseDirectives = (input: string, line?: number, options: ParseOptions = {}): ParsedLine => {
   const text = String(input || '');
+  const cues: string[] = [];
   const notes: ScriptNote[] = [];
   const note = (code: ScriptNote['code'], level: ScriptNote['level'], tag: string, message: string) => notes.push({ ...(line ? { line } : {}), code, level, tag, message });
   const pieces: ScriptPiece[] = [];
@@ -129,9 +166,18 @@ export const parseDirectives = (input: string, line?: number): ParsedLine => {
     const run = segments;
     segments = [];
     const spoken = tidy(run.map((segment) => segment.spoken).join(''));
-    // Punctuation alone, or text that is only shown, is not sent to a voice.
-    if (!/[\p{L}\p{N}]/u.test(spoken)) return;
-    pieces.push({ kind: 'speech', shown: tidy(run.map((segment) => segment.shown).join('')), spoken, segments: run });
+    const runCues = run.flatMap((segment) => (segment.cue ? [segment.cue] : []));
+    // Punctuation alone, or text that is only shown, is not sent to a voice (a cue next to no words has nothing to go with).
+    if (!/[\p{L}\p{N}]/u.test(spoken)) {
+      for (const word of runCues) note('sound-cue', 'warn', `[${word}]`, `[${word}] has no words next to it, so nothing is sent: write a sound cue inside the line it belongs to ("[${word}] Oh, really?").`);
+      return;
+    }
+    for (const word of runCues) note('sound-cue', 'info', `[${word}]`, `[${word}] is a sound cue: it is sent to the voice where it stands, which Eleven v3 and later models act on as they see fit. It is not shown in captions.`);
+    const withCues = runCues.length > 0;
+    pieces.push({
+      kind: 'speech', shown: tidy(run.map((segment) => segment.shown).join('')), spoken, segments: run,
+      ...(withCues ? { sent: sentText(run) } : {}),
+    });
   };
 
   let plainStart = 0;
@@ -193,6 +239,15 @@ export const parseDirectives = (input: string, line?: number): ParsedLine => {
       // How the whole line is said; the tag itself is neither spoken nor shown.
       delivery = mergeDelivery(delivery, read.delivery);
       if (read.problem) note('unknown-mood', 'warn', `[${content.trim()}]`, `[${content.trim()}]: ${read.problem}`);
+    } else if (!/[:=]/.test(content)) {
+      // A word in brackets that is no directive: a sound cue ("[laughs]"). A voice that acts on cues is sent it where it stands.
+      const word = content.trim().replace(/\s+/g, ' ');
+      cues.push(word);
+      if (options.soundCues) {
+        segments.push({ shown: '', spoken: '', sub: false, cue: word });
+      } else {
+        note('unknown-tag', 'warn', `[${word}]`, `[${word}] is not a tag the Voice page knows, so it is not spoken. Known: [pause 1s], [beat], [long pause], [interrupt], [mood: worried], [whispering], [speed: 1.2] and [[shown|spoken]]. A sound cue like [laughs] is only sent to Eleven v3 and later ElevenLabs models.`);
+      }
     } else {
       note('unknown-tag', 'warn', `[${content.trim()}]`, `[${content.trim()}] is not a tag the Voice page knows, so it is not spoken. Known: [pause 1s], [beat], [long pause], [interrupt], [mood: worried], [whispering], [speed: 1.2] and [[shown|spoken]].`);
     }
@@ -208,12 +263,14 @@ export const parseDirectives = (input: string, line?: number): ParsedLine => {
     const hasSpeech = /[\p{L}\p{N}]/u.test(trimmed);
     return { pieces: hasSpeech ? [{ kind: 'speech', shown: trimmed, spoken: trimmed, segments: [{ shown: trimmed, spoken: trimmed, sub: false }] }] : [], shown: trimmed, spoken: hasSpeech ? trimmed : '', pauses: 0, pauseSeconds: 0, substitutions: 0, notes, plain: true, interrupts: false, leadingPause: false, trailingPause: false };
   }
+  const cueFields = cues.length ? { cues, ...(options.soundCues ? { cuesSent: true } : {}) } : {};
   const spoken = pieces.filter((piece): piece is SpeechPiece => piece.kind === 'speech').map((piece) => piece.spoken).join(' ');
   return {
     pieces, shown: tidy(shownAll), spoken, pauses, pauseSeconds, substitutions, notes, plain: false, interrupts,
     leadingPause: pieces[0]?.kind === 'pause',
     trailingPause: pieces.length > 0 && pieces[pieces.length - 1].kind === 'pause',
     ...(delivery ? { delivery } : {}),
+    ...cueFields,
   };
 };
 
@@ -227,14 +284,18 @@ export type ParsedScript = {
   interrupts: number;
   /** Lines with a mood or a speed. */
   deliveries: number;
+  /** Sound cues in the script ("[laughs]"), counted whether or not the voice acts on them. */
+  cues: number;
+  /** True when the voice acts on them, so they are sent. */
+  cuesSent: boolean;
   notes: ScriptNote[];
   /** True when any line uses a directive or holds an unknown tag. */
   used: boolean;
 };
 
 /** A whole script, line by line (line numbers start at 1 and count empty lines). */
-export const parseScriptText = (text: string): ParsedScript => {
-  const lines = String(text || '').split(/\r\n?|\n/).map((raw, index) => parseDirectives(raw, index + 1));
+export const parseScriptText = (text: string, options: ParseOptions = {}): ParsedScript => {
+  const lines = String(text || '').split(/\r\n?|\n/).map((raw, index) => parseDirectives(raw, index + 1, options));
   return {
     lines,
     shown: lines.map((entry) => entry.shown).join('\n'),
@@ -243,6 +304,8 @@ export const parseScriptText = (text: string): ParsedScript => {
     substitutions: lines.reduce((sum, entry) => sum + entry.substitutions, 0),
     interrupts: lines.filter((entry) => entry.interrupts).length,
     deliveries: lines.filter((entry) => entry.delivery).length,
+    cues: lines.reduce((sum, entry) => sum + (entry.cues?.length || 0), 0),
+    cuesSent: Boolean(options.soundCues),
     notes: lines.flatMap((entry) => entry.notes),
     used: lines.some((entry) => !entry.plain || entry.notes.length > 0),
   };
@@ -444,12 +507,12 @@ export type ScriptPlan = ParsedLine & {
 };
 
 /** Parses a line and cuts its speech to the engine's limit (`maxChars`, 0 = no limit). */
-export const planScript = (text: string, options: { maxChars?: number; line?: number } = {}): ScriptPlan => {
-  const parsed = parseDirectives(text, options.line);
+export const planScript = (text: string, options: { maxChars?: number; line?: number; soundCues?: boolean } = {}): ScriptPlan => {
+  const parsed = parseDirectives(text, options.line, { soundCues: options.soundCues });
   const parts: PlanPart[] = [];
   parsed.pieces.forEach((piece, index) => {
     if (piece.kind === 'pause') { parts.push({ kind: 'pause', seconds: piece.seconds, implicit: false }); return; }
-    const chunks = splitForSpeech(piece.spoken, options.maxChars || 0);
+    const chunks = splitForSpeech(piece.sent ?? piece.spoken, options.maxChars || 0);
     chunks.forEach((chunk, at) => {
       parts.push({ kind: 'speech', text: chunk.text, piece: index });
       if (at < chunks.length - 1 && chunk.gapAfter > 0) parts.push({ kind: 'pause', seconds: chunk.gapAfter, implicit: true });
@@ -458,6 +521,33 @@ export const planScript = (text: string, options: { maxChars?: number; line?: nu
   const speechParts = parts.filter((part) => part.kind === 'speech').length;
   return { ...parsed, parts, speechParts, chunked: parts.some((part) => part.kind === 'pause' && part.implicit) };
 };
+
+// --- Sound cues in the text a voice is sent ------------------------------------------------------------------
+
+/** A sound cue as it stands in sent text: "[laughs]", "[clears throat]" (a word or two, no colon). */
+const CUE_IN_TEXT = /\[\p{L}[\p{L}\p{N} _-]{0,30}\]/gu;
+
+/** Runs `change` over the text between the sound cues only, so a respelling never reaches into a cue ("laughs" in "[laughs]"). */
+export const mapOutsideCues = (text: string, change: (part: string) => string): string => {
+  let out = '';
+  let from = 0;
+  for (const match of text.matchAll(CUE_IN_TEXT)) {
+    const at = match.index ?? 0;
+    out += change(text.slice(from, at)) + match[0];
+    from = at + match[0].length;
+  }
+  return out + change(text.slice(from));
+};
+
+/** Sent text without its sound cues: the words only (for finding the language of a text, and for telling whether it holds any). */
+export const withoutCues = (text: string): string => text.replace(CUE_IN_TEXT, ' ');
+
+/** True when sent text holds a letter or a digit outside its sound cues (a chunk that is only a cue has nothing to say). */
+export const hasSpokenWords = (text: string): boolean => /[\p{L}\p{N}]/u.test(withoutCues(text));
+
+/** How many characters a voice is sent beyond the spoken words because of sound cues (the cues and the spaces round them). */
+export const extraSentCharacters = (plan: Pick<ParsedLine, 'pieces'>): number =>
+  plan.pieces.reduce((sum, piece) => sum + (piece.kind === 'speech' && piece.sent ? Math.max(0, [...piece.sent].length - [...piece.spoken].length) : 0), 0);
 
 // --- Shown words for captions ------------------------------------------------------------------------------
 
@@ -529,12 +619,13 @@ export const shownTimings = (text: string, timed: TimedWord[]): TimedWord[] => {
 };
 
 /** One sentence per kind of thing the script holds, for the line under the text box ("2 pauses (1.5 s) · 1 respelling"). */
-export const describeScriptTools = (script: Pick<ParsedScript, 'pauses' | 'pauseSeconds' | 'substitutions' | 'notes'> & { interrupts?: number; deliveries?: number }): string => {
+export const describeScriptTools = (script: Pick<ParsedScript, 'pauses' | 'pauseSeconds' | 'substitutions' | 'notes'> & { interrupts?: number; deliveries?: number; cues?: number; cuesSent?: boolean }): string => {
   const parts: string[] = [];
   if (script.pauses) parts.push(`${script.pauses} pause${script.pauses === 1 ? '' : 's'} (${round(script.pauseSeconds)} s)`);
   if (script.interrupts) parts.push(`${script.interrupts} interruption${script.interrupts === 1 ? '' : 's'}`);
   if (script.substitutions) parts.push(`${script.substitutions} shown/spoken pair${script.substitutions === 1 ? '' : 's'}`);
   if (script.deliveries) parts.push(`${script.deliveries} line${script.deliveries === 1 ? '' : 's'} with a mood or speed`);
+  if (script.cues && script.cuesSent) parts.push(`${script.cues} sound cue${script.cues === 1 ? '' : 's'}`);
   const unknown = script.notes.filter((entry) => entry.code === 'unknown-tag').length;
   if (unknown) parts.push(`${unknown} unknown tag${unknown === 1 ? '' : 's'}`);
   return parts.join(' · ');

@@ -8,10 +8,10 @@ import type { VoiceSettings } from './voiceStudio.ts';
 import { applyPronunciations, hasScopedEntries, pronunciationContext, type PronunciationEntry } from './voicePronunciation.ts';
 import { joinParts, silenceWav, type JoinPart } from './voiceJoin.ts';
 import { partKey, type ClipCache } from './voiceLineCache.ts';
-import { planScript, remapToShown, type PlanPart, type ScriptPlan, type SpeechPiece } from './voiceScript.ts';
+import { hasSpokenWords, mapOutsideCues, planScript, remapToShown, withoutCues, type PlanPart, type ScriptPlan, type SpeechPiece } from './voiceScript.ts';
 import { encodeWav16 } from './voiceSample.ts';
 import { analyzeSpeechRuns } from './voiceSpeechMap.ts';
-import { withDelivery } from './voiceMood.ts';
+import { acceptsCues, withDelivery } from './voiceMood.ts';
 import type { TimedWord } from './voiceTiming.ts';
 
 export type SpeakDeps = {
@@ -46,8 +46,10 @@ export const createSpeaker = (deps: SpeakDeps) => {
   const newId = () => `voice-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
   const spokenFor = (text: string, settings: VoiceSettings, options: SpeakOptions) => {
     const list = options.pronunciations || [];
-    // Only a list with entries for one language or voice needs to know which voice reads this piece, and in which language.
-    return applyPronunciations(text, list, hasScopedEntries(list) ? pronunciationContext(settings.voice, text) : undefined);
+    // Only a list with entries for one language or voice needs to know which voice reads this piece, and in which language (the words only: a
+    // sound cue is English whatever the text is). A respelling never reaches into a sound cue.
+    const context = hasScopedEntries(list) ? pronunciationContext(settings.voice, withoutCues(text)) : undefined;
+    return mapOutsideCues(text, (part) => applyPronunciations(part, list, context));
   };
   const keyFor = (text: string, settings: VoiceSettings, options: SpeakOptions) => partKey({
     engine: settings.engine, voice: settings.voice, rate: settings.rate, pitch: settings.pitch, volume: settings.volume,
@@ -56,7 +58,8 @@ export const createSpeaker = (deps: SpeakDeps) => {
     model: settings.engine === 'elevenlabs' ? settings.model : undefined,
     style: settings.engine === 'gemini' || settings.engine === 'elevenlabs' ? settings.style : undefined,
   });
-  const planFor = (text: string, settings: VoiceSettings): ScriptPlan => planScript(text, { maxChars: deps.maxCharsFor(settings) });
+  // A voice that acts on sound cues (Eleven v3 and later) is sent "[laughs]" where it stands; every other voice never sees it.
+  const planFor = (text: string, settings: VoiceSettings): ScriptPlan => planScript(text, { maxChars: deps.maxCharsFor(settings), soundCues: acceptsCues(settings) });
 
   /** How many calls to the engine speaking this line needs (0 when every piece is already in the memory). */
   const pendingCalls = (text: string, voice: VoiceSettings, options: SpeakOptions = {}): number => {
@@ -65,7 +68,7 @@ export const createSpeaker = (deps: SpeakDeps) => {
     // A mood or speed in the line changes the voice's speed, pitch and volume, so it is a different recording in the memory.
     const settings = withDelivery(voice, plan.delivery);
     for (const part of plan.parts) {
-      if (part.kind !== 'speech') continue;
+      if (part.kind !== 'speech' || !hasSpokenWords(part.text)) continue;
       const key = keyFor(spokenFor(part.text, settings, options), settings, options);
       if (options.useCache === false || !deps.cache.has(key)) missing.add(key);
     }
@@ -147,6 +150,8 @@ export const createSpeaker = (deps: SpeakDeps) => {
     let first: MediaItem | undefined;
     for (const part of plan.parts) {
       if (part.kind === 'pause') { sequence.push({ kind: 'silence', seconds: part.seconds }); continue; }
+      // A piece that is only a sound cue (a long line cut right after its last word) has nothing to say: the cue is lost, not sent alone.
+      if (!hasSpokenWords(part.text)) continue;
       const { item } = await speakPart(part.text, settings, options, stats);
       first = first || item;
       const decoded = await deps.decode(item);

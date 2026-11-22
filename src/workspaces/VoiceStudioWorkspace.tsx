@@ -19,14 +19,14 @@ import {
 import {
   assignBackupSpeakerVoices, assignSpeakerVoices, groupBySpeaker, lineWithMood, listSpeakers, parseSpeakerLines, scriptFileToText, speakerPrefix, voiceForLine, type VoiceOption,
 } from '../services/voiceSpeakers';
-import { describeDelivery, moodProblem, usesAudioTags } from '../services/voiceMood';
+import { acceptsCues, describeCues, describeDelivery, moodProblem, usesAudioTags } from '../services/voiceMood';
 import {
   PRONUNCIATIONS_CHANGED_EVENT, applyPronunciations, entryApplies, loadPronunciations, mergePronunciations, parsePronunciationJson, pronunciationContext,
   pronunciationScope, pronunciationsToJson, savePronunciations, scopeChoices, withScope, type PronunciationEntry, type PronunciationScope,
 } from '../services/voicePronunciation';
 import { KEY_TERM_LIMIT, buildKeyTerms, keyTermsEnabled, setKeyTermsEnabled } from '../services/voiceKeyTerms';
 import { CAPTION_FORMATS, CAPTION_SHAPES, captionsAtTimes, captionsForClip, captionsForClips, describeTimingSource, type CaptionFormat, type CaptionShape } from '../services/voiceTiming';
-import { describeScriptTools, parseDirectives, parseScriptText, shownTimings, type ScriptNote } from '../services/voiceScript';
+import { describeScriptTools, extraSentCharacters, parseDirectives, parseScriptText, shownTimings, type ScriptNote } from '../services/voiceScript';
 import { MAX_PIECE_CHOICES, forgetSpokenLines, loadMaxPiece, measureSpeakerLevels, pendingVoiceCalls, planVoiceLine, saveMaxPiece, speakScripted, type SpeakStats } from '../services/voiceScripted';
 import { takesVary } from '../services/voiceLineCache';
 import { voiceSetupProblems as collectVoiceProblems } from '../services/voiceCheck';
@@ -245,7 +245,8 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const selectedEdge = edgeVoices.find((voice) => voice.name === settings.voice);
   const scriptLines = useMemo(() => parseSpeakerLines(text), [text]);
   // Directives in the text: [pause 1s], [[shown|spoken]]; what captions show and what the voice says can differ.
-  const script = useMemo(() => parseScriptText(text), [text]);
+  // A sound cue like [laughs] is sent where it stands when the voice acts on it (Eleven v3 and later); for any other voice it is skipped and flagged.
+  const script = useMemo(() => parseScriptText(text, { soundCues: acceptsCues(settings) }), [text, settings.engine, settings.model]);
   // A mood written after a speaker's name that the editor does not know changes nothing: say so like any other unknown tag.
   const moodWarnings = useMemo((): ScriptNote[] => [...new Set(scriptLines.map((line) => line.mood).filter((mood): mood is string => Boolean(mood)))].flatMap((mood) => {
     const problem = moodProblem(mood);
@@ -577,12 +578,13 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     // A piece the voices already said this session is reused, so only what is not remembered costs credits.
     const paidCount = pieces.filter((piece, index) => engineIsPaid(lineSettings(index).engine) && pendingVoiceCalls(piece, lineSettings(index), { pronunciations }) > 0).length;
     const reusedCount = pieces.length - pieces.filter((piece, index) => pendingVoiceCalls(piece, lineSettings(index), { pronunciations }) > 0).length;
-    // What is sent to the paid engines, in characters of the text as it is spoken (pauses, moods and shown-only words left out): providers bill by it.
-    const paidCharacters = pieces.reduce((sum, piece, index) => (engineIsPaid(lineSettings(index).engine) && pendingVoiceCalls(piece, lineSettings(index), { pronunciations }) > 0 ? sum + [...planVoiceLine(piece, lineSettings(index)).spoken].length : sum), 0);
+    // What is sent to the paid engines, in characters of the text as it is spoken (pauses, moods and shown-only words left out, sound cues counted): providers bill by it.
+    const countSent = (piece: string, voice: VoiceSettings) => { const plan = planVoiceLine(piece, voice); return [...plan.spoken].length + extraSentCharacters(plan); };
+    const paidCharacters = pieces.reduce((sum, piece, index) => (engineIsPaid(lineSettings(index).engine) && pendingVoiceCalls(piece, lineSettings(index), { pronunciations }) > 0 ? sum + countSent(piece, lineSettings(index)) : sum), 0);
     const sizeSentence = paidCharacters ? ` About ${paidCharacters.toLocaleString()} characters are sent.` : '';
     const reuseSentence = reusedCount ? ` ${reusedCount === 1 ? 'One was' : `${reusedCount} were`} already made earlier and ${reusedCount === 1 ? 'is' : 'are'} reused.` : '';
     // The ElevenLabs part of that, set against what the plan still has (read free from the account; nothing is added when it cannot be read).
-    const elevenCharacters = pieces.reduce((sum, piece, index) => (lineSettings(index).engine === 'elevenlabs' && pendingVoiceCalls(piece, lineSettings(index), { pronunciations }) > 0 ? sum + [...planVoiceLine(piece, lineSettings(index)).spoken].length : sum), 0);
+    const elevenCharacters = pieces.reduce((sum, piece, index) => (lineSettings(index).engine === 'elevenlabs' && pendingVoiceCalls(piece, lineSettings(index), { pronunciations }) > 0 ? sum + countSent(piece, lineSettings(index)) : sum), 0);
     const accountSentence = paidCount > 1 && elevenCharacters > 0 ? await speakQuestionNote(elevenCharacters) : '';
     if (paidCount > 1 && !(await confirmAction(fixed ? `${paidCount} of the ${pieces.length} clips use paid engines. Each one uses provider credits.${sizeSentence}${reuseSentence}${accountSentence ? ` ${accountSentence}` : ''}` : `${paidCount} clips will be made with ${VOICE_ENGINE_LABELS[settings.engine]}. Each one uses provider credits.${sizeSentence}${reuseSentence}${accountSentence ? ` ${accountSentence}` : ''}`, { title: 'Make the voice clips?', confirmLabel: `Make ${pieces.length}` }))) return;
     const batchNumber = (batchCounter.current += 1);
@@ -898,14 +900,22 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const elevenModel = speechModelList.find((entry) => entry.id === (settings.model || DEFAULT_SPEECH_MODEL));
   const languageNote = usesNeuralVoiceList(settings.engine) ? voiceLanguageNote(script.shown, settings.voice)
     : settings.engine === 'elevenlabs' ? modelLanguageNote(elevenModel, script.shown, speechModelList) : null;
+  /** The ElevenLabs model a clip was made with: the one its voice recorded (empty means the account default), and only a clip with no record takes the page's choice. */
+  const clipModel = (clip: Clip, engine: string): string => (clip.voice ? clip.voice.model || DEFAULT_SPEECH_MODEL : (engine === settings.engine ? settings.model : undefined) || DEFAULT_SPEECH_MODEL);
   /** How a clip's line was said when it holds a mood or a speed: what changed for the engine it was made with, or that the engine ignores it. */
   const deliveryNote = (clip: Clip): string => {
     const engine = clip.voice?.engine || clip.engine || settings.engine;
     const delivery = parseDirectives(clip.raw || '').delivery;
     // A model that takes no style setting is not sent a mood's change of speed, stability and style.
-    const modelId = clip.voice?.model || (engine === settings.engine ? settings.model : undefined) || DEFAULT_SPEECH_MODEL;
+    const modelId = clipModel(clip, engine);
     if (engine === 'elevenlabs' && delivery && !usesAudioTags(modelId) && speechModelList.find((entry) => entry.id === modelId)?.canUseStyle === false) return `${delivery.mood || `speed ${delivery.speed}×`}: this ElevenLabs model takes no speed, stability or style change, so the line is said as usual`;
     return describeDelivery(delivery, engine, modelId);
+  };
+  /** What the voice a clip was made with did with the sound cues of its line ([laughs]): sent where they stand, or left out. */
+  const cueNote = (clip: Clip): string => {
+    const engine = clip.voice?.engine || clip.engine || settings.engine;
+    const modelId = clipModel(clip, engine);
+    return describeCues(parseDirectives(clip.raw || '').cues, engine, modelId);
   };
   /** How long a script line took to say, when a clip of that line has been made (the newest one). Lines with a speaker name are matched without it. */
   const spokenSeconds = (rawLine: string): number | undefined => {
@@ -1558,6 +1568,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
               <li key={clip.id} className="mb-2 rounded-lg border border-fg/10 bg-card p-2 text-xs" data-testid="voice-clip">
                 <div className="mb-1 line-clamp-2 text-fg-muted" title={clip.text}>{clip.speaker && <strong className="mr-1 text-fg" data-testid="clip-speaker">{clip.speaker}:</strong>}{clip.silent ? <em data-testid="clip-pause">Pause{clip.item?.duration ? ` · ${clip.item.duration.toFixed(1)} s` : ''}</em> : clip.text}</div>
                 {!clip.silent && clip.raw && deliveryNote(clip) && <div className="mb-1 text-[10px] text-fg-subtle" data-testid="clip-delivery">{deliveryNote(clip)}</div>}
+                {!clip.silent && clip.raw && cueNote(clip) && <div className="mb-1 text-[10px] text-fg-subtle" data-testid="clip-cues">{cueNote(clip)}</div>}
                 {clip.status === 'making' && <div className="text-accent">Speaking…</div>}
                 {clip.status === 'waiting' && <div className="text-fg-subtle">Waiting…</div>}
                 {clip.status === 'error' && <div className="text-danger">{clip.error}</div>}

@@ -203,6 +203,21 @@ export const usesAudioTags = (modelId: string | undefined): boolean => /^eleven_
 /** What an audio-tag model is sent: the tags in front of the line, or the line itself when there are none. */
 export const audioTagsText = (text: string, tags: string | undefined): string => (tags && tags.trim() ? `${tags.trim()} ${text}` : text);
 
+/**
+ * True when this voice acts on a sound cue written inside a line ("Well [sighs] fine.", "[laughs] No!"): Eleven v3 and the later ElevenLabs
+ * models, which take bracketed audio tags in the text itself. Every other voice would read the word aloud or ignore it, so it is left out.
+ */
+export const acceptsCues = (settings: { engine?: string; model?: string } | undefined): boolean => settings?.engine === 'elevenlabs' && usesAudioTags(settings.model);
+
+/** One sentence about the sound cues of a line: what the voice it was made with did with them ('' when there are none). */
+export const describeCues = (cues: string[] | undefined, engine: string, modelId?: string): string => {
+  const names = [...new Set((cues || []).map((cue) => String(cue).trim()).filter(Boolean))].map((cue) => `[${cue}]`).join(' ');
+  if (!names) return '';
+  return acceptsCues({ engine, model: modelId })
+    ? `Sound cues ${names}: sent to Eleven v3 where they stand (it acts on them as it sees fit)`
+    : `Sound cues ${names}: left out, this voice does not act on them (Eleven v3 does)`;
+};
+
 /** What Gemini is sent: the line told how to be said ("Say sadly: …"), or the line itself when there is nothing to tell. */
 export const geminiSpeechText = (text: string, style: string | undefined): string => (style && style.trim() ? `Say ${style.trim()}: ${text}` : text);
 

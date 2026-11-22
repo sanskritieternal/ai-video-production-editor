@@ -88,6 +88,38 @@ for (let i = 0; i < rounds; i += 1) {
       run('cloneAdvice', facts, () => account.cloneAdvice(facts), (value) => (value === null ? '' : clean(value)));
     }
   }
+  // ---- sound cues inside a line: "[laughs]" kept for a voice that acts on them, skipped for every other
+  {
+    const cueWords = ['laughs', 'sighs', 'clears throat', 'x', 'A-b', 'é', '1', 'a:b', 'whispering', 'pause 1s', 'beat', 'interrupt', '', ' ', 'a'.repeat(40)];
+    const cued = t.split(' ').map((word) => (rand() < 0.3 ? '[' + pick(cueWords) + ']' + (rand() < 0.5 ? ' ' : '') + word : word)).join(' ');
+    const squash = (value) => String(value).replace(/\s+/g, '');
+    // A [[shown|spoken]] pair holds the user's own letters, which may look like a cue: those lines are only checked for crashes and time.
+    const literal = cued.includes('[[');
+    const maxChars = pick([0, 0, 60, 80, 200, hostile()]);
+    for (const soundCues of [false, true]) {
+      const parsed = run('parseDirectives (cues)', { cued, soundCues }, () => script.parseDirectives(cued, 1, { soundCues }), (line) => {
+        const speech = line.pieces.filter((piece) => piece.kind === 'speech');
+        if (!soundCues && speech.some((piece) => piece.sent !== undefined)) return 'a voice without cues was given sent text';
+        // Taking each cue out of what is sent, once, leaves the spoken words (spaces aside).
+        let sentAll = speech.map((piece) => piece.sent ?? piece.spoken).join('');
+        for (const cue of line.cues || []) sentAll = sentAll.replace('[' + cue + ']', '');
+        const spokenAll = speech.map((piece) => piece.spoken).join('');
+        if (soundCues && !literal && squash(sentAll) !== squash(spokenAll)) return 'sent text and spoken text differ beyond their cues: ' + sentAll + ' / ' + spokenAll;
+        if (!literal && /\[[^\]\n]*(laughs|sighs)\]/.test(line.shown)) return 'a cue is shown in captions';
+        const extra = script.extraSentCharacters(line);
+        if (!(Number.isFinite(extra) && extra >= 0)) return 'extra characters that are not a count';
+        if (!soundCues && extra !== 0) return 'extra characters for a voice without cues';
+        return '';
+      });
+      run('planScript (cues)', { cued, soundCues, maxChars }, () => script.planScript(cued, { maxChars, soundCues }), (plan) => {
+        for (const part of plan.parts) if (part.kind === 'speech' && typeof part.text !== 'string') return 'a piece without text';
+        return typeof script.hasSpokenWords(plan.parts.map((part) => (part.kind === 'speech' ? part.text : '')).join(' ')) === 'boolean' ? '' : 'not a boolean';
+      });
+      run('parseScriptText (cues)', { cued, soundCues }, () => script.parseScriptText(cued, { soundCues }), (value) => (Number.isFinite(value.cues) ? '' : 'a cue count that is not a number'));
+      void parsed;
+    }
+    run('mapOutsideCues', cued, () => script.mapOutsideCues(cued, (part) => part), (value) => (value === cued ? '' : 'text changed by an identity respelling'));
+  }
   run('deliveryTags', told, () => mood.deliveryTags(told), (tags) => (typeof tags === 'string' && (tags === '' || /^\[[a-z ]+\]( \[[a-z ]+\])*$/.test(tags)) ? '' : 'tags that are not plain words in brackets'));
   run('usesAudioTags', t, () => mood.usesAudioTags(pick([t, 'eleven_v3', 'eleven_v2', undefined, null, 5])), (flag) => (typeof flag === 'boolean' ? '' : 'not a boolean'));
   run('geminiSpeechText', { t, told }, () => mood.geminiSpeechText(t, mood.deliveryStyle(told)), (sent) => (typeof sent === 'string' && sent.endsWith(t) ? '' : 'the text is not what Gemini is sent last'));

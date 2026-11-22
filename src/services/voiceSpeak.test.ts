@@ -379,3 +379,48 @@ test('an Eleven v3 line is told with audio tags, which are another recording tha
   assert.equal(last.style, undefined);
   assert.ok(last.expression);
 });
+
+test('a sound cue goes to an Eleven v3 voice where it stands, and to no other voice', async () => {
+  const { speaker, calls } = makeSpeaker();
+  const v3: VoiceSettings = { engine: 'elevenlabs', voice: 'abc', rate: 0, pitch: 0, volume: 0, model: 'eleven_v3' };
+  const v2: VoiceSettings = { ...v3, model: 'eleven_multilingual_v2' };
+  const item = await speaker.speak('Well [sighs] I suppose so. [laughs] Fine.', v3);
+  assert.deepEqual(calls, ['Well [sighs] I suppose so. [laughs] Fine.'], 'one call, the cues where they stand');
+  assert.equal(item.prompt, 'Well I suppose so. Fine.', 'captions never show a cue');
+  await speaker.speak('Well [sighs] I suppose so. [laughs] Fine.', v2);
+  await speaker.speak('Well [sighs] I suppose so. [laughs] Fine.', { ...SETTINGS });
+  assert.deepEqual(calls.slice(1), ['Well I suppose so. Fine.', 'Well I suppose so. Fine.'], 'the older model and an Edge voice never see the cue, and no stray space is left');
+  // Another cue is another recording; the same cue again is remembered.
+  await speaker.speak('Well [laughs] I suppose so. [laughs] Fine.', v3);
+  await speaker.speak('Well [laughs] I suppose so. [laughs] Fine.', v3);
+  assert.equal(calls.length, 4);
+});
+
+test('a respelling never reaches into a sound cue, and the language is read from the words only', async () => {
+  const { speaker, calls } = makeSpeaker();
+  const v3: VoiceSettings = { engine: 'elevenlabs', voice: 'abc', rate: 0, pitch: 0, volume: 0, model: 'eleven_v3' };
+  const pronunciations = [{ write: 'sighs', say: 'SIGHS' }, { write: 'Fine', say: 'fyne' }];
+  await speaker.speak('Oh [sighs] Fine, it sighs.', v3, { pronunciations });
+  assert.deepEqual(calls, ['Oh [sighs] fyne, it SIGHS.']);
+});
+
+test('how many calls a line with a cue needs is the same as speaking it', async () => {
+  const { speaker } = makeSpeaker();
+  const v3: VoiceSettings = { engine: 'elevenlabs', voice: 'abc', rate: 0, pitch: 0, volume: 0, model: 'eleven_v3' };
+  assert.equal(speaker.pendingCalls('Hello [sighs] there.', v3), 1);
+  await speaker.speak('Hello [sighs] there.', v3);
+  assert.equal(speaker.pendingCalls('Hello [sighs] there.', v3), 0);
+  assert.equal(speaker.pendingCalls('Hello [laughs] there.', v3), 1, 'another cue is not remembered');
+  assert.equal(speaker.pendingCalls('Hello [laughs] there.', { ...v3, model: 'eleven_multilingual_v2' }), 1);
+});
+
+test('a piece of a long line that is only a sound cue is not sent alone', async () => {
+  const { speaker, calls } = makeSpeaker({ maxChars: 60 });
+  const v3: VoiceSettings = { engine: 'elevenlabs', voice: 'abc', rate: 0, pitch: 0, volume: 0, model: 'eleven_v3' };
+  const plan = speaker.planFor('The quick brown fox jumps over the lazy dog every morning. [sighs]', v3);
+  assert.ok(plan.parts.some((part) => part.kind === 'speech' && part.text === '[sighs]'), 'the cut left the cue alone in its piece');
+  assert.equal(speaker.pendingCalls('The quick brown fox jumps over the lazy dog every morning. [sighs]', v3), 1, 'it is not counted as a call');
+  const item = await speaker.speak('The quick brown fox jumps over the lazy dog every morning. [sighs]', v3);
+  assert.deepEqual(calls, ['The quick brown fox jumps over the lazy dog every morning.']);
+  assert.equal(item.prompt, 'The quick brown fox jumps over the lazy dog every morning.');
+});
