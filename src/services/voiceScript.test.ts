@@ -478,3 +478,42 @@ test('a cue is set apart from its words, and punctuation stays next to the word 
   assert.equal(sentOf('Hi (really [laughs]) there'), 'Hi (really [laughs]) there');
   assert.equal(sentOf('So [sighs][laughs] ok'), 'So [sighs] [laughs] ok');
 });
+
+test('a comment line is not spoken, not shown and not a piece, and the lines round it read as if it were not there', async () => {
+  const { parseDirectives, parseScriptText, describeScriptTools, planScript } = await import('./voiceScript.ts');
+  const only = parseDirectives('// slower here, she is crying');
+  assert.deepEqual(only.pieces, []);
+  assert.equal(only.shown, '');
+  assert.equal(only.spoken, '');
+  assert.equal(only.comments, 1);
+  assert.equal(only.plain, false);
+  const inside = parseDirectives('Hello\n// an aside\nthere [pause 1s] again.');
+  const without = parseDirectives('Hello\nthere [pause 1s] again.');
+  assert.equal(inside.spoken, without.spoken);
+  assert.equal(inside.shown, without.shown);
+  assert.equal(inside.comments, 1);
+  assert.equal(planScript('// only a note').speechParts, 0);
+  const script = parseScriptText('Hello.\n// a\n// b\nBye.');
+  assert.equal(script.comments, 2);
+  assert.equal(script.used, true);
+  assert.equal(script.shown, 'Hello.\n\n\nBye.');
+  assert.equal(describeScriptTools(script), '2 comment lines');
+  assert.equal(describeScriptTools(parseScriptText('// one')), '1 comment line');
+  assert.equal(parseScriptText('Plain.').comments, 0);
+  assert.equal(parseDirectives('Plain line.').comments, undefined);
+  // Not a comment: a URL, and a // that is not at the start.
+  assert.equal(parseDirectives('See https://example.com now.').spoken, 'See https://example.com now.');
+  assert.equal(parseDirectives('Ravi: hello // no').spoken, 'Ravi: hello // no');
+});
+
+test('a text with a comment line reads exactly like the same text without it, spaces and all', async () => {
+  const { parseDirectives } = await import('./voiceScript.ts');
+  for (const text of ['Hello\tthere,   friend.', 'One line.\nSecond   line.']) {
+    const withNote = parseDirectives(text + '\n// a note');
+    const without = parseDirectives(text);
+    assert.equal(withNote.spoken, without.spoken);
+    assert.equal(withNote.shown, without.shown);
+    assert.equal(withNote.plain, false, 'it is a text with a tool used');
+    assert.equal(without.plain, true);
+  }
+});

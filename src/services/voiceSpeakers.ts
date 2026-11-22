@@ -4,6 +4,7 @@
 // and give each speaker a default voice (first speaker: the main voice; the others alternate
 // female/male voices of the same language where the voice list has them).
 import { voiceLanguage } from './voiceFallback.ts';
+import { isCommentLine } from './voiceComment.ts';
 
 export type ScriptLine = {
   /** Speaker name as written, or null for lines before the first speaker. */
@@ -63,6 +64,8 @@ export const parseSpeakerLines = (text: string): ScriptLine[] => {
   let current: string | null = null;
   let mood: string | undefined;
   for (const raw of String(text || '').split(/\r\n?|\n/)) {
+    // A comment line (starting with //) is a note for the writer: it is nobody's line.
+    if (isCommentLine(raw)) continue;
     const prefix = speakerPrefix(raw);
     if (prefix) {
       current = prefix.speaker;

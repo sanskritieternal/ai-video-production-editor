@@ -8,6 +8,7 @@
 // The model call is passed in (`ask`), so this runs under node's test runner.
 import { directiveSpans } from './voiceScript.ts';
 import { speakerPrefix } from './voiceSpeakers.ts';
+import { isCommentLine } from './voiceComment.ts';
 
 export type Language = {
   code: string;
@@ -135,6 +136,8 @@ export type ProtectedLine = {
 const MARKER = /<\s*t(\d+)\s*\/?\s*>/g;
 
 export const protectLine = (raw: string): ProtectedLine => {
+  // A comment line (starting with //) is a note for the writer: it is kept as it is and never sent to the model.
+  if (isCommentLine(raw)) return { raw, speaker: null, lead: '', tail: '', body: String(raw || '').trim(), markers: [], hasSpeech: false };
   const prefix = speakerPrefix(raw);
   const speaker = prefix ? prefix.speaker : null;
   const rest = (prefix ? prefix.rest : String(raw || '')).trim();

@@ -230,3 +230,13 @@ test('a mood written after the name survives translation and is not sent to the 
   assert.equal(protectLine('Ravi: Hello').mood, undefined);
   assert.equal(restoreLine(protectLine('Ravi: Hello'), 'नमस्ते').text, 'Ravi: नमस्ते');
 });
+
+test('a comment line is kept as it is and is never sent to the text provider', async () => {
+  const { ask, prompts } = fakeModel();
+  const result = await translateScript(['Ravi: Hello.', '// slower here, she is crying', 'Meera: Goodbye.'].join('\n'), { target: german, mode: 'same', ask });
+  assert.equal(prompts.length, 1);
+  assert.ok(!prompts[0].includes('slower here'), 'the note is not in the question');
+  assert.equal(result.text, 'Ravi: Hello. (de)\n// slower here, she is crying\nMeera: Goodbye. (de)');
+  assert.equal(result.lines[1].wasTranslated, false);
+  assert.equal(result.translatedCount, 2);
+});

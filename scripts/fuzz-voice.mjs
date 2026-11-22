@@ -8,8 +8,8 @@
 // Timeline with NaN in it is not tried: that would be a bug of whoever made it.
 const base = new URL('../src/services/', import.meta.url).href;
 const load = (name) => import(base + name + '.ts');
-const [speakers, script, mood, flow, translate, timing, qc, hear, exp, design, settings, models, convert, cast, charVoice, dialogue, dub, sample, pron, keyTerms, speechMap, selfTest, voiceClean, account, trimMod, direct] = await Promise.all([
-  'voiceSpeakers', 'voiceScript', 'voiceMood', 'scriptFlow', 'voiceTranslate', 'voiceTiming', 'voiceQc', 'voiceHear', 'voiceExport', 'elevenLabsDesign', 'elevenLabsSettings', 'elevenLabsModels', 'elevenLabsConvert', 'voiceCast', 'characterVoice', 'voiceDialogue', 'voiceDub', 'voiceSample', 'voicePronunciation', 'voiceKeyTerms', 'voiceSpeechMap', 'voiceSelfTest', 'voiceClean', 'elevenLabsAccount', 'voiceTrim', 'voiceDirect',
+const [speakers, script, mood, flow, translate, timing, qc, hear, exp, design, settings, models, convert, cast, charVoice, dialogue, dub, sample, pron, keyTerms, speechMap, selfTest, voiceClean, account, trimMod, direct, comment, clipSplit] = await Promise.all([
+  'voiceSpeakers', 'voiceScript', 'voiceMood', 'scriptFlow', 'voiceTranslate', 'voiceTiming', 'voiceQc', 'voiceHear', 'voiceExport', 'elevenLabsDesign', 'elevenLabsSettings', 'elevenLabsModels', 'elevenLabsConvert', 'voiceCast', 'characterVoice', 'voiceDialogue', 'voiceDub', 'voiceSample', 'voicePronunciation', 'voiceKeyTerms', 'voiceSpeechMap', 'voiceSelfTest', 'voiceClean', 'elevenLabsAccount', 'voiceTrim', 'voiceDirect', 'voiceComment', 'voiceClipSplit',
 ].map(load));
 
 let seed = Number(process.argv[2] || 12345);
@@ -159,6 +159,21 @@ for (let i = 0; i < rounds; i += 1) {
       return typeof r === 'object' ? '' : 'an answer that is not a delivery';
     });
     run('directionPrompt', note, () => direct.directionPrompt(note, current), (p) => (typeof p === 'string' && p.length < 2500 ? '' : 'a prompt that is not text or is too long'));
+  }
+  // ---- comment lines: a line that starts with // is never spoken, shown, split into a clip or sent to a model
+  {
+    const noted = t.split('\n').map((line) => (rand() < 0.3 ? pick(['// ', '  //', '//', '\t// ']) + line : line)).join(pick(['\n', '\r\n', '\n\n']));
+    const startsWithComment = (line) => /^[ \t]*\/\//.test(line);
+    run('stripComments', noted, () => comment.stripComments(noted), (out) => (out.split(/\r\n?|\n/).some(startsWithComment) ? 'a comment line was left' : (comment.countComments(out) === 0 ? '' : 'comments counted after they were taken out')));
+    for (const mode of ['single', 'paragraphs', 'lines']) {
+      run('splitIntoClips/' + mode, noted, () => clipSplit.splitIntoClips(noted, mode), (clips) => (clips.some((clip) => clip.split('\n').some(startsWithComment)) ? 'a clip that starts with a comment' : ''));
+    }
+    run('parseDirectives (comments)', noted, () => script.parseDirectives(noted, 1), (line) => {
+      const stripped = comment.stripComments(noted);
+      const same = script.parseDirectives(stripped, 1);
+      if (line.spoken !== same.spoken || line.shown !== same.shown) return 'a comment changed what is spoken or shown';
+      return (line.comments || 0) === comment.countComments(noted) ? '' : 'the comments are miscounted';
+    });
   }
   run('deliveryTags', told, () => mood.deliveryTags(told), (tags) => (typeof tags === 'string' && (tags === '' || /^\[[a-z ]+\]( \[[a-z ]+\])*$/.test(tags)) ? '' : 'tags that are not plain words in brackets'));
   run('usesAudioTags', t, () => mood.usesAudioTags(pick([t, 'eleven_v3', 'eleven_v2', undefined, null, 5])), (flag) => (typeof flag === 'boolean' ? '' : 'not a boolean'));

@@ -1020,3 +1020,20 @@ test('voice_direct_line asks the text provider only when asked to, keeps its ans
     setDirectionAsker(null);
   }
 });
+
+test('voice_script_check counts comment lines and leaves them out of what is shown', async () => {
+  const { ctx } = createTestContext();
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const text = ['Hello there.', '// slower here, she is crying', '// and a pause after', 'Bye now.'].join(String.fromCharCode(10));
+    const result = await mcp.call('voice_script_check', { text });
+    assert.equal(result.comments, 2);
+    assert.equal(result.usesDirectives, true);
+    assert.match(result.summary, /2 comment lines/);
+    assert.equal(result.shownText, ['Hello there.', '', '', 'Bye now.'].join(String.fromCharCode(10)));
+    assert.deepEqual(result.lines.map((entry: any) => entry.line), [1, 4], 'the comment lines are not lines to speak');
+    assert.equal((await mcp.call('voice_script_check', { text: 'Just words.' })).comments, undefined);
+  } finally {
+    mcp.dispose();
+  }
+});

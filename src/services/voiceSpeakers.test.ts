@@ -131,3 +131,9 @@ test('a mood after the name travels with the text as a tag, and a line without o
   assert.equal(lineWithMood({ text: 'Where is he?' }), 'Where is he?');
   assert.deepEqual(parseSpeakerLines('Meera (very worried): Where is he?\nHe is late.').map((line) => lineWithMood(line)), ['[mood: very worried] Where is he?', '[mood: very worried] He is late.']);
 });
+
+test('a comment line is nobody\'s line, and does not carry the speaker on', async () => {
+  const { parseSpeakerLines } = await import('./voiceSpeakers.ts');
+  const lines = parseSpeakerLines(['Ravi: Hello.', '// Meera should hurry here', 'Meera: Hi.', '   // another note', 'And more.'].join('\n'));
+  assert.deepEqual(lines.map((line) => [line.speaker, line.text]), [['Ravi', 'Hello.'], ['Meera', 'Hi.'], ['Meera', 'And more.']]);
+});

@@ -14,6 +14,7 @@
 //   [laughs]  [sighs]  [clears throat]                a sound cue: any other tag-shaped word without a colon. A voice that acts on cues
 //                                                     (Eleven v3 and later, see acceptsCues) is sent it where it stands; every other voice
 //                                                     skips it, as it skips any unknown tag. Never shown in captions.
+//   // a note                                     a line that starts with // is a comment: not spoken, not shown, not a clip (voiceComment.ts)
 // Text in [ ] that does not look like a tag ("[1]", "[a+b]") is read as written.
 //
 // Long text is cut at sentence ends (. ! ? … the Devanagari danda । ॥ Arabic ؟ ۔ and CJK 。！？), never after a known
@@ -21,6 +22,7 @@
 // comma, then at a space, and only then between letters (never inside a letter with its vowel signs, ZWJ or ZWNJ).
 import { alignTextToTimedWords, scriptTokens, type TimedWord } from './voiceTiming.ts';
 import { isMoodPhrase, mergeDelivery, moodProblem, type Delivery } from './voiceMood.ts';
+import { countComments, stripComments } from './voiceComment.ts';
 
 export const PAUSE_SECONDS = { short: 0.3, beat: 0.4, pause: 0.6, long: 1.2, max: 10 } as const;
 /** Silence added between the pieces of one long text, so the joins sound like the voice's own pauses. */
@@ -57,6 +59,8 @@ export type ParsedLine = {
   trailingPause: boolean;
   /** [mood: worried], [whispering] or [speed: 1.2] in the line: how all of it is said (see voiceMood.ts). Not spoken, not shown. */
   delivery?: Delivery;
+  /** How many comment lines (starting with //) were left out of this text. */
+  comments?: number;
   /** The sound cues in the line, in order ("laughs", "clears throat"): tag-shaped words without a colon that are no other directive. */
   cues?: string[];
   /** True when those cues are kept in what the voice is sent (see ParseOptions.soundCues). */
@@ -142,7 +146,10 @@ const sentText = (run: Segment[]): string => {
 
 /** Splits one line of script into speech and pauses. Never throws: anything it does not understand stays text. */
 export const parseDirectives = (input: string, line?: number, options: ParseOptions = {}): ParsedLine => {
-  const text = String(input || '');
+  const original = String(input || '');
+  // Comment lines (a line that starts with //) are notes for the writer: they are taken out before anything is read.
+  const comments = countComments(original);
+  const text = comments ? stripComments(original) : original;
   const cues: string[] = [];
   const notes: ScriptNote[] = [];
   const note = (code: ScriptNote['code'], level: ScriptNote['level'], tag: string, message: string) => notes.push({ ...(line ? { line } : {}), code, level, tag, message });
@@ -261,7 +268,7 @@ export const parseDirectives = (input: string, line?: number, options: ParseOpti
     // Nothing to interpret: the voice gets the text exactly as written.
     const trimmed = text.trim();
     const hasSpeech = /[\p{L}\p{N}]/u.test(trimmed);
-    return { pieces: hasSpeech ? [{ kind: 'speech', shown: trimmed, spoken: trimmed, segments: [{ shown: trimmed, spoken: trimmed, sub: false }] }] : [], shown: trimmed, spoken: hasSpeech ? trimmed : '', pauses: 0, pauseSeconds: 0, substitutions: 0, notes, plain: true, interrupts: false, leadingPause: false, trailingPause: false };
+    return { pieces: hasSpeech ? [{ kind: 'speech', shown: trimmed, spoken: trimmed, segments: [{ shown: trimmed, spoken: trimmed, sub: false }] }] : [], shown: trimmed, spoken: hasSpeech ? trimmed : '', pauses: 0, pauseSeconds: 0, substitutions: 0, notes, plain: comments === 0, interrupts: false, leadingPause: false, trailingPause: false, ...(comments ? { comments } : {}) };
   }
   const cueFields = cues.length ? { cues, ...(options.soundCues ? { cuesSent: true } : {}) } : {};
   const spoken = pieces.filter((piece): piece is SpeechPiece => piece.kind === 'speech').map((piece) => piece.spoken).join(' ');
@@ -270,6 +277,7 @@ export const parseDirectives = (input: string, line?: number, options: ParseOpti
     leadingPause: pieces[0]?.kind === 'pause',
     trailingPause: pieces.length > 0 && pieces[pieces.length - 1].kind === 'pause',
     ...(delivery ? { delivery } : {}),
+    ...(comments ? { comments } : {}),
     ...cueFields,
   };
 };
@@ -284,6 +292,8 @@ export type ParsedScript = {
   interrupts: number;
   /** Lines with a mood or a speed. */
   deliveries: number;
+  /** Comment lines (starting with //), which are not spoken. */
+  comments: number;
   /** Sound cues in the script ("[laughs]"), counted whether or not the voice acts on them. */
   cues: number;
   /** True when the voice acts on them, so they are sent. */
@@ -304,6 +314,7 @@ export const parseScriptText = (text: string, options: ParseOptions = {}): Parse
     substitutions: lines.reduce((sum, entry) => sum + entry.substitutions, 0),
     interrupts: lines.filter((entry) => entry.interrupts).length,
     deliveries: lines.filter((entry) => entry.delivery).length,
+    comments: lines.reduce((sum, entry) => sum + (entry.comments || 0), 0),
     cues: lines.reduce((sum, entry) => sum + (entry.cues?.length || 0), 0),
     cuesSent: Boolean(options.soundCues),
     notes: lines.flatMap((entry) => entry.notes),
@@ -619,8 +630,9 @@ export const shownTimings = (text: string, timed: TimedWord[]): TimedWord[] => {
 };
 
 /** One sentence per kind of thing the script holds, for the line under the text box ("2 pauses (1.5 s) · 1 respelling"). */
-export const describeScriptTools = (script: Pick<ParsedScript, 'pauses' | 'pauseSeconds' | 'substitutions' | 'notes'> & { interrupts?: number; deliveries?: number; cues?: number; cuesSent?: boolean }): string => {
+export const describeScriptTools = (script: Pick<ParsedScript, 'pauses' | 'pauseSeconds' | 'substitutions' | 'notes'> & { interrupts?: number; deliveries?: number; cues?: number; cuesSent?: boolean; comments?: number }): string => {
   const parts: string[] = [];
+  if (script.comments) parts.push(`${script.comments} comment line${script.comments === 1 ? '' : 's'}`);
   if (script.pauses) parts.push(`${script.pauses} pause${script.pauses === 1 ? '' : 's'} (${round(script.pauseSeconds)} s)`);
   if (script.interrupts) parts.push(`${script.interrupts} interruption${script.interrupts === 1 ? '' : 's'}`);
   if (script.substitutions) parts.push(`${script.substitutions} shown/spoken pair${script.substitutions === 1 ? '' : 's'}`);

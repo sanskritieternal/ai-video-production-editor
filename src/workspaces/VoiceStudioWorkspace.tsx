@@ -1486,6 +1486,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                 <ul className="flex flex-col gap-0.5 text-[11px] text-fg-subtle">
                   <li><code>[pause 500ms]</code> <code>[pause 1.5s]</code> <code>[pause 2]</code> silence of that length (<code>[pause]</code> 0.6 s, at most 10 s; a bare number is seconds, over 10 it is read as milliseconds).</li>
                   <li><code>[short pause]</code> 0.3 s · <code>[beat]</code> 0.4 s · <code>[long pause]</code> 1.2 s.</li>
+                  <li><code>// a note</code> a line that starts with // is a comment for you: it is not spoken, not shown in captions, not a clip and not translated.</li>
                   <li><code>[interrupt]</code> at the start of a line: with several speakers, All to Timeline starts it 0.3 s before the line before it ends.</li>
                   <li><code>{'[[NPX|N P X]]'}</code> captions show NPX, the voice says N P X. <code>{'[[(laughs)|]]'}</code> is shown but not spoken.</li>
                   <li>Other text in [ ] that looks like a tag is not spoken, and a warning says so. A line that is only a pause becomes a silent clip.</li>
