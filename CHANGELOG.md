@@ -20,6 +20,20 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.78] - 2026-11-22
+
+Tag `v3.2.78`.
+
+### Added
+
+- **ElevenLabs voice settings on the Voice page** (the research's C4, for the ElevenLabs voice). The only way to change an ElevenLabs voice's speed, stability, similarity or style from the page was a mood in a line, and the voice's own settings were out of reach. A **Voice settings** box under the voice ID now has sliders for speed (0.7 to 1.2), stability, similarity and style (0 to 1) and a speaker-boost checkbox. They start at the voice's own settings (read free from the account with `GET /v1/voices/{id}/settings`; ElevenLabs' defaults when they cannot be read). A slider you move replaces the voice's value for every line spoken with this engine; the ones you leave stay each voice's own, so a cast of several ElevenLabs voices keeps what makes them different. A mood or `[speed:]` in a line is added on top of what you set ("angry" on a stability of 0.3 asks for 0.1). Nothing moved means nothing sent: the request is exactly what it was. The choice is saved with the page's settings, another setting is another recording in the memory, every clip says which settings it was made with, and "Use the voice's own settings" puts everything back. A model that takes none of them is not sent them and the box says so (its sliders are greyed): Eleven v3 and later, which are directed with tags (3.2.74, 3.2.76), and any model the account lists as taking no style setting. `voice_speak` takes `elevenSettings` ({ speed, stability, similarity, style, speakerBoost }) and returns what it used.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in for ElevenLabs whose voice stores stability 0.4, similarity 0.9, style 0.1, speed 1.1 and speaker boost off, and which records each request: the sliders opened at exactly those values and "Voice settings: the voice's own"; a plain Speak sent no `voice_settings`; after moving stability to 0.3 and style to 0.4 the request carried `{ stability 0.3, similarity_boost 0.9, style 0.4, speed 1.1, use_speaker_boost false }` (only the two moved fields changed, the rest is the voice's own), the clip said "Voice settings set on the page: stability 0.3, style 0.4", and only those two fields were saved; `[mood: angry] Get out.` on top of them sent stability 0.1, style 0.7 and speed 1.19; with a model that lists no style setting (Eleven Flash v2.5) and with Eleven v3 the box said why, its sliders were greyed, no `voice_settings` were sent (v3 got "[angry] Get out." as before) and the clips said "not sent, this model takes none"; "Use the voice's own settings" cleared the saved choice and the sliders went back to the voice's values; a speed of 0.9 and speaker boost on survived a reload. The full suite (2,004 tests, 1 skipped) and the typecheck pass; 5 new tests cover the ranges, the replacement, the key, the mood on top of it, the memory and `voice_speak`'s schema; `npm run fuzz:voice` now throws hostile values at the tuning helpers (six seeds of 8,000 rounds are clean; it found nothing).
+- **Not checked.** A real ElevenLabs account: whether the API takes all five fields for every model (the ranges are those of the earlier releases: 0 to 1, speed 0.7 to 1.2, from the API reference), and whether it can read the stored settings of every kind of voice (a library or premade voice). Whether the settings change the sound the way their names say: nothing was listened to. Locked character voices (they use their own profile, which has no page settings) and the managed proxy without a key (the stored settings cannot be read there, so a line is spoken as usual) were read from the code and not tried.
+- **Not built.** A separate set of sliders for each voice (one set serves the page's engine), a numeric directive in a line (`[stability: 0.3]`), and the four-slider mapping for local engines such as Chatterbox or Qwen, because there is no local engine yet.
+
 ## [3.2.77] - 2026-11-22
 
 Tag `v3.2.77`.
