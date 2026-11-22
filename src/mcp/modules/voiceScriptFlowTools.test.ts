@@ -1059,3 +1059,118 @@ test('voice_direct_line directs every line of one speaker, and reads a note in H
     mcp.dispose();
   }
 });
+
+const castFixture = (): any[] => [
+  { id: 'c1', type: 'character', name: 'Ravi Sharma', description: '', prompt: '', imageUrl: null, voiceProfile: { engine: 'edge', voice: 'hi-IN-MadhurNeural', rate: 5, pitch: 0, volume: 0, lockedAt: '2026-01-01T00:00:00.000Z' } },
+  { id: 'c2', type: 'character', name: 'Meera', description: '', prompt: '', imageUrl: null },
+  { id: 'c3', type: 'character', name: 'Meera Rao', description: '', prompt: '', imageUrl: null },
+  { id: 'c4', type: 'character', name: 'Asha', description: '', prompt: '', imageUrl: null, voiceProfile: {
+    engine: 'elevenlabs', voice: 'abc123', rate: 0, pitch: 0, volume: 0, lockedAt: '2026-01-01T00:00:00.000Z',
+    clone: { provider: 'elevenlabs', voiceId: 'abc123', sampleCount: 3, sampleSeconds: 40, requiresVerification: false, libraryMatch: false },
+    consent: { basis: 'own', at: '2026-01-01T00:00:00.000Z' },
+  } },
+  { id: 'c5', type: 'character', name: 'Kiran', description: '', prompt: '', imageUrl: null, voiceProfile: {
+    engine: 'elevenlabs', voice: 'zzz', rate: 0, pitch: 0, volume: 0, lockedAt: '2026-01-01T00:00:00.000Z',
+    clone: { provider: 'elevenlabs', voiceId: 'zzz', sampleCount: 1, sampleSeconds: 10, requiresVerification: true, libraryMatch: false },
+  } },
+  { id: 'e1', type: 'environment', name: 'Fishing boat', description: '', prompt: '', imageUrl: null },
+];
+
+test('voice_characters_list shows each character and the voice it is locked to, in words, with no voice ids', async () => {
+  const { ctx } = createTestContext({ extras: { references: castFixture() } as never });
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const result = await mcp.call('voice_characters_list', {});
+    assert.equal(result.characters, 5, 'the boat is not a character');
+    assert.equal(result.locked, 3);
+    const byName = (name: string) => result.voices.find((entry: any) => entry.name === name);
+    assert.match(byName('Ravi Sharma').voice, /Edge · Madhur \(speed \+5%\)/);
+    assert.equal(byName('Meera').locked, false);
+    assert.equal(byName('Asha').cloned, true);
+    assert.match(byName('Asha').consent, /own/i);
+    assert.match(byName('Kiran').unusable, /verif/i);
+    assert.ok(!JSON.stringify(result).includes('abc123'), 'a voice id is never shown');
+  } finally {
+    mcp.dispose();
+  }
+});
+
+test('voice_character_voice_set locks, replaces and clears a voice, keeps a clone\'s record only with its own voice, and never creates one', async () => {
+  const { ctx, state } = createTestContext({ extras: { references: castFixture() } as never });
+  const mcp = await createMcpHarness(ctx);
+  const profileOf = (id: string) => (state.extras as any).references.find((entry: any) => entry.id === id).voiceProfile;
+  try {
+    // A character with no voice: the first word of the name is enough when only one fits.
+    const set = await mcp.call('voice_character_voice_set', { character: 'Ravi', engine: 'edge', voice: 'hi-IN-SwaraNeural', rate: 12 });
+    assert.equal(set.locked, true);
+    assert.match(set.voice, /Edge · Swara \(speed \+12%\)/);
+    assert.equal(set.note, 'The earlier voice was replaced.');
+    assert.deepEqual([profileOf('c1').engine, profileOf('c1').voice, profileOf('c1').rate], ['edge', 'hi-IN-SwaraNeural', 12]);
+    const fresh = await mcp.call('voice_character_voice_set', { character: 'c2', engine: 'edge', voice: 'en-US-AriaNeural' });
+    assert.equal(fresh.locked, true);
+    assert.equal(fresh.note, undefined);
+    assert.equal(profileOf('c2').clone, undefined);
+    assert.equal(profileOf('c2').consent, undefined, 'an agent never records consent');
+    // The same voice again keeps its clone and consent; another voice does not.
+    const same = await mcp.call('voice_character_voice_set', { character: 'Asha', engine: 'elevenlabs', voice: 'abc123', rate: 0 });
+    assert.match(same.note, /clone or design record was kept/);
+    assert.ok(profileOf('c4').clone && profileOf('c4').consent);
+    const other = await mcp.call('voice_character_voice_set', { character: 'Asha', engine: 'elevenlabs', voice: 'another-id', model: 'eleven_v3' });
+    assert.equal(other.locked, true);
+    assert.equal(profileOf('c4').clone, undefined, 'the record of a clone belongs to that voice');
+    assert.equal(profileOf('c4').consent, undefined);
+    assert.equal(profileOf('c4').model, 'eleven_v3');
+    // Unlock.
+    const cleared = await mcp.call('voice_character_voice_set', { character: 'Ravi Sharma', clear: true });
+    assert.equal(cleared.locked, false);
+    assert.equal(profileOf('c1'), undefined);
+    assert.equal((await mcp.call('voice_character_voice_set', { character: 'Meera Rao', clear: true })).note, 'It had no locked voice.');
+    // Numbers are kept in range.
+    await mcp.call('voice_character_voice_set', { character: 'Meera Rao', engine: 'edge', voice: 'en-US-AriaNeural', rate: 900, pitch: -900, volume: 500 });
+    assert.deepEqual([profileOf('c3').rate, profileOf('c3').pitch, profileOf('c3').volume], [100, -50, 50]);
+  } finally {
+    mcp.dispose();
+  }
+});
+
+test('voice_character_voice_set refuses what it cannot do, and says which characters there are', async () => {
+  const { ctx, state } = createTestContext({ extras: { references: castFixture() } as never });
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const unknown = await mcp.call('voice_character_voice_set', { character: 'Nobody', engine: 'edge' });
+    assert.equal(unknown.ok, false);
+    assert.match(String(unknown.message), /There is no single character "Nobody".*Ravi Sharma, Meera, Meera Rao, Asha, Kiran/);
+    assert.equal((await mcp.call('voice_character_voice_set', { character: 'Fishing boat', engine: 'edge' })).ok, false, 'a boat is not a character');
+    assert.equal((await mcp.call('voice_character_voice_set', { character: 'Ravi' })).ok, false, 'no engine');
+    const noId = await mcp.call('voice_character_voice_set', { character: 'Ravi', engine: 'elevenlabs' });
+    assert.equal(noId.ok, false);
+    assert.match(String(noId.message), /voice id is empty/);
+    assert.equal((state.extras as any).references.find((entry: any) => entry.id === 'c1').voiceProfile.voice, 'hi-IN-MadhurNeural', 'nothing was changed by the refusals');
+  } finally {
+    mcp.dispose();
+  }
+});
+
+test('voice_speak can speak as a character, and only as one that has a voice that can be used', async () => {
+  const { ctx } = createTestContext({ extras: { references: castFixture() } as never });
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const speak = mcp.list().find((tool) => tool.name === 'voice_speak');
+    assert.equal(((speak?.inputSchema as any).properties || {}).character?.type, 'string');
+    const unknown = await mcp.call('voice_speak', { text: 'Hello', character: 'Nobody' });
+    assert.match(String(unknown.message), /There is no character "Nobody"/);
+    const none = await mcp.call('voice_speak', { text: 'Hello', character: 'Meera' });
+    assert.match(String(none.message), /Meera has no locked voice yet/);
+    const waiting = await mcp.call('voice_speak', { text: 'Hello', character: 'Kiran' });
+    assert.match(String(waiting.message), /Kiran: ElevenLabs wants this cloned voice verified/);
+    const both = await mcp.call('voice_speak', { text: 'Hello', character: 'Asha', engine: 'edge' });
+    assert.match(String(both.message), /either character, or engine and voice/);
+    // The locked voice decides the engine: Asha's is ElevenLabs, which is paid, so it asks first.
+    const paid = await mcp.call('voice_speak', { text: 'Hello', character: 'Asha' });
+    assert.equal(paid.ok, false);
+    assert.match(String(paid.message), /confirm: true/);
+    assert.match(String(paid.message), /elevenlabs/);
+  } finally {
+    mcp.dispose();
+  }
+});

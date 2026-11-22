@@ -6,6 +6,7 @@ import { getVideoDuration } from '../utils/helpers';
 import { GEMINI_VOICE_NAMES } from './narratorVoice';
 import { audioTagsText, geminiSpeechText, usesAudioTags } from './voiceMood';
 import { effectiveTuning } from './elevenLabsSettings';
+import { DEFAULT_VOICES } from './voiceDefaults';
 import { registerBlobUrl } from '../utils/blobRegistry';
 import { DEFAULT_BACKUP, healthIsStale, nextHealth, type BackupSettings, type EdgeHealth } from './voiceFallback';
 import {
@@ -79,7 +80,7 @@ export type VoiceSettings = {
 };
 
 export const DEFAULT_VOICE_SETTINGS: VoiceSettings = { engine: 'edge', voice: 'en-US-AriaNeural', rate: 0, pitch: 0, volume: 0 };
-export const DEFAULT_VOICE_FOR: Record<VoiceEngine, string> = { edge: 'en-US-AriaNeural', azure: 'en-US-AriaNeural', windows: 'Microsoft Zira Desktop', gemini: 'Kore', elevenlabs: '', minimax: '', custom: '' };
+export const DEFAULT_VOICE_FOR: Record<VoiceEngine, string> = { ...DEFAULT_VOICES };
 
 /** Language name for a locale like "hi-IN", in English ("Hindi (India)"). */
 export const localeLabel = (locale: string): string => {

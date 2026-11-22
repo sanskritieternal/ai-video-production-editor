@@ -22,6 +22,10 @@ import { DUCK, applyOriginalSound, type OriginalSoundMode } from '../../services
 import { describeTrims, trimClip, type ClipTrim } from '../../services/voiceTrim.ts';
 import { describeTuning, sanitizeTuning, type ElevenTuning } from '../../services/elevenLabsSettings.ts';
 import { describeDeliveryOf, directLines, directionPrompt, linesOfSpeaker, parseDirectionAnswer } from '../../services/voiceDirect.ts';
+import { VOICE_PROFILE_ENGINES, describeProfile, findCharacterForSpeaker, lockVoice, profileUnusableReason, sanitizeProfile, summarizeVoices, type CharacterVoiceProfile } from '../../services/characterVoice.ts';
+import { getExtra, setExtra } from '../projectExtras.ts';
+import { DEFAULT_VOICES } from '../../services/voiceDefaults.ts';
+import type { ReferenceItem } from '../../types.ts';
 import { getPipelineTextAvailability, getResolvedPipelineTextSelection } from '../../services/pipelineTextService.ts';
 import {
   COMMERCIAL_LABELS, CORE_LANGUAGE_LABELS, VOICE_MODELS, VOICE_MODELS_CHECKED, VOICE_MODEL_TASK_LABELS, filterVoiceModels,
@@ -41,6 +45,14 @@ const assLook = (args: Record<string, unknown>): AssLook => {
   return { ...(shape ? { width: shape.width, height: shape.height } : {}), ...(args.karaoke === false ? { karaoke: false } : {}) };
 };
 const ENGINES = ['edge', 'azure', 'windows', 'gemini', 'elevenlabs', 'minimax', 'custom'] as const;
+
+/** The character an agent means by a name or an id: the same rules as a speaker name in a script (the name, or its first word when only one fits). */
+const findCharacter = (references: ReferenceItem[], wanted: string): ReferenceItem | null => {
+  const key = String(wanted || '').trim();
+  if (!key) return null;
+  const people = references.filter((entry) => !entry.type || entry.type === 'character');
+  return people.find((entry) => entry.id === key) ?? findCharacterForSpeaker(key, people);
+};
 const FREE_ENGINES: readonly string[] = ['edge', 'windows'];
 
 type TranslationAsker = (prompt: string, shape: 'lines' | 'line') => Promise<string>;
@@ -169,6 +181,7 @@ const tools: StudioTool[] = [
         text: { type: 'string', description: 'What the voice says; may hold [pause 1s], [beat], [long pause], [[shown|spoken]], and [mood: worried], [whispering] or [speed: 1.2] (how the whole line is said: speed, pitch and volume of Edge, Azure and Windows voices, speed only for MiniMax and a custom server, speed, stability and style of an ElevenLabs voice, nothing for Gemini; never spoken)' },
         engine: { type: 'string', enum: [...ENGINES], description: 'Default edge' },
         voice: { type: 'string', description: 'Edge/Azure voice name, Windows voice name, Gemini voice (Kore, Puck…), ElevenLabs voice id or MiniMax voice id' },
+        character: { type: 'string', description: 'Speak with the locked voice of this character (name or id; see voice_characters_list) instead of engine and voice: its engine, voice, speed, pitch, volume and model exactly as locked. Not together with engine or voice.' },
         rate: { type: 'number', minimum: -50, maximum: 100, description: 'Edge, Azure, MiniMax and custom server: speed change in percent' },
         pitch: { type: 'number', minimum: -50, maximum: 50, description: 'Edge: pitch change in Hz' },
         volume: { type: 'number', minimum: -50, maximum: 50, description: 'Edge: volume change in percent' },
@@ -193,22 +206,37 @@ const tools: StudioTool[] = [
     },
     handler: async (args, ctx) => {
       const text = str(args, 'text');
-      const engine = (ENGINES as readonly string[]).includes(args.engine as string) ? args.engine as typeof ENGINES[number] : 'edge';
+      // A character's locked voice is spoken as it was locked.
+      const characterAsked = typeof args.character === 'string' ? args.character.trim() : '';
+      let locked: CharacterVoiceProfile | null = null;
+      let lockedName = '';
+      if (characterAsked) {
+        if ((typeof args.engine === 'string' && args.engine) || (typeof args.voice === 'string' && args.voice.trim())) throw new Error('Pass either character, or engine and voice, not both.');
+        const character = findCharacter((getExtra(ctx, 'references') ?? []) as ReferenceItem[], characterAsked);
+        if (!character) throw new Error(`There is no character "${characterAsked}" in the project (see voice_characters_list).`);
+        if (!character.voiceProfile) throw new Error(`${character.name} has no locked voice yet: lock one with voice_character_voice_set or in Character voices.`);
+        const why = profileUnusableReason(character.voiceProfile);
+        if (why) throw new Error(`${character.name}: ${why}`);
+        locked = character.voiceProfile;
+        lockedName = character.name;
+      }
+      const engine = locked && (ENGINES as readonly string[]).includes(locked.engine) ? locked.engine as typeof ENGINES[number] : (ENGINES as readonly string[]).includes(args.engine as string) ? args.engine as typeof ENGINES[number] : 'edge';
       // The custom server is free on this computer or your network; one outside it is a paid service.
       const paid = engine === 'custom' ? (await import('../../services/voiceStudio')).engineIsPaid('custom') : !FREE_ENGINES.includes(engine);
       if (paid) requireConfirm(args, engine === 'custom' ? 'Speech with a voice server outside your network' : `Speech with ${engine}`);
       const usePronunciations = args.applyPronunciations !== false;
       const voice = await import('../../services/voiceStudio');
       const { speakScripted, planVoiceLine } = await import('../../services/voiceScripted');
-      const num = (key: string) => (typeof args[key] === 'number' ? args[key] as number : 0);
+      const num = (key: string) => (locked ? Number((locked as unknown as Record<string, unknown>)[key]) || 0 : typeof args[key] === 'number' ? args[key] as number : 0);
+      const modelAsked = locked ? (locked.model || '') : (typeof args.model === 'string' ? args.model.trim() : '');
       // The ElevenLabs voice settings asked for, kept to their ranges; nothing when none is given.
       const asked = (args.elevenSettings && typeof args.elevenSettings === 'object' ? args.elevenSettings : {}) as Record<string, unknown>;
       const tuned: ElevenTuning | undefined = sanitizeTuning({ speed: asked.speed, stability: asked.stability, similarity_boost: asked.similarity, style: asked.style, use_speaker_boost: asked.speakerBoost });
       const settings = {
         engine,
-        voice: typeof args.voice === 'string' && args.voice.trim() ? args.voice.trim() : voice.DEFAULT_VOICE_FOR[engine],
+        voice: locked ? locked.voice : typeof args.voice === 'string' && args.voice.trim() ? args.voice.trim() : voice.DEFAULT_VOICE_FOR[engine],
         rate: num('rate'), pitch: num('pitch'), volume: num('volume'),
-        ...(engine === 'elevenlabs' && typeof args.model === 'string' && args.model.trim() ? { model: args.model.trim() } : {}),
+        ...(engine === 'elevenlabs' && modelAsked ? { model: modelAsked } : {}),
         ...(engine === 'elevenlabs' && tuned ? { elevenSettings: tuned } : {}),
       };
       // Pauses and [[shown|spoken]] are handled here, so the voice never reads a directive aloud.
@@ -217,6 +245,7 @@ const tools: StudioTool[] = [
       const item = await speakScripted(text, settings, { pronunciations: usePronunciations ? loadPronunciations() : [] });
       const warnings = plan.notes.filter((note) => note.level === 'warn').map((note) => note.message);
       const read = {
+        ...(locked ? { character: lockedName, lockedVoice: describeProfile(locked) } : {}),
         ...(spoken !== text ? { spokenText: spoken } : {}),
         // What captions show: the text without directives.
         ...(plan.shown !== text.trim() ? { captionText: plan.shown } : {}),
@@ -637,6 +666,66 @@ const tools: StudioTool[] = [
         ...(args.clone === true ? { clone: cloneAdvice(facts) ?? 'Nothing in the account says a voice cannot be made from samples now.' } : {}),
         notes: accountNotes(facts),
       };
+    },
+  },
+  {
+    name: 'voice_characters_list',
+    description: 'Lists the characters of the open project and the voice each is locked to (read-only and free): for every character its id and name, whether a voice is locked, the voice in words (engine and voice name, "cloned voice" or "designed voice"; never a voice id or a key), whether it was cloned, the consent recorded for it, and why it cannot be used when it cannot (an ElevenLabs clone that waits for verification). Use the names with voice_speak (character) and voice_character_voice_set.',
+    parameters: { type: 'object', properties: {} },
+    handler: async (_args, ctx) => {
+      const references = (getExtra(ctx, 'references') ?? []) as ReferenceItem[];
+      const voices = summarizeVoices(references);
+      return { characters: voices.length, locked: voices.filter((entry) => entry.locked).length, voices };
+    },
+  },
+  {
+    name: 'voice_character_voice_set',
+    description: 'Locks an existing voice to a character of the project, or unlocks it (clear: true): the character then speaks with it wherever a script names them (Voice page, dialogue) and with voice_speak character. It only binds a voice that already exists: it never clones a voice, never designs one and never records consent (a clone or a design made in Character voices keeps its record when the same voice is locked again here, and loses it when another voice is locked). The engine is one of edge, azure, windows, gemini, elevenlabs, minimax or custom; voice is the voice name or id (an ElevenLabs voice needs its id); rate, pitch and volume are the Voice page changes (speed -50 to 100 %, pitch -50 to 50 Hz, volume -50 to 50 %) and model the ElevenLabs speech model. Nothing is spoken and nothing costs credits. Returns the character and the voice in words.',
+    writes: true,
+    parameters: {
+      type: 'object',
+      properties: {
+        character: { type: 'string', description: 'The character: its name as in the project (or the first word of it when only one character starts with it) or its id' },
+        engine: { type: 'string', enum: [...ENGINES], description: 'The engine of the voice (not needed with clear)' },
+        voice: { type: 'string', description: 'The voice name or id. Default: the Voice page default of the engine, for the engines that have one.' },
+        rate: { type: 'number', minimum: -50, maximum: 100, description: 'Speed change in percent (default 0)' },
+        pitch: { type: 'number', minimum: -50, maximum: 50, description: 'Pitch change in Hz (default 0)' },
+        volume: { type: 'number', minimum: -50, maximum: 50, description: 'Volume change in percent (default 0)' },
+        model: { type: 'string', description: 'ElevenLabs only: the speech model id (default: the account default)' },
+        clear: { type: 'boolean', description: 'Unlock the character\'s voice instead' },
+      },
+      required: ['character'],
+    },
+    handler: async (args, ctx) => {
+      const references = (getExtra(ctx, 'references') ?? []) as ReferenceItem[];
+      const asked = str(args, 'character');
+      const character = findCharacter(references, asked);
+      if (!character) {
+        const names = references.filter((entry) => !entry.type || entry.type === 'character').map((entry) => entry.name);
+        throw new Error(`There is no single character "${asked}" in the project${names.length ? ` (the characters: ${names.join(', ')})` : ' (it has no characters yet)'}.`);
+      }
+      if (args.clear === true) {
+        if (!character.voiceProfile) return { character: character.name, locked: false, note: 'It had no locked voice.' };
+        setExtra(ctx, 'references', references.map((entry) => (entry.id === character.id ? { ...entry, voiceProfile: undefined } : entry)));
+        return { character: character.name, locked: false, note: 'The locked voice was removed.' };
+      }
+      const engine = typeof args.engine === 'string' ? args.engine : '';
+      if (!(VOICE_PROFILE_ENGINES as readonly string[]).includes(engine)) throw new Error(`Pass the engine: one of ${VOICE_PROFILE_ENGINES.join(', ')}.`);
+      const voiceId = typeof args.voice === 'string' && args.voice.trim() ? args.voice.trim() : DEFAULT_VOICES[engine as typeof ENGINES[number]];
+      const number = (key: string) => (typeof args[key] === 'number' && Number.isFinite(args[key]) ? args[key] as number : 0);
+      const previous = character.voiceProfile;
+      const same = Boolean(previous && previous.engine === engine && previous.voice === voiceId);
+      const made = lockVoice(
+        { engine, voice: voiceId, rate: number('rate'), pitch: number('pitch'), volume: number('volume'), ...(engine === 'elevenlabs' && typeof args.model === 'string' && args.model.trim() ? { model: args.model.trim() } : {}) },
+        // The record of a clone or a design belongs to its voice: it stays with that voice and with no other.
+        same && previous ? { clone: previous.clone, design: previous.design, consent: previous.consent } : {},
+      );
+      const profile = sanitizeProfile(made);
+      if (!profile) throw new Error('That voice could not be locked: check the engine and the voice.');
+      const why = profileUnusableReason(profile);
+      if (why) throw new Error(why);
+      setExtra(ctx, 'references', references.map((entry) => (entry.id === character.id ? { ...entry, voiceProfile: profile } : entry)));
+      return { character: character.name, locked: true, voice: describeProfile(profile), ...(same ? { note: 'The same voice as before: its clone or design record was kept.' } : previous ? { note: 'The earlier voice was replaced.' } : {}) };
     },
   },
   {
