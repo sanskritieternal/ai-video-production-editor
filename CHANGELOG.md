@@ -20,6 +20,20 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.83] - 2026-11-22
+
+Tag `v3.2.83`.
+
+### Added
+
+- **ElevenLabs voice settings for one voice.** The sliders of 3.2.78 were one set for every ElevenLabs voice the page speaks with, which flattened a cast of several voices: a setting that suits one voice does not suit another. The Voice settings box now asks which voices the sliders are for: **every ElevenLabs voice** (as before) or **this voice only**. A voice's own settings go over the shared ones, field by field, so "every voice: speed 0.9" and "this voice: stability 0.2" give that voice both, and another voice keeps its own stability. Each slider says whether it is set for this voice or for every voice, the summary shows both sets, "Clear this voice's settings" empties the voice's own set, and the choice is saved with the page's settings (at most 40 voices). A line gets what its own voice is given when it is spoken, so the voices of the speakers of a script ("Ravi", "Meera" with different ElevenLabs voices) each get theirs; another setting of a voice is another recording in the memory, and a setting of one voice never changes the recordings of another. Each clip says which settings it was made with.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in for ElevenLabs that stores stability 0.4, similarity 0.9, style 0.1, speed 1.1 and boost off for one voice and 0.8, 0.6, 0, 1.0 and on for another, and records each request: with the slider for every voice moved to speed 0.9, the first voice was sent its own values with speed 0.9; with "this voice only" and stability 0.2, it was sent stability 0.2 and speed 0.9 and the summary said "every voice: speed 0.9 · this voice: stability 0.2"; after the voice ID was changed to the second voice, the sliders showed its own 0.8, 0.6 and 0 with the shared 0.9 speed and the request carried exactly that (stability 0.8, similarity 0.6, style 0, speed 0.9, boost on), untouched by the first voice's stability; changing back to the first voice brought its 0.2 back, and only `{ speed 0.9 }` and `{ voice-a: { stability 0.2 } }` were saved. The full suite (2,050 tests, 1 skipped) and the typecheck pass; 3 new tests cover the per-voice sets, the merge and the memory; `npm run fuzz:voice` now throws hostile maps at them (six seeds of 8,000 rounds are clean; it found nothing).
+- **Not checked.** A script with speakers that have different ElevenLabs voices (each line's voice id is resolved by the same function, and the voice change above shows it, but the cast assignment was not driven in the page), real ElevenLabs and listening.
+- **Not built.** A numeric directive in a line (`[stability: 0.3]`: `[style: …]` already means a mood), and settings that follow a character's locked voice (a locked voice carries its own profile).
+
 ## [3.2.82] - 2026-11-22
 
 Tag `v3.2.82`.
