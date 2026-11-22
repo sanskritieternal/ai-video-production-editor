@@ -280,3 +280,69 @@ test('the choice of what a too-long line does is remembered, and gap is the defa
     g.window = before;
   }
 });
+
+test('one line is judged the way a placement judges it, in each fit mode', async () => {
+  const { fitDubLine } = await import('./voiceDub.ts');
+  // A slot of 2 s, a line of 2.5 s and 0.6 s of quiet after the slot.
+  const leave = fitDubLine(2, 2.5, 0.6, 'leave');
+  assert.equal(leave.fit.level, 'long');
+  assert.deepEqual([leave.overBy, leave.speed, leave.usedRoom, leave.timelineSeconds], [0.5, 1, 0, 2.5]);
+  const gap = fitDubLine(2, 2.5, 0.6, 'gap');
+  assert.equal(gap.fit.level, 'fits');
+  assert.equal(gap.fit.label, 'Fits in the quiet after it: 2.5 s for 2.0 s and 0.5 s of quiet');
+  assert.deepEqual([gap.overBy, gap.speed, gap.usedRoom], [0, 1, 0.5]);
+  const tight = fitDubLine(2, 2.5, 0.2, 'gap');
+  assert.equal(tight.fit.level, 'tight', 'over the slot and the quiet by a little');
+  assert.deepEqual([tight.overBy, tight.usedRoom], [0.3, 0.2]);
+  const sped = fitDubLine(2, 2.5, 0.2, 'speed');
+  assert.equal(sped.speed, 1.14);
+  assert.equal(sped.fit.label, 'Sped up x1.14: 2.5 s in 2.2 s');
+  assert.equal(sped.fit.level, 'tight', 'a speed-up above x1.08 is noticed');
+  assert.equal(sped.overBy, 0);
+  assert.equal(fitDubLine(2, 2.2, 0.2, 'speed').fit.level, 'fits', 'up to x1.08 is not noticed');
+  const over = fitDubLine(2, 3, 0.2, 'speed');
+  assert.equal(over.speed, 1.15, 'never above the cap');
+  assert.match(over.fit.label, /^Still over at x1\.15/);
+  assert.ok(over.overBy > 0.4 && over.overBy < 0.42);
+  // A line that fits its slot is just fitting, whatever the mode and the quiet.
+  for (const mode of ['leave', 'gap', 'speed'] as const) {
+    const plain = fitDubLine(2, 1.9, 0.5, mode);
+    assert.deepEqual([plain.fit.level, plain.overBy, plain.speed, plain.usedRoom], ['fits', 0, 1, 0]);
+  }
+});
+
+test('a line is judged the same alone as inside a placement', async () => {
+  const { fitDubLine, dubQuietAfter, planDubPlacements } = await import('./voiceDub.ts');
+  const slots = [{ lineIndex: 0, start: 0, end: 2, source: 'a' }, { lineIndex: 1, start: 3, end: 5, source: 'b' }, { lineIndex: 2, start: 5.2, end: 7, source: 'c' }] as any[];
+  for (const mode of ['leave', 'gap', 'speed'] as const) {
+    for (const seconds of [1.5, 2.4, 2.9, 3.4]) {
+      const placed = planDubPlacements(slots.map((slot) => ({ slot, speaker: null, clipSeconds: seconds })), 0, { mode, allSlots: slots });
+      placed.forEach((placement, index) => {
+        const slot = slots[index];
+        const alone = fitDubLine(slot.end - slot.start, seconds, dubQuietAfter(slot, slots.filter((other) => other !== slot)), mode);
+        assert.deepEqual([alone.fit, alone.overBy, alone.speed, alone.usedRoom, alone.timelineSeconds], [placement.fit, placement.overBy, placement.speed, placement.usedRoom, placement.timelineSeconds], mode + ' ' + seconds + ' line ' + index);
+      });
+    }
+  }
+});
+
+test('the quiet after a slot is up to the next original line less a margin, a second for the last line, and never negative', async () => {
+  const { dubQuietAfter } = await import('./voiceDub.ts');
+  const slots = [{ start: 0, end: 2 }, { start: 3, end: 4 }, { start: 3.05, end: 4 }, { start: 9, end: 10 }];
+  assert.equal(dubQuietAfter(slots[0], slots), 0.9);
+  assert.equal(dubQuietAfter(slots[1], slots), 0);
+  assert.equal(dubQuietAfter(slots[3], slots), 1, 'nothing follows: a second');
+  assert.equal(dubQuietAfter({ start: 0, end: 2 }, [{ start: 2.05, end: 3 }]), 0, 'a gap smaller than the margin is no room');
+  assert.equal(dubQuietAfter({ start: NaN, end: Infinity }, [{ start: NaN, end: NaN }]), 1, 'broken numbers count as nothing');
+});
+
+test('a line with numbers that are not numbers is judged without throwing', async () => {
+  const { fitDubLine } = await import('./voiceDub.ts');
+  for (const bad of [NaN, Infinity, -Infinity, -3]) {
+    for (const mode of ['leave', 'gap', 'speed', 'other' as never]) {
+      const result = fitDubLine(bad, bad, bad, mode, bad);
+      assert.ok(Number.isFinite(result.timeline) && result.timeline >= 0);
+      assert.ok(Number.isFinite(result.speed) && result.speed >= 1);
+    }
+  }
+});

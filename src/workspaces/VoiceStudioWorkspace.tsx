@@ -45,7 +45,7 @@ import VoiceSelfTestBox from '../components/VoiceSelfTestBox';
 import ElevenVoiceSettingsBox from '../components/ElevenVoiceSettingsBox';
 import VoiceDirectBox from '../components/VoiceDirectBox';
 import { describeTuning } from '../services/elevenLabsSettings';
-import { describeDubPlacement, loadDubFitMode, planDubPlacements, saveDubFitMode, type DubEntry, type DubFitMode, type SpeakerSamplePlan } from '../services/voiceDub';
+import { describeDubPlacement, dubQuietAfter, fitDubLine, loadDubFitMode, planDubPlacements, saveDubFitMode, type DubEntry, type DubFitMode, type SpeakerSamplePlan } from '../services/voiceDub';
 import { decodeMediaRanges } from '../services/voiceSampleDecode';
 import type { SampleInput } from '../services/voiceSample';
 import { applyOriginalSound, loadOriginalSoundMode, saveOriginalSoundMode, type OriginalSoundMode } from '../services/voiceDuck';
@@ -957,6 +957,15 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     // With the quiet cut on placement, a line takes only its speech.
     return found ? (found.duration ? trimFor(found, found.duration).length : undefined) : undefined;
   };
+  /**
+   * How a spoken translation of a dub line fits, judged the way placing the dub will judge it: with the fit mode chosen in the dub box and the quiet
+   * between its slot and the next original line. Null for a line that is not a line of the dub (the box then compares it with the original's length).
+   */
+  const dubFitFor = (rawLine: string, seconds: number) => {
+    const slot = dub?.slots.find((entry) => entry.source === rawLine.trim());
+    if (!dub || !slot) return null;
+    return fitDubLine(Math.max(0, slot.end - slot.start), seconds, dubQuietAfter(slot, dub.slots.filter((other) => other !== slot)), dubFit).fit;
+  };
   const translateNames = [...new Set([...speakers, ...characters.map((entry) => entry.name)].filter(Boolean))];
   /**
    * Puts the voiced lines of the dub on the Timeline: each starts where the original was said, on the track of its speaker. A line is
@@ -1512,7 +1521,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
             onUse={(next, script) => { setDub(next); setDubSummary(null); dubPlaced.current = null; setText(script); notify(`${next.slots.length} line${next.slots.length === 1 ? '' : 's'} are in the text box. Translate them, or speak them as they are.`, { tone: 'success' }); }}
           />
           <VoiceTranslateBox
-            text={text} setText={setText} names={translateNames} secondsFor={spokenSeconds} engine={settings.engine} voice={settings.voice} sourceCode={dub?.language}
+            text={text} setText={setText} names={translateNames} secondsFor={spokenSeconds} fitFor={dubFitFor} engine={settings.engine} voice={settings.voice} sourceCode={dub?.language}
             voices={edgeVoices.map((entry) => ({ name: entry.name, locale: entry.locale, gender: entry.gender }))} onUseVoice={(name) => update({ voice: name })}
           />
           {usesNeuralVoiceList(settings.engine) && (

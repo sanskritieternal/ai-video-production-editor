@@ -216,8 +216,8 @@ export type DubFitOptions = {
 const finiteOr = (value: number, fallback = 0) => (Number.isFinite(value) ? value : fallback);
 const round3 = (value: number) => Math.round(value * 1000) / 1000;
 
-/** The quiet after a slot that its line may use: up to the start of the next original line, less a small margin. */
-const quietAfter = (slot: { start: number; end: number }, others: Array<{ start: number; end: number }>): number => {
+/** The quiet after a slot that its line may use: up to the start of the next original line, less a small margin (a last line: a second). */
+export const dubQuietAfter = (slot: { start: number; end: number }, others: Array<{ start: number; end: number }>): number => {
   const start = finiteOr(slot.start);
   const end = finiteOr(slot.end);
   let next = Number.POSITIVE_INFINITY;
@@ -227,6 +227,56 @@ const quietAfter = (slot: { start: number; end: number }, others: Array<{ start:
   }
   const room = Number.isFinite(next) ? next - end - DUB_FIT.margin : DUB_FIT.lastRoom;
   return Math.max(0, round3(room));
+};
+
+export type DubLineFit = Pick<DubPlacement, 'fit' | 'overBy' | 'speed' | 'timelineSeconds' | 'usedRoom'> & {
+  /** How long the line takes on the Timeline at that speed, not rounded (where the line ends). */
+  timeline: number;
+};
+
+/**
+ * How a voiced line of `clipSeconds` fits a slot of `slotSeconds` that has `roomSeconds` of quiet after it, for a fit mode: the verdict, how far it
+ * runs over, the speed it plays at and the quiet it uses. This is the rule of planDubPlacements for one line, so the Translate box can say the
+ * same thing a placement will (see dubQuietAfter for the room).
+ */
+export const fitDubLine = (slotSeconds: number, clipSeconds: number, roomSeconds: number, mode: DubFitMode, maxSpeed: number = DUB_FIT.maxSpeed): DubLineFit => {
+  const cap = Math.min(2, Math.max(1, finiteOr(maxSpeed, DUB_FIT.maxSpeed)));
+  const clip = Math.max(0, finiteOr(clipSeconds));
+  const slot = Math.max(0, finiteOr(slotSeconds));
+  const chosen: DubFitMode = mode === 'gap' || mode === 'speed' ? mode : 'leave';
+  if (chosen === 'leave') {
+    return { fit: fitVerdict(slot, clip), overBy: Math.max(0, round3(clip - slot)), speed: 1, timelineSeconds: clip, timeline: clip, usedRoom: 0 };
+  }
+  if (clip <= slot * 1.0001) {
+    return { fit: fitVerdict(slot, clip), overBy: 0, speed: 1, timelineSeconds: clip, timeline: clip, usedRoom: 0 };
+  }
+  const room = Math.max(0, finiteOr(roomSeconds));
+  const available = slot + room;
+  if (clip <= available + 1e-6) {
+    const used = round3(clip - slot);
+    return {
+      overBy: 0, speed: 1, timelineSeconds: clip, timeline: clip, usedRoom: used,
+      fit: { level: 'fits' as const, ratio: clip / (slot || 1), label: `Fits in the quiet after it: ${clip.toFixed(1)} s for ${slot.toFixed(1)} s and ${used.toFixed(1)} s of quiet` },
+    };
+  }
+  if (chosen === 'gap') {
+    return { fit: fitVerdict(available, clip), overBy: Math.max(0, round3(clip - available)), speed: 1, timelineSeconds: clip, timeline: clip, usedRoom: round3(room) };
+  }
+  // Speed it up by as little as it takes to end where the next original line begins (to the hundredth, rounded up).
+  const needed = clip / available;
+  const speed = Math.min(cap, Math.ceil(needed * 100 - 1e-9) / 100);
+  const timeline = clip / speed;
+  const stillOver = timeline > available + 1e-6;
+  const label = stillOver
+    ? `Still over at x${speed.toFixed(2)}: ${timeline.toFixed(1)} s for ${available.toFixed(1)} s`
+    : `Sped up x${speed.toFixed(2)}: ${clip.toFixed(1)} s in ${timeline.toFixed(1)} s`;
+  const verdict: FitVerdict = stillOver
+    ? { ...fitVerdict(available, timeline), label }
+    : { level: speed <= DUB_FIT.unnoticed ? 'fits' : 'tight', ratio: needed, label };
+  return {
+    fit: verdict, overBy: stillOver ? round3(timeline - available) : 0,
+    speed, timelineSeconds: round3(timeline), timeline, usedRoom: round3(Math.max(0, Math.min(timeline, available) - slot)),
+  };
 };
 
 /**
@@ -244,39 +294,10 @@ export const planDubPlacements = (entries: DubEntry[], origin: number, options: 
     const slotSeconds = Math.max(0, finiteOr(entry.slot.end) - finiteOr(entry.slot.start));
     const start = round3(Math.max(0, finiteOr(origin)) + finiteOr(entry.slot.start));
     const base = { lineIndex: entry.slot.lineIndex, start, track: trackLabel(entry.speaker), slotSeconds };
-    if (mode === 'leave') {
-      return { ...base, end: round3(start + clipSeconds), fit: fitVerdict(slotSeconds, clipSeconds), overBy: Math.max(0, round3(clipSeconds - slotSeconds)), speed: 1, timelineSeconds: clipSeconds, usedRoom: 0 };
-    }
-    if (clipSeconds <= slotSeconds * 1.0001) {
-      return { ...base, end: round3(start + clipSeconds), fit: fitVerdict(slotSeconds, clipSeconds), overBy: 0, speed: 1, timelineSeconds: clipSeconds, usedRoom: 0 };
-    }
-    const room = quietAfter(entry.slot, slots.filter((slot) => slot !== entry.slot));
-    const available = slotSeconds + room;
-    if (clipSeconds <= available + 1e-6) {
-      const used = round3(clipSeconds - slotSeconds);
-      return {
-        ...base, end: round3(start + clipSeconds), overBy: 0, speed: 1, timelineSeconds: clipSeconds, usedRoom: used,
-        fit: { level: 'fits' as const, ratio: clipSeconds / (slotSeconds || 1), label: `Fits in the quiet after it: ${clipSeconds.toFixed(1)} s for ${slotSeconds.toFixed(1)} s and ${used.toFixed(1)} s of quiet` },
-      };
-    }
-    if (mode === 'gap') {
-      return { ...base, end: round3(start + clipSeconds), fit: fitVerdict(available, clipSeconds), overBy: Math.max(0, round3(clipSeconds - available)), speed: 1, timelineSeconds: clipSeconds, usedRoom: round3(room) };
-    }
-    // Speed it up by as little as it takes to end where the next original line begins (to the hundredth, rounded up).
-    const needed = clipSeconds / available;
-    const speed = Math.min(cap, Math.ceil(needed * 100 - 1e-9) / 100);
-    const timeline = clipSeconds / speed;
-    const stillOver = timeline > available + 1e-6;
-    const label = stillOver
-      ? `Still over at x${speed.toFixed(2)}: ${timeline.toFixed(1)} s for ${available.toFixed(1)} s`
-      : `Sped up x${speed.toFixed(2)}: ${clipSeconds.toFixed(1)} s in ${timeline.toFixed(1)} s`;
-    const verdict: FitVerdict = stillOver
-      ? { ...fitVerdict(available, timeline), label }
-      : { level: speed <= DUB_FIT.unnoticed ? 'fits' : 'tight', ratio: needed, label };
-    return {
-      ...base, end: round3(start + timeline), fit: verdict, overBy: stillOver ? round3(timeline - available) : 0,
-      speed, timelineSeconds: round3(timeline), usedRoom: round3(Math.max(0, Math.min(timeline, available) - slotSeconds)),
-    };
+    // The quiet after the slot only matters to a line that runs over it.
+    const room = mode === 'leave' || clipSeconds <= slotSeconds * 1.0001 ? 0 : dubQuietAfter(entry.slot, slots.filter((slot) => slot !== entry.slot));
+    const { timeline, ...line } = fitDubLine(slotSeconds, clipSeconds, room, mode, cap);
+    return { ...base, ...line, end: round3(start + timeline) };
   });
 };
 

@@ -38,13 +38,15 @@ type Props = {
   voice: string;
   voices: VoiceChoice[];
   onUseVoice: (voice: string) => void;
+  /** How a spoken translation of a line fits, when something knows better than its length against the original's (a dub: its fit mode and the quiet after its slot). */
+  fitFor?: (rawLine: string, seconds: number) => ReturnType<typeof fitVerdict> | null;
   /** The language the script is in, when it is known (a transcribed clip). */
   sourceCode?: string;
 };
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-const VoiceTranslateBox: React.FC<Props> = ({ text, setText, names, secondsFor, engine, voice, voices, onUseVoice, sourceCode }) => {
+const VoiceTranslateBox: React.FC<Props> = ({ text, setText, names, secondsFor, fitFor, engine, voice, voices, onUseVoice, sourceCode }) => {
   const saved = useRef(loadSaved());
   const [open, setOpen] = useState(false);
   const [target, setTarget] = useState(saved.current.target);
@@ -185,7 +187,7 @@ const VoiceTranslateBox: React.FC<Props> = ({ text, setText, names, secondsFor, 
                   const measuredSource = secondsFor(line.raw);
                   const measuredTarget = line.wasTranslated ? secondsFor(line.translated) : undefined;
                   const sourceSeconds = measuredSource ?? line.sourceSeconds;
-                  const verdict = measuredTarget && sourceSeconds ? fitVerdict(sourceSeconds, measuredTarget) : null;
+                  const verdict = measuredTarget && sourceSeconds ? (fitFor?.(line.raw, measuredTarget) ?? fitVerdict(sourceSeconds, measuredTarget)) : null;
                   return (
                     <li key={index} className="flex flex-col gap-1 rounded-md border border-fg/10 p-2 text-xs" data-testid="voice-translate-line">
                       <div className="line-clamp-2 text-[11px] text-fg-muted" title={line.raw}>{line.raw}</div>

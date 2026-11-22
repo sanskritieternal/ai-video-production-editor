@@ -310,6 +310,12 @@ for (let i = 0; i < rounds; i += 1) {
   run('buildDubScript', segmented, () => dub.buildDubScript(segmented, {}), (s) => (typeof s.text === 'string' && Array.isArray(s.slots)) ? '' : 'bad script');
   const slots = segmented.map((l, k) => ({ lineIndex: k, start: l.start, end: l.end, source: l.text, speakerId: l.speakerId, speaker: l.speakerId ? 'S' : null }));
   const entries = slots.map((slot) => ({ slot, speaker: slot.speaker, clipSeconds: hostile() }));
+  // One line judged alone (the Translate box) must be as sane as a placement, and the quiet after a slot must be a number of seconds.
+  {
+    const mode = pick(['leave', 'gap', 'speed', undefined, 'x']);
+    run('fitDubLine', { mode }, () => dub.fitDubLine(hostile(), hostile(), hostile(), mode, pick([undefined, hostile()])), (r) => ([r.overBy, r.speed, r.timelineSeconds, r.timeline, r.usedRoom].every((n) => Number.isFinite(n) && n >= 0) && r.speed >= 1 && r.speed <= 2 && typeof r.fit.label === 'string' && !/NaN|Infinity|undefined/.test(r.fit.label)) ? '' : 'a number or a label that is not sane');
+    run('dubQuietAfter', entries, () => dub.dubQuietAfter({ start: hostile(), end: hostile() }, entries.map((entry) => entry.slot)), (n) => (Number.isFinite(n) && n >= 0 ? '' : 'a quiet that is not a number of seconds'));
+  }
   run('planDubPlacements', entries, () => dub.planDubPlacements(entries, hostile()), (ps) => ps.every((p) => finite(p.start) && finite(p.end) && p.end >= p.start) ? '' : 'a placement is not finite');
   const fitOptions = { mode: pick(['leave', 'gap', 'speed', undefined, 'nonsense']), maxSpeed: hostile(), allSlots: pick([undefined, slots.map((slot) => ({ start: slot.start, end: slot.end })), []]) };
   run('planDubPlacements/fit', { entries, fitOptions }, () => dub.planDubPlacements(entries, hostile(), fitOptions), (ps) => ps.every((p) => [p.start, p.end, p.speed, p.timelineSeconds, p.usedRoom, p.overBy].every(finite) && p.end >= p.start && p.speed >= 1 && p.speed <= 2 && p.usedRoom >= 0 && p.overBy >= 0) ? '' : 'a placement with a time or speed that is not finite or not in range');
