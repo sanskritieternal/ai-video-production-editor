@@ -20,6 +20,20 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.84] - 2026-11-22
+
+Tag `v3.2.84`.
+
+### Added
+
+- **Characters' voices for agents** (the research's H: `voice_character_set`). An agent could speak and place voices but could not see which voice a character has, bind one, or speak as a character, so a cast set up in Character voices was out of its reach. Three changes: **`voice_characters_list`** (read-only, free) lists the characters of the project and the voice each is locked to in words ("Edge · Madhur (speed +5%)", "cloned voice"; never a voice id or a key), whether it was cloned, the consent recorded and why a voice cannot be used (a clone waiting for verification); **`voice_character_voice_set`** locks an existing voice to a character (engine, voice, speed, pitch, volume, model) or unlocks it with `clear`; and **`voice_speak`** takes `character`, which speaks with the character's locked voice exactly as locked (its engine decides whether the call is paid and needs `confirm`). A character is found the way a speaker name in a script is: the name, or its first word when only one character starts with it, or its id; a place, a prop or a product is never one. Binding only attaches a voice that already exists: an agent never clones a voice, never designs one and never records consent (the research's rule: cloning is never started by an agent). A clone or a design made in Character voices keeps its record when the same voice is locked again and loses it when another voice is locked, so a record never follows a voice it does not belong to. The writes go through a new route for the project's characters from the tool context to the editor's state (`references` in `App.tsx`'s `setExtra`, with the editor's history, so a change can be undone). The default voices of the engines moved into a small file of their own (`voiceDefaults.ts`) so the tools can read them without the browser.
+
+### Checked and not checked
+
+- Checked with the tool harness (the same bridge and call path as the MCP server, against a fake editor): the list shows five characters and not the boat, three locked, the Edge voice in words, a clone with its consent and the one waiting for verification, and no voice id anywhere in the answer; a voice was locked by the first word of a name and by id, replaced, locked again unchanged (the clone and consent kept) and locked to another id (both dropped), cleared, and numbers beyond range kept to the Voice page's ranges; refusals (no such character, a place, no engine, an ElevenLabs voice without an id) changed nothing and the first named the characters there are; `voice_speak` with a character refused an unknown one, one with no voice, one whose clone waits for verification and a call with both `character` and `engine`, and for a character with an ElevenLabs voice asked for `confirm` as the paid engine. The full suite (2,054 tests, 1 skipped) and the typecheck pass; 4 new tests cover the three tools.
+- **Not checked.** The route in `App.tsx` that carries the write to the editor's state, and the tools through the real MCP server: the bridge exists only in the desktop app, so the route is one new line next to the ones for the story bible and the avatars and was checked by the typecheck and by the harness's own `setExtra`, not in the running editor. Speaking with a character's voice for real (the engines were not called).
+- **Not built.** Speaking a whole script with each speaker's locked voice in one call (an agent speaks line by line with `character`, then places them with `voice_dialogue_place`), starting a clone or a design from an agent, and a tool to accept a model's licence (a user-only step).
+
 ## [3.2.83] - 2026-11-22
 
 Tag `v3.2.83`.
