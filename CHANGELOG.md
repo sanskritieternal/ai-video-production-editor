@@ -20,6 +20,20 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.85] - 2026-11-22
+
+Tag `v3.2.85`.
+
+### Added
+
+- **Comment lines in ScriptFlow.** 3.2.80 made a line that starts with `//` a note for the writer on the Voice page, but ScriptFlow cut a script into scenes by itself and still turned such a line into a scene (and a picture prompt). The splitter that ScriptFlow's preview and `scriptflow_split` share now skips comment lines in every way of splitting (auto, scene headings, paragraphs, lines, clip-sized pieces, dialogue), so the same script can be pasted into both pages. A URL ("https://…") and text with // after other words are not comments.
+
+### Checked and not checked
+
+- Checked in the real ScriptFlow page: a script of three lines of the story with a comment between the first two and another between the paragraphs gave 2 scenes in the paragraphs mode and 3 in the lines mode, and the text of the notes appeared nowhere in the page. The full suite (2,055 tests, 1 skipped) and the typecheck pass; 1 new test covers every way of splitting, a dialogue with a commented speaker line, a script of only comments and a URL.
+- **Not checked.** ScriptFlow's own other readers of a script (the assembly and the prompts are built from the scenes, so a comment never reaches them; a script saved with comments was not opened again).
+- **Not built.** `#` comments and block comments.
+
 ## [3.2.84] - 2026-11-22
 
 Tag `v3.2.84`.
