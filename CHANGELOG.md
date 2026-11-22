@@ -20,6 +20,20 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.82] - 2026-11-22
+
+Tag `v3.2.82`.
+
+### Added
+
+- **Direct the line: notes in Hindi and Gujarati, and every line of a speaker.** The Direct the line box (3.2.79) read English only. A note in Hindi, in Gujarati or in Hindi typed with Latin letters is now turned into the English words the grammar already reads, so the same rules apply: "बहुत उदास" is "very sad", "ज़्यादा गुस्से में" is "more angry" (so "very angry" on a line that is angry), "थोड़ा धीरे" is a little slower, "ખૂબ ગુસ્સામાં" is "very angry", "ધીમેથી" is slower, "bahut udaas", "zyada gussa", "thoda dheere" and "tez" work, and "सामान्य", "સામાન્ય" and "saamanya" are neutral. Moods, speed, strength (very, a little), more and less are covered, with the little words of the languages (में, से, है, માં, છે, aur, hai…) ignored; the dot under a letter (ज़ or ज) is not told apart, and a word that is not in the lists is reported as not understood, never guessed. A new option, **every line of this speaker, not only this line**, directs every line of the speaker the cursor is in (their own lines and the unnamed lines that go on after them; blank and comment lines are nobody's), each read against what it says now. `voice_direct_line` takes `speaker` for the same, and its note may be in either language.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a script of Ravi and Meera: the Hindi note "बहुत उदास" on Ravi's first line made it "Ravi: [mood: very sad] Get out."; "ज़्यादा गुस्से में" with every line of the speaker turned on went to all three of Ravi's lines (the two named and the unnamed one after them), the first read against "very sad" ("very sad, angry"), the other two against nothing ("angry"), and left Meera's alone; the Gujarati note "ધીમેથી" on Meera's line made it "[speed: 0.85]"; with the option on and a cursor in a text with no speaker the box said so and changed nothing. The full suite (2,047 tests, 1 skipped) and the typecheck pass; 7 new tests cover the Hindi, Gujarati and Latin-letter notes, the dot under a letter, unknown words, the speaker's lines and the tool. `npm run fuzz:voice` now throws mixed notes (with these words and a stray dot) and speaker texts at all of it (eight seeds of 8,000 rounds are clean; it found nothing).
+- **Not checked.** The word lists are written for this editor from everyday words and have not been read by a native speaker: a missing word is reported, but a word that means something else in some context would be read as its listed meaning. Nothing was listened to.
+- **Not built.** Negation (a note like "not so angry", in any language, reads "angry"; "less angry" is the way), the endings of Hindi and Gujarati words beyond those listed, Gujarati typed with Latin letters, and other languages.
+
 ## [3.2.81] - 2026-11-22
 
 Tag `v3.2.81`.
