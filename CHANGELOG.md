@@ -20,6 +20,24 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.76] - 2026-11-22
+
+Tag `v3.2.76`.
+
+### Added
+
+- **Sound cues inside a line, for Eleven v3** (the research's C3, the part 3.2.74 left unbuilt). ElevenLabs says Eleven v3 and the later models act on audio tags written in the text itself (`[laughs]`, `[sighs]`, `[clears throat]`, `[whispers]`, `[strong French accent]`) and that its list is not complete. A word or two in brackets, without a colon, that is no other directive is now a **sound cue**: for an ElevenLabs model whose id is `eleven_v` and a number of 3 or more it is sent to the voice where it stands ("Well [sighs] I suppose so. [laughs] Fine."), set apart from the word before it and kept against the punctuation after it. A cue is never shown in captions, never counted as a word (captions, "Check speech" and the word times keep the words alone), part of the recording's memory key (another cue is another recording), out of reach of the pronunciation list (a respelling of "sighs" never reaches inside "[sighs]"), and counted in the "About N characters are sent" of the paid-clips question. For every other voice nothing changes: the cue is skipped and flagged as an unknown tag, and the flag now says that only Eleven v3 and later models take one. A cue with no words next to it (`[laughs]` alone on a line) is flagged and not sent, and a piece of a long line that is only a cue is not sent alone. A tag with a colon (`[voice: x]`), a mood (`[whispering]`), a pause and text like `[1]` keep their meaning. The Voice page says "Script tools: 2 sound cues" for a voice that takes them, every clip says what its voice did ("Sound cues [sighs]: sent to Eleven v3 where they stand" or "left out, this voice does not act on them (Eleven v3 does)"), `voice_script_check` takes a `model` (for example `eleven_v3`) and lists `soundCues` for the script and each line, and `voice_speak` returns the cues it found.
+
+### Fixed
+
+- A clip made with the ElevenLabs default model took its mood note from the model chosen on the page now, not from the model it was made with, so after choosing Eleven v3 an older clip said its cues (and its mood) were sent as tags. A clip now uses the model its voice recorded. Found while checking this release in the page.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in for ElevenLabs that lists a v2 and a v3 model and records what it is sent. On the default model the line "Well [sighs] I suppose so. [laughs] Fine." went out as "Well I suppose so. Fine." (model `eleven_multilingual_v2`), the page flagged both tags as unknown with the new sentence, and the clip said "left out". On Eleven v3 it went out as "Well [sighs] I suppose so. [laughs] Fine." (model `eleven_v3`, no voice settings), the page showed "Script tools: 2 sound cues" and no warning, the clip said "sent to Eleven v3 where they stand", and the clip's text stayed "Well I suppose so. Fine."; two paragraphs with cues made two requests with their cues and the question said "About 45 characters are sent" (21 without counting the cues); `[laughs]` alone was flagged "has no words next to it". The older clip's note was right once the model fallback above was fixed. The full suite (1,988 tests, 1 skipped) and the typecheck pass; 16 new tests cover the reading in both modes, the spacing, long lines, the speaker (the cue where it stands, the older model never seeing it, a respelling, the memory, a piece that is only a cue), the page's sentences and `voice_script_check`. `npm run fuzz:voice` now throws cue-rich text at the parser, the planner and the helpers (six seeds of 8,000 rounds are clean); it also showed that a cue next to a comma was written "[sighs] , fine", which is fixed.
+- **Not checked.** The real Eleven v3. Whether it acts on each cue and how strongly, in Hindi or Gujarati (ElevenLabs' pages write every example in English, say results vary by voice, and warn that a serious voice may not follow a playful tag), and whether it ever reads a cue aloud (Check speech, 3.2.56, would show that as extra words heard). Whether ElevenLabs counts a cue as characters of the request: its pages do not say, so the page counts them. Nothing was listened to.
+- **Not built.** Gemini: its newer speech guide (the Gemini 3.1 and 3.8 TTS models) writes inline tags in angle brackets (`<sigh>`, `<laugh>`), puts a sustained style apart from the text, and says the text is a verbatim transcript, so the "Say sadly:" instruction added in 3.2.70 for `gemini-2.5-flash-preview-tts` (the model this editor calls) may be read aloud by a newer model; nothing was changed, since the editor does not call those models, but it needs a check the day it does. A list of known cues in the page, cues with commas such as `[pause, then normally]` (still read as written), and a cue for the other engines.
+
 ## [3.2.75] - 2026-11-22
 
 Tag `v3.2.75`.
