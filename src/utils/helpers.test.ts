@@ -22,3 +22,16 @@ test('getBase64FromUrl never calls fetch for a data: URL', async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+test('getBase64FromUrl reads a blob: URL the app made from memory, because the page cannot fetch it', async () => {
+  const { registerBlobUrl, registeredBlob, forgetBlobUrl, blobToBase64 } = await import('./blobRegistry.ts');
+  const blob = new Blob(['hello'], { type: 'audio/wav' });
+  const url = registerBlobUrl(blob);
+  assert.match(url, /^blob:/);
+  assert.equal(registeredBlob(url), blob);
+  assert.deepEqual(await getBase64FromUrl(url), { mimeType: 'audio/wav', base64: 'aGVsbG8=' });
+  assert.equal(await blobToBase64(new Blob([new Uint8Array(70000).fill(65)])), Buffer.from(new Uint8Array(70000).fill(65)).toString('base64'), 'a large blob is read in pieces and comes out whole');
+  forgetBlobUrl(url);
+  assert.equal(registeredBlob(url), undefined);
+  URL.revokeObjectURL(url);
+});

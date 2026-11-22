@@ -574,6 +574,13 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
             if (media.type === 'audio' || media.type === 'video') {
                 const mediaEl = element as HTMLMediaElement;
                 mediaEl.volume = Math.max(0, Math.min(1, volume));
+                // An audio clip played faster or slower (a dub line sped up to fit) plays at that speed with its pitch kept, so it stays in
+                // step with the Timeline instead of being thrown back to where it should be every few seconds.
+                if (media.type === 'audio') {
+                    const rate = Math.min(4, Math.max(0.25, speed));
+                    if (Math.abs(mediaEl.playbackRate - rate) > 0.001) mediaEl.playbackRate = rate;
+                    (mediaEl as HTMLMediaElement & { preservesPitch?: boolean }).preservesPitch = true;
+                }
 
                 // Sync Check
                 const drift = Math.abs(mediaEl.currentTime - clipTime);

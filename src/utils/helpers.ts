@@ -1,3 +1,4 @@
+import { blobToBase64, registeredBlob } from './blobRegistry.ts';
 
 /** window.open(url, '_blank') just hands a download off to the system browser — the desktop
  * app's own window-open handler always denies in-app popups and routes external URLs there
@@ -200,6 +201,9 @@ export const getBase64FromUrl = async (url: string): Promise<{ base64: string; m
   // reading the base64 that's already sitting in the URL.
   const dataUrlMatch = /^data:([^;,]+)(?:;charset=[^;,]+)?;base64,([\s\S]*)$/.exec(url);
   if (dataUrlMatch) return { mimeType: dataUrlMatch[1], base64: dataUrlMatch[2] };
+  // A blob: URL cannot be fetched either (same policy); a Blob the app made and registered is read straight from memory.
+  const known = registeredBlob(url);
+  if (known) return { base64: await blobToBase64(known), mimeType: known.type };
   try {
     const response = await fetch(url);
     const blob = await response.blob();

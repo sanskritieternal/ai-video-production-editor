@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  assignBackupSpeakerVoices, assignSpeakerVoices, groupBySpeaker, hasSpeakerLines, listSpeakers, parseSpeakerLines, speakerPrefix, voiceForLine,
+  assignBackupSpeakerVoices, assignSpeakerVoices, groupBySpeaker, hasSpeakerLines, lineWithMood, listSpeakers, parseSpeakerLines, speakerPrefix, voiceForLine,
   type VoiceOption,
 } from './voiceSpeakers.ts';
 
@@ -90,4 +90,50 @@ test('a Fountain screenplay becomes speaker lines (dialogue only)', () => {
 test('plain and Name: scripts are loaded as they are, minus BOM and Windows line ends', () => {
   assert.equal(scriptFileToText('a.txt', '﻿Ravi: Hello.\r\nSage: Hi.\r\n'), 'Ravi: Hello.\nSage: Hi.');
   assert.equal(scriptFileToText('b.txt', 'Just one line.'), 'Just one line.');
+});
+
+test('speaker lines also come as "[Name]:", "**Name:**", "- Name:" and with a mood', () => {
+  assert.deepEqual(speakerPrefix('[Ravi]: Who is there?'), { speaker: 'Ravi', rest: 'Who is there?' });
+  assert.deepEqual(speakerPrefix('**Meera:** I am here.'), { speaker: 'Meera', rest: 'I am here.' });
+  assert.deepEqual(speakerPrefix('**Meera**: I am here.'), { speaker: 'Meera', rest: 'I am here.' });
+  assert.deepEqual(speakerPrefix('- Ravi: Come in.'), { speaker: 'Ravi', rest: 'Come in.' });
+  assert.deepEqual(speakerPrefix('* Dr. Ravi Kumar: Come in.'), { speaker: 'Dr. Ravi Kumar', rest: 'Come in.' });
+  assert.deepEqual(speakerPrefix('Meera (whispering): Be quiet.'), { speaker: 'Meera', rest: 'Be quiet.', mood: 'whispering' });
+  assert.deepEqual(speakerPrefix('Meera [very angry]: Get out.'), { speaker: 'Meera', rest: 'Get out.', mood: 'very angry' });
+  assert.deepEqual(speakerPrefix('**Meera (tired):** Not now.'), { speaker: 'Meera', rest: 'Not now.', mood: 'tired' });
+  assert.deepEqual(speakerPrefix('राधा (धीरे से): नमस्ते'), { speaker: 'राधा', rest: 'नमस्ते', mood: 'धीरे से' });
+  assert.deepEqual(speakerPrefix('Ravi (sad):'), { speaker: 'Ravi', rest: '', mood: 'sad' });
+});
+
+test('directives, times, links and numbers in brackets are not speakers', () => {
+  assert.equal(speakerPrefix('[emotion: sad] I am here.'), null);
+  assert.equal(speakerPrefix('[pause 1s]'), null);
+  assert.equal(speakerPrefix('[[NPX|N P X]]: now'), null);
+  assert.equal(speakerPrefix('Meera (page 3): see below'), null, 'a number is not a mood');
+  assert.equal(speakerPrefix('- 10:30 is the time'), null);
+  assert.equal(speakerPrefix('https://example.com'), null);
+  assert.equal(speakerPrefix('**Bold text** without a colon'), null);
+});
+
+test('a mood belongs to the whole turn and a new name without one clears it', () => {
+  const lines = parseSpeakerLines('Meera (worried): Where is he?\nHe should be back.\nRavi: Do not worry.\nMeera:\nI will wait.');
+  assert.deepEqual(lines, [
+    { speaker: 'Meera', text: 'Where is he?', mood: 'worried' },
+    { speaker: 'Meera', text: 'He should be back.', mood: 'worried' },
+    { speaker: 'Ravi', text: 'Do not worry.' },
+    { speaker: 'Meera', text: 'I will wait.' },
+  ]);
+  assert.deepEqual(listSpeakers(lines), ['Meera', 'Ravi']);
+});
+
+test('a mood after the name travels with the text as a tag, and a line without one is left as it is', () => {
+  assert.equal(lineWithMood({ text: 'Where is he?', mood: 'worried' }), '[mood: worried] Where is he?');
+  assert.equal(lineWithMood({ text: 'Where is he?' }), 'Where is he?');
+  assert.deepEqual(parseSpeakerLines('Meera (very worried): Where is he?\nHe is late.').map((line) => lineWithMood(line)), ['[mood: very worried] Where is he?', '[mood: very worried] He is late.']);
+});
+
+test('a comment line is nobody\'s line, and does not carry the speaker on', async () => {
+  const { parseSpeakerLines } = await import('./voiceSpeakers.ts');
+  const lines = parseSpeakerLines(['Ravi: Hello.', '// Meera should hurry here', 'Meera: Hi.', '   // another note', 'And more.'].join('\n'));
+  assert.deepEqual(lines.map((line) => [line.speaker, line.text]), [['Ravi', 'Hello.'], ['Meera', 'Hi.'], ['Meera', 'And more.']]);
 });

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { MediaItem, ShotPrompt } from '../types';
+import type { MediaItem, ReferenceItem, ShotPrompt } from '../types';
 import type { StudioToolContext } from '../mcp/toolModules';
 import { appendClipsInOrder } from '../services/cueTimeline';
 import { confirmAction, notify } from '../services/appDialogs';
@@ -7,12 +7,16 @@ import { upsertShots } from '../services/projectAgentTools';
 import { addBulkPrompts } from '../services/bulkQueue';
 import { applyRoughCut, describeResult, makeTransparentTextMedia, planRoughCut, timelineEnd, withMeasuredDurations } from '../services/roughCut';
 import { getVideoDuration } from '../utils/helpers';
-import { currentVoiceProblem, describeCurrentVoice, makeNarration } from '../services/voiceBatch';
+import { currentVoiceProblem, describeCurrentVoice, makeNarration, planNarrationCast } from '../services/voiceBatch';
+import { findCharacterForSpeaker } from '../services/characterVoice';
+import { lineWithMood } from '../services/voiceSpeakers';
+import type { CastEntry, CastPlan } from '../services/voiceCast';
+import { edgeVoiceShortLabel, usesNeuralVoiceList, type VoiceEngine, type VoiceSettings } from '../services/voiceStudio';
 import { describePipelineTextSelection, getPipelineTextAvailability } from '../services/pipelineTextService';
 import {
   BUILT_IN_TEMPLATES, DEFAULT_REWRITE_INSTRUCTIONS, SPLIT_MODE_LABELS, buildRewriteRequest, buildScenePromptRequest,
   cleanModelPrompt, estimateNarrationSeconds, scenesNeedingNarration, scenesToRoughCut, exportScenes, makeScenes, parseTemplateFile, runLimited,
-  scenesToShotInputs, splitScript, templatesToFile, wordCount,
+  sceneLine, scenesToShotInputs, scenesToVoiceText, splitScript, templatesToFile, wordCount,
   type ExportFormat, type PromptTemplate, type ScriptFlowScene, type ScriptFlowSplitMode,
 } from '../services/scriptFlow';
 import { ScriptIcon, SparklesIcon, VideoIcon, UploadIcon, ExportIcon, ClapperboardIcon, MusicNoteIcon } from '../components/icons';
@@ -24,6 +28,8 @@ type Props = {
   studioContext?: StudioToolContext;
   onOpenProject: () => void;
   onOpenVoice: (text: string) => void;
+  /** The project's references: a character with a locked voice speaks the dialogue scenes that name them. */
+  references?: ReferenceItem[];
   onOpenBulkQueue?: () => void;
   onOpenSettings: () => void;
 };
@@ -71,7 +77,7 @@ const statusChip: Record<string, string> = {
   filming: 'bg-accent/15 text-accent',
 };
 
-const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onAddGeneratedMedia, studioContext, onOpenProject, onOpenVoice, onOpenBulkQueue, onOpenSettings }) => {
+const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onAddGeneratedMedia, studioContext, onOpenProject, onOpenVoice, references, onOpenBulkQueue, onOpenSettings }) => {
   const draft = useMemo(() => loadJson<{ script?: string; scenes?: ScriptFlowScene[]; settings?: Partial<Settings> }>(DRAFT_KEY, {}), []);
   const [script, setScript] = useState(draft.script || '');
   const [scenes, setScenes] = useState<ScriptFlowScene[]>(() => (draft.scenes || []).map((scene) => ({
@@ -106,6 +112,20 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
   const preview = useMemo(() => splitScript(script, { mode: settings.splitMode, targetWords }), [script, settings.splitMode, targetWords]);
   const textReady = getPipelineTextAvailability();
   const withPrompt = scenes.filter((scene) => scene.prompt.trim()).length;
+  // Dialogue: who speaks each scene and with which voice, decided as the Voice page decides it (locked character voices first).
+  const characters = useMemo(() => (references || []).filter((reference) => reference.type === 'character'), [references]);
+  const [cast, setCast] = useState<CastPlan | null>(null);
+  const speakerKey = scenes.map((scene) => scene.speaker || '').join('\u0001');
+  useEffect(() => {
+    if (!speakerKey.replace(/\u0001/g, '')) { setCast(null); return undefined; }
+    let alive = true;
+    planNarrationCast(speakerKey.split('\u0001').map((name) => name || null), characters)
+      .then((plan) => { if (alive) setCast(plan); })
+      .catch(() => { if (alive) setCast(null); });
+    return () => { alive = false; };
+  }, [speakerKey, characters]);
+  const castVoiceName = (entry: CastEntry) => (entry.source === 'character' ? entry.detail
+    : `${usesNeuralVoiceList(entry.engine as VoiceEngine) ? edgeVoiceShortLabel(entry.voice) : entry.voice || 'default voice'}${entry.source === 'saved' ? ', chosen on the Voice page' : entry.source === 'main' ? ', the Voice page voice' : ''}`);
 
   const doSplit = async () => {
     if (!preview.length) { notify('Paste or import a script first.', { tone: 'info' }); return; }
@@ -124,7 +144,7 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
     patchScene(scene.id, { status: 'writing', error: undefined });
     try {
       const raw = await generateText(buildScenePromptRequest({
-        template, scene, index, total: list.length, previousText: list[index - 1]?.text, nextText: list[index + 1]?.text,
+        template, scene, index, total: list.length, previousText: list[index - 1] ? sceneLine(list[index - 1]) : undefined, nextText: list[index + 1] ? sceneLine(list[index + 1]) : undefined,
         styleNotes: settings.styleNotes, aspectRatio: settings.aspectRatio, clipSeconds: settings.clipSeconds,
       }));
       const prompt = cleanModelPrompt(raw);
@@ -237,7 +257,13 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
   const voiceScenes = async (targets: ScriptFlowScene[]) => {
     const problem = currentVoiceProblem();
     if (problem) { notify(`${problem} Or untick "Make missing narration".`, { tone: 'warning' }); return false; }
-    const outcome = await makeNarration(targets.map((scene) => scene.text.trim()), (done, total, phase) => setBusy(`${phase === 'backup' ? 'Backup voice' : 'Narration'} ${done} of ${total}…`), () => cancelRef.current);
+    // Dialogue scenes are spoken in their speaker's voice: a character's locked voice, else the Voice page's choice for the name.
+    const plan = await planNarrationCast(targets.map((scene) => scene.speaker ?? null), characters);
+    for (const fixed of plan.fixed) {
+      const other = fixed ? currentVoiceProblem(fixed as VoiceSettings) : null;
+      if (other) { notify(`${other} Or untick "Make missing narration".`, { tone: 'warning' }); return false; }
+    }
+    const outcome = await makeNarration(targets.map((scene) => lineWithMood({ text: scene.text.trim(), mood: scene.mood })), (done, total, phase) => setBusy(`${phase === 'backup' ? 'Backup voice' : 'Narration'} ${done} of ${total}…`), () => cancelRef.current, plan);
     const updates = new Map<string, Partial<ScriptFlowScene>>();
     outcome.results.forEach((result, index) => {
       if (!('item' in result)) return;
@@ -266,8 +292,11 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
     let current = scenes;
     if (assemble.voice && assemble.makeMissingVoice && missingNarration.length) {
       const voice = describeCurrentVoice();
-      const paid = !['edge', 'windows'].includes(voice.settings.engine);
-      if (paid && !(await confirmAction(`${missingNarration.length} narration line${missingNarration.length === 1 ? '' : 's'} will be made with ${voice.label}. This uses provider credits.`, { title: 'Make the narration?', confirmLabel: `Make ${missingNarration.length}` }))) return;
+      const plan = missingNarration.some((scene) => scene.speaker) ? await planNarrationCast(missingNarration.map((scene) => scene.speaker ?? null), characters) : null;
+      const free = ['edge', 'windows'];
+      const paid = !free.includes(voice.settings.engine) || Boolean(plan?.fixed.some((fixed) => fixed && !free.includes(fixed.engine)));
+      const who = plan?.entries.length ? `, each speaker in their own voice (${plan.entries.filter((entry) => entry.source === 'character').length} in a character's locked voice)` : '';
+      if (paid && !(await confirmAction(`${missingNarration.length} narration line${missingNarration.length === 1 ? '' : 's'} will be made with ${voice.label}${who}. This uses provider credits.`, { title: 'Make the narration?', confirmLabel: `Make ${missingNarration.length}` }))) return;
       setBusy(`Narration 0 of ${missingNarration.length}…`);
       const updates = await voiceScenes(missingNarration);
       setBusy(null);
@@ -298,7 +327,7 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
       { title: 'Send to Storyboard', confirmLabel: 'Replace shots', cancelLabel: 'Add after' },
     );
     const first = replace ? 1 : Math.max(0, ...shotPrompts.map((shot) => shot.shot)) + 1;
-    const inputs = scenesToShotInputs(scenes, { firstShotNumber: first, narration });
+    const inputs = scenesToShotInputs(scenes, { firstShotNumber: first, narration, characterIdFor: (name) => findCharacterForSpeaker(name, characters)?.id });
     setShotPrompts((previous) => upsertShots(previous, inputs, replace).shots);
     notify(`${inputs.length} shot${inputs.length === 1 ? '' : 's'} ${replace ? 'replaced the storyboard' : 'added to the storyboard'}${narration ? ', with the script text as narration' : ''}.`, { tone: 'success' });
     onOpenProject();
@@ -411,6 +440,17 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
             </div>
           </div>
           {!textReady.available && <div className="rounded-lg bg-warn/10 px-3 py-2 text-xs text-warn">{textReady.reason}</div>}
+          {cast && cast.entries.length > 0 && (
+            <div className="rounded-lg border border-fg/10 bg-fg/5 p-2 text-[11px]" data-testid="scriptflow-cast">
+              <div className="mb-1 font-semibold text-fg-muted">Voices for the dialogue</div>
+              <ul className="flex flex-col gap-0.5">
+                {cast.entries.map((entry) => (
+                  <li key={entry.speaker} data-testid="scriptflow-cast-entry"><strong>{entry.speaker}</strong> <span className="text-fg-subtle">({entry.lines} line{entry.lines === 1 ? '' : 's'})</span> → {castVoiceName(entry)}</li>
+                ))}
+              </ul>
+              <p className="mt-1 text-fg-subtle">As on the Voice page: a project character with a locked voice speaks its own lines, other names use the voice chosen for them there, else the next free voice. Change them on the Voice page.</p>
+            </div>
+          )}
           <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1">
             {scenes.length === 0 && (
               <div className="m-auto max-w-sm text-center text-sm text-fg-muted">
@@ -422,13 +462,14 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
                 <div className="mb-1 flex flex-wrap items-center gap-2 text-xs">
                   <span className="font-semibold">Scene {index + 1}</span>
                   {scene.slugline && <span className="truncate text-fg-subtle">{scene.slugline}</span>}
+                  {scene.speaker && <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] text-accent" data-testid="scene-speaker" title={scene.mood ? `Mood: ${scene.mood}` : undefined}>{scene.speaker}{scene.mood ? ` · ${scene.mood}` : ''}</span>}
                   <span className={`rounded-full px-2 py-0.5 text-[10px] ${statusChip[scene.status]}`}>{scene.status === 'idle' ? (scene.prompt ? 'edited' : 'no prompt') : scene.status}</span>
                   {scene.videoStatus && scene.videoStatus !== 'idle' && <span className={`rounded-full px-2 py-0.5 text-[10px] ${statusChip[scene.videoStatus]}`}>video {scene.videoStatus}</span>}
                   <span className="text-fg-subtle">~{estimateNarrationSeconds(scene.text)} s</span>
                   <div className="ml-auto flex gap-1">
                     <button type="button" className="app-button text-[11px]" title="Move up" onClick={() => moveScene(index, -1)} disabled={index === 0}>↑</button>
                     <button type="button" className="app-button text-[11px]" title="Move down" onClick={() => moveScene(index, 1)} disabled={index === scenes.length - 1}>↓</button>
-                    <button type="button" className="app-button text-[11px]" title="Merge with the next scene" onClick={() => mergeWithNext(index)} disabled={index === scenes.length - 1}>Merge ↓</button>
+                    <button type="button" className="app-button text-[11px]" title={scenes[index + 1] && scenes[index + 1].speaker !== scene.speaker ? 'The next scene has another speaker' : 'Merge with the next scene'} onClick={() => mergeWithNext(index)} disabled={index === scenes.length - 1 || scenes[index + 1]?.speaker !== scene.speaker}>Merge ↓</button>
                     <button type="button" className="app-button text-[11px] text-danger" title="Delete scene" onClick={() => setScenes((previous) => previous.filter((entry) => entry.id !== scene.id))}>✕</button>
                   </div>
                 </div>
@@ -442,7 +483,7 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
                     onClick={() => void writePrompt(scene, index, scenes).catch((error) => notify(errorText(error), { tone: 'warning' }))}>{scene.prompt ? 'Write again' : 'Write prompt'}</button>
                   <button type="button" className="app-button app-secondary text-[11px]" disabled={Boolean(busy) || !scene.prompt.trim()} onClick={() => void rewrite([scene])}>Vary</button>
                   <button type="button" className="app-button app-secondary text-[11px]" disabled={Boolean(busy) || !scene.prompt.trim()} onClick={() => void film([scene])}><VideoIcon className="h-3 w-3" /> Film</button>
-                  <button type="button" className="app-button app-secondary text-[11px]" onClick={() => onOpenVoice(scene.text)} title="Open the Voice page with this scene's text"><MusicNoteIcon className="h-3 w-3" /> Voice</button>
+                  <button type="button" className="app-button app-secondary text-[11px]" onClick={() => onOpenVoice(scenesToVoiceText([scene]))} title="Open the Voice page with this scene's text"><MusicNoteIcon className="h-3 w-3" /> Voice</button>
                   {scene.videoUrl && <video src={scene.videoUrl} className="ml-auto h-12 rounded border border-fg/10" muted loop onMouseEnter={(event) => void event.currentTarget.play().catch(() => undefined)} onMouseLeave={(event) => event.currentTarget.pause()} />}
                 </div>
               </article>
@@ -559,7 +600,7 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
           <button type="button" className="app-button app-secondary justify-center text-xs" disabled={!withPrompt} onClick={sendToBulkQueue} title="Add every prompt as a row of the Bulk queue (pick models, retry, run many at once)">Send to Bulk queue</button>
           <button type="button" className="app-button app-secondary justify-center text-xs" disabled={!scenes.length} onClick={() => void sendToStoryboard(true)}><ClapperboardIcon className="h-3.5 w-3.5" /> Send to Storyboard (with narration)</button>
           <button type="button" className="app-button app-secondary justify-center text-xs" disabled={!scenes.length} onClick={() => void sendToStoryboard(false)}>Send to Storyboard (pictures only)</button>
-          <button type="button" className="app-button app-secondary justify-center text-xs" disabled={!scenes.length} onClick={() => onOpenVoice(scenes.map((scene) => scene.text).join('\n\n'))}><MusicNoteIcon className="h-3.5 w-3.5" /> Voice the narration</button>
+          <button type="button" className="app-button app-secondary justify-center text-xs" disabled={!scenes.length} onClick={() => onOpenVoice(scenesToVoiceText(scenes))}><MusicNoteIcon className="h-3.5 w-3.5" /> Voice the narration</button>
           <div className="grid grid-cols-2 gap-1">
             <button type="button" className="app-button app-secondary text-xs" disabled={!withPrompt} onClick={() => void copyPrompts()}>Copy prompts</button>
             <button type="button" className="app-button app-secondary text-xs" disabled={!scenes.length} onClick={() => exportAs('txt')}><ExportIcon className="h-3 w-3" /> .txt</button>

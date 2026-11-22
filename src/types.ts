@@ -151,6 +151,8 @@ export type MediaItem = {
   wordTimings?: SubtitleWordTiming[];
   /** Where wordTimings came from: the Edge voice itself, or a transcription of the clip. */
   wordTimingSource?: 'edge' | 'transcript';
+  /** Where someone speaks in a voice clip that came without word times, in seconds from its start (found from its sound; captions follow them). */
+  speechRuns?: Array<{ start: number; end: number }>;
 };
 
 export type DesignCanvasPreset = '16:9' | '9:16' | '1:1' | '4:5';

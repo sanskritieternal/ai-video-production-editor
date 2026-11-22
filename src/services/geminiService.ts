@@ -8,6 +8,8 @@ import { batchDirectorChunks, orderDirectorShots, splitScenesForDirector, splitS
 import type { DirectorSceneChunk } from '../utils/directorScenes';
 import { DIRECTOR_COUNT_RULE, DIRECTOR_COVERAGE_RULE, DIRECTOR_FORMAT_RULES, DIRECTOR_LIGHTING, DIRECTOR_MOVE_RULE, DIRECTOR_NAMES_RULE, DIRECTOR_PROMPT_RULE, DIRECTOR_SHOT_TYPES, DIRECTOR_TEXT_RULE } from '../utils/directorAgent';
 import { trackTask } from './taskCenter';
+import { keyTermsInstruction } from './voiceKeyTerms';
+import { registerBlobUrl } from '../utils/blobRegistry';
 import { styleLockFromBrief } from './styleLock';
 import { extractVerdictObject, parseVisualContinuityVerdict, VISUAL_CONTINUITY_SCHEMA, type VisualContinuityVerdict } from '../utils/visualContinuity';
 import { getGoogleModelProvider } from './googleModelProvider';
@@ -1454,7 +1456,7 @@ export const transcribeVideo = async (video: File | string): Promise<string> => 
 };
 
 export const transcribeAudioWithWordTimings = async (
-    audio: { base64: string, mimeType: string },
+    audio: { base64: string, mimeType: string, keyTerms?: string[] },
 ): Promise<{ transcript: string; words: SubtitleWordTiming[] }> => {
     const ai = getAiClient();
     const response: GenerateContentResponse = await withRetry(() => ai.models.generateContent({
@@ -1467,7 +1469,8 @@ export const transcribeAudioWithWordTimings = async (
                         'Return JSON with a full transcript and word-level timings.',
                         'Each word entry must contain the spoken word text and its start/end time in seconds.',
                         'Use monotonically increasing timestamps. Keep punctuation attached to the nearest spoken word.',
-                    ].join(' '),
+                        keyTermsInstruction(audio.keyTerms),
+                    ].filter(Boolean).join(' '),
                 },
                 { inlineData: { data: audio.base64, mimeType: audio.mimeType } },
             ],
@@ -2257,6 +2260,39 @@ export const editScriptSelection = async (fullScript: string, selection: string,
         contents: content,
     }));
     return response.text;
+};
+
+/**
+ * One answer from the text provider chosen in Settings (Gemini, a local model or a signed-in agent) for translating a voice-over
+ * script (see voiceTranslate.ts). `lines` asks for JSON { lines: [{ id, text }] }; `line` asks for one line of plain text.
+ */
+export const askVoiceTranslation = async (prompt: string, shape: 'lines' | 'line' = 'lines'): Promise<string> => {
+    if (shouldUseReplicateForGoogleModels()) {
+        return generateTextWithGemini3ProReplicate(prompt, {
+            systemPrompt: shape === 'lines' ? 'Return only valid JSON. No markdown, no commentary.' : 'Return only the line. No markdown, no commentary.',
+        });
+    }
+    const ai = getAiClient();
+    const response: GenerateContentResponse = await withRetry(() => ai.models.generateContent({
+        model: GEMINI_TEXT_MODEL_PRO,
+        contents: prompt,
+        config: shape === 'lines'
+            ? {
+                responseMimeType: 'application/json',
+                responseSchema: {
+                    type: Type.OBJECT,
+                    properties: {
+                        lines: {
+                            type: Type.ARRAY,
+                            items: { type: Type.OBJECT, properties: { id: { type: Type.INTEGER }, text: { type: Type.STRING } }, required: ['id', 'text'] },
+                        },
+                    },
+                    required: ['lines'],
+                },
+            }
+            : {},
+    }));
+    return response.text || '';
 };
 
 export const suggestNextPlotPoints = async (script: string): Promise<string[]> => {
@@ -3865,7 +3901,7 @@ export const generateSpeechWithTTS = async (prompt: string, multiSpeaker?: { spe
     };
 
     const audioBlob = createWavBlob(pcmData, 24000, 1, 16);
-    const audioUrl = URL.createObjectURL(audioBlob);
+    const audioUrl = registerBlobUrl(audioBlob);
 
     let duration: number | undefined;
     try {

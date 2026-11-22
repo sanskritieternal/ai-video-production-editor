@@ -53,6 +53,14 @@ export type CloneInfo = {
   libraryMatch: boolean;
 };
 
+/** A voice made from a description (ElevenLabs Text to Voice) instead of from a recording: nobody's real voice, so there is no one to ask. */
+export type DesignInfo = {
+  provider: 'elevenlabs';
+  voiceId: string;
+  /** The words the voice was designed from. */
+  description: string;
+};
+
 export type CharacterVoiceProfile = {
   engine: string;
   voice: string;
@@ -61,35 +69,42 @@ export type CharacterVoiceProfile = {
   volume: number;
   lockedAt: string;
   clone?: CloneInfo;
+  design?: DesignInfo;
   consent?: VoiceConsent;
+  /** ElevenLabs only: the speech model the voice was locked with (absent = the default). */
+  model?: string;
 };
 
-export type VoiceSettingsLike = { engine: string; voice: string; rate: number; pitch: number; volume: number };
+export type VoiceSettingsLike = { engine: string; voice: string; rate: number; pitch: number; volume: number; model?: string };
 
 /** Pins the voice chosen on the Voice page for a character. */
-export const lockVoice = (settings: VoiceSettingsLike, extras: { clone?: CloneInfo; consent?: VoiceConsent } = {}, now: string = new Date().toISOString()): CharacterVoiceProfile => ({
+export const lockVoice = (settings: VoiceSettingsLike, extras: { clone?: CloneInfo; design?: DesignInfo; consent?: VoiceConsent } = {}, now: string = new Date().toISOString()): CharacterVoiceProfile => ({
   engine: settings.engine, voice: settings.voice, rate: settings.rate, pitch: settings.pitch, volume: settings.volume, lockedAt: now,
   ...(extras.clone ? { clone: extras.clone } : {}),
+  ...(extras.design ? { design: extras.design } : {}),
   ...(extras.consent ? { consent: extras.consent } : {}),
+  ...(settings.engine === 'elevenlabs' && settings.model ? { model: settings.model } : {}),
 });
 
 /** What to speak with: the same fields the Voice page uses. */
 export const profileSettings = (profile: CharacterVoiceProfile): VoiceSettingsLike => ({
   engine: profile.engine, voice: profile.voice, rate: profile.rate, pitch: profile.pitch, volume: profile.volume,
+  ...(profile.model ? { model: profile.model } : {}),
 });
 
 /** "hi-IN-SwaraNeural" is "Swara"; other voice names stay as they are. */
 const shortVoice = (voice: string) => (/^[a-z]{2,3}-[A-Za-z0-9]{2,8}(-[A-Za-z0-9]+)*-[A-Za-z0-9]+Neural$/.test(voice)
   ? voice.split('-').slice(2).join(' ').replace(/Neural$/, '').replace(/Multilingual/, ' Multilingual').trim() : voice);
 
-/** "Edge · Swara", "ElevenLabs · cloned voice". */
+/** "Edge · Swara", "ElevenLabs · cloned voice", "ElevenLabs · designed voice". */
 export const describeProfile = (profile: CharacterVoiceProfile): string => {
   const engine = ENGINE_NAMES[profile.engine] || profile.engine;
-  const voice = profile.clone ? 'cloned voice' : shortVoice(profile.voice) || 'default voice';
+  const voice = profile.clone ? 'cloned voice' : profile.design ? 'designed voice' : shortVoice(profile.voice) || 'default voice';
   const tweaks = [
     profile.rate ? `speed ${profile.rate > 0 ? '+' : ''}${profile.rate}%` : '',
     profile.pitch ? `pitch ${profile.pitch > 0 ? '+' : ''}${profile.pitch} Hz` : '',
     profile.volume ? `volume ${profile.volume > 0 ? '+' : ''}${profile.volume}%` : '',
+    profile.model ? `model ${profile.model}` : '',
   ].filter(Boolean);
   return `${engine} · ${voice}${tweaks.length ? ` (${tweaks.join(', ')})` : ''}`;
 };
@@ -117,12 +132,17 @@ export const sanitizeProfile = (value: unknown): CharacterVoiceProfile | undefin
     rate: finite(input.rate, -50, 100), pitch: finite(input.pitch, -50, 50), volume: finite(input.volume, -50, 50),
     lockedAt: typeof input.lockedAt === 'string' ? input.lockedAt.slice(0, 40) : new Date(0).toISOString(),
   };
+  if (input.engine === 'elevenlabs' && typeof input.model === 'string' && input.model.trim()) profile.model = input.model.trim().slice(0, 100);
   const clone = input.clone as Record<string, unknown> | undefined;
   if (clone && typeof clone === 'object' && clone.provider === 'elevenlabs' && typeof clone.voiceId === 'string' && clone.voiceId) {
     profile.clone = {
       provider: 'elevenlabs', voiceId: clone.voiceId.slice(0, 100), sampleCount: finite(clone.sampleCount, 0, 1000), sampleSeconds: finite(clone.sampleSeconds, 0, 100000),
       requiresVerification: clone.requiresVerification === true, libraryMatch: clone.libraryMatch === true,
     };
+  }
+  const design = input.design as Record<string, unknown> | undefined;
+  if (design && typeof design === 'object' && design.provider === 'elevenlabs' && typeof design.voiceId === 'string' && design.voiceId) {
+    profile.design = { provider: 'elevenlabs', voiceId: design.voiceId.slice(0, 100), description: typeof design.description === 'string' ? design.description.slice(0, 1000) : '' };
   }
   const consent = input.consent as Record<string, unknown> | undefined;
   if (consent && typeof consent === 'object' && (consent.basis === 'own' || consent.basis === 'agreed' || consent.basis === 'synthetic')) {

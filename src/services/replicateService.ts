@@ -1,6 +1,7 @@
 
 import { MediaItem } from '../types';
 import { getVideoDuration } from '../utils/helpers';
+import { registerBlobUrl } from '../utils/blobRegistry';
 import { recordUsage } from '../utils/usageTracker';
 import { byokProxyBinaryUrl, byokProxyJson, shouldUseByokProxy } from './byokProxyClient';
 import { startTask, type TaskKind } from './taskCenter';
@@ -304,7 +305,7 @@ const ensureDisplayableFileUrl = async (url: string, opts?: { forceDownload?: bo
     }
 
     const blob = await response.blob();
-    return URL.createObjectURL(blob);
+    return registerBlobUrl(blob);
 };
 
 const ensureDisplayableImageUrl = async (url: string, opts?: { forceDownload?: boolean }): Promise<string> => {

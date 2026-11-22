@@ -20,6 +20,651 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.86] - 2026-11-22
+
+Tag `v3.2.86`.
+
+### Added
+
+- **Spoken lines are kept between sessions** (the research's C7 and D6: remotion-voiceover and multi-speaker-tts keep a hash for each line on disk so that a re-run makes again only what changed, and VoiceStudio hashes each dubbing segment). The memory of what the voices had said ended when the editor closed, so opening a project the next day and pressing Speak asked a paid voice for every line again, and a crash in the middle of a long dub lost the lines already made. Each piece a voice says is now also kept in the browser's database on this computer (the app's own, not the project folder): its sound, name, length, word times and speech runs, under the key the session memory already uses (engine, voice, speed, pitch, volume, take, server, ElevenLabs model, mood and settings, and the text exactly as the voice receives it). Speak after a restart asks the voice only for the lines that are new or changed; the confirmation and its count of characters leave out the kept lines, and the message afterwards says how many were reused. A new take is another line, so it is still a fresh recording. It covers every engine whose clips the app can read back (Edge, Azure, Windows and the custom server, as data addresses; ElevenLabs, Gemini and MiniMax, as the blobs the page made), and ScriptFlow narration and the agent tools, which speak through the same function.
+- **Keep spoken lines between sessions** (a row under the Voice page's Script tools, on by default): it says how many lines are kept and how much room they take, **Forget spoken lines** empties the kept lines and the session memory, and unticking forgets what was kept and keeps nothing more. At most 300 MB is kept, the lines used longest ago go first, and a line not used for 30 days goes too; a clip over 8 MB is not kept. A window with no database says so and works as before. What comes back from the database is checked field by field, and a damaged line is forgotten and asked of the voice again.
+
+### Fixed
+
+- `npm run fuzz:voice` knew nothing of the comment lines of 3.2.85 and flagged ScriptFlow's splitter for "text lost" whenever a random script had one. It now compares with the script without its comment lines, and also checks that a scene made of whole lines never starts with one.
+
+### Checked and not checked
+
+- Checked in the real Voice page (a stand-in for ElevenLabs that counts what it is asked): three lines made 3 requests and were kept (3 × 64 KB in the database); after a reload of the page (the memory empty) the same three lines made no request, no confirmation was asked, the message said "3 clips made (3 pieces already spoken earlier, reused)" and the clips played (1.45 s each); changing one line sent only that line; **Forget spoken lines** took the database from 4 lines to 0 and the next Speak asked for all three; unticking emptied it, stayed off after a reload and kept nothing while off; ticking it again kept the next line.
+- **Found by the page and not by the tests:** ElevenLabs, Gemini and MiniMax clips are blob addresses, and the first version read only data addresses, so nothing from them was kept. It now reads the Blob the page registered (`utils/blobRegistry`), before the line's turn in the queue comes, and a test covers a sound that is read asynchronously and one that cannot be read.
+- 32 new tests (the store, its eviction by age and size, damaged and nonsense records, a database that cannot be opened or is full, the speaker over a restart, a line cut into pieces, a mood and a pause, the off switch). The full suite (2,087 tests, 1 skipped) and the typecheck pass. `npm run fuzz:voice` now also runs about a hundred random sessions of keeping, bringing back, forgetting and restarting over a database that fails now and then; 13 seeds of 3,000 rounds and one of 12,000 found nothing after the stale comment check above was fixed.
+- **Not checked.** The packaged desktop app (the same browser database, but it was not opened there); a real ElevenLabs account; Gemini and MiniMax clips (the same blob path, not run); two editor windows open at once; a disk that is really full (only a refused write in a test).
+- **Not built.** Keeping the lines the session already holds when the keeping is switched on (only lines spoken from then on are kept); a choice of the 300 MB; clips over 8 MB; keeping a dub's translations and placements (only the voice lines).
+
+## [3.2.85] - 2026-11-22
+
+Tag `v3.2.85`.
+
+### Added
+
+- **Comment lines in ScriptFlow.** 3.2.80 made a line that starts with `//` a note for the writer on the Voice page, but ScriptFlow cut a script into scenes by itself and still turned such a line into a scene (and a picture prompt). The splitter that ScriptFlow's preview and `scriptflow_split` share now skips comment lines in every way of splitting (auto, scene headings, paragraphs, lines, clip-sized pieces, dialogue), so the same script can be pasted into both pages. A URL ("https://…") and text with // after other words are not comments.
+
+### Checked and not checked
+
+- Checked in the real ScriptFlow page: a script of three lines of the story with a comment between the first two and another between the paragraphs gave 2 scenes in the paragraphs mode and 3 in the lines mode, and the text of the notes appeared nowhere in the page. The full suite (2,055 tests, 1 skipped) and the typecheck pass; 1 new test covers every way of splitting, a dialogue with a commented speaker line, a script of only comments and a URL.
+- **Not checked.** ScriptFlow's own other readers of a script (the assembly and the prompts are built from the scenes, so a comment never reaches them; a script saved with comments was not opened again).
+- **Not built.** `#` comments and block comments.
+
+## [3.2.84] - 2026-11-22
+
+Tag `v3.2.84`.
+
+### Added
+
+- **Characters' voices for agents** (the research's H: `voice_character_set`). An agent could speak and place voices but could not see which voice a character has, bind one, or speak as a character, so a cast set up in Character voices was out of its reach. Three changes: **`voice_characters_list`** (read-only, free) lists the characters of the project and the voice each is locked to in words ("Edge · Madhur (speed +5%)", "cloned voice"; never a voice id or a key), whether it was cloned, the consent recorded and why a voice cannot be used (a clone waiting for verification); **`voice_character_voice_set`** locks an existing voice to a character (engine, voice, speed, pitch, volume, model) or unlocks it with `clear`; and **`voice_speak`** takes `character`, which speaks with the character's locked voice exactly as locked (its engine decides whether the call is paid and needs `confirm`). A character is found the way a speaker name in a script is: the name, or its first word when only one character starts with it, or its id; a place, a prop or a product is never one. Binding only attaches a voice that already exists: an agent never clones a voice, never designs one and never records consent (the research's rule: cloning is never started by an agent). A clone or a design made in Character voices keeps its record when the same voice is locked again and loses it when another voice is locked, so a record never follows a voice it does not belong to. The writes go through a new route for the project's characters from the tool context to the editor's state (`references` in `App.tsx`'s `setExtra`, with the editor's history, so a change can be undone). The default voices of the engines moved into a small file of their own (`voiceDefaults.ts`) so the tools can read them without the browser.
+
+### Checked and not checked
+
+- Checked with the tool harness (the same bridge and call path as the MCP server, against a fake editor): the list shows five characters and not the boat, three locked, the Edge voice in words, a clone with its consent and the one waiting for verification, and no voice id anywhere in the answer; a voice was locked by the first word of a name and by id, replaced, locked again unchanged (the clone and consent kept) and locked to another id (both dropped), cleared, and numbers beyond range kept to the Voice page's ranges; refusals (no such character, a place, no engine, an ElevenLabs voice without an id) changed nothing and the first named the characters there are; `voice_speak` with a character refused an unknown one, one with no voice, one whose clone waits for verification and a call with both `character` and `engine`, and for a character with an ElevenLabs voice asked for `confirm` as the paid engine. The full suite (2,054 tests, 1 skipped) and the typecheck pass; 4 new tests cover the three tools.
+- **Not checked.** The route in `App.tsx` that carries the write to the editor's state, and the tools through the real MCP server: the bridge exists only in the desktop app, so the route is one new line next to the ones for the story bible and the avatars and was checked by the typecheck and by the harness's own `setExtra`, not in the running editor. Speaking with a character's voice for real (the engines were not called).
+- **Not built.** Speaking a whole script with each speaker's locked voice in one call (an agent speaks line by line with `character`, then places them with `voice_dialogue_place`), starting a clone or a design from an agent, and a tool to accept a model's licence (a user-only step).
+
+## [3.2.83] - 2026-11-22
+
+Tag `v3.2.83`.
+
+### Added
+
+- **ElevenLabs voice settings for one voice.** The sliders of 3.2.78 were one set for every ElevenLabs voice the page speaks with, which flattened a cast of several voices: a setting that suits one voice does not suit another. The Voice settings box now asks which voices the sliders are for: **every ElevenLabs voice** (as before) or **this voice only**. A voice's own settings go over the shared ones, field by field, so "every voice: speed 0.9" and "this voice: stability 0.2" give that voice both, and another voice keeps its own stability. Each slider says whether it is set for this voice or for every voice, the summary shows both sets, "Clear this voice's settings" empties the voice's own set, and the choice is saved with the page's settings (at most 40 voices). A line gets what its own voice is given when it is spoken, so the voices of the speakers of a script ("Ravi", "Meera" with different ElevenLabs voices) each get theirs; another setting of a voice is another recording in the memory, and a setting of one voice never changes the recordings of another. Each clip says which settings it was made with.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in for ElevenLabs that stores stability 0.4, similarity 0.9, style 0.1, speed 1.1 and boost off for one voice and 0.8, 0.6, 0, 1.0 and on for another, and records each request: with the slider for every voice moved to speed 0.9, the first voice was sent its own values with speed 0.9; with "this voice only" and stability 0.2, it was sent stability 0.2 and speed 0.9 and the summary said "every voice: speed 0.9 · this voice: stability 0.2"; after the voice ID was changed to the second voice, the sliders showed its own 0.8, 0.6 and 0 with the shared 0.9 speed and the request carried exactly that (stability 0.8, similarity 0.6, style 0, speed 0.9, boost on), untouched by the first voice's stability; changing back to the first voice brought its 0.2 back, and only `{ speed 0.9 }` and `{ voice-a: { stability 0.2 } }` were saved. The full suite (2,050 tests, 1 skipped) and the typecheck pass; 3 new tests cover the per-voice sets, the merge and the memory; `npm run fuzz:voice` now throws hostile maps at them (six seeds of 8,000 rounds are clean; it found nothing).
+- **Not checked.** A script with speakers that have different ElevenLabs voices (each line's voice id is resolved by the same function, and the voice change above shows it, but the cast assignment was not driven in the page), real ElevenLabs and listening.
+- **Not built.** A numeric directive in a line (`[stability: 0.3]`: `[style: …]` already means a mood), and settings that follow a character's locked voice (a locked voice carries its own profile).
+
+## [3.2.82] - 2026-11-22
+
+Tag `v3.2.82`.
+
+### Added
+
+- **Direct the line: notes in Hindi and Gujarati, and every line of a speaker.** The Direct the line box (3.2.79) read English only. A note in Hindi, in Gujarati or in Hindi typed with Latin letters is now turned into the English words the grammar already reads, so the same rules apply: "बहुत उदास" is "very sad", "ज़्यादा गुस्से में" is "more angry" (so "very angry" on a line that is angry), "थोड़ा धीरे" is a little slower, "ખૂબ ગુસ્સામાં" is "very angry", "ધીમેથી" is slower, "bahut udaas", "zyada gussa", "thoda dheere" and "tez" work, and "सामान्य", "સામાન્ય" and "saamanya" are neutral. Moods, speed, strength (very, a little), more and less are covered, with the little words of the languages (में, से, है, માં, છે, aur, hai…) ignored; the dot under a letter (ज़ or ज) is not told apart, and a word that is not in the lists is reported as not understood, never guessed. A new option, **every line of this speaker, not only this line**, directs every line of the speaker the cursor is in (their own lines and the unnamed lines that go on after them; blank and comment lines are nobody's), each read against what it says now. `voice_direct_line` takes `speaker` for the same, and its note may be in either language.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a script of Ravi and Meera: the Hindi note "बहुत उदास" on Ravi's first line made it "Ravi: [mood: very sad] Get out."; "ज़्यादा गुस्से में" with every line of the speaker turned on went to all three of Ravi's lines (the two named and the unnamed one after them), the first read against "very sad" ("very sad, angry"), the other two against nothing ("angry"), and left Meera's alone; the Gujarati note "ધીમેથી" on Meera's line made it "[speed: 0.85]"; with the option on and a cursor in a text with no speaker the box said so and changed nothing. The full suite (2,047 tests, 1 skipped) and the typecheck pass; 7 new tests cover the Hindi, Gujarati and Latin-letter notes, the dot under a letter, unknown words, the speaker's lines and the tool. `npm run fuzz:voice` now throws mixed notes (with these words and a stray dot) and speaker texts at all of it (eight seeds of 8,000 rounds are clean; it found nothing).
+- **Not checked.** The word lists are written for this editor from everyday words and have not been read by a native speaker: a missing word is reported, but a word that means something else in some context would be read as its listed meaning. Nothing was listened to.
+- **Not built.** Negation (a note like "not so angry", in any language, reads "angry"; "less angry" is the way), the endings of Hindi and Gujarati words beyond those listed, Gujarati typed with Latin letters, and other languages.
+
+## [3.2.81] - 2026-11-22
+
+Tag `v3.2.81`.
+
+### Added
+
+- **Fit badges that judge a dub line the way placing it will** (the research's D3 and D5, joined). The Translate box said "Won't fit" for a spoken translation longer than its slot, whatever the dub box was set to do about it. Placing the dub could still use the quiet before the next original line, or speed the line up a little, so the badge was often worse than the placement. The badge of a line of a dub now uses the same rule as the placement: the fit mode chosen in the dub box (leave it, use the quiet after it, or use the quiet and then speed it up) and the quiet between its slot and the next original line (less a margin of 0.1 s; a last line may use a second). It says "Fits in the quiet after it: 2.4 s for 1.8 s and 0.6 s of quiet", "Tight: +9% (3.1 s for 2.9 s)" or "Sped up x1.09: 3.1 s in 2.9 s" instead of the old "Won't fit: +1.3 s". "Leave it as it is" keeps the old badge. A line that is not a line of a dub is judged against the length of the original as before. The rule moved out of `planDubPlacements` into one function, `fitDubLine`, that both use, so they cannot drift apart again; `dubQuietAfter` is its room.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a complete dub made from stand-ins (nothing was sent anywhere): an "original" clip was spoken and put on the Timeline, a stand-in for ElevenLabs Scribe transcribed it into two lines (0.0 to 1.8 s and 3.0 to 5.0 s), a stand-in for Gemini translated them into French, and they were spoken. For a translation of 3.1 s in a slot of 1.8 s with 1.1 s of quiet after it, the badge said "Won't fit: +1.3 s (3.1 s for 1.8 s)" in Leave it, "Tight: +9% (3.1 s for 2.9 s)" in Use the quiet and "Sped up x1.09: 3.1 s in 2.9 s" in speed it up; a translation of 2.4 s said "Fits in the quiet after it: 2.4 s for 1.8 s and 0.6 s of quiet", and placing the dub said "1 uses the quiet after it", the same thing. Clips with a quiet start and end (0.35 s and 0.3 s), spoken and placed, gave "The quiet at the start of every line was cut, so each starts when its original line does" and badges measured on the speech ("Fits: 1.3 s for 1.8 s" for a clip of 1.8 s whose speech is 1.15 s), which also checks the dub placement of 3.2.77 in the page. The full suite (2,040 tests, 1 skipped) and the typecheck pass; 4 new tests cover each fit mode, "alone equals inside a placement" for every mode and a spread of lengths, the quiet after a slot and broken numbers. `npm run fuzz:voice` now throws hostile numbers at the new functions (six seeds of 8,000 rounds are clean; it found nothing).
+- **Not checked.** Dub lines of a script that has speakers' names in the page (the lookup is by the line's text, as before, and was checked without names), and real engines. Nothing was listened to.
+- **Not built.** Badges for the speed a line would get in the Timeline's own preview, and choosing the fit mode per line.
+
+## [3.2.80] - 2026-11-22
+
+Tag `v3.2.80`.
+
+### Added
+
+- **Comment lines in scripts.** A line that starts with `//` is a note for whoever writes the script ("// slower here, she is crying"). It is not spoken, not shown in captions, not a clip, not translated and not counted as words, and the lines round it are exactly as they were. Before, such a line became a clip, or in a script with speakers the next line of the speaker before it. It applies wherever a text is cut into lines: the clips of the Voice page (the whole text, one per paragraph, one per line), the speaker lines, the translation (a comment is kept as it is and never sent to the text provider), `voice_script_check` (which counts them in `comments`), the text of `voice_speak`, and the Direct the line box (a comment has no words to direct). Script tools says "2 comment lines". Only a whole line is a comment: "https://example.com" and "Ravi: hello // no" are text.
+
+### Changed
+
+- The cutting of a text into clips moved to its own file (`voiceClipSplit.ts`, re-exported by `voiceStudio.ts`), so it can be tested without the browser. Nothing else about it changed.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in for ElevenLabs that records what it is sent: a script with a comment inside a paragraph and another between two paragraphs showed "Script tools: 2 comment lines", the button said "Speak 2 clips", and only "First line. Second line." and "Third paragraph." were sent (40 characters in the question, 6 words counted, none of them the notes). A script with speakers ("Ravi: Hello.", a comment, "Meera: Hi.", an indented comment, "And more.") made three clips ("Hello.", "Hi." and "And more." as Meera's), so no comment became a line of the speaker before it. The Direct the line box on a comment said there were no words to direct and left the text alone. The full suite (2,036 tests, 1 skipped) and the typecheck pass; 9 new tests cover the lines, the stripping, the parser, the speaker lines, the clip cutting, the translation and `voice_script_check`. `npm run fuzz:voice` now throws comment-rich text at the stripping, the three ways of cutting and the parser (eight seeds of 8,000 rounds are clean) and found one real inconsistency, fixed: a text with a comment came back with its spaces and tabs tidied while the same text without the comment did not.
+- **Not checked.** A dub script with comment lines (the dub box maps its lines to the original's by their place in the text box, which counts a comment as a line like any other; it was not tried), and real engines.
+- **Not built.** ScriptFlow's own splitting of a script into scenes (a `//` line there still becomes a scene), `#` comments (a Markdown or Fountain heading is a `#` line), comments after text on the same line, and block comments.
+
+## [3.2.79] - 2026-11-22
+
+Tag `v3.2.79`.
+
+### Added
+
+- **Direct the line** (the research's F5: voxwell turns a note like "angrier, faster" into a category and a fixed table turns it into engine settings). A **Direct the line** box under the text of the Voice page turns a note in plain words into the mood and speed of the line the cursor is on, or of the selected lines, written as the tags the page already understands (`[mood: very angry] [speed: 1.15]`, or the mood after the speaker's name: "Ravi (angry): …" becomes "Ravi (very angry): …"), so every engine follows it the way it follows any mood (3.2.61 to 3.2.74). The words are read by a small fixed grammar, with no model: moods (sad, angry, whispering…), strength (very, a bit, slightly), comparatives (angrier, calmer, softer, louder), "more" and "less", speed (faster, a bit slower, much faster, 20% faster, 1.2x, speed 1.3, normal speed) and neutral. A note is read against what the line says now, so "angrier" on an angry line is "very angry", "less angry" is "slightly angry", "calmer" takes the anger away, and a mood said by itself is what the line is now. A speed written in the line is kept when only the mood changes. Old `[mood:]`, `[speed:]` and bare mood tags are replaced, the rest of the line, its pauses and its line breaks are untouched, a line with no words is skipped, and Undo puts the text back. The box says what each line was and is now, and which words it did not understand. When no word is understood, an option the user turns on (off by default, remembered) asks the text provider chosen in Settings what the note means; only the note and the line's current mood and speed are sent, never the line, and the answer is kept to the moods and speeds the editor knows. A new free tool, `voice_direct_line`, does the same for agents on a script (read-only, with `lines` to limit it and `useProvider` to allow the provider question; Gemini needs `confirm: true`).
+
+### Checked and not checked
+
+- Checked in the real Voice page with a three-line script: with the cursor in "Ravi: Get out.", "angrier and a bit faster" made it "Ravi: [mood: angry] [speed: 1.08] Get out." and the box said "Line 1: angry, speed 1.08×"; "angrier" again made it "very angry" ("was angry, speed 1.08×"); selecting the other two lines and saying "sadder and slower" gave "Meera (calm, sad): [speed: 0.87] Please." and "[mood: sad] [speed: 0.87] Plain closing line."; Undo brought the two lines back; "xyzzy" changed nothing and said it was not understood. With the provider option on and no Gemini key the box said "Add a Gemini API key in Settings." With a stand-in for Gemini that answers "mood: very sad, mysterious; speed: 0.9", "like a mother mourning at a funeral" (no word of which the grammar knows) asked the provider once, the question held the note and "mood none; speed none" and not the text of the line, "mysterious" was dropped as no mood the editor knows, and the line became "[mood: very sad] [speed: 0.9] Plain closing line.". The full suite (2,027 tests, 1 skipped) and the typecheck pass; 23 new tests cover the grammar, the rewriting of every kind of speaker line, the selection, the provider's question and answer and the tool. `npm run fuzz:voice` now throws hostile notes, lines, selections and provider answers at all of it (eight seeds of 8,000 rounds are clean) and found four real faults, all fixed: a speed already in the line beyond the range a note can set was passed on unchecked, a line whose delivery did not change could come back rewritten in another form, a list of moods too long to stand after a speaker's name (the page reads 24 characters there) no longer read back, and a line that starts with a tag and then something that looks like "Name (mood):" became a speaker line once its tag was gone (such a line is now left alone and says why).
+- **Not checked.** A real text provider: whether it answers in the asked form (a local model, a signed-in agent), and the provider call of the tool (tested with a stand-in asker). Whether the moods and speeds a note maps to sound as meant: they are the starting numbers of 3.2.61, which nothing has judged by ear.
+- **Not built.** Notes in Hindi or Gujarati without the provider (the grammar reads English only), directing every line of a speaker at once, and a different mood table for a different engine.
+
+## [3.2.78] - 2026-11-22
+
+Tag `v3.2.78`.
+
+### Added
+
+- **ElevenLabs voice settings on the Voice page** (the research's C4, for the ElevenLabs voice). The only way to change an ElevenLabs voice's speed, stability, similarity or style from the page was a mood in a line, and the voice's own settings were out of reach. A **Voice settings** box under the voice ID now has sliders for speed (0.7 to 1.2), stability, similarity and style (0 to 1) and a speaker-boost checkbox. They start at the voice's own settings (read free from the account with `GET /v1/voices/{id}/settings`; ElevenLabs' defaults when they cannot be read). A slider you move replaces the voice's value for every line spoken with this engine; the ones you leave stay each voice's own, so a cast of several ElevenLabs voices keeps what makes them different. A mood or `[speed:]` in a line is added on top of what you set ("angry" on a stability of 0.3 asks for 0.1). Nothing moved means nothing sent: the request is exactly what it was. The choice is saved with the page's settings, another setting is another recording in the memory, every clip says which settings it was made with, and "Use the voice's own settings" puts everything back. A model that takes none of them is not sent them and the box says so (its sliders are greyed): Eleven v3 and later, which are directed with tags (3.2.74, 3.2.76), and any model the account lists as taking no style setting. `voice_speak` takes `elevenSettings` ({ speed, stability, similarity, style, speakerBoost }) and returns what it used.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in for ElevenLabs whose voice stores stability 0.4, similarity 0.9, style 0.1, speed 1.1 and speaker boost off, and which records each request: the sliders opened at exactly those values and "Voice settings: the voice's own"; a plain Speak sent no `voice_settings`; after moving stability to 0.3 and style to 0.4 the request carried `{ stability 0.3, similarity_boost 0.9, style 0.4, speed 1.1, use_speaker_boost false }` (only the two moved fields changed, the rest is the voice's own), the clip said "Voice settings set on the page: stability 0.3, style 0.4", and only those two fields were saved; `[mood: angry] Get out.` on top of them sent stability 0.1, style 0.7 and speed 1.19; with a model that lists no style setting (Eleven Flash v2.5) and with Eleven v3 the box said why, its sliders were greyed, no `voice_settings` were sent (v3 got "[angry] Get out." as before) and the clips said "not sent, this model takes none"; "Use the voice's own settings" cleared the saved choice and the sliders went back to the voice's values; a speed of 0.9 and speaker boost on survived a reload. The full suite (2,004 tests, 1 skipped) and the typecheck pass; 5 new tests cover the ranges, the replacement, the key, the mood on top of it, the memory and `voice_speak`'s schema; `npm run fuzz:voice` now throws hostile values at the tuning helpers (six seeds of 8,000 rounds are clean; it found nothing).
+- **Not checked.** A real ElevenLabs account: whether the API takes all five fields for every model (the ranges are those of the earlier releases: 0 to 1, speed 0.7 to 1.2, from the API reference), and whether it can read the stored settings of every kind of voice (a library or premade voice). Whether the settings change the sound the way their names say: nothing was listened to. Locked character voices (they use their own profile, which has no page settings) and the managed proxy without a key (the stored settings cannot be read there, so a line is spoken as usual) were read from the code and not tried.
+- **Not built.** A separate set of sliders for each voice (one set serves the page's engine), a numeric directive in a line (`[stability: 0.3]`), and the four-slider mapping for local engines such as Chatterbox or Qwen, because there is no local engine yet.
+
+## [3.2.77] - 2026-11-22
+
+Tag `v3.2.77`.
+
+### Added
+
+- **The quiet round each voice line is cut when it is placed** (the research's C5 and C8: multi-speaker-tts trims every line before it lays the turns out). An engine rarely starts speaking at 0 s and stops at the last sample: some leave a tenth of a second, some half a second. A dialogue (3.2.51) therefore left its 0.35 s turn gap on top of two silences, and a dub line (3.2.53, 3.2.69) started later than the original line it answers by its own lead. Now the Timeline clip of a line begins at its first sound and ends after its last, with 0.08 s of air each side (0.12 s when the speech was found by a transcription, whose times are looser). The audio itself is not changed: it is the clip's source in and out points, so the full recording is one drag away. The speech is found from the clip's own data, in this order: the stretches of sound it was analysed for (3.2.68, measured), the word times of an Edge voice, the word times of a transcription; a clip with none of them is placed whole, as is a clip where the cut would be under 0.08 s in all or that holds under 0.25 s of speech. Everything that measures a line now measures its speech: the turn gaps and interruptions of a dialogue, the start and the fit of a dub line (a line with half a second of silence is no longer called too long), the fit badges of the Translate box, the dub subtitles (SRT, WebVTT, ASS) and `voice_subtitles_at`. A new choice, **cut the quiet round each line**, sits with the dialogue options and in the dub box (on by default, remembered); the placement sentence says how much was cut ("…the quiet round all 2 lines cut (1.18 s in all)"). `voice_dialogue_place` takes `trim` (default true) and returns `trimmedLines`, `quietCutSeconds` and each trimmed line's `sourceIn` and `length`; `voice_subtitles_at` takes `trim` and a per-line `sourceIn`.
+
+### Changed
+
+- `voice_subtitles_at` now assumes the clips were placed with the quiet cut, which is what `voice_dialogue_place` does by default: for clips placed whole by other means (the timeline tools, or `trim: false`) pass `trim: false`, or the words come about a tenth of a second too soon.
+- A narration of one speaker placed one clip after another is not trimmed (its pacing is the silences it has), nor is a clip placed on its own.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in for ElevenLabs that returns clips with known silences (0.40 s of quiet, 1.0 s of speech, 0.50 s of quiet; and 0.25 s, 1.4 s, 0.35 s): All to Timeline said "2 lines placed on 2 tracks (Ravi, Meera), with gaps between turns, the quiet round all 2 lines cut (1.18 s in all)", which is exactly the 0.74 s and 0.44 s the silences add up to, so the speech map found both onsets and ends to the hundredth of a second. The Timeline then showed the first line from 0:00 to 1:04 and the second from 1:11 to 3:01 (about 1.2 s and 1.6 s); with the choice switched off, the same two lines placed again took 1:21 and 2:00 (1.9 s and 2.0 s, the whole clips), the sentence said nothing about quiet, and the choice was remembered as off. The full suite (1,999 tests, 1 skipped) and the typecheck pass; 11 new tests cover the cut (sound, Edge and transcription basis, whole clips, broken numbers, clamping), the placement's source in point, the captions and `voice_dialogue_place`; `npm run fuzz:voice` now throws hostile speech maps, word times and options at the cut and at the captions' source in (six seeds of 8,000 rounds are clean; it found nothing).
+- **Not checked.** Placing a dub in the page: it uses the same cut (the entries carry the trimmed length and source in point, and the placement and the subtitles read them) and the dub box has the choice, but no dub was transcribed and placed here, so that path is covered by the unit tests and the tool test only. Playing a trimmed clip in the Timeline preview and exporting it: the Timeline already honours source in points, this release only sets them, but it was not played. Whether 0.08 s of air is enough for a soft first sound (an aspirated Hindi or Gujarati consonant starts below the speech map's threshold and could lose a few milliseconds); nothing was listened to.
+- **Not built.** Trimming a narration placed one after another, cutting quiet inside a line, a fade at each cut, room tone for the gaps (F3), and changing the audio itself.
+
+## [3.2.76] - 2026-11-22
+
+Tag `v3.2.76`.
+
+### Added
+
+- **Sound cues inside a line, for Eleven v3** (the research's C3, the part 3.2.74 left unbuilt). ElevenLabs says Eleven v3 and the later models act on audio tags written in the text itself (`[laughs]`, `[sighs]`, `[clears throat]`, `[whispers]`, `[strong French accent]`) and that its list is not complete. A word or two in brackets, without a colon, that is no other directive is now a **sound cue**: for an ElevenLabs model whose id is `eleven_v` and a number of 3 or more it is sent to the voice where it stands ("Well [sighs] I suppose so. [laughs] Fine."), set apart from the word before it and kept against the punctuation after it. A cue is never shown in captions, never counted as a word (captions, "Check speech" and the word times keep the words alone), part of the recording's memory key (another cue is another recording), out of reach of the pronunciation list (a respelling of "sighs" never reaches inside "[sighs]"), and counted in the "About N characters are sent" of the paid-clips question. For every other voice nothing changes: the cue is skipped and flagged as an unknown tag, and the flag now says that only Eleven v3 and later models take one. A cue with no words next to it (`[laughs]` alone on a line) is flagged and not sent, and a piece of a long line that is only a cue is not sent alone. A tag with a colon (`[voice: x]`), a mood (`[whispering]`), a pause and text like `[1]` keep their meaning. The Voice page says "Script tools: 2 sound cues" for a voice that takes them, every clip says what its voice did ("Sound cues [sighs]: sent to Eleven v3 where they stand" or "left out, this voice does not act on them (Eleven v3 does)"), `voice_script_check` takes a `model` (for example `eleven_v3`) and lists `soundCues` for the script and each line, and `voice_speak` returns the cues it found.
+
+### Fixed
+
+- A clip made with the ElevenLabs default model took its mood note from the model chosen on the page now, not from the model it was made with, so after choosing Eleven v3 an older clip said its cues (and its mood) were sent as tags. A clip now uses the model its voice recorded. Found while checking this release in the page.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in for ElevenLabs that lists a v2 and a v3 model and records what it is sent. On the default model the line "Well [sighs] I suppose so. [laughs] Fine." went out as "Well I suppose so. Fine." (model `eleven_multilingual_v2`), the page flagged both tags as unknown with the new sentence, and the clip said "left out". On Eleven v3 it went out as "Well [sighs] I suppose so. [laughs] Fine." (model `eleven_v3`, no voice settings), the page showed "Script tools: 2 sound cues" and no warning, the clip said "sent to Eleven v3 where they stand", and the clip's text stayed "Well I suppose so. Fine."; two paragraphs with cues made two requests with their cues and the question said "About 45 characters are sent" (21 without counting the cues); `[laughs]` alone was flagged "has no words next to it". The older clip's note was right once the model fallback above was fixed. The full suite (1,988 tests, 1 skipped) and the typecheck pass; 16 new tests cover the reading in both modes, the spacing, long lines, the speaker (the cue where it stands, the older model never seeing it, a respelling, the memory, a piece that is only a cue), the page's sentences and `voice_script_check`. `npm run fuzz:voice` now throws cue-rich text at the parser, the planner and the helpers (six seeds of 8,000 rounds are clean); it also showed that a cue next to a comma was written "[sighs] , fine", which is fixed.
+- **Not checked.** The real Eleven v3. Whether it acts on each cue and how strongly, in Hindi or Gujarati (ElevenLabs' pages write every example in English, say results vary by voice, and warn that a serious voice may not follow a playful tag), and whether it ever reads a cue aloud (Check speech, 3.2.56, would show that as extra words heard). Whether ElevenLabs counts a cue as characters of the request: its pages do not say, so the page counts them. Nothing was listened to.
+- **Not built.** Gemini: its newer speech guide (the Gemini 3.1 and 3.8 TTS models) writes inline tags in angle brackets (`<sigh>`, `<laugh>`), puts a sustained style apart from the text, and says the text is a verbatim transcript, so the "Say sadly:" instruction added in 3.2.70 for `gemini-2.5-flash-preview-tts` (the model this editor calls) may be read aloud by a newer model; nothing was changed, since the editor does not call those models, but it needs a check the day it does. A list of known cues in the page, cues with commas such as `[pause, then normally]` (still read as written), and a cue for the other engines.
+
+## [3.2.75] - 2026-11-22
+
+Tag `v3.2.75`.
+
+### Added
+
+- **ElevenLabs account check** (the research's "know what it costs before you send it"). ElevenLabs answers `GET /v1/user/subscription` for free (it uses no credits): the plan, the characters used and the limit of this period and when they reset, whether the plan may go past its limit and be billed for it, the voice slots used and allowed, and whether the plan includes making a voice from samples. The editor now reads it in four places, always as advice and never as a gate:
+  - **Test the voices** (Voice page) has a **Check the account (free)** button on the ElevenLabs row: "starter plan, active: 8,420 of 10,000 characters left in this period (resets 2026-12-03); 2 of 10 voice slots used; making a voice from samples is included." A refused key, an ElevenLabs that cannot be reached, and a plan that is past due or disabled are said in words.
+  - The **Speak** question (the one asked before several paid clips are made) adds one sentence for the ElevenLabs part of the batch, set against the characters it already counts (as spoken: pauses, moods and shown-only words left out, clips already made earlier not counted): "Your ElevenLabs plan has 8,420 characters left in this period.", "That is most of the 8,420 characters…" (above 80%), "That is more than the 400 characters your ElevenLabs plan has left in this period: ElevenLabs will probably refuse part of it.", or, when the plan may bill the rest, "…the plan may bill the rest as overage."
+  - The **Character voices, Make the voice** question adds whether the plan includes making a voice from samples and whether a voice slot is free: "Your ElevenLabs plan has 8 of 10 voice slots free.", or "All 10 voice slots of your ElevenLabs plan are used: delete a voice in your ElevenLabs account first, or the request will be refused."
+  - A new free tool, `voice_account` (nothing to confirm), returns the facts and a summary; with `characters` it says whether that many fit, with `clone: true` whether a voice from samples is likely to be refused.
+  The account is read once a minute at most (remembered for a minute, a new key is a new account), the read gives up after 6 seconds, and with no key, no network or a refusal the questions are exactly as before: it can only add a sentence. The numbers are what the account reports now; ElevenLabs can count a character as more or less than one for some models, so every sentence says "characters" and none promises a price.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in for ElevenLabs that answers the subscription call (it recorded the request: `GET https://api.elevenlabs.io/v1/user/subscription` with the key in `xi-api-key`): the Check the account button wrote the plan sentence above (and, for a past-due free plan, "…is not included. The subscription is past due: ElevenLabs may refuse requests until it is paid."); a 401 showed "ElevenLabs refused the key (401): Invalid API key" and an unreachable ElevenLabs "could not be reached: Failed to fetch", both in red. In the Speak question for three paragraphs (146 characters) it added "Your ElevenLabs plan has 400 characters left…" when 400 were left, the "probably refuse part of it" sentence when 10 were left, the overage sentence when the plan could extend, and nothing when the account was unreachable or the key refused (the question was then as before and could still be confirmed or cancelled; cancelling made no clip). A second Speak within the minute did not ask ElevenLabs again. The full suite (1,972 tests, 1,971 pass, 1 skipped) and the typecheck pass; 18 new tests cover the reading, the sentences, the errors, the timeout and the one-minute memory, and a tool test covers `voice_account`. `npm run fuzz:voice` now throws hostile subscription answers at the reader and found two real faults, both fixed: a reset time too large for a date made the description throw, and a slot count of -1e308 gave infinitely many free slots (four seeds of 8,000 rounds are clean after the second fix).
+- **Not checked.** A real ElevenLabs account: the field names (`tier`, `character_count`, `character_limit`, `can_extend_character_limit`, `max_credit_limit_extension`, `voice_slots_used`, `voice_limit`, `can_use_instant_voice_cloning`, `status` and the rest) are those of ElevenLabs' API reference, but no live answer was seen, so a plan whose answer differs would show as "could not tell the account" or as zero slots. How many characters a given model counts for a line (a v3 or a Flash model can count differently). The Character voices question in the page (its wording is tested through the same helper and the typecheck, but the dialog was not driven with samples). `voice_account` through the editor's tool server in the packaged app (the harness test calls it with a stand-in).
+- **Not built.** A block: the sentences never stop a request, since the account can change between the read and the request. The question of making a designed voice (its use of a voice slot is not documented in what was read, so it is left as it was). Gemini, Azure and MiniMax quotas (none of them offers a free call for it that was read). A price in money, and the account on the Settings page.
+
+## [3.2.74] - 2026-11-22
+
+Tag `v3.2.74`.
+
+### Added
+
+- **Moods for ElevenLabs Eleven v3** (the research's C3, the v3 part). Eleven v3 takes no stability or style setting, so since 3.2.65 a mood on a v3 line was left out and the clip said so. ElevenLabs directs v3 with bracketed **audio tags** ("[whispers] I have a secret", "[excited] …"): the moods of 3.2.61 (`[mood: sad]`, `[emotion: tired, worried]`, a bare `[whispering]`, `Meera (worried):`) and `[speed: 1.2]` now become one tag each in front of the line for Eleven v3 and the later models (`eleven_v3`, `eleven_v4`…): "[whispers] Hush now.", "[very angry] [quickly] Get out." Every mood has one plain word as its tag, "very" and "slightly" go in front where they fit ("very sad", not "very whispers"), a speed of x1.15 or more (x0.87 or less) is written as "quickly" ("slowly") like for Gemini, and a word that is not a mood is not a tag. The other ElevenLabs models keep the speed, stability and style change of 3.2.62. The tags are part of the request only: the clip's text and captions show the line as written, another mood is another recording in the memory, the clip's note says which tags were sent, and `voice_script_check` reports `elevenV3Tags` for each line.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in for ElevenLabs that lists a v2 and a v3 model and records what it is sent: on Eleven v3 the three lines went out as "[whispers] Hush now.", "Plain line." and "[very angry] [quickly] Get out.", each with `model_id` `eleven_v3` and no voice settings; the clips showed the plain text and a note each ("Eleven v3 is sent the audio tags [whispers] in front of the line"); on the default model the angry line went out as "Get out now." with its voice settings changed (stability 0.3, style 0.3, speed 1.08) and no tags. The full suite and the typecheck pass.
+- **Not checked.** The real Eleven v3: whether it follows these words, how strongly, in Hindi or Gujarati, and whether it ever reads a tag aloud instead of following it (Check speech, 3.2.56, would show that as extra words); ElevenLabs' pages give examples of tags and say v3 reads bracketed words as direction, but list no fixed set, so the words in the table are written for this editor. Nothing was listened to. A later model whose name does not start with `eleven_v` and a number is not recognised as one that takes tags.
+- **Not built.** Sound tags inside a line ("[laughs]", "[sighs]", "[clears throat]": they are still not spoken and are flagged), a tag per mood chosen by the user, and tags for the voice changer.
+
+## [3.2.73] - 2026-11-22
+
+Tag `v3.2.73`.
+
+### Added
+
+- **Clean voice** (the research's item I, the voice clean-up chain of hildegard, as parameters and not code). A recording of a person often carries what a voice does not: rumble from wind, handling or a desk, and the steady tone of mains power at 50 or 60 Hz with its harmonics. Clean voice takes out what can be taken out safely: a 4th-order high-pass at 80 Hz for the rumble; a narrow notch for each mains line, found by looking **only in the quiet pauses**, where a voice cannot be mistaken for hum (a voice's own harmonics often fall on 100, 120 or 150 Hz); and a level change to a loudness (ITU-R BS.1770 integrated loudness, gated, -16 LUFS by default), never raised by more than 12 dB (a much quieter clip would raise its noise as much as its voice) and never past a -1 dBFS peak. It does **not** remove noise, gate, compress or de-click: those change a voice in ways that need listening to judge. It is in three places:
+  - **Character voices:** "Clean the samples first (rumble, mains hum)", on by default, before the reference clips are tidied and joined into the clone sample (the level is left to the join); the question before the clip goes to ElevenLabs says what was done to each sample.
+  - **The Voice page:** a **Clean voice** button on each clip makes a cleaned new take at -16 LUFS; the clip you had stays as the earlier take, and the words, their timing and where the speech is carry over. It is for a recording of a person; a voice an engine made has nothing to clean.
+  - **The agent tool `voice_clean`:** adds the cleaned clip to the Media Bin and returns a report: the hum lines found and how far each stood out, the share of the sound that was rumble, loudness and peak before and after, the gain, and notes (for example that no pause was long enough to tell hum from the voice).
+- `npm run measure:clean` (Windows): the measurement below, repeatable.
+- The fuzz script (`npm run fuzz:voice`) also throws hostile samples, rates and options at the cleaner.
+
+### Checked and not checked
+
+- **Measured on real speech.** The two Windows desktop voices read three texts each; 50, 100 and 150 Hz hum (about -38, -40 and -44 dBFS), a 25 Hz rumble (-28 dBFS) and a little hiss were added; the clips were cleaned; and what changed was measured with a correlation written separately from the cleaner. Hum was found at 50, 100 and 150 Hz in all six clips and came down by 31 to 65 dB (48 dB on average), the rumble by 40 dB, and the voice's level stayed within 0.31 dB of the clean original (0.26 dB on average).
+- **Three things the checking found.** The first version found no hum on those clips, because the rumble made the pauses too loud to count as quiet; quietness is now judged without the band below 40 Hz, and a test covers it. The loudness meter I first wrote read 0.26 dB low, because its K-weighting filter was derived from a formula and did not match the standard's own coefficients (the standard has +0.691 dB at 997 Hz, mine +0.43); it now uses the standard's 48 kHz coefficients (a clip at another rate is brought to 48 kHz for the measurement), and a 1 kHz sine at -23 dBFS reads -23.0 LUFS within 0.15 LU from 16 to 96 kHz. The fuzz script found that a clip with an unusable sample rate came back with its non-numbers in it; it now comes back clean.
+- Checked in the real Voice page with a stand-in recording (voice-like bursts and pauses, 50 Hz hum and its harmonics, 25 Hz rumble): the button gave "Cleaned: rumble below 80 Hz removed, 50 Hz hum notched (3 lines), level -23 to -17.8 LUFS", the clip became "Take 2 of 2" with the same length and the speech map kept, and a correlation written in the page measured the hum down by 59, 46 and 18 dB at 50, 100 and 150 Hz (the last limited by the hiss under it), the rumble down by 34 dB and the voice up by the level change. The full suite and the typecheck pass.
+- **Not checked.** Nothing was listened to. Recordings from real microphones and rooms: hum that drifts in frequency, buzz and other interference, music behind a voice. A recording with no pause of 0.4 s that is quiet enough is not searched for hum (and says so). A voice whose fundamental wanders through 100 or 150 Hz loses a little where a notch sits (up to about a dB in the test). The peak ceiling is a sample peak, not a true peak. Whether cleaning the samples makes a better ElevenLabs clone was not tried.
+- **Not built.** Noise reduction, a gate, compression, de-clicking, a true-peak limiter, cleaning the sound of a clip before it is dubbed, and cleaning many clips at once.
+
+## [3.2.72] - 2026-11-22
+
+Tag `v3.2.72`.
+
+### Fixed
+
+- **The app can read back its own blob and data addresses.** 3.2.71 found that a clip an engine hands over as a Blob could not be read back, and fixed the producers it knew of. This release fixes the whole class in one place. The page's Content Security Policy (`connect-src` in `studio.html`) allows `fetch()` only to the page itself and to localhost, so `fetch(blobUrl)` and `fetch(dataUrl)` are refused with "Failed to fetch", although the bytes are already in the page, and the desktop request bridge sends only https addresses through the main process and hands every other address to the browser. More than one place in the app does `fetch(media.url)` (the editor, image generation, plugins, the sound runtime, the automatic cut), so any of them given a clip or image made as a Blob would have been refused. At start the app now installs `installInPageUrlFetch`, before the desktop request bridge: it remembers each Blob given to `URL.createObjectURL` (and forgets it when the address is revoked, so it keeps nothing the page was not keeping already), and answers `fetch()` of those addresses, and of any `data:` address, base64 or text, itself. Every other request goes on to the same fetch with the same arguments, so https still goes through the bridge, a write is never answered from memory, an address that was revoked or made before the install is refused as before, and the policy is not loosened.
+
+### Added
+
+- **The question before a paid Speak says how much is sent.** "3 clips will be made with Gemini voices. Each one uses provider credits. About 43 characters are sent." It counts the characters of the text as it is spoken (pauses, moods and shown-only words left out, pronunciation changes in), for the pieces that are not already remembered and that a paid engine speaks, because providers bill by it. It is a count, not a price: no price list was checked.
+
+### Checked and not checked
+
+- Checked in the real page, where the same policy applies: a blob made with a plain `URL.createObjectURL` was fetched (200, its type, its text and bytes), so was a data address and a blob made from a canvas, the app's own reader read the canvas blob, a request to the page itself still went through, and a revoked address was refused. With a stand-in for Gemini, the question for three lines (one with a mood and a pause) said "About 43 characters are sent", exactly the 43 characters spoken, and cancelling made no request. Seven unit tests cover the address handling, including that the app installs it before the desktop request bridge. The full suite and the typecheck pass.
+- **Not checked.** The packaged desktop app: its page carries the same policy text, but it was not run, so the order of the two wrappers there is reasoned and guarded by a test, not seen. A very large video served through this path was not tried. `XMLHttpRequest` of a blob address is not covered. The 3.2.71 registration in the speech producers is kept: it is harmless and works without the install.
+
+## [3.2.71] - 2026-11-22
+
+Tag `v3.2.71`.
+
+### Added
+
+- **Test the voices** (the self-test the research's A4 and A6 ask for). Almost everything built for voices so far could only be checked with stand-ins, and whether an engine really works here is the first thing to know before trusting it. The Voice page has a new box, **Test the voices**, and there is a new agent tool, `voice_self_test`. Each engine that is set up (Edge, Azure, Windows, Gemini, ElevenLabs, MiniMax, a custom server) speaks one short line, the sample sentence of the language chosen (English, Hindi or Gujarati; Edge and Azure use a voice of that language, a Windows voice is always tried in English), and what comes back is measured: how long the engine took, how long the audio is, the sample rate written in the file, where the speech starts and stops, the peak and voice level, how much is clipped, and whether the voice gave word times. A verdict says **working**, **to check** (with the reason: silence before the speech, a speech very short or very long for its words, clipping, a very quiet voice, a low sample rate) or **failed** (silence, or the engine's own error, with Google's JSON error shown as its message). **Play each clip back to a transcription** also sends each clip to the transcription chosen in Settings and compares what it hears with the line (the check of 3.2.56). An engine that is not set up says why and is not called; ElevenLabs is tried with the voice chosen on the page; engines that use credits and the play-back ask first; **Copy report** puts every measurement in one text to paste. The tool asks for `confirm: true` under the same conditions and returns the same report.
+
+### Fixed
+
+- **A clip that Gemini or ElevenLabs returns as a Blob could not be read back by the app.** Found by the first run of the self-test: "Gemini voices: failed. The audio could not be read: Failed to fetch". The page's Content Security Policy (`connect-src` in `studio.html`) does not allow `fetch()` of a `blob:` address, and these engines hand their audio over as a Blob. The word times, the speech check, the voice changer, the analysis of where a clip speaks (3.2.68) and the transcription of a dub clip all read a clip through `getBase64FromUrl`, so by reading the code they would all have failed for such a clip, and a Gemini or ElevenLabs line with a `[pause]` could not be joined. Whoever makes such a Blob (Gemini and ElevenLabs speech, Replicate downloads, long audio from any engine) now registers it, and the reader takes it from memory: the same Blob, nothing copied, the latest 48 kept, and the policy is not loosened.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in Edge bridge (speech starting after 1.8 s of silence), a stand-in Gemini endpoint and a stand-in transcription: Edge came out "to check: the speech starts only after 1.8 s of silence"; Gemini first came out "failed: the audio could not be read: Failed to fetch", which is the policy defect above, and after the fix "working, 5.2 s of speech", at 24000 Hz read from the file; with the endpoint refusing the key the box showed "API key not valid. Please pass a valid API key. (403 PERMISSION_DENIED)"; ElevenLabs with a key but no chosen voice was "not tried" and never called; Azure, Windows, MiniMax and the custom server said why they are not set up; in Hindi Edge was called with `hi-IN-SwaraNeural` and the Hindi line, and with play-back on the stand-in transcription (which answers in English) it reported "heard 0%: does not match the line". The full suite and the typecheck pass.
+- **Not checked.** Any real engine. The limits behind "to check" (0.12 to 1 s of speech per word, more than 1 s of silence before or 2 s after the speech, more than 0.5% clipped, a voice below -32 dB, a file below 16 kHz) are written from reading and from the English Windows voices of 3.2.68, and have not been tried on the cloud voices, so a "to check" is a prompt to listen, not a fault. **Copy report** could not be tried: the browser pane has no clipboard (it falls back to the old copy command, then says so). The fix for blob addresses was seen in the browser pane, where the same policy applies; the packaged app was not run. Other places that make a Blob URL (a video from Gemini, for one) were not touched and may need the same.
+- **Not built.** A "fits my GPU" check and licence acceptance for local models (A4), testing a character's locked voice or a given ElevenLabs voice by name from the box, a test that runs by itself, and a measure of how much the voice sounds like itself over lines (B4).
+
+## [3.2.70] - 2026-11-22
+
+Tag `v3.2.70`.
+
+### Added
+
+- **Moods for Gemini voices** (the research's C3, the Gemini part). The moods of 3.2.61 (`[mood: sad]`, `[emotion: tired, worried]`, a bare `[whispering]`, `Meera (worried):`) and `[speed: 1.2]` changed Edge, Azure, Windows, MiniMax, custom-server and ElevenLabs voices but left Gemini voices as they were, because Gemini has no speed, pitch or volume to change. A Gemini voice is now told how to say a line in plain words in front of it, the way Gemini's speech guide does ("Say cheerfully: …"): "Say very sadly: Please stay.", "Say angrily and quickly: Get out." Each of the 15 moods has an adverbial phrase ("softly, in a whisper", "loudly, almost shouting", "fearfully, with a trembling voice"), "very" and "a bit" in the mood become "very" and "slightly" in front of it, several moods join with "and", and a speed of x1.15 or more (x0.87 or less) is written out as "quickly" ("slowly"), "very quickly" from x1.4 (x0.7): Gemini cannot be asked for a number, so a speed only a little off normal says nothing. A word that is not a mood tells it nothing, as before. The instruction is never in the clip's text or its captions, which show the line as written; it is part of what the memory of recordings goes by (another mood is another recording); and the clip's note says what Gemini was told. In the agent tools, `voice_script_check` reports `geminiStyle` for each line.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in for the Gemini speech endpoint that records what it is sent, three lines with one clip per line: the requests were exactly "Say very sadly: Please stay.", "Plain line." and "Say angrily and quickly: Get out."; the clips show the plain text and a note each ("Gemini is told to say it very sadly…"); pressing Speak again sent nothing, the three recordings coming from the memory. With the default "One clip" the moods of all three lines are one instruction for the one clip, as for every other engine. The full suite and the typecheck pass.
+- **Not checked.** The real Gemini: whether it follows these phrases, how strongly, and in Hindi or Gujarati (the instruction is in English in front of the text). The main risk is that a speech model reads an instruction aloud instead of following it; Check speech (3.2.56) would show that as extra words, and nothing was listened to. The phrases are written for this editor. The speech model is the one the editor already used (`gemini-2.5-flash-preview-tts`); Google's pages now list newer speech models and a form with a separate style field, which were not tried.
+- **Not built.** A choice of Gemini speech model, that separate style field, one request with named speakers for a dialogue, a scene prompt, inline tags such as `[laughs]`, and the four sliders.
+
+## [3.2.69] - 2026-11-22
+
+Tag `v3.2.69`.
+
+### Added
+
+- **Dub lines that fit their time** (the research's D5 "smart fit", its audio part, with E7). A translated line is often longer than the original it replaces, and until now every line over its slot was only flagged. The Dub box has a new choice, **A line that is too long**:
+  - **Leave it as it is**: what the placement did before.
+  - **Use the quiet after it** (the new default): a voiced line longer than its slot may run on into the silence before the next original line starts (less 0.1 s; a last line may use up to a second; a line that starts inside another's slot has none). Nothing in the audio changes, and the badge judges the line against the room it has, so a line that fits in the quiet is no longer called long.
+  - **Use the quiet, then speed it up a little**: a line still too long is played faster by as little as it takes, to the hundredth and never above x1.15 (VoiceStudio's smart fit stops at about x1.2, voxwell at 1.5, hildegard at 1.35). Up to x1.08 counts as fitting, above it the line is "tight" but still fits, and a line that is still too long at the top speed is flagged: it is better shortened (the Shorter button) than sped up further. The pitch is kept when the video is exported.
+  The line goes on the Timeline as a clip with that speed and ends where it now ends (the original sound is lowered for exactly that time), the dub's subtitles (SRT, WebVTT, ASS) move with it (E7: its words come that much sooner after its start), and the sentence after placing says how many lines use the quiet and how many were sped up, and by how much at most.
+- **Agent tools.** `voice_dub_fit` (new, read-only and free) plans the speed and the quiet of each line from its slot and its voiced length; `voice_dialogue_place` and `voice_subtitles_at` take a `speed` for each line, so an agent can place a dub the same way.
+
+### Fixed
+
+- **The Timeline preview plays a faster or slower audio clip at its speed.** The preview moved an audio clip to where it should be but never set its playback rate, so a clip with a speed other than 1 played at normal speed and was thrown back into place every few seconds. It now sets the rate, with the pitch kept. Audio clips only; video clips are left as they were.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in Edge voice (no word times) and a stand-in Scribe transcription of two speakers at 0 to 3 s and 5 to 8 s, dubbed with lines of 4.8 s and 4.4 s: with **Leave** both were reported well over their slot; with **Use the quiet** the first (4.8 s in 3 s plus 1.9 s of quiet) used the quiet and the second (the last line, 1 s of quiet) was "a little long"; with **speed** the second was placed at x1.1 and ended at 9.0 s instead of 9.4 s ("1 sped up (up to x1.10)"). The dub's SRT ended that line at 9.000 with the speed-up and 9.400 without. In the Edit page's preview at 7 s the sped clip's audio had rate 1.1 with its pitch kept, at 2.2 s into the clip, as it should. The full suite and the typecheck pass.
+- **Not checked.** Nothing was listened to: whether x1.1 to x1.15 sounds natural for Hindi and Gujarati speech is for a listener, and the top speed is a judgement (below VoiceStudio's 1.2), not a measurement. No video was exported: the export's audio graph already applies a clip's speed with ffmpeg's `atempo` (read, and covered by its existing test), but it was not run.
+- **Not built.** Sharing the stretch between the audio and the picture, or re-filming a shot at the voice's length (D5's later steps), pushing the next line later (voxwell), cutting what still overflows, a speed chosen line by line, and the Translate box's badges, which still compare a line with its slot and not with the quiet after it.
+
+## [3.2.68] - 2026-11-22
+
+Tag `v3.2.68`.
+
+### Added
+
+- **Captions placed on the speech of a clip** (the research's E4, the fallback timing that needs no transcription). A voice that gives no word times (ElevenLabs, Gemini, MiniMax, Azure, Windows, a custom server, and any line joined around a `[pause]`) had its captions spread evenly over the whole file, the silence before and after the words included, so every caption was early or late by about as much as that silence. Now the sound of such a clip is read once when the clip is made (free, nothing is sent anywhere): the stretches where someone speaks are found from the loudness of 10 ms windows, relative to the loud part of the clip so a quiet voice and a loud one are found alike (a quiet stretch of 120 ms or more is a pause; shorter dips and clicks are not), and saved with the clip as `speechRuns`. Captions then put the first word where the speech starts and the last where it stops, and each pause between two stretches falls between two words, after a comma or a sentence end where that fits the speaking rate (the words are dealt to the stretches by weighing the rate of each group against the punctuation). It works in every caption export (SRT, WebVTT, ASS karaoke, Remotion, word timings), in dub subtitles, in the agent tools, and for a line with a written pause. The file notice says "placed by the text on the stretches where the clip's sound is speech (not timed by the voice)" and the tools report the source as `sound`. Edge clips keep their own word times, a transcription still wins, a clip that cannot be read or has no speech is captioned as before, and a clip changed with the voice changer keeps its stretches when its length stays the same.
+- `npm run measure:speech` (Windows): the Windows desktop voices read six texts and report where each word starts; the plain spread and the placement on the speech are compared with those starts. It is the measurement below, repeatable.
+- The fuzz script (`npm run fuzz:voice`) also throws hostile sounds, rates and runs at the speech analysis and the placement.
+
+### Checked and not checked
+
+- **Measured on real speech.** The two Windows desktop voices (David and Zira) read six English texts each; the voices' own progress events, rescaled for the rate (the voices count positions as if the audio were 16 kHz, which is how the last word of a 22 kHz clip came to start after the clip had ended), are the rough truth. Mean error of a word's start: **0.257 s** for the plain spread, **0.060 s** placed on the speech; worst word 0.79 s against 0.25 s; better in all twelve clips. A first version that gave each pause to the nearest word boundary was worse than the plain spread on one clip (Zira lingers on "First," and "Second," and pauses after each); weighing the speaking rate against the punctuation fixed it, and that clip's stretches are a regression test.
+- Checked in the real Voice page with a stand-in voice that returns audio with no word times (0.5 s of silence, a sentence, a 0.6 s pause, a sentence, 0.8 s of silence): the SRT came out with "Hello there." from 0.5 to 1.3 s and "How are you today?" from 1.9 to 3.5 s, exactly where the sound speaks, and the notice named the source. The full suite and the typecheck pass.
+- **Not checked.** The audio of ElevenLabs, Gemini, MiniMax, Azure or a custom server: the limits were tried on synthetic tones and two English Windows voices only, and nothing was listened to. Hindi and Gujarati were not measured (words are still weighed by their letters, vowel signs counting nothing, as before). A voice with music or noise behind it: the loud part is then the music, so this is for clean voices. The rescaling of the Windows voices' positions is inferred from how they behave, not documented. No caption file was opened in a player.
+- **Not built.** VoiceStudio's voiced-band gate (70 to 400 Hz) and speech separated from music (E5), snapping a transcription's word starts to the voice onset, moving subtitles after a dub line is sped up or moved (E7), speech maps for clips that did not come from the voice tools (imported audio), and showing the stretches on the clip.
+
+## [3.2.67] - 2026-11-21
+
+Tag `v3.2.67`.
+
+### Added
+
+- **A pronunciation for one voice or one language** (the research's F2, the scopes of VoiceStudio and voxwell). Every row of the Voice page's pronunciation list now has **Used for**: every voice, the voices of one language ("Gujarati voices"), one voice ("Only Dhwani"), or one voice in one language. For the same word the narrowest row wins (voice and language, then voice, then language, then every voice), so "Meera" can be read `मीरा` by Hindi voices, `મીરા` by Gujarati voices and left alone by the English one. The language of a piece comes from the voice's name (Edge and Azure voices carry it) or, for a voice that has none in its name (ElevenLabs, Gemini, MiniMax, a custom server) and for the Multilingual voices, from the letters of the text; Devanagari counts as Hindi unless the voice is named Marathi. A row that does not fit the voice chosen now is dimmed. Scopes work everywhere the list works: speaking (a changed word is another recording in the memory), Check speech (each clip is compared with what *its* voice was asked to read), the pronunciation export and import (a row whose language cannot be read is left out, never turned into a row for every voice), and the agent tools (`voice_pronunciations_get` and `voice_pronunciations_set` take `language` and `voice`; `voice_check_speech` takes the `voice` the clip was spoken with).
+- **Key terms for transcription** (F2's "hotwords", from voxwell). A checkbox under the pronunciation list, **Give these words to transcription**, sends the names of the project's characters and the written words of the list with the transcriptions of Word times, Check speech and Dub a clip, so a name is spelled as the user spells it. ElevenLabs Scribe takes them as `keyterms`; Gemini gets one sentence in its instruction. It is **off by default**: ElevenLabs charges 20% more for a transcription that has key terms and at least 20 seconds when there are more than 100, so the page sends 100 at most (characters first), skips a word ElevenLabs would refuse (over 50 characters, over 5 words, or one of `< > { } [ ] \`) and says so, and each "this sends the sound" question on the page names how many terms go with it and what that costs. The agent tools use the list's words when the user turned it on (they do not add character names) and cannot turn it on themselves.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in for the Edge voices and a stand-in for ElevenLabs Scribe that records what it receives: the scope list stored `language: "hi"` and `voice: "en-US-AriaNeural"` for two rows of the same word; "Meera is here" came out as `मीरा is here` with Swara and Madhur (Hindi), `Mee-ra is here` with Aria, and unchanged with Dhwani (Gujarati); the row for Aria was dimmed once a Hindi voice was chosen; with key terms off, Word times sent no `keyterms` and its question had no note; with them on, it sent `Meera` (once, although two rows have it) and `Ekadashi`, and the question said "2 key terms go with it… 20% more"; Check all sent the two terms with each of four requests and compared each clip with its own voice's reading (the two Hindi clips "Heard 100%", the Aria and Dhwani clips "Not as written"); Dub a clip's Transcribe sent them too. The full suite and the typecheck pass.
+- **Not checked.** A real ElevenLabs Scribe: the documentation lists `keyterms` as a list of strings but shows no raw request, so each term is sent as its own form field (the usual way for a form list); if Scribe wants another form the transcription fails with its own message and nothing is retried. Whether key terms really make a Hindi or Gujarati transcript spell a name better was not measured, and the 20% was read from ElevenLabs' API reference, not from a bill. The Gemini sentence was not sent to the real Gemini. Nothing was listened to.
+- **Not built.** Character first names as key terms ("Meera" for "Meera Sharma"), character names in the agent tools' key terms, ElevenLabs pronunciation dictionaries and Azure phonemes as an engine-side lexicon, suggesting missing words, a language per sentence in a text that mixes scripts, and telling Marathi from Hindi in Devanagari text for a voice with no language in its name.
+
+## [3.2.66] - 2026-11-21
+
+Tag `v3.2.66`.
+
+### Fixed
+
+- **A very long text with few full stops no longer makes the Voice page wait.** The splitter that finds where a sentence ends looked back over everything before each full stop, so the time it took grew with the square of the text; a long chapter pasted as one paragraph could keep the page busy for a long time before the first word was spoken. It now looks at the few characters before and after each full stop only. In the real Voice page a text of about 150,000 characters was cut and spoken in about 1.3 seconds. The rules for where a sentence ends are unchanged (initials such as "J. K.", abbreviations such as "Dr.", numbers in a list); tests pin them.
+- **The sample a voice plays for its model.** Listening to a voice with the ElevenLabs engine played the recording kept from an earlier model when the model had been changed, because the memory of samples did not know the model. The model is now part of the key (other engines are not affected).
+- **A clip whose length cannot be measured no longer puts NaN or Infinity in a file or on the Timeline.** A media item with a missing, NaN, Infinity or negative duration (a recording whose length could not be read) gave captions with `NaN` or `Infinity` in the SRT, VTT and ASS files, a dialogue layout with lines pushed out of the Timeline, and a dub placement with no end. Such a length now counts as zero: its captions are timed from the text, a dialogue line takes no room, a dub line is placed at its slot. The same for a caption start or Timeline origin that is not a number, a picture size that is not a number in an ASS file, a sample rate of zero when resampling, and an agent tool call with an infinite `start` (refused with a message, or ignored where the start is optional).
+
+### Added
+
+- **A fuzz script for the voice code**: `npm run fuzz:voice [seed] [rounds]` throws random hostile text (speaker lines, directives, brackets, Hindi, Gujarati, emoji, control characters) and random lengths and times (missing, NaN, Infinity, negative) at the parsers and builders of the Voice page, ScriptFlow's dialogue split, captions, dubbing, character-voice files and the ElevenLabs request helpers, and reports an exception, a call that takes longer than 150 ms, or a broken rule (a letter lost when a long text is cut, a time that is not a number, a line with no text, a sound level out of range). It exits with 1 on a finding and takes about 3 seconds for 3000 rounds. The scripts it was made from are what found the three fixes above.
+
+### Checked and not checked
+
+- Checked: the full suite (1861 tests, 1860 pass, 1 skipped on purpose) and the typecheck pass; the fuzz script finds nothing on seven seeds (12345, 2 and 31337 with 3000 rounds each; 7, 99, 2024 and 555 with 4000); with the fixes in `voiceScript.ts`, `voiceTiming.ts`, `voiceDub.ts` and `voiceDialogue.ts` taken out it reports 10 findings in 8 functions, so it does catch what it was made for; the long text was spoken in the real Voice page with a stand-in voice (no real engine).
+- **Not checked.** Random input is a search, not a proof: the script tries the inputs that can really arrive (a length that could not be measured, a start that is not a number), not a clip or a Timeline window that already has NaN inside it, which would be a bug of whoever made it and is left alone on purpose. Nothing was listened to, and no real engine or account was used.
+- **Not built.** A fuzz run as part of the normal test suite (it is run by hand for now; with a fixed seed it would be repeatable), and fuzzing of the engines' answers beyond the ElevenLabs ones.
+
+## [3.2.65] - 2026-11-21
+
+Tag `v3.2.65`.
+
+### Added
+
+- **A choice of ElevenLabs model, and a check that it lists the language of the text** (the research's D1, for ElevenLabs). The Voice page always spoke with one fixed model, `eleven_multilingual_v2`, and said nothing about which languages it covers, so a text in a language it does not list could spend credits on a voice that reads it wrongly. With the ElevenLabs engine chosen, the page now asks the account for its speaking models once (free, no credits) and shows them under **Model**, each with the number of languages it lists; the choice is remembered. When the text is written in a script whose language the chosen model does not list (Gujarati letters, for one; Devanagari counts as listed if Hindi or Marathi is), a note says so, names the models of the account that do list it, and when none does suggests speaking with an Edge or Azure voice and then using **Change voice**. Latin letters say nothing about the language, so they get no note.
+- **The model stays with the voice.** A character's locked ElevenLabs voice keeps the model it was locked with, so its lines are spoken the same way on every page; the model is part of the memory of finished recordings (the same words in another model are another recording); the `voice_speak` agent tool takes a `model`.
+- **A mood is not sent to a model that takes no style.** The change of speed, stability and style that a mood asks of an ElevenLabs voice (3.2.62) is left out when the account's model list says the chosen model takes no style setting, and the clip says so instead of showing a change that was not made.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in for ElevenLabs that records what it receives and a model list where the default lists five languages (no Gujarati) and "Eleven v3" lists Gujarati and takes no style: the models were read once and shown ("Default (Eleven Multilingual v2 · 5 languages)", "Eleven v3 · 6 languages"); a Gujarati text got the note naming Eleven v3; a Hindi text got none; choosing Eleven v3 removed the note and was remembered; the Gujarati line was sent with `model_id` `eleven_v3`; "Meera (excited)" under Eleven v3 was sent with no voice settings and the clip said the model takes no change; with the default model the same kind of mood was sent with its full settings and `eleven_multilingual_v2`.
+- **Not checked.** A real ElevenLabs account: which models it lists, which languages each lists, and whether a model that lists Gujarati speaks it well, with a cloned voice or any other. Only the list is used, as ElevenLabs gives it. Models that take stability but not style are treated as taking no change at all; the model list has no other flag to go by.
+- **Not built.** A model for the voice changer, an automatic choice of the model from the text, a model per character other than the one locked with the voice, and the language check for Gemini, MiniMax and the custom server (they have no list to read).
+
+## [3.2.64] - 2026-11-21
+
+Tag `v3.2.64`.
+
+### Added
+
+- **Export and import character voices** (the research's B7), in **Character voices**, to carry a cast from one project to the next: a series keeps its characters across episodes, and every new project used to start with no voices locked. **Export voices** saves a `character-voices-<date>.json` with, for every character that has a locked voice, the name and the voice profile: engine, voice, speed, pitch, volume, when it was locked and, for a cloned or designed ElevenLabs voice, where it came from and the consent that was recorded. It holds no audio and no keys, and it does hold the name of anyone who agreed to a cloned voice (the message after saving says so).
+- **Import voices…** reads such a file and shows what it would do before anything changes: each voice goes to the character of the project with the same name (letters, case and spaces ignored; never a character that only starts with the name), and can be sent to another character or skipped; a character that already has a voice is named, because the import replaces it; two voices for one character are marked and block the import until one is changed. A file that is not a character voices file, is too large or comes from a newer version is refused with a sentence; a voice in it that cannot be read is left out and listed.
+- **What a file cannot promise** is said next to each voice: an ElevenLabs voice (cloned, designed or chosen) works only in the account that made it and is not found in another; a Windows voice must be installed on the computer; a custom-server voice needs the same server. An Edge, Azure, Gemini or MiniMax voice is just a name and works anywhere that engine does.
+
+### Checked and not checked
+
+- Checked in the real Voice page: four characters, three with voices (an Edge voice with speed and pitch, a cloned ElevenLabs voice with the person who agreed, a designed ElevenLabs voice) saved a file with those three, their clone and design details and consent, and the message about names; in a project with other characters (" RAVI ", "meera sharma" that already had an Edge voice, "Asha Rao"), a file that was not ours was refused, and the right file showed the voices with Ravi and Meera matched, a warning that Meera's voice would be replaced, the ElevenLabs note, and Asha without a match; sending Asha's voice to Meera showed the conflict and turned the button off; sending it to Asha Rao and importing asked about the replacement and then gave all three characters their voices.
+- **Not checked.** Importing in another ElevenLabs account (the voice is then not found, which the note says), and a file made by hand or by another version.
+- **Not built.** Creating a character from a voice with no match (add the character in the Project Hub first), a shared library of voices across projects without a file, matching by the first word of a name, an agent tool, and exporting the voice samples.
+
+## [3.2.63] - 2026-11-21
+
+Tag `v3.2.63`.
+
+### Added
+
+- **Design a voice from a description** (the research's B6, with ElevenLabs "Text to Voice"), in **Character voices**: for a character with no recording to copy. Describe the voice in words (20 to 1000 characters: who speaks, how old, how the voice sounds), and ElevenLabs makes a few voices to listen to. The box starts from the character's voice notes in the character bible when there are any. The previews can say a text you write (100 to 1000 characters, in the language you want to hear, so a Hindi or Gujarati paragraph shows how the voice handles it) or one ElevenLabs writes. **Use this voice** makes the chosen preview a voice in your ElevenLabs account, named after the character, and locks it as theirs like any other character voice: the Voice page, the storyboard and ScriptFlow use it for their lines. It is marked "designed voice", keeps the description it came from, and its consent is "AI-made voice": nobody's real voice is copied, so there is no one to ask.
+- Nothing is made in the ElevenLabs account until a preview is chosen. Making previews and making the voice each ask first and say they use ElevenLabs credits, and the second says the voice stays in the account until it is deleted there and may use the plan's voice allowance. A description that is too short or too long is refused before anything is sent. Failures say what to do (a key refused, no credits or plan, no room for another voice, a preview that has expired).
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in for ElevenLabs that records what it receives: Character voices opened with a character who has voice notes, and the description started from them; a 10-character description was refused with no request; with the real one, the confirmation was shown and `POST /v1/text-to-voice/design` went out with the key in the header and `auto_generate_text`; three previews were listed, each with a player; choosing the second one asked first, then `POST /v1/text-to-voice` went out with that preview's id and the character's name; the character then showed "ElevenLabs · designed voice", "designed from …" and "AI-made voice", and **Play test line** spoke with the new voice's id.
+- **Not checked.** A real ElevenLabs account: how many previews come back, what they cost, how many voices a plan allows, and whether the previews sound like the description (the requests follow the published API reference). How a designed voice speaks Hindi or Gujarati, which is what the optional preview text is for. The voice model is ElevenLabs' default for designing; the choice of its other model is not offered.
+- **Not built.** Remixing a designed voice, reference audio, the model choice, a seed for getting the same voice again, an agent tool (designing spends credits and keeps a voice in the account, so it stays a button), and a designed voice for engines other than ElevenLabs.
+
+## [3.2.62] - 2026-11-21
+
+Tag `v3.2.62`.
+
+### Added
+
+- **Moods and speed for ElevenLabs voices.** 3.2.61 left ElevenLabs out because it has no pitch or volume to change. It has other controls, and a mood or speed (`Meera (excited): …`, `[mood: calm]`, `[speed: 1.1]`) now changes those: its **speed**, its **stability** (lower gives the voice a broader emotional range, higher a steadier one) and its **style** (how much the voice's manner is exaggerated). Excited and angry lower the stability and raise the style, calm and serious do the reverse, and sad and worried go a little in between. A clip shows what its mood did, for example "excited: speed +15%, stability -0.25, style +0.35". Pitch and volume are not ElevenLabs controls, so a whisper there is steadier and a little slower and not quieter. Gemini still ignores moods.
+- **A tuned or cloned voice keeps its character.** The change is added to the voice's own stored settings (read once from ElevenLabs with `GET /v1/voices/{id}/settings`) and a full set is sent with the line, because the API reference does not say whether a setting left out keeps its stored value or falls back to a default. A plain line is sent exactly as before, with no extra request. When the stored settings cannot be read, the reference's defaults are used and the line is still spoken. The speed is kept to 0.7–1.2 and the style to 0–1, ranges the reference does not give, so that a line is never refused for them.
+- Another mood on the same words is another recording in the memory of finished lines, so pressing Speak again does not reuse a line spoken another way.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in for ElevenLabs that records what it receives: the engine set to ElevenLabs and four lines. The stored settings were read once (stability 0.4, similarity 0.9, style 0.1, speed 1); "excited" was sent with stability 0.15, style 0.45, speed 1.15 and the rest kept; "calm" with stability 0.55, style 0.1, speed 0.9; the plain line with no voice settings at all; "[speed: 1.1]" with speed 1.1. The clips showed the matching change.
+- **Not checked.** A real ElevenLabs account, and the sound. The numbers are a starting point, and how much stability and style change a voice depends on the model (the page speaks with ElevenLabs' multilingual v2 model; newer models treat these settings differently). The managed proxy has no route for reading a voice's settings, so there a line is spoken as usual.
+- **Not built.** Moods for Gemini (a style prompt would be needed), a choice of ElevenLabs model on the Voice page, and the sliders for expressiveness and variety.
+
+## [3.2.61] - 2026-11-21
+
+Tag `v3.2.61`.
+
+### Added
+
+- **A mood or a speed changes how a line is said.** `Meera (whispering): …`, `[mood: worried]`, `[emotion: sad, tired]`, a bare `[whispering]` or `[very angry]`, and `[speed: 1.2]` now set the delivery of the whole line as a change of speed, pitch and volume, for the voices that have those controls: Edge, Azure and Windows (Windows has no pitch), speed only for MiniMax and a custom server, and nothing for Gemini and ElevenLabs, which keep the voice as it is (the mood is never read aloud on any engine). A mood is kept from the script's own words: `very` and `really` make the next mood stronger, `a bit` and `slightly` weaker, and several moods add up. The 15 moods are whispering, shouting, angry, sad, happy, excited, afraid, worried, calm, tender, tired, serious, urgent, slowly and quickly, with a few words each. This is what the mood written after a speaker's name in 3.2.57 was waiting for.
+- **Where it works.** In the Voice page, in ScriptFlow's narration (a scene's mood), in the agent tools (`voice_speak` text with the tags; `voice_script_check` lists each line's mood and speed), in the memory of finished recordings (the same words with another mood are another recording) and in translation (the tags are kept as directives). Each clip shows what its mood did for its engine, for example "whispering: speed -10%, pitch -2 Hz, volume -40%", or that the voice has no speed, pitch or volume to change.
+- **A mood the editor does not know changes nothing and says so**, like an unknown tag: in the Voice page's script warnings, including a mood written after a speaker's name.
+
+### Checked and not checked
+
+- Checked in the real Voice and ScriptFlow pages with a stand-in Edge voice that records what it is asked: "Meera (whispering)", "Ravi (very angry)", an unknown mood, a plain narrator line and a "[speed: 1.2]" line reached the voice with speed, pitch and volume of -10/-2/-40, +12/-3/+30, no change, no change and +20; the clips showed those changes; the unknown mood was flagged and was said as usual; in ScriptFlow, Assemble narrated "Meera (worried)" with +4/+3/-8 and "Ravi (angry)" with +8/-2/+20.
+- **Not checked.** The sound. The numbers for each mood are a starting point written for this editor: whether "whispering" sounds like a whisper (it is only quieter and a little slower), or "angry" like anger, has not been listened to, and Edge and Azure may follow speed, pitch and volume differently. A mood is not an Azure speaking style, an ElevenLabs v3 audio tag or a Gemini style prompt; they are not used.
+- **Not built.** Moods for Gemini and ElevenLabs (they have no controls to change, so a prompt or tag per engine would be needed), the `[voice: …]` tag, four sliders for expressiveness and variety, and moods in other languages than English (a Hindi or Gujarati mood word is not known yet).
+
+## [3.2.60] - 2026-11-21
+
+Tag `v3.2.60`.
+
+### Added
+
+- **Voice samples in the voice's own language.** The play button on a voice read the same English sentence for every voice, so a Hindi or Gujarati voice was judged on English. It now reads a short sentence in the voice's language: an Edge or Azure voice by its name, a Windows voice by its locale, and a voice of another engine (or a Multilingual voice) by the writing of the text in the text box (a Gemini voice with Gujarati text reads the Gujarati sentence). There is a sentence for each of the 24 languages of the Translate box, written without the speaker's gender where the language has one. They are not yet read through by a native speaker of each language.
+- **Sample: the first line of my text**, a choice above the voice list (remembered). A voice then reads your own first line (without the speaker's name and the directives), so you hear it on the words it will speak.
+- **Compare tray.** A **+** on every voice row (Edge, Azure, Windows, Gemini, ElevenLabs) puts the voice in a tray of up to four. **Hear all** makes the same line in each voice and plays them one after the other; the line is the sample of the first voice, or any line typed in the tray. Each voice has its own play button and a **Use for…** choice: the main voice or any speaker of the script. A paid engine asks once and counts only the voices not yet heard on that line. The tray empties when the engine changes.
+- **Hearing the same thing twice is free.** A recording with the same engine, voice, speed, pitch, volume and words is made once for the session, samples and the tray included (each play on a Gemini or ElevenLabs voice used credits again before).
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in Edge voice: the play button on a Hindi, a Gujarati and an English voice read each language's sentence; a second play made no request; "the first line of my text" read "Get out of my house right now." for a script starting "Ravi: …"; the tray took four voices and refused a fifth; **Hear all** made three requests (the fourth voice had just been heard on that line) and showed a play button and **Use for…** (the main voice, Ravi, Meera) on every row; choosing them set the main voice and Ravi's voice; changing the engine emptied the tray.
+- **Not checked.** Anything by ear: the stand-in sends a tone, and the pane does not play sound, so the one-after-the-other playback and the sentences as spoken were not heard. The sentences were not read by native speakers. Only the Edge voice list was seen; the Azure, Windows, Gemini and ElevenLabs lists use the same buttons.
+- **Not built.** Comparing voices of different engines in one tray, samples for the voices in the Character voices dialog, a voice from a text description (the research's B6).
+
+## [3.2.59] - 2026-11-21
+
+Tag `v3.2.59`.
+
+### Added
+
+- **Change voice** (voice conversion, the cloud route of the research's B9), with the ElevenLabs voice changer: a finished clip is sent to ElevenLabs once and comes back with the same words, timing and delivery in another voice. **Change voice** on a clip opens a panel to choose a character with a locked ElevenLabs voice, or to type an ElevenLabs voice id, with an option to let ElevenLabs remove background noise first. **Change to character voices** above the clips does it for every clip whose speaker is a project character with a locked ElevenLabs voice (clips already in that voice, and speakers without such a voice, are left alone and the button says how many it will change). One confirmation names who the clips become and says it uses ElevenLabs credits. The clip you had stays as an earlier take (use the arrows), the new one carries a "Voice changed into …" label, and the word times of the original are kept when the new clip is within 5% of its length.
+- **One voice per character in any language the first voice speaks.** Speak a script with a free Edge voice (any language Edge has), turn off **Use character voices** so the lines are not spoken in the locked voice directly, and change the clips to the characters' voices. This is the idea of the research's "Gujarati route"; it is the reason for the feature, and it is untested (see below).
+- The voice changer model is chosen from the models of the account that can do voice conversion (ElevenLabs' `/models`): one that lists the language of the clip (the Edge or Azure voice name gives it), else the one with the most languages, else ElevenLabs' default, which is English. When the chosen model does not list the language, or the list could not be read, the result says so.
+- Agent tool `voice_convert`: the same for a Media Bin clip and an ElevenLabs voice id (needs `confirm: true`; returns a new Media Bin item and leaves the original).
+
+### Fixed
+
+- File names of voice clips lost the vowel signs of Hindi and Gujarati words (a clip of "राधा" was named "र_ध"); the signs are kept now.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in Edge voice and a stand-in for ElevenLabs' `/models` and `/voice-changer` that records what is sent: a line spoken by the Hindi voice Swara for the character Meera, then **Change to character voices (1)**. The confirmation named her; the page read the models once and posted the clip (a 67 KB WAV) to `/v1/voice-changer/eleven-meera-voice?output_format=mp3_44100_128` with the key in the header and the widest model, no noise flag; the clip showed "Voice changed into Meera Sharma" and "Take 2 of 2", the result warned that the model does not list "hi", and the button went off because nothing was left to change. On another clip the panel with a typed voice id and noise removal posted to that id with `remove_background_noise` true.
+- **Not checked.** A real ElevenLabs account: the request follows their published API reference, and what a call costs is not shown. How well the voice changer keeps Hindi or Gujarati, and whether a changed line sounds like the same character as the character's other lines; that is for a listener. Word times after a change. Very long clips: the reference gives no size limit and the page sets none.
+- **Not built.** Changing a voice without ElevenLabs (a local converter), a panel to record a line and change it (the tool does it for any Media Bin clip), voice settings and a seed, choosing the model by hand, a price estimate.
+
+## [3.2.58] - 2026-11-21
+
+Tag `v3.2.58`.
+
+### Added
+
+- **ASS karaoke subtitles**, a caption format next to SRT, WebVTT, Remotion captions and word timings, wherever captions are saved: **Captions…** on a clip, **All captions…** above the clips, **Subtitles…** of a dub, and the agent tools `voice_captions` and `voice_subtitles_at`. The cues are cut as for SRT (end of a sentence, a long pause, a change of speaker, balanced lengths) and every word carries a `\kf` highlight as long as the voice took to say it, running on to the next word so the highlight passes through pauses, and the last word to the end of the cue. With speaker names each speaker has a style with a colour of their own and the name in the line's Name field; the text is not changed. Times come from the voice (Edge), a transcription or an estimate, as for the other formats, and the file says which.
+- **Picture shape** next to **All captions…**: Landscape 16:9, Vertical 9:16 or Square 1:1, remembered. An ASS file carries the size of the picture it is made for (a wrong shape moves and stretches the text), so the text size follows the shorter side, and for a vertical picture the cues are shorter (26 characters) and placed higher. The agent tools take `shape` and `karaoke: false` (plain subtitles in the ASS file).
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in Edge voice that sends word times: two speakers saved with **All captions… → ASS** at 16:9 gave two styles in different colours, the names in the Name field and a 35 cs highlight for each word; at 9:16 the same lines became three shorter cues with a picture size of 1080 × 1920 and a bottom margin of 384; a single clip saved as ASS; the shape was remembered. Unit tests check that the highlights of a cue add up to the cue, with pauses and rounding.
+- **Not checked.** The file was not opened in a player or editor (VLC, ffmpeg, DaVinci, Aegisub), so how it looks (colours, outline, place) and how the highlight keeps time are unseen. Arial has no Hindi or Gujarati letters, so those scripts depend on the player's font fallback; the builder takes a font name but the page does not offer one yet. The colours and sizes are a starting point.
+- **Not built.** Burning the subtitles into the export, importing an ASS file into the editor's subtitle track, a position per speaker, a font choice in the page, the frame-exact timing manifest, and moving subtitles after a fit.
+
+## [3.2.57] - 2026-11-21
+
+Tag `v3.2.57`.
+
+### Added
+
+- **Dialogue in ScriptFlow.** A new split mode, **Dialogue (a scene for each speaker turn)**, and **Auto** now picks it when the script has no scene headings and two or more people speak. A name starts a turn and the lines under it with no new name belong to it (the Voice page's rule); a scene heading is kept as the heading of the scenes after it and ends the turn; lines before any name are narration; a long turn is cut at sentence ends into clip-sized scenes that keep the speaker and the mood. Every scene card shows who speaks (and the mood), and **Merge** is off between scenes of different speakers.
+- **More ways to write a speaker line**, on the Voice page too: `[Ravi]: …`, `**Ravi:** …`, `- Ravi: …`, and a mood after the name, `Ravi (angry): …` or `Ravi [angry]: …`. The mood is never spoken (before, `Ravi (angry): Hello` was read aloud whole); it is kept for the picture prompt, and dub translation keeps it after the name. A directive such as `[emotion: sad]` is still a directive, and a number in the brackets (`Ravi (page 3):`) is not a mood.
+- **Voices for the dialogue**, a panel above the scenes that says which voice each speaker gets, decided as the Voice page decides it for the same names: a project character with a locked voice (the same name, or the first word of a full name when only one character starts with it), else the voice chosen for that name on the Voice page, else the next free voice of the page's language, else the main voice. **Assemble** then speaks each scene in its speaker's voice. A character's locked voice may be on another engine than the page's (the confirmation counts it as paid when it is), and the backup rule gives each speaker a distinct backup voice on Azure, Gemini and Windows.
+- **Scene prompts know who speaks.** The instruction to the text model says "This line is spoken by Meera, worried. Show Meera speaking it, and keep the same look for Meera in every scene", and the previous and next scene carry their names. A speaker called Narrator, Narration, Voice-over or V.O. is narration: nobody is shown speaking.
+- **Send to Storyboard (with narration)** makes a dialogue scene a character shot that names the matching project character, so **Voice the storyboard** uses that character's locked voice; a Narrator stays a narrator shot. **Voice the narration** (and the **Voice** button of a scene) opens the Voice page with the script as speaker lines (`Meera (worried): …`); narration that follows a named scene is labelled "Narrator", because an unnamed line there would continue the last speaker.
+- Agent tool `scriptflow_split`: mode `dialogue`, and the scenes come back with their speaker and mood.
+
+### Checked and not checked
+
+- Checked in the real ScriptFlow and Voice pages with a stand-in Edge voice and a stand-in text model: a script of narration, `Meera (worried):` with a continuation line, `Ravi:`, `**Narrator:**` and `[Meera]:` split into 5 scenes under **Auto**; the panel listed Meera's locked voice, Ravi and Narrator; **Assemble** made 5 narration lines with Meera's two in her locked voice, the unnamed opening line in the main voice, Ravi and Narrator in the next free voices, the same voices the Voice page showed for the same script; the storyboard shots named Meera and Ravi and kept the Narrator as narration; the prompts sent to the stand-in model carried "spoken by Meera, worried" and the neighbours' names.
+- **Not checked.** Real ElevenLabs, Gemini or Azure voices as character voices from ScriptFlow; the backup voices per speaker during a real Edge outage in ScriptFlow (the code follows the Voice page's, and was not exercised); a real text model's pictures.
+- **Not built.** The cast block at the top of a script (`Name: actor=ID`), speakers written as prose ("…, whispered Mara") or as a name alone in capitals, `#` and `//` comments, a mood that changes how the voice speaks (that needs the tag vocabulary per engine), choosing a scene's speaker in its card (a different name needs a new split), and voice lists for ElevenLabs and MiniMax in ScriptFlow (only voices saved on the Voice page and the main voice there).
+
+## [3.2.56] - 2026-11-21
+
+Tag `v3.2.56`.
+
+### Added
+
+- **Check what was said** (Voice page: a **Check** button on every clip, and **Check all** above the list). A clip is transcribed once with the transcription provider chosen in Settings (after you confirm: one request per clip, which can use credits) and what was heard is compared with what the line was meant to say, as the voice was given it (the pronunciation list applied; `[[shown|spoken]]` as spoken, directives left out). The comparison goes word by word in order, ignoring case and punctuation, and forgives small spelling differences, so a transcription that writes "colour" or a Hindi ending its own way does not count against the voice. Each clip gets a badge: **Heard 96%** (90% or more), **Check: heard 82%** (75% or more) or **Not as written: heard 40%**.
+- **What was heard.** Clicking the badge shows what the transcription heard, the line with the words that were not heard underlined, and those words as buttons that add the word to the pronunciation list ready to be changed. The clip is only flagged, never changed, and a note says that a transcription can get a word wrong that the voice said right: listen before changing anything. The check belongs to the take it was made on; a new take is unchecked.
+- A clip without word times gets them from the same transcription, so **Check** also does what "Word times" does (an Edge clip keeps its own).
+- Agent tool `voice_check_speech`: the same check for a clip in the Media Bin (spends transcription credits, needs `confirm: true`), returning the share of words heard, the verdict, what was heard and the words not heard or extra, so an agent can find skipped or misread lines in a paid, self-hosted or translated voice-over.
+
+### Checked and not checked
+
+- Checked in the real Voice page with the stand-in voice and a stand-in ElevenLabs Scribe that answers three fixed transcripts: **Check all** asked once, made three requests, and gave "Heard 100%", "Not as written: heard 60%" and "Check: heard 86%"; the message read "Checked 3 clips: 1 as written, 1 to check, 1 not as written"; the details showed what was heard, the meant line with the three missing words underlined, and a missing word went into the pronunciation list.
+- **Not checked.** A real transcription of real voices: how often Scribe or Gemini mishears a correct voice, particularly in Hindi and Gujarati (where spelling varies and a transcription may answer in another script, which would score low), and numbers (a voice reads "2024" as words and a transcription may write digits). The thresholds (90% and 75%) are a starting point, not measured.
+- Not built: re-voicing flagged lines automatically, and a check that runs by itself after every Speak.
+
+## [3.2.55] - 2026-11-21
+
+Tag `v3.2.55`.
+
+### Added
+
+- **Keep each speaker's own voice in a dub** (Dub a clip box, after **Use these lines**: a new "Keep each speaker's own voice" section). For every named speaker it picks the clean lines to learn from: at least 1.5 s long, with nobody else talking over them (another speaker over a line by more than 0.15 s rules it out), the longest first, about a minute in all and at most ten clips; a line longer than 20 s is used for its first 20 s. It says how much each speaker has ("2 lines, 31 s of clean speech (1 talked over left out)", with a warning under 10 s), and **Make voices from the clip…** cuts those lines out of the original file (using the clip's start point and speed) and opens **Character voices** with them already added for each speaker. A character named after the speaker is made when the project has none.
+- From there the steps are the ones character voices already have: say whose voice it is (asked for each speaker; "They have not agreed, or I am not sure" stops it), read the confirmation, and ElevenLabs makes the voice. The dub script's speaker names are the characters' names, so the lines are then spoken in those voices, and Translate, speaking and **Place the dub** work as before. Agents still cannot make a voice.
+- **Play** on every sample clip in the Character voices dialog, so a line cut out of a clip can be heard before it is used: if the transcription put a line under the wrong speaker, only listening shows it.
+- A speaker name can be given when the clip has one speaker (it used to be offered only with several).
+
+### Checked and not checked
+
+- Checked in the real Voice page with the stand-in voice, Scribe and ElevenLabs of the earlier dub releases: the two speakers of an 8.3 s clip were listed with their clean lines, **Make voices from the clip…** opened the dialog with one line cut out for each (Ravi 0:00.2, 2.6 s) and two new characters, the consent question and the confirmation were asked for each, the stand-in ElevenLabs received the key and one WAV per speaker, both characters showed "cloned voice", and Speak (after the paid-engine confirmation) used those two voices with no Edge request. Play makes no error.
+- **Not checked.** Real ElevenLabs: voices made from film or interview audio carry whatever else is in the recording (music, room noise, a second voice), and the clip in this check was far shorter than the 30 to 90 seconds the dialog advises. A real transcript's speaker labels. Playback was not heard.
+- Not built: taking the speech out of the original before cloning (the Sound page's Demucs step), local cloning, and a similarity check between the original and the new voice.
+
+## [3.2.54] - 2026-11-21
+
+Tag `v3.2.54`.
+
+### Added
+
+- **Original sound under the dub** (Dub a clip box → **Original sound**): **Lower it under the dub** (the default), **Mute it** or **Keep the original sound**. Lowering dips the original clip to 15% of its volume just before each dub line (a 0.15 s ramp down) and brings it back 0.35 s after the line; lines closer together than half a second share one dip so the sound does not rise and fall between them. It is set with volume keyframes on the original Timeline clip, which the preview and the export already follow, and keyframes the clip already had are never replaced (the message says when that left the clip as it was). A new choice applies at once to a dub that is already placed.
+- **Subtitles of the dub** (Dub a clip box → **Subtitles…** → SRT or WebVTT): the text of each voiced line at the time the original was said (the times of the original clip, so the file fits the original video), with the words timed by the voice itself for Edge voices and estimated from the text and length for the others (the message says which). Long lines are cut into cues of at most 42 characters; speaker names are left out, like subtitles.
+- Agent tools: `voice_duck_original` (lowers, mutes or restores the sound of an original clip on the Timeline under given dub lines) and `voice_subtitles_at` (one subtitle file from voice clips placed at given times: SRT, WebVTT, Remotion captions or word timings).
+
+### Changed
+
+- **Placing the dub again replaces the lines placed before**, on the same tracks. Before, every press added another set of lines on new "Ravi 2" and "Meera 2" tracks.
+
+### Checked and not checked
+
+- Checked in the real Voice page with the stand-in voice, Scribe and text model of 3.2.53: after placing the dub, the message says "The original sound drops to 15% under the dub"; the SRT starts its cues at 0.55 s and 3.65 s (the originals' times plus the voice's lead-in) with the long Hindi line cut into three cues; Mute and Keep change the original at once without placing again; placing three times in a row leaves only the Ravi and Meera tracks; the choice is remembered.
+- **Not checked.** Listening to the dips in the preview or an export: the keyframe times and values are covered by tests and are the kind the player and the export already read, but a dipped video clip was not played or exported. The original voice is lowered together with the music and effects; taking the speech out and keeping the rest is the Sound page's Demucs step, which spends credits and was not built into the dub.
+
+## [3.2.53] - 2026-11-21
+
+Tag `v3.2.53`.
+
+### Added
+
+- **Dub a clip** (Voice page, a new box above Translate). Choose an audio or video clip from the Media Bin and press **Transcribe**: after you confirm, the clip is sent once to the transcription provider chosen in Settings and comes back as every word with its time and, with ElevenLabs Scribe, who speaks and which language it is. When the clip is on the Timeline only the part that plays is used (its start, end and speed are taken into account) and the times are Timeline times. The words are cut into lines: a change of speaker, a silence of 0.8 s or more, or the end of a sentence once the line is 3 s long ends one, so short sentences of one speaker are grouped, and no line is longer than 16 s. Every line can be edited; the speakers are called Speaker 1, Speaker 2… (no name at all when there is one speaker) and can be given names, for example a character's.
+- **Use these lines** puts the dub script (one "Ravi: …" line per transcribed line) in the text box, where everything that is already there works: speaker voices and locked character voices, **Translate** (it says "From English" and gives each line the length of the original line, so "Match the time" has the real room), the pronunciation list, the length check after speaking, and **Shorter**.
+- **Place the dub on the Timeline.** Each voiced line starts where the original was said, on a track named after its speaker (lines of one speaker that overlap go on "Name 2"), and the message says how many lines run over their slot. The original clip is not changed or muted. A line is matched to its slot by its place in the text box and to its clip by its text, so lines that have not been spoken are counted, not skipped silently.
+- Agent tools: new `voice_dub_lines` (transcribes a clip and returns the lines with speakers, times, Timeline times and a ready script; spends transcription credits, needs `confirm: true`); `voice_dialogue_place` takes an optional `start` for each line; `voice_translate_script` takes `lineSeconds` (the length of each original line) and `from` (the language it is in).
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in Edge voice, a stand-in ElevenLabs Scribe (a fixed two-speaker answer) and a stand-in text model: an 8.3 s English clip put on the Timeline was transcribed (one request, after the confirmation), cut into 2 lines with 2 speakers, named Ravi and Meera, put in the text box, translated to Hindi ("From English"; the request carried the originals' 2.4 s and 4.0 s), voiced with two Hindi voices, checked ("Fits: 2.4 s for 2.4 s" and "Won't fit: +3.3 s"), and placed on tracks Ravi and Meera starting where the originals started (0.3 s and 3.4 s, read from the Timeline).
+- **Not checked.** A real Scribe or Gemini transcript: how well speakers are told apart, how the line cutting suits real speech, and that Gemini gives no speakers (so a clip is dubbed as one narrator). A video clip (only an audio clip was used; the app already sends video to Scribe for subtitles). Long clips. Trimmed or sped-up clips are covered by tests only.
+- **Not built.** Taking the speech out of the original so the music and effects stay (the original sound keeps playing under the dub until you mute it), cloning each speaker's own voice, fitting a line by speeding it up or slowing the picture (a line that runs over is shortened instead), a second transcription to compare what was asked with what was heard, and exports of the dub as subtitles, stems or a multi-audio MP4.
+
+## [3.2.52] - 2026-11-21
+
+Tag `v3.2.52`.
+
+### Added
+
+- **Translate box** (Voice page, under Script tools). Pick a language (Hindi, Gujarati, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Punjabi, Urdu, English, German, French, Spanish, Portuguese, Italian, Dutch, Turkish, Indonesian, Russian, Arabic, Japanese, Chinese or Korean) and press **Translate**: the script is translated by the text provider chosen in Settings (Gemini, a local model such as Ollama or LM Studio, or a signed-in Codex, Gemini CLI or Claude Code), 25 lines at a time, and comes back as a script again. Speaker names (so a character's locked voice still finds its lines), `[pause …]`, `[interrupt]` and `[[shown|spoken]]` are carried over untouched: the model only sees the words, with a marker where a directive sits inside a sentence, and a marker the model drops is put at the end of the line with a note. The model is told who speaks each line (for languages that mark gender in verbs), to write the language in its own script, and to treat names as names. A line it leaves out is asked for again once, and stays as it was if it is still missing.
+- **Match the time** (the default) tells the model how long each line takes to say, measured when the line has already been spoken and estimated (2.5 words a second) otherwise, so the translation does not run long. **Same meaning** leaves that out.
+- **Names and terms.** Speaker and character names are always kept as names (written in the target script, not translated). A text box takes more names, one per line, and `term = fixed translation` lines; a note appears under a line that did not use the fixed translation.
+- **Read and edit before using.** Each translated line sits under its original in an editable list, and **Use this translation** puts the script in the text box. The original and each translation are kept as versions to switch between while the page is open; edits go to the text box when it shows that translation.
+- **Fit check after speaking.** The measured length of each translated line is compared with its original: Fits (up to 5% longer), Tight (up to 20%), Won't fit (with the seconds over), or Much shorter. A **Shorter** button on a tight or long line asks the model for a shorter version, keeping the name and the directives, and speaking again asks the voice only for that line.
+- **Language check.** A voice for another language than the text (an English voice reading Devanagari) gets a warning under the text box (Edge and Azure voices). After translating, a button offers the first voice of the new language with the same gender as the current one, and the other speakers are given voices of that language too.
+- Agent tools: `voice_translate_script` (translates a script and returns it; with Gemini as the text provider it needs `confirm: true`) and `voice_fit_check` (compares the lengths of spoken translations with their originals).
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in Edge voice (tones, with Hindi voices in the list) and a stand-in text model on this computer, through the real local-model provider path: a two-speaker English script with a pause was spoken, translated to Hindi in one request (names sent as fields, measured lengths of 3.0, 4.5 and 1.6 s in the request, the pause kept in its line), used, the language warning appeared with the English voice and went away after switching to the offered Hindi voice, the speakers were re-cast to Hindi voices, and the spoken lengths gave "Fits: 2.4 s for 3.0 s", "Won't fit: +3.1 s (7.7 s for 4.5 s)" and "Fits: 1.3 s for 1.6 s". **Shorter** replaced the long line, the text box followed, and speaking again made one request.
+- **Not checked.** A real Gemini or local model: how good its Hindi, Gujarati or German is, whether it keeps the markers, and how close it gets to the times. The stand-in model answers from a small fixed dictionary. Voice quality in those languages was not heard. Nothing predicts the spoken length before voicing, because a table of speaking speeds per language would be a guess; the fit is measured after speaking.
+- Not built here: several languages in one project with a switch, dubbing existing clips, pasting an outside translation, a glossary saved with the project, and a second pass in which the model reflects on its translation.
+
+## [3.2.51] - 2026-11-21
+
+Tag `v3.2.51`.
+
+### Added
+
+- **Dialogue on the Timeline.** For a script with two or more named speakers, **All to Timeline** on the Voice page now places a dialogue: each speaker gets an audio track named after them ("Ravi", "Meera"; a track with that name is reused when it is free, otherwise "Ravi 2"). Lines start with natural turn-taking gaps: about 0.35 s when the speaker changes and about 0.21 s when the same speaker goes on, each varying by up to 12% in a fixed way, so the same script always lays out the same. Next to a pause the script wrote there is no extra gap (the pause is the gap), and a line that is only a pause keeps its time but gets no clip. Because every speaker has a track, moving or overlapping one line leaves the others alone.
+- **`[interrupt]`** at the start of a line: the line starts 0.3 s before the line it cuts into ends (never more than half of that line), on its own speaker's track so both are heard. The same speaker interrupting themselves only gets a 0.05 s gap. The tag is never spoken or shown; the Script tools box has a button for it.
+- **Level the speakers.** The speech level of each speaker's clips is measured, and a speaker who is louder than the others is turned down to the quietest one: never made louder (the Timeline plays a clip at most at full volume), and by at most about 9 dB. The message says who was turned down and by how much. Three tick boxes in the Speakers box (a track per speaker, natural gaps between turns, level the speakers) are remembered.
+- **Every voice is checked before anything is spoken.** If a voice a batch needs cannot run (a desktop-only engine in a browser, no Azure key, a custom server that is not set up), the message names the speaker and nothing is spoken or recorded. Before, a character's locked voice was not checked at all, so a run could fail on a later line after the earlier ones had been paid for. Record storyboard lines does the same check.
+- Agent tools: new `voice_dialogue_place` places clips from the Media Bin as a dialogue with the same rules (make the lines first with `voice_speak` and `placeOnTimeline: false`); `voice_speak` and `voice_script_check` know `[interrupt]`.
+
+### Changed
+
+- **All to Timeline** for one voice, or paragraphs without speaker names, places the clips one after another exactly as before.
+
+### Fixed
+
+- **All to Timeline and All captions put the clips of one Speak in reverse order.** The clip list shows the newest batch on top and the code reversed the whole list, so a script's lines came out last line first. Clips are now placed and captioned in the order they were spoken: older batches first, each batch in script order.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in Edge voice, one speaker made 12 dB quieter: a four-line two-speaker script with an interruption and a pause, spoken and placed with **All to Timeline**. The message read "4 lines placed on 2 tracks (Ravi, Meera), with gaps between turns, 1 overlapping the line before. Ravi turned down 9.1 dB", and the Timeline showed tracks named Ravi and Meera with clips where the rules put them (the interrupting line starting 0.3 s before the one it cuts into ends, no extra gap after the pause). A voice that could not run stopped the batch before any request.
+- **Not checked.** A character's locked voice failing the check before a batch is covered by tests only. The turned-down volume is set on the Timeline clips; playback and export were not listened to. Real voices were not used.
+
+## [3.2.50] - 2026-11-21
+
+Tag `v3.2.50`.
+
+### Added
+
+- **Script tools on the Voice page** (a new **Script tools** box under the text, with buttons that insert the directives at the cursor). Write `[pause 1s]`, `[pause 500ms]`, `[pause 2]`, `[pause]` (0.6 s), `[short pause]` (0.3 s), `[beat]` (0.4 s) or `[long pause]` (1.2 s) anywhere in a line and the clip gets real silence of that length: at most 10 seconds, a bare number is seconds, and a number over 10 is read as milliseconds. A line that is only a pause becomes a silent clip, so the gap is kept when the clips are placed one after another. Nothing is sent to a voice for a silence.
+- **`[[shown|spoken]]`**: captions show the first part and the voice says the second (`[[NPX|N P X]]`, a number and the Hindi words for it, a respelled name). `[[(laughs)|]]` is shown but not spoken, and `[[|N P X]]` is spoken but not shown. The word times follow the shown words: "NPX" takes the time of "N P X", also after "Word times" has transcribed the clip.
+- **Tags that are not known are not spoken.** Text in square brackets that looks like a tag (`[Applause]`, `[voice: Swara]`) is left out of the voice and the captions, and a warning with the line number appears under the text box. Text that does not look like a tag (`[1]`) is read as written.
+- **Long lines are cut at sentence ends** (Script tools → **Longest piece**: Automatic, or 200 to 1,500 characters). Sentence ends are . ! ? … the Hindi danda । ॥ the Arabic ؟ ۔ and 。！？; nothing is cut after Mr., Dr., an initial (J. K.), U.S., a decimal point or a list number, or inside square brackets. A sentence that is still too long is cut after a comma, then at a space, and only last between letters, never between a letter and its vowel sign or a joiner. The pieces are spoken one after another and joined into one clip: a short gap after each (0.25 s after a sentence), the quiet ends of every piece trimmed, and a few milliseconds of fade at each join. Automatic means 800 characters for a custom server (or the server's own limit if lower), 15,000 for Edge, Azure and Windows, and no cutting for Gemini, ElevenLabs and MiniMax.
+- **Spoken lines are remembered** until the editor is closed. Press Speak again after changing one line and only that line is asked of the voice (and only that one uses credits); the message after it says how many pieces were reused, and the confirmation for paid engines counts only what is new. **Forget spoken lines** clears the memory.
+- **New take** on a clip made with Gemini, ElevenLabs, MiniMax or the custom server (their answers differ each time; Edge, Azure and Windows repeat exactly, so the button is not shown for them): speaks the line again with the same voice and keeps every take, with ‹ Take 2 of 3 › to step through them.
+- Agent tools: `voice_speak` understands the directives (and its answer says the caption text, the pauses and any warnings); new read-only `voice_script_check` reports the directives, the warnings and how a line would be cut, without speaking anything.
+
+### Changed
+
+- ScriptFlow narration (Assemble) uses the same directives, and now also the Voice page's pronunciation list. Rough-cut subtitles show the text without directives.
+
+### Fixed
+
+- The middle column of the Voice page (text, speakers, pronunciation, speed, backup) now scrolls when its boxes are taller than the window; before, the lower ones were cut off and could not be reached.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in Edge voice (tones with word times) and a stand-in custom server: pauses in the middle, at the start and the end, and alone; a silent clip; an unknown tag; `[[NPX|N P X]]` (the captions show NPX over the time of N, P and X, and the cue breaks at the pause); a long English line cut at sentence ends and joined (the Hindi danda cutting is checked by tests, not in the page); pressing Speak again (no new request, "3 pieces reused"); New take and the take arrows; the column scrolling.
+- **Not run against a real voice.** The joins and the word times follow the stand-in voice's audio; real Edge, Gemini, ElevenLabs or custom-server audio may have different quiet ends. The pauses have no room tone, so on a very quiet recording a pause is a true silence. The memory is not saved to disk. Mapping a transcription ("Word times") onto `[[shown|spoken]]` words was checked only in code with made-up word times, not with a real Gemini or Scribe answer. The per-shot voiceover button in the Project page and video models that speak a line read the text as written: put directives in the Voice page, ScriptFlow narration or the storyboard lines recorded from the Voice page.
+
 ## [3.2.49] - 2026-11-21
 
 ### Added

@@ -2,6 +2,12 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import SplashHost from './splash/SplashHost';
 import { installDesktopNetworkProxy } from './desktopNetworkProxy';
+import { installInPageUrlFetch } from './utils/blobRegistry';
+
+// The page's policy refuses fetch() of its own blob: and data: addresses, so a clip or an image that was made as a Blob could not be read
+// back by anything that does fetch(media.url). This answers those two kinds of address from memory and leaves every other request alone.
+// It comes first, so the desktop request bridge below wraps it and not the other way round.
+installInPageUrlFetch(window);
 
 const renderFatalError = (error: unknown) => {
   const message = error instanceof Error ? error.message : String(error);

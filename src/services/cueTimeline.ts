@@ -168,3 +168,81 @@ export const appendClipsInOrder = (ctx: StudioToolContext, items: MediaItem[], f
   ctx.actions.setTimelineClips([...ctx.getState().timelineClips, ...created]);
   return { placed: created.length, start: first, end: at };
 };
+
+export type PlacedLine = {
+  media: MediaItem;
+  start: number;
+  /** The speaker's name: the clip goes on the audio track with this name. */
+  track: string;
+  /** The clip's own length in seconds (default: its media length). On the Timeline it takes length / speed. */
+  length?: number;
+  /** Seconds of the media the clip begins after (default 0): a line whose quiet start is cut (voiceTrim.ts) begins at its first sound. */
+  sourceIn?: number;
+  /** Playback speed, 1 = as spoken (a dub line sped up to fit). Default 1. The pitch is kept on export. */
+  speed?: number;
+  /** Playback volume, 0 to 1 (default 1). */
+  volume?: number;
+};
+
+/** The speaker's track: named exactly like the speaker, or "Name 2", "Name 3" and so on. */
+const trackFamily = (label: string, name?: string) => {
+  const value = name || '';
+  if (value === label) return true;
+  if (!value.startsWith(`${label} `)) return false;
+  const rest = value.slice(label.length + 1);
+  return rest.length > 0 && [...rest].every((ch) => ch >= '0' && ch <= '9');
+};
+
+/**
+ * Puts each line of a dialogue on the audio track named after its speaker ("Ravi", "Meera"): a track with that name is
+ * used when it is free for the line, otherwise a new one is added ("Ravi 2" when "Ravi" is taken). A speaker's lines
+ * never overlap each other, so moving one clip leaves the others alone. Locked tracks are never used.
+ */
+export const placeDialogue = (
+  ctx: StudioToolContext,
+  lines: PlacedLine[],
+  /** Changes the clips already on the Timeline in the same write as the new ones (for example the original sound of a dubbed clip). */
+  options: { adjust?: (clips: TimelineClip[]) => TimelineClip[] } = {},
+): { placed: number; tracksAdded: number; tracks: string[]; clipIds: string[] } => {
+  if (!lines.length) return { placed: 0, tracksAdded: 0, tracks: [], clipIds: [] };
+  const state = ctx.getState();
+  let tracks: TimelineTrack[] = [...state.timelineTracks];
+  // The adjustment comes first, so tracks are chosen as they will be (a clip that is being replaced no longer takes up room).
+  const clips: TimelineClip[] = options.adjust ? options.adjust([...state.timelineClips]) : [...state.timelineClips];
+  const created: TimelineClip[] = [];
+  const used: string[] = [];
+  let tracksAdded = 0;
+  const stamp = Date.now().toString(36);
+
+  lines.forEach((line, index) => {
+    const source = Math.max(0.05, line.length ?? (line.media.duration || 5));
+    const speed = Number.isFinite(line.speed) && (line.speed as number) > 0 ? Math.min(4, Math.max(0.25, line.speed as number)) : 1;
+    const length = source / speed;
+    const start = Math.max(0, line.start);
+    const end = start + length;
+    const sourceIn = Number.isFinite(line.sourceIn) && (line.sourceIn as number) > 0 ? (line.sourceIn as number) : 0;
+    let track = tracks.find((candidate) => candidate.type === 'audio' && !candidate.isLocked && trackFamily(line.track, candidate.name) && !overlaps([...clips, ...created], candidate.id, start, end));
+    if (!track) {
+      const taken = new Set(tracks.map((entry) => entry.name));
+      let name = line.track;
+      for (let n = 2; taken.has(name); n += 1) name = `${line.track} ${n}`;
+      const count = tracks.filter((entry) => entry.type === 'audio').length + 1;
+      track = { id: `audio-${stamp}-${count}`, name, type: 'audio', isLocked: false, isMuted: false } as TimelineTrack;
+      tracks = [...tracks, track];
+      tracksAdded += 1;
+    }
+    if (!used.includes(track.name || line.track)) used.push(track.name || line.track);
+    created.push({
+      id: `dlg-${stamp}-${index}`, mediaId: line.media.id, trackId: track.id,
+      start, end, duration: source, speed, sourceIn, sourceOut: sourceIn + source,
+      volume: Math.max(0, Math.min(1, line.volume ?? VOICE_VOLUME)), effect: null,
+    });
+  });
+
+  for (const line of lines) {
+    if (!state.mediaItems.some((item) => item.id === line.media.id)) ctx.actions.addMediaItem({ ...line.media, generatedBy: line.media.generatedBy || 'Dialogue voice' });
+  }
+  if (tracksAdded) ctx.actions.setTimelineTracks(tracks);
+  ctx.actions.setTimelineClips([...clips, ...created]);
+  return { placed: created.length, tracksAdded, tracks: used, clipIds: created.map((clip) => clip.id) };
+};

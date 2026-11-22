@@ -8233,6 +8233,7 @@ It may have been moved or deleted.`);
                     case 'nodeGraph': setNodeGraph(value as NodeGraphState | null); break;
                     case 'worldGen': setWorldGenState(value as WorldGenerationState | null); break;
                     case 'avatars': setAvatars(value as AvatarProfile[]); break;
+                    case 'references': setReferences(value as ReferenceItem[]); break;
                     case 'uiMode': setUiMode(value as UIMode); break;
                     case 'setDesign': setSetDesignState((prev) => ({ ...(prev || buildDefaultSetDesignState()), ...(value as Partial<SetDesignState>) })); break;
                     case 'analysis': {
@@ -9917,6 +9918,7 @@ It may have been moved or deleted.`);
                     studioContext={mcpContextRef.current}
                     onOpenProject={() => setActiveWorkspace('PROJECT')}
                     onOpenVoice={(text) => { setVoiceSeedText(text); setActiveWorkspace('VOICE'); }}
+                    references={references}
                     onOpenBulkQueue={() => setActiveWorkspace('BULK_QUEUE')}
                     onOpenSettings={() => setShowSettings(true)}
                 />

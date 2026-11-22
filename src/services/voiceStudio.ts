@@ -4,6 +4,10 @@
 import type { MediaItem } from '../types';
 import { getVideoDuration } from '../utils/helpers';
 import { GEMINI_VOICE_NAMES } from './narratorVoice';
+import { audioTagsText, geminiSpeechText, usesAudioTags } from './voiceMood';
+import { effectiveTuning } from './elevenLabsSettings';
+import { DEFAULT_VOICES } from './voiceDefaults';
+import { registerBlobUrl } from '../utils/blobRegistry';
 import { DEFAULT_BACKUP, healthIsStale, nextHealth, type BackupSettings, type EdgeHealth } from './voiceFallback';
 import {
   DEFAULT_VOICE_SERVER, bindKeyToServer, buildDownloadRequest, buildSpeechRequest, buildVoicesRequest, keyForServer, parseSpeechResponse, parseVoiceList, sanitizeVoiceServer,
@@ -57,10 +61,26 @@ export type VoiceSettings = {
   pitch: number;
   /** Edge: percent change, -50..+50. */
   volume: number;
+  /** ElevenLabs only: the speech model (empty = the default, eleven_multilingual_v2). Models differ in the languages they list. */
+  model?: string;
+  /**
+   * Set for one line only (never saved): what a mood or speed in the line asks of an ElevenLabs voice, as changes to the voice's own
+   * speed, stability and style (see voiceMood.ts and elevenLabsSettings.ts).
+   */
+  expression?: import('./voiceMood').Expression;
+  /**
+   * ElevenLabs only, saved with the page's settings: the speed, stability, similarity, style and speaker boost the user set for the voice, each
+   * replacing the voice's own value (see elevenLabsSettings.ts). A field that was not set is the voice's own; a mood in a line is added on top.
+   */
+  elevenSettings?: import('./elevenLabsSettings').ElevenTuning;
+  /** ElevenLabs only, saved with the page's settings: a tuning of one voice's own, by voice id, on top of elevenSettings (a field it sets replaces the shared one). */
+  elevenVoiceSettings?: import('./elevenLabsSettings').ElevenVoiceTunings;
+  /** Set for one line only (never saved): how Gemini is told to say it ("sadly", "very quickly"), or the audio tags an Eleven v3 voice is sent ("[sad] [quickly]"), from a mood or a speed in the line. */
+  style?: string;
 };
 
 export const DEFAULT_VOICE_SETTINGS: VoiceSettings = { engine: 'edge', voice: 'en-US-AriaNeural', rate: 0, pitch: 0, volume: 0 };
-export const DEFAULT_VOICE_FOR: Record<VoiceEngine, string> = { edge: 'en-US-AriaNeural', azure: 'en-US-AriaNeural', windows: 'Microsoft Zira Desktop', gemini: 'Kore', elevenlabs: '', minimax: '', custom: '' };
+export const DEFAULT_VOICE_FOR: Record<VoiceEngine, string> = { ...DEFAULT_VOICES };
 
 /** Language name for a locale like "hi-IN", in English ("Hindi (India)"). */
 export const localeLabel = (locale: string): string => {
@@ -102,16 +122,8 @@ export const edgeLanguages = (voices: EdgeVoice[]) => {
   return [...counts.entries()].map(([code, count]) => ({ code, label: localeLabel(code), count })).sort((a, b) => a.label.localeCompare(b.label));
 };
 
-export type ClipSplit = 'single' | 'paragraphs' | 'lines';
-
-/** Clips to make: the whole text, one per paragraph, or one per line. */
-export const splitIntoClips = (text: string, mode: ClipSplit): string[] => {
-  const clean = String(text || '').replace(/\r\n?/g, '\n').trim();
-  if (!clean) return [];
-  if (mode === 'single') return [clean];
-  if (mode === 'lines') return clean.split('\n').map((line) => line.trim()).filter(Boolean);
-  return clean.split(/\n\s*\n/).map((block) => block.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean);
-};
+// The cutting of a text into clips lives in voiceClipSplit.ts (it skips comment lines, and runs under node's test runner).
+export { splitIntoClips, type ClipSplit } from './voiceClipSplit';
 
 export const isEdgeAvailable = () => typeof window !== 'undefined' && Boolean(window.electron?.edgeTts);
 export const isDesktopEngineAvailable = (engine: VoiceEngine) => typeof window !== 'undefined' && Boolean(
@@ -243,10 +255,10 @@ export const bytesToUrl = (bytes: Uint8Array, mimeType: string): string => {
     for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
     return `data:${mimeType};base64,${btoa(binary)}`;
   }
-  return URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: mimeType }));
+  return registerBlobUrl(new Blob([new Uint8Array(bytes)], { type: mimeType }));
 };
 
-const slug = (text: string) => text.replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '').slice(0, 24) || 'voice';
+const slug = (text: string) => text.replace(/[^\p{L}\p{M}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '').slice(0, 24) || 'voice';
 
 const BRIDGE_LABEL: Record<'edge' | 'azure' | 'windows', string> = { edge: 'Edge voice', azure: 'Azure voice', windows: 'Windows voice' };
 
@@ -361,9 +373,9 @@ export const synthesizeVoice = async (text: string, settings: VoiceSettings): Pr
   if (settings.engine === 'edge' || settings.engine === 'azure' || settings.engine === 'windows') return synthesizeDesktop(settings.engine, clean, settings);
   const voice = settings.voice?.trim() || undefined;
   let item: MediaItem;
-  if (settings.engine === 'gemini') item = await (await import('./geminiService')).generateSpeechWithTTS(clean, undefined, voice || 'Kore');
+  if (settings.engine === 'gemini') item = await (await import('./geminiService')).generateSpeechWithTTS(geminiSpeechText(clean, settings.style), undefined, voice || 'Kore');
   else if (settings.engine === 'minimax') item = await (await import('./replicateService')).generateSpeechWithMinimax(clean, { voice, speed: Math.max(0.5, Math.min(2, 1 + settings.rate / 100)) });
-  else item = await (await import('./elevenLabsService')).generateSpeechWithElevenLabs(clean, { voiceId: voice });
+  else item = await (await import('./elevenLabsService')).generateSpeechWithElevenLabs(usesAudioTags(settings.model) ? audioTagsText(clean, settings.style) : clean, { voiceId: voice, modelId: settings.model || undefined, expression: settings.expression, tuning: effectiveTuning(settings) });
   return { ...item, name: `${settings.engine}_${slug(clean)}.${item.name?.split('.').pop() || 'mp3'}`, prompt: clean, generatedBy: `${VOICE_ENGINE_LABELS[settings.engine]} ${voice || 'default'}` };
 };
 
