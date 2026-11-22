@@ -20,6 +20,25 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.77] - 2026-11-22
+
+Tag `v3.2.77`.
+
+### Added
+
+- **The quiet round each voice line is cut when it is placed** (the research's C5 and C8: multi-speaker-tts trims every line before it lays the turns out). An engine rarely starts speaking at 0 s and stops at the last sample: some leave a tenth of a second, some half a second. A dialogue (3.2.51) therefore left its 0.35 s turn gap on top of two silences, and a dub line (3.2.53, 3.2.69) started later than the original line it answers by its own lead. Now the Timeline clip of a line begins at its first sound and ends after its last, with 0.08 s of air each side (0.12 s when the speech was found by a transcription, whose times are looser). The audio itself is not changed: it is the clip's source in and out points, so the full recording is one drag away. The speech is found from the clip's own data, in this order: the stretches of sound it was analysed for (3.2.68, measured), the word times of an Edge voice, the word times of a transcription; a clip with none of them is placed whole, as is a clip where the cut would be under 0.08 s in all or that holds under 0.25 s of speech. Everything that measures a line now measures its speech: the turn gaps and interruptions of a dialogue, the start and the fit of a dub line (a line with half a second of silence is no longer called too long), the fit badges of the Translate box, the dub subtitles (SRT, WebVTT, ASS) and `voice_subtitles_at`. A new choice, **cut the quiet round each line**, sits with the dialogue options and in the dub box (on by default, remembered); the placement sentence says how much was cut ("…the quiet round all 2 lines cut (1.18 s in all)"). `voice_dialogue_place` takes `trim` (default true) and returns `trimmedLines`, `quietCutSeconds` and each trimmed line's `sourceIn` and `length`; `voice_subtitles_at` takes `trim` and a per-line `sourceIn`.
+
+### Changed
+
+- `voice_subtitles_at` now assumes the clips were placed with the quiet cut, which is what `voice_dialogue_place` does by default: for clips placed whole by other means (the timeline tools, or `trim: false`) pass `trim: false`, or the words come about a tenth of a second too soon.
+- A narration of one speaker placed one clip after another is not trimmed (its pacing is the silences it has), nor is a clip placed on its own.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in for ElevenLabs that returns clips with known silences (0.40 s of quiet, 1.0 s of speech, 0.50 s of quiet; and 0.25 s, 1.4 s, 0.35 s): All to Timeline said "2 lines placed on 2 tracks (Ravi, Meera), with gaps between turns, the quiet round all 2 lines cut (1.18 s in all)", which is exactly the 0.74 s and 0.44 s the silences add up to, so the speech map found both onsets and ends to the hundredth of a second. The Timeline then showed the first line from 0:00 to 1:04 and the second from 1:11 to 3:01 (about 1.2 s and 1.6 s); with the choice switched off, the same two lines placed again took 1:21 and 2:00 (1.9 s and 2.0 s, the whole clips), the sentence said nothing about quiet, and the choice was remembered as off. The full suite (1,999 tests, 1 skipped) and the typecheck pass; 11 new tests cover the cut (sound, Edge and transcription basis, whole clips, broken numbers, clamping), the placement's source in point, the captions and `voice_dialogue_place`; `npm run fuzz:voice` now throws hostile speech maps, word times and options at the cut and at the captions' source in (six seeds of 8,000 rounds are clean; it found nothing).
+- **Not checked.** Placing a dub in the page: it uses the same cut (the entries carry the trimmed length and source in point, and the placement and the subtitles read them) and the dub box has the choice, but no dub was transcribed and placed here, so that path is covered by the unit tests and the tool test only. Playing a trimmed clip in the Timeline preview and exporting it: the Timeline already honours source in points, this release only sets them, but it was not played. Whether 0.08 s of air is enough for a soft first sound (an aspirated Hindi or Gujarati consonant starts below the speech map's threshold and could lose a few milliseconds); nothing was listened to.
+- **Not built.** Trimming a narration placed one after another, cutting quiet inside a line, a fade at each cut, room tone for the gaps (F3), and changing the audio itself.
+
 ## [3.2.76] - 2026-11-22
 
 Tag `v3.2.76`.
