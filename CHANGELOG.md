@@ -20,6 +20,24 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.80] - 2026-11-22
+
+Tag `v3.2.80`.
+
+### Added
+
+- **Comment lines in scripts.** A line that starts with `//` is a note for whoever writes the script ("// slower here, she is crying"). It is not spoken, not shown in captions, not a clip, not translated and not counted as words, and the lines round it are exactly as they were. Before, such a line became a clip, or in a script with speakers the next line of the speaker before it. It applies wherever a text is cut into lines: the clips of the Voice page (the whole text, one per paragraph, one per line), the speaker lines, the translation (a comment is kept as it is and never sent to the text provider), `voice_script_check` (which counts them in `comments`), the text of `voice_speak`, and the Direct the line box (a comment has no words to direct). Script tools says "2 comment lines". Only a whole line is a comment: "https://example.com" and "Ravi: hello // no" are text.
+
+### Changed
+
+- The cutting of a text into clips moved to its own file (`voiceClipSplit.ts`, re-exported by `voiceStudio.ts`), so it can be tested without the browser. Nothing else about it changed.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a stand-in for ElevenLabs that records what it is sent: a script with a comment inside a paragraph and another between two paragraphs showed "Script tools: 2 comment lines", the button said "Speak 2 clips", and only "First line. Second line." and "Third paragraph." were sent (40 characters in the question, 6 words counted, none of them the notes). A script with speakers ("Ravi: Hello.", a comment, "Meera: Hi.", an indented comment, "And more.") made three clips ("Hello.", "Hi." and "And more." as Meera's), so no comment became a line of the speaker before it. The Direct the line box on a comment said there were no words to direct and left the text alone. The full suite (2,036 tests, 1 skipped) and the typecheck pass; 9 new tests cover the lines, the stripping, the parser, the speaker lines, the clip cutting, the translation and `voice_script_check`. `npm run fuzz:voice` now throws comment-rich text at the stripping, the three ways of cutting and the parser (eight seeds of 8,000 rounds are clean) and found one real inconsistency, fixed: a text with a comment came back with its spaces and tabs tidied while the same text without the comment did not.
+- **Not checked.** A dub script with comment lines (the dub box maps its lines to the original's by their place in the text box, which counts a comment as a line like any other; it was not tried), and real engines.
+- **Not built.** ScriptFlow's own splitting of a script into scenes (a `//` line there still becomes a scene), `#` comments (a Markdown or Fountain heading is a `#` line), comments after text on the same line, and block comments.
+
 ## [3.2.79] - 2026-11-22
 
 Tag `v3.2.79`.
