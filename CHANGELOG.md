@@ -20,6 +20,27 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.86] - 2026-11-22
+
+Tag `v3.2.86`.
+
+### Added
+
+- **Spoken lines are kept between sessions** (the research's C7 and D6: remotion-voiceover and multi-speaker-tts keep a hash for each line on disk so that a re-run makes again only what changed, and VoiceStudio hashes each dubbing segment). The memory of what the voices had said ended when the editor closed, so opening a project the next day and pressing Speak asked a paid voice for every line again, and a crash in the middle of a long dub lost the lines already made. Each piece a voice says is now also kept in the browser's database on this computer (the app's own, not the project folder): its sound, name, length, word times and speech runs, under the key the session memory already uses (engine, voice, speed, pitch, volume, take, server, ElevenLabs model, mood and settings, and the text exactly as the voice receives it). Speak after a restart asks the voice only for the lines that are new or changed; the confirmation and its count of characters leave out the kept lines, and the message afterwards says how many were reused. A new take is another line, so it is still a fresh recording. It covers every engine whose clips the app can read back (Edge, Azure, Windows and the custom server, as data addresses; ElevenLabs, Gemini and MiniMax, as the blobs the page made), and ScriptFlow narration and the agent tools, which speak through the same function.
+- **Keep spoken lines between sessions** (a row under the Voice page's Script tools, on by default): it says how many lines are kept and how much room they take, **Forget spoken lines** empties the kept lines and the session memory, and unticking forgets what was kept and keeps nothing more. At most 300 MB is kept, the lines used longest ago go first, and a line not used for 30 days goes too; a clip over 8 MB is not kept. A window with no database says so and works as before. What comes back from the database is checked field by field, and a damaged line is forgotten and asked of the voice again.
+
+### Fixed
+
+- `npm run fuzz:voice` knew nothing of the comment lines of 3.2.85 and flagged ScriptFlow's splitter for "text lost" whenever a random script had one. It now compares with the script without its comment lines, and also checks that a scene made of whole lines never starts with one.
+
+### Checked and not checked
+
+- Checked in the real Voice page (a stand-in for ElevenLabs that counts what it is asked): three lines made 3 requests and were kept (3 × 64 KB in the database); after a reload of the page (the memory empty) the same three lines made no request, no confirmation was asked, the message said "3 clips made (3 pieces already spoken earlier, reused)" and the clips played (1.45 s each); changing one line sent only that line; **Forget spoken lines** took the database from 4 lines to 0 and the next Speak asked for all three; unticking emptied it, stayed off after a reload and kept nothing while off; ticking it again kept the next line.
+- **Found by the page and not by the tests:** ElevenLabs, Gemini and MiniMax clips are blob addresses, and the first version read only data addresses, so nothing from them was kept. It now reads the Blob the page registered (`utils/blobRegistry`), before the line's turn in the queue comes, and a test covers a sound that is read asynchronously and one that cannot be read.
+- 32 new tests (the store, its eviction by age and size, damaged and nonsense records, a database that cannot be opened or is full, the speaker over a restart, a line cut into pieces, a mood and a pause, the off switch). The full suite (2,087 tests, 1 skipped) and the typecheck pass. `npm run fuzz:voice` now also runs about a hundred random sessions of keeping, bringing back, forgetting and restarting over a database that fails now and then; 13 seeds of 3,000 rounds and one of 12,000 found nothing after the stale comment check above was fixed.
+- **Not checked.** The packaged desktop app (the same browser database, but it was not opened there); a real ElevenLabs account; Gemini and MiniMax clips (the same blob path, not run); two editor windows open at once; a disk that is really full (only a refused write in a test).
+- **Not built.** Keeping the lines the session already holds when the keeping is switched on (only lines spoken from then on are kept); a choice of the 300 MB; clips over 8 MB; keeping a dub's translations and placements (only the voice lines).
+
 ## [3.2.85] - 2026-11-22
 
 Tag `v3.2.85`.
