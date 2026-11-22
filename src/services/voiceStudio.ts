@@ -5,6 +5,7 @@ import type { MediaItem } from '../types';
 import { getVideoDuration } from '../utils/helpers';
 import { GEMINI_VOICE_NAMES } from './narratorVoice';
 import { audioTagsText, geminiSpeechText, usesAudioTags } from './voiceMood';
+import { effectiveTuning } from './elevenLabsSettings';
 import { registerBlobUrl } from '../utils/blobRegistry';
 import { DEFAULT_BACKUP, healthIsStale, nextHealth, type BackupSettings, type EdgeHealth } from './voiceFallback';
 import {
@@ -71,6 +72,8 @@ export type VoiceSettings = {
    * replacing the voice's own value (see elevenLabsSettings.ts). A field that was not set is the voice's own; a mood in a line is added on top.
    */
   elevenSettings?: import('./elevenLabsSettings').ElevenTuning;
+  /** ElevenLabs only, saved with the page's settings: a tuning of one voice's own, by voice id, on top of elevenSettings (a field it sets replaces the shared one). */
+  elevenVoiceSettings?: import('./elevenLabsSettings').ElevenVoiceTunings;
   /** Set for one line only (never saved): how Gemini is told to say it ("sadly", "very quickly"), or the audio tags an Eleven v3 voice is sent ("[sad] [quickly]"), from a mood or a speed in the line. */
   style?: string;
 };
@@ -371,7 +374,7 @@ export const synthesizeVoice = async (text: string, settings: VoiceSettings): Pr
   let item: MediaItem;
   if (settings.engine === 'gemini') item = await (await import('./geminiService')).generateSpeechWithTTS(geminiSpeechText(clean, settings.style), undefined, voice || 'Kore');
   else if (settings.engine === 'minimax') item = await (await import('./replicateService')).generateSpeechWithMinimax(clean, { voice, speed: Math.max(0.5, Math.min(2, 1 + settings.rate / 100)) });
-  else item = await (await import('./elevenLabsService')).generateSpeechWithElevenLabs(usesAudioTags(settings.model) ? audioTagsText(clean, settings.style) : clean, { voiceId: voice, modelId: settings.model || undefined, expression: settings.expression, tuning: settings.elevenSettings });
+  else item = await (await import('./elevenLabsService')).generateSpeechWithElevenLabs(usesAudioTags(settings.model) ? audioTagsText(clean, settings.style) : clean, { voiceId: voice, modelId: settings.model || undefined, expression: settings.expression, tuning: effectiveTuning(settings) });
   return { ...item, name: `${settings.engine}_${slug(clean)}.${item.name?.split('.').pop() || 'mp3'}`, prompt: clean, generatedBy: `${VOICE_ENGINE_LABELS[settings.engine]} ${voice || 'default'}` };
 };
 

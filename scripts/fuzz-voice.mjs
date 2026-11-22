@@ -265,6 +265,14 @@ for (let i = 0; i < rounds; i += 1) {
     run('tuningKey', tuned, () => settings.tuningKey(tuned), (r) => (typeof r === 'string' && !/NaN|Infinity|undefined/.test(r) && (r === '') === (clean === undefined) ? '' : 'a key that does not match the tuning'));
     run('describeTuning', tuned, () => settings.describeTuning(tuned), (r) => (typeof r === 'string' && !/NaN|Infinity|undefined/.test(r) && (r === '') === (clean === undefined) ? '' : 'a sentence that does not match the tuning'));
   }
+  // The tuning of each voice and what a line of one voice gets from it and from the shared tuning.
+  {
+    const map = pick([junk, { a: junk, b: { stability: hostile() }, [one]: { style: hostile() }, '': { speed: 1 } }, { v: { speed: hostile(), use_speaker_boost: pick([true, 'x']) } }]);
+    const cleanMap = run('sanitizeVoiceTunings', map, () => settings.sanitizeVoiceTunings(map), (r) => (r === undefined || (r && typeof r === 'object' && Object.keys(r).length > 0 && Object.keys(r).length <= 40 && Object.values(r).every((t) => settings.hasTuning(t)))) ? '' : 'a map with an entry that sets nothing');
+    run('withVoiceTuning', map, () => settings.withVoiceTuning(map, pick(['a', 'b', one, '', null]), pick([undefined, {}, { speed: hostile() }, junk])), (r) => (r === undefined || (r && typeof r === 'object' && Object.values(r).every((t) => settings.hasTuning(t)))) ? '' : 'a map that is not clean');
+    run('effectiveTuning', map, () => settings.effectiveTuning({ voice: pick(['a', 'b', one, '', null]), elevenSettings: pick([junk, { stability: hostile() }]), elevenVoiceSettings: map }), (r) => (r === undefined || settings.hasTuning(r)) ? '' : 'a tuning that sets nothing is not undefined');
+    void cleanMap;
+  }
   run('speechModels', junk, () => models.speechModels(junk));
   run('conversionModels', junk, () => convert.conversionModels(junk));
   run('modelLanguageNote', t, () => models.modelLanguageNote({ id: 'm', name: 'M', languages: pick([[], ['en'], ['hi', 'gu']]) }, t, []));

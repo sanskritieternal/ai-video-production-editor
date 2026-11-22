@@ -44,7 +44,7 @@ import VoiceDubBox, { type DubState } from '../components/VoiceDubBox';
 import VoiceSelfTestBox from '../components/VoiceSelfTestBox';
 import ElevenVoiceSettingsBox from '../components/ElevenVoiceSettingsBox';
 import VoiceDirectBox from '../components/VoiceDirectBox';
-import { describeTuning } from '../services/elevenLabsSettings';
+import { describeTuning, effectiveTuning, withVoiceTuning } from '../services/elevenLabsSettings';
 import { describeDubPlacement, dubQuietAfter, fitDubLine, loadDubFitMode, planDubPlacements, saveDubFitMode, type DubEntry, type DubFitMode, type SpeakerSamplePlan } from '../services/voiceDub';
 import { decodeMediaRanges } from '../services/voiceSampleDecode';
 import type { SampleInput } from '../services/voiceSample';
@@ -936,7 +936,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   /** The speed, stability and the rest that were set on the page for the ElevenLabs voice a clip was made with, and whether its model took them. */
   const tuningNote = (clip: Clip): string => {
     const engine = clip.voice?.engine || clip.engine || settings.engine;
-    const words = engine === 'elevenlabs' ? describeTuning(clip.voice?.elevenSettings) : '';
+    const words = engine === 'elevenlabs' ? describeTuning(effectiveTuning(clip.voice)) : '';
     if (!words) return '';
     return elevenSettingsUnavailable(clipModel(clip, engine) === DEFAULT_SPEECH_MODEL ? undefined : clipModel(clip, engine)) ? `Voice settings set on the page (${words}): not sent, this model takes none` : `Voice settings set on the page: ${words}`;
   };
@@ -1295,7 +1295,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
               </label>
               <button type="button" className="app-button app-secondary text-xs" onClick={() => void loadElevenVoices()}>{elevenVoices.length ? 'Reload my voices' : 'Load my ElevenLabs voices'}</button>
               <input className="app-input app-input--compact text-xs" placeholder="Voice ID" value={settings.voice} onChange={(event) => update({ voice: event.target.value })} aria-label="ElevenLabs voice ID" />
-              <ElevenVoiceSettingsBox voiceId={settings.voice} tuning={settings.elevenSettings} onTuning={(next) => update({ elevenSettings: next })} unavailable={elevenSettingsUnavailable(settings.model)} />
+              <ElevenVoiceSettingsBox voiceId={settings.voice} shared={settings.elevenSettings} own={settings.elevenVoiceSettings?.[settings.voice.trim()]} onShared={(next) => update({ elevenSettings: next })} onOwn={(next) => update({ elevenVoiceSettings: withVoiceTuning(settings.elevenVoiceSettings, settings.voice, next) })} unavailable={elevenSettingsUnavailable(settings.model)} />
               <ul className="min-h-0 overflow-y-auto">
                 {elevenVoices.map((voice) => (
                   <li key={voice.voice_id} className={`mb-1 flex items-center gap-2 rounded-lg border px-2 py-1.5 text-xs ${settings.voice === voice.voice_id ? 'border-accent/40 bg-accent/10' : 'border-transparent hover:bg-fg/5'}`}>

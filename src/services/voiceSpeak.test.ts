@@ -447,3 +447,19 @@ test('another voice setting made on the page is another recording, and only Elev
   assert.equal(settingsSeen[settingsSeen.length - 1].elevenSettings?.stability, 0.3, 'the setting travels with the mood');
   assert.ok(settingsSeen[settingsSeen.length - 1].expression, 'and the mood\'s change is still there to be added to it');
 });
+
+test('a setting of one ElevenLabs voice changes the recordings of that voice only', async () => {
+  const { speaker, calls, settingsSeen } = makeSpeaker();
+  const base: VoiceSettings = { engine: 'elevenlabs', voice: 'abc', rate: 0, pitch: 0, volume: 0, elevenVoiceSettings: { abc: { stability: 0.3 } } };
+  await speaker.speak('Get out.', base);
+  await speaker.speak('Get out.', { ...base, voice: 'xyz' });
+  await speaker.speak('Get out.', { ...base, voice: 'xyz', elevenVoiceSettings: { abc: { stability: 0.9 } } });
+  assert.equal(calls.length, 2, 'the other voice has nothing of its own: a change to abc does not make it a new recording');
+  await speaker.speak('Get out.', { ...base, elevenVoiceSettings: { abc: { stability: 0.9 } } });
+  assert.equal(calls.length, 3, 'but the same voice with another setting is one');
+  assert.equal(speaker.pendingCalls('Get out.', base), 0);
+  // The shared set and the voice's own are one tuning for the memory: the same result either way is the same recording.
+  await speaker.speak('Hello.', { ...base, voice: 'abc', elevenVoiceSettings: { abc: { stability: 0.3 } }, elevenSettings: { speed: 0.9 } });
+  assert.equal(speaker.pendingCalls('Hello.', { ...base, voice: 'abc', elevenVoiceSettings: { abc: { stability: 0.3, speed: 0.9 } } }), 0);
+  assert.ok(settingsSeen.length === calls.length);
+});

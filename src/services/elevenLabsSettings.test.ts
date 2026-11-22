@@ -102,3 +102,29 @@ test('the settings sent are the stored ones with the tuning over them and the li
   const noRead = await voiceSettingsFor('w', undefined, { apiKey: 'k', fetchImpl: (async () => new Response('', { status: 500 })) as unknown as typeof fetch, tuning: { speed: 0.8 } });
   assert.deepEqual(noRead, { ...DEFAULT_ELEVEN_SETTINGS, speed: 0.8 });
 });
+
+test('the tuning of each voice is kept clean, and put in or taken out by voice', async () => {
+  const { sanitizeVoiceTunings, withVoiceTuning } = await import('./elevenLabsSettings.ts');
+  assert.deepEqual(sanitizeVoiceTunings({ a: { stability: 0.3 }, b: { stability: 'x' }, '  c ': { style: 4 }, '': { speed: 1 }, d: null }), { a: { stability: 0.3 }, c: { style: 1 } });
+  for (const nothing of [undefined, null, 4, 'x', [], {}, { a: {} }]) assert.equal(sanitizeVoiceTunings(nothing), undefined);
+  assert.deepEqual(withVoiceTuning(undefined, 'a', { speed: 0.9 }), { a: { speed: 0.9 } });
+  assert.deepEqual(withVoiceTuning({ a: { speed: 0.9 } }, ' b ', { style: 0.2 }), { a: { speed: 0.9 }, b: { style: 0.2 } });
+  assert.deepEqual(withVoiceTuning({ a: { speed: 0.9 }, b: { style: 0.2 } }, 'a', undefined), { b: { style: 0.2 } }, 'a voice with nothing set is taken out');
+  assert.equal(withVoiceTuning({ a: { speed: 0.9 } }, 'a', {}), undefined, 'and an empty map is no map');
+  assert.deepEqual(withVoiceTuning({ a: { speed: 0.9 } }, '', { style: 1 }), { a: { speed: 0.9 } }, 'no voice, no change');
+  const many = Object.fromEntries(Array.from({ length: 80 }, (_, i) => ['v' + i, { speed: 0.9 }]));
+  assert.equal(Object.keys(sanitizeVoiceTunings(many) || {}).length, 40, 'at most 40 voices are kept');
+});
+
+test('a line gets the tuning of every voice with its own voice\'s tuning over it', async () => {
+  const { effectiveTuning, tuningKey } = await import('./elevenLabsSettings.ts');
+  const settings = { voice: 'a', elevenSettings: { stability: 0.5, speed: 0.9 }, elevenVoiceSettings: { a: { stability: 0.2 }, b: { style: 0.7 } } };
+  assert.deepEqual(effectiveTuning(settings), { stability: 0.2, speed: 0.9 }, 'the voice\'s own field wins, the shared one stays for the rest');
+  assert.deepEqual(effectiveTuning({ ...settings, voice: 'b' }), { stability: 0.5, speed: 0.9, style: 0.7 });
+  assert.deepEqual(effectiveTuning({ ...settings, voice: 'c' }), { stability: 0.5, speed: 0.9 }, 'a voice with nothing of its own gets the shared set');
+  assert.deepEqual(effectiveTuning({ voice: 'a', elevenVoiceSettings: { a: { style: 0.1 } } }), { style: 0.1 });
+  assert.equal(effectiveTuning({ voice: 'a' }), undefined);
+  assert.equal(effectiveTuning(undefined), undefined);
+  assert.equal(effectiveTuning({ voice: ' a ', elevenVoiceSettings: { a: { style: 0.1 } } })?.style, 0.1, 'a voice id with spaces round it is the same voice');
+  assert.equal(tuningKey(effectiveTuning(settings)), 'speed=0.9,stability=0.2');
+});

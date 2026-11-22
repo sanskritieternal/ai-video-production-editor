@@ -61,6 +61,43 @@ export const sanitizeTuning = (raw: unknown): ElevenTuning | undefined => {
 /** True when the tuning sets anything. */
 export const hasTuning = (tuning: unknown): boolean => Boolean(sanitizeTuning(tuning));
 
+/** The tuning of each voice that has one of its own, by voice id (on top of the tuning every ElevenLabs voice gets). */
+export type ElevenVoiceTunings = Record<string, ElevenTuning>;
+const MAX_VOICE_TUNINGS = 40;
+
+/** The per-voice tunings with every entry cleaned (and the empty ones dropped); undefined when none is left. */
+export const sanitizeVoiceTunings = (raw: unknown): ElevenVoiceTunings | undefined => {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const out: ElevenVoiceTunings = {};
+  for (const [voice, tuning] of Object.entries(raw as Record<string, unknown>).slice(0, MAX_VOICE_TUNINGS)) {
+    const id = voice.trim();
+    const clean = sanitizeTuning(tuning);
+    if (id && id.length <= 200 && clean) out[id] = clean;
+  }
+  return Object.keys(out).length ? out : undefined;
+};
+
+/** The map with one voice's tuning put in (or taken out when it sets nothing). */
+export const withVoiceTuning = (map: unknown, voiceId: string, tuning: unknown): ElevenVoiceTunings | undefined => {
+  const next: Record<string, unknown> = { ...(sanitizeVoiceTunings(map) || {}) };
+  const id = String(voiceId ?? '').trim();
+  if (!id) return sanitizeVoiceTunings(next);
+  if (sanitizeTuning(tuning)) next[id] = tuning; else delete next[id];
+  return sanitizeVoiceTunings(next);
+};
+
+/**
+ * What a line spoken with this voice gets: the tuning every ElevenLabs voice gets, with the tuning of this voice over it (a field this voice
+ * sets replaces the shared one). Undefined when neither sets anything.
+ */
+export const effectiveTuning = (settings: { voice?: string; elevenSettings?: unknown; elevenVoiceSettings?: unknown } | undefined): ElevenTuning | undefined => {
+  if (!settings) return undefined;
+  const shared = sanitizeTuning(settings.elevenSettings);
+  const own = sanitizeVoiceTunings(settings.elevenVoiceSettings)?.[String(settings.voice ?? '').trim()];
+  const merged: ElevenTuning = { ...(shared || {}), ...(own || {}) };
+  return Object.keys(merged).length ? merged : undefined;
+};
+
 /** The voice's settings with the user's tuning put over them. */
 export const applyTuning = (stored: ElevenVoiceSettings, tuning: unknown): ElevenVoiceSettings => ({ ...stored, ...(sanitizeTuning(tuning) || {}) });
 
