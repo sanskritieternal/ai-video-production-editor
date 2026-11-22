@@ -200,3 +200,23 @@ test('a dialogue line played faster takes less room on the Timeline and keeps it
   const nameOf = (id: string) => state.timelineTracks.find((track: any) => track.id === clip(id).trackId).name;
   assert.equal(nameOf('normal'), nameOf('fast'));
 });
+
+test('a dialogue line that starts after its quiet start begins that far into its media and takes only what stays', async () => {
+  const { placeDialogue } = await import('./cueTimeline.ts');
+  const { state, ctx } = makeCtx();
+  const media = (id: string, duration: number) => ({ id, type: 'audio', name: `${id}.wav`, url: `data:${id}`, duration }) as any;
+  placeDialogue(ctx, [
+    { media: media('l1', 3), start: 1, track: 'Ravi', length: 1.86, sourceIn: 0.32 },
+    { media: media('l2', 3), start: 3.4, track: 'Ravi', length: 3 },
+    { media: media('l3', 2), start: 7, track: 'Ravi', length: 1, sourceIn: Number.NaN },
+    { media: media('l4', 2), start: 9, track: 'Ravi', length: 1, sourceIn: -2 },
+  ]);
+  const added = state.timelineClips.filter((clip: any) => clip.id.startsWith('dlg-'));
+  const ms = (value: number) => Math.round(value * 1000) / 1000;
+  assert.deepEqual(added.map((clip: any) => [clip.start, ms(clip.end), clip.duration, clip.sourceIn, ms(clip.sourceOut)]), [
+    [1, 2.86, 1.86, 0.32, 2.18],
+    [3.4, 6.4, 3, 0, 3],
+    [7, 8, 1, 0, 1],
+    [9, 10, 1, 0, 1],
+  ]);
+});

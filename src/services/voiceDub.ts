@@ -148,6 +148,8 @@ export type DubEntry = {
   /** The voiced line's speaker (the name before it in the text box now) and its measured length. */
   speaker: string | null;
   clipSeconds: number;
+  /** Seconds of the clip cut from its start when its quiet is trimmed (voiceTrim.ts); `clipSeconds` is then the length that stays. */
+  sourceIn?: number;
 };
 
 export type DubPlacement = {

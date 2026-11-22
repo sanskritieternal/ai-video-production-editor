@@ -507,10 +507,15 @@ test('voice_subtitles_at makes one subtitle file from clips placed at given time
   const { ctx } = createTestContext({ mediaItems: [clip('a', 'Hello there.', 0.2), clip('b', 'Good morning.', 0), { id: 'pic', type: 'image', name: 'pic', url: 'x', source: 'upload' } as any, { id: 'quiet', type: 'audio', name: 'quiet.wav', url: 'q', source: 'generated', duration: 1 } as any] });
   const mcp = await createMcpHarness(ctx);
   try {
-    const result = await mcp.call('voice_subtitles_at', { lines: [{ mediaId: 'b', start: 5, speaker: 'Meera' }, { mediaId: 'a', start: 1, speaker: 'Ravi' }] });
+    const result = await mcp.call('voice_subtitles_at', { lines: [{ mediaId: 'b', start: 5, speaker: 'Meera' }, { mediaId: 'a', start: 1, speaker: 'Ravi' }], trim: false });
     assert.equal(result.source, 'edge');
     assert.equal(result.lines, 2);
     assert.equal(result.content, '1\n00:00:01,200 --> 00:00:02,100\nHello there.\n\n2\n00:00:05,000 --> 00:00:05,900\nGood morning.\n');
+    // Clips placed with their quiet start cut (the default of voice_dialogue_place) have their words that much sooner: 'a' is quiet for 0.2 s, 0.12 s of it is cut.
+    const trimmed = await mcp.call('voice_subtitles_at', { lines: [{ mediaId: 'b', start: 5 }, { mediaId: 'a', start: 1 }] });
+    assert.equal(trimmed.content, '1\n00:00:01,080 --> 00:00:01,980\nHello there.\n\n2\n00:00:05,000 --> 00:00:05,900\nGood morning.\n');
+    const given = await mcp.call('voice_subtitles_at', { lines: [{ mediaId: 'a', start: 1, sourceIn: 0.1 }] });
+    assert.match(String(given.content), /00:00:01,100 --> 00:00:02,000/, 'a sourceIn the placement returned wins');
     const named = await mcp.call('voice_subtitles_at', { lines: [{ mediaId: 'a', start: 1, speaker: 'Ravi' }], speakerLabels: true, format: 'vtt' });
     assert.match(String(named.content), /<v Ravi>/);
     const failed = async (args: Record<string, unknown>, pattern: RegExp) => { const answer = await mcp.call('voice_subtitles_at', args); assert.equal(answer.ok, false); assert.match(String(answer.message), pattern); };
@@ -900,6 +905,31 @@ test('voice_script_check lists sound cues, and says whether the model would be s
     assert.deepEqual(byLine(3).soundCues, ['laughs']);
     const older = await mcp.call('voice_script_check', { text, model: 'eleven_multilingual_v2' });
     assert.equal(older.soundCuesSent, false);
+  } finally {
+    mcp.dispose();
+  }
+});
+
+test('voice_dialogue_place cuts the quiet round each line, and the gaps are measured from the speech', async () => {
+  const quiet = (id: string, seconds: number, runs: Array<{ start: number; end: number }>) => ({ id, type: 'audio', name: id + '.wav', url: id, source: 'generated', duration: seconds, speechRuns: runs }) as any;
+  const { ctx, state } = createTestContext({ mediaItems: [quiet('q1', 3, [{ start: 0.5, end: 2 }]), quiet('q2', 3, [{ start: 0.4, end: 2.4 }]), audio('plain', 2)] });
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const result = await mcp.call('voice_dialogue_place', { levelSpeakers: false, lines: [{ mediaId: 'q1', speaker: 'Ravi' }, { mediaId: 'q2', speaker: 'Meera' }, { mediaId: 'plain', speaker: 'Ravi' }] });
+    assert.equal(result.trimmedLines, 2, 'the clip with no speech map is placed whole');
+    assert.equal(result.quietCutSeconds, 1.34 + 0.84);
+    assert.match(result.trim, /2 of 3 lines/);
+    const lines = result.lines as Array<{ start: number; end: number; sourceIn?: number; length?: number; gapBefore: number }>;
+    assert.deepEqual([lines[0].sourceIn, lines[0].length], [0.42, 1.66]);
+    assert.equal(lines[0].end, 1.66, 'the first line takes only its speech');
+    assert.ok(Math.abs(lines[1].gapBefore - 0.35) < 0.05, 'the turn gap follows the speech: ' + lines[1].gapBefore);
+    assert.equal(lines[2].sourceIn, undefined);
+    const clips = state.timelineClips.filter((clip: any) => String(clip.id).startsWith('dlg-')) as any[];
+    assert.deepEqual(clips.map((clip) => [clip.mediaId, clip.sourceIn, clip.sourceOut]), [['q1', 0.42, 2.08], ['q2', 0.32, 2.48], ['plain', 0, 2]]);
+    // Asked not to, every clip is placed whole.
+    const whole = await mcp.call('voice_dialogue_place', { levelSpeakers: false, trim: false, lines: [{ mediaId: 'q1', speaker: 'Ravi' }, { mediaId: 'q2', speaker: 'Meera' }] });
+    assert.equal(whole.trimmedLines, undefined);
+    assert.equal((whole.lines as any[])[0].end - (whole.lines as any[])[0].start, 3);
   } finally {
     mcp.dispose();
   }

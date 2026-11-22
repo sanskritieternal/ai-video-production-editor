@@ -47,6 +47,9 @@ type Props = {
   /** What a voiced line that is longer than its slot may do when the dub is placed. */
   fit: DubFitMode;
   onFit: (mode: DubFitMode) => void;
+  /** Cut the quiet at the start and end of each voiced line when it is placed, so it starts when its original line does. */
+  trim: boolean;
+  onTrim: (value: boolean) => void;
   /** Saves the dub's lines as a subtitle file. */
   onSubtitles: (format: CaptionFormat) => void;
   /** Cuts each speaker's clean lines out of the clip and opens the Character voices dialog with them. */
@@ -56,7 +59,7 @@ type Props = {
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, '0')}`;
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-const VoiceDubBox: React.FC<Props> = ({ mediaItems, timelineClips, names, dub, onUse, onPlace, placeSummary, busy, original, onOriginal, fit, onFit, onSubtitles, onKeepVoices }) => {
+const VoiceDubBox: React.FC<Props> = ({ mediaItems, timelineClips, names, dub, onUse, onPlace, placeSummary, busy, original, onOriginal, fit, onFit, trim, onTrim, onSubtitles, onKeepVoices }) => {
   const [open, setOpen] = useState(false);
   const [mediaId, setMediaId] = useState('');
   const [working, setWorking] = useState<string | null>(null);
@@ -173,6 +176,9 @@ const VoiceDubBox: React.FC<Props> = ({ mediaItems, timelineClips, names, dub, o
                     title={`Use the quiet: the line runs on into the silence before the next original line starts (nothing in the audio changes). Then speed it up: by as little as it takes, never above x${DUB_FIT.maxSpeed}, with the pitch kept when the video is exported. Subtitles follow the line.`}>
                     {(Object.keys(DUB_FIT_LABELS) as DubFitMode[]).map((mode) => <option key={mode} value={mode}>{DUB_FIT_LABELS[mode]}</option>)}
                   </select>
+                </label>
+                <label className="flex items-center gap-1" title="Cuts the quiet at the start and end of each voiced line (the audio itself is not changed), so a line starts when its original line does and its fit is judged on its speech.">
+                  <input type="checkbox" checked={trim} onChange={(event) => onTrim(event.target.checked)} aria-label="Cut the quiet round each line" data-testid="voice-trim-dub" /> cut the quiet round each line
                 </label>
                 <button type="button" className="app-button app-secondary text-[11px]" disabled={busy} onClick={onPlace} data-testid="voice-dub-place">Place the dub on the Timeline</button>
                 <select className="app-select app-select--compact text-[11px]" value="" onChange={(event) => { if (event.target.value) onSubtitles(event.target.value as CaptionFormat); }} aria-label="Save subtitles of the dub" data-testid="voice-dub-subtitles">

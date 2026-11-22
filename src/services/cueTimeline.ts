@@ -176,6 +176,8 @@ export type PlacedLine = {
   track: string;
   /** The clip's own length in seconds (default: its media length). On the Timeline it takes length / speed. */
   length?: number;
+  /** Seconds of the media the clip begins after (default 0): a line whose quiet start is cut (voiceTrim.ts) begins at its first sound. */
+  sourceIn?: number;
   /** Playback speed, 1 = as spoken (a dub line sped up to fit). Default 1. The pitch is kept on export. */
   speed?: number;
   /** Playback volume, 0 to 1 (default 1). */
@@ -218,6 +220,7 @@ export const placeDialogue = (
     const length = source / speed;
     const start = Math.max(0, line.start);
     const end = start + length;
+    const sourceIn = Number.isFinite(line.sourceIn) && (line.sourceIn as number) > 0 ? (line.sourceIn as number) : 0;
     let track = tracks.find((candidate) => candidate.type === 'audio' && !candidate.isLocked && trackFamily(line.track, candidate.name) && !overlaps([...clips, ...created], candidate.id, start, end));
     if (!track) {
       const taken = new Set(tracks.map((entry) => entry.name));
@@ -231,7 +234,7 @@ export const placeDialogue = (
     if (!used.includes(track.name || line.track)) used.push(track.name || line.track);
     created.push({
       id: `dlg-${stamp}-${index}`, mediaId: line.media.id, trackId: track.id,
-      start, end, duration: source, speed, sourceIn: 0, sourceOut: source,
+      start, end, duration: source, speed, sourceIn, sourceOut: sourceIn + source,
       volume: Math.max(0, Math.min(1, line.volume ?? VOICE_VOLUME)), effect: null,
     });
   });

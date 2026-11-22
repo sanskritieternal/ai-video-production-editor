@@ -414,3 +414,18 @@ test('a line played faster has its words earlier by the same factor, so dub subt
   assert.deepEqual(words(2).map((word: any) => [word.start, word.end]), [[10, 10.5], [10.5, 11]]);
   for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) assert.deepEqual(words(bad).map((word: any) => word.end), [11, 12], 'a speed that is not a speed counts as 1: ' + bad);
 });
+
+test('subtitles of a clip placed after its quiet start was cut have their words that much sooner', async () => {
+  const { captionsAtTimes } = await import('./voiceTiming.ts');
+  const item = { id: 'a', type: 'audio', name: 'a.wav', url: 'a', source: 'generated', duration: 3, prompt: 'Hello there.', wordTimingSource: 'edge', wordTimings: [{ text: 'Hello', start: 0.5, end: 0.9 }, { text: 'there.', start: 1, end: 1.5 }] } as any;
+  const whole = captionsAtTimes([{ text: 'Hello there.', item, speaker: null, start: 2 }], 'srt');
+  assert.match(whole.content, /00:00:02,500 --> 00:00:03,500/);
+  const cut = captionsAtTimes([{ text: 'Hello there.', item, speaker: null, start: 2, sourceIn: 0.42 }], 'srt');
+  assert.match(cut.content, /00:00:02,080 --> 00:00:03,080/, 'the line starts 0.42 s sooner');
+  const sped = captionsAtTimes([{ text: 'Hello there.', item, speaker: null, start: 2, sourceIn: 0.5, speed: 2 }], 'srt');
+  assert.match(sped.content, /00:00:02,000 --> 00:00:02,500/, 'cut first, then played faster');
+  const early = captionsAtTimes([{ text: 'Hello there.', item, speaker: null, start: 2, sourceIn: 5 }], 'srt');
+  assert.ok(early.words === 2, 'a cut past the words does not drop them or send them before the start');
+  const odd = captionsAtTimes([{ text: 'Hello there.', item, speaker: null, start: 2, sourceIn: Number.NaN }], 'srt');
+  assert.equal(odd.content, whole.content);
+});

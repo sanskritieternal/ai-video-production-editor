@@ -8,8 +8,8 @@
 // Timeline with NaN in it is not tried: that would be a bug of whoever made it.
 const base = new URL('../src/services/', import.meta.url).href;
 const load = (name) => import(base + name + '.ts');
-const [speakers, script, mood, flow, translate, timing, qc, hear, exp, design, settings, models, convert, cast, charVoice, dialogue, dub, sample, pron, keyTerms, speechMap, selfTest, voiceClean, account] = await Promise.all([
-  'voiceSpeakers', 'voiceScript', 'voiceMood', 'scriptFlow', 'voiceTranslate', 'voiceTiming', 'voiceQc', 'voiceHear', 'voiceExport', 'elevenLabsDesign', 'elevenLabsSettings', 'elevenLabsModels', 'elevenLabsConvert', 'voiceCast', 'characterVoice', 'voiceDialogue', 'voiceDub', 'voiceSample', 'voicePronunciation', 'voiceKeyTerms', 'voiceSpeechMap', 'voiceSelfTest', 'voiceClean', 'elevenLabsAccount',
+const [speakers, script, mood, flow, translate, timing, qc, hear, exp, design, settings, models, convert, cast, charVoice, dialogue, dub, sample, pron, keyTerms, speechMap, selfTest, voiceClean, account, trimMod] = await Promise.all([
+  'voiceSpeakers', 'voiceScript', 'voiceMood', 'scriptFlow', 'voiceTranslate', 'voiceTiming', 'voiceQc', 'voiceHear', 'voiceExport', 'elevenLabsDesign', 'elevenLabsSettings', 'elevenLabsModels', 'elevenLabsConvert', 'voiceCast', 'characterVoice', 'voiceDialogue', 'voiceDub', 'voiceSample', 'voicePronunciation', 'voiceKeyTerms', 'voiceSpeechMap', 'voiceSelfTest', 'voiceClean', 'elevenLabsAccount', 'voiceTrim',
 ].map(load));
 
 let seed = Number(process.argv[2] || 12345);
@@ -201,6 +201,21 @@ for (let i = 0; i < rounds; i += 1) {
   const people = [{ id: 'a', name: 'Ravi', type: 'character' }, { id: 'b', name: 'meera sharma', type: 'character', voiceProfile: { engine: 'elevenlabs', voice: 'x', rate: 0, pitch: 0, volume: 0, lockedAt: '2026-01-01' } }];
   run('planCast', names, () => cast.planCast(names, { engine: 'edge', mainVoice: 'hi-IN-SwaraNeural', characters: people, options: [{ id: 'hi-IN-SwaraNeural', locale: 'hi-IN', gender: 'Female' }, { id: 'hi-IN-MadhurNeural', locale: 'hi-IN', gender: 'Male' }] }), (p) => (p.voices.length === names.length && p.fixed.length === names.length) ? '' : 'length mismatch');
 
+  // ---- the quiet round a clip: any clip, with speech maps and word times that are not tidy
+  {
+    const runs = Array.from({ length: Math.floor(rand() * 4) }, () => ({ start: hostile(), end: hostile() }));
+    const timed = Array.from({ length: Math.floor(rand() * 5) }, () => ({ text: 'w', start: hostile(), end: hostile() }));
+    const clip = pick([null, undefined, {}, { duration: hostile(), speechRuns: runs, wordTimings: timed, wordTimingSource: pick(['edge', 'transcript', 'estimated', undefined]) }, { duration: rand() * 10, speechRuns: runs }, { duration: rand() * 10, wordTimings: timed, wordTimingSource: 'edge' }]);
+    const cut = run('trimClip', clip, () => trimMod.trimClip(clip, { airSeconds: pick([undefined, hostile()]), minCutSeconds: pick([undefined, hostile()]) }), (value) => {
+      const numbers = [value.sourceIn, value.length, value.lead, value.trail];
+      if (!numbers.every((n) => Number.isFinite(n) && n >= 0)) return 'a number that is not finite or is negative';
+      if (!value.trimmed && (value.sourceIn !== 0 || value.lead !== 0 || value.trail !== 0)) return 'something cut from a clip that is not trimmed';
+      if (value.trimmed && Math.abs(value.lead + value.length + value.trail - clip.duration) > 0.005) return 'what is cut and what stays are not the whole clip';
+      return '';
+    });
+    run('describeTrims', cut, () => trimMod.describeTrims([cut, cut]), (sentence) => (typeof sentence === 'string' && !/NaN|Infinity|undefined/.test(sentence) ? '' : 'a sentence with a broken value'));
+  }
+
   // ---- captions with words and lengths that are not tidy
   const words = Array.from({ length: Math.floor(rand() * 12) }, () => ({ text: pick(['Hello', 'there.', 'नमस्ते', '', ' ', 'a{b}', 'x,y', '\\n']), start: rand() < 0.1 ? NaN : rand() * 5 - 0.5, end: rand() * 6, ...(rand() < 0.3 ? { speakerId: pick(['Ravi', 'Smith, Dr.', '']) } : {}) }));
   for (const format of ['srt', 'vtt', 'ass', 'remotion', 'words']) {
@@ -208,7 +223,7 @@ for (let i = 0; i < rounds; i += 1) {
   }
   run('alignTextToTimedWords', t, () => timing.alignTextToTimedWords(t, words));
   run('estimateWordTimings', t, () => timing.estimateWordTimings(t, rand() * 20, 0.1));
-  const clips = Array.from({ length: Math.floor(rand() * 4) }, () => ({ text: pick(['Hello there.', '', ' ', 'नमस्ते दोस्तों']), start: hostile(), speaker: pick([null, 'Ravi']), item: { name: 'a.wav', duration: hostile(), wordTimings: rand() < 0.5 ? words.filter((w) => finite(w.start) && finite(w.end)) : undefined, wordTimingSource: 'edge', speechRuns: rand() < 0.4 ? runList : undefined } }));
+  const clips = Array.from({ length: Math.floor(rand() * 4) }, () => ({ text: pick(['Hello there.', '', ' ', 'नमस्ते दोस्तों']), start: hostile(), sourceIn: pick([undefined, hostile()]), speaker: pick([null, 'Ravi']), item: { name: 'a.wav', duration: hostile(), wordTimings: rand() < 0.5 ? words.filter((w) => finite(w.start) && finite(w.end)) : undefined, wordTimingSource: 'edge', speechRuns: rand() < 0.4 ? runList : undefined } }));
   for (const format of ['srt', 'vtt', 'ass']) {
     run('captionsAtTimes/' + format, clips, () => timing.captionsAtTimes(clips, format, 'x', { speakerLabels: rand() < 0.5 }), (f) => (typeof f.content === 'string' && !/NaN|Infinity|undefined/.test(f.content)) ? '' : 'NaN, Infinity or undefined in the file');
     run('captionsForClips/' + format, clips, () => timing.captionsForClips(clips.map(({ text: tx, item, speaker }) => ({ text: tx, item, speaker })), format), (f) => (typeof f.content === 'string' && !/NaN|Infinity|undefined/.test(f.content)) ? '' : 'NaN, Infinity or undefined in the file');

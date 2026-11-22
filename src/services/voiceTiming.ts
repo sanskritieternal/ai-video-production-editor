@@ -537,8 +537,11 @@ export const weakestSource = (sources: Set<TimingSource>): TimingSource =>
  * Several clips placed at given times (a dub: each line where the original was said) as one caption file. Each clip's words move to
  * where the clip starts; lines that overlap keep their own times. Speaker names are left out unless asked for, like subtitles.
  */
-/** `speed`: the clip plays faster than it was spoken (a dub line sped up to fit), so its words come sooner after its start. */
-export type TimedCaptionClip = CaptionClip & { start: number; speed?: number };
+/**
+ * `speed`: the clip plays faster than it was spoken (a dub line sped up to fit), so its words come sooner after its start.
+ * `sourceIn`: the clip begins this many seconds into its media (its quiet start was cut), so its words come that much sooner too.
+ */
+export type TimedCaptionClip = CaptionClip & { start: number; speed?: number; sourceIn?: number };
 
 export const captionsAtTimes = (clips: TimedCaptionClip[], format: CaptionFormat, name = 'dub-subtitles', options: AssLook & { speakerLabels?: boolean } = {}): CaptionFile => {
   const found = clips.map((clip) => ({ clip, timing: clipWords(clip.text, clip.item) }));
@@ -547,7 +550,8 @@ export const captionsAtTimes = (clips: TimedCaptionClip[], format: CaptionFormat
       const at = Number.isFinite(clip.start) ? clip.start : 0;
       // A clip played faster has its words earlier by the same factor: the subtitles follow the fit.
       const rate = Number.isFinite(clip.speed) && (clip.speed as number) > 0 ? (clip.speed as number) : 1;
-      return timing.words.map((word) => ({ ...word, start: round(word.start / rate + at), end: round(word.end / rate + at), ...(clip.speaker ? { speakerId: clip.speaker } : {}) }));
+      const cut = Number.isFinite(clip.sourceIn) && (clip.sourceIn as number) > 0 ? (clip.sourceIn as number) : 0;
+      return timing.words.map((word) => ({ ...word, start: round(Math.max(0, word.start - cut) / rate + at), end: round(Math.max(0, word.end - cut) / rate + at), ...(clip.speaker ? { speakerId: clip.speaker } : {}) }));
     })
     .sort((a, b) => a.start - b.start);
   const info = formatInfo(format);

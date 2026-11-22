@@ -33,6 +33,7 @@ import { voiceSetupProblems as collectVoiceProblems } from '../services/voiceChe
 import { voiceLanguageNote } from '../services/voiceTranslate';
 import { checkLabel, compareSpoken, describeChecks, type SpeechCheck } from '../services/voiceQc';
 import { ELEVENLABS_KEY_STORAGE } from '../services/elevenLabsClone';
+import { describeTrims, loadTrimChoice, saveTrimChoice, trimClip, type ClipTrim } from '../services/voiceTrim';
 import { speakQuestionNote } from '../services/elevenLabsAccount';
 import { MAX_COMPARE, SAMPLE_MODE_LABELS, hearKey, sampleTextFor, toggleCompare, type SampleMode } from '../services/voiceHear';
 import { DEFAULT_SPEECH_MODEL, fetchSpeechModels, modelLabel, modelLanguageNote, type SpeechModel } from '../services/elevenLabsModels';
@@ -191,6 +192,16 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   useEffect(() => saveVoiceSettings(settings), [settings]);
   useEffect(() => saveMaxPiece(maxPiece), [maxPiece]);
   useEffect(() => saveDialogueOptions(dialogueOptions), [dialogueOptions]);
+  // The quiet at the start and end of a voice clip is cut when it is placed as a dialogue or a dub (the audio itself is not changed).
+  const [trimQuiet, setTrimQuiet] = useState(() => loadTrimChoice());
+  useEffect(() => saveTrimChoice(trimQuiet), [trimQuiet]);
+  /** What of a clip stays when it is placed: the whole clip, or the speech with a little air (voiceTrim.ts). */
+  const trimFor = (item: MediaItem | undefined, fallbackSeconds: number): ClipTrim => {
+    const whole: ClipTrim = { sourceIn: 0, length: (item?.duration && item.duration > 0 ? item.duration : fallbackSeconds), lead: 0, trail: 0, trimmed: false };
+    if (!trimQuiet || !item) return whole;
+    const cut = trimClip(item);
+    return cut.trimmed ? cut : whole;
+  };
   useEffect(() => saveOriginalSoundMode(dubOriginal), [dubOriginal]);
   useEffect(() => saveDubFitMode(dubFit), [dubFit]);
   useEffect(() => saveSpeakerVoices(speakerChoices), [speakerChoices]);
@@ -633,8 +644,9 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
    */
   const placeAsDialogue = async (ordered: Clip[], origin: number): Promise<string> => {
     if (!studioContext) return '';
-    const lines: DialogueLine[] = ordered.map((clip) => ({
-      key: clip.id, speaker: clip.speaker ?? null, duration: clip.item!.duration || estimateNarrationSeconds(clip.text), silent: clip.silent,
+    const trims = ordered.map((clip) => trimFor(clip.item, estimateNarrationSeconds(clip.text)));
+    const lines: DialogueLine[] = ordered.map((clip, index) => ({
+      key: clip.id, speaker: clip.speaker ?? null, duration: trims[index].length, silent: clip.silent,
       interrupts: clip.interrupts, leadingPause: clip.leadingPause, trailingPause: clip.trailingPause,
     }));
     const { placements } = layoutDialogue(lines, { origin, gaps: dialogueOptions.gaps ? 'natural' : 'none' });
@@ -651,11 +663,12 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     const spoken = ordered.map((clip, index) => ({ clip, placement: placements[index] })).filter((entry) => !entry.clip.silent);
     const result = placeDialogue(studioContext, spoken.map(({ clip, placement }) => ({
       media: clip.item!, start: placement.start, track: dialogueOptions.tracks ? placement.track : 'Voice',
-      length: lines[ordered.indexOf(clip)].duration, volume: gainBySpeaker.get(trackLabel(clip.speaker)) ?? 1,
+      length: lines[ordered.indexOf(clip)].duration, sourceIn: trims[ordered.indexOf(clip)].sourceIn, volume: gainBySpeaker.get(trackLabel(clip.speaker)) ?? 1,
     })));
+    const trimNote = describeTrims(trims.filter((_, index) => !ordered[index].silent));
     const gaps = placements.filter((placement) => placement.reason === 'overlap').length;
     const pauses = ordered.filter((clip) => clip.silent).length;
-    return `${result.placed} lines placed${dialogueOptions.tracks ? ` on ${result.tracks.length} track${result.tracks.length === 1 ? '' : 's'} (${result.tracks.join(', ')})` : ''}${dialogueOptions.gaps ? ', with gaps between turns' : ', back to back'}${gaps ? `, ${gaps} overlapping the line before` : ''}${pauses ? `, ${pauses} pause${pauses === 1 ? '' : 's'} kept as silence` : ''}.${levelling ? ` ${levelling}.` : ''}`;
+    return `${result.placed} lines placed${dialogueOptions.tracks ? ` on ${result.tracks.length} track${result.tracks.length === 1 ? '' : 's'} (${result.tracks.join(', ')})` : ''}${dialogueOptions.gaps ? ', with gaps between turns' : ', back to back'}${gaps ? `, ${gaps} overlapping the line before` : ''}${pauses ? `, ${pauses} pause${pauses === 1 ? '' : 's'} kept as silence` : ''}${trimNote ? `, ${trimNote}` : ''}.${levelling ? ` ${levelling}.` : ''}`;
   };
 
   const addAllToTimeline = async () => {
@@ -924,7 +937,9 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     if (slot) return Math.max(0.1, Math.round((slot.end - slot.start) * 10) / 10);
     const named = speakerPrefix(rawLine);
     const wanted = new Set([rawLine.trim(), named ? lineWithMood({ text: named.rest.trim(), mood: named.mood }) : ''].filter(Boolean));
-    return clips.find((clip) => clip.item && !clip.silent && clip.raw && wanted.has(clip.raw.trim()))?.item?.duration;
+    const found = clips.find((clip) => clip.item && !clip.silent && clip.raw && wanted.has(clip.raw.trim()))?.item;
+    // With the quiet cut on placement, a line takes only its speech.
+    return found ? (found.duration ? trimFor(found, found.duration).length : undefined) : undefined;
   };
   const translateNames = [...new Set([...speakers, ...characters.map((entry) => entry.name)].filter(Boolean))];
   /**
@@ -991,7 +1006,8 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
       const words = (prefix ? lineWithMood({ text: prefix.rest.trim(), mood: prefix.mood }) : line).trim();
       const clip = words ? clips.find((entry) => entry.item && !entry.silent && entry.raw && entry.raw.trim() === words) : undefined;
       if (!clip?.item) { missing += 1; continue; }
-      entries.push({ slot, speaker: prefix ? prefix.speaker : null, clipSeconds: clip.item.duration || estimateNarrationSeconds(clip.text) });
+      const trim = trimFor(clip.item, estimateNarrationSeconds(clip.text));
+      entries.push({ slot, speaker: prefix ? prefix.speaker : null, clipSeconds: trim.length, ...(trim.trimmed ? { sourceIn: trim.sourceIn } : {}) });
       found.push(clip);
     }
     return { entries, found, missing };
@@ -1003,7 +1019,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     if (!entries.length) { notify('No line of the text box has a voice clip yet. Press Speak first.', { tone: 'info' }); return; }
     // Times of the original clip, so no origin; a line that is sped up to fit has its words earlier by the same factor.
     const plan = planDubPlacements(entries, 0, { mode: dubFit, allSlots: dub.slots });
-    const file = captionsAtTimes(found.map((clip, index) => ({ text: clip.text, item: clip.item!, speaker: entries[index].speaker, start: entries[index].slot.start, speed: plan[index].speed })), format, 'dub-subtitles', assLook);
+    const file = captionsAtTimes(found.map((clip, index) => ({ text: clip.text, item: clip.item!, speaker: entries[index].speaker, start: entries[index].slot.start, speed: plan[index].speed, sourceIn: entries[index].sourceIn })), format, 'dub-subtitles', assLook);
     downloadTextFile(file.filename, file.content, file.mimeType);
     notify(`${file.filename} saved: ${entries.length} line${entries.length === 1 ? '' : 's'}, at the times of the original clip, ${describeTimingSource(file.source)}${missing ? `; ${missing} without a voice clip yet are left out` : ''}.`, { tone: file.source === 'estimated' || missing ? 'warning' : 'success' });
   };
@@ -1019,7 +1035,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     const earlier = new Set(dubPlaced.current?.clipIds ?? []);
     const placed = placeDialogue(
       studioContext,
-      placements.map((placement, index) => ({ media: found[index].item!, start: placement.start, track: placement.track, length: entries[index].clipSeconds, speed: placement.speed })),
+      placements.map((placement, index) => ({ media: found[index].item!, start: placement.start, track: placement.track, length: entries[index].clipSeconds, sourceIn: entries[index].sourceIn, speed: placement.speed })),
       {
         // Placing again replaces the lines placed before, so the Timeline never holds two dubs.
         adjust: (existing) => existing.filter((clip) => !earlier.has(clip.id)).map((clip) => {
@@ -1031,7 +1047,8 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
       },
     );
     dubPlaced.current = { clipIds: placed.clipIds, windows };
-    const summary = `${describeDubPlacement(placements, missing)}${earlier.size ? ' The lines placed before were replaced.' : ''}${dub.onTimeline ? '' : ' The original clip is not on the Timeline, so the lines start from 0 s.'}${notes.length ? ` ${notes.join(' ')}` : ''}`;
+    const trimmedLines = entries.filter((entry) => entry.sourceIn !== undefined).length;
+    const summary = `${describeDubPlacement(placements, missing)}${trimmedLines ? ` The quiet at the start of ${trimmedLines === entries.length ? 'every line' : `${trimmedLines} of ${entries.length} lines`} was cut, so each starts when its original line does.` : ''}${earlier.size ? ' The lines placed before were replaced.' : ''}${dub.onTimeline ? '' : ' The original clip is not on the Timeline, so the lines start from 0 s.'}${notes.length ? ` ${notes.join(' ')}` : ''}`;
     setDubSummary(summary);
     setClips((previous) => previous.map((clip) => (found.includes(clip) ? { ...clip, addedToMedia: true } : clip)));
     notify(summary, { tone: placements.some((placement) => placement.fit.level === 'long') || missing ? 'warning' : 'success' });
@@ -1364,6 +1381,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                       <span className="font-medium text-fg">On the Timeline:</span>
                       <label className="flex items-center gap-1"><input type="checkbox" checked={dialogueOptions.tracks} onChange={(event) => setDialogueOptions((previous) => ({ ...previous, tracks: event.target.checked }))} aria-label="A track per speaker" /> a track per speaker</label>
                       <label className="flex items-center gap-1"><input type="checkbox" checked={dialogueOptions.gaps} onChange={(event) => setDialogueOptions((previous) => ({ ...previous, gaps: event.target.checked }))} aria-label="Natural gaps between turns" /> natural gaps between turns</label>
+                      <label className="flex items-center gap-1" title="Cuts the quiet at the start and end of each line (the audio is not changed), so the gaps are measured from speech."><input type="checkbox" checked={trimQuiet} onChange={(event) => setTrimQuiet(event.target.checked)} aria-label="Cut the quiet round each line" data-testid="voice-trim-dialogue" /> cut the quiet round each line</label>
                       <label className="flex items-center gap-1" title="Turns the louder speakers down to the quietest. Nothing is made louder."><input type="checkbox" checked={dialogueOptions.level} onChange={(event) => setDialogueOptions((previous) => ({ ...previous, level: event.target.checked }))} aria-label="Level the speakers" /> level the speakers</label>
                     </div>
                   )}
@@ -1470,7 +1488,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
           {languageNote && <p className="rounded-lg bg-warn/10 p-2 text-[11px] text-warn" role="status" data-testid="voice-language-note">{languageNote}</p>}
           <VoiceDubBox
             mediaItems={studioContext ? studioContext.getState().mediaItems : []} timelineClips={studioContext ? studioContext.getState().timelineClips : []}
-            names={characters.map((entry) => entry.name)} dub={dub} busy={Boolean(busy)} placeSummary={dubSummary} onPlace={placeDub} fit={dubFit} onFit={setDubFit}
+            names={characters.map((entry) => entry.name)} dub={dub} busy={Boolean(busy)} placeSummary={dubSummary} onPlace={placeDub} fit={dubFit} onFit={setDubFit} trim={trimQuiet} onTrim={setTrimQuiet}
             original={dubOriginal} onOriginal={chooseOriginalSound} onSubtitles={saveDubSubtitles} onKeepVoices={(plans) => void keepSpeakerVoices(plans)}
             onUse={(next, script) => { setDub(next); setDubSummary(null); dubPlaced.current = null; setText(script); notify(`${next.slots.length} line${next.slots.length === 1 ? '' : 's'} are in the text box. Translate them, or speak them as they are.`, { tone: 'success' }); }}
           />

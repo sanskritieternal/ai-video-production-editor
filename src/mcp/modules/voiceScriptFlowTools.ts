@@ -19,6 +19,7 @@ import { describeLevelling, layoutDialogue, matchSpeakerLevels, trackLabel } fro
 import { LANGUAGES, findLanguage, fitVerdict, parseKeepList, translateScript } from '../../services/voiceTranslate.ts';
 import { buildDubScript, languageFromCode, scopeToClip, segmentTranscript, speakerLabels } from '../../services/voiceDub.ts';
 import { DUCK, applyOriginalSound, type OriginalSoundMode } from '../../services/voiceDuck.ts';
+import { describeTrims, trimClip, type ClipTrim } from '../../services/voiceTrim.ts';
 import { getPipelineTextAvailability, getResolvedPipelineTextSelection } from '../../services/pipelineTextService.ts';
 import {
   COMMERCIAL_LABELS, CORE_LANGUAGE_LABELS, VOICE_MODELS, VOICE_MODELS_CHECKED, VOICE_MODEL_TASK_LABELS, filterVoiceModels,
@@ -244,6 +245,7 @@ const tools: StudioTool[] = [
         gaps: { type: 'string', enum: ['natural', 'none'], description: 'natural (default) or none: back to back' },
         tracks: { type: 'boolean', description: 'A track per speaker (default true); false puts every line on a shared "Voice" track' },
         levelSpeakers: { type: 'boolean', description: 'Turn louder speakers down to the quietest (default true; needs the app, not available in a plain test)' },
+        trim: { type: 'boolean', description: 'Cut the quiet at the start and end of each clip when it is placed (default true): the Timeline clip begins at the first sound (with 0.08 s of air) and ends after the last, the audio itself is not changed, and the gaps, a dub line\'s start and its fit are measured from the speech. Found from the clip\'s own word times or speech map; a clip with neither is placed whole. false places every clip whole.' },
       },
       required: ['lines'],
     },
@@ -269,7 +271,14 @@ const tools: StudioTool[] = [
       const audioEnd = Math.max(0, ...state.timelineClips.filter((clip) => audioTracks.has(clip.trackId)).map((clip) => clip.end));
       const origin = typeof args.start === 'number' ? Math.max(0, args.start) : audioEnd;
       const useTracks = args.tracks !== false;
-      const layout = layoutDialogue(lines.map((line, index) => ({ key: String(index), speaker: line.speaker, duration: (line.media.duration || 5) / line.speed, silent: line.silent, interrupts: line.interrupts, leadingPause: line.leadingPause, trailingPause: line.trailingPause })), { origin, gaps: args.gaps === 'none' ? 'none' : 'natural' });
+      // The quiet round each clip is cut unless asked not to: the clip then takes only its speech, and the gaps follow that.
+      const trims: ClipTrim[] = lines.map((line) => {
+        const whole: ClipTrim = { sourceIn: 0, length: line.media.duration || 5, lead: 0, trail: 0, trimmed: false };
+        if (args.trim === false || line.silent) return whole;
+        const cut = trimClip(line.media);
+        return cut.trimmed ? cut : whole;
+      });
+      const layout = layoutDialogue(lines.map((line, index) => ({ key: String(index), speaker: line.speaker, duration: trims[index].length / line.speed, silent: line.silent, interrupts: line.interrupts, leadingPause: line.leadingPause, trailingPause: line.trailingPause })), { origin, gaps: args.gaps === 'none' ? 'none' : 'natural' });
       const gainBySpeaker = new Map<string, number>();
       let levelling = '';
       let levelNote = '';
@@ -294,12 +303,14 @@ const tools: StudioTool[] = [
       layout.placements.forEach((placement, index) => { placement.gapBefore = index ? Math.round((placement.start - layout.placements[index - 1].end) * 1000) / 1000 : 0; });
       const spoken = lines.map((line, index) => ({ line, placement: layout.placements[index] })).filter((entry) => !entry.line.silent);
       const result = placeDialogue(ctx, spoken.map(({ line, placement }) => ({
-        media: line.media, start: placement.start, track: useTracks ? placement.track : 'Voice', length: line.media.duration || 5, speed: line.speed, volume: gainBySpeaker.get(trackLabel(line.speaker)) ?? 1,
+        media: line.media, start: placement.start, track: useTracks ? placement.track : 'Voice', length: trims[lines.indexOf(line)].length, sourceIn: trims[lines.indexOf(line)].sourceIn, speed: line.speed, volume: gainBySpeaker.get(trackLabel(line.speaker)) ?? 1,
       })));
+      const cutTrims = trims.filter((trim, index) => trim.trimmed && !lines[index].silent);
       return {
         placed: result.placed, tracks: result.tracks, tracksAdded: result.tracksAdded, start: origin, end: layout.end,
         ...(levelling ? { levelling } : {}), ...(levelNote ? { levelNote } : {}),
-        lines: layout.placements.map((placement, index) => ({ mediaId: lines[index].media.id, speaker: lines[index].speaker, track: placement.track, start: placement.start, end: placement.end, gapBefore: placement.gapBefore, why: placement.reason, placed: !placement.silent })),
+        ...(cutTrims.length ? { trimmedLines: cutTrims.length, quietCutSeconds: Math.round(cutTrims.reduce((sum, trim) => sum + trim.lead + trim.trail, 0) * 1000) / 1000, trim: describeTrims(trims.filter((_, index) => !lines[index].silent)) } : {}),
+        lines: layout.placements.map((placement, index) => ({ mediaId: lines[index].media.id, speaker: lines[index].speaker, track: placement.track, start: placement.start, end: placement.end, gapBefore: placement.gapBefore, why: placement.reason, placed: !placement.silent, ...(trims[index].trimmed && !lines[index].silent ? { sourceIn: trims[index].sourceIn, length: trims[index].length } : {}) })),
       };
     },
   },
@@ -449,10 +460,11 @@ const tools: StudioTool[] = [
       properties: {
         lines: {
           type: 'array',
-          items: { type: 'object', properties: { mediaId: { type: 'string' }, start: { type: 'number', minimum: 0 }, text: { type: 'string', description: 'Written text (default: the text the clip was made from)' }, speaker: { type: 'string' }, speed: { type: 'number', minimum: 0.5, maximum: 2, description: 'The speed the clip is placed at (see voice_dub_fit): its words come that much sooner after its start. Default 1.' } }, required: ['mediaId', 'start'] },
+          items: { type: 'object', properties: { mediaId: { type: 'string' }, start: { type: 'number', minimum: 0 }, text: { type: 'string', description: 'Written text (default: the text the clip was made from)' }, speaker: { type: 'string' }, speed: { type: 'number', minimum: 0.5, maximum: 2, description: 'The speed the clip is placed at (see voice_dub_fit): its words come that much sooner after its start. Default 1.' }, sourceIn: { type: 'number', minimum: 0, description: 'Seconds of the clip cut from its start when it was placed (the sourceIn voice_dialogue_place returned for the line). Default: found the same way voice_dialogue_place finds it, unless trim is false.' } }, required: ['mediaId', 'start'] },
         },
         format: { type: 'string', enum: CAPTION_FORMATS.map((entry) => entry.id), description: CAPTION_FORMAT_HELP },
         speakerLabels: { type: 'boolean', description: 'Put the speaker names in the file (default false); in ass: a colour for each speaker' },
+        trim: { type: 'boolean', description: 'The clips were placed with their quiet start cut (voice_dialogue_place with trim, the default), so each line\'s words come sooner after its start by the quiet that was cut (default true). Pass false for clips placed whole.' },
         ...ASS_PROPS,
       },
       required: ['lines'],
@@ -472,6 +484,8 @@ const tools: StudioTool[] = [
         return {
           text, start: entry.start, speaker: typeof entry.speaker === 'string' && entry.speaker.trim() ? entry.speaker.trim() : null, item,
           speed: typeof entry.speed === 'number' && Number.isFinite(entry.speed) && entry.speed >= 0.5 && entry.speed <= 2 ? entry.speed : 1,
+          // A clip placed with its quiet start cut begins that far into its media (the same rule as voice_dialogue_place).
+          sourceIn: typeof entry.sourceIn === 'number' && Number.isFinite(entry.sourceIn) && entry.sourceIn >= 0 ? entry.sourceIn : args.trim === false ? 0 : trimClip(item).sourceIn,
         };
       });
       const format = (CAPTION_FORMATS.some((entry) => entry.id === args.format) ? args.format : 'srt') as CaptionFormat;
