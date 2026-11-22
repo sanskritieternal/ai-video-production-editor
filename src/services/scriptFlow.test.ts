@@ -194,3 +194,18 @@ test('scenes go to the Voice page as a script with names, moods, and a Narrator 
   assert.equal(text, 'The room was quiet.\nMeera (worried): Where is he?\nNarrator: A bird sang.\nRavi: Do not worry.');
   assert.deepEqual(parseSpeakerLines(text).map((line) => [line.speaker, line.mood]), [[null, undefined], ['Meera', 'worried'], ['Narrator', undefined], ['Ravi', undefined]]);
 });
+
+test('a comment line is never a scene, in any way of splitting', () => {
+  const comment = '// a note for the writer';
+  const lines = ['First line.', comment, 'Second line.'].join('\n');
+  assert.deepEqual(splitScript(lines, { mode: 'lines' }).map((piece) => piece.text), ['First line.', 'Second line.']);
+  assert.deepEqual(splitScript(['First line.', comment, 'Second line.', '', comment, '', 'Third.'].join('\n'), { mode: 'paragraphs' }).map((piece) => piece.text), ['First line. Second line.', 'Third.']);
+  assert.deepEqual(splitScript(['First sentence. Second sentence.', comment, 'Third sentence.'].join('\n'), { mode: 'words', targetWords: 40 }).map((piece) => piece.text).join(' ').includes('note'), false);
+  const headings = ['INT. KITCHEN - DAY', 'Ravi cooks.', comment, 'EXT. STREET - NIGHT', 'Meera walks.'].join('\n');
+  assert.deepEqual(splitScript(headings, { mode: 'headings' }).map((piece) => piece.text), ['Ravi cooks.', 'Meera walks.']);
+  const dialogue = ['Ravi: Hello.', comment, 'Meera: Hi.', '// Ravi: not a line either'].join('\n');
+  assert.deepEqual(splitScript(dialogue, { mode: 'dialogue' }).map((piece) => [piece.speaker, piece.text]), [['Ravi', 'Hello.'], ['Meera', 'Hi.']]);
+  assert.deepEqual(splitScript(dialogue, { mode: 'auto' }).map((piece) => piece.speaker), ['Ravi', 'Meera']);
+  assert.deepEqual(splitScript(`${comment}\n${comment}`, { mode: 'auto' }), []);
+  assert.deepEqual(splitScript('See https://example.com for more.', { mode: 'lines' }).map((piece) => piece.text), ['See https://example.com for more.']);
+});

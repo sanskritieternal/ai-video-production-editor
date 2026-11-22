@@ -3,6 +3,7 @@
 // the text model and the video provider.
 import { isSceneHeading, splitScriptIntoScenes } from '../utils/directorScenes.ts';
 import { listSpeakers, parseSpeakerLines, speakerPrefix } from './voiceSpeakers.ts';
+import { stripComments } from './voiceComment.ts';
 
 export type ScriptFlowSplitMode = 'auto' | 'headings' | 'paragraphs' | 'lines' | 'words' | 'dialogue';
 export const SPLIT_MODE_LABELS: Record<ScriptFlowSplitMode, string> = {
@@ -246,9 +247,9 @@ export const scenesToVoiceText = (scenes: Array<Pick<ScriptFlowScene, 'text' | '
   return lines.join('\n');
 };
 
-/** Splits a script into scene texts. Empty pieces are dropped; the order is kept. */
+/** Splits a script into scene texts. Empty pieces are dropped; the order is kept. A line that starts with // is a comment for the writer and is never a scene (as on the Voice page). */
 export const splitScript = (script: string, options: SplitOptions): ScenePiece[] => {
-  const text = String(script || '').replace(/\r\n?/g, '\n').trim();
+  const text = stripComments(String(script || '').replace(/\r\n?/g, '\n')).trim();
   if (!text) return [];
   const mode = options.mode === 'auto' ? (hasHeadings(text) ? 'headings' : looksLikeDialogue(text) ? 'dialogue' : 'paragraphs') : options.mode;
   if (mode === 'dialogue') return splitDialogue(text, options.targetWords ?? 20);

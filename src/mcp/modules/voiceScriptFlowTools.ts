@@ -104,7 +104,7 @@ export const voiceSpeakText = (text: string, usePronunciations = true, voice?: s
 const tools: StudioTool[] = [
   {
     name: 'scriptflow_split',
-    description: 'Splits a script into scenes the way the ScriptFlow page does (scene headings, paragraphs, lines, clip-sized pieces of whole sentences, or dialogue: one scene for each speaker turn, with the speaker and mood). Read-only: returns the scenes with their estimated narration length.',
+    description: 'Splits a script into scenes the way the ScriptFlow page does (scene headings, paragraphs, lines, clip-sized pieces of whole sentences, or dialogue: one scene for each speaker turn, with the speaker and mood; a line that starts with // is a comment and is never a scene). Read-only: returns the scenes with their estimated narration length.',
     parameters: {
       type: 'object',
       properties: {
