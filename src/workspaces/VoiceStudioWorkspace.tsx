@@ -33,6 +33,7 @@ import { voiceSetupProblems as collectVoiceProblems } from '../services/voiceChe
 import { voiceLanguageNote } from '../services/voiceTranslate';
 import { checkLabel, compareSpoken, describeChecks, type SpeechCheck } from '../services/voiceQc';
 import { ELEVENLABS_KEY_STORAGE } from '../services/elevenLabsClone';
+import { speakQuestionNote } from '../services/elevenLabsAccount';
 import { MAX_COMPARE, SAMPLE_MODE_LABELS, hearKey, sampleTextFor, toggleCompare, type SampleMode } from '../services/voiceHear';
 import { DEFAULT_SPEECH_MODEL, fetchSpeechModels, modelLabel, modelLanguageNote, type SpeechModel } from '../services/elevenLabsModels';
 import { convertClipVoice } from '../services/voiceConvertClip';
@@ -580,7 +581,10 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     const paidCharacters = pieces.reduce((sum, piece, index) => (engineIsPaid(lineSettings(index).engine) && pendingVoiceCalls(piece, lineSettings(index), { pronunciations }) > 0 ? sum + [...planVoiceLine(piece, lineSettings(index)).spoken].length : sum), 0);
     const sizeSentence = paidCharacters ? ` About ${paidCharacters.toLocaleString()} characters are sent.` : '';
     const reuseSentence = reusedCount ? ` ${reusedCount === 1 ? 'One was' : `${reusedCount} were`} already made earlier and ${reusedCount === 1 ? 'is' : 'are'} reused.` : '';
-    if (paidCount > 1 && !(await confirmAction(fixed ? `${paidCount} of the ${pieces.length} clips use paid engines. Each one uses provider credits.${sizeSentence}${reuseSentence}` : `${paidCount} clips will be made with ${VOICE_ENGINE_LABELS[settings.engine]}. Each one uses provider credits.${sizeSentence}${reuseSentence}`, { title: 'Make the voice clips?', confirmLabel: `Make ${pieces.length}` }))) return;
+    // The ElevenLabs part of that, set against what the plan still has (read free from the account; nothing is added when it cannot be read).
+    const elevenCharacters = pieces.reduce((sum, piece, index) => (lineSettings(index).engine === 'elevenlabs' && pendingVoiceCalls(piece, lineSettings(index), { pronunciations }) > 0 ? sum + [...planVoiceLine(piece, lineSettings(index)).spoken].length : sum), 0);
+    const accountSentence = paidCount > 1 && elevenCharacters > 0 ? await speakQuestionNote(elevenCharacters) : '';
+    if (paidCount > 1 && !(await confirmAction(fixed ? `${paidCount} of the ${pieces.length} clips use paid engines. Each one uses provider credits.${sizeSentence}${reuseSentence}${accountSentence ? ` ${accountSentence}` : ''}` : `${paidCount} clips will be made with ${VOICE_ENGINE_LABELS[settings.engine]}. Each one uses provider credits.${sizeSentence}${reuseSentence}${accountSentence ? ` ${accountSentence}` : ''}`, { title: 'Make the voice clips?', confirmLabel: `Make ${pieces.length}` }))) return;
     const batchNumber = (batchCounter.current += 1);
     const batch: Clip[] = pieces.map((piece, index) => {
       const plan = planVoiceLine(piece, lineSettings(index));

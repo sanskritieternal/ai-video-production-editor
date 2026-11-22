@@ -14,6 +14,7 @@ import { describeScriptTools, parseDirectives, parseScriptText, planScript } fro
 import { deliveryStyle, deliveryTags } from '../../services/voiceMood.ts';
 import { TEST_ENGINES, TEST_ENGINE_LABELS, TEST_LANGUAGES, describeResult, formatReport, testLineFor, type EngineProbe, type EngineTestResult, type PageVoice, type TestEngineId } from '../../services/voiceSelfTest.ts';
 import { checkLabel, compareSpoken } from '../../services/voiceQc.ts';
+import { accountNotes, charactersAdvice, cloneAdvice, describeAccount, fetchAccount, type AccountFacts } from '../../services/elevenLabsAccount.ts';
 import { describeLevelling, layoutDialogue, matchSpeakerLevels, trackLabel } from '../../services/voiceDialogue.ts';
 import { LANGUAGES, findLanguage, fitVerdict, parseKeepList, translateScript } from '../../services/voiceTranslate.ts';
 import { buildDubScript, languageFromCode, scopeToClip, segmentTranscript, speakerLabels } from '../../services/voiceDub.ts';
@@ -53,6 +54,11 @@ type SelfTestRunner = { probe: () => EngineProbe[]; run: (engines: TestEngineId[
 let selfTestRunner: SelfTestRunner | null = null;
 /** Replaces the voice self-test (for tests, which have no engines). */
 export const setSelfTestRunner = (runner: SelfTestRunner | null) => { selfTestRunner = runner; };
+
+type AccountReader = (key: string) => Promise<AccountFacts>;
+let accountReader: AccountReader | null = null;
+/** Replaces the call to the ElevenLabs subscription (for tests, which have no account). */
+export const setAccountReader = (reader: AccountReader | null) => { accountReader = reader; };
 
 type VoiceCleaner = (item: { id: string; name: string; type: string; url: string; duration?: number }, options: Record<string, unknown>) => Promise<{ item: { id: string; name: string; duration?: number } & Record<string, unknown>; report: Record<string, unknown>; summary: string }>;
 let voiceCleaner: VoiceCleaner | null = null;
@@ -563,6 +569,34 @@ const tools: StudioTool[] = [
       return {
         language, hearBack, working: count('working'), toCheck: count('check'), failed: count('failed'), notTried: count('skipped'),
         results: all, summary: all.map(describeResult), report: formatReport(all, { language, hearBack, when: new Date().toISOString() }),
+      };
+    },
+  },
+  {
+    name: 'voice_account',
+    description: 'Asks ElevenLabs about the account whose key is set in Settings (free, it uses no credits): the plan, how many characters are used and left in this period and when they reset, whether the plan may go past the limit, how many voice slots are used and free, and whether it includes making a voice from samples. With characters it also says whether that many characters fit in what is left; with clone: true it says whether making a voice from samples is likely to be refused (the plan does not include it, or every voice slot is used). The numbers are what the account reports now: ElevenLabs can count a character as more or less than one for some models, so treat it as a guide, not a promise. Use it before an expensive batch. Returns facts, a summary sentence, and advice (characters, clone) when asked.',
+    parameters: {
+      type: 'object',
+      properties: {
+        characters: { type: 'number', description: 'How many characters are about to be sent to ElevenLabs (to say whether they fit)' },
+        clone: { type: 'boolean', description: 'Also say whether making a voice from samples is likely to be refused' },
+      },
+    },
+    handler: async (args) => {
+      const key = typeof window !== 'undefined' && window.localStorage ? window.localStorage.getItem('elevenlabs_api_key') || '' : '';
+      let facts;
+      try {
+        facts = accountReader ? await accountReader(key) : await fetchAccount();
+      } catch (error) {
+        throw new Error(error instanceof Error ? error.message : String(error));
+      }
+      const wanted = typeof args.characters === 'number' && Number.isFinite(args.characters) && args.characters >= 0 ? args.characters : null;
+      return {
+        facts,
+        summary: describeAccount(facts),
+        ...(wanted !== null ? { characters: { asked: Math.round(wanted), ...charactersAdvice(facts, wanted) } } : {}),
+        ...(args.clone === true ? { clone: cloneAdvice(facts) ?? 'Nothing in the account says a voice cannot be made from samples now.' } : {}),
+        notes: accountNotes(facts),
       };
     },
   },

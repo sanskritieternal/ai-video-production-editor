@@ -8,8 +8,8 @@
 // Timeline with NaN in it is not tried: that would be a bug of whoever made it.
 const base = new URL('../src/services/', import.meta.url).href;
 const load = (name) => import(base + name + '.ts');
-const [speakers, script, mood, flow, translate, timing, qc, hear, exp, design, settings, models, convert, cast, charVoice, dialogue, dub, sample, pron, keyTerms, speechMap, selfTest, voiceClean] = await Promise.all([
-  'voiceSpeakers', 'voiceScript', 'voiceMood', 'scriptFlow', 'voiceTranslate', 'voiceTiming', 'voiceQc', 'voiceHear', 'voiceExport', 'elevenLabsDesign', 'elevenLabsSettings', 'elevenLabsModels', 'elevenLabsConvert', 'voiceCast', 'characterVoice', 'voiceDialogue', 'voiceDub', 'voiceSample', 'voicePronunciation', 'voiceKeyTerms', 'voiceSpeechMap', 'voiceSelfTest', 'voiceClean',
+const [speakers, script, mood, flow, translate, timing, qc, hear, exp, design, settings, models, convert, cast, charVoice, dialogue, dub, sample, pron, keyTerms, speechMap, selfTest, voiceClean, account] = await Promise.all([
+  'voiceSpeakers', 'voiceScript', 'voiceMood', 'scriptFlow', 'voiceTranslate', 'voiceTiming', 'voiceQc', 'voiceHear', 'voiceExport', 'elevenLabsDesign', 'elevenLabsSettings', 'elevenLabsModels', 'elevenLabsConvert', 'voiceCast', 'characterVoice', 'voiceDialogue', 'voiceDub', 'voiceSample', 'voicePronunciation', 'voiceKeyTerms', 'voiceSpeechMap', 'voiceSelfTest', 'voiceClean', 'elevenLabsAccount',
 ].map(load));
 
 let seed = Number(process.argv[2] || 12345);
@@ -68,6 +68,26 @@ for (let i = 0; i < rounds; i += 1) {
   }
   const told = { mood: rand() < 0.7 ? one : undefined, speed: pick([undefined, NaN, Infinity, -1, 0, 0.5, 0.8, 1, 1.2, 1.5, 3]) };
   run('deliveryStyle', told, () => mood.deliveryStyle(told), (style) => (typeof style === 'string' && !style.includes(':') && !style.includes(String.fromCharCode(10)) && !style.includes(String.fromCharCode(13)) ? '' : 'a colon or a line break in what Gemini is told'));
+  // ---- the ElevenLabs account: whatever JSON comes back from the subscription call (a hostile or changed API included)
+  {
+    const junk = () => pick([hostile(), t, one, null, undefined, true, false, [], {}, [1, 2], { a: 1 }, '5', 'monthly_period', 1e308, -1e308, 1e15]);
+    const fields = ['tier', 'status', 'character_count', 'character_limit', 'can_extend_character_limit', 'max_credit_limit_extension', 'next_character_count_reset_unix', 'voice_slots_used', 'voice_limit', 'can_extend_voice_limit', 'can_use_instant_voice_cloning', 'can_use_professional_voice_cloning', 'has_open_invoices'];
+    const subscription = pick([null, undefined, 5, t, [], junk(), Object.fromEntries(fields.map((key) => [key, junk()])), { character_count: hostile(), character_limit: hostile(), next_character_count_reset_unix: junk() }]);
+    const facts = run('parseSubscription', subscription, refusing('AccountError', () => account.parseSubscription(subscription)), (value) => {
+      if (value === null) return '';
+      const numbers = [value.used, value.limit, value.left, value.voiceSlotsUsed, value.voiceLimit, value.voiceSlotsLeft];
+      if (!numbers.every((n) => Number.isFinite(n) && n >= 0)) return 'a count that is not a finite number of at least 0';
+      if (value.left > value.limit) return 'more left than the limit';
+      return '';
+    });
+    if (facts) {
+      const clean = (sentence) => (typeof sentence === 'string' && !/NaN|undefined|Infinity|object Object/.test(sentence) ? '' : 'a sentence with a broken value: ' + sentence);
+      run('describeAccount', facts, () => account.describeAccount(facts), clean);
+      run('accountNotes', facts, () => account.accountNotes(facts), (list) => (Array.isArray(list) && list.every((entry) => typeof entry === 'string') ? '' : 'notes that are not sentences'));
+      run('charactersAdvice', facts, () => account.charactersAdvice(facts, hostile()), (advice) => (['ok', 'low', 'overage', 'over'].includes(advice.level) ? clean(advice.sentence) : 'an unknown level'));
+      run('cloneAdvice', facts, () => account.cloneAdvice(facts), (value) => (value === null ? '' : clean(value)));
+    }
+  }
   run('deliveryTags', told, () => mood.deliveryTags(told), (tags) => (typeof tags === 'string' && (tags === '' || /^\[[a-z ]+\]( \[[a-z ]+\])*$/.test(tags)) ? '' : 'tags that are not plain words in brackets'));
   run('usesAudioTags', t, () => mood.usesAudioTags(pick([t, 'eleven_v3', 'eleven_v2', undefined, null, 5])), (flag) => (typeof flag === 'boolean' ? '' : 'not a boolean'));
   run('geminiSpeechText', { t, told }, () => mood.geminiSpeechText(t, mood.deliveryStyle(told)), (sent) => (typeof sent === 'string' && sent.endsWith(t) ? '' : 'the text is not what Gemini is sent last'));

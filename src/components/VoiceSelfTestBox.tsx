@@ -5,6 +5,7 @@
 import React, { useMemo, useState } from 'react';
 import { confirmAction, notify } from '../services/appDialogs';
 import { currentEngineEnv, testNow } from '../services/voiceSelfTestRun';
+import { describeAccount, fetchAccount } from '../services/elevenLabsAccount';
 import {
   TEST_LANGUAGES, describeResult, formatReport, probeEngines, type EngineTestResult, type PageVoice, type TestEngineId,
 } from '../services/voiceSelfTest';
@@ -28,6 +29,9 @@ const VoiceSelfTestBox: React.FC<Props> = ({ page }) => {
   const [hearBack, setHearBack] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [results, setResults] = useState<Partial<Record<TestEngineId, EngineTestResult>>>({});
+  // What ElevenLabs says about the account (plan, characters left, voice slots): asked on request, free, and shown as it came.
+  const [account, setAccount] = useState<{ ok: boolean; text: string } | null>(null);
+  const [asking, setAsking] = useState(false);
   // The probes are read again whenever the box is drawn, so a key added in Settings shows up without reloading.
   const probes = useMemo(() => (open ? probeEngines(currentEngineEnv()) : []), [open, busy]);
   const done = Object.values(results) as EngineTestResult[];
@@ -55,6 +59,18 @@ const VoiceSelfTestBox: React.FC<Props> = ({ page }) => {
       setResults((previous) => ({ ...previous, ...Object.fromEntries(found.map((result) => [result.engine, result])) }));
     } finally {
       setBusy(null);
+    }
+  };
+
+  const checkAccount = async () => {
+    if (asking) return;
+    setAsking(true);
+    try {
+      setAccount({ ok: true, text: describeAccount(await fetchAccount()) });
+    } catch (error) {
+      setAccount({ ok: false, text: error instanceof Error ? error.message : String(error) });
+    } finally {
+      setAsking(false);
     }
   };
 
@@ -115,6 +131,12 @@ const VoiceSelfTestBox: React.FC<Props> = ({ page }) => {
                     <button type="button" className="app-button text-[11px]" disabled={Boolean(busy) || !probe.ready} title={probe.ready ? 'Speak one short line with this engine and measure it' : probe.why} onClick={() => void run([probe.engine])} data-testid="self-test-run">Test</button>
                   </div>
                   {!probe.ready && <div className="text-[10px] text-fg-subtle">Not set up: {probe.why}</div>}
+                  {probe.engine === 'elevenlabs' && probe.ready && (
+                    <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                      <button type="button" className="app-button text-[11px]" disabled={asking} title="Ask ElevenLabs about your plan: characters left, voice slots, whether it makes a voice from samples. Free: it uses no credits." onClick={() => void checkAccount()} data-testid="self-test-account">{asking ? 'Asking…' : 'Check the account (free)'}</button>
+                      {account && <span className={account.ok ? 'text-fg-muted' : 'text-danger'} role="status" data-testid="self-test-account-result">{account.text}</span>}
+                    </div>
+                  )}
                   {result && (
                     <div className="text-[11px] text-fg-muted" data-testid="self-test-result">
                       {describeResult(result)}

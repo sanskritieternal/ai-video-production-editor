@@ -14,6 +14,7 @@ import {
 } from '../services/voiceSample';
 import { decodeAudioFile, decodeMediaItem } from '../services/voiceSampleDecode';
 import { ELEVENLABS_KEY_STORAGE, cloneVoiceWithElevenLabs } from '../services/elevenLabsClone';
+import { cloneQuestionNote } from '../services/elevenLabsAccount';
 import { DESIGN_RULES, checkDescription, createDesignedVoice, designVoicePreviews, previewUrl, type VoicePreview } from '../services/elevenLabsDesign';
 import { VOICE_ENGINE_LABELS, bytesToUrl, engineIsPaid, synthesizeVoice, type VoiceEngine, type VoiceSettings } from '../services/voiceStudio';
 import { buildVoiceExport, exportFileName, parseVoiceExport, planVoiceImport, resolveVoiceImport, type ImportRow } from '../services/voiceExport';
@@ -246,8 +247,10 @@ const CharacterVoicesDialog: React.FC<Props> = ({ references, setReferences, set
     const leftOut = list.length - used.length;
     const prepared = prepareReference(used.map(({ name, samples: data, rate }) => ({ name, samples: data, rate })), { tidy: true, clean: cleanSamples });
     if (!prepared.ok || !prepared.wav) { notify(prepared.error || 'The samples could not be prepared.', { tone: 'warning' }); return; }
+    // What the ElevenLabs account says about making a voice (plan, free slots): read free, advice only, nothing is added when it cannot be read.
+    const accountNote = await cloneQuestionNote();
     const sure = await confirmAction(
-      `One audio file of ${Math.round(prepared.seconds)} seconds, made from ${used.length} clip${used.length === 1 ? '' : 's'}${leftOut ? ` (${leftOut} left out because ${leftOut === 1 ? 'it' : 'they'} cannot be used)` : ''}, will be sent to ElevenLabs to make a voice for ${character.name} (${describeConsent(consent.consent)}).${prepared.cleanedNotes?.length ? `\n\nCleaned first: ${prepared.cleanedNotes.join(' ')}` : ''}\n\nThe voice stays in your ElevenLabs account until you delete it there, and it may use your plan's voice allowance.${character.voiceProfile ? `
+      `One audio file of ${Math.round(prepared.seconds)} seconds, made from ${used.length} clip${used.length === 1 ? '' : 's'}${leftOut ? ` (${leftOut} left out because ${leftOut === 1 ? 'it' : 'they'} cannot be used)` : ''}, will be sent to ElevenLabs to make a voice for ${character.name} (${describeConsent(consent.consent)}).${prepared.cleanedNotes?.length ? `\n\nCleaned first: ${prepared.cleanedNotes.join(' ')}` : ''}\n\nThe voice stays in your ElevenLabs account until you delete it there, and it may use your plan's voice allowance.${accountNote ? ` ${accountNote}` : ''}${character.voiceProfile ? `
 
 This replaces the voice ${character.name} has now (${describeProfile(character.voiceProfile)}).` : ''}`,
       { title: 'Send the samples to ElevenLabs?', confirmLabel: 'Make the voice' },

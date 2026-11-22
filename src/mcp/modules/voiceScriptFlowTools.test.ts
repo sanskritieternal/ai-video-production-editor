@@ -841,3 +841,41 @@ test('voice_script_check says which audio tags an Eleven v3 voice would be sent 
     mcp.dispose();
   }
 });
+
+test('voice_account reports the plan for free, says whether a batch fits, and says plainly when ElevenLabs cannot be asked', async () => {
+  const { setAccountReader } = await import('./voiceScriptFlowTools.ts');
+  const { parseSubscription, AccountError } = await import('../../services/elevenLabsAccount.ts');
+  const subscription = (changes: Record<string, unknown> = {}) => parseSubscription({
+    tier: 'starter', status: 'active', character_count: 1_580, character_limit: 10_000, can_extend_character_limit: false, max_credit_limit_extension: 0,
+    next_character_count_reset_unix: Date.UTC(2026, 11, 3) / 1000, voice_slots_used: 10, voice_limit: 10, can_extend_voice_limit: false,
+    can_use_instant_voice_cloning: true, ...changes,
+  });
+  let facts = subscription();
+  let refuse = false;
+  setAccountReader(async () => { if (refuse) throw new AccountError('Add your ElevenLabs key in Settings first.'); return facts; });
+  const { ctx } = createTestContext();
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const plain = await mcp.call('voice_account', {});
+    assert.equal(plain.facts.left, 8_420);
+    assert.match(plain.summary, /^starter plan, active: 8,420 of 10,000 characters left/);
+    assert.equal(plain.characters, undefined, 'no advice unless asked');
+    assert.equal(plain.clone, undefined);
+    const fits = await mcp.call('voice_account', { characters: 4_000, clone: true });
+    assert.equal(fits.characters.level, 'ok');
+    assert.equal(fits.characters.asked, 4_000);
+    assert.match(fits.clone, /All 10 voice slots/, 'every slot is used here');
+    const over = await mcp.call('voice_account', { characters: 9_500 });
+    assert.equal(over.characters.level, 'over');
+    assert.equal((await mcp.call('voice_account', { characters: -3 })).characters, undefined, 'a negative number is not a size');
+    facts = subscription({ voice_slots_used: 3 });
+    assert.match((await mcp.call('voice_account', { clone: true })).clone, /Nothing in the account says/);
+    refuse = true;
+    const failed = await mcp.call('voice_account', {});
+    assert.equal(failed.ok, false);
+    assert.match(String(failed.message), /Add your ElevenLabs key in Settings first/);
+  } finally {
+    mcp.dispose();
+    setAccountReader(null);
+  }
+});
