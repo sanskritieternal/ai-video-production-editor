@@ -5,6 +5,10 @@ import { bytesToUrl, loadVoiceServer, synthesizeVoice, type VoiceEngine, type Vo
 import { decodeMediaItem } from './voiceSampleDecode';
 import { speechLevelDb } from './voiceSample';
 import { ClipCache } from './voiceLineCache';
+import { decodeDataUrl } from './dataUrl';
+import { DEFAULT_LINE_LIMITS, createLineStore, type LineStore } from './voiceLineStore';
+import { registeredBlob } from '../utils/blobRegistry';
+import { createIdbLineBackend } from './voiceLineStoreIdb';
 import { createSpeaker, type SpeakOptions, type SpeakStats } from './voiceSpeak';
 import type { ScriptPlan } from './voiceScript';
 
@@ -48,11 +52,46 @@ const serverKey = (settings: VoiceSettings): string => {
 
 const memory = new ClipCache<MediaItem>();
 
+const REMEMBER_KEY = 'voice_remember_lines_v1';
+
+/** Whether the lines the voices said are kept between sessions (on unless the user turned it off). */
+export const loadRememberLines = (): boolean => {
+  try { return window.localStorage.getItem(REMEMBER_KEY) !== '0'; } catch { return true; }
+};
+export const saveRememberLines = (on: boolean) => {
+  try { window.localStorage.setItem(REMEMBER_KEY, on ? '1' : '0'); } catch { /* storage blocked */ }
+};
+
+/** The sound behind a clip's address: a data: address as it is, a blob: address the page made (ElevenLabs, Gemini and MiniMax clips are one) from the Blob the page kept. */
+const soundOf = async (url: string): Promise<{ bytes: Uint8Array; mime: string } | undefined> => {
+  if (typeof url !== 'string') return undefined;
+  try {
+    if (url.startsWith('data:')) {
+      const { buffer, mime } = decodeDataUrl(url);
+      return { bytes: new Uint8Array(buffer), mime };
+    }
+    const blob = url.startsWith('blob:') ? registeredBlob(url) : undefined;
+    // A clip over the limit is not read at all.
+    if (!blob || blob.size === 0 || blob.size > DEFAULT_LINE_LIMITS.maxLineBytes) return undefined;
+    return { bytes: new Uint8Array(await blob.arrayBuffer()), mime: blob.type };
+  } catch { return undefined; }
+};
+
+/** What the voices said in earlier sessions, kept in the browser's database. Nothing when the window has no database. */
+export const lineStore: LineStore | undefined = typeof indexedDB === 'undefined' ? undefined : createLineStore({
+  backend: createIdbLineBackend(),
+  toBytes: soundOf,
+  toUrl: bytesToUrl,
+  newId: () => `voice-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+});
+if (lineStore && !loadRememberLines()) lineStore.setEnabled(false);
+
 const speaker = createSpeaker({
   synth: synthesizeVoice,
   decode: decodeMediaItem,
   toUrl: bytesToUrl,
   cache: memory,
+  store: lineStore,
   maxCharsFor: (settings) => maxCharsFor(settings),
   serverKey,
 });
@@ -63,7 +102,8 @@ export const speakScripted = speaker.speak;
 export const pendingVoiceCalls = speaker.pendingCalls;
 /** What speaking this line would do: its pieces, pauses and notes. */
 export const planVoiceLine = (text: string, settings: VoiceSettings): ScriptPlan => speaker.planFor(text, settings);
-export const forgetSpokenLines = () => memory.clear();
+/** Forgets what the voices said: in this session, and the lines kept for later ones. */
+export const forgetSpokenLines = () => { memory.clear(); void lineStore?.forget(); };
 export type { SpeakOptions, SpeakStats };
 
 /**

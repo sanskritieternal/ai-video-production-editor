@@ -22,6 +22,12 @@ export type SpeakDeps = {
   decode: (item: MediaItem) => Promise<{ samples: Float32Array; rate: number }>;
   toUrl: (bytes: Uint8Array, mimeType: string) => string;
   cache: ClipCache<MediaItem>;
+  /** What the voices said in an earlier session (voiceLineStore.ts): a piece kept there is not asked of the engine again. */
+  store?: {
+    has: (key: string) => boolean;
+    restore: (key: string) => Promise<MediaItem | undefined>;
+    save: (key: string, item: MediaItem) => unknown;
+  };
   /** The longest text one engine call takes with these settings (0 = no limit). */
   maxCharsFor: (settings: VoiceSettings) => number;
   /** Tells servers apart that share voice names (the custom server's address and model). */
@@ -73,7 +79,7 @@ export const createSpeaker = (deps: SpeakDeps) => {
     for (const part of plan.parts) {
       if (part.kind !== 'speech' || !hasSpokenWords(part.text)) continue;
       const key = keyFor(spokenFor(part.text, settings, options), settings, options);
-      if (options.useCache === false || !deps.cache.has(key)) missing.add(key);
+      if (options.useCache === false || !(deps.cache.has(key) || deps.store?.has(key))) missing.add(key);
     }
     return missing.size;
   };
@@ -88,15 +94,28 @@ export const createSpeaker = (deps: SpeakDeps) => {
     }
     let job = useCache ? inflight.get(key) : undefined;
     const shared = Boolean(job);
+    let remembered = false;
     if (!job) {
-      job = deps.synth(spoken, settings).finally(() => { inflight.delete(key); });
+      job = (async () => {
+        // A piece an earlier session kept comes back from there; one that is gone or damaged is asked of the engine as usual.
+        if (useCache && deps.store?.has(key)) {
+          const back = await deps.store.restore(key).catch(() => undefined);
+          if (back) { remembered = true; return back; }
+        }
+        return deps.synth(spoken, settings);
+      })().finally(() => { inflight.delete(key); });
       if (useCache) inflight.set(key, job);
     }
     const item = await job;
     // Two identical lines asked for at the same moment share one call.
     if (shared) { stats.reused += 1; return { item, fromMemory: true }; }
+    if (remembered) { stats.reused += 1; deps.cache.set(key, item); return { item, fromMemory: true }; }
     stats.calls += 1;
-    if (useCache) deps.cache.set(key, item);
+    if (useCache) {
+      deps.cache.set(key, item);
+      // Kept for the next session too (never waited for, and a fault in keeping it never reaches the line).
+      try { void Promise.resolve(deps.store?.save(key, item)).catch(() => undefined); } catch { /* the line is spoken either way */ }
+    }
     return { item, fromMemory: false };
   };
 

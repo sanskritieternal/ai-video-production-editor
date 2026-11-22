@@ -184,7 +184,11 @@ for (let i = 0; i < rounds; i += 1) {
   for (const mode of ['auto', 'headings', 'paragraphs', 'lines', 'words', 'dialogue']) {
     run('splitScript/' + mode, t, () => flow.splitScript(t, { mode, targetWords: Math.floor(rand() * 40) }), (pieces) => {
       if (pieces.some((p) => typeof p.text !== 'string' || !p.text.trim())) return 'an empty scene';
-      if (['paragraphs', 'lines', 'words'].includes(mode) && letters(pieces.map((p) => p.text).join('')) !== letters(t)) return 'text lost or added';
+      // A comment line (3.2.85) is not part of the script, so it is not in a scene either.
+      if (['paragraphs', 'lines', 'words'].includes(mode) && letters(pieces.map((p) => p.text).join('')) !== letters(comment.stripComments(t))) return 'text lost or added';
+      // Whole lines of the script: a comment line cannot come back as a scene. (A scene of words or of a speaker's turn can start with // when the
+      // text itself does, after the speaker's name or in the middle of a line: that is what the writer typed, not a comment line.)
+      if (['headings', 'paragraphs', 'lines'].includes(mode) && pieces.some((p) => comment.countComments(p.text) > 0)) return 'a scene with a comment line in it';
       return '';
     });
   }
@@ -343,6 +347,63 @@ for (let i = 0; i < rounds; i += 1) {
   run('joinSamples', { len }, () => sample.joinSamples([samples, samples.slice(0, 10)], 24000));
   run('encodeWav16', { len, rate }, () => sample.encodeWav16(samples, rate), (b) => b.length >= 44 ? '' : 'short wav');
   run('prepareReference', { len }, () => sample.prepareReference([{ name: 'a', samples, rate }], { tidy: rand() < 0.5 }));
+}
+
+// ---- the memory of spoken lines (3.2.86): random keeping, bringing back, forgetting and restarting over a database that fails now and then
+{
+  const lineStore = await load('voiceLineStore');
+  const memoryBackend = await load('voiceLineStoreMemory');
+  const toBytes = (url) => { const m = /^data:([^;,]+);base64,(.*)$/.exec(String(url)); return m ? { bytes: new Uint8Array(Buffer.from(m[2], 'base64')), mime: m[1] } : undefined; };
+  const toUrl = (bytes, mime) => `data:${mime};base64,${Buffer.from(bytes).toString('base64')}`;
+  const keys = ['a', 'b', 'c', 'd', 'e', 'f', 'g', ''];
+  const hostileItem = () => ({
+    id: pick(['x', '', undefined, 5]), name: pick(['n.mp3', '', undefined, 7, 'x'.repeat(400)]), type: pick(['audio', 'video', undefined]),
+    url: pick([toUrl(new Uint8Array(Math.floor(rand() * 300)).fill(3), 'audio/mpeg'), toUrl(new Uint8Array(40), 'video/mp4'), 'blob:http://x/1', 'junk', undefined, 12]),
+    prompt: pick(['hi', '', undefined, null, 'p'.repeat(100)]), duration: pick([1, hostile(), undefined, -2]),
+    wordTimings: pick([undefined, [], [{ text: 'a', start: 0, end: 1 }], [{ text: 'a', start: hostile(), end: hostile() }], 'x', [null]]),
+    wordTimingSource: pick(['edge', 'transcript', 'other', undefined]),
+    speechRuns: pick([undefined, [], [{ start: 0, end: 1 }], [{ start: hostile(), end: hostile() }], 3]),
+  });
+  const sessions = Math.max(30, Math.floor(rounds / 30));
+  for (let r = 0; r < sessions; r += 1) {
+    const bundle = memoryBackend.createMemoryLineBackend();
+    let clock = 1_000_000 + Math.floor(rand() * 1_000_000);
+    const limits = { maxBytes: pick([0, 50, 300, 1000, 1e9]), maxAgeMs: pick([0, 5000, 1e12]), maxLineBytes: pick([50, 200, 1e6]) };
+    const open = () => lineStore.createLineStore({ backend: bundle.backend, toBytes, toUrl, newId: () => `id${(clock += 1)}`, now: () => clock, limits });
+    let store = open();
+    const where = (op) => ({ session: r, op, limits });
+    for (let step = 0; step < 25; step += 1) {
+      const op = pick(['save', 'save', 'save', 'restore', 'restore', 'forget', 'toggle', 'fail-write', 'fail-read', 'fail-remove', 'clear-fail', 'time', 'restart', 'stats']);
+      const key = pick(keys);
+      const name = `lineStore/${op}`;
+      try {
+        if (op === 'save') {
+          const ok = await store.save(key, hostileItem());
+          if (typeof ok !== 'boolean') note(name, 'invariant', where(op), 'save did not answer true or false');
+          // A line that was kept is followed by the dropping of the oldest, so the memory is within its limit (unless the database refused the dropping).
+          await store.whenIdle();
+          const after = store.stats();
+          if (ok && !bundle.fail.remove && after.bytes > limits.maxBytes) note('lineStore/limit', 'invariant', where(op), `${after.bytes} bytes kept over the limit ${limits.maxBytes}`);
+        }
+        else if (op === 'restore') {
+          const back = await store.restore(key);
+          if (back !== undefined && !(back && typeof back.id === 'string' && typeof back.url === 'string' && back.url.startsWith('data:audio/') && typeof back.name === 'string' && back.type === 'audio')) note(name, 'invariant', where(op), `restore gave ${JSON.stringify(back).slice(0, 120)}`);
+        }
+        else if (op === 'forget') await store.forget();
+        else if (op === 'toggle') store.setEnabled(rand() < 0.5);
+        else if (op === 'fail-write') bundle.fail.write = 1 + Math.floor(rand() * 3);
+        else if (op === 'fail-read') bundle.fail.read = true;
+        else if (op === 'fail-remove') bundle.fail.remove = true;
+        else if (op === 'clear-fail') { bundle.fail.read = false; bundle.fail.remove = false; bundle.fail.write = 0; bundle.fail.clear = false; }
+        else if (op === 'time') clock += Math.floor(rand() * 10_000);
+        else if (op === 'restart') { await store.whenIdle(); store = open(); await store.ready(); }
+        else { const s = store.stats(); if (!(Number.isInteger(s.lines) && s.lines >= 0 && Number.isFinite(s.bytes) && s.bytes >= 0 && typeof s.error === 'string')) note(name, 'invariant', where(op), 'stats not sane'); }
+        await store.whenIdle();
+      } catch (error) { note(name, 'throws', where(op), `${error && error.name}: ${error && error.message}`); }
+      // Whatever the database did, a line the store says it has must be one the database has, and a store never holds more than it was allowed (unless removing was refused).
+      for (const k of keys) if (store.has(k) && !bundle.lines.has(k)) note('lineStore/agreement', 'invariant', where(op), `has(${k}) but the database does not`);
+    }
+  }
 }
 
 let findings = 0;

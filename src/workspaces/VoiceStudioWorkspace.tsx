@@ -27,7 +27,8 @@ import {
 import { KEY_TERM_LIMIT, buildKeyTerms, keyTermsEnabled, setKeyTermsEnabled } from '../services/voiceKeyTerms';
 import { CAPTION_FORMATS, CAPTION_SHAPES, captionsAtTimes, captionsForClip, captionsForClips, describeTimingSource, type CaptionFormat, type CaptionShape } from '../services/voiceTiming';
 import { describeScriptTools, extraSentCharacters, parseDirectives, parseScriptText, shownTimings, type ScriptNote } from '../services/voiceScript';
-import { MAX_PIECE_CHOICES, forgetSpokenLines, loadMaxPiece, measureSpeakerLevels, pendingVoiceCalls, planVoiceLine, saveMaxPiece, speakScripted, type SpeakStats } from '../services/voiceScripted';
+import { MAX_PIECE_CHOICES, forgetSpokenLines, lineStore, loadMaxPiece, loadRememberLines, measureSpeakerLevels, pendingVoiceCalls, planVoiceLine, saveMaxPiece, saveRememberLines, speakScripted, type SpeakStats } from '../services/voiceScripted';
+import VoiceLineMemoryRow from '../components/VoiceLineMemoryRow';
 import { takesVary } from '../services/voiceLineCache';
 import { voiceSetupProblems as collectVoiceProblems } from '../services/voiceCheck';
 import { voiceLanguageNote } from '../services/voiceTranslate';
@@ -170,6 +171,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const importInput = useRef<HTMLInputElement | null>(null);
   const [showScriptTools, setShowScriptTools] = useState(false);
   const [maxPiece, setMaxPiece] = useState<number>(() => loadMaxPiece());
+  const [rememberLines, setRememberLines] = useState<boolean>(() => loadRememberLines());
   const [takeBusy, setTakeBusy] = useState<string | null>(null);
   const [checkOpen, setCheckOpen] = useState<string | null>(null);
   // Change voice: the clip whose panel is open, what it is changed into ("char:<id>" or "id"), a typed ElevenLabs voice id, noise removal.
@@ -1506,10 +1508,11 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                   </select>
                 </label>
                 <p className="text-[11px] text-fg-subtle">A line longer than this is cut at sentence ends (including the Hindi danda । ॥), spoken piece by piece and joined into one clip with short gaps. Automatic: a custom server 800 characters (or its own limit), Edge, Azure and Windows 15,000, the others never cut.</p>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button type="button" className="app-button app-secondary text-[11px]" onClick={() => { forgetSpokenLines(); notify('The lines spoken earlier are forgotten: Speak asks the voice for everything again.', { tone: 'info' }); }}>Forget spoken lines</button>
-                  <span className="text-[11px] text-fg-subtle">Speak again after a change and only the changed lines are asked of the voice; the rest are reused until you close the editor.</span>
-                </div>
+                <VoiceLineMemoryRow
+                  store={lineStore} remember={rememberLines}
+                  onRemember={(on) => { setRememberLines(on); saveRememberLines(on); lineStore?.setEnabled(on); if (!on) notify('Spoken lines are no longer kept, and the ones kept were forgotten.', { tone: 'info' }); }}
+                  onForget={() => { forgetSpokenLines(); notify('The lines spoken earlier are forgotten: Speak asks the voice for everything again.', { tone: 'info' }); }}
+                />
               </div>
             )}
           </div>
