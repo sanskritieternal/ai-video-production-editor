@@ -1037,3 +1037,25 @@ test('voice_script_check counts comment lines and leaves them out of what is sho
     mcp.dispose();
   }
 });
+
+test('voice_direct_line directs every line of one speaker, and reads a note in Hindi or Gujarati', async () => {
+  const { ctx } = createTestContext();
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const text = ['Ravi: Get out.', 'Meera: Please.', 'Ravi: Now.', 'and more'].join(String.fromCharCode(10));
+    const hindi = await mcp.call('voice_direct_line', { text, direction: 'बहुत उदास', speaker: 'Ravi' });
+    assert.equal(hindi.understood, true);
+    assert.deepEqual(hindi.text.split('\n'), ['Ravi: [mood: very sad] Get out.', 'Meera: Please.', 'Ravi: [mood: very sad] Now.', '[mood: very sad] and more'], 'the unnamed line after Ravi is Ravi\'s');
+    assert.deepEqual(hindi.lines.map((entry: any) => entry.line), [1, 3, 4]);
+    const some = await mcp.call('voice_direct_line', { text, direction: 'ખૂબ ગુસ્સામાં', speaker: 'Ravi', lines: [1, 2] });
+    assert.deepEqual(some.text.split('\n'), ['Ravi: [mood: very angry] Get out.', 'Meera: Please.', 'Ravi: Now.', 'and more'], 'only the lines of the speaker among those asked for');
+    const nobody = await mcp.call('voice_direct_line', { text, direction: 'sad', speaker: 'Nobody' });
+    assert.equal(nobody.ok, false);
+    assert.match(String(nobody.message), /No line of the speaker "Nobody"/);
+    const notTheirs = await mcp.call('voice_direct_line', { text, direction: 'sad', speaker: 'Meera', lines: [1] });
+    assert.equal(notTheirs.ok, false);
+    assert.match(String(notTheirs.message), /None of those lines is said by "Meera"/);
+  } finally {
+    mcp.dispose();
+  }
+});

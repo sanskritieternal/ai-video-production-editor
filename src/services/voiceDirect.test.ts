@@ -250,3 +250,72 @@ test('a line that would read as a speaker line once its old tags are gone is lef
   // The same words as a real speaker line are fine.
   assert.equal(directLine('Name (very sad): hello there', 'neutral').line, 'Name: hello there');
 });
+
+test('a note in Hindi reads like its English words', () => {
+  assert.deepEqual(read('बहुत उदास'), { mood: 'very sad' });
+  assert.deepEqual(read('ज़्यादा गुस्से में'), { mood: 'angry' });
+  assert.deepEqual(read('ज़्यादा गुस्से में', { mood: 'angry' }), { mood: 'very angry' });
+  assert.deepEqual(read('कम गुस्से में', { mood: 'angry' }), { mood: 'slightly angry' });
+  assert.deepEqual(read('थोड़ा धीरे'), { speed: 0.93 });
+  assert.deepEqual(read('तेज़'), { speed: 1.2 });
+  assert.deepEqual(read('शांत और धीमे'), { mood: 'calm', speed: 0.85 });
+  assert.deepEqual(read('फुसफुसाकर'), { mood: 'whispering' });
+  assert.deepEqual(read('खुश'), { mood: 'happy' });
+  assert.equal(read('सामान्य', { mood: 'sad', speed: 1.3 }), undefined);
+  assert.deepEqual(read('बहुत थका हुआ'), { mood: 'very tired' });
+});
+
+test('a note in Gujarati reads like its English words', () => {
+  assert.deepEqual(read('ખૂબ ગુસ્સામાં'), { mood: 'very angry' });
+  assert.deepEqual(read('ધીમેથી'), { speed: 0.85 });
+  assert.deepEqual(read('થોડું ઝડપથી'), { speed: 1.08 });
+  assert.deepEqual(read('વધુ ઉદાસ', { mood: 'sad' }), { mood: 'very sad' });
+  assert.deepEqual(read('શાંત'), { mood: 'calm' });
+  assert.deepEqual(read('ચિંતિત અને થાકેલું'), { mood: 'worried, tired' });
+  assert.equal(read('સામાન્ય', { mood: 'sad' }), undefined);
+});
+
+test('Hindi is read the same typed with or without the dot under a letter, and words that are not known are reported', () => {
+  assert.deepEqual(read('ज़्यादा ग़ुस्सा'), read('ज्यादा गुस्सा'));
+  assert.deepEqual(read('तेज़'), read('तेज'));
+  const lost = readDirection('मुझे पता नहीं');
+  assert.equal(lost.understood, false);
+  assert.deepEqual(lost.unknown, ['मुझे', 'पता', 'नहीं']);
+  const some = readDirection('बहुत उदास और बूढ़ा');
+  assert.deepEqual(some.delivery, { mood: 'very sad' });
+  assert.deepEqual(some.unknown, ['बूढ़ा']);
+});
+
+test('a line is directed with a note in Hindi like with the English one', () => {
+  assert.equal(directLine('Ravi: Get out.', 'बहुत गुस्से में').line, 'Ravi: [mood: very angry] Get out.');
+  assert.equal(directLine('Meera (angry): Please.', 'शांत').line, 'Meera (calm): Please.');
+});
+
+test('every line of a speaker: their own lines and the unnamed lines that go on after them', async () => {
+  const { linesOfSpeaker, speakerAt, directLines } = await import('./voiceDirect.ts');
+  const text = ['Ravi: Hello.', 'there again', '', 'Meera: Hi.', '// a note', 'Ravi: Bye.'].join('\n');
+  assert.deepEqual(linesOfSpeaker(text, 'Ravi'), [0, 1, 5]);
+  assert.deepEqual(linesOfSpeaker(text, 'Meera'), [3]);
+  assert.deepEqual(linesOfSpeaker(text, 'Nobody'), []);
+  assert.deepEqual(speakerAt(text, 1), { speaker: 'Ravi', indexes: [0, 1, 5] });
+  assert.deepEqual(speakerAt(text, 3), { speaker: 'Meera', indexes: [3] });
+  assert.deepEqual(speakerAt(text, 2), { speaker: null, indexes: [] }, 'a blank line is nobody\'s');
+  assert.deepEqual(speakerAt(text, 4), { speaker: null, indexes: [] }, 'a comment is nobody\'s');
+  assert.deepEqual(speakerAt('Just words.\nMore.', 0), { speaker: null, indexes: [] });
+  assert.deepEqual(speakerAt('', 0), { speaker: null, indexes: [] });
+  const result = directLines(text, linesOfSpeaker(text, 'Ravi'), 'sadder');
+  assert.equal(result.text, ['Ravi: [mood: sad] Hello.', '[mood: sad] there again', '', 'Meera: Hi.', '// a note', 'Ravi: [mood: sad] Bye.'].join('\n'));
+  assert.deepEqual(result.lines.map((entry) => entry.number), [1, 2, 6]);
+});
+
+test('Hindi typed in Latin letters is read too', () => {
+  assert.deepEqual(read('bahut udaas'), { mood: 'very sad' });
+  assert.deepEqual(read('Bahut Udas'), { mood: 'very sad' }, 'capitals do not matter');
+  assert.deepEqual(read('zyada gussa'), { mood: 'angry' });
+  assert.deepEqual(read('zyada gussa', { mood: 'angry' }), { mood: 'very angry' });
+  assert.deepEqual(read('kam gussa', { mood: 'angry' }), { mood: 'slightly angry' });
+  assert.deepEqual(read('thoda dheere'), { speed: 0.93 });
+  assert.deepEqual(read('tez'), { speed: 1.2 });
+  assert.deepEqual(readDirection('shant aur khush').delivery, { mood: 'calm, happy' });
+  assert.deepEqual(readDirection('shant aur khush').unknown, [], '"aur" (and) is a little word of the language and is not reported');
+});

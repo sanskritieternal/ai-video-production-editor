@@ -21,7 +21,7 @@ import { buildDubScript, languageFromCode, scopeToClip, segmentTranscript, speak
 import { DUCK, applyOriginalSound, type OriginalSoundMode } from '../../services/voiceDuck.ts';
 import { describeTrims, trimClip, type ClipTrim } from '../../services/voiceTrim.ts';
 import { describeTuning, sanitizeTuning, type ElevenTuning } from '../../services/elevenLabsSettings.ts';
-import { describeDeliveryOf, directLines, directionPrompt, parseDirectionAnswer } from '../../services/voiceDirect.ts';
+import { describeDeliveryOf, directLines, directionPrompt, linesOfSpeaker, parseDirectionAnswer } from '../../services/voiceDirect.ts';
 import { getPipelineTextAvailability, getResolvedPipelineTextSelection } from '../../services/pipelineTextService.ts';
 import {
   COMMERCIAL_LABELS, CORE_LANGUAGE_LABELS, VOICE_MODELS, VOICE_MODELS_CHECKED, VOICE_MODEL_TASK_LABELS, filterVoiceModels,
@@ -641,13 +641,14 @@ const tools: StudioTool[] = [
   },
   {
     name: 'voice_direct_line',
-    description: 'Turns a direction in plain words into the mood and speed of script lines, and returns the script with them written in (read-only: no clip is made and nothing is saved). "angrier, a bit faster" on "Ravi: Get out." gives "Ravi: [mood: very angry] [speed: 1.15] Get out." (a mood written after the speaker\'s name stays there: "Ravi (angry): …" becomes "Ravi (very angry): …"). The words are read by a small fixed grammar, with no model: moods (sad, angry, whispering…), strength (very, a bit, slightly), comparatives (angrier, calmer, softer, louder), more and less, speed (faster, a bit slower, 20% faster, 1.2x, speed 1.3, normal speed) and neutral. The note is read against what each line says now, so "angrier" on an angry line is "very angry" and "less angry" is "slightly angry". Lines with no words (a pause) are left alone; the lines argument limits it to some lines. Words that are not understood come back in unknown; with useProvider: true and nothing understood, the text provider chosen in Settings is asked what the note means (only the note and the first line\'s current mood and speed are sent, never the line; Gemini needs confirm: true) and its answer is kept to the moods and speeds the editor knows. Returns text, changed, understood, unknown and per line: before, after and the new line.',
+    description: 'Turns a direction in plain words into the mood and speed of script lines, and returns the script with them written in (read-only: no clip is made and nothing is saved). "angrier, a bit faster" on "Ravi: Get out." gives "Ravi: [mood: very angry] [speed: 1.15] Get out." (a mood written after the speaker\'s name stays there: "Ravi (angry): …" becomes "Ravi (very angry): …"). The words are read by a small fixed grammar, with no model: moods (sad, angry, whispering…), strength (very, a bit, slightly), comparatives (angrier, calmer, softer, louder), more and less, speed (faster, a bit slower, 20% faster, 1.2x, speed 1.3, normal speed) and neutral. The note is read against what each line says now, so "angrier" on an angry line is "very angry" and "less angry" is "slightly angry". Lines with no words (a pause) are left alone; the lines argument limits it to some lines, and speaker directs every line of one speaker (their own lines and the unnamed lines that go on after them). The note may be in Hindi or Gujarati (बहुत उदास, ખૂબ ગુસ્સામાં): the words for moods, speed and strength are turned into the English ones first. Words that are not understood come back in unknown; with useProvider: true and nothing understood, the text provider chosen in Settings is asked what the note means (only the note and the first line\'s current mood and speed are sent, never the line; Gemini needs confirm: true) and its answer is kept to the moods and speeds the editor knows. Returns text, changed, understood, unknown and per line: before, after and the new line.',
     parameters: {
       type: 'object',
       properties: {
         text: { type: 'string', description: 'The script, one clip per line' },
         direction: { type: 'string', description: 'What the lines should sound like, in plain words: "angrier", "a bit faster", "sad and slow", "20% faster", "neutral"' },
         lines: { type: 'array', items: { type: 'integer', minimum: 1 }, description: 'Line numbers (from 1) to direct; default: every line' },
+        speaker: { type: 'string', description: 'Direct every line of this speaker (the name as written in the script) instead of the lines; with lines, only those of the lines that this speaker says' },
         useProvider: { type: 'boolean', description: 'When the words are not understood, ask the text provider chosen in Settings (default false)' },
         ...CONFIRM_PROP,
       },
@@ -657,10 +658,17 @@ const tools: StudioTool[] = [
       const text = str(args, 'text');
       const note = str(args, 'direction');
       const count = text.split(/\r\n?|\n/).length;
-      const wanted = Array.isArray(args.lines)
+      let wanted = Array.isArray(args.lines)
         ? [...new Set(args.lines.filter((entry): entry is number => typeof entry === 'number' && Number.isInteger(entry) && entry >= 1 && entry <= count).map((entry) => entry - 1))]
         : Array.from({ length: count }, (_, index) => index);
       if (!wanted.length) throw new Error(`Pass line numbers between 1 and ${count}, or leave lines out to direct every line.`);
+      const speaker = typeof args.speaker === 'string' ? args.speaker.trim() : '';
+      if (speaker) {
+        const theirs = new Set(linesOfSpeaker(text, speaker));
+        if (!theirs.size) throw new Error(`No line of the speaker "${speaker}" in the script.`);
+        wanted = wanted.filter((index) => theirs.has(index));
+        if (!wanted.length) throw new Error(`None of those lines is said by "${speaker}".`);
+      }
       let result = directLines(text, wanted, note);
       let asked = false;
       const first = result.lines.find((entry) => !entry.skipped);

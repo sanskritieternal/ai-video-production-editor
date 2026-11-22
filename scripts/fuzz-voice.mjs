@@ -122,7 +122,7 @@ for (let i = 0; i < rounds; i += 1) {
   }
   // ---- directing a line with a note in words: any note, any line, any text provider answer
   {
-    const words = ['angrier', 'sad', 'very', 'a bit', 'faster', 'slower', '20%', '1.2x', 'x0.8', 'speed', '130', 'neutral', 'normal', 'less', 'more', 'calmer', 'softer', 'louder', 'whispering', 'slow', 'down', 'up', 'xyzzy', ',', 'and', '', '99999x', '%', one];
+    const words = ['angrier', 'sad', 'very', 'a bit', 'faster', 'slower', '20%', '1.2x', 'x0.8', 'speed', '130', 'neutral', 'normal', 'less', 'more', 'calmer', 'softer', 'louder', 'whispering', 'slow', 'down', 'up', 'xyzzy', ',', 'and', '', '99999x', '%', one, 'बहुत उदास', 'ज़्यादा गुस्से में', 'थोड़ा धीरे', 'ખૂબ ગુસ્સામાં', 'ધીમેથી', 'सामान्य', '\u093c', 'ज\u093c'];
     const note = pick([t, one, Array.from({ length: Math.floor(rand() * 8) }, () => pick(words)).join(' '), null, undefined, hostile()]);
     const current = pick([undefined, { mood: pick(['angry', 'very sad', one, '']), speed: pick([undefined, hostile(), 1.2, 0.8]) }]);
     run('readDirection', { note, current }, () => direct.readDirection(note, current), (r) => {
@@ -140,6 +140,9 @@ for (let i = 0; i < rounds; i += 1) {
       const norm = (d) => JSON.stringify([d && d.mood ? mood.moodText(mood.moodParts(d.mood)) : '', d && d.speed !== undefined ? d.speed : 1]);
       return norm(said) === norm(want) ? '' : 'the new line says ' + norm(said) + ' and not ' + norm(want) + ': ' + r.line;
     });
+    const crowd = pick([t, text(20), 'Ravi: a\nb\n\nMeera: c\n// n\nRavi: d']);
+    run('speakerAt', crowd, () => direct.speakerAt(crowd, Math.floor(rand() * 8) - 2), (r) => (r && Array.isArray(r.indexes) && (r.speaker === null ? r.indexes.length === 0 : r.indexes.length >= 1 && r.indexes.every((n, i) => Number.isInteger(n) && n >= 0 && (i === 0 || n > r.indexes[i - 1])))) ? '' : 'a speaker with lines that are not in order');
+    run('linesOfSpeaker', crowd, () => direct.linesOfSpeaker(crowd, pick(['Ravi', 'Meera', one, '', null])), (list) => (Array.isArray(list) && list.every((n) => Number.isInteger(n) && n >= 0 && n < crowd.split(/\r\n?|\n/).length) ? '' : 'indexes that are not lines'));
     const block = pick([t, text(20), 'one\r\ntwo\nthree\r\rfour']);
     const at = Math.floor(rand() * (block.length + 2)) - 1;
     run('linesAt', { block, at }, () => direct.linesAt(block, at, at + Math.floor(rand() * 30)), (list) => {

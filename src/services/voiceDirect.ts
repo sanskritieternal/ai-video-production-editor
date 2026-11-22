@@ -3,13 +3,15 @@
 // already understands ([mood: very angry] [speed: 1.15]), so every engine follows them the way it follows any mood (voiceMood.ts).
 // The words are read by a small fixed grammar, with no model: moods (voiceMood.ts), their strength ("very", "a bit", "slightly"), comparatives
 // ("angrier", "calmer", "softer", "louder"), "more" and "less", speed ("faster", "a bit slower", "20% faster", "1.2x", "speed 1.3", "normal speed")
-// and "neutral". A note is read against what the line says now, so "angrier" on an angry line is "very angry" and "less angry" is "slightly angry".
+// and "neutral"; a note in Hindi or Gujarati is turned into those English words first (voiceDirectWords.ts). A note is read against what the line says now, so "angrier" on an angry line is "very angry" and "less angry" is "slightly angry".
 // When the words are not understood the page may ask the text provider chosen in Settings (only the note and the line's current mood and speed
 // are sent, never the line); the answer is checked against the same moods and ranges before it is used.
 // Pure code: no browser, no app state, so it runs under node's test runner.
 import { MOODS, moodParts, moodText, readMood, type Delivery, type MoodPart } from './voiceMood.ts';
 import { directiveSpans, parseDirectives } from './voiceScript.ts';
 import { lineWithMood, splitSpeakerPrefix } from './voiceSpeakers.ts';
+import { isCommentLine } from './voiceComment.ts';
+import { FOREIGN_FILLER, FOREIGN_WORDS, foldWord } from './voiceDirectWords.ts';
 
 export const SPEED_LIMITS = { low: 0.5, high: 2 } as const;
 
@@ -41,9 +43,10 @@ const FILLER = new Set([
   'sort', 'up', 'down', 'i', 'want', 'would', 'could', 'should', 'can', 'bit', 'little', 'pace', 'speed',
 ]);
 
-/** Numbers and words of a note, in order: "20%", "1.2x", "x0.8", "faster". */
-const TOKENS = /[x×]\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)?\s*(?:%|x|×)?|[\p{L}'’-]+/gu;
-const tokenize = (note: string): string[] => (String(note ?? '').toLowerCase().match(TOKENS) || []).map((token) => token.replace(/\s+/g, ''));
+/** Numbers and words of a note, in order: "20%", "1.2x", "x0.8", "faster" (letters with their combining marks, so Hindi and Gujarati words stay whole). */
+const TOKENS = /[x×]\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)?\s*(?:%|x|×)?|[\p{L}\p{M}'’-]+/gu;
+/** The words of a note; a Hindi or Gujarati word that means a mood, a speed or a strength is replaced by its English word. */
+const tokenize = (note: string): string[] => (String(note ?? '').toLowerCase().match(TOKENS) || []).map((token) => token.replace(/\s+/g, '')).map((token) => FOREIGN_WORDS.get(foldWord(token)) ?? token);
 
 type ParsedNumber = { value: number; unit: '' | '%' | 'x' };
 const readNumber = (token: string): ParsedNumber | null => {
@@ -145,7 +148,7 @@ export const readDirection = (note: string, current?: Delivery): Direction => {
       }
       done(); continue;
     }
-    if (!FILLER.has(token)) unknown.push(token);
+    if (!FILLER.has(token) && !FOREIGN_FILLER.has(foldWord(token))) unknown.push(token);
   }
 
   const mood = moodText(parts);
@@ -232,6 +235,27 @@ export const directLine = (line: string, note: string, answer?: Delivery | null)
   // The same delivery is no change: the line is given back exactly as it was written, not rewritten in another form.
   const changed = next !== text && !sameDelivery(before, read.delivery);
   return { line: changed ? next : text, before, after: read.delivery, understood: true, unknown: read.unknown, changed };
+};
+
+/** Who says each line of a text, the way the speaker lines are read: a line with a name is that speaker's, a line without one continues the speaker before it; blank and comment lines are nobody's. */
+const lineOwners = (text: string): Array<string | null> => {
+  let current: string | null = null;
+  return String(text ?? '').split(/\r\n?|\n/).map((raw) => {
+    if (isCommentLine(raw)) return null;
+    const prefix = splitSpeakerPrefix(raw);
+    if (prefix) { current = prefix.speaker; return current; }
+    return raw.trim() ? current : null;
+  });
+};
+
+/** The indexes (from 0) of every line a speaker says: their own lines and the unnamed lines that go on after them. */
+export const linesOfSpeaker = (text: string, speaker: string): number[] => lineOwners(text).flatMap((owner, index) => (owner !== null && owner === String(speaker ?? '').trim() ? [index] : []));
+
+/** The speaker of line `at` (from 0) and all their lines; no speaker (and no lines) when that line is nobody's or the text has no speakers. */
+export const speakerAt = (text: string, at: number): { speaker: string | null; indexes: number[] } => {
+  const owners = lineOwners(text);
+  const owner = owners[Math.max(0, Math.min(owners.length - 1, Number.isFinite(at) ? Math.floor(at) : 0))] ?? null;
+  return owner ? { speaker: owner, indexes: owners.flatMap((who, index) => (who === owner ? [index] : [])) } : { speaker: null, indexes: [] };
 };
 
 /** The indexes (from 0) of the lines a selection touches; a cursor with nothing selected touches the line it is in. */

@@ -4,7 +4,7 @@
 // the line's current mood and speed are sent, never the line. The change can be undone.
 import React, { useState } from 'react';
 import { describePipelineTextSelection, getPipelineTextAvailability } from '../services/pipelineTextService';
-import { describeDeliveryOf, directLines, directionPrompt, linesAt, parseDirectionAnswer, type DirectedText } from '../services/voiceDirect';
+import { describeDeliveryOf, directLines, directionPrompt, linesAt, parseDirectionAnswer, speakerAt, type DirectedText } from '../services/voiceDirect';
 
 type Props = {
   text: string;
@@ -21,6 +21,8 @@ const VoiceDirectBox: React.FC<Props> = ({ text, setText, selection }) => {
   const [note, setNote] = useState('');
   const [askProvider, setAskProvider] = useState(loadAsk);
   const [busy, setBusy] = useState(false);
+  // Direct every line of the speaker the cursor is in, not only the line (each line is read against what it says now).
+  const [wholeSpeaker, setWholeSpeaker] = useState(false);
   const [report, setReport] = useState<{ tone: 'ok' | 'warn'; lines: string[] } | null>(null);
   const [undo, setUndo] = useState<string | null>(null);
 
@@ -44,7 +46,14 @@ const VoiceDirectBox: React.FC<Props> = ({ text, setText, selection }) => {
     const direction = note.trim();
     if (!direction) { setReport({ tone: 'warn', lines: ['Write what the line should sound like: "angrier", "a bit faster", "sad and slow".'] }); return; }
     const { start, end } = selection();
-    const indexes = linesAt(text, start, end);
+    let indexes = linesAt(text, start, end);
+    let who = '';
+    if (wholeSpeaker) {
+      const found = speakerAt(text, indexes[0]);
+      if (!found.speaker) { setReport({ tone: 'warn', lines: ['The cursor is not in a line of a speaker. Put it in a line that starts with a name, or turn off "every line of this speaker".'] }); return; }
+      indexes = found.indexes;
+      who = found.speaker;
+    }
     let result = directLines(text, indexes, direction);
     if (!result.lines.some((entry) => !entry.skipped)) {
       const reasons = result.lines.filter((entry) => entry.skipped && entry.skipped !== 'no words to direct').slice(0, 3).map((entry) => `Line ${entry.number}: ${entry.skipped}.`);
@@ -75,7 +84,7 @@ const VoiceDirectBox: React.FC<Props> = ({ text, setText, selection }) => {
       return;
     }
     if (result.changed) { setUndo(text); setText(result.text); }
-    setReport({ tone: 'ok', lines: describe(result, asked) });
+    setReport({ tone: 'ok', lines: [...(who ? [`Every line of ${who}:`] : []), ...describe(result, asked)] });
   };
 
   const undoLast = () => {
@@ -89,12 +98,16 @@ const VoiceDirectBox: React.FC<Props> = ({ text, setText, selection }) => {
     <div className="rounded-lg border border-fg/10 p-2" data-testid="voice-direct">
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <strong>Direct the line:</strong>
-        <input className="app-input app-input--compact min-w-[10rem] flex-1 text-xs" placeholder="angrier, a bit faster · sad and slow · 20% faster · neutral" value={note}
+        <input className="app-input app-input--compact min-w-[10rem] flex-1 text-xs" placeholder="angrier, a bit faster · sad and slow · बहुत उदास · ખૂબ ગુસ્સામાં" value={note}
           onChange={(event) => setNote(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void apply(); }} aria-label="Direction for the line" data-testid="voice-direct-note" />
         <button type="button" className="app-button app-secondary text-[11px]" disabled={busy} onClick={() => void apply()} data-testid="voice-direct-apply">{busy ? 'Asking…' : 'Direct'}</button>
         <button type="button" className="app-button text-[11px]" disabled={undo === null} onClick={undoLast} data-testid="voice-direct-undo">Undo</button>
       </div>
       <p className="mt-1 text-[11px] text-fg-subtle">Applies to the line the cursor is on, or the selected lines, and writes it as <code>[mood: …]</code> and <code>[speed: …]</code> (or the mood after the speaker's name). A note is read against what the line says now: "angrier" on an angry line is "very angry".</p>
+      <label className="mt-1 flex items-center gap-1 text-[11px] text-fg-muted" title="Every line the speaker of the cursor's line says, with the unnamed lines that go on after theirs. Each line is read against what it says now.">
+        <input type="checkbox" checked={wholeSpeaker} onChange={(event) => setWholeSpeaker(event.target.checked)} aria-label="Every line of this speaker" data-testid="voice-direct-speaker" />
+        every line of this speaker, not only this line
+      </label>
       <label className="mt-1 flex items-start gap-1 text-[11px] text-fg-muted" title="Only your note and the line's current mood and speed are sent, never the line.">
         <input type="checkbox" checked={askProvider} onChange={(event) => chooseAsk(event.target.checked)} aria-label="Ask the text provider when the words are not understood" data-testid="voice-direct-provider" />
         <span>When the words are not understood, ask the text provider ({describePipelineTextSelection()}). Only the note and the line's current mood and speed are sent, not the line.</span>
