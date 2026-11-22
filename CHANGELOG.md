@@ -20,6 +20,20 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.81] - 2026-11-22
+
+Tag `v3.2.81`.
+
+### Added
+
+- **Fit badges that judge a dub line the way placing it will** (the research's D3 and D5, joined). The Translate box said "Won't fit" for a spoken translation longer than its slot, whatever the dub box was set to do about it. Placing the dub could still use the quiet before the next original line, or speed the line up a little, so the badge was often worse than the placement. The badge of a line of a dub now uses the same rule as the placement: the fit mode chosen in the dub box (leave it, use the quiet after it, or use the quiet and then speed it up) and the quiet between its slot and the next original line (less a margin of 0.1 s; a last line may use a second). It says "Fits in the quiet after it: 2.4 s for 1.8 s and 0.6 s of quiet", "Tight: +9% (3.1 s for 2.9 s)" or "Sped up x1.09: 3.1 s in 2.9 s" instead of the old "Won't fit: +1.3 s". "Leave it as it is" keeps the old badge. A line that is not a line of a dub is judged against the length of the original as before. The rule moved out of `planDubPlacements` into one function, `fitDubLine`, that both use, so they cannot drift apart again; `dubQuietAfter` is its room.
+
+### Checked and not checked
+
+- Checked in the real Voice page with a complete dub made from stand-ins (nothing was sent anywhere): an "original" clip was spoken and put on the Timeline, a stand-in for ElevenLabs Scribe transcribed it into two lines (0.0 to 1.8 s and 3.0 to 5.0 s), a stand-in for Gemini translated them into French, and they were spoken. For a translation of 3.1 s in a slot of 1.8 s with 1.1 s of quiet after it, the badge said "Won't fit: +1.3 s (3.1 s for 1.8 s)" in Leave it, "Tight: +9% (3.1 s for 2.9 s)" in Use the quiet and "Sped up x1.09: 3.1 s in 2.9 s" in speed it up; a translation of 2.4 s said "Fits in the quiet after it: 2.4 s for 1.8 s and 0.6 s of quiet", and placing the dub said "1 uses the quiet after it", the same thing. Clips with a quiet start and end (0.35 s and 0.3 s), spoken and placed, gave "The quiet at the start of every line was cut, so each starts when its original line does" and badges measured on the speech ("Fits: 1.3 s for 1.8 s" for a clip of 1.8 s whose speech is 1.15 s), which also checks the dub placement of 3.2.77 in the page. The full suite (2,040 tests, 1 skipped) and the typecheck pass; 4 new tests cover each fit mode, "alone equals inside a placement" for every mode and a spread of lengths, the quiet after a slot and broken numbers. `npm run fuzz:voice` now throws hostile numbers at the new functions (six seeds of 8,000 rounds are clean; it found nothing).
+- **Not checked.** Dub lines of a script that has speakers' names in the page (the lookup is by the line's text, as before, and was checked without names), and real engines. Nothing was listened to.
+- **Not built.** Badges for the speed a line would get in the Timeline's own preview, and choosing the fit mode per line.
+
 ## [3.2.80] - 2026-11-22
 
 Tag `v3.2.80`.
