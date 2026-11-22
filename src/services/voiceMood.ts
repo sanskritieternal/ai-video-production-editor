@@ -106,6 +106,31 @@ export const readMood = (text: string): MoodRead => {
   };
 };
 
+/** One mood of a line with its strength: -1 "slightly", 0 plain, 1 "very". */
+export type MoodPart = { id: string; level: -1 | 0 | 1 };
+
+/** The moods of "very angry, a bit tired" in order, each with its strength (the same reading as readMood, kept apart so it can be changed and written back). */
+export const moodParts = (text: string): MoodPart[] => {
+  const parts: MoodPart[] = [];
+  let factor = 1;
+  for (const word of words(text)) {
+    const id = WORD_TO_MOOD.get(word);
+    if (id) {
+      if (!parts.some((part) => part.id === id)) parts.push({ id, level: factor >= 1.5 ? 1 : factor <= 0.5 ? -1 : 0 });
+      factor = 1;
+    } else if (MODIFIERS.has(word) && MODIFIERS.get(word)! !== 1) {
+      factor = MODIFIERS.get(word)!;
+    }
+  }
+  return parts;
+};
+
+/** Moods as words again ("very angry, slightly tired"): what moodParts reads back as the same moods. */
+export const moodText = (parts: MoodPart[]): string => parts
+  .filter((part) => MOODS[part.id])
+  .map((part) => `${part.level > 0 ? 'very ' : part.level < 0 ? 'slightly ' : ''}${MOODS[part.id].label}`)
+  .join(', ');
+
 /** True when every word is a mood or a modifier and there is at least one mood: such a bare tag ([whispering], [very angry]) is a mood. */
 export const isMoodPhrase = (text: string): boolean => {
   const read = readMood(text);

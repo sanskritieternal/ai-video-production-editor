@@ -8,8 +8,8 @@
 // Timeline with NaN in it is not tried: that would be a bug of whoever made it.
 const base = new URL('../src/services/', import.meta.url).href;
 const load = (name) => import(base + name + '.ts');
-const [speakers, script, mood, flow, translate, timing, qc, hear, exp, design, settings, models, convert, cast, charVoice, dialogue, dub, sample, pron, keyTerms, speechMap, selfTest, voiceClean, account, trimMod] = await Promise.all([
-  'voiceSpeakers', 'voiceScript', 'voiceMood', 'scriptFlow', 'voiceTranslate', 'voiceTiming', 'voiceQc', 'voiceHear', 'voiceExport', 'elevenLabsDesign', 'elevenLabsSettings', 'elevenLabsModels', 'elevenLabsConvert', 'voiceCast', 'characterVoice', 'voiceDialogue', 'voiceDub', 'voiceSample', 'voicePronunciation', 'voiceKeyTerms', 'voiceSpeechMap', 'voiceSelfTest', 'voiceClean', 'elevenLabsAccount', 'voiceTrim',
+const [speakers, script, mood, flow, translate, timing, qc, hear, exp, design, settings, models, convert, cast, charVoice, dialogue, dub, sample, pron, keyTerms, speechMap, selfTest, voiceClean, account, trimMod, direct] = await Promise.all([
+  'voiceSpeakers', 'voiceScript', 'voiceMood', 'scriptFlow', 'voiceTranslate', 'voiceTiming', 'voiceQc', 'voiceHear', 'voiceExport', 'elevenLabsDesign', 'elevenLabsSettings', 'elevenLabsModels', 'elevenLabsConvert', 'voiceCast', 'characterVoice', 'voiceDialogue', 'voiceDub', 'voiceSample', 'voicePronunciation', 'voiceKeyTerms', 'voiceSpeechMap', 'voiceSelfTest', 'voiceClean', 'elevenLabsAccount', 'voiceTrim', 'voiceDirect',
 ].map(load));
 
 let seed = Number(process.argv[2] || 12345);
@@ -119,6 +119,46 @@ for (let i = 0; i < rounds; i += 1) {
       void parsed;
     }
     run('mapOutsideCues', cued, () => script.mapOutsideCues(cued, (part) => part), (value) => (value === cued ? '' : 'text changed by an identity respelling'));
+  }
+  // ---- directing a line with a note in words: any note, any line, any text provider answer
+  {
+    const words = ['angrier', 'sad', 'very', 'a bit', 'faster', 'slower', '20%', '1.2x', 'x0.8', 'speed', '130', 'neutral', 'normal', 'less', 'more', 'calmer', 'softer', 'louder', 'whispering', 'slow', 'down', 'up', 'xyzzy', ',', 'and', '', '99999x', '%', one];
+    const note = pick([t, one, Array.from({ length: Math.floor(rand() * 8) }, () => pick(words)).join(' '), null, undefined, hostile()]);
+    const current = pick([undefined, { mood: pick(['angry', 'very sad', one, '']), speed: pick([undefined, hostile(), 1.2, 0.8]) }]);
+    run('readDirection', { note, current }, () => direct.readDirection(note, current), (r) => {
+      if (typeof r.understood !== 'boolean' || !Array.isArray(r.unknown)) return 'a result without its fields';
+      if (r.delivery && r.delivery.speed !== undefined && !(Number.isFinite(r.delivery.speed) && r.delivery.speed >= 0.25 && r.delivery.speed <= 4)) return 'a speed out of range';
+      if (r.delivery && r.delivery.mood !== undefined && JSON.stringify(mood.moodParts(r.delivery.mood)) !== JSON.stringify(mood.moodParts(mood.moodText(mood.moodParts(r.delivery.mood))))) return 'a mood that does not read back as itself';
+      return '';
+    });
+    const line = pick([t, one, 'Ravi: ' + one, 'Ravi (angry): ' + one, '[mood: sad] ' + one, '- **Ravi:** [speed: 1.2] ' + one, '[pause 1s]', '[[a|b]] ' + one, text(8)]);
+    run('directLine', { line, note }, () => direct.directLine(line, note), (r) => {
+      if (typeof r.line !== 'string') return 'a line that is not text';
+      if (!r.changed) return r.line === line ? '' : 'a line that changed although it says it did not';
+      const said = direct.currentDelivery(r.line);
+      const want = r.after;
+      const norm = (d) => JSON.stringify([d && d.mood ? mood.moodText(mood.moodParts(d.mood)) : '', d && d.speed !== undefined ? d.speed : 1]);
+      return norm(said) === norm(want) ? '' : 'the new line says ' + norm(said) + ' and not ' + norm(want) + ': ' + r.line;
+    });
+    const block = pick([t, text(20), 'one\r\ntwo\nthree\r\rfour']);
+    const at = Math.floor(rand() * (block.length + 2)) - 1;
+    run('linesAt', { block, at }, () => direct.linesAt(block, at, at + Math.floor(rand() * 30)), (list) => {
+      const count = block.split(/\r\n?|\n/).length;
+      return Array.isArray(list) && list.length >= 1 && list.every((n, i) => Number.isInteger(n) && n >= 0 && n < count && (i === 0 || n === list[i - 1] + 1)) ? '' : 'indexes that are not lines in order';
+    });
+    run('directLines', { block, note }, () => direct.directLines(block, direct.linesAt(block, 0, block.length), note), (r) => {
+      const before = block.split(/\r\n?|\n/);
+      const after = r.text.split(/\r\n?|\n/);
+      if (before.length !== after.length) return 'the number of lines changed';
+      return r.changed || r.text === block ? '' : 'the text changed although nothing is said to have changed';
+    });
+    const answer = pick([t, one, 'mood: very sad; speed: 0.9', '{"mood":"angry","speed":"fast"}', '{"mood":5}', 'speed: ' + hostile(), 'mood: ' + one + '; speed: none', '```json\n{}\n```']);
+    run('parseDirectionAnswer', answer, () => direct.parseDirectionAnswer(answer), (r) => {
+      if (r === null || r === undefined) return '';
+      if (r.speed !== undefined && !(Number.isFinite(r.speed) && r.speed >= 0.5 && r.speed <= 2)) return 'a speed out of range';
+      return typeof r === 'object' ? '' : 'an answer that is not a delivery';
+    });
+    run('directionPrompt', note, () => direct.directionPrompt(note, current), (p) => (typeof p === 'string' && p.length < 2500 ? '' : 'a prompt that is not text or is too long'));
   }
   run('deliveryTags', told, () => mood.deliveryTags(told), (tags) => (typeof tags === 'string' && (tags === '' || /^\[[a-z ]+\]( \[[a-z ]+\])*$/.test(tags)) ? '' : 'tags that are not plain words in brackets'));
   run('usesAudioTags', t, () => mood.usesAudioTags(pick([t, 'eleven_v3', 'eleven_v2', undefined, null, 5])), (flag) => (typeof flag === 'boolean' ? '' : 'not a boolean'));

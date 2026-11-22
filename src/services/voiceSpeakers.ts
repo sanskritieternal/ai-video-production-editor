@@ -38,6 +38,19 @@ export const speakerPrefix = (line: string): { speaker: string; rest: string; mo
   return { speaker, rest: rest.trim(), ...(mood ? { mood } : {}) };
 };
 
+/**
+ * A speaker line cut in two exactly as it is written: `head` is everything up to and including the colon ("- **Ravi (angry):**"), `rest` what
+ * is said (as written, spaces and all). Null for a line that has no speaker name. Nothing is lost: head + rest is the line.
+ */
+export const splitSpeakerPrefix = (line: string): { head: string; rest: string; speaker: string; mood?: string } | null => {
+  const text = String(line ?? '');
+  const match = SPEAKER_PREFIX.exec(text);
+  const prefix = speakerPrefix(text);
+  if (!match || !prefix) return null;
+  const rest = match[5];
+  return { head: text.slice(0, text.length - rest.length), rest, speaker: prefix.speaker, ...(prefix.mood ? { mood: prefix.mood } : {}) };
+};
+
 /** True when at least one line starts with a speaker name. */
 export const hasSpeakerLines = (text: string) => String(text || '').split(/\r\n?|\n/).some((line) => speakerPrefix(line) !== null);
 

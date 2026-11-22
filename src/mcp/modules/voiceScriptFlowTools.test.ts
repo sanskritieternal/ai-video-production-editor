@@ -950,3 +950,73 @@ test('voice_speak takes the ElevenLabs voice settings, and paid use still needs 
     mcp.dispose();
   }
 });
+
+test('voice_direct_line turns a direction into the mood and speed of lines, and leaves the rest alone', async () => {
+  const { ctx } = createTestContext();
+  const mcp = await createMcpHarness(ctx);
+  try {
+    assert.ok(mcp.list().some((tool) => tool.name === 'voice_direct_line'));
+    const text = ['Ravi: Get out.', '[pause 1s]', 'Meera (calm): Please.'].join(String.fromCharCode(10));
+    const result = await mcp.call('voice_direct_line', { text, direction: 'angrier and faster' });
+    assert.equal(result.understood, true);
+    assert.equal(result.changed, true);
+    assert.deepEqual(result.text.split('\n'), ['Ravi: [mood: angry] [speed: 1.15] Get out.', '[pause 1s]', 'Meera (angry): [speed: 1.15] Please.']);
+    assert.deepEqual(result.lines.map((entry: any) => [entry.line, entry.changed, entry.skipped ?? entry.after]), [[1, true, 'angry, speed 1.15×'], [2, false, 'no words to direct'], [3, true, 'angry, speed 1.15×']]);
+    assert.equal(result.lines[2].before, 'calm');
+    assert.equal(result.askedProvider, false);
+    // Some lines only.
+    const some = await mcp.call('voice_direct_line', { text, direction: 'sad', lines: [3] });
+    assert.deepEqual(some.text.split('\n'), ['Ravi: Get out.', '[pause 1s]', 'Meera (sad): Please.'], 'a mood said by itself is what the line is now');
+    assert.equal(some.lines.length, 1);
+    // Words nobody understood change nothing and come back.
+    const lost = await mcp.call('voice_direct_line', { text, direction: 'xyzzy plugh' });
+    assert.equal(lost.understood, false);
+    assert.equal(lost.changed, false);
+    assert.equal(lost.text, text);
+    assert.deepEqual(lost.unknown, ['xyzzy', 'plugh']);
+    // Bad input.
+    const badLines = await mcp.call('voice_direct_line', { text, direction: 'sad', lines: [0, 99] });
+    assert.equal(badLines.ok, false);
+    assert.match(String(badLines.message), /between 1 and 3/);
+    assert.equal((await mcp.call('voice_direct_line', { text, direction: '' })).ok, false);
+  } finally {
+    mcp.dispose();
+  }
+});
+
+test('voice_direct_line asks the text provider only when asked to, keeps its answer to known moods and speeds, and says when it cannot read it', async () => {
+  const { setDirectionAsker } = await import('./voiceScriptFlowTools.ts');
+  const { ctx } = createTestContext();
+  const mcp = await createMcpHarness(ctx);
+  const questions: string[] = [];
+  let answer = 'mood: very sad, mysterious; speed: 0.9';
+  setDirectionAsker(async (prompt) => { questions.push(prompt); return answer; });
+  try {
+    const text = ['Ravi: Get out.', 'Meera: Please.'].join(String.fromCharCode(10));
+    const without = await mcp.call('voice_direct_line', { text, direction: 'xyzzy plugh' });
+    assert.equal(without.understood, false);
+    assert.equal(questions.length, 0, 'the provider is not asked unless useProvider is true');
+    const asked = await mcp.call('voice_direct_line', { text, direction: 'xyzzy plugh', useProvider: true, confirm: true });
+    assert.equal(asked.askedProvider, true);
+    assert.equal(asked.understood, true);
+    assert.deepEqual(asked.text.split('\n'), ['Ravi: [mood: very sad] [speed: 0.9] Get out.', 'Meera: [mood: very sad] [speed: 0.9] Please.'], 'mysterious is no mood and is dropped');
+    assert.equal(questions.length, 1);
+    assert.match(questions[0], /Direction: xyzzy plugh/);
+    assert.ok(!questions[0].includes('Get out'), 'the line is never sent');
+    // A note the grammar understands never reaches the provider.
+    await mcp.call('voice_direct_line', { text, direction: 'sad', useProvider: true, confirm: true });
+    assert.equal(questions.length, 1);
+    // A plain answer makes the line plain.
+    answer = 'mood: none; speed: none';
+    const plain = await mcp.call('voice_direct_line', { text: 'Ravi (sad): Hi.', direction: 'xyzzy', useProvider: true, confirm: true });
+    assert.equal(plain.text, 'Ravi: Hi.');
+    // An answer that is no answer.
+    answer = 'I am sorry, I cannot help.';
+    const unreadable = await mcp.call('voice_direct_line', { text, direction: 'xyzzy', useProvider: true, confirm: true });
+    assert.equal(unreadable.ok, false);
+    assert.match(String(unreadable.message), /could not be read/);
+  } finally {
+    mcp.dispose();
+    setDirectionAsker(null);
+  }
+});

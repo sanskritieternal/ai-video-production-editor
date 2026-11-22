@@ -43,6 +43,7 @@ import VoiceTranslateBox from '../components/VoiceTranslateBox';
 import VoiceDubBox, { type DubState } from '../components/VoiceDubBox';
 import VoiceSelfTestBox from '../components/VoiceSelfTestBox';
 import ElevenVoiceSettingsBox from '../components/ElevenVoiceSettingsBox';
+import VoiceDirectBox from '../components/VoiceDirectBox';
 import { describeTuning } from '../services/elevenLabsSettings';
 import { describeDubPlacement, loadDubFitMode, planDubPlacements, saveDubFitMode, type DubEntry, type DubFitMode, type SpeakerSamplePlan } from '../services/voiceDub';
 import { decodeMediaRanges } from '../services/voiceSampleDecode';
@@ -1461,6 +1462,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
               </div>
             )}
           </div>
+          <VoiceDirectBox text={text} setText={setText} selection={() => ({ start: textBox.current?.selectionStart ?? text.length, end: textBox.current?.selectionEnd ?? text.length })} />
           <div className="rounded-lg border border-fg/10 p-2" data-testid="voice-script-tools">
             <button type="button" className="flex w-full items-center justify-between text-left text-xs" onClick={() => setShowScriptTools((value) => !value)} aria-expanded={showScriptTools}>
               <span><strong>Script tools:</strong> {scriptSummary || 'none used'}</span>
