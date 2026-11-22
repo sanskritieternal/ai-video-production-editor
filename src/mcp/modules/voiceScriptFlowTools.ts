@@ -20,6 +20,7 @@ import { LANGUAGES, findLanguage, fitVerdict, parseKeepList, translateScript } f
 import { buildDubScript, languageFromCode, scopeToClip, segmentTranscript, speakerLabels } from '../../services/voiceDub.ts';
 import { DUCK, applyOriginalSound, type OriginalSoundMode } from '../../services/voiceDuck.ts';
 import { describeTrims, trimClip, type ClipTrim } from '../../services/voiceTrim.ts';
+import { describeTuning, sanitizeTuning, type ElevenTuning } from '../../services/elevenLabsSettings.ts';
 import { getPipelineTextAvailability, getResolvedPipelineTextSelection } from '../../services/pipelineTextService.ts';
 import {
   COMMERCIAL_LABELS, CORE_LANGUAGE_LABELS, VOICE_MODELS, VOICE_MODELS_CHECKED, VOICE_MODEL_TASK_LABELS, filterVoiceModels,
@@ -166,6 +167,17 @@ const tools: StudioTool[] = [
         pitch: { type: 'number', minimum: -50, maximum: 50, description: 'Edge: pitch change in Hz' },
         volume: { type: 'number', minimum: -50, maximum: 50, description: 'Edge: volume change in percent' },
         model: { type: 'string', description: 'ElevenLabs only: the speech model id (default eleven_multilingual_v2). Models list different languages: a text in a script the default does not list (Gujarati, for one) needs a model that lists it.' },
+        elevenSettings: {
+          type: 'object',
+          description: 'ElevenLabs only: the voice settings for this line, each replacing the voice\'s own stored value (a field left out stays the voice\'s own; a mood or [speed:] in the text is added on top). Not sent with a model that takes none (Eleven v3 and later, or a model the account lists as taking no style).',
+          properties: {
+            speed: { type: 'number', minimum: 0.7, maximum: 1.2, description: '1 is the voice\'s own speed' },
+            stability: { type: 'number', minimum: 0, maximum: 1, description: 'Lower: broader emotional range; higher: steadier' },
+            similarity: { type: 'number', minimum: 0, maximum: 1, description: 'How closely it sticks to the original voice (similarity_boost)' },
+            style: { type: 'number', minimum: 0, maximum: 1, description: 'Exaggeration of the voice\'s manner' },
+            speakerBoost: { type: 'boolean', description: 'use_speaker_boost' },
+          },
+        },
         placeOnTimeline: { type: 'boolean', description: 'Default true' },
         start: { type: 'number', minimum: 0, description: 'Timeline seconds (default: playhead)' },
         applyPronunciations: { type: 'boolean', description: 'Read the text with the Voice page pronunciation list (whole-word "Write → Say as" replacements). Default true. The clip keeps the text as written.' },
@@ -183,11 +195,15 @@ const tools: StudioTool[] = [
       const voice = await import('../../services/voiceStudio');
       const { speakScripted, planVoiceLine } = await import('../../services/voiceScripted');
       const num = (key: string) => (typeof args[key] === 'number' ? args[key] as number : 0);
+      // The ElevenLabs voice settings asked for, kept to their ranges; nothing when none is given.
+      const asked = (args.elevenSettings && typeof args.elevenSettings === 'object' ? args.elevenSettings : {}) as Record<string, unknown>;
+      const tuned: ElevenTuning | undefined = sanitizeTuning({ speed: asked.speed, stability: asked.stability, similarity_boost: asked.similarity, style: asked.style, use_speaker_boost: asked.speakerBoost });
       const settings = {
         engine,
         voice: typeof args.voice === 'string' && args.voice.trim() ? args.voice.trim() : voice.DEFAULT_VOICE_FOR[engine],
         rate: num('rate'), pitch: num('pitch'), volume: num('volume'),
         ...(engine === 'elevenlabs' && typeof args.model === 'string' && args.model.trim() ? { model: args.model.trim() } : {}),
+        ...(engine === 'elevenlabs' && tuned ? { elevenSettings: tuned } : {}),
       };
       // Pauses and [[shown|spoken]] are handled here, so the voice never reads a directive aloud.
       const plan = planVoiceLine(text, settings);
@@ -200,6 +216,7 @@ const tools: StudioTool[] = [
         ...(plan.shown !== text.trim() ? { captionText: plan.shown } : {}),
         ...(plan.pauses ? { pauses: plan.pauses, pauseSeconds: plan.pauseSeconds } : {}),
         ...(plan.chunked ? { spokenInPieces: plan.speechParts } : {}),
+        ...(engine === 'elevenlabs' && tuned ? { elevenSettings: describeTuning(tuned) } : {}),
         // Sound cues like [laughs]: sent where they stand to Eleven v3 and later models, left out for every other voice.
         ...(plan.cues?.length ? { soundCues: plan.cues, soundCuesSent: Boolean(plan.cuesSent) } : {}),
         ...(warnings.length ? { warnings } : {}),

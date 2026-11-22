@@ -934,3 +934,19 @@ test('voice_dialogue_place cuts the quiet round each line, and the gaps are meas
     mcp.dispose();
   }
 });
+
+test('voice_speak takes the ElevenLabs voice settings, and paid use still needs confirm', async () => {
+  const { ctx } = createTestContext();
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const speak = mcp.list().find((tool) => tool.name === 'voice_speak');
+    const properties = (speak?.inputSchema as { properties?: Record<string, { type?: string; properties?: Record<string, unknown> }> }).properties || {};
+    assert.equal(properties.elevenSettings?.type, 'object');
+    assert.deepEqual(Object.keys(properties.elevenSettings?.properties || {}), ['speed', 'stability', 'similarity', 'style', 'speakerBoost']);
+    const refused = await mcp.call('voice_speak', { text: 'Hello', engine: 'elevenlabs', voice: 'abc', elevenSettings: { stability: 0.3 } });
+    assert.equal(refused.ok, false);
+    assert.match(String(refused.message), /confirm: true/);
+  } finally {
+    mcp.dispose();
+  }
+});

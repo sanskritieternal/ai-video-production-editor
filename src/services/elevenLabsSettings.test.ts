@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  DEFAULT_ELEVEN_SETTINGS, applyExpression, fetchVoiceSettings, hasExpression, parseVoiceSettings, resetVoiceSettingsMemory, voiceSettingsFor,
+  DEFAULT_ELEVEN_SETTINGS, applyExpression, applyTuning, describeTuning, fetchVoiceSettings, hasExpression, hasTuning, parseVoiceSettings, resetVoiceSettingsMemory, sanitizeTuning, tuningKey, voiceSettingsFor,
 } from './elevenLabsSettings.ts';
 
 const stored = { stability: 0.4, similarity_boost: 0.9, style: 0.1, speed: 1.1, use_speaker_boost: false };
@@ -55,4 +55,50 @@ test('the settings to send are the stored ones with the change added, and nothin
   // the defaults are used (and the change still applies) when the stored settings cannot be read
   const noRead = await voiceSettingsFor('v', { rate: 0, stability: -0.2, style: 0.3 }, { apiKey: 'k', fetchImpl: (async () => new Response('', { status: 500 })) as unknown as typeof fetch });
   assert.deepEqual(noRead, { ...DEFAULT_ELEVEN_SETTINGS, stability: 0.3, style: 0.3 });
+});
+
+test('what the user set is kept to its ranges, and only the fields that were set stay', () => {
+  assert.deepEqual(sanitizeTuning({ stability: 0.3, speed: 0.9, use_speaker_boost: false }), { stability: 0.3, speed: 0.9, use_speaker_boost: false });
+  assert.deepEqual(sanitizeTuning({ stability: 4, similarity_boost: -1, style: 0.456, speed: 9 }), { stability: 1, similarity_boost: 0, style: 0.46, speed: 1.2 });
+  assert.equal(sanitizeTuning({ speed: 0.1 })?.speed, 0.7);
+  assert.deepEqual(sanitizeTuning({ stability: 'high', style: NaN, speed: Infinity, use_speaker_boost: 'yes', other: 1 }), undefined, 'nothing usable is nothing');
+  for (const nothing of [undefined, null, 5, 'x', [], {}, { stability: undefined }]) assert.equal(sanitizeTuning(nothing), undefined);
+  assert.equal(hasTuning({ style: 0 }), true, 'a style of 0 is a choice');
+  assert.equal(hasTuning({}), false);
+});
+
+test('the tuning replaces the voice\'s own values, and says so in words and in a key', () => {
+  assert.deepEqual(applyTuning(stored, { stability: 0.2, speed: 1 }), { stability: 0.2, similarity_boost: 0.9, style: 0.1, speed: 1, use_speaker_boost: false });
+  assert.deepEqual(applyTuning(stored, undefined), stored);
+  assert.deepEqual(applyTuning(stored, { speed: 99 }), { ...stored, speed: 1.2 });
+  assert.equal(describeTuning({ speed: 0.9, stability: 0.3, use_speaker_boost: false }), 'speed 0.9, stability 0.3, speaker boost off');
+  assert.equal(describeTuning({ similarity_boost: 0.8, style: 0, use_speaker_boost: true }), 'similarity 0.8, style 0, speaker boost on');
+  assert.equal(describeTuning({}), '');
+  assert.equal(tuningKey({ style: 0.4, stability: 0.3 }), 'stability=0.3,style=0.4', 'the same tuning is the same key whatever the order');
+  assert.equal(tuningKey({ stability: 0.3, style: 0.4 }), tuningKey({ style: 0.4, stability: 0.3 }));
+  assert.equal(tuningKey(undefined), '');
+  assert.notEqual(tuningKey({ stability: 0.3 }), tuningKey({ stability: 0.35 }));
+});
+
+test('the settings sent are the stored ones with the tuning over them and the line\'s mood added on top', async () => {
+  resetVoiceSettingsMemory();
+  let requests = 0;
+  const fetchImpl = (async () => { requests += 1; return new Response(JSON.stringify(stored), { status: 200 }); }) as unknown as typeof fetch;
+  // Tuning alone.
+  assert.deepEqual(await voiceSettingsFor('v', undefined, { apiKey: 'k', fetchImpl, tuning: { stability: 0.3, style: 0.4 } }), { stability: 0.3, similarity_boost: 0.9, style: 0.4, speed: 1.1, use_speaker_boost: false });
+  // Tuning and a mood: the mood moves the tuned values, not the stored ones.
+  assert.deepEqual(
+    await voiceSettingsFor('v', { rate: 10, stability: -0.2, style: 0.3 }, { apiKey: 'k', fetchImpl, tuning: { stability: 0.3, style: 0.4, speed: 1 } }),
+    { stability: 0.1, similarity_boost: 0.9, style: 0.7, speed: 1.1, use_speaker_boost: false },
+  );
+  // A mood alone is what it was; nothing at all asks ElevenLabs nothing.
+  assert.deepEqual(await voiceSettingsFor('v', { rate: -10, stability: 0.15, style: 0 }, { apiKey: 'k', fetchImpl }), { stability: 0.55, similarity_boost: 0.9, style: 0.1, speed: 0.99, use_speaker_boost: false });
+  const before = requests;
+  assert.equal(await voiceSettingsFor('v', undefined, { apiKey: 'k', fetchImpl }), undefined);
+  assert.equal(await voiceSettingsFor('v', undefined, { apiKey: 'k', fetchImpl, tuning: {} }), undefined);
+  assert.equal(await voiceSettingsFor('v', undefined, { apiKey: 'k', fetchImpl, tuning: { stability: 'x' } as never }), undefined);
+  assert.equal(requests, before);
+  // When the stored settings cannot be read, the defaults are what the tuning goes over.
+  const noRead = await voiceSettingsFor('w', undefined, { apiKey: 'k', fetchImpl: (async () => new Response('', { status: 500 })) as unknown as typeof fetch, tuning: { speed: 0.8 } });
+  assert.deepEqual(noRead, { ...DEFAULT_ELEVEN_SETTINGS, speed: 0.8 });
 });

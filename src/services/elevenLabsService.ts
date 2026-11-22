@@ -5,7 +5,7 @@ import { recordUsage } from '../utils/usageTracker';
 import { byokProxyBinaryUrl, byokProxyJson, shouldUseByokProxy } from './byokProxyClient';
 import { assertProviderOutputReady } from './providerOutputPreflight';
 import { trackTask } from './taskCenter';
-import { hasExpression, voiceSettingsFor } from './elevenLabsSettings';
+import { hasExpression, hasTuning, sanitizeTuning, voiceSettingsFor, type ElevenTuning } from './elevenLabsSettings';
 import { fetchSpeechModels } from './elevenLabsModels';
 import type { Expression } from './voiceMood';
 
@@ -65,7 +65,7 @@ export const fetchElevenLabsVoices = async (): Promise<ElevenLabsVoice[]> => {
 
 const generateSpeechWithElevenLabsInner = async (
   text: string,
-  opts?: { voiceId?: string; modelId?: string; outputFormat?: string; expression?: Expression },
+  opts?: { voiceId?: string; modelId?: string; outputFormat?: string; expression?: Expression; tuning?: ElevenTuning },
 ): Promise<MediaItem> => {
   const key = getElevenLabsKeyOptional();
   const managedProxy = shouldUseByokProxy('elevenlabs');
@@ -75,12 +75,14 @@ const generateSpeechWithElevenLabsInner = async (
   const outputFormat = opts?.outputFormat || DEFAULT_OUTPUT_FORMAT;
   // A mood or speed in the line changes the voice's own settings for this line; the managed proxy has no route for reading them, so there the line is spoken as usual.
   // A model that takes no style setting (the account's model list says which) gets no change of speed, stability and style.
+  // The speed, stability, similarity and style the user set on the page follow the same rule: a model that takes none of them gets none.
   let expression = opts?.expression;
-  if (key && hasExpression(expression) && modelId !== DEFAULT_MODEL_ID) {
+  let tuning = sanitizeTuning(opts?.tuning);
+  if (key && (hasExpression(expression) || hasTuning(tuning)) && modelId !== DEFAULT_MODEL_ID) {
     const chosen = (await fetchSpeechModels({ apiKey: key })).find((entry) => entry.id === modelId);
-    if (chosen?.canUseStyle === false) expression = undefined;
+    if (chosen?.canUseStyle === false) { expression = undefined; tuning = undefined; }
   }
-  const voiceSettings = key && hasExpression(expression) ? await voiceSettingsFor(voiceId, expression, { apiKey: key }) : undefined;
+  const voiceSettings = key && (hasExpression(expression) || hasTuning(tuning)) ? await voiceSettingsFor(voiceId, expression, { apiKey: key, tuning }) : undefined;
   const requestBody = {
     text,
     model_id: modelId,
@@ -180,7 +182,7 @@ const generateSpeechWithElevenLabsInner = async (
 
 export const generateSpeechWithElevenLabs = async (
   text: string,
-  opts?: { voiceId?: string; modelId?: string; outputFormat?: string; expression?: Expression },
+  opts?: { voiceId?: string; modelId?: string; outputFormat?: string; expression?: Expression; tuning?: ElevenTuning },
 ): Promise<MediaItem> => trackTask({
   label: 'ElevenLabs voice', kind: 'audio', provider: 'elevenlabs', estimatedMs: 45_000, message: 'Generating voice…',
 }, () => generateSpeechWithElevenLabsInner(text, opts));

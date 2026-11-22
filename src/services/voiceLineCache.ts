@@ -20,10 +20,12 @@ export type CacheKeyParts = {
   model?: string;
   /** How Gemini was told to say the line, or the audio tags an Eleven v3 voice was sent (a mood): another instruction is another recording. */
   style?: string;
+  /** What the user set for an ElevenLabs voice on the page (speed, stability, similarity, style, speaker boost): another setting is another recording. */
+  tuning?: string;
 };
 
 export const partKey = (parts: CacheKeyParts): string =>
-  JSON.stringify([parts.engine, parts.voice, parts.rate, parts.pitch, parts.volume, parts.take || 0, parts.server || '', parts.expression || '', parts.model || '', parts.style || '', parts.text]);
+  JSON.stringify([parts.engine, parts.voice, parts.rate, parts.pitch, parts.volume, parts.take || 0, parts.server || '', parts.expression || '', parts.model || '', parts.style || '', parts.tuning || '', parts.text]);
 
 /** Engines whose answer can differ each time, so a "new take" can sound different. The others repeat exactly. */
 export const takesVary = (engine: string): boolean => engine !== 'edge' && engine !== 'azure' && engine !== 'windows';

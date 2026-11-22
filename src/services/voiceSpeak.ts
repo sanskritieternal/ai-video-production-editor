@@ -12,6 +12,7 @@ import { hasSpokenWords, mapOutsideCues, planScript, remapToShown, withoutCues, 
 import { encodeWav16 } from './voiceSample.ts';
 import { analyzeSpeechRuns } from './voiceSpeechMap.ts';
 import { acceptsCues, withDelivery } from './voiceMood.ts';
+import { tuningKey } from './elevenLabsSettings.ts';
 import type { TimedWord } from './voiceTiming.ts';
 
 export type SpeakDeps = {
@@ -57,6 +58,8 @@ export const createSpeaker = (deps: SpeakDeps) => {
     expression: settings.expression ? [settings.expression.rate, settings.expression.stability, settings.expression.style].join('|') : undefined,
     model: settings.engine === 'elevenlabs' ? settings.model : undefined,
     style: settings.engine === 'gemini' || settings.engine === 'elevenlabs' ? settings.style : undefined,
+    // What the user set for an ElevenLabs voice on the page: another setting is another recording.
+    tuning: settings.engine === 'elevenlabs' ? tuningKey(settings.elevenSettings) || undefined : undefined,
   });
   // A voice that acts on sound cues (Eleven v3 and later) is sent "[laughs]" where it stands; every other voice never sees it.
   const planFor = (text: string, settings: VoiceSettings): ScriptPlan => planScript(text, { maxChars: deps.maxCharsFor(settings), soundCues: acceptsCues(settings) });

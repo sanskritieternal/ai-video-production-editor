@@ -32,6 +32,51 @@ export const parseVoiceSettings = (json: unknown): ElevenVoiceSettings => {
   };
 };
 
+/**
+ * What the user set on the Voice page for an ElevenLabs voice: only the fields that were moved, each replacing the voice's own value for
+ * every line spoken with the page's engine; a field that was not moved is the voice's own. A mood or speed in a line is then added on top.
+ */
+export type ElevenTuning = Partial<ElevenVoiceSettings>;
+
+const TUNING_FIELDS = ['speed', 'stability', 'similarity_boost', 'style', 'use_speaker_boost'] as const;
+const TUNING_LABELS: Record<(typeof TUNING_FIELDS)[number], string> = { stability: 'stability', similarity_boost: 'similarity', style: 'style', speed: 'speed', use_speaker_boost: 'speaker boost' };
+
+/** The tuning with everything that is not a number in its range (or a true/false) dropped, and undefined when nothing is left. */
+export const sanitizeTuning = (raw: unknown): ElevenTuning | undefined => {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const source = raw as Record<string, unknown>;
+  const out: ElevenTuning = {};
+  const number = (key: 'stability' | 'similarity_boost' | 'style' | 'speed', low: number, high: number) => {
+    const value = source[key];
+    if (typeof value === 'number' && Number.isFinite(value)) out[key] = round2(clamp(value, low, high));
+  };
+  number('stability', 0, 1);
+  number('similarity_boost', 0, 1);
+  number('style', 0, 1);
+  number('speed', ELEVEN_SPEED_RANGE.low, ELEVEN_SPEED_RANGE.high);
+  if (typeof source.use_speaker_boost === 'boolean') out.use_speaker_boost = source.use_speaker_boost;
+  return Object.keys(out).length ? out : undefined;
+};
+
+/** True when the tuning sets anything. */
+export const hasTuning = (tuning: unknown): boolean => Boolean(sanitizeTuning(tuning));
+
+/** The voice's settings with the user's tuning put over them. */
+export const applyTuning = (stored: ElevenVoiceSettings, tuning: unknown): ElevenVoiceSettings => ({ ...stored, ...(sanitizeTuning(tuning) || {}) });
+
+/** The tuning as one short text, the same for the same tuning: part of what makes a recording another recording in the memory. */
+export const tuningKey = (tuning: unknown): string => {
+  const clean = sanitizeTuning(tuning);
+  return clean ? TUNING_FIELDS.filter((key) => key in clean).map((key) => `${key}=${clean[key]}`).join(',') : '';
+};
+
+/** The tuning in words for people ("speed 0.9, stability 0.3, speaker boost off"), or '' when it sets nothing. */
+export const describeTuning = (tuning: unknown): string => {
+  const clean = sanitizeTuning(tuning);
+  if (!clean) return '';
+  return TUNING_FIELDS.filter((key) => key in clean).map((key) => (key === 'use_speaker_boost' ? `${TUNING_LABELS[key]} ${clean[key] ? 'on' : 'off'}` : `${TUNING_LABELS[key]} ${clean[key]}`)).join(', ');
+};
+
 /** True when the change asks for anything. */
 export const hasExpression = (expression: Expression | undefined): expression is Expression =>
   Boolean(expression && (expression.rate || expression.stability || expression.style));
@@ -90,11 +135,14 @@ export const fetchVoiceSettings = (voiceId: string, options: SettingsOptions = {
 };
 
 /**
- * The `voice_settings` to send with a line for a voice and a change: the stored settings with the change added, or nothing when the
- * line asks for no change (the request is then exactly what it always was).
+ * The `voice_settings` to send with a line for a voice and a change: the stored settings with the user's tuning put over them and the
+ * change of the line added, or nothing when neither asks for anything (the request is then exactly what it always was).
  */
-export const voiceSettingsFor = async (voiceId: string, expression: Expression | undefined, options: SettingsOptions = {}): Promise<ElevenVoiceSettings | undefined> => {
-  if (!hasExpression(expression)) return undefined;
+export const voiceSettingsFor = async (voiceId: string, expression: Expression | undefined, options: SettingsOptions & { tuning?: ElevenTuning } = {}): Promise<ElevenVoiceSettings | undefined> => {
+  const tuning = sanitizeTuning(options.tuning);
+  if (!hasExpression(expression) && !tuning) return undefined;
   const { settings } = await fetchVoiceSettings(voiceId, options);
-  return applyExpression(settings, expression);
+  // The user's tuning replaces the voice's own values; a mood or speed in the line is then added to the result.
+  const base = tuning ? applyTuning(settings, tuning) : settings;
+  return hasExpression(expression) ? applyExpression(base, expression) : base;
 };

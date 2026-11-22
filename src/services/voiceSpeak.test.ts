@@ -424,3 +424,26 @@ test('a piece of a long line that is only a sound cue is not sent alone', async 
   assert.deepEqual(calls, ['The quick brown fox jumps over the lazy dog every morning.']);
   assert.equal(item.prompt, 'The quick brown fox jumps over the lazy dog every morning.');
 });
+
+test('another voice setting made on the page is another recording, and only ElevenLabs reads it', async () => {
+  const { speaker, calls, settingsSeen } = makeSpeaker();
+  const eleven: VoiceSettings = { engine: 'elevenlabs', voice: 'abc', rate: 0, pitch: 0, volume: 0 };
+  await speaker.speak('Get out.', eleven);
+  await speaker.speak('Get out.', { ...eleven, elevenSettings: { stability: 0.3 } });
+  await speaker.speak('Get out.', { ...eleven, elevenSettings: { stability: 0.3 } });
+  await speaker.speak('Get out.', { ...eleven, elevenSettings: { stability: 0.35 } });
+  await speaker.speak('Get out.', { ...eleven, elevenSettings: { style: 0.4, stability: 0.3 } });
+  assert.equal(calls.length, 4, 'plain, 0.3, 0.35 and 0.3 with a style are four recordings; 0.3 again is remembered');
+  assert.deepEqual(settingsSeen.map((used) => used.elevenSettings), [undefined, { stability: 0.3 }, { stability: 0.35 }, { style: 0.4, stability: 0.3 }]);
+  assert.equal(speaker.pendingCalls('Get out.', { ...eleven, elevenSettings: { stability: 0.3 } }), 0);
+  assert.equal(speaker.pendingCalls('Get out.', { ...eleven, elevenSettings: { stability: 0.9 } }), 1);
+  // Another engine ignores it: the same line with and without it is one recording.
+  await speaker.speak('Hello there.', SETTINGS);
+  await speaker.speak('Hello there.', { ...SETTINGS, elevenSettings: { stability: 0.3 } });
+  assert.equal(calls.filter((text) => text === 'Hello there.').length, 1);
+  // A mood on top of the setting is another recording again.
+  await speaker.speak('[mood: angry] Get out.', { ...eleven, elevenSettings: { stability: 0.3 } });
+  assert.equal(speaker.pendingCalls('[mood: angry] Get out.', { ...eleven, elevenSettings: { stability: 0.3 } }), 0);
+  assert.equal(settingsSeen[settingsSeen.length - 1].elevenSettings?.stability, 0.3, 'the setting travels with the mood');
+  assert.ok(settingsSeen[settingsSeen.length - 1].expression, 'and the mood\'s change is still there to be added to it');
+});

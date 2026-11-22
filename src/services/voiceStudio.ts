@@ -66,6 +66,11 @@ export type VoiceSettings = {
    * speed, stability and style (see voiceMood.ts and elevenLabsSettings.ts).
    */
   expression?: import('./voiceMood').Expression;
+  /**
+   * ElevenLabs only, saved with the page's settings: the speed, stability, similarity, style and speaker boost the user set for the voice, each
+   * replacing the voice's own value (see elevenLabsSettings.ts). A field that was not set is the voice's own; a mood in a line is added on top.
+   */
+  elevenSettings?: import('./elevenLabsSettings').ElevenTuning;
   /** Set for one line only (never saved): how Gemini is told to say it ("sadly", "very quickly"), or the audio tags an Eleven v3 voice is sent ("[sad] [quickly]"), from a mood or a speed in the line. */
   style?: string;
 };
@@ -374,7 +379,7 @@ export const synthesizeVoice = async (text: string, settings: VoiceSettings): Pr
   let item: MediaItem;
   if (settings.engine === 'gemini') item = await (await import('./geminiService')).generateSpeechWithTTS(geminiSpeechText(clean, settings.style), undefined, voice || 'Kore');
   else if (settings.engine === 'minimax') item = await (await import('./replicateService')).generateSpeechWithMinimax(clean, { voice, speed: Math.max(0.5, Math.min(2, 1 + settings.rate / 100)) });
-  else item = await (await import('./elevenLabsService')).generateSpeechWithElevenLabs(usesAudioTags(settings.model) ? audioTagsText(clean, settings.style) : clean, { voiceId: voice, modelId: settings.model || undefined, expression: settings.expression });
+  else item = await (await import('./elevenLabsService')).generateSpeechWithElevenLabs(usesAudioTags(settings.model) ? audioTagsText(clean, settings.style) : clean, { voiceId: voice, modelId: settings.model || undefined, expression: settings.expression, tuning: settings.elevenSettings });
   return { ...item, name: `${settings.engine}_${slug(clean)}.${item.name?.split('.').pop() || 'mp3'}`, prompt: clean, generatedBy: `${VOICE_ENGINE_LABELS[settings.engine]} ${voice || 'default'}` };
 };
 

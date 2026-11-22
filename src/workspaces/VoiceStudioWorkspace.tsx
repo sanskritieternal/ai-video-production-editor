@@ -42,6 +42,8 @@ import { clipLanguage, describeTargets, planCharacterConversions, type ConvertTa
 import VoiceTranslateBox from '../components/VoiceTranslateBox';
 import VoiceDubBox, { type DubState } from '../components/VoiceDubBox';
 import VoiceSelfTestBox from '../components/VoiceSelfTestBox';
+import ElevenVoiceSettingsBox from '../components/ElevenVoiceSettingsBox';
+import { describeTuning } from '../services/elevenLabsSettings';
 import { describeDubPlacement, loadDubFitMode, planDubPlacements, saveDubFitMode, type DubEntry, type DubFitMode, type SpeakerSamplePlan } from '../services/voiceDub';
 import { decodeMediaRanges } from '../services/voiceSampleDecode';
 import type { SampleInput } from '../services/voiceSample';
@@ -924,6 +926,19 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     if (engine === 'elevenlabs' && delivery && !usesAudioTags(modelId) && speechModelList.find((entry) => entry.id === modelId)?.canUseStyle === false) return `${delivery.mood || `speed ${delivery.speed}×`}: this ElevenLabs model takes no speed, stability or style change, so the line is said as usual`;
     return describeDelivery(delivery, engine, modelId);
   };
+  /** Why the speed, stability, similarity and style set on the page are not sent with a model ('' when they are): a model that takes no style setting, and Eleven v3, which is directed with tags. */
+  const elevenSettingsUnavailable = (model: string | undefined): string => {
+    if (usesAudioTags(model)) return 'Eleven v3 and the later models are directed with audio tags (moods and sound cues), so these settings are not sent with them.';
+    if (speechModelList.find((entry) => entry.id === (model || DEFAULT_SPEECH_MODEL))?.canUseStyle === false) return 'This ElevenLabs model takes no speed, stability, similarity or style setting, so these are not sent with it.';
+    return '';
+  };
+  /** The speed, stability and the rest that were set on the page for the ElevenLabs voice a clip was made with, and whether its model took them. */
+  const tuningNote = (clip: Clip): string => {
+    const engine = clip.voice?.engine || clip.engine || settings.engine;
+    const words = engine === 'elevenlabs' ? describeTuning(clip.voice?.elevenSettings) : '';
+    if (!words) return '';
+    return elevenSettingsUnavailable(clipModel(clip, engine) === DEFAULT_SPEECH_MODEL ? undefined : clipModel(clip, engine)) ? `Voice settings set on the page (${words}): not sent, this model takes none` : `Voice settings set on the page: ${words}`;
+  };
   /** What the voice a clip was made with did with the sound cues of its line ([laughs]): sent where they stand, or left out. */
   const cueNote = (clip: Clip): string => {
     const engine = clip.voice?.engine || clip.engine || settings.engine;
@@ -1270,6 +1285,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
               </label>
               <button type="button" className="app-button app-secondary text-xs" onClick={() => void loadElevenVoices()}>{elevenVoices.length ? 'Reload my voices' : 'Load my ElevenLabs voices'}</button>
               <input className="app-input app-input--compact text-xs" placeholder="Voice ID" value={settings.voice} onChange={(event) => update({ voice: event.target.value })} aria-label="ElevenLabs voice ID" />
+              <ElevenVoiceSettingsBox voiceId={settings.voice} tuning={settings.elevenSettings} onTuning={(next) => update({ elevenSettings: next })} unavailable={elevenSettingsUnavailable(settings.model)} />
               <ul className="min-h-0 overflow-y-auto">
                 {elevenVoices.map((voice) => (
                   <li key={voice.voice_id} className={`mb-1 flex items-center gap-2 rounded-lg border px-2 py-1.5 text-xs ${settings.voice === voice.voice_id ? 'border-accent/40 bg-accent/10' : 'border-transparent hover:bg-fg/5'}`}>
@@ -1587,6 +1603,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                 <div className="mb-1 line-clamp-2 text-fg-muted" title={clip.text}>{clip.speaker && <strong className="mr-1 text-fg" data-testid="clip-speaker">{clip.speaker}:</strong>}{clip.silent ? <em data-testid="clip-pause">Pause{clip.item?.duration ? ` · ${clip.item.duration.toFixed(1)} s` : ''}</em> : clip.text}</div>
                 {!clip.silent && clip.raw && deliveryNote(clip) && <div className="mb-1 text-[10px] text-fg-subtle" data-testid="clip-delivery">{deliveryNote(clip)}</div>}
                 {!clip.silent && clip.raw && cueNote(clip) && <div className="mb-1 text-[10px] text-fg-subtle" data-testid="clip-cues">{cueNote(clip)}</div>}
+                {!clip.silent && tuningNote(clip) && <div className="mb-1 text-[10px] text-fg-subtle" data-testid="clip-tuning">{tuningNote(clip)}</div>}
                 {clip.status === 'making' && <div className="text-accent">Speaking…</div>}
                 {clip.status === 'waiting' && <div className="text-fg-subtle">Waiting…</div>}
                 {clip.status === 'error' && <div className="text-danger">{clip.error}</div>}

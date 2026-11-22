@@ -192,6 +192,21 @@ for (let i = 0; i < rounds; i += 1) {
   run('parsePreviews', junk, refusing('DesignError', () => design.parsePreviews(junk)));
   run('parseCreatedVoice', junk, refusing('DesignError', () => design.parseCreatedVoice(junk)));
   run('parseVoiceSettings', junk, () => settings.parseVoiceSettings(junk), (r) => (r.stability >= 0 && r.stability <= 1 && r.speed >= 0.7 && r.speed <= 1.2 && r.style >= 0 && r.style <= 1) ? '' : 'out of range');
+  // The voice settings a user (or an agent) sets for an ElevenLabs voice: anything can arrive.
+  {
+    const tuned = pick([junk, { stability: hostile(), similarity_boost: hostile(), style: hostile(), speed: hostile(), use_speaker_boost: pick([true, false, 'yes', null]) }, { speed: hostile() }, { style: hostile(), extra: one }]);
+    const clean = run('sanitizeTuning', tuned, () => settings.sanitizeTuning(tuned), (r) => {
+      if (r === undefined) return '';
+      if (!r || typeof r !== 'object' || !Object.keys(r).length) return 'an empty tuning that is not undefined';
+      for (const key of ['stability', 'similarity_boost', 'style']) if (key in r && !(Number.isFinite(r[key]) && r[key] >= 0 && r[key] <= 1)) return key + ' out of range';
+      if ('speed' in r && !(Number.isFinite(r.speed) && r.speed >= 0.7 && r.speed <= 1.2)) return 'speed out of range';
+      if ('use_speaker_boost' in r && typeof r.use_speaker_boost !== 'boolean') return 'speaker boost is not true or false';
+      return Object.keys(r).every((key) => ['stability', 'similarity_boost', 'style', 'speed', 'use_speaker_boost'].includes(key)) ? '' : 'a field that is not a voice setting';
+    });
+    run('applyTuning', tuned, () => settings.applyTuning(settings.DEFAULT_ELEVEN_SETTINGS, tuned), (r) => (r.stability >= 0 && r.stability <= 1 && r.speed >= 0.7 && r.speed <= 1.2 && r.style >= 0 && r.style <= 1 && r.similarity_boost >= 0 && r.similarity_boost <= 1 ? '' : 'a setting out of range'));
+    run('tuningKey', tuned, () => settings.tuningKey(tuned), (r) => (typeof r === 'string' && !/NaN|Infinity|undefined/.test(r) && (r === '') === (clean === undefined) ? '' : 'a key that does not match the tuning'));
+    run('describeTuning', tuned, () => settings.describeTuning(tuned), (r) => (typeof r === 'string' && !/NaN|Infinity|undefined/.test(r) && (r === '') === (clean === undefined) ? '' : 'a sentence that does not match the tuning'));
+  }
   run('speechModels', junk, () => models.speechModels(junk));
   run('conversionModels', junk, () => convert.conversionModels(junk));
   run('modelLanguageNote', t, () => models.modelLanguageNote({ id: 'm', name: 'M', languages: pick([[], ['en'], ['hi', 'gu']]) }, t, []));
