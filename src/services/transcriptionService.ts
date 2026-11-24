@@ -87,8 +87,23 @@ export const transcribeWithScribe = async (audio: TranscriptionAudioInput, fetch
   } finally { clearTimeout(timeout); }
 };
 
-export const transcribeAudioWithSelectedProvider = async (audio: TranscriptionAudioInput): Promise<TimedTranscript> => {
+const transcribeAskingTheService = async (audio: TranscriptionAudioInput): Promise<TimedTranscript> => {
   if (getTranscriptionProvider() === 'elevenlabs-scribe-v3') return transcribeWithScribe(audio);
   const { transcribeAudioWithWordTimings: transcribeWithGemini } = await import('./geminiService.ts');
   const result = await transcribeWithGemini(audio); return { ...result, provider: 'gemini', modelId: 'gemini-3.1-flash-preview' };
+};
+
+/**
+ * What the selected provider heard in the audio. The same audio, provider, model and key terms are answered once and kept between sessions
+ * (voiceAnswers.ts), so a clip that is transcribed again, after a restart or for another step of a dub, is not paid for twice. Where the app has
+ * no database (a plain test) the service is asked every time, as before.
+ */
+export const transcribeAudioWithSelectedProvider = async (audio: TranscriptionAudioInput, options: { fresh?: boolean } = {}): Promise<TimedTranscript> => {
+  if (typeof indexedDB === 'undefined') return transcribeAskingTheService(audio);
+  let kept: typeof import('./voiceAnswersApp') | undefined;
+  try { kept = await import('./voiceAnswersApp'); } catch { kept = undefined; }
+  if (!kept) return transcribeAskingTheService(audio);
+  const provider = getTranscriptionProvider();
+  const model = provider === 'elevenlabs-scribe-v3' ? ELEVENLABS_SCRIBE_MODEL_ID : 'gemini-3.1-flash-preview';
+  return (await kept.rememberTranscript(audio, provider, model, () => transcribeAskingTheService(audio), options)).value;
 };

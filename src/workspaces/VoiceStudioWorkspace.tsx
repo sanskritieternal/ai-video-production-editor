@@ -29,6 +29,7 @@ import { CAPTION_FORMATS, CAPTION_SHAPES, captionsAtTimes, captionsForClip, capt
 import { describeScriptTools, extraSentCharacters, parseDirectives, parseScriptText, shownTimings, type ScriptNote } from '../services/voiceScript';
 import { MAX_PIECE_CHOICES, forgetSpokenLines, lineStore, loadMaxPiece, loadRememberLines, measureSpeakerLevels, pendingVoiceCalls, planVoiceLine, saveMaxPiece, saveRememberLines, speakScripted, type SpeakStats } from '../services/voiceScripted';
 import VoiceLineMemoryRow from '../components/VoiceLineMemoryRow';
+import { answerStore } from '../services/voiceAnswersApp';
 import { takesVary } from '../services/voiceLineCache';
 import { voiceSetupProblems as collectVoiceProblems } from '../services/voiceCheck';
 import { voiceLanguageNote } from '../services/voiceTranslate';
@@ -1509,9 +1510,9 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                 </label>
                 <p className="text-[11px] text-fg-subtle">A line longer than this is cut at sentence ends (including the Hindi danda । ॥), spoken piece by piece and joined into one clip with short gaps. Automatic: a custom server 800 characters (or its own limit), Edge, Azure and Windows 15,000, the others never cut.</p>
                 <VoiceLineMemoryRow
-                  store={lineStore} remember={rememberLines}
-                  onRemember={(on) => { setRememberLines(on); saveRememberLines(on); lineStore?.setEnabled(on); if (!on) notify('Spoken lines are no longer kept, and the ones kept were forgotten.', { tone: 'info' }); }}
-                  onForget={() => { forgetSpokenLines(); notify('The lines spoken earlier are forgotten: Speak asks the voice for everything again.', { tone: 'info' }); }}
+                  store={lineStore} answers={answerStore} remember={rememberLines}
+                  onRemember={(on) => { setRememberLines(on); saveRememberLines(on); lineStore?.setEnabled(on); answerStore?.setEnabled(on); if (!on) notify('Spoken lines, transcripts and translations are no longer kept, and the ones kept were forgotten.', { tone: 'info' }); }}
+                  onForget={() => { forgetSpokenLines(); void answerStore?.forget(); notify('The lines spoken earlier, and the transcripts and translations kept, are forgotten: the voice and the services are asked for everything again.', { tone: 'info' }); }}
                 />
               </div>
             )}

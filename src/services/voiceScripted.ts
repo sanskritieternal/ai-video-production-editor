@@ -9,6 +9,7 @@ import { decodeDataUrl } from './dataUrl';
 import { DEFAULT_LINE_LIMITS, createLineStore, type LineStore } from './voiceLineStore';
 import { registeredBlob } from '../utils/blobRegistry';
 import { createIdbLineBackend } from './voiceLineStoreIdb';
+import { loadRememberLines, saveRememberLines } from './voiceRemember';
 import { createSpeaker, type SpeakOptions, type SpeakStats } from './voiceSpeak';
 import type { ScriptPlan } from './voiceScript';
 
@@ -52,15 +53,8 @@ const serverKey = (settings: VoiceSettings): string => {
 
 const memory = new ClipCache<MediaItem>();
 
-const REMEMBER_KEY = 'voice_remember_lines_v1';
-
-/** Whether the lines the voices said are kept between sessions (on unless the user turned it off). */
-export const loadRememberLines = (): boolean => {
-  try { return window.localStorage.getItem(REMEMBER_KEY) !== '0'; } catch { return true; }
-};
-export const saveRememberLines = (on: boolean) => {
-  try { window.localStorage.setItem(REMEMBER_KEY, on ? '1' : '0'); } catch { /* storage blocked */ }
-};
+// The switch is shared with the kept transcripts and translations (voiceAnswersApp.ts), so it lives in voiceRemember.ts.
+export { loadRememberLines, saveRememberLines };
 
 /** The sound behind a clip's address: a data: address as it is, a blob: address the page made (ElevenLabs, Gemini and MiniMax clips are one) from the Blob the page kept. */
 const soundOf = async (url: string): Promise<{ bytes: Uint8Array; mime: string } | undefined> => {

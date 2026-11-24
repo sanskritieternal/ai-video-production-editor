@@ -26,7 +26,7 @@ import { VOICE_PROFILE_ENGINES, describeProfile, findCharacterForSpeaker, lockVo
 import { getExtra, setExtra } from '../projectExtras.ts';
 import { DEFAULT_VOICES } from '../../services/voiceDefaults.ts';
 import type { ReferenceItem } from '../../types.ts';
-import { getPipelineTextAvailability, getResolvedPipelineTextSelection } from '../../services/pipelineTextService.ts';
+import { describePipelineTextSelection, getPipelineTextAvailability, getResolvedPipelineTextSelection } from '../../services/pipelineTextService.ts';
 import {
   COMMERCIAL_LABELS, CORE_LANGUAGE_LABELS, VOICE_MODELS, VOICE_MODELS_CHECKED, VOICE_MODEL_TASK_LABELS, filterVoiceModels,
   type CoreLanguage, type VoiceModelTask,
@@ -368,7 +368,7 @@ const tools: StudioTool[] = [
   },
   {
     name: 'voice_translate_script',
-    description: 'Translates a voice-over script into another language with the text provider chosen in Settings (Gemini, a local model or a signed-in agent), and returns it as a script again: speaker names ("Ravi: …"), [pause …], [interrupt] and [[shown|spoken]] are carried over untouched and only the words are translated, line by line, so the result can go straight to voice_speak or the Voice page. mode "fit" (default) tells the model how long each line takes to say so the translation does not run long; "same" keeps the meaning only. Names listed in keep are written in the target script but not translated; glossary entries are always translated the given way. With Gemini as the text provider it spends credits and needs confirm: true. Does not change the project. After speaking, compare lengths with voice_fit_check. Language codes: ' + LANGUAGES.map((language) => language.code).join(', ') + '.',
+    description: 'Translates a voice-over script into another language with the text provider chosen in Settings (Gemini, a local model or a signed-in agent), and returns it as a script again: speaker names ("Ravi: …"), [pause …], [interrupt] and [[shown|spoken]] are carried over untouched and only the words are translated, line by line, so the result can go straight to voice_speak or the Voice page. mode "fit" (default) tells the model how long each line takes to say so the translation does not run long; "same" keeps the meaning only. Names listed in keep are written in the target script but not translated; glossary entries are always translated the given way. With Gemini as the text provider it spends credits and needs confirm: true. The answers of the model are kept between sessions (the same script, language, mode and provider give the same words and cost nothing again; fresh: true asks the model again for new wording). Does not change the project. After speaking, compare lengths with voice_fit_check. Language codes: ' + LANGUAGES.map((language) => language.code).join(', ') + '.',
     parameters: {
       type: 'object',
       properties: {
@@ -378,6 +378,7 @@ const tools: StudioTool[] = [
         keep: { type: 'array', items: { type: 'string' }, description: 'Names or terms to keep as names (transliterated, not translated)' },
         glossary: { type: 'array', items: { type: 'object', properties: { source: { type: 'string' }, target: { type: 'string' } }, required: ['source', 'target'] }, description: 'Terms that must always be translated this way' },
         from: { type: 'string', description: 'Language code of the script, when known (for example from voice_dub_lines)' },
+        fresh: { type: 'boolean', description: 'Ask the model again even where its answer was kept, for new wording (the new answer replaces the kept one)' },
         lineSeconds: { type: 'array', items: { type: 'number' }, description: 'How long the original of each non-empty line takes to say, in order (the length of each line from voice_dub_lines); used by mode fit instead of an estimate' },
         ...CONFIRM_PROP,
       },
@@ -395,13 +396,16 @@ const tools: StudioTool[] = [
       if (selection.providerId === 'gemini-api') requireConfirm(args, 'Translating with Gemini');
       const extra = parseKeepList([...(Array.isArray(args.keep) ? args.keep : []).map(String), ...(Array.isArray(args.glossary) ? args.glossary : []).map((entry) => { const row = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>; return `${String(row.source ?? '')} = ${String(row.target ?? '')}`; })].join('\n'));
       const ask = translationAsker || (async (prompt: string, shape: 'lines' | 'line') => (await import('../../services/geminiService')).askVoiceTranslation(prompt, shape));
+      // The model's answers of earlier sessions (not under a test's own asker, and not where the window has no database).
+      const answers = !translationAsker && typeof indexedDB !== 'undefined' ? (await import('../../services/voiceAnswersApp')).translationAnswers(describePipelineTextSelection(selection)) : undefined;
       const seconds = new Map<string, number>();
       const spoken = Array.isArray(args.lineSeconds) ? args.lineSeconds : [];
       text.split(/\r\n?|\n/).filter((line) => line.trim()).forEach((line, index) => { if (typeof spoken[index] === 'number' && spoken[index] > 0) seconds.set(line.trim(), spoken[index]); });
-      const result = await translateScript(text, { target, source: findLanguage(typeof args.from === 'string' ? args.from : ''), mode: args.mode === 'same' ? 'same' : 'fit', keep: extra.keep, glossary: extra.glossary, secondsFor: (raw) => seconds.get(raw.trim()), ask: (prompt) => ask(prompt, 'lines') });
+      const result = await translateScript(text, { target, source: findLanguage(typeof args.from === 'string' ? args.from : ''), mode: args.mode === 'same' ? 'same' : 'fit', keep: extra.keep, glossary: extra.glossary, secondsFor: (raw) => seconds.get(raw.trim()), ask: (prompt) => ask(prompt, 'lines'), ...(answers ? { answers, fresh: args.fresh === true } : {}) });
       return {
         language: target.name, code: target.code, mode: args.mode === 'same' ? 'same' : 'fit',
         translatedLines: result.translatedCount, untranslatedLines: result.unanswered,
+        ...(result.reused ? { answersKept: result.reused } : {}),
         text: result.text,
         notes: result.lines.flatMap((line, index) => line.notes.map((note) => ({ line: index + 1, note }))),
       };

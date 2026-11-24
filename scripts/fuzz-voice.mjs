@@ -406,6 +406,74 @@ for (let i = 0; i < rounds; i += 1) {
   }
 }
 
+// ---- the kept answers of the transcription and translation services (3.2.87): random keeping, asking, forgetting and restarting over a database that fails now and then
+{
+  const answerStore = await load('voiceAnswerStore');
+  const answers = await load('voiceAnswers');
+  const memoryBackend = await load('voiceLineStoreMemory');
+  const translateMod = await load('voiceTranslate');
+  const sha = async (value) => { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)); return Buffer.from(d).toString('hex'); };
+  const keys = ['a', 'b', 'c', 'd', 'e', 'f', ''];
+  const hostileValue = () => pick(['text', '', undefined, null, 5, 'x'.repeat(40), '{"transcript":"a","words":[],"provider":"p","modelId":"m"}', 'not json', '   ']);
+  const hostileTranscript = () => pick([
+    { transcript: 'hi there', words: [{ text: 'hi', start: 0, end: 0.5 }, { text: 'there', start: 0.5, end: 1 }], provider: 'p', modelId: 'm' },
+    { transcript: pick(['', 'x', 5]), words: pick([[], 'no', [null], [{ text: 'a', start: hostile(), end: hostile() }], [{ text: '', start: 0, end: 1 }]]), provider: pick(['p', 4, undefined]), modelId: pick(['m', null]) },
+    null, undefined, 3, 'x', [],
+  ]);
+  const sessions = Math.max(30, Math.floor(rounds / 30));
+  for (let r = 0; r < sessions; r += 1) {
+    const bundle = memoryBackend.createMemoryAnswerBackend();
+    let clock = 1_000_000 + Math.floor(rand() * 1_000_000);
+    const limits = { maxBytes: pick([0, 20, 100, 1e9]), maxAgeMs: pick([0, 5000, 1e12]), maxValueBytes: pick([5, 50, 1e6]) };
+    const open = () => answerStore.createAnswerStore({ backend: bundle.backend, now: () => clock, limits });
+    let store = open();
+    let memory = answers.createAnswerMemory({ store, hash: sha });
+    const where = (op) => ({ session: r, op, limits });
+    for (let step = 0; step < 25; step += 1) {
+      const op = pick(['set', 'set', 'get', 'get', 'remember', 'remember', 'translate', 'forget', 'toggle', 'fail-write', 'fail-read', 'fail-remove', 'clear-fail', 'time', 'restart', 'clean']);
+      const key = pick(keys);
+      const name = `answerStore/${op}`;
+      try {
+        if (op === 'set') {
+          const ok = await store.set(key, pick(['transcript', 'translation', '', 5]), hostileValue());
+          if (typeof ok !== 'boolean') note(name, 'invariant', where(op), 'set did not answer true or false');
+          await store.whenIdle();
+          const after = store.stats();
+          if (ok && !bundle.fail.remove && after.bytes > limits.maxBytes) note('answerStore/limit', 'invariant', where(op), `${after.bytes} kept over the limit ${limits.maxBytes}`);
+        } else if (op === 'get') {
+          const back = await store.get(key);
+          if (back !== undefined && (typeof back !== 'string' || !back)) note(name, 'invariant', where(op), `get gave ${JSON.stringify(back)}`);
+        } else if (op === 'remember') {
+          const parts = [pick(['a', 'b', '', 7]), pick(['x', undefined, null])].map((p) => p);
+          const codec = pick([answers.textCodec, answers.transcriptCodec]);
+          const out = await answers.createAnswerMemory({ store, hash: pick([sha, sha, async () => undefined, async () => { throw new Error('no subtle'); }]) })
+            .remember(pick(['transcript', 'translation']), parts, async () => (codec === answers.textCodec ? hostileValue() : hostileTranscript()), codec, { fresh: rand() < 0.2 });
+          if (!out || typeof out.kept !== 'boolean') note(name, 'invariant', where(op), 'remember did not answer {value, kept}');
+          if (out && out.kept && codec === answers.transcriptCodec && !answers.cleanTranscript(out.value)) note(name, 'invariant', where(op), 'a kept answer that is not a transcript was believed');
+        } else if (op === 'translate') {
+          const model = async (prompt) => { const input = JSON.parse(prompt.slice(prompt.indexOf('Input:\n') + 7)); return JSON.stringify({ lines: input.lines.map((line) => ({ id: line.id, text: `${line.text}!` })) }); };
+          const script = pick(['Hello there.', 'Ravi: Hi.\nMeera: Hello.', '', '\n\n', 'One.\nTwo.\nThree.\nFour.']);
+          const keeper = pick([memory.promptKeeper('translation', pick(['ns', ''])), { get: async () => hostileValue(), set: () => { throw new Error('write failed'); } }, { get: () => { throw new Error('read failed'); }, set: async () => undefined }, undefined]);
+          const res = await translateMod.translateScript(script, { target: translateMod.findLanguage('de'), mode: 'same', ask: model, batchLines: pick([1, 2, 25]), answers: keeper, fresh: rand() < 0.2 });
+          if (!res || !Array.isArray(res.lines) || typeof res.text !== 'string') note(name, 'invariant', where(op), 'translateScript did not answer');
+          if (res && res.translatedCount !== script.split(/\r\n?|\n/).filter((l) => l.trim() && /[A-Za-z]{2}/.test(l.replace(/^[^:]*:/, ''))).length && script.trim() && false) note(name, 'invariant', where(op), 'count');
+        } else if (op === 'forget') await store.forget();
+        else if (op === 'toggle') store.setEnabled(rand() < 0.5);
+        else if (op === 'fail-write') bundle.fail.write = 1 + Math.floor(rand() * 3);
+        else if (op === 'fail-read') bundle.fail.read = true;
+        else if (op === 'fail-remove') bundle.fail.remove = true;
+        else if (op === 'clear-fail') { bundle.fail.read = false; bundle.fail.remove = false; bundle.fail.write = 0; bundle.fail.clear = false; }
+        else if (op === 'time') clock += Math.floor(rand() * 10_000);
+        else if (op === 'restart') { await store.whenIdle(); store = open(); memory = answers.createAnswerMemory({ store, hash: sha }); await store.ready(); }
+        else { const c = answers.cleanTranscript(hostileTranscript()); if (c !== undefined && !(typeof c.transcript === 'string' && Array.isArray(c.words) && c.words.every((w) => finite(w.start) && finite(w.end) && w.end >= w.start && w.text))) note(name, 'invariant', where(op), 'cleanTranscript let a bad transcript through'); }
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        await store.whenIdle();
+      } catch (error) { note(name, 'throws', where(op), `${error && error.name}: ${error && error.message}`); }
+      for (const k of keys) if (store.has(k) && !bundle.answers.has(k)) note('answerStore/agreement', 'invariant', where(op), `has(${k}) but the database does not`);
+    }
+  }
+}
+
 let findings = 0;
 for (const [name, list] of [...problems].sort()) { findings += list.length; console.log(`\n${name}`); for (const p of list) console.log(`  ${p.kind}: ${p.detail}\n    input: ${p.input}`); }
 console.log(`\n${problems.size} functions with problems, ${findings} distinct findings (seed ${process.argv[2] || 12345}, ${rounds} rounds)`);

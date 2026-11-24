@@ -295,12 +295,23 @@ export type TranslateOptions = {
   secondsFor?: (raw: string) => number | undefined;
   /** One call to the text provider: the prompt in, the reply text out. */
   ask: (prompt: string) => Promise<string>;
+  /**
+   * Replies kept from earlier (voiceAnswers.ts): a prompt with a kept reply that still answers every line of its batch is not asked again, and a
+   * reply is kept only when it did answer every line (a reply that left lines out is not worth keeping).
+   */
+  answers?: { get: (prompt: string) => Promise<string | undefined>; set: (prompt: string, reply: string) => unknown };
+  /** Ask the provider again even where a reply was kept, and keep the new reply in its place. */
+  fresh?: boolean;
   batchLines?: number;
   isCancelled?: () => boolean;
   onProgress?: (done: number, total: number) => void;
 };
 
-export type TranslationResult = { lines: TranslatedLine[]; text: string; translatedCount: number; unanswered: number };
+export type TranslationResult = {
+  lines: TranslatedLine[]; text: string; translatedCount: number; unanswered: number;
+  /** How many of the provider's replies came from the kept ones instead of a new call. */
+  reused?: number;
+};
 
 const estimateSeconds = (body: string) => Math.max(0.5, Math.round((body.replace(MARKER, ' ').split(/\s+/).filter(Boolean).length / 2.5) * 10) / 10);
 
@@ -325,14 +336,32 @@ export const translateScript = async (script: string, options: TranslateOptions)
   for (let at = 0; at < todo.length; at += limit) batches.push(todo.slice(at, at + limit));
   let done = 0;
   let unanswered = 0;
+  let reused = 0;
+  /** The answers for these lines: from a kept reply that answers all of them, else from the provider (and kept when it answered all of them). */
+  const answersFor = async (prompt: string, ids: number[]): Promise<Map<number, string>> => {
+    if (options.answers && !options.fresh) {
+      // A keeper that fails, even before it answers, is a keeper that kept nothing.
+      const kept = await Promise.resolve().then(() => options.answers!.get(prompt)).catch(() => undefined);
+      if (typeof kept === 'string') {
+        const parsed = parseTranslationReply(kept, ids).byId;
+        if (ids.every((id) => parsed.has(id))) { reused += 1; return parsed; }
+      }
+    }
+    const reply = await options.ask(prompt);
+    const parsed = parseTranslationReply(reply, ids).byId;
+    if (options.answers && ids.every((id) => parsed.has(id))) {
+      try { void Promise.resolve(options.answers.set(prompt, reply)).catch(() => undefined); } catch { /* the translation is used either way */ }
+    }
+    return parsed;
+  };
   for (const batch of batches) {
     if (options.isCancelled?.()) break;
     const ids = batch.map((entry) => entry.id);
-    let answers = parseTranslationReply(await options.ask(buildTranslationPrompt(batch.map(toPrompt), promptOptions)), ids).byId;
+    let answers = await answersFor(buildTranslationPrompt(batch.map(toPrompt), promptOptions), ids);
     const missing = ids.filter((id) => !answers.has(id));
     if (missing.length && !options.isCancelled?.()) {
       // One more try for the lines the model left out.
-      const again = parseTranslationReply(await options.ask(buildTranslationPrompt(batch.filter((entry) => missing.includes(entry.id)).map(toPrompt), promptOptions)), missing).byId;
+      const again = await answersFor(buildTranslationPrompt(batch.filter((entry) => missing.includes(entry.id)).map(toPrompt), promptOptions), missing);
       answers = new Map([...answers, ...again]);
     }
     for (const entry of batch) {
@@ -350,7 +379,7 @@ export const translateScript = async (script: string, options: TranslateOptions)
     done += batch.length;
     options.onProgress?.(done, todo.length);
   }
-  return { lines: result, text: result.map((line) => line.translated).join('\n'), translatedCount: result.filter((line) => line.wasTranslated).length, unanswered };
+  return { lines: result, text: result.map((line) => line.translated).join('\n'), translatedCount: result.filter((line) => line.wasTranslated).length, unanswered, ...(options.answers ? { reused } : {}) };
 };
 
 // --- A shorter line ----------------------------------------------------------------------------------------------------

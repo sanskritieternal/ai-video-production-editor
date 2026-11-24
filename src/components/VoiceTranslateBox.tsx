@@ -5,6 +5,7 @@
 import React, { useRef, useState } from 'react';
 import { notify } from '../services/appDialogs';
 import { describePipelineTextSelection, getPipelineTextAvailability } from '../services/pipelineTextService';
+import { translationAnswers } from '../services/voiceAnswersApp';
 import {
   LANGUAGES, findLanguage, fitVerdict, parseKeepList, shortenLine, suggestVoiceFor, translateScript, voiceLanguageCode,
   type Language, type TranslatedLine, type VoiceChoice,
@@ -56,6 +57,8 @@ const VoiceTranslateBox: React.FC<Props> = ({ text, setText, names, secondsFor, 
   const [error, setError] = useState<string | null>(null);
   const [versions, setVersions] = useState<Version[]>([]);
   const [result, setResult] = useState<Result | null>(null);
+  // Ask the model again even where its answer was kept (for new wording).
+  const [again, setAgain] = useState(false);
   const cancelRef = useRef(false);
 
   const remember = (patch: Partial<{ target: string; mode: Mode; keep: string }>) => {
@@ -82,6 +85,8 @@ const VoiceTranslateBox: React.FC<Props> = ({ text, setText, names, secondsFor, 
     try {
       const outcome = await translateScript(source, {
         target: language, source: findLanguage(sourceCode) ?? null, mode, keep: [...new Set([...names, ...extra.keep])], glossary: extra.glossary, secondsFor, ask: (prompt) => ask(prompt),
+        // What the model answered before is kept (under this provider and model), so the same script gives the same words; "New wording" asks again.
+        answers: translationAnswers(describePipelineTextSelection()), fresh: again,
         isCancelled: () => cancelRef.current,
         onProgress: (done, total) => setBusy(`Translating… ${done} of ${total} lines`),
       });
@@ -91,7 +96,7 @@ const VoiceTranslateBox: React.FC<Props> = ({ text, setText, names, secondsFor, 
         { id: language.code, label: language.name, text: outcome.text },
       ]);
       setResult({ target: language, lines: outcome.lines });
-      notify(`${outcome.translatedCount} line${outcome.translatedCount === 1 ? '' : 's'} translated into ${language.name}${outcome.unanswered ? `; ${outcome.unanswered} could not be translated and stay as they were` : ''}. Read them below, then press "Use this translation".`, { tone: outcome.unanswered ? 'warning' : 'success' });
+      notify(`${outcome.translatedCount} line${outcome.translatedCount === 1 ? '' : 's'} translated into ${language.name}${outcome.unanswered ? `; ${outcome.unanswered} could not be translated and stay as they were` : ''}${outcome.reused ? ` (${outcome.reused === 1 ? 'one answer of the model was' : `${outcome.reused} answers of the model were`} kept from before: tick New wording to ask again)` : ''}. Read them below, then press "Use this translation".`, { tone: outcome.unanswered ? 'warning' : 'success' });
     } catch (failure) {
       setError(errorText(failure));
     } finally {
@@ -151,6 +156,10 @@ const VoiceTranslateBox: React.FC<Props> = ({ text, setText, names, secondsFor, 
               </select>
             </label>
             <button type="button" className="app-button app-primary text-xs" disabled={Boolean(busy)} onClick={() => void translate()} data-testid="voice-translate-run">Translate</button>
+            <label className="flex items-center gap-1 text-[11px] text-fg-muted" title="The model's answers are kept, so translating the same script again gives the same words and costs nothing. Tick this to ask the model again for new wording.">
+              <input type="checkbox" checked={again} onChange={(event) => setAgain(event.target.checked)} aria-label="Ask the model again for new wording" data-testid="voice-translate-again" />
+              New wording
+            </label>
             {busy && <button type="button" className="app-button text-xs" onClick={() => { cancelRef.current = true; }}>Stop</button>}
             {busy && <span className="text-[11px] text-accent" role="status">{busy}</span>}
           </div>
