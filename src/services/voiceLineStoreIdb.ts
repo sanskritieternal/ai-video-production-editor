@@ -1,18 +1,27 @@
-// The browser database behind voiceLineStore.ts (the app's window has one; the tests use a Map). Two stores: a small index
-// of what is kept (read at start, so the sound is never loaded just to count lines) and the lines themselves.
+// The browser database behind voiceLineStore.ts and voiceAnswerStore.ts (the app's window has one; the tests use a Map). Two stores for each:
+// a small index of what is kept (read at start, so the contents are never loaded just to count them) and the contents themselves.
 import type { LineBackend, LineInfo, StoredLine } from './voiceLineStore';
+import type { AnswerBackend, AnswerInfo, StoredAnswer } from './voiceAnswerStore';
 
 const DATABASE = 'ai-video-voice-lines';
-const VERSION = 1;
+// Version 1 held the spoken lines; version 2 adds the kept answers of the transcription and translation services.
+const VERSION = 2;
 const INDEX = 'index';
 const LINES = 'lines';
+const ANSWER_INDEX = 'answers-index';
+const ANSWERS = 'answers';
 
 const asRequest = <T>(request: IDBRequest<T>): Promise<T> => new Promise((resolve, reject) => {
   request.onsuccess = () => resolve(request.result);
   request.onerror = () => reject(request.error || new Error('The browser database refused the request.'));
 });
 
-export const createIdbLineBackend = (factory: IDBFactory = indexedDB, name: string = DATABASE): LineBackend => {
+export type IdbDatabase = {
+  /** Runs the work in one transaction over the named stores and answers when the browser has committed it. */
+  transact: <T>(stores: string[], mode: IDBTransactionMode, work: (open: (name: string) => IDBObjectStore) => Promise<T> | T) => Promise<T>;
+};
+
+export const createIdbDatabase = (factory: IDBFactory = indexedDB, name: string = DATABASE): IdbDatabase => {
   let opened: Promise<IDBDatabase> | null = null;
   const open = (): Promise<IDBDatabase> => {
     if (!opened) {
@@ -20,8 +29,7 @@ export const createIdbLineBackend = (factory: IDBFactory = indexedDB, name: stri
         const request = factory.open(name, VERSION);
         request.onupgradeneeded = () => {
           const db = request.result;
-          if (!db.objectStoreNames.contains(INDEX)) db.createObjectStore(INDEX, { keyPath: 'key' });
-          if (!db.objectStoreNames.contains(LINES)) db.createObjectStore(LINES, { keyPath: 'key' });
+          for (const store of [INDEX, LINES, ANSWER_INDEX, ANSWERS]) if (!db.objectStoreNames.contains(store)) db.createObjectStore(store, { keyPath: 'key' });
         };
         request.onsuccess = () => {
           const db = request.result;
@@ -37,37 +45,57 @@ export const createIdbLineBackend = (factory: IDBFactory = indexedDB, name: stri
     return opened;
   };
 
-  /** Runs the work in one transaction and answers when the browser has committed it. */
-  const transact = async <T>(mode: IDBTransactionMode, work: (index: IDBObjectStore, lines: IDBObjectStore) => Promise<T> | T): Promise<T> => {
-    const db = await open();
-    const transaction = db.transaction([INDEX, LINES], mode);
-    const done = new Promise<void>((resolve, reject) => {
-      transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error || new Error('The browser database refused the change.'));
-      transaction.onabort = () => reject(transaction.error || new Error('The browser database stopped the change (it may be full).'));
-    });
-    const result = await work(transaction.objectStore(INDEX), transaction.objectStore(LINES));
-    await done;
-    return result;
-  };
-
   return {
-    list: () => transact('readonly', (index) => asRequest(index.getAll())).then((rows) => (rows as LineInfo[])),
-    read: (key) => transact('readonly', async (_index, lines) => {
-      const row = await asRequest(lines.get(key));
-      if (!row) return undefined;
-      const bytes = row.bytes instanceof ArrayBuffer ? new Uint8Array(row.bytes) : row.bytes;
-      return { ...row, bytes } as StoredLine;
-    }),
-    write: (line) => transact('readwrite', (index, lines) => {
-      lines.put(line);
-      index.put({ key: line.key, size: line.bytes.byteLength, savedAt: line.savedAt, usedAt: line.usedAt } satisfies LineInfo);
-    }),
-    touch: (key, usedAt) => transact('readwrite', async (index) => {
-      const row = await asRequest(index.get(key));
-      if (row) index.put({ ...row, usedAt });
-    }),
-    remove: (keys) => transact('readwrite', (index, lines) => { for (const key of keys) { index.delete(key); lines.delete(key); } }),
-    clear: () => transact('readwrite', (index, lines) => { index.clear(); lines.clear(); }),
+    transact: async (stores, mode, work) => {
+      const db = await open();
+      const transaction = db.transaction(stores, mode);
+      const done = new Promise<void>((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error || new Error('The browser database refused the change.'));
+        transaction.onabort = () => reject(transaction.error || new Error('The browser database stopped the change (it may be full).'));
+      });
+      const result = await work((store) => transaction.objectStore(store));
+      await done;
+      return result;
+    },
   };
 };
+
+let shared: IdbDatabase | null = null;
+/** The one database of this window, opened on first use, for the lines and the answers alike. */
+export const appVoiceDatabase = (): IdbDatabase => (shared ||= createIdbDatabase());
+
+export const createIdbLineBackend = (database: IdbDatabase = appVoiceDatabase()): LineBackend => ({
+  list: () => database.transact([INDEX], 'readonly', (open) => asRequest(open(INDEX).getAll())).then((rows) => (rows as LineInfo[])),
+  read: (key) => database.transact([LINES], 'readonly', async (open) => {
+    const row = await asRequest(open(LINES).get(key));
+    if (!row) return undefined;
+    const bytes = row.bytes instanceof ArrayBuffer ? new Uint8Array(row.bytes) : row.bytes;
+    return { ...row, bytes } as StoredLine;
+  }),
+  write: (line) => database.transact([INDEX, LINES], 'readwrite', (open) => {
+    open(LINES).put(line);
+    open(INDEX).put({ key: line.key, size: line.bytes.byteLength, savedAt: line.savedAt, usedAt: line.usedAt } satisfies LineInfo);
+  }),
+  touch: (key, usedAt) => database.transact([INDEX], 'readwrite', async (open) => {
+    const row = await asRequest(open(INDEX).get(key));
+    if (row) open(INDEX).put({ ...row, usedAt });
+  }),
+  remove: (keys) => database.transact([INDEX, LINES], 'readwrite', (open) => { for (const key of keys) { open(INDEX).delete(key); open(LINES).delete(key); } }),
+  clear: () => database.transact([INDEX, LINES], 'readwrite', (open) => { open(INDEX).clear(); open(LINES).clear(); }),
+});
+
+export const createIdbAnswerBackend = (database: IdbDatabase = appVoiceDatabase()): AnswerBackend => ({
+  list: () => database.transact([ANSWER_INDEX], 'readonly', (open) => asRequest(open(ANSWER_INDEX).getAll())).then((rows) => (rows as AnswerInfo[])),
+  read: (key) => database.transact([ANSWERS], 'readonly', async (open) => (await asRequest(open(ANSWERS).get(key))) as StoredAnswer | undefined),
+  write: (answer) => database.transact([ANSWER_INDEX, ANSWERS], 'readwrite', (open) => {
+    open(ANSWERS).put(answer);
+    open(ANSWER_INDEX).put({ key: answer.key, size: answer.value.length, savedAt: answer.savedAt, usedAt: answer.usedAt } satisfies AnswerInfo);
+  }),
+  touch: (key, usedAt) => database.transact([ANSWER_INDEX], 'readwrite', async (open) => {
+    const row = await asRequest(open(ANSWER_INDEX).get(key));
+    if (row) open(ANSWER_INDEX).put({ ...row, usedAt });
+  }),
+  remove: (keys) => database.transact([ANSWER_INDEX, ANSWERS], 'readwrite', (open) => { for (const key of keys) { open(ANSWER_INDEX).delete(key); open(ANSWERS).delete(key); } }),
+  clear: () => database.transact([ANSWER_INDEX, ANSWERS], 'readwrite', (open) => { open(ANSWER_INDEX).clear(); open(ANSWERS).clear(); }),
+});

@@ -20,6 +20,24 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.87] - 2026-11-24
+
+Tag `v3.2.87`.
+
+### Added
+
+- **Transcripts and translations are kept between sessions** (the research's D6, "re-dub only what changed": VoiceStudio keeps a hash for each dubbing segment, so only what changed is done again). 3.2.86 kept the sound the voices made, but the paid steps before the voice still started again after a restart: a clip heard again by Scribe or Gemini (the dub's transcription, **Check what was said**, captions from a transcription) and a script translated again by the text model. The words a transcription service heard are now kept under a SHA-256 of the clip's sound together with the provider, the model and the key terms, and the replies of the text model to a translation prompt are kept under the prompt and the provider and model chosen in Settings. Because the same words come back, the voice lines 3.2.86 kept for them are found too, so a dub that is run again asks for nothing it already has. A script is translated in batches of 25 lines, so one changed line asks the model only for its batch; a reply is kept only when it answered every line of its batch, and a kept reply that no longer does is not believed.
+- **New wording.** A tick box next to **Translate** (and `fresh: true` on `voice_translate_script`) asks the model again and keeps the new reply in place of the old one; without it the same script gives the same words and costs nothing again. The message after a translation says how many answers were kept from before, and the tool's result gives `answersKept`.
+- **One switch for all of it.** The row under Script tools now also counts the kept answers; **Keep spoken lines between sessions**, **Forget spoken lines** and the off switch (which forgets what was kept) apply to the answers too. They have 50 MB and 30 days of their own, and a record that is damaged or out of date is forgotten and asked again. The browser database is now version 2 (two new stores); the lines kept by 3.2.86 stay.
+
+### Checked and not checked
+
+- Checked in the real Voice page (stand-ins for ElevenLabs speech and Scribe, and for Gemini, that count every request): a two-line script translated into Hindi made 1 request and kept the answer; after a reload of the page the same translation made no request, gave the same words, and said "one answer of the model was kept from before"; with **New wording** ticked it made 1 request and the words changed, and unticked again it made none and gave the new words. A clip heard with **Check** made 1 Scribe request; after a reload the same line was spoken again with no speech request (3.2.86's kept line), and its check made no Scribe request ("Checked 1 clip: 1 as written"). The row said "1 line kept (62 KB), 2 answers of the transcription and translation services kept"; **Forget** emptied both; unticking emptied the answers, kept none while off and kept again when ticked. A version-1 database written by hand, with a kept line in it, became version 2 on the next start with the line still there.
+- 26 new tests (the answer store and its limits, damaged and nonsense records, a database that cannot be opened or is full, the answer memory over a restart, another provider, model, audio or key terms as another question, a failing service leaving nothing behind, the transcript check, and translating again after a restart, with another language, with new wording and with one changed batch). The full suite (2,113 tests, 1 skipped) and the typecheck pass. `npm run fuzz:voice` now also runs about a hundred random sessions of keeping, asking, forgetting and restarting over a database that fails now and then; 13 seeds of 3,000 rounds and one of 12,000 found nothing after the fix below.
+- **Found by the fuzz script:** a keeper whose read threw before it answered escaped `translateScript`; it is now treated as a keeper that kept nothing, and a test covers it.
+- **Not checked.** The packaged desktop app with this version (nothing was packaged); a real Scribe, Gemini or other text-provider account; the **Dub a clip** box's own transcription and the Edit page's subtitles (the same function as **Check**, not run); Gemini as the transcription provider (a different key, the same code).
+- **Not built.** Keeping the replies to **Shorten** (asking for a shorter line is asking for another wording); a choice of the 50 MB. A translation asked again after its lines were spoken is a new question, because the measured length of each line is in the prompt.
+
 ## [3.2.86] - 2026-11-22
 
 Tag `v3.2.86`.
