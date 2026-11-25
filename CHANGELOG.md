@@ -20,6 +20,30 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.89] - 2026-11-25
+
+Not packaged or tagged yet.
+
+### Added
+
+- **31 new world templates, 42 in all** (plans 19 and 20 in `future-improvements/`), in 8 categories: Fantasy 8, Sci-fi 9, Horror and thriller 3, Crime, spy and heist 4, Historical and period 5, Drama 4, Real-world and documentary 6 and Comedy and family 3. Examples: Frostmere Throne, Red Dust Colony, Hollow Hill, Cold Harbor 1962, Nature Documentary, How-to Workshop and The Branch Office. The documentary ones have places and rules only, no map or factions.
+- **Category tabs and a Blank world card** on "Start with a world", and the same category tabs in the Browse templates sheet. Each card still shows its region, faction and place counts.
+- **Templates light up the chips.** Every new template writes its genre, tone, era and technology with the exact chip names from 3.2.88, so the right chips are highlighted after loading. The 11 original templates now write their technology as chips plus a short note.
+- **More presets for the Add sheets** (plans 21 to 23): region presets 18 to 78 (including 10 modern and real-world ones), faction archetypes 15 to 62, place presets 18 to 68, and 4 new lore packs (naval, crime and heist slang, spy tradecraft, science and lab terms), 10 in all.
+- **Group tabs and an "Added" mark in every preset sheet.** Regions filter by kind, factions by 9 groups, places by 6 groups, templates by category. A preset that is already in the world shows "Added" (it can still be added again). Search works together with the tab.
+- **Archetype chips on the Faction page.** The Archetype field now has suggestion chips from the 62 faction archetypes, in the same 9 groups, with search and a "My archetypes" tab. A chip replaces the archetype; clicking it again clears it.
+
+### Fixed
+
+- **Looks in the original templates were never applied.** Seven templates listed looks with a `style-` prefix (for example `style-gothic`) that the look library does not have, so they were silently skipped. The ids now match the library. Worlds already saved from those templates keep the old ids.
+- Tidewater's genre is now "Pirate adventure", a chip, instead of "Swashbuckling adventure".
+
+### Checked and not checked
+
+- Checked: the full test suite (2,130 passed, 1 skipped, 0 failed), the type check, and in the browser version of the editor: the template tabs and Blank card, loading a template and seeing its chips lit, the region, faction and place sheets with their tabs, search, the "Added" mark and adding a region to the map, and the archetype chips on the Faction page. New data tests check every id, count, field, region and faction link, map position, look id and chip name.
+- Not checked: the packaged desktop app, Dark theme and the compact window width, what every one of the 31 templates looks like once loaded (the data and links are tested, the pictures and wording were not read through), the Lore sheet after the new packs, and saving and reopening a world made from a new template.
+- Not built: "Save this world as a template", and the Visual look library (plan 24).
+
 ## [3.2.88] - 2026-11-25
 
 Not packaged or tagged yet.
