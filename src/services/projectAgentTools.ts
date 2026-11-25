@@ -10,6 +10,7 @@ import { beginBatchGuard } from './batchGuard.ts';
 import type { CharacterOutfit, CreativeDNAProfile, ExtraAsset, ReferenceItem, ResearchSourceLink, SceneWallReel, SceneWallState, ScriptRevision, ShotPrompt, StoryBible, WorldbuildingCustomLook, WorldbuildingEnvironment, WorldbuildingFaction, WorldbuildingGlossaryEntry, WorldbuildingMapRegion, WorldbuildingState } from '../types';
 import { createDefaultWorldbuildingState } from '../data/worldbuildingTypes.ts';
 import { CUSTOM_LOOK_PREFIX, normalizeLoreCategory } from '../data/loreGuide.ts';
+import { unknownLookIds } from './styleLock.ts';
 import { mergeShotsIntoScenes, shotsReplacedByMerge, splitScriptIntoScenes } from '../utils/directorScenes.ts';
 import {
   buildSceneShots, DIRECTOR_CAMERA_MOVES, DIRECTOR_COUNT_RULE, DIRECTOR_COVERAGE_RULE, DIRECTOR_FORMAT_RULES, DIRECTOR_LIGHTING,
@@ -1128,6 +1129,8 @@ export type ProjectAgentContext = {
   newProject: () => Promise<void>;
   /** Resolve after React has rendered the latest state updates (and the hub has re-bound its handlers). */
   settle: () => Promise<void>;
+  /** Ids of the looks this editor has built in, so project_update_world can say which listed look ids it cannot find. */
+  knownLookIds?: () => Promise<string[]>;
   /** Image URL → base64 JPEG (downscaled), for project_view_image. */
   loadImage: (url: string, maxSize: number) => Promise<{ base64: string; mimeType: string }>;
   /** Read a text file from disk, for project_import_package. Absent where there is no file access (browser). */
@@ -1146,6 +1149,30 @@ export const describeSceneWall = (wall: SceneWallState | null | undefined) => ({
   scenes: wall?.scenes?.length || 0,
   reels: wall?.reels?.length || 0,
 });
+
+const NEW_FRAME_WAIT_MS = 6000;
+const NEW_FRAME_POLL_MS = 250;
+
+/**
+ * After a frame is rendered the shot's image URL is swapped in a moment later (the picture is saved first), so a check made right
+ * after the render can see the old URL. Poll for a short while before deciding that no new frame was produced.
+ */
+export const waitForNewFrame = async (
+  read: () => string | undefined,
+  before: string | undefined,
+  settle: () => Promise<void>,
+  waitMs = NEW_FRAME_WAIT_MS,
+  pollMs = NEW_FRAME_POLL_MS,
+): Promise<string | undefined> => {
+  const started = Date.now();
+  for (;;) {
+    await settle();
+    const now = read();
+    if (now && now !== before) return now;
+    if (Date.now() - started >= waitMs) return undefined;
+    await new Promise((resolve) => setTimeout(resolve, pollMs));
+  }
+};
 
 export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<string, (args: any) => Promise<unknown>> => {
   // Read-after-write: React state updates land on the next render, so writes keep a local copy.
@@ -1261,7 +1288,11 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       pending.storyBible = next;
       ctx.setStoryBible((latest) => ({ ...latest, worldbuilding: world }));
       settle();
-      return { ok: true, universeName: world.universeName, mapRegions: world.mapRegions.map((region) => region.name), factions: world.factions.map((faction) => faction.name), environments: world.environments.map((env) => env.name), glossary: world.glossary.length };
+      // A look id this editor does not have is skipped when images are made: say so instead of leaving it silent.
+      const knownLooks = ctx.knownLookIds ? await ctx.knownLookIds() : undefined;
+      const missingLooks = knownLooks ? unknownLookIds(world.lookStyleIds, [...(world.customLooks || []).map((look) => look.id), ...knownLooks]) : [];
+      const unknownLooks = missingLooks.length ? { unknownLookIds: missingLooks, warning: `${missingLooks.length === 1 ? 'This look is' : 'These looks are'} not in this version of the editor and will be left out of image prompts: ${missingLooks.join(', ')}. Use a built-in look id, or define it in customLooks.` } : {};
+      return { ok: true, ...unknownLooks, universeName: world.universeName, mapRegions: world.mapRegions.map((region) => region.name), factions: world.factions.map((faction) => faction.name), environments: world.environments.map((env) => env.name), glossary: world.glossary.length };
     },
 
     project_update_creative_dna: async (args: Record<string, unknown>) => {
@@ -1770,9 +1801,9 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
             SHOT_IMAGE_TIMEOUT_MS,
             `Timed out after ${SHOT_IMAGE_TIMEOUT_MS / 60000} minutes waiting for the image provider on shot ${shot}. It may still finish in the background; check the shot or retry it on its own.`,
           );
-          await ctx.settle();
+          const newFrame = await waitForNewFrame(() => ctx.getState().shotPrompts.find((entry) => entry.shot === shot)?.imageUrl, before.imageUrl, ctx.settle);
           const after = ctx.getState().shotPrompts.find((entry) => entry.shot === shot);
-          const changed = Boolean(after?.imageUrl && after.imageUrl !== before.imageUrl);
+          const changed = Boolean(newFrame);
           results.push(changed
             ? { shot, ok: true, detail, imageUrl: describeMediaUrl(after?.imageUrl) }
             : { shot, ok: false, error: 'No new frame was produced (check the shot prompt and the selected model).' });

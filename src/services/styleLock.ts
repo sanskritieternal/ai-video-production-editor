@@ -217,6 +217,16 @@ export const fitSettingLabel = (raw: string): string => {
   return kept.join(', ');
 };
 
+/**
+ * Look ids a project lists that this version of the editor cannot find (neither a look of the project's own nor a built-in one).
+ * They are skipped when images are made, so the World page and the agent tool say so instead of leaving it silent.
+ */
+export const unknownLookIds = (ids: unknown, known: Iterable<string>): string[] => {
+  const have = new Set(known);
+  const list = Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string' && id.trim().length > 0) : [];
+  return Array.from(new Set(list.filter((id) => !have.has(id))));
+};
+
 export const buildWorldLook = (
   world: unknown,
   presets: ReadonlyArray<{ id: string; prompt: string; avoid?: string }>,
