@@ -6311,6 +6311,21 @@ body[data-theme="light"] .wb-sheet {
 .wb-chip--edit { display: inline-flex; align-items: center; padding: 0 0.3rem; cursor: text; }
 .wb-chip--edit input { width: 9rem; border: 0; background: transparent; color: var(--app-text); font: inherit; outline: none; }
 
+/* preset sheet group tabs, added mark, blank template card */
+.wb-preset-tabs { margin: 0 0 0.6rem; }
+.wb-preset__added {
+  flex: none;
+  align-self: center;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--app-accent) 14%, transparent);
+  color: var(--app-muted);
+  font-size: 0.64rem;
+  font-weight: 700;
+}
+.wb-template--blank { border-style: dashed; align-items: center; justify-content: center; min-height: 6rem; }
+.wb-template--blank .wb-template__body { text-align: center; }
+
 /* master list */
 
 .wb-list {

@@ -13,6 +13,15 @@ import {
   createWorldbuildingGlossaryEntry,
   createWorldbuildingRegion,
 } from './worldbuildingTypes.ts';
+import {
+  BASE_FACTION_GROUP,
+  BASE_PLACE_GROUP,
+  EXTRA_ENVIRONMENT_PRESETS,
+  EXTRA_FACTION_PRESETS,
+  EXTRA_GLOSSARY_PACKS,
+  EXTRA_REGION_PRESETS,
+} from './worldPresetsExtra.ts';
+import { EXTRA_WORLD_TEMPLATES } from './worldTemplatesExtra.ts';
 
 /* ─── Suggestion chips for the universe core ─── */
 
@@ -59,7 +68,7 @@ export type WorldRegionPreset = {
   tags: string[];
 };
 
-export const WORLD_REGION_PRESETS: WorldRegionPreset[] = [
+const BASE_REGION_PRESETS: WorldRegionPreset[] = [
   { id: 'capital', name: 'Capital City', kind: 'city', climate: 'Temperate', terrain: 'River delta, stone walls', summary: 'Seat of power, crowded, ceremonial and dangerous after dark.', color: '#d8b46a', tags: ['city', 'power', 'urban'] },
   { id: 'frontier-outpost', name: 'Frontier Outpost', kind: 'city', climate: 'Harsh, windy', terrain: 'Palisade on a ridge', summary: 'Last stop before the wilds. Traders, deserters and scouts pass through.', color: '#c08457', tags: ['edge', 'small', 'tension'] },
   { id: 'cursed-forest', name: 'Cursed Forest', kind: 'wildlands', climate: 'Damp, foggy', terrain: 'Ancient trees, sunken paths', summary: 'Travellers vanish. Locals leave offerings at the treeline.', color: '#57b894', tags: ['wild', 'horror', 'nature'] },
@@ -80,6 +89,8 @@ export const WORLD_REGION_PRESETS: WorldRegionPreset[] = [
   { id: 'lost-continent', name: 'Lost Continent', kind: 'continent', climate: 'Unknown', terrain: 'Jungle over ruins', summary: 'Recently rediscovered. Everyone wants to be first.', color: '#57b894', tags: ['continent', 'exploration', 'ruin'] },
 ];
 
+export const WORLD_REGION_PRESETS: WorldRegionPreset[] = [...BASE_REGION_PRESETS, ...EXTRA_REGION_PRESETS];
+
 /* ─── Faction presets ─── */
 
 export type WorldFactionPreset = {
@@ -92,9 +103,11 @@ export type WorldFactionPreset = {
   beliefs: string;
   color: string;
   tags: string[];
+  /** Group shown as a filter in the faction sheet. */
+  group?: string;
 };
 
-export const WORLD_FACTION_PRESETS: WorldFactionPreset[] = [
+const BASE_FACTION_PRESETS: WorldFactionPreset[] = [
   { id: 'empire', name: 'The Empire', archetype: 'Imperial state', influence: 'Military, taxation', leader: 'An aging emperor with no clear heir', agenda: 'Hold the provinces together at any cost.', beliefs: 'Order is worth more than freedom.', color: '#d8b46a', tags: ['state', 'power'] },
   { id: 'rebels', name: 'Free Cells', archetype: 'Rebel network', influence: 'Sabotage, propaganda', leader: 'A voice on the radio nobody has met', agenda: 'Break the capital\'s grip on the frontier.', beliefs: 'Every chain has a weak link.', color: '#dd7c7c', tags: ['rebel', 'underground'] },
   { id: 'merchant-guild', name: 'Merchant League', archetype: 'Trade guild', influence: 'Credit, shipping', leader: 'A council of house heads', agenda: 'Keep the roads open and the tariffs low.', beliefs: 'Everything has a price, including peace.', color: '#6ec6c1', tags: ['trade', 'money'] },
@@ -112,6 +125,11 @@ export const WORLD_FACTION_PRESETS: WorldFactionPreset[] = [
   { id: 'inquisition', name: 'The Wardens', archetype: 'Inquisition', influence: 'Law, dread, dossiers', leader: 'The First Warden', agenda: 'Root out forbidden magic, whatever it costs.', beliefs: 'Purity is protection.', color: '#8d97a6', tags: ['law', 'faith'] },
 ];
 
+export const WORLD_FACTION_PRESETS: WorldFactionPreset[] = [
+  ...BASE_FACTION_PRESETS.map((preset) => ({ ...preset, group: BASE_FACTION_GROUP[preset.id] })),
+  ...EXTRA_FACTION_PRESETS,
+];
+
 /* ─── Environment presets ─── */
 
 export type WorldEnvironmentPreset = {
@@ -124,9 +142,11 @@ export type WorldEnvironmentPreset = {
   description: string;
   hazards: string;
   tags: string[];
+  /** Group shown as a filter in the place sheet. */
+  group?: string;
 };
 
-export const WORLD_ENVIRONMENT_PRESETS: WorldEnvironmentPreset[] = [
+const BASE_ENVIRONMENT_PRESETS: WorldEnvironmentPreset[] = [
   { id: 'throne-hall', name: 'Throne Hall', containerType: 'city', biome: 'Interior, stone', mood: 'Ceremonial, cold', purpose: 'Confrontations and decrees', description: 'Long hall, banners, a throne nobody sits in comfortably.', hazards: 'Guards, protocol, spies', tags: ['interior', 'power'] },
   { id: 'tavern', name: 'Waystation Tavern', containerType: 'settlement', biome: 'Interior, timber', mood: 'Loud, warm, risky', purpose: 'Rumours, recruitment, fights', description: 'Low ceilings, one fireplace, a back room with a different clientele.', hazards: 'Brawls, informants', tags: ['interior', 'social'] },
   { id: 'bazaar', name: 'Night Bazaar', containerType: 'city', biome: 'Urban, open air', mood: 'Crowded, electric', purpose: 'Chases and deals', description: 'Stalls stacked three high, lanterns, smoke, music from every direction.', hazards: 'Pickpockets, crowd crush', tags: ['urban', 'crowd'] },
@@ -147,6 +167,11 @@ export const WORLD_ENVIRONMENT_PRESETS: WorldEnvironmentPreset[] = [
   { id: 'bridge', name: 'Broken Bridge', containerType: 'frontier', biome: 'River gorge', mood: 'Precarious', purpose: 'Crossings and standoffs', description: 'One span left, rope where the stone gave up.', hazards: 'Fall, ambush', tags: ['route', 'exterior'] },
 ];
 
+export const WORLD_ENVIRONMENT_PRESETS: WorldEnvironmentPreset[] = [
+  ...BASE_ENVIRONMENT_PRESETS.map((preset) => ({ ...preset, group: BASE_PLACE_GROUP[preset.id] })),
+  ...EXTRA_ENVIRONMENT_PRESETS,
+];
+
 /* ─── Glossary starter packs ─── */
 
 export type WorldGlossaryPack = {
@@ -156,7 +181,7 @@ export type WorldGlossaryPack = {
   entries: Array<{ term: string; meaning: string }>;
 };
 
-export const WORLD_GLOSSARY_PACKS: WorldGlossaryPack[] = [
+const BASE_GLOSSARY_PACKS: WorldGlossaryPack[] = [
   { id: 'ranks', name: 'Ranks and titles', description: 'Who outranks whom', entries: [
     { term: 'Warden', meaning: 'Regional governor with military authority.' },
     { term: 'Speaker', meaning: 'Elected voice of a clan or council.' },
@@ -198,15 +223,19 @@ export const WORLD_GLOSSARY_PACKS: WorldGlossaryPack[] = [
   ] },
 ];
 
+export const WORLD_GLOSSARY_PACKS: WorldGlossaryPack[] = [...BASE_GLOSSARY_PACKS, ...EXTRA_GLOSSARY_PACKS];
+
 /* ─── World templates ─── */
 
-type TemplateRegion = Omit<WorldbuildingMapRegion, 'id' | 'notes' | 'factionIds'> & { factions?: string[] };
-type TemplateFaction = Omit<WorldbuildingFaction, 'id' | 'baseRegionId' | 'allies' | 'rivals' | 'notes'> & { baseRegion?: string; allies?: string; rivals?: string };
-type TemplateEnvironment = Omit<WorldbuildingEnvironment, 'id' | 'linkedRegionId' | 'resources' | 'notes'> & { region?: string; resources?: string };
+export type TemplateRegion = Omit<WorldbuildingMapRegion, 'id' | 'notes' | 'factionIds'> & { factions?: string[] };
+export type TemplateFaction = Omit<WorldbuildingFaction, 'id' | 'baseRegionId' | 'allies' | 'rivals' | 'notes'> & { baseRegion?: string; allies?: string; rivals?: string };
+export type TemplateEnvironment = Omit<WorldbuildingEnvironment, 'id' | 'linkedRegionId' | 'resources' | 'notes'> & { region?: string; resources?: string };
 
 export type WorldTemplate = {
   id: string;
   name: string;
+  /** Category tab on the template pages. */
+  category?: string;
   tagline: string;
   gradient: string;
   core: Pick<WorldbuildingState, 'genre' | 'tone' | 'era' | 'coreConflict' | 'magicSystem' | 'technologyLevel' | 'rules' | 'history' | 'mapLegend' | 'factionsSummary'> & { universeName: string };
@@ -217,7 +246,7 @@ export type WorldTemplate = {
   lookStyleIds: string[];
 };
 
-export const WORLD_TEMPLATES: WorldTemplate[] = [
+const BASE_WORLD_TEMPLATES: WorldTemplate[] = [
   {
     id: 'ashen-realms',
     name: 'Ashen Realms',
@@ -227,7 +256,7 @@ export const WORLD_TEMPLATES: WorldTemplate[] = [
       universeName: 'Ashen Realms', genre: 'Dark fantasy', tone: 'Melancholic, epic, dangerous', era: 'Fifth age after the eclipse war',
       coreConflict: 'The empire that ended the eclipse war is dying, and the magic that saved it is coming due.',
       magicSystem: 'Every spell takes a tithe: years, memories or blood. The strongest mages are the emptiest people.',
-      technologyLevel: 'Late medieval with arcane forges in the volcanic wastes.',
+      technologyLevel: 'Pre-industrial, Arcane machinery, arcane forges in the volcanic wastes',
       rules: 'Magic is licensed by the Wardens. Naming the Unnamed is a capital crime. Nobody crosses the Cursed Forest at night.',
       history: 'The eclipse war lasted a generation. The sun returned; the price is still being paid.',
       mapLegend: 'Roads are safe by day. The Sunken Sea is only crossed in convoy season.',
@@ -258,7 +287,7 @@ export const WORLD_TEMPLATES: WorldTemplate[] = [
       { term: 'Long Night', meaning: 'Vigil for the dead of the eclipse war.' },
       { term: 'Warden', meaning: 'Licensed hunter of forbidden magic.' },
     ],
-    lookStyleIds: ['style-gothic', 'desert-epic', 'painterly'],
+    lookStyleIds: ['gothic', 'desert-epic', 'painterly'],
   },
   {
     id: 'helix-city',
@@ -269,7 +298,7 @@ export const WORLD_TEMPLATES: WorldTemplate[] = [
       universeName: 'Helix City', genre: 'Cyberpunk', tone: 'Tense, wry, neon-lit', era: 'Near future, after the last election',
       coreConflict: 'Helix Corporation is privatising the last public network; the undercity is the only thing it does not own yet.',
       magicSystem: 'None. Nanotech and neural links are treated like sorcery by those who cannot afford them.',
-      technologyLevel: 'Cybernetics, drones, AI logistics, failing infrastructure.',
+      technologyLevel: 'Cybernetics and neural links, Drones and robotics, AI assistants, failing infrastructure',
       rules: 'Identity is a subscription. Blackouts are punishment. The Grid sees everything above level 40.',
       history: 'The city voted itself into a corporate charter twenty years ago. Nobody remembers the alternative.',
       mapLegend: 'Vertical map: towers above, undercity below, the Orbital Ring as the only exit.',
@@ -311,7 +340,7 @@ export const WORLD_TEMPLATES: WorldTemplate[] = [
       universeName: 'The Long Drift', genre: 'Space opera', tone: 'Epic, hopeful, lonely', era: 'Far future, the long peace ending',
       coreConflict: 'The jump routes are failing, and the colonies that lose them will be cut off forever.',
       magicSystem: 'Psionics, rare and feared, strongest in people born in transit.',
-      technologyLevel: 'Interstellar travel through fixed routes, ancient ships nobody can rebuild.',
+      technologyLevel: 'Interstellar travel, Ancient lost technology, ships nobody can rebuild',
       rules: 'No weapons in jump space. Route pilots are neutral. Colonies feed the fleet or lose protection.',
       history: 'The Compact united a hundred worlds by route rights; the routes were never theirs to promise.',
       mapLegend: 'Nodes are systems, lines are jump routes. Dashed routes are unstable.',
@@ -339,7 +368,7 @@ export const WORLD_TEMPLATES: WorldTemplate[] = [
       { term: 'Drift-born', meaning: 'A person born in transit, often psionic.' },
       { term: 'The Tithe', meaning: 'Food and fuel colonies owe the fleet.' },
     ],
-    lookStyleIds: ['style-retrofuturism', 'style-minimalist', 'style-ethereal'],
+    lookStyleIds: ['retrofuturism', 'minimalist', 'ethereal'],
   },
   {
     id: 'after-the-fall',
@@ -350,7 +379,7 @@ export const WORLD_TEMPLATES: WorldTemplate[] = [
       universeName: 'After the Fall', genre: 'Post-apocalyptic', tone: 'Grim, tender in places', era: 'Thirty years after the collapse',
       coreConflict: 'A convoy carries the last working water purifier across a continent that wants it.',
       magicSystem: 'None. Rumours of the old satellites still listening.',
-      technologyLevel: 'Salvaged tech, diesel, radios, one working drone.',
+      technologyLevel: 'Salvaged tech, Diesel and radio, one working drone',
       rules: 'Water is currency. Nobody travels alone. Old cities are off limits after dark.',
       history: 'Nobody agrees on what caused the collapse. Everybody agrees on who profited.',
       mapLegend: 'Roads marked by the convoy; dead zones shaded.',
@@ -377,7 +406,7 @@ export const WORLD_TEMPLATES: WorldTemplate[] = [
       { term: 'Quiet zone', meaning: 'Area where radios only pick up static.' },
       { term: 'Before', meaning: 'Anything from before the collapse.' },
     ],
-    lookStyleIds: ['desert-epic', 'style-grindhouse', 'style-documentary'],
+    lookStyleIds: ['desert-epic', 'grindhouse', 'documentary'],
   },
   {
     id: 'verdant-accord',
@@ -388,7 +417,7 @@ export const WORLD_TEMPLATES: WorldTemplate[] = [
       universeName: 'Verdant Accord', genre: 'Solarpunk', tone: 'Hopeful, warm, political', era: 'A century after the climate wars',
       coreConflict: 'The Accord that shares the water is up for renewal, and one city-state wants to leave.',
       magicSystem: 'None. Living architecture behaves in ways engineers cannot fully explain.',
-      technologyLevel: 'Post-scarcity energy, bio-engineered buildings, slow travel by airship and rail.',
+      technologyLevel: 'Post-scarcity, Renewable energy, bio-engineered buildings, slow travel by airship and rail',
       rules: 'No private ownership of water. Decisions by assembly. Every citizen serves a season on the farms.',
       history: 'The climate wars ended when the last dam was opened. The Accord was signed on its spillway.',
       mapLegend: 'Green corridors connect city-states; grey marks recovering land.',
@@ -426,7 +455,7 @@ export const WORLD_TEMPLATES: WorldTemplate[] = [
       universeName: 'Brass Empire', genre: 'Steampunk', tone: 'Wry, ornate, dangerous', era: 'Industrial revolution with airships',
       coreConflict: 'The engine that powers the capital is failing and the only people who understand it are the ones the empire exiled.',
       magicSystem: 'Aether: a fuel that behaves like a temperament.',
-      technologyLevel: 'Clockwork, steam, aether engines, early telegraph.',
+      technologyLevel: 'Clockwork and steam, Aether engines, Gaslight and telegraph',
       rules: 'Engineers are licensed by the Crown. Airships have right of way. The undercity is officially empty.',
       history: 'The empire rose on aether and forgot who found it.',
       mapLegend: 'Rail lines in brass, air routes dashed.',
@@ -453,7 +482,7 @@ export const WORLD_TEMPLATES: WorldTemplate[] = [
       { term: 'Licensed', meaning: 'Allowed to touch an engine.' },
       { term: 'Skimmer', meaning: 'Ship that harvests aether from the sea.' },
     ],
-    lookStyleIds: ['style-steampunk', 'historical-drama', 'style-vintage-70s'],
+    lookStyleIds: ['steampunk', 'historical-drama', 'vintage-70s'],
   },
   {
     id: 'tidewater',
@@ -461,10 +490,10 @@ export const WORLD_TEMPLATES: WorldTemplate[] = [
     tagline: 'Age-of-sail island kingdoms and pirate fleets',
     gradient: 'linear-gradient(135deg, #062a3a 0%, #1f7a8c 55%, #e0f2f1 100%)',
     core: {
-      universeName: 'Tidewater', genre: 'Swashbuckling adventure', tone: 'Playful, romantic, stormy', era: 'Age of sail',
+      universeName: 'Tidewater', genre: 'Pirate adventure', tone: 'Playful, romantic, stormy', era: 'Age of sail',
       coreConflict: 'A map to the Sunken Sea\'s lost city has surfaced, and every fleet wants to be first.',
       magicSystem: 'Sea-witches read weather and debts. Lighthouse keepers bargain with the tide.',
-      technologyLevel: 'Sail, cannon, printing presses, early navigation.',
+      technologyLevel: 'Black powder and cannon, Printing press era, sail and early navigation',
       rules: 'Free ports are neutral. Nobody sails in the dark season. A pirate captain is elected, not born.',
       history: 'Every island was a kingdom once; most are grudges now.',
       mapLegend: 'Currents drawn as arrows; lighthouses mark safe passage.',
@@ -492,7 +521,7 @@ export const WORLD_TEMPLATES: WorldTemplate[] = [
       { term: 'Letter of marque', meaning: 'Permission to be a pirate for a king.' },
       { term: 'Keeper', meaning: 'Lighthouse guardian with tide lore.' },
     ],
-    lookStyleIds: ['style-technicolor', 'painterly', 'classic-suspense'],
+    lookStyleIds: ['technicolor', 'painterly', 'classic-suspense'],
   },
   {
     id: 'hearthwood',
@@ -503,7 +532,7 @@ export const WORLD_TEMPLATES: WorldTemplate[] = [
       universeName: 'Hearthwood', genre: 'Cozy fantasy', tone: 'Warm, gentle, a little eerie', era: 'Timeless myth',
       coreConflict: 'The forest is moving closer every winter, and the village festival must decide whether to welcome it or burn it back.',
       magicSystem: 'Household magic: bread that comforts, lanterns that remember. The forest has its own rules.',
-      technologyLevel: 'Pre-industrial, water mills, a printing press nobody uses.',
+      technologyLevel: 'Pre-industrial, Water mills and windmills, a printing press nobody uses',
       rules: 'Guests are sacred. Nobody harvests from the old trees. Debts are settled at the feast.',
       history: 'The village was founded by people who ran from something; the forest let them stay.',
       mapLegend: 'Paths in ochre, the forest boundary as it stood each winter.',
@@ -529,7 +558,7 @@ export const WORLD_TEMPLATES: WorldTemplate[] = [
       { term: 'Old trees', meaning: 'Trees older than the village; never harvested.' },
       { term: 'The Feast', meaning: 'Winter festival where debts are settled.' },
     ],
-    lookStyleIds: ['hand-painted-animation', 'watercolor', 'style-claymation'],
+    lookStyleIds: ['hand-painted-animation', 'watercolor', 'claymation'],
   },
   {
     id: 'lantern-city',
@@ -540,7 +569,7 @@ export const WORLD_TEMPLATES: WorldTemplate[] = [
       universeName: 'Lantern City', genre: 'Noir crime', tone: 'Cold, rain-soaked, wry', era: 'Interwar years',
       coreConflict: 'A harbour master is found dead and the only witness is a smuggler who owes everyone money.',
       magicSystem: 'None. Superstition among sailors.',
-      technologyLevel: 'Early electricity, telephones, trams, revolvers.',
+      technologyLevel: 'Early electricity, Gaslight and telegraph, trams and revolvers',
       rules: 'The docks belong to the Syndicate. The police belong to whoever pays. Nobody talks to the press.',
       history: 'The city grew rich on a war it did not fight.',
       mapLegend: 'Tram lines and the harbour districts.',
@@ -578,7 +607,7 @@ export const WORLD_TEMPLATES: WorldTemplate[] = [
       universeName: 'Ember Age', genre: 'Mythic antiquity', tone: 'Epic, fated, sun-bleached', era: 'Bronze age',
       coreConflict: 'The gods have stopped answering, and the city that fed them must decide whether to keep the fires burning.',
       magicSystem: 'Divine covenants. Priests trade offerings for miracles that are getting smaller.',
-      technologyLevel: 'Bronze, chariots, irrigation, the first writing.',
+      technologyLevel: 'Bronze and iron working, Animal-drawn transport, irrigation and the first writing',
       rules: 'Oaths sworn at the Oath-stone bind bloodlines. Strangers are gods until proven otherwise.',
       history: 'The city was founded on a promise to a god. The god has not written back.',
       mapLegend: 'Rivers as lifelines, temples as landmarks.',
@@ -605,7 +634,7 @@ export const WORLD_TEMPLATES: WorldTemplate[] = [
       { term: 'Covenant', meaning: 'A deal with a god.' },
       { term: 'Ember', meaning: 'A miracle small enough to hold.' },
     ],
-    lookStyleIds: ['desert-epic', 'historical-drama', 'style-surrealist'],
+    lookStyleIds: ['desert-epic', 'historical-drama', 'surrealist'],
   },
   {
     id: 'real-world-documentary',
@@ -616,7 +645,7 @@ export const WORLD_TEMPLATES: WorldTemplate[] = [
       universeName: 'The Real World', genre: 'Documentary explainer', tone: 'Calm and grounded', era: 'Contemporary',
       coreConflict: 'What people assume about the subject against what it actually is.',
       magicSystem: 'None. Everything shown is real and ordinary.',
-      technologyLevel: 'Everyday domestic life.',
+      technologyLevel: 'Everyday domestic life',
       rules: 'Nothing is invented. Show real places and ordinary objects; no brands, no logos, no on-screen claims beyond the script.',
       history: 'Add the real background of the subject here.',
       mapLegend: '',
@@ -631,6 +660,30 @@ export const WORLD_TEMPLATES: WorldTemplate[] = [
     glossary: [],
     lookStyleIds: [],
   },
+];
+
+export const WORLD_TEMPLATE_CATEGORIES = [
+  'Fantasy',
+  'Sci-fi',
+  'Horror and thriller',
+  'Crime, spy and heist',
+  'Historical and period',
+  'Drama',
+  'Real-world and documentary',
+  'Comedy and family',
+] as const;
+
+const BASE_TEMPLATE_CATEGORY: Record<string, string> = {
+  'ashen-realms': 'Fantasy', hearthwood: 'Fantasy', 'ember-age': 'Fantasy',
+  'helix-city': 'Sci-fi', 'long-drift': 'Sci-fi', 'after-the-fall': 'Sci-fi', 'verdant-accord': 'Sci-fi', 'brass-empire': 'Sci-fi',
+  tidewater: 'Historical and period',
+  'lantern-city': 'Crime, spy and heist',
+  'real-world-documentary': 'Real-world and documentary',
+};
+
+export const WORLD_TEMPLATES: WorldTemplate[] = [
+  ...BASE_WORLD_TEMPLATES.map((template) => ({ ...template, category: BASE_TEMPLATE_CATEGORY[template.id] })),
+  ...EXTRA_WORLD_TEMPLATES,
 ];
 
 /* ─── Apply helpers ─── */

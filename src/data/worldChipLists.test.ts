@@ -104,7 +104,7 @@ test('custom chips: add, refuse empty and duplicates, rename, remove', () => {
 
 test('a saved store with junk is cleaned and old or empty data gives empty lists', () => {
   const empty = cleanCustomChipStore(null);
-  assert.deepEqual(empty, { genre: [], blend: [], tone: [], era: [], technology: [], magic: [] });
+  assert.deepEqual(empty, { genre: [], blend: [], tone: [], era: [], technology: [], magic: [], archetype: [] });
   const store = cleanCustomChipStore({ genre: ['A', 'a', ' ', 5, 'B,C'], tone: 'nope', unknown: ['x'] });
   assert.deepEqual(store.genre, ['A', 'B C']);
   assert.deepEqual(store.tone, []);

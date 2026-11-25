@@ -3,8 +3,10 @@ import {
   WORLD_GENRE_SUGGESTIONS,
   WORLD_MAGIC_SUGGESTIONS,
   WORLD_TECH_SUGGESTIONS,
+  WORLD_FACTION_PRESETS,
   WORLD_TONE_SUGGESTIONS,
 } from './worldbuildingPresets.ts';
+import { FACTION_GROUPS } from './worldPresetsExtra.ts';
 
 /**
  * Grouped suggestion chips for the World > Universe rows (genre, story blend, tone, era, technology, magic).
@@ -12,7 +14,7 @@ import {
  * The lists are documented in future-improvements/18-world-chip-lists.md.
  */
 
-export type WorldChipRowId = 'genre' | 'blend' | 'tone' | 'era' | 'technology' | 'magic';
+export type WorldChipRowId = 'genre' | 'blend' | 'tone' | 'era' | 'technology' | 'magic' | 'archetype';
 
 export type WorldChipGroup = { id: string; label: string; items: string[] };
 
@@ -85,6 +87,17 @@ export const WORLD_MAGIC_GROUPS: WorldChipGroup[] = [
   group('Tech and realism', ['Nanotech treated as sorcery', 'Bioengineered abilities', 'Rogue AI mysticism', 'No magic (belief only)', 'No magic (science only)']),
 ];
 
+/** Faction archetypes (empire, guild, cult...) taken from the faction presets, in the same groups; each name once. */
+export const WORLD_ARCHETYPE_GROUPS: WorldChipGroup[] = (() => {
+  const used = new Set<string>();
+  return FACTION_GROUPS.map((label) => group(label, WORLD_FACTION_PRESETS.filter((preset) => preset.group === label).map((preset) => preset.archetype).filter((name) => {
+    const key = name.toLowerCase();
+    if (used.has(key)) return false;
+    used.add(key);
+    return true;
+  }))).filter((entry) => entry.items.length > 0);
+})();
+
 export const WORLD_CHIP_ROWS: Record<WorldChipRowId, WorldChipRow> = {
   genre: { id: 'genre', plural: 'genres', popular: WORLD_GENRE_SUGGESTIONS, groups: WORLD_GENRE_GROUPS },
   blend: { id: 'blend', plural: 'story blends', popular: [], groups: WORLD_BLEND_GROUPS },
@@ -92,6 +105,7 @@ export const WORLD_CHIP_ROWS: Record<WorldChipRowId, WorldChipRow> = {
   era: { id: 'era', plural: 'eras', popular: WORLD_ERA_SUGGESTIONS, groups: WORLD_ERA_GROUPS },
   technology: { id: 'technology', plural: 'technologies', popular: WORLD_TECH_SUGGESTIONS, groups: WORLD_TECH_GROUPS },
   magic: { id: 'magic', plural: 'magic styles', popular: WORLD_MAGIC_SUGGESTIONS, groups: WORLD_MAGIC_GROUPS },
+  archetype: { id: 'archetype', plural: 'archetypes', popular: [], groups: WORLD_ARCHETYPE_GROUPS },
 };
 
 /* ─── Comma-separated text helpers (the saved value of each row is plain text) ─── */
@@ -179,7 +193,7 @@ export const removeCustomChip = (list: string[], name: string): string[] => list
 
 export type CustomChipStore = Record<WorldChipRowId, string[]>;
 
-export const emptyCustomChipStore = (): CustomChipStore => ({ genre: [], blend: [], tone: [], era: [], technology: [], magic: [] });
+export const emptyCustomChipStore = (): CustomChipStore => ({ genre: [], blend: [], tone: [], era: [], technology: [], magic: [], archetype: [] });
 
 const STORE_KEY = 'ai-video-editor.world-chips.v1';
 

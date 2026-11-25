@@ -30,7 +30,9 @@ const MINE_TAB = '__mine';
  * Suggestion chips for one World > Universe row: tabs by group, a search box, a count of what is picked,
  * and a "Mine" tab where typed words become chips of the user's own. Picking only edits the row's text.
  */
-export const WorldChipPicker: React.FC<Props> = ({ row: rowId, value, onToggle, custom, onCustomChange }) => {
+const NO_CHIPS: string[] = [];
+
+export const WorldChipPicker: React.FC<Props> = ({ row: rowId, value, onToggle, custom = NO_CHIPS, onCustomChange }) => {
   const row = WORLD_CHIP_ROWS[rowId];
   const hasPopular = row.popular.length > 0;
   const [tab, setTab] = useState<string>(hasPopular ? POPULAR_TAB : row.groups[0].id);
