@@ -92,3 +92,12 @@ test('the 36 older looks whose thumbnails were replaced use the new pictures and
   assert.equal(imports.length, 15);
   for (const name of imports) assert.ok(existsSync(new URL(`../assets/styles/${name}`, import.meta.url)), `${name} is imported but missing`);
 });
+
+test('avoid lists do not fight the usual subject of a look', () => {
+  const lineOf = (id: string) => lookLines.find((line) => line.includes(`id: '${id}'`)) || '';
+  // Tanjore and Nature Documentary used to keep out people, which removed the characters from every shot with people in it.
+  assert.ok(!/avoid:/.test(lineOf('tanjore-gold-leaf-painting')), 'Tanjore should have no avoid list');
+  assert.ok(/avoid:/.test(lineOf('nature-documentary-wide')) && !/avoid: [^}]*people/.test(lineOf('nature-documentary-wide')), 'Nature Documentary must not avoid people');
+  // Pixel art used to invent garbled game interface text.
+  assert.ok(/avoid: [^}]*interface text/.test(lineOf('pixel-art-16-bit')), 'Pixel Art must avoid interface text');
+});

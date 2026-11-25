@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { fitSettingLabel, moodboardLook, worldExclusions, buildWorldLook, joinStyleParts, resolveStyleLock, splitLookNotes, stripPhotoWording, styleLockFromBrief, styleLockWriterNote } from './styleLock.ts';
+import { fitSettingLabel, unknownLookIds, moodboardLook, worldExclusions, buildWorldLook, joinStyleParts, resolveStyleLock, splitLookNotes, stripPhotoWording, styleLockFromBrief, styleLockWriterNote } from './styleLock.ts';
 import { adaptPromptForModel, promptStyleGuide } from './promptStyle.ts';
 
 const MINIATURE = 'Classical Indian miniature painting, 16:9, saffron, deep blue and gold palette, soft golden light, fine gold linework';
@@ -189,6 +189,14 @@ test('short genre, tone and era labels join the world look; long descriptions st
   const look = buildWorldLook({ genre: 'Documentary explainer', tone: 'Calm, grounded, clear', era: 'Contemporary frame, drawing on texts composed well over a thousand years ago' }, []);
   assert.equal(look.style, 'Documentary explainer, Calm, grounded, clear');
   assert.equal(buildWorldLook({ era: 'Late Victorian' }, []).style, 'Late Victorian');
+});
+
+test('look ids the editor cannot find are reported once, in order, and known or own looks are not', () => {
+  const known = ['watercolor', 'ink-wash', 'custom:abc'];
+  assert.deepEqual(unknownLookIds(['watercolor', 'gentle-pastoral-anime', 'custom:abc', 'gentle-pastoral-anime', 'future-look'], known), ['gentle-pastoral-anime', 'future-look']);
+  assert.deepEqual(unknownLookIds(['ink-wash'], new Set(known)), []);
+  assert.deepEqual(unknownLookIds(undefined, known), []);
+  assert.deepEqual(unknownLookIds(['', '  ', 5, null, 'x'], known), ['x']);
 });
 
 test('story blend joins the world look, and a long list of short chips keeps the chips that fit', () => {

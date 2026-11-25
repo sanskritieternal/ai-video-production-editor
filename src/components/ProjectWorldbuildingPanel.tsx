@@ -48,6 +48,7 @@ import {
 } from '../data/loreGuide';
 import { WorldChipPicker } from './WorldChipPicker';
 import { FACTION_GROUPS, PLACE_GROUPS } from '../data/worldPresetsExtra';
+import { unknownLookIds } from '../services/styleLock';
 import {
   emptyCustomChipStore,
   loadCustomChipStore,
@@ -397,6 +398,8 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
     const preset = STYLE_PRESETS.find((style) => style.id === id);
     return preset ? [{ id, label: preset.label, prompt: preset.prompt, image: preset.image, custom: false }] : [];
   });
+  // Looks the project lists that this version does not have (for example from a newer version of the editor): they are skipped when images are made.
+  const missingLookIds = unknownLookIds(world.lookStyleIds, [...customLooks.map((look) => look.id), ...STYLE_PRESETS.map((style) => style.id)]);
   const worldEmpty = isWorldEmpty(world);
 
   const readiness = [
@@ -1254,8 +1257,17 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
           )}
           <section className="wb-sheet wb-sheet--tight">
             <div className="wb-sheet__head"><h3>Selected looks</h3></div>
+            {missingLookIds.length > 0 && (
+              <div className="wb-look-missing" role="alert">
+                <p>
+                  <strong>{missingLookIds.length === 1 ? '1 look is' : `${missingLookIds.length} looks are`} not in this version of the editor:</strong>{' '}
+                  {missingLookIds.map((id) => id.replace(/^custom:/, '').replace(/-/g, ' ')).join(', ')}. {missingLookIds.length === 1 ? 'It is' : 'They are'} left out when images are made. Update the editor, or remove {missingLookIds.length === 1 ? 'it' : 'them'}.
+                </p>
+                <button type="button" className="wb-btn wb-btn--quiet" onClick={() => updateWorld({ lookStyleIds: (world.lookStyleIds || []).filter((id) => !missingLookIds.includes(id)) })}>Remove</button>
+              </div>
+            )}
             {lookStyles.length === 0 ? (
-              <p className="wb-note">Nothing selected yet. Templates come with a suggested look.</p>
+              <p className="wb-note">{missingLookIds.length > 0 ? 'No look this version can use is selected.' : 'Nothing selected yet. Templates come with a suggested look.'}</p>
             ) : (
               <div className="wb-look-list">
                 {lookStyles.map((style) => (

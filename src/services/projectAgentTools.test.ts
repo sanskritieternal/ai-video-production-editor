@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createProjectAgentExecutor, describeMediaUrl, summarizeReference, dropContextOfReference, mergeWorld, upsertOutfits, upsertReference, upsertShots, withImageVersion, type ProjectAgentState } from './projectAgentTools.ts';
+import { createProjectAgentExecutor, waitForNewFrame, describeMediaUrl, summarizeReference, dropContextOfReference, mergeWorld, upsertOutfits, upsertReference, upsertShots, withImageVersion, type ProjectAgentState } from './projectAgentTools.ts';
 
 const ids = () => { let n = 0; return () => `ref-${++n}`; };
 
@@ -585,4 +585,52 @@ test('a character’s locked voice is shown to agents in words, never as a voice
   assert.ok(!JSON.stringify([short, full]).includes('secret-voice-id') || JSON.stringify(full).split('secret-voice-id').length === 1, 'no voice id in the summary');
   const bare: any = summarizeReference({ ...ref, voiceProfile: undefined, voiceType: undefined });
   assert.equal(bare.lockedVoice, undefined);
+});
+
+test('waitForNewFrame sees a frame whose URL is swapped in a moment after the render, and gives up when there is none', async () => {
+  let url: string | undefined = 'file:///old.jpg';
+  const settle = async () => undefined;
+  setTimeout(() => { url = 'file:///new.jpg'; }, 120);
+  assert.equal(await waitForNewFrame(() => url, 'file:///old.jpg', settle, 3000, 20), 'file:///new.jpg');
+  // already new
+  assert.equal(await waitForNewFrame(() => 'file:///a.jpg', undefined, settle, 50, 10), 'file:///a.jpg');
+  // never changes: undefined after the wait, not before
+  const started = Date.now();
+  assert.equal(await waitForNewFrame(() => 'file:///same.jpg', 'file:///same.jpg', settle, 150, 20), undefined);
+  assert.ok(Date.now() - started >= 140);
+  assert.equal(await waitForNewFrame(() => undefined, undefined, settle, 40, 10), undefined);
+});
+
+test('project_update_world names look ids this editor does not have, and stays quiet when it cannot tell', async () => {
+  const state: any = {
+    storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' },
+    references: [], shotPrompts: [], sceneWall: null, projectPath: null, projectName: 'Test', activePhase: 'script', activeWorkspace: 'PROJECT',
+  };
+  const make = (knownLookIds?: () => Promise<string[]>) => createProjectAgentExecutor({
+    getState: () => state,
+    setStoryBible: (update: any) => { state.storyBible = update(state.storyBible); },
+    setReferences: (update: any) => { state.references = update(state.references); },
+    setShotPrompts: (update: any) => { state.shotPrompts = update(state.shotPrompts); },
+    setSceneWall: () => undefined,
+    openPhase: async () => undefined,
+    automation: async () => ({} as any),
+    settle: async () => undefined,
+    saveProject: async () => ({ folderPath: '/tmp/x', savedAt: 'now', name: 'Test' }),
+    saveProjectAs: async () => ({ folderPath: '/tmp/y', savedAt: 'now', name: 'Test' }),
+    newProject: async () => undefined,
+    openProject: async () => undefined,
+    loadImage: async () => ({ base64: '', mimeType: 'image/jpeg' }),
+    knownLookIds,
+  } as any);
+  const withLibrary = make(async () => ['watercolor', 'ink-wash']);
+  const bad = await withLibrary.project_update_world({ lookStyleIds: ['watercolor', 'gentle-pastoral-anime'] }) as any;
+  assert.deepEqual(bad.unknownLookIds, ['gentle-pastoral-anime']);
+  assert.match(bad.warning, /not in this version/);
+  const own = await withLibrary.project_update_world({ lookStyleIds: ['My Look'], customLooks: [{ label: 'My Look', prompt: 'chalk on slate, dusty light' }] }) as any;
+  assert.equal(own.unknownLookIds, undefined);
+  const good = await withLibrary.project_update_world({ lookStyleIds: ['ink-wash'] }) as any;
+  assert.equal(good.warning, undefined);
+  // An older caller that does not give the library: no warning, no crash.
+  const quiet = await make().project_update_world({ lookStyleIds: ['anything'] }) as any;
+  assert.equal(quiet.warning, undefined);
 });

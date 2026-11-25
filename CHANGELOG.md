@@ -20,6 +20,27 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.95] - 2026-11-25
+
+Not packaged or tagged yet.
+
+### Added
+
+- **A notice for looks this version does not have.** If a project lists a look the editor cannot find (for example a project made in a newer version, or an id typed into the agent tool), World > Look now says so in **Selected looks**, names the looks, and offers **Remove**. Before, they were skipped without any sign and the images simply came out without the look. `project_update_world` also answers with `unknownLookIds` and a warning.
+- A render test of the new looks (plan `future-improvements/26-look-render-test.md`): 21 storyboard shots with one neutral subject, rendered through a project with the look set. 20 clearly followed the look.
+
+### Fixed
+
+- **Tanjore Gold-Leaf Painting no longer removes people.** Its avoid list kept out "human figures", so a shot with a woman and a dog came out with only the dog. It now has no avoid list.
+- **Nature Documentary Wide** no longer lists "people" in its avoid list, which clashed with any shot with people in it. It still keeps out text overlays and staged poses.
+- **16-Bit Pixel Art** no longer invents garbled game interface text; it now avoids interface text and HUD.
+- **A rendered frame could be reported as missing.** `project_generate_shot_images` checked for the new frame straight after the render, before its URL was swapped in, and sometimes answered "No new frame was produced" although the frame was saved (seen on a matte clay shot). It now waits up to 6 seconds before giving up.
+
+### Checked and not checked
+
+- Checked: the full test suite (2,159 passed, 1 skipped, 0 failed) and the type check; new tests cover the unknown-look helper, the agent tool warning, the wait for a new frame and the three avoid lists; the render test above.
+- Not checked: how many of the other looks (about 130 not sampled) render well in a project; the packaged-app check of the new notice is recorded in the pull request.
+
 ## [3.2.94] - 2026-11-25
 
 Not packaged or tagged yet.
