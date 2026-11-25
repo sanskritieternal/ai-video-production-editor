@@ -20,6 +20,25 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.90] - 2026-11-25
+
+Tag `v3.2.90`.
+
+Fixes from the generator test of "Juno and the Silent Bell" (`qa-reports/4_GENERATOR_TEST_JUNO.md`).
+
+### Fixed
+
+- **A prop picture no longer holds people.** The reference image of a handbell came with a girl, an old man and a child. A prop or product reference now asks for the object alone, with no people, hands or animals. A prop whose own text says it is worn or held by someone (a necklace on a model) is left as it was.
+- **A shot with no characters no longer picks up a character by its looks.** Shot 2 of the test film, a clock face, was given the sparrow reference because its text said "soft", "round" and "still", words in the sparrow's description. A character is now matched by its name or tags only; places and props still match by their description.
+- **The Export file name starts from the project's title** ("Juno and the Silent Bell"), not the folder's name ("qa-juno-bell"). A name you typed yourself is kept.
+- **A shot's description no longer keeps "STATUS: Planned, unrendered."** when a package is imported. The app tracks the real status, so the line only went stale after the clip was filmed. Other STATUS lines are kept.
+
+### Checked and not checked
+
+- Checked: new unit tests for each of the four (the people rule for props, the character text match with the test film's sparrow and clock shot, the file name from the title, the status line), the type check, and the full suite.
+- Not checked: the packaged app. A new handbell picture and a new shot-2 frame were not made again; that needs VEO Studio and a new run.
+- Not fixed: Bolt changing shape between shots (needs the Gemini continuity review and a key), extra pigeons in the bell room, and a "1 failed" label in the header that could not be reproduced after the session restarted.
+
 ## [3.2.87] - 2026-11-24
 
 Tag `v3.2.87`.
