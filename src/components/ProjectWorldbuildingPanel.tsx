@@ -33,7 +33,7 @@ import {
   regionFromPreset,
   type WorldTemplate,
 } from '../data/worldbuildingPresets';
-import { STYLE_PRESETS } from '../data/styleData';
+import { STYLE_GROUPS, STYLE_PRESETS } from '../data/styleData';
 import { confirmAction } from '../services/appDialogs';
 import {
   CUSTOM_LOOK_PREFIX,
@@ -348,6 +348,8 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
   const mapRef = useRef<HTMLDivElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const [heroCategory, setHeroCategory] = useState('');
+  const [lookGroup, setLookGroup] = useState('');
+  const [lookQuery, setLookQuery] = useState('');
   const [customChips, setCustomChips] = useState<CustomChipStore>(() => (typeof window === 'undefined' ? emptyCustomChipStore() : loadCustomChipStore()));
   const changeCustomChips = (row: WorldChipRowId, next: string[]) => {
     setCustomChips((prev) => { const store = { ...prev, [row]: next }; saveCustomChipStore(store); return store; });
@@ -1135,6 +1137,8 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
     // A look of the user's that has since become built in is shown once, as the built-in tile.
     const libraryToAdd = lookLibrary.filter((look) => !customLooks.some((entry) => entry.id === look.id) && !isCoveredByBuiltIn(look, STYLE_PRESETS));
     const draftExists = Boolean(lookDraft && customLooks.some((look) => look.id === lookDraft.id));
+    const lookNeedle = lookQuery.trim().toLowerCase();
+    const visibleStyles = STYLE_PRESETS.filter((style) => (!lookGroup || style.group === lookGroup) && (!lookNeedle || `${style.label} ${style.prompt}`.toLowerCase().includes(lookNeedle)));
     return (
       <div className="wb-grid wb-grid--look">
         <section className="wb-sheet">
@@ -1169,6 +1173,20 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
           </div>
           <div className="wb-look-group">
             <h4>Library <small>{STYLE_PRESETS.length + libraryToAdd.length}</small></h4>
+            <div className="wb-look-filter">
+              <div className="wb-picker__bar">
+                <input type="search" className="wb-picker__search" value={lookQuery} onChange={(event) => setLookQuery(event.target.value)} placeholder="Search looks" aria-label="Search looks" />
+                <span className="wb-picker__count" aria-live="polite">{visibleStyles.length} shown</span>
+              </div>
+              <div className="wb-picker__tabs" role="tablist" aria-label="Look groups">
+                <button type="button" role="tab" aria-selected={lookGroup === ''} className={`wb-picker__tab ${lookGroup === '' ? 'wb-picker__tab--on' : ''}`} onClick={() => setLookGroup('')}>{`All ${STYLE_PRESETS.length}`}</button>
+                {STYLE_GROUPS.map((name) => (
+                  <button key={name} type="button" role="tab" aria-selected={lookGroup === name} className={`wb-picker__tab ${lookGroup === name ? 'wb-picker__tab--on' : ''}`} onClick={() => setLookGroup(name)}>
+                    {name}<small>{STYLE_PRESETS.filter((style) => style.group === name).length}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="wb-style-grid">
               {/* Looks the user added to the Library on this device; picking one copies it into the project. */}
               {libraryToAdd.map((look) => (
@@ -1181,7 +1199,8 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
                   <button type="button" className="wb-style__edit wb-style__edit--danger" onClick={() => removeLibraryLook(look.id)} title={`Remove ${look.label} from the Library`} aria-label={`Remove ${look.label} from the Library`}><XIcon className="w-3.5 h-3.5" /></button>
                 </div>
               ))}
-              {STYLE_PRESETS.map((style) => {
+              {visibleStyles.length === 0 && <p className="wb-list__empty">No look matches that search.</p>}
+              {visibleStyles.map((style) => {
                 const active = selectedIds.includes(style.id);
                 const disabled = !active && full;
                 return (

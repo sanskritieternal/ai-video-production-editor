@@ -1,7 +1,7 @@
 # World page chip lists (the lists we are adding)
 
 Priority: Reference for plans 15, 16 and 17
-Status: draft lists for review, not built.
+Status: built in 3.2.88. The Magic row (45 styles in 6 groups) was added there too, and the Faction page got archetype chips in 3.2.89; their lists live in `src/data/worldChipLists.ts`.
 
 This file holds only the chips. How they are built is in [15 Genre](15-deeper-world-genre-chips.md), [16 Tone](16-deeper-world-tone-chips.md) and [17 Era and Technology](17-deeper-world-era-technology-chips.md). Edit this file to add, remove or rename chips before building; the plans use these lists.
 

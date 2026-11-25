@@ -3,7 +3,7 @@
 Priority: Useful
 Size: Small to medium (writing 47 presets; one filter row in the sheet).
 Related: [21 Region presets](21-region-presets.md) (same sheet pattern, build the filter row once), [19 World templates](19-more-world-templates.md), [20 Template and preset lists](20-world-template-lists.md). This file replaces the short faction list in plan 20.
-Status: draft list for review, not built.
+Status: built in 3.2.89 (62 faction archetypes, group tabs, "Added" mark, archetype chips on the Faction page).
 
 ## What was seen
 World > Factions > "Browse archetypes" opens the "Faction archetypes" sheet: "Power blocks with an agenda and a belief. Rename them to fit your story." Checked 2026-11-24:

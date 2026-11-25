@@ -68,4 +68,4 @@ The lists are a first draft to be reviewed before building. "Everyday domestic l
 - Keep "Story-only ages" in Era, or move it under the Look or Lore pages?
 - Should the Magic row (10 chips, under "World rules, magic and history") get the same treatment next?
 
-Status: planned, not built.
+Status: built in 3.2.88 (grouped era and technology chips, My eras and My technologies, plus the Magic row with 45 magic styles); templates write chip names so the chips light up from 3.2.89.

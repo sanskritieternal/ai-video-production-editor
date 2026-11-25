@@ -52,7 +52,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Sleigh Road Inn', 'settlement', 'Interior, timber', 'Warm, wary', 'Rumours and meetings', 'A low inn where soldiers of all three heirs share a fire.', 'Brawls, spies', 'Glass River'),
     ],
     glossary: [G('Midwinter Test', 'The trial an heir must pass to wear the crown.'), G('Frost-speaking', 'The art of calling and bargaining with cold.'), G('Sleigh road', 'A route that only exists while the river is frozen.')],
-    lookStyleIds: ['historical-drama', 'painterly', 'desert-epic'],
+    lookStyleIds: ['cold-nordic-drama', 'candlelit-chiaroscuro', 'painterly'],
   },
   {
     id: 'thornwood-court', category: 'Fantasy', name: 'Thornwood Court', tagline: 'Gothic fantasy intrigue in a court of the fey', gradient: grad('#1a1226', '#4b2a5c', '#c9a7ff'),
@@ -82,7 +82,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Hamlet Green', 'settlement', 'Village common', 'Anxious, polite', 'Tithe day', 'A circle of stones where the gifts are left.', 'Offence, hunger', 'Hawthorn Hamlet'),
     ],
     glossary: [G('Gift-debt', 'An obligation created by accepting something freely given.'), G('The Turning', 'The night the season changes and all debts are reckoned.'), G('Glamour', 'A fey illusion, convincing but never quite true.')],
-    lookStyleIds: ['gothic', 'ethereal', 'painterly'],
+    lookStyleIds: ['dark-fairy-tale', 'gothic', 'ethereal'],
   },
   {
     id: 'sunstone-sultanates', category: 'Fantasy', name: 'Sunstone Sultanates', tagline: 'Desert city-states, spice roads and contracts with spirits', gradient: grad('#5a2e12', '#c4802d', '#f6e3a8'),
@@ -113,7 +113,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Waystation Courtyard', 'settlement', 'Caravanserai', 'Warm, wary', 'Rumours and rest', 'Camels, cooking fires and a storyteller everyone pretends not to listen to.', 'Raiders, theft', 'Oasis Road'),
     ],
     glossary: [G('Dune-contract', 'A written bargain with a desert spirit.'), G('Water-right', 'The law that no one may refuse a drink.'), G('Day-well', 'The distance a caravan can travel between two wells.')],
-    lookStyleIds: ['desert-epic', 'technicolor', 'painterly'],
+    lookStyleIds: ['desert-epic', 'golden-hour-romance', 'painterly'],
   },
   {
     id: 'wyrmrest', category: 'Fantasy', name: 'Wyrmrest', tagline: 'Mountain holds, dragon riders and a broken truce', gradient: grad('#232a3a', '#5b6f8c', '#f0b765'),
@@ -144,7 +144,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Royal Court', 'city', 'Interior, marble', 'Tense, formal', 'Treaties and threats', 'Tapestries of dragons that the court has never seen.', 'Intrigue', 'The Lowland Crown'),
     ],
     glossary: [G('Wingbeat', 'A unit of distance in the air, about a mile.'), G('Bonding', 'The moment a rider and dragon share one mind.'), G('The Truce', 'The ancient pact that kept the sky and the ground apart.')],
-    lookStyleIds: ['desert-epic', 'painterly', 'historical-drama'],
+    lookStyleIds: ['desert-epic', 'aerial-landscape-cinematography', 'painterly'],
   },
   {
     id: 'underbridge', category: 'Fantasy', name: 'Underbridge', tagline: 'A hidden magical city beneath a modern one', gradient: grad('#14162b', '#3b2c6b', '#4fd1c5'),
@@ -174,7 +174,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Planning Office', 'settlement', 'Interior, fluorescent', 'Tense, dry', 'The threat', 'A room full of maps and a meeting that will decide everything.', 'Paperwork, deadlines', 'Above Ground'),
     ],
     glossary: [G('Overlooked', 'A place or object people have stopped noticing, and so full of power.'), G('Invitation', 'A permission that lets an outsider see the hidden city.'), G('Bridge-door', 'A door that leads somewhere different for each person.')],
-    lookStyleIds: ['neon-noir', 'cyberpunk', 'surrealist'],
+    lookStyleIds: ['neon-noir', 'surrealist', 'double-exposure'],
   },
   /* ─── Sci-fi ─── */
   {
@@ -206,7 +206,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Hydroponic Tunnel', 'sanctuary', 'Artificial garden', 'Calm, fragile', 'Rest and sabotage', 'Rows of green under purple grow lights.', 'Blight, breach', 'Greenhouse Ring'),
     ],
     glossary: [G('Oxygen hour', 'The time a person can survive on a full tank.'), G('Dust season', 'Months when storms stop all travel.'), G('Buddy rule', 'No one leaves the dome alone.')],
-    lookStyleIds: ['desert-epic', 'neon-brutalist', 'documentary'],
+    lookStyleIds: ['hard-sci-fi-clean', 'desert-epic', 'documentary'],
   },
   {
     id: 'glass-meridian', category: 'Sci-fi', name: 'Glass Meridian', tagline: 'A surveillance state where everything is public except the truth', gradient: grad('#0c1a24', '#1e5266', '#9fe0e8'),
@@ -237,7 +237,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Records Vault', 'sanctuary', 'Sealed interior', 'Hushed, cold', 'The truth', 'Steel shelves of paper that the feed has never touched.', 'Fire, discovery', 'Records Annex'),
     ],
     glossary: [G('Opacity', 'The crime of hiding from the feed.'), G('Score', 'A public number summarising a citizen.'), G('The Feed', 'The constant stream every wall shows.')],
-    lookStyleIds: ['neon-grid-world', 'minimalist', 'green-cyber-noir'],
+    lookStyleIds: ['dystopian-concrete', 'holographic-interface', 'minimalist'],
   },
   {
     id: 'generation-ark', category: 'Sci-fi', name: 'Generation Ark', tagline: 'A ship in its fourth century and a crew that forgot why it left', gradient: grad('#0a1020', '#27406e', '#e8c47a'),
@@ -268,7 +268,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Observation Window', 'frontier', 'Interior, sealed', 'Awed, lonely', 'Reflection', 'A single window onto an unchanging field of stars.', 'Vertigo', 'Bridge Deck'),
     ],
     glossary: [G('The Mission', 'The story the ship tells about why it left.'), G('Deck age', 'How long a deck has been in use; the oldest are lowest.'), G('Landfall', 'The arrival no one alive will see.')],
-    lookStyleIds: ['retrofuturism', 'minimalist', 'painterly'],
+    lookStyleIds: ['industrial-spaceship', 'hard-sci-fi-clean', 'soft-focus-memory'],
   },
   {
     id: 'first-signal', category: 'Sci-fi', name: 'First Signal', tagline: 'A quiet radio-telescope town when the first message arrives', gradient: grad('#0b1a2c', '#2d5c7f', '#d9e8f2'),
@@ -298,7 +298,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Main Street Diner', 'settlement', 'Roadside interior', 'Quiet, wistful', 'Everyday life', 'Coffee, pie and a table of scientists who cannot talk about it.', 'Gossip, strangers', 'Halloway Town'),
     ],
     glossary: [G('The signal', 'The repeating pattern found in the noise.'), G('Verification', 'Confirming a result independently three times.'), G('Quiet zone', 'The area around the array where radio is forbidden.')],
-    lookStyleIds: ['documentary', 'minimalist', 'ethereal'],
+    lookStyleIds: ['16mm-indie-grain', 'hard-sci-fi-clean', 'cold-nordic-drama'],
   },
   /* ─── Horror and thriller ─── */
   {
@@ -329,7 +329,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Barley Maze', 'frontier', 'Tall crops', 'Claustrophobic', 'Chases and secrets', 'Rows of golden stalks higher than a person.', 'Getting lost, being followed', 'Barley Fields'),
     ],
     glossary: [G('The Bargain', 'The unwritten deal between the village and the land.'), G('Last sheaf', 'The final bundle of the harvest, left standing.'), G('Giving night', 'The festival night when the debt is paid.')],
-    lookStyleIds: ['daylight-horror', 'psychological-horror', 'painterly'],
+    lookStyleIds: ['folk-horror-pastoral', 'daylight-horror'],
   },
   {
     id: 'starless-deep', category: 'Horror and thriller', name: 'Starless Deep', tagline: 'A derelict deep-sea station that stopped answering', gradient: grad('#02080f', '#0a2c3d', '#3fa7a0'),
@@ -358,7 +358,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Airlock Chamber', 'frontier', 'Sealed interior', 'Tense', 'Escapes', 'A short room with two doors and one working lock.', 'Pressure, panic', 'Docking Ring'),
     ],
     glossary: [G('Crush depth', 'The depth at which the hull gives out.'), G('Door seal', 'A lock that closes automatically behind anyone who passes.'), G('Station log', 'The recorded diary of the crew.')],
-    lookStyleIds: ['psychological-horror', 'classic-suspense', 'neon-noir'],
+    lookStyleIds: ['cosmic-dread', 'found-footage-horror', 'industrial-spaceship'],
   },
   {
     id: 'blackwater-manor', category: 'Horror and thriller', name: 'Blackwater Manor', tagline: 'A family estate, a will and a locked east wing', gradient: grad('#120f18', '#3a2740', '#8c6a7a'),
@@ -388,7 +388,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Library', 'sanctuary', 'Interior, shelves', 'Hushed', 'Clues', 'Leather books, a locked desk and a window onto the lake.', 'Secrets, fire', 'The Great Hall'),
     ],
     glossary: [G('The condition', 'The unspoken term attached to the inheritance.'), G('The east wing', 'The part of the house that is never entered.'), G('House memory', 'The idea that the building keeps what happened inside it.')],
-    lookStyleIds: ['gothic', 'classic-suspense', 'dark-academia'],
+    lookStyleIds: ['gothic', 'candlelit-chiaroscuro', 'dark-academia'],
   },
   /* ─── Crime, spy and heist ─── */
   {
@@ -420,7 +420,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Waterfront Café', 'settlement', 'Interior, smoky', 'Murmuring, wary', 'Dead drops and meetings', 'Tables close together and a waiter who listens.', 'Informants', 'Old Harbour'),
     ],
     glossary: [G('Dead drop', 'A place to pass messages without meeting.'), G('Defector', 'Someone who changes sides, with secrets.'), G('The Crossing', 'The one official route between the two halves.')],
-    lookStyleIds: ['classic-suspense', 'noir-bw', 'vintage-70s'],
+    lookStyleIds: ['cold-war-spy-grain', 'archive-newsreel', 'noir-bw'],
   },
   {
     id: 'gilded-vault', category: 'Crime, spy and heist', name: 'The Gilded Vault', tagline: 'A crew plans to rob the city\'s most guarded bank', gradient: grad('#2a1c0a', '#a3742a', '#f4d98a'),
@@ -450,7 +450,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Ballroom Gala', 'city', 'Interior, glittering', 'Glossy, tense', 'The cover', 'Chandeliers and a thousand guests who could be anyone.', 'Recognition, mistakes', 'Station Square'),
     ],
     glossary: [G('The score', 'The job and the money it is meant to bring.'), G('Inside man', 'Someone in the bank who helps the crew.'), G('The tumbler', 'The part of a lock that has to be beaten.')],
-    lookStyleIds: ['technicolor', 'symmetric-pastel', 'historical-drama'],
+    lookStyleIds: ['teal-orange-blockbuster', 'technicolor', 'golden-hour-romance'],
   },
   {
     id: 'rain-city-precinct', category: 'Crime, spy and heist', name: 'Rain City Precinct', tagline: 'One precinct, one winter and a case that will not close', gradient: grad('#10161d', '#3b4b5a', '#9fb1c2'),
@@ -480,7 +480,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Harbour Bar', 'settlement', 'Interior, dim', 'Murmuring, wary', 'Informants', 'A long bar, a muted TV and a booth in the back.', 'Brawls, threats', 'Harbour Row'),
     ],
     glossary: [G('Cold case', 'An unsolved crime that has been set aside.'), G('Chain of custody', 'The record of who held evidence and when.'), G('Beat', 'The area an officer patrols.')],
-    lookStyleIds: ['urban-loneliness', 'documentary', 'neon-noir'],
+    lookStyleIds: ['urban-loneliness', '16mm-indie-grain', 'neon-noir'],
   },
   /* ─── Historical and period ─── */
   {
@@ -512,7 +512,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Pass Gate', 'frontier', 'Mountain gate', 'Tense, cold', 'Tolls and standoffs', 'A heavy gate, a guard tower and a sky full of snow.', 'Avalanche, bandits', 'The High Pass'),
     ],
     glossary: [G('Day-well', 'The distance between two wells.'), G('Toll', 'A payment for passing through.'), G('Guest-right', 'The sacred rule protecting a traveller for three nights.')],
-    lookStyleIds: ['desert-epic', 'historical-drama', 'technicolor'],
+    lookStyleIds: ['golden-hour-romance', 'desert-epic', 'sun-bleached-western'],
   },
   {
     id: 'iron-blossom', category: 'Historical and period', name: 'Iron Blossom', tagline: 'A feudal realm of clans, castles and a hard peace', gradient: grad('#2a1218', '#a4354a', '#f2cfd5'),
@@ -543,7 +543,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Mountain Shrine', 'sanctuary', 'Cliff temple', 'Hushed', 'Oaths', 'A red gate in the mist and a bell that rings once.', 'Fog, falls', 'Misty Mountain'),
     ],
     glossary: [G('Oath-shrine', 'The place where an unbreakable promise is made.'), G('Ronin', 'A warrior with no lord.'), G('Hard peace', 'A peace that holds only because everyone is too tired to fight.')],
-    lookStyleIds: ['painterly', 'historical-drama', 'watercolor'],
+    lookStyleIds: ['wuxia-epic', 'ink-wash', 'painterly'],
   },
   {
     id: 'trenchline-1916', category: 'Historical and period', name: 'Trenchline 1916', tagline: 'One front, one winter and one platoon', gradient: grad('#1c1a14', '#4d4a38', '#a89c7a'),
@@ -572,7 +572,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Field Kitchen', 'settlement', 'Tent, steam', 'Warm, brief', 'Letters and stew', 'A big pot, a bent spoon and the day\'s post.', 'Shelling', 'Reserve Line'),
     ],
     glossary: [G('Over the top', 'Climbing out of the trench to attack.'), G("No Man's Land", 'The ground between the two lines.'), G('Stand-to', 'The dawn alert, when everyone takes their post.')],
-    lookStyleIds: ['noir-bw', 'documentary', 'historical-drama'],
+    lookStyleIds: ['gritty-war-realism', 'archive-newsreel', 'noir-bw'],
   },
   {
     id: 'gilded-season', category: 'Historical and period', name: 'Gilded Season', tagline: 'A season of balls, debts and quiet scandals', gradient: grad('#3a1a2b', '#a55a77', '#f4d5a1'),
@@ -602,7 +602,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Newspaper Office', 'settlement', 'Interior, cluttered', 'Fast, noisy', 'Gossip and deadlines', 'Ink-stained clerks and a column that will ruin someone.', 'Libel', 'Fleet Street'),
     ],
     glossary: [G('The Season', 'The months when society gathers in the city.'), G('Calling card', 'A small card left to announce a visit.'), G('Dowry', 'Money a bride brings to a marriage.')],
-    lookStyleIds: ['symmetric-pastel', 'historical-drama', 'technicolor'],
+    lookStyleIds: ['symmetric-pastel', 'candlelit-chiaroscuro', 'historical-drama'],
   },
   /* ─── Drama ─── */
   {
@@ -632,7 +632,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Kitchen at Night', 'settlement', 'Interior, warm', 'Intimate', 'Talking', 'A table, a lamp and a conversation that goes on too long.', 'Family arguments', 'Back Streets'),
     ],
     glossary: [G('Last summer', 'The final holiday before everyone goes their own way.'), G('Home by dark', 'The unspoken rule of the town.'), G('The Cove', 'The hidden beach only the locals know.')],
-    lookStyleIds: ['vintage-70s', 'polaroid', 'watercolor'],
+    lookStyleIds: ['super-8-home-movie', 'sunlit-slice-of-life', 'soft-focus-memory'],
   },
   {
     id: 'the-long-table', category: 'Drama', name: 'The Long Table', tagline: 'Three generations of one family, one kitchen', gradient: grad('#4a2c18', '#a86a3a', '#f2d8b0'),
@@ -660,7 +660,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Pantry', 'settlement', 'Interior, small', 'Cosy, secret', 'Hidden letters', 'Shelves of jars and a box nobody opens.', 'Discovery', 'The Kitchen'),
     ],
     glossary: [G('Sunday table', 'The weekly meal that holds the family together.'), G('Leaf', 'An extra piece added to the table.'), G('Dessert rule', 'No arguments until the sweet course.')],
-    lookStyleIds: ['vintage-70s', 'polaroid', 'historical-drama'],
+    lookStyleIds: ['sunlit-slice-of-life', '16mm-indie-grain', 'sepia-antique-photograph'],
   },
   {
     id: 'capitol-hours', category: 'Drama', name: 'Capitol Hours', tagline: 'A fictional parliament during a confidence vote', gradient: grad('#1a2340', '#3a4f8a', '#c8d1ea'),
@@ -691,7 +691,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Press Lobby', 'city', 'Corridor, crowd', 'Frantic', 'Leaks and scoops', 'Cameras, coffee and people pretending not to listen.', 'Libel', 'Press Gallery'),
     ],
     glossary: [G('Confidence vote', 'A vote on whether the government can continue.'), G('Whip', 'The member who makes sure everyone votes with the party.'), G('Off the record', 'Said in private and not to be quoted.')],
-    lookStyleIds: ['documentary', 'urban-loneliness', 'symmetric-pastel'],
+    lookStyleIds: ['documentary', 'cold-nordic-drama', 'urban-loneliness'],
   },
   {
     id: 'last-season', category: 'Drama', name: 'Last Season', tagline: 'A struggling team, a new coach and the final year', gradient: grad('#122a1a', '#2e7a4a', '#e8f0c8'),
@@ -721,7 +721,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Training Pitch', 'frontier', 'Muddy field', 'Gritty, hopeful', 'Training', 'Cones, floodlights and a coach who never raises his voice.', 'Injury', 'Training Ground'),
     ],
     glossary: [G('Relegation', 'Being moved down to a lower league.'), G('Final whistle', 'The sound that ends the match.'), G('Clean sheet', 'A match with no goals against.')],
-    lookStyleIds: ['documentary', 'urban-loneliness', 'vintage-70s'],
+    lookStyleIds: ['16mm-indie-grain', 'documentary', 'golden-hour-romance'],
   },
   /* ─── Real-world and documentary (places only) ─── */
   {
@@ -742,7 +742,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Forest Floor', 'region', 'Woodland', 'Hushed, patient', 'Close observation', 'Dappled light, moss and the small lives within it.', 'Disturbing wildlife'),
       P('Waterhole at Dawn', 'frontier', 'Water edge', 'Quiet, expectant', 'Gathering and tension', 'Mist over still water as animals approach.', 'Predators, noise'),
     ],
-    glossary: [], lookStyleIds: ['botanical-documentary', 'documentary', 'ethereal'],
+    glossary: [], lookStyleIds: ['nature-documentary-wide', 'aerial-landscape-cinematography', 'botanical-documentary'],
   },
   {
     id: 'history-documentary', category: 'Real-world and documentary', name: 'History Documentary', tagline: 'Archive, ruin and reconstruction', gradient: grad('#2a2218', '#7a6a4a', '#e8dcc0'),
@@ -762,7 +762,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Excavation Site', 'frontier', 'Open dig', 'Patient, dusty', 'Discovery', 'Trenches, brushes and a trowel by a half-uncovered wall.', 'Weather, damage'),
       P('Reconstructed Interior', 'settlement', 'Period room', 'Atmospheric', 'Reconstruction', 'A candlelit room built from the record, clearly marked as a recreation.', 'Inaccuracy'),
     ],
-    glossary: [], lookStyleIds: ['documentary', 'historical-drama', 'noir-bw'],
+    glossary: [], lookStyleIds: ['archive-newsreel', 'sepia-antique-photograph', 'historical-drama'],
   },
   {
     id: 'science-explainer', category: 'Real-world and documentary', name: 'Science Explainer', tagline: 'A lab, a model and a clear answer', gradient: grad('#0e1f33', '#2f6a9a', '#d8ecf8'),
@@ -782,7 +782,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Whiteboard Wall', 'settlement', 'Office interior', 'Thoughtful', 'Explaining the idea', 'A board of diagrams, arrows and one crossed-out guess.', 'Confusion'),
       P('Data Screen', 'settlement', 'Dark room, glowing screen', 'Focused', 'Showing results', 'Graphs and a cursor on a very large display.', 'Misreading data'),
     ],
-    glossary: [], lookStyleIds: ['documentary', 'minimalist', 'neon-grid-world'],
+    glossary: [], lookStyleIds: ['clean-studio-product', 'holographic-interface', 'documentary'],
   },
   {
     id: 'how-to-workshop', category: 'Real-world and documentary', name: 'How-to Workshop', tagline: 'A bench, hands and one skill taught step by step', gradient: grad('#2a1c10', '#8a6a3a', '#f0e0c0'),
@@ -801,7 +801,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Workbench', 'settlement', 'Workshop', 'Focused, warm', 'Teaching the steps', 'A clean bench, tools in order and a project half done.', 'Sharp tools'),
       P('Materials Shelf', 'settlement', 'Workshop', 'Orderly', 'Showing what to buy', 'Neat rows of materials, each labelled.', 'Wrong materials'),
     ],
-    glossary: [], lookStyleIds: ['documentary', 'polaroid', 'minimalist'],
+    glossary: [], lookStyleIds: ['clean-studio-product', 'documentary'],
   },
   {
     id: 'travel-and-culture', category: 'Real-world and documentary', name: 'Travel and Culture', tagline: 'A journey through people, food and place', gradient: grad('#4a2a12', '#d8803a', '#f8e0a8'),
@@ -821,7 +821,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Street at Dusk', 'city', 'Old town street', 'Golden, quiet', 'Atmosphere', 'Warm light on old walls and people heading home.', 'Traffic'),
       P('Family Kitchen', 'settlement', 'Home interior', 'Warm, generous', 'Sharing a meal', 'A table, a pot and a family who insists you eat.', 'Intrusion'),
     ],
-    glossary: [], lookStyleIds: ['documentary', 'technicolor', 'polaroid'],
+    glossary: [], lookStyleIds: ['travel-magazine-photography', 'food-close-up-photography', 'golden-hour-romance'],
   },
   /* ─── Comedy and family ─── */
   {
@@ -848,7 +848,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Kitchen Corner', 'settlement', 'Interior, small', 'Awkward, warm', 'Interviews to camera', 'A kettle, a fridge with notes and the best gossip in the building.', 'Stolen lunches', 'The Office Floor'),
     ],
     glossary: [G('Reorganisation', 'A restructure that changes names and not much else.'), G('Talking head', 'An interview to camera in the middle of the scene.'), G('Synergy', 'A word used when no one knows what is meant.')],
-    lookStyleIds: ['documentary', 'urban-loneliness', 'polaroid'],
+    lookStyleIds: ['documentary', '16mm-indie-grain'],
   },
   {
     id: 'pocket-kingdom', category: 'Comedy and family', name: 'Pocket Kingdom', tagline: 'A kids\' adventure in a kingdom the size of a garden', gradient: grad('#2e6a2a', '#8ac84a', '#f4f0a8'),
@@ -878,7 +878,7 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Watering Can Lookout', 'frontier', 'Metal tower', 'Windy, exciting', 'Spotting danger', 'A view over the whole garden from a rusty spout.', 'Falls, storms', 'The Old Watering Can'),
     ],
     glossary: [G('Hop', 'A unit of distance, one jump of a grasshopper.'), G('Dewdrop post', 'A message sent in a drop of morning water.'), G('Thirsty summer', 'A dry season that threatens the garden.')],
-    lookStyleIds: ['friendly-3d-character', 'macro-miniature', 'classic-cel-animation'],
+    lookStyleIds: ['friendly-3d-character', 'macro-miniature', 'storybook-illustration'],
   },
   {
     id: 'bedtime-meadow', category: 'Comedy and family', name: 'Bedtime Meadow', tagline: 'A gentle night-time story in a moonlit meadow', gradient: grad('#1a2548', '#4a5a9a', '#d8d4f0'),
@@ -906,6 +906,6 @@ export const EXTRA_WORLD_TEMPLATES: Array<WorldTemplate & { category: string }> 
       P('Moon Pond', 'sanctuary', 'Still water', 'Hushed', 'Wishes', 'A pool that holds the whole sky.', 'Splashes'),
     ],
     glossary: [G('Lullaby', 'A slow song that helps everyone sleep.'), G('Firefly lantern', 'A tiny light that shows the way.'), G('Moon listens', 'The idea that the moon hears every wish.')],
-    lookStyleIds: ['pastel-dream', 'watercolor', 'ethereal'],
+    lookStyleIds: ['gouache-picture-book', 'pastel-dream', 'soft-focus-memory'],
   },
 ];

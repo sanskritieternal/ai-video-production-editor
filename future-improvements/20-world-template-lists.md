@@ -1,7 +1,7 @@
 # World templates and presets (the lists we are adding)
 
 Priority: Reference for [plan 19](19-more-world-templates.md)
-Status: draft lists for review, not built.
+Status: built in 3.2.89 (templates and the four extra lore packs); regions, factions and places are in plans 21 to 23.
 
 This file holds only the names. How they are built is in plan 19. Edit this file to add, remove or rename items before building. Genre, tone, era and technology use the chip names from [plan 18](18-world-chip-lists.md).
 

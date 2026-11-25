@@ -64,4 +64,4 @@ The list is a first draft to be reviewed before building. Some current chips cha
 - Exact group names and chips, agreed before it is built.
 - Whether "Visual mood" belongs under Tone or under the Look tab of the World page, which may already cover it.
 
-Status: planned, not built.
+Status: built in 3.2.88 (grouped tone chips, search, My tones). "Visual mood" stays in Tone; the Look page is separate.

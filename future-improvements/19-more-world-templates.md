@@ -44,4 +44,4 @@ World > "Start with a world" (and the "Browse templates" button) shows template 
 - Should real places and periods be used (for example a real city in 1962) or only invented ones? The draft list uses invented names to avoid wrong facts.
 - Is "Save this world as a template" wanted now or later?
 
-Status: planned, not built.
+Status: built in 3.2.89 (31 new templates, category tabs, Blank card, chip names in templates). "Save this world as a template" is not built.

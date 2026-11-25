@@ -3,7 +3,7 @@
 Priority: Useful
 Size: Small to medium (writing 50 presets; one filter row in the sheet).
 Related: [19 More world templates](19-more-world-templates.md), [20 Template and preset lists](20-world-template-lists.md). This file replaces the short region list in plan 20.
-Status: draft list for review, not built.
+Status: built in 3.2.89 (78 region presets including the 10 modern ones, kind tabs, "Added" mark).
 
 ## What was seen
 World > Map > "Region presets" opens a sheet: "Drop a ready-made region onto the map, then rename and move it." Checked 2026-11-24:

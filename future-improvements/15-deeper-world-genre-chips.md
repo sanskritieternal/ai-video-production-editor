@@ -76,4 +76,4 @@ Some names appear in two places on purpose (Heist, Survival, Coming of age are b
 
 Era and technology have the same flat-list limits and are planned in [17](17-deeper-world-era-technology-chips.md). Magic is not planned yet.
 
-Status: planned, not built.
+Status: built in 3.2.88 (grouped genre chips, search, My genres, Story blend row). Decisions: custom chips are saved for the whole app; the documentary and how-to genres stay in the genre list as their own group.

@@ -91,7 +91,7 @@ test('glossary packs: 10 packs with terms and meanings', () => {
 });
 
 const styleIds = new Set(
-  [...readFileSync(new URL('./styleData.ts', import.meta.url), 'utf8').matchAll(/\bid: '([^']+)',\s*label:/g)].map((match) => match[1]),
+  ['./styleData.ts', './styleDataExtra.ts'].flatMap((file) => [...readFileSync(new URL(file, import.meta.url), 'utf8').matchAll(/\bid: '([^']+)',\s*label:/g)].map((match) => match[1])),
 );
 
 test('templates: 42 in 8 categories with the planned counts', () => {

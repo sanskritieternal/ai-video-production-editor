@@ -3,7 +3,7 @@
 Priority: Useful
 Size: Medium. The writing is small (a name, a prompt and an "avoid" line per look); the bulk is one original thumbnail image per look.
 Related: [19 World templates](19-more-world-templates.md) (templates pick their looks from this library), [21 Region presets](21-region-presets.md) (same grid-with-filter pattern).
-Status: draft list for review, not built.
+Status: built in 3.2.90 except the pictures. The 49 new looks work, with group tabs and search, but show a gradient tile until a picture is added as `src/assets/styles/looks/<id>.jpg`; the prompts for the pictures are in [24-look-picture-prompts.md](24-look-picture-prompts.md). The existing thumbnails were not reviewed.
 
 ## What was seen
 World > Look ("Visual look 0/4") shows a **Library of 51 looks** as picture tiles, plus a "Your looks" row with a "New look" button. Checked 2026-11-25:

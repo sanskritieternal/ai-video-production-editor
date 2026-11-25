@@ -6326,6 +6326,8 @@ body[data-theme="light"] .wb-sheet {
 .wb-template--blank { border-style: dashed; align-items: center; justify-content: center; min-height: 6rem; }
 .wb-template--blank .wb-template__body { text-align: center; }
 
+.wb-look-filter { display: flex; flex-direction: column; gap: 0.4rem; margin: 0.15rem 0 0.7rem; }
+
 /* master list */
 
 .wb-list {
