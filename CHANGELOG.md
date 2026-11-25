@@ -20,6 +20,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.97] - 2026-11-25
+
+Tag `v3.2.97`.
+
+### Fixed
+
+- **A picture of one character, prop or product no longer takes the Moodboard's lighting and composition notes.** Every reference picture got the project's whole style sentence, which includes the Moodboard's palette, lighting and composition notes. Those notes describe a scene ("close cosy details in the bell room", "soft low morning sun through dusty tower windows"), so a picture of a bell or a handbell came back dressed as that room, with people and birds in it (the "extra birds" that Start over from the text added in 3.2.92, and the people in the first prop pictures). Pictures of characters, props and products now get the look and the palette only; a place keeps the full style sentence. This covers Generate, Generate again, Start over from the text, the base pictures of characters and their age variants.
+
+### Checked and not checked
+
+- Checked: a unit test that the palette note is kept and the lighting and composition notes are left out for these pictures, and that places still get all three; the type check; the full suite.
+- See below for the live check on the real project.
+
 ## [3.2.96] - 2026-11-25
 
 Tag `v3.2.96`.
