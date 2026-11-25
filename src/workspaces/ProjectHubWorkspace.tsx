@@ -1,6 +1,6 @@
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../services/veoStudioImage';
 import { storyboardFrameInstruction } from '../services/storyboardFrameInstruction';
-import { baseImageForRegeneration, peopleRuleFor, withoutPeopleClauses } from '../services/referencePromptRules';
+import { baseImageForRegeneration, forObjectPicture, peopleRuleFor } from '../services/referencePromptRules';
 import { handAddedContext, matchesReferenceInText, mergeShotContext, normalizeSearchText, tokenize } from '../services/referenceTextMatch';
 
 import React, { useState, useRef, useEffect, useMemo, useCallback, useSyncExternalStore } from 'react';
@@ -1625,7 +1625,9 @@ const formatCameraAngleHint = (reference: ReferenceItem) => {
 
 const composeReferencePrompt = (reference: ReferenceItem, opts?: { includeCamera?: boolean }) => {
     const includeCamera = opts?.includeCamera ?? false;
-    const basePrompt = reference.prompt || reference.description || reference.name;
+    const writtenPrompt = reference.prompt || reference.description || reference.name;
+    // The model reads "family animation look" as people, so a picture of an object gets the look without that word.
+    const basePrompt = reference.type === 'prop' || reference.type === 'product' ? forObjectPicture(writtenPrompt) || writtenPrompt : writtenPrompt;
     const extras: string[] = [];
     if (reference.type === 'character') {
         // The base age was only used for age variants, so a prompt like "ambiguous middle age" drew someone far older.
@@ -4921,7 +4923,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const world = buildWorldLook(storyBible.worldbuilding, RICH_STYLE_PRESETS);
         const style = joinStyleParts(buildStylePrompt(visualStyle), lookOnly.length ? joinStyleParts(world.style, lookOnly.join(', ')) : world.style);
         // A picture of an object also leaves out the parts of the style line that talk about characters.
-        return [type === 'character' ? style : withoutPeopleClauses(style), directorPersonaPrompt].filter(Boolean).join(', ');
+        return [type === 'character' ? style : forObjectPicture(style), directorPersonaPrompt].filter(Boolean).join(', ');
     };
     /** What the LLMs that write image prompts get as "Visual Style": the look, how the model reads prompts, what to keep out. */
     const neverShowLine = worldLook.never.length > 0 ? `Never show: ${worldLook.never.join('; ')}.` : '';

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { baseImageForRegeneration, OBJECT_ONLY_RULE, ONE_CHARACTER_RULE, peopleRuleFor, withoutPeopleClauses } from './referencePromptRules.ts';
+import { baseImageForRegeneration, OBJECT_ONLY_RULE, ONE_CHARACTER_RULE, peopleRuleFor, forObjectPicture } from './referencePromptRules.ts';
 
 const base = { name: 'x', prompt: '', description: '' };
 
@@ -29,9 +29,10 @@ test('Generate again hands over the old picture; Start over from the text hands 
   assert.equal(baseImageForRegeneration('', false), undefined);
 });
 
-test('a style line for a prop or product keeps the look and drops the parts about people', () => {
+test('a prompt or style line for an object keeps the look, drops the word family and the parts about people', () => {
   const line = 'polished 3D family animation look, rounded appealing characters with large expressive eyes, soft subsurface skin, detailed fabric, warm cinematic lighting, shallow depth of field; butter-yellow, sky-blue and peach palette';
-  assert.equal(withoutPeopleClauses(line), 'polished 3D family animation look, warm cinematic lighting, shallow depth of field, butter-yellow, sky-blue and peach palette');
-  assert.equal(withoutPeopleClauses(''), '');
-  assert.equal(withoutPeopleClauses('flat vector cartoon look, bold simple shapes'), 'flat vector cartoon look, bold simple shapes');
+  assert.equal(forObjectPicture(line), 'polished 3D animation look, warm cinematic lighting, shallow depth of field, butter-yellow, sky-blue and peach palette');
+  assert.equal(forObjectPicture('small bright brass handbell with a wooden handle, polished 3D family animation look'), 'small bright brass handbell with a wooden handle, polished 3D animation look');
+  assert.equal(forObjectPicture(''), '');
+  assert.equal(forObjectPicture('flat vector cartoon look, bold simple shapes'), 'flat vector cartoon look, bold simple shapes');
 });

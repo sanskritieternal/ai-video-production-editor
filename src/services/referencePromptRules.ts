@@ -4,7 +4,7 @@ import type { ReferenceItem } from '../types.ts';
 export const ONE_CHARACTER_RULE = 'Only this one character is in the picture: no other people, children, animals or creatures anywhere in the frame';
 
 /** A prop or product reference shows the object. Without this the picture often adds the people who use it (a handbell came with three of them). */
-export const OBJECT_ONLY_RULE = 'Only the object itself is in the picture: no people, children, hands, animals or creatures anywhere in the frame';
+export const OBJECT_ONLY_RULE = 'Only the object itself is in the picture: no people, children, hands, animals or creatures anywhere in the frame, and no text, letters or logos';
 
 /** Words that say the prop is meant to be shown with a person (a worn necklace, a held tool), so the rule would fight the brief. */
 const WITH_PERSON_WORDS = /\b(person|people|man|woman|boy|girl|child|children|kid|worn|wearing|wears|held|holding|hands?|hold|carried|carrying|model|crowd|family|worker|player)\b/i;
@@ -33,10 +33,14 @@ export const baseImageForRegeneration = (imageUrl: string | null | undefined, fr
  * prop or product the clauses that talk about people are left out; the look, light and palette stay.
  */
 const PEOPLE_CLAUSE = /\b(characters?|people|persons?|faces?|skin|eyes?|figures?|expressive|fabric|hair|kids?|children|family|families)\b/i;
-// "family animation" is a look, not people: it stays when it is the only reason a clause would go.
-const LOOK_PHRASE = /\bfamily (?:animation|film|friendly)\b/gi;
-export const withoutPeopleClauses = (style: string): string =>
-  String(style || '')
+// "family animation look" is a look, but the model reads "family" as people: a retest drew families around a bell, a nest and a
+// handbell until the word was taken out. The look stays ("3D animation look"); the word "family" in front of it goes.
+const FAMILY_LOOK = /\bfamily[- ](animation|film|friendly)\b/gi;
+/** A prompt or style line for a picture of an object: no "family" look, and no clause about people. */
+export const forObjectPicture = (text: string): string =>
+  String(text || '')
+    .replace(FAMILY_LOOK, '$1')
     .split(/\s*[,;]\s*/)
-    .filter((clause) => clause && !PEOPLE_CLAUSE.test(clause.replace(LOOK_PHRASE, ' ')))
+    .filter((clause) => clause && !PEOPLE_CLAUSE.test(clause))
     .join(', ');
+export const withoutPeopleClauses = forObjectPicture;
