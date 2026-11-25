@@ -20,6 +20,26 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.96] - 2026-11-25
+
+Tag `v3.2.96`.
+
+Fixes from the card test of 3.2.92 on "Juno and the Silent Bell" (`qa-reports/4_GENERATOR_TEST_JUNO.md`, findings 15 to 17).
+
+### Changed
+
+- **Export to Timeline replaces a shot's clip instead of adding it again.** After filming one shot again, Export to Timeline put all 15 clips on the Timeline a second time (30 clips). When the Timeline already has clips from an earlier export, the button now asks: **Replace those clips** (each exported shot takes the place of its clip; the clips after it move to close the gap; a text card over it follows; trims and effects on a replaced clip are not kept; everything else stays) or **Add after** (the old behaviour). A shot with no clip yet is added at the end. The media of a replaced clip leaves the Media Bin when nothing else uses it. A first export does not ask.
+
+### Fixed
+
+- **A card the app draws is no longer put over a picture that may already show the title.** "Place text cards" asked only for shots set the other way. The shot now records that its picture was made as an empty background plate (`cardPlate`, set when the picture is made); an app card on a picture or clip with no such record (made before, or made with the words in the prompt) asks "Title may already be in the picture" (Skip them / Draw all cards). Pictures made by an earlier version have no record, so the question appears once for them.
+- **A card background plate has its writing taken out.** The image model often paints a title of its own on a plate it was told to leave empty (the test film got "SUNRISE SQUARE" over the town square, twice). After a card plate is made, the app now sends it back once with "Remove every word, letter, number, sign and logo from this picture ... change nothing else", and keeps the cleaned picture (the first one stays as an earlier version). If that second call fails, the first picture is kept. It costs one more image call per app card.
+
+### Checked and not checked
+
+- Checked: unit tests for the replace, the shift of later clips and of a covering card, the added shot, the plate flag; the type check; the full suite.
+- See the live checks at the end of this section once they are run.
+
 ## [3.2.95] - 2026-11-25
 
 Not packaged or tagged yet.
