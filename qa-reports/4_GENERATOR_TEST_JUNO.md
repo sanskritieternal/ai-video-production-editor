@@ -1,0 +1,55 @@
+# Generator test: "Juno and the Silent Bell" (2026-11-25)
+
+A fresh project made with the Script Generator (`D:\AI Video Production Editor Script Generator Main Files`, project `04_Juno_And_The_Silent_Bell`), then imported, filmed through VEO Studio and exported in the installed app (QA copy, build 3.2.86). Folder: `F:\ai-video-production-editor-qa\qa-juno-bell`.
+
+| | |
+|---|---|
+| Kind | 3D family cartoon, niche Cartoon, structure Character_Story |
+| Size | 15 shots × 8 s planned, 9 scenes, 7 chapters, 120 s planned |
+| Cast / places / props | Narrator (woman, voice only), Juno (girl), Bolt (boy), Mother Sparrow / 3 / 3 |
+| Checker | 0 errors, 13 warnings (explained in the project's `6_Push_Report.md`) |
+| Result | 15 clips, 7.85 s each, with sound. Export 1:57.77, 1920×1080, video and sound (mean −23.6 dB, peak −1.7 dB) |
+
+## Checked in the app
+
+| Earlier finding | Result |
+|---|---|
+| QA-09 "shots total" warning | Import showed no warning at all. The package had no such line; the false "1 shots" warning was not tried again. |
+| QA-01 narrator and speaker gender | The Voice setting of Narrator, Juno and Bolt read "From the description (woman / girl / boy)": the app took it from `voiceNotes`. |
+| QA-05 music cue and SFX | The Filming page says "Planned: 9 music cues, 15 sound effects, 15 transitions": one cue per scene, one SFX line per shot, as written. Not made (no key). |
+| Import counts | Preview matched the files: 15 shots in 9 scenes, 13 narrated, 4 characters, 3 places, 3 props, 7 chapters, 12 moodboard notes. |
+| Narrator question | Asked on the first Film while Voice was "Automatic"; "Video model speaks" chosen. |
+| 3.2.39 fresh clips | Check sound ran on all 15 ("Sound checked on 15 clips") and Export to Timeline took all 15, including two clips filmed in the same session. |
+| 3.2.40 Export page | Range "Entire sequence", length 1:57:22, file name `qa-juno-bell` (the folder name, not the project title). |
+| Title card | One title, drawn by the video model (`drawn: video`) and visible once in the export. The app's "Place text cards" was not used. |
+
+## Findings
+
+### App
+1. **A prop reference image can hold people.** The Juno's Handbell image shows a girl, an old man and a small child with the handbell. The one-character rule of 3.2.42 covers character references only.
+2. **Bolt drifts between shots.** Even with the lock "copper quills, round glass eyes, brass wheels" in every prompt, Bolt is a different shape in shots 10, 11 and 13 (barrel body, blurred or gold quills) and has an odd mechanical arm in shot 5. The Gemini continuity review (needs a key) would flag it.
+3. **A reference was attached to a shot that lists no characters.** Shot 2 (the clock face, no characters) got the Mother Sparrow image as a context image. Not yet understood.
+4. **Extra pigeons** appear in the bell room frames (5 to 7); the prompts do not ask for them.
+5. **A "1 failed" label** shows in the page header after the references and frames were made. Not yet found what it refers to.
+6. **Shot descriptions still say "STATUS: Planned, unrendered."** after the clip is filmed. The status line comes from the package and is never updated.
+7. **The Export file name comes from the folder name**, not the project title.
+
+### Generator
+8. **A short film cannot meet both the chapter rule and the YouTube rule.** A seven-beat structure needs 7 chapters (checker error), and YouTube needs each chapter to be at least 10 seconds (checker error). With 8-second shots every beat needs two shots, so a seven-beat structure needs at least 14 shots. The first version (12 shots) failed; the project was lengthened to 15.
+9. **The doubled-title warning ignores `drawn:`.** A card marked `drawn: video` with its words in the prompt is correct per `Structures/README.md`, but the checker warns anyway.
+10. **The structure share warnings cannot be met on a short film.** A beat of two shots is 13% of 15 shots; Cold open and Tag and close ask for 4–6% and 5–7%.
+11. **Narrated shots on invented story lines "cite no source".** The story's own canon (`S0`) has no URL, so nothing can be cited. The warning is expected for fiction.
+
+## Fixed afterwards (3.2.91, app findings only)
+
+| Finding | What changed |
+|---|---|
+| 1 Prop picture with people | A prop or product reference asks for the object alone (unit tests; not regenerated yet). |
+| 3 Sparrow attached to the clock shot | Cause found: the fallback text match used the words of a character's description ("soft", "round", "still"). A character is now matched by name or tags only (unit test with this film's sparrow and clock shot). |
+| 6 "Planned, unrendered" status | Dropped on import; other STATUS lines are kept (unit test). |
+| 7 Export file name | Starts from the project title; a typed name is kept (unit test). |
+
+Not fixed: 2 (Bolt drift: needs the Gemini review and a key), 4 (extra pigeons), 5 (the "1 failed" label could not be reproduced after the editor restarted). The generator findings 8 to 11 are waiting for your approval.
+
+## Not tested (needs keys or was not done)
+Real music and effects, Record narrator, Check frames, the Gemini continuity review, Marketing images, "Place text cards" on the title shot.

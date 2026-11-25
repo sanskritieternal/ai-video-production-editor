@@ -34,7 +34,7 @@ import {
 import { ffmpegNotes, ffmpegPreflight } from './export-pro/preflight';
 import { finishRun, nextRunnableJob, queueSummary, updateJob, type ExportJob } from './export-pro/exportState';
 import { dispatchExportCommand, getExportState, setExportState, subscribeExportState } from './export-pro/exportStore';
-import { projectChanged, resetForProject } from './export-pro/projectReset';
+import { projectChanged, resetForProject, titleForFolderName } from './export-pro/projectReset';
 import type { ExportDispatch } from './export-pro/ExportFields';
 import type { ExportViewModel } from './export-pro/ExportViewShared';
 import ExportViewer from './export-pro/ExportViewer';
@@ -48,6 +48,8 @@ interface ExportWorkspaceProps {
     timelineClips: TimelineClip[];
     timelineTracks: TimelineTrack[];
     projectPath?: string | null;
+    /** The project's title; the file name starts from it, and from the folder's name when there is none yet. */
+    projectTitle?: string | null;
     /** Optional Sound-workspace mix (project.soundMix); forwarded to the renderer's mixdown hook. */
     soundMix?: unknown;
 }
@@ -102,7 +104,7 @@ const useSourceInfo = (mediaItems: MediaItem[], timelineClips: TimelineClip[]): 
     return info;
 };
 
-const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineClips, timelineTracks, projectPath, soundMix }) => {
+const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineClips, timelineTracks, projectPath, projectTitle, soundMix }) => {
     const state = useSyncExternalStore(subscribeExportState, getExportState, getExportState);
     const { settings } = state;
     const [previewTime, setPreviewTime] = useState(0);
@@ -128,10 +130,14 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         if (!projectPath) return;
         let last: string | null = null;
         try { last = window.localStorage?.getItem('avpe.exportPage.project.v1') ?? null; } catch { /* no storage */ }
-        if (!projectChanged(last, projectPath)) return;
+        if (!projectChanged(last, projectPath)) {
+            // The title can arrive after the folder: a file name still equal to the folder's name takes the title.
+            setExportState((current) => titleForFolderName(current, timelineName, projectTitle));
+            return;
+        }
         try { window.localStorage?.setItem('avpe.exportPage.project.v1', projectPath); } catch { /* no storage */ }
-        setExportState((current) => resetForProject(current, timelineName));
-    }, [projectPath, timelineName]);
+        setExportState((current) => resetForProject(current, projectTitle || timelineName));
+    }, [projectPath, projectTitle, timelineName]);
     const range = resolveRange(settings.range, timelineDuration);
     const fps = settings.video.fps;
 

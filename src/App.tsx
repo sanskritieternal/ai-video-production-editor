@@ -9957,7 +9957,7 @@ It may have been moved or deleted.`);
                     onOpenSettings={() => setShowSettings(true)}
                 />
             );
-            case 'EXPORT': return <ExportWorkspace mediaItems={mediaItems} timelineClips={timelineClips} timelineTracks={timelineTracks} projectPath={projectPath} soundMix={mcpExtras.soundMix} />;
+            case 'EXPORT': return <ExportWorkspace mediaItems={mediaItems} timelineClips={timelineClips} timelineTracks={timelineTracks} projectPath={projectPath} projectTitle={projectName || storyBible.title} soundMix={mcpExtras.soundMix} />;
             default: return <ScriptWorkspace />;
         }
     };

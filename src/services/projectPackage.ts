@@ -375,6 +375,13 @@ const plannedTransition = (fields: Record<string, string>): string | undefined =
   return `${type.toLowerCase().replace(/_/g, ' ')}${seconds ? `, ${seconds} s` : ''}`;
 };
 
+/**
+ * A shot's description ends with "STATUS: Planned, unrendered." in the package format. The app tracks the real
+ * status itself, so the line only goes stale once the clip is filmed. Other STATUS lines are kept.
+ */
+export const withoutPlannedStatus = (description: string): string =>
+  description.split(/\r?\n/).filter((line) => !/^\s*STATUS:\s*Planned\b/i.test(line)).join('\n').trim();
+
 const SHOT_TEXT = ['shotLabel', 'sceneSlugline', 'prompt', 'description', 'keyMessage', 'cameraAngle', 'shotTypePresetId', 'lightingPresetId', 'cameraPresetId', 'lensPresetId', 'directorPersonaOverride', 'motionPrompt', 'cameraMovementPreset', 'voiceoverText'] as const;
 
 const parseShots = (body: string, pkg: ParsedProjectPackage, registry: Registry) => {
@@ -399,6 +406,7 @@ const parseShots = (body: string, pkg: ParsedProjectPackage, registry: Registry)
     seen.add(shotNumber);
     const shot: PackageShot = { shot: shotNumber };
     for (const field of SHOT_TEXT) { const value = text(fields[field]); if (value) shot[field] = value; }
+    if (shot.description) { const cleaned = withoutPlannedStatus(String(shot.description)); if (cleaned) shot.description = cleaned; else delete shot.description; }
     // "none" normally means "left empty", but for camera movement it is a preset of its own
     // ("No Movement"): keep it, so the shot says what the file says instead of nothing.
     if (/^(none|no movement)$/i.test((fields.cameraMovementPreset || '').trim())) shot.cameraMovementPreset = 'none';

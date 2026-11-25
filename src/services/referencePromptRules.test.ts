@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { OBJECT_ONLY_RULE, ONE_CHARACTER_RULE, peopleRuleFor } from './referencePromptRules.ts';
+
+const base = { name: 'x', prompt: '', description: '' };
+
+test('a character reference gets the one-character rule', () => {
+  assert.equal(peopleRuleFor({ ...base, type: 'character' }), ONE_CHARACTER_RULE);
+});
+
+test('a prop or product reference gets the object-only rule', () => {
+  assert.equal(peopleRuleFor({ ...base, type: 'prop', prompt: 'small bright brass handbell with a wooden handle' }), OBJECT_ONLY_RULE);
+  assert.equal(peopleRuleFor({ ...base, type: 'product', description: 'a steel water bottle' }), OBJECT_ONLY_RULE);
+});
+
+test('a prop meant to be shown with a person gets no rule', () => {
+  assert.equal(peopleRuleFor({ ...base, type: 'prop', prompt: 'a gold necklace worn by a model' }), '');
+  assert.equal(peopleRuleFor({ ...base, type: 'prop', description: 'a lantern held in one hand' }), '');
+});
+
+test('an environment reference gets no rule', () => {
+  assert.equal(peopleRuleFor({ ...base, type: 'environment', prompt: 'a crowded market square' }), '');
+});
