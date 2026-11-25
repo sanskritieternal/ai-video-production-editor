@@ -38,8 +38,9 @@ Fixes from the retest of 3.2.91 on "Juno and the Silent Bell" (`qa-reports/4_GEN
 
 ### Checked and not checked
 
-- Checked: unit tests for each fix (card line, `drawn:` value, the shot-by-shot match and the saved-context rule, the picture handed to the model), the type check and the full suite.
-- Not checked: the packaged app with these fixes. Not changed: Bolt changing shape between shots (needs the Gemini review and a key) and extra animals in a picture.
+- Checked: unit tests for each fix (card line, `drawn:` value, the shot-by-shot match and the saved-context rule, the picture handed to the model), the type check and the full suite (one failure, the "49 new looks" test from the 3.2.90 looks release, which fails on `main` too).
+- Checked in the packaged 3.2.92 (run from its build folder, in a separate profile): importing the Juno package with `drawn: app` on the title card gave "Place text cards (1)" (0 before); with `drawn: video` it gave 0; imported shot descriptions no longer contain "STATUS: Planned" (0 of 15; it was 15 of 15).
+- Not checked: **Start over from the text** and the saved-context clean-up in the packaged app (the separate profile has no VEO Studio set up, and the QA editor was open), and the `drawn: app` card placed on a Timeline. Not changed: Bolt changing shape between shots (needs the Gemini review and a key) and extra animals in a picture.
 - Shots already imported keep their old fields; a re-import adds the `drawn:` value.
 
 ## [3.2.91] - 2026-11-25

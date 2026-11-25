@@ -72,7 +72,7 @@ Not fixed: 2 (Bolt drift: needs the Gemini review and a key), 4 (extra pigeons),
 | Finding | What changed |
 |---|---|
 | 12 Prop attached by style words, wrong match kept | Props, products and characters match by name or tags; places ignore look words; the app's own saved context is worked out again each time (unit tests; not rerun live). |
-| 13 No text card found | A package's `CARD:` line and its `drawn:` value are read on import; `drawn: app` cards are found without a banner word (unit tests; not rerun live). |
+| 13 No text card found | A package's `CARD:` line and its `drawn:` value are read on import; `drawn: app` cards are found without a banner word. Checked in the packaged 3.2.92: `drawn: app` gave "Place text cards (1)", `drawn: video` gave 0; the "STATUS: Planned" line was gone from all 15 shots. |
 | 14 Generate again reuses the old picture | New "Start over from the text" in the ⋯ menu (unit test; not tried live). |
 
 ### Generator changes made (approved: "work on this")
