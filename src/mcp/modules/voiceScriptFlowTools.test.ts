@@ -284,6 +284,7 @@ test('voice_dialogue_place: back to back, a shared track, silent clips, a start 
     assert.deepEqual(result.tracks, ['Voice']);
     const lines = result.lines as Array<{ start: number; end: number; placed: boolean }>;
     assert.deepEqual(lines.map((line) => [line.start, line.end, line.placed]), [[10, 12, true], [12, 13.5, false], [13.5, 16.5, true]]);
+    assert.deepEqual([result.start, result.end], [10, 16.5], 'start and end are where the dialogue begins and ends');
     assert.equal(state.timelineClips.filter((clip) => clip.mediaId === 'gap').length, 0);
 
     const refused = async (args: Record<string, unknown>, pattern: RegExp) => {
@@ -433,6 +434,34 @@ test('voice_dub_lines needs confirm, cuts the transcript into lines with speaker
   }
 });
 
+test('voice_dialogue_place answers with where the dub really is when the lines are given starts before the end of the audio already on the Timeline', async () => {
+  const audio = (id: string, duration: number) => ({ id, type: 'audio', name: `${id}.wav`, url: id, duration, source: 'generated' }) as any;
+  const { ctx, state } = createTestContext({
+    mediaItems: [audio('orig', 5.4), audio('a', 2.5), audio('b', 2.2)],
+    timelineTracks: [{ id: 'audio-1', name: 'A1', type: 'audio', isLocked: false, isMuted: false } as any],
+    timelineClips: [{ id: 'o1', mediaId: 'orig', trackId: 'audio-1', start: 0, end: 5.4, duration: 5.4, speed: 1, sourceIn: 0, sourceOut: 5.4, effect: null }],
+  });
+  const mcp = await createMcpHarness(ctx);
+  try {
+    // The natural place for a dialogue here would be after the original, at 5.4 s; a dub puts each line where the original was said.
+    const result = await mcp.call('voice_dialogue_place', {
+      levelSpeakers: false, trim: false,
+      lines: [{ mediaId: 'a', speaker: 'Speaker 1', start: 0.2 }, { mediaId: 'b', speaker: 'Speaker 2', start: 3 }],
+    });
+    assert.deepEqual([result.start, result.end], [0.2, 5.2], 'the span of the clips as placed, not 5.4 to the end of a layout nobody used');
+    const lines = result.lines as Array<{ start: number; end: number }>;
+    assert.deepEqual(lines.map((line) => [line.start, line.end]), [[0.2, 2.7], [3, 5.2]]);
+    const placed = state.timelineClips.filter((clip) => clip.mediaId === 'a' || clip.mediaId === 'b').map((clip) => [clip.start, clip.end]).sort((x, y) => x[0] - y[0]);
+    assert.deepEqual(placed, [[0.2, 2.7], [3, 5.2]], 'the answer and the Timeline agree');
+    // A start for the whole block still places the lines that have none after it.
+    const again = await mcp.call('voice_dialogue_place', { levelSpeakers: false, trim: false, start: 20, lines: [{ mediaId: 'a', speaker: 'Speaker 1' }, { mediaId: 'b', speaker: 'Speaker 2' }] });
+    assert.equal(again.start, 20);
+    assert.ok(Number(again.end) > 24, String(again.end));
+  } finally {
+    mcp.dispose();
+  }
+});
+
 test('voice_dialogue_place puts a line exactly at the start it is given, as a dub does', async () => {
   const audio = (id: string, duration: number) => ({ id, type: 'audio', name: `${id}.wav`, url: id, duration, source: 'generated' }) as any;
   const { ctx, state } = createTestContext({ mediaItems: [audio('a', 2), audio('b', 3), audio('c', 1)] });
@@ -446,6 +475,10 @@ test('voice_dialogue_place puts a line exactly at the start it is given, as a du
     assert.deepEqual([lines[0].start, lines[0].end, lines[0].why], [21, 23, 'given']);
     assert.deepEqual([lines[1].start, lines[1].end, lines[1].why, lines[1].gapBefore], [24.5, 27.5, 'given', 1.5]);
     assert.equal(lines[2].why, 'turn', 'a line without a start keeps the natural gap');
+    assert.equal(lines[2].start, lines[1].end + lines[2].gapBefore, 'and follows from where the line before it was put');
+    assert.ok(lines[2].start > 27.5, String(lines[2].start));
+    assert.equal(result.start, Math.min(...lines.map((line) => line.start)), 'the summary is the span of the lines as placed');
+    assert.equal(result.end, Math.max(...lines.map((line) => line.end)));
     const ravi = state.timelineTracks.find((track) => track.name === 'Ravi')!;
     assert.ok(state.timelineClips.filter((clip) => clip.trackId === ravi.id).some((clip) => clip.start === 21 && clip.mediaId === 'a'));
   } finally {

@@ -20,6 +20,20 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.97] - 2026-11-25
+
+Tag `v3.2.97`.
+
+### Fixed
+
+- **`voice_dialogue_place` said where the dialogue would have been, not where it is.** Found while running a whole dub in the packaged app: with the lines given a start of their own (a dub puts each line at the time the original was said) and audio already on the Timeline, the answer said the dialogue began at 5.4 s and ended at 10.4 s (the end of the audio already there, and the end of a layout nobody used) while the clips sat at 0.2 s and 3.0 s. `start` and `end` are now the earliest start and the latest end of the lines as they were placed, and the tool's text says so. The same cause had a second effect: a line without a start of its own that came after lines given one was put where the natural layout would have had it (near the beginning, before the lines given a start) instead of after the line before it, as the tool says; it now follows from where that line was put. A start that is not a number of seconds from 0 up is ignored, and the lines of the Voice page (which give no starts) are laid out exactly as before.
+
+### Checked and not checked
+
+- Checked with 4 new tests that run the real tool: the reported dub (an original clip on the Timeline, two lines given starts of 0.2 s and 3 s: the answer is 0.2 s to 5.2 s and agrees with the clips on the Timeline), a mix of lines with and without a start, the natural case (start 10, answer 10 to 16.5), and the layout itself (a start is exact, the lines after follow from it, bad starts are ignored, a silent line can be given one). The full suite (2,172 tests, 1 skipped) and the typecheck pass; `npm run fuzz:voice` now also gives lines random starts, bad ones among them: 7 seeds of 3,000 rounds and one of 12,000 found nothing.
+- **Not checked.** The packaged app with this fix: it was found there, and the tool's own test runs the same handler, but nothing was rebuilt for it.
+- **Not built.** Nothing else about dub placement was changed.
+
 ## [3.2.96] - 2026-11-25
 
 Tag `v3.2.96`.

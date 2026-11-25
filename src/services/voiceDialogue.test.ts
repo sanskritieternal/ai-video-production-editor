@@ -117,3 +117,29 @@ test('a line with no usable length takes no room, and the lines after it stay on
     assert.equal(end, 4, String(duration));
   }
 });
+
+test('a line given a start goes exactly there, and the lines after it follow from where it ends', () => {
+  const { placements, end } = layoutDialogue([line('1', 'Ravi', 2, { start: 21 }), line('2', 'Meera', 3, { start: 24.5 }), line('3', 'Ravi', 1), line('4', 'Ravi', 1)], { origin: 5 });
+  assert.deepEqual([placements[0].start, placements[0].end, placements[0].reason], [21, 23, 'given'], 'the origin does not move a line that was given its start');
+  assert.deepEqual([placements[1].start, placements[1].end, placements[1].reason, placements[1].gapBefore], [24.5, 27.5, 'given', 1.5]);
+  assert.equal(placements[2].reason, 'turn');
+  assert.equal(placements[2].start, placements[1].end + placements[2].gapBefore, 'the line after a given one starts after its end, not after where the natural layout would have put it');
+  assert.ok(placements[2].start > 27.5 && placements[2].start < 28.2, String(placements[2].start));
+  assert.equal(placements[3].reason, 'same');
+  assert.equal(end, placements[3].end);
+});
+
+test('a start that is not a number of seconds from 0 up is ignored', () => {
+  const natural = layoutDialogue([line('1', 'Ravi', 2), line('2', 'Meera', 3)]);
+  for (const bad of [NaN, Infinity, -Infinity, -1, '4' as unknown as number, null as unknown as number, undefined]) {
+    const placed = layoutDialogue([line('1', 'Ravi', 2, { start: bad }), line('2', 'Meera', 3, { start: bad })]);
+    assert.deepEqual(placed.placements.map((p) => [p.start, p.end, p.reason]), natural.placements.map((p) => [p.start, p.end, p.reason]), String(bad));
+  }
+  assert.equal(layoutDialogue([line('1', 'Ravi', 2, { start: 0 })]).placements[0].reason, 'given', '0 is a start');
+});
+
+test('a line given a start is still placed in order for the gaps of the lines around it, and a silent line can be given one too', () => {
+  const { placements } = layoutDialogue([line('1', 'Ravi', 2, { start: 10 }), line('p', 'Ravi', 1.5, { silent: true }), line('2', 'Meera', 1)]);
+  assert.deepEqual([placements[1].start, placements[1].end, placements[1].reason], [12, 13.5, 'pause'], 'the pause the script wrote follows the line before it');
+  assert.equal(placements[2].start, 13.5);
+});
