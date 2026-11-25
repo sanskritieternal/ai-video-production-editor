@@ -1688,6 +1688,8 @@ export type ShotPrompt = {
   qa?: import('./services/shotChecks').ShotQa;
   /** Title and chapter cards: 'app' (default) paints only the background and draws the words as a text clip; 'model' lets the image model write them. */
   textCardMode?: 'app' | 'model';
+  /** The picture was made as an empty background plate for an app card (nothing written on it). Unknown for older pictures. */
+  cardPlate?: boolean;
   /** The sound was removed from this shot's clip file (the original is kept next to it as .with-audio). */
   audioRemoved?: boolean;
   /** Planned music for this shot (a note for the edit, not sent to any generator). */

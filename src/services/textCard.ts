@@ -8,6 +8,8 @@ export type TextCardShot = {
   /** A package writes the card on a line of its own: `CARD: title | "Words" | drawn: app`. */
   description?: string;
   textCardMode?: 'app' | 'model';
+  /** True when the picture was made as an empty plate for an app card. */
+  cardPlate?: boolean;
   imagePath?: string;
   videoPath?: string;
 };
@@ -76,11 +78,19 @@ export type CardStyle = { font: string; size: number; color: string };
 export const DEFAULT_CARD_STYLE: CardStyle = { font: 'Georgia', size: 96, color: '#F6EEDD' };
 
 /**
- * True when the shot already has a picture or clip and nothing says it was made as an empty background.
+ * True when the shot already has a picture or clip and nothing says it was made as an empty background plate
+ * (`cardPlate`, set when the picture is made; a picture made before that was recorded counts as unknown).
  * Such a shot may have the title written in the picture (the model was asked for "the words ..."), and
  * drawing the card on top then shows the title twice.
  */
-export const titleMayBeInPicture = (shot: TextCardShot): boolean => Boolean(shot.imagePath || shot.videoPath) && shot.textCardMode !== 'app';
+export const titleMayBeInPicture = (shot: TextCardShot): boolean => Boolean(shot.imagePath || shot.videoPath) && shot.cardPlate !== true;
+
+/**
+ * The second pass for a card plate. The image model often paints a title of its own on a plate it was told to leave
+ * empty (a retest wrote "SUNRISE SQUARE" over a town square); this asks it to take every word out of the finished
+ * plate and change nothing else.
+ */
+export const CARD_PLATE_CLEAN_PROMPT = 'Remove every word, letter, number, sign and logo from this picture. Keep the scene, the buildings, the light, the colours and the composition exactly as they are, and fill in where the lettering was so that the surface looks natural. Do not add anything new.';
 
 export type TextCardPlan = { shot: number; text: string; start: number; duration: number };
 
