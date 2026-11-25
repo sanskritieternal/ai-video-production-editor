@@ -4,7 +4,8 @@ import type { ReferenceItem } from '../types.ts';
 export const ONE_CHARACTER_RULE = 'Only this one character is in the picture: no other people, children, animals or creatures anywhere in the frame';
 
 /** A prop or product reference shows the object. Without this the picture often adds the people who use it (a handbell came with three of them). */
-export const OBJECT_ONLY_RULE = 'Show only the object itself, alone and centred on a plain neutral studio backdrop: no scene, no room, no landscape, no people, children, hands, animals or creatures, and no text, letters or logos anywhere in the picture';
+// Written without naming what must be absent: a retest showed that listing "no people, animals, text" made the model draw them.
+export const OBJECT_ONLY_RULE = 'Isolated product shot of a single object, alone and centred on a plain neutral studio backdrop, soft even light, nothing else in the picture';
 
 /** Words that say the prop is meant to be shown with a person (a worn necklace, a held tool), so the rule would fight the brief. */
 const WITH_PERSON_WORDS = /\b(person|people|man|woman|boy|girl|child|children|kid|worn|wearing|wears|held|holding|hands?|hold|carried|carrying|model|crowd|family|worker|player)\b/i;
