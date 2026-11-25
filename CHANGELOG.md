@@ -26,11 +26,12 @@ Tag `v3.2.97`.
 
 ### Fixed
 
-- **A picture of one character, prop or product no longer takes the Moodboard's lighting and composition notes.** Every reference picture got the project's whole style sentence, which includes the Moodboard's palette, lighting and composition notes. Those notes describe a scene ("close cosy details in the bell room", "soft low morning sun through dusty tower windows"), so a picture of a bell or a handbell came back dressed as that room, with people and birds in it (the "extra birds" that Start over from the text added in 3.2.92, and the people in the first prop pictures). Pictures of characters, props and products now get the look and the palette only; a place keeps the full style sentence. This covers Generate, Generate again, Start over from the text, the base pictures of characters and their age variants.
+- **A picture of one character, prop or product no longer takes the Moodboard's lighting and composition notes.** Every reference picture got the project's whole style sentence, which includes the Moodboard's palette, lighting and composition notes. Those notes describe a scene ("close cosy details in the bell room", "soft low morning sun through dusty tower windows"), so a picture of a bell or a handbell came back dressed as that room, with people and birds in it (the "extra birds" that Start over from the text added in 3.2.92, and the people in the first prop pictures). Pictures of characters, props and products now get the look and the palette only; a place keeps the full style sentence. This covers Generate, Generate again, Start over from the text, the base pictures of characters and their age variants. A picture of a prop or product also leaves out the parts of the style line that talk about characters ("rounded appealing characters with large expressive eyes, soft subsurface skin, detailed fabric" made the model add families, birds with big eyes and bears to a picture of a bell, a nest and a handbell; found when the first 3.2.97 build still did it).
 
 ### Checked and not checked
 
 - Checked: a unit test that the palette note is kept and the lighting and composition notes are left out for these pictures, and that places still get all three; the type check; the full suite.
+- Checked: a unit test of the style line for a prop (people clauses dropped, look, light and palette kept).
 - See below for the live check on the real project.
 
 ## [3.2.96] - 2026-11-25

@@ -25,3 +25,18 @@ export const peopleRuleFor = (reference: Pick<ReferenceItem, 'type' | 'prompt' |
  */
 export const baseImageForRegeneration = (imageUrl: string | null | undefined, fromText?: boolean): string | undefined =>
   fromText ? undefined : imageUrl || undefined;
+
+/**
+ * Visual style lines are written for whole films ("polished 3D family animation look, rounded appealing characters with
+ * large expressive eyes, soft subsurface skin, detailed fabric"). Put on a picture of a bell, the parts about characters
+ * make the model add some: a Start over on a prop picture came back with families, birds with big eyes and bears. For a
+ * prop or product the clauses that talk about people are left out; the look, light and palette stay.
+ */
+const PEOPLE_CLAUSE = /\b(characters?|people|persons?|faces?|skin|eyes?|figures?|expressive|fabric|hair|kids?|children|family|families)\b/i;
+// "family animation" is a look, not people: it stays when it is the only reason a clause would go.
+const LOOK_PHRASE = /\bfamily (?:animation|film|friendly)\b/gi;
+export const withoutPeopleClauses = (style: string): string =>
+  String(style || '')
+    .split(/\s*[,;]\s*/)
+    .filter((clause) => clause && !PEOPLE_CLAUSE.test(clause.replace(LOOK_PHRASE, ' ')))
+    .join(', ');

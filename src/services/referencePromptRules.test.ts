@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { baseImageForRegeneration, OBJECT_ONLY_RULE, ONE_CHARACTER_RULE, peopleRuleFor } from './referencePromptRules.ts';
+import { baseImageForRegeneration, OBJECT_ONLY_RULE, ONE_CHARACTER_RULE, peopleRuleFor, withoutPeopleClauses } from './referencePromptRules.ts';
 
 const base = { name: 'x', prompt: '', description: '' };
 
@@ -27,4 +27,11 @@ test('Generate again hands over the old picture; Start over from the text hands 
   assert.equal(baseImageForRegeneration('data:image/jpeg;base64,AAAA', true), undefined);
   assert.equal(baseImageForRegeneration(null), undefined);
   assert.equal(baseImageForRegeneration('', false), undefined);
+});
+
+test('a style line for a prop or product keeps the look and drops the parts about people', () => {
+  const line = 'polished 3D family animation look, rounded appealing characters with large expressive eyes, soft subsurface skin, detailed fabric, warm cinematic lighting, shallow depth of field; butter-yellow, sky-blue and peach palette';
+  assert.equal(withoutPeopleClauses(line), 'polished 3D family animation look, warm cinematic lighting, shallow depth of field, butter-yellow, sky-blue and peach palette');
+  assert.equal(withoutPeopleClauses(''), '');
+  assert.equal(withoutPeopleClauses('flat vector cartoon look, bold simple shapes'), 'flat vector cartoon look, bold simple shapes');
 });

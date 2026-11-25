@@ -1,6 +1,6 @@
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../services/veoStudioImage';
 import { storyboardFrameInstruction } from '../services/storyboardFrameInstruction';
-import { baseImageForRegeneration, peopleRuleFor } from '../services/referencePromptRules';
+import { baseImageForRegeneration, peopleRuleFor, withoutPeopleClauses } from '../services/referencePromptRules';
 import { handAddedContext, matchesReferenceInText, mergeShotContext, normalizeSearchText, tokenize } from '../services/referenceTextMatch';
 
 import React, { useState, useRef, useEffect, useMemo, useCallback, useSyncExternalStore } from 'react';
@@ -4920,7 +4920,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const lookOnly = moodboardLook(storyBible.categorizedMoodboard, MOODBOARD_LOOK_ONLY_CATEGORIES).direction;
         const world = buildWorldLook(storyBible.worldbuilding, RICH_STYLE_PRESETS);
         const style = joinStyleParts(buildStylePrompt(visualStyle), lookOnly.length ? joinStyleParts(world.style, lookOnly.join(', ')) : world.style);
-        return [style, directorPersonaPrompt].filter(Boolean).join(', ');
+        // A picture of an object also leaves out the parts of the style line that talk about characters.
+        return [type === 'character' ? style : withoutPeopleClauses(style), directorPersonaPrompt].filter(Boolean).join(', ');
     };
     /** What the LLMs that write image prompts get as "Visual Style": the look, how the model reads prompts, what to keep out. */
     const neverShowLine = worldLook.never.length > 0 ? `Never show: ${worldLook.never.join('; ')}.` : '';
