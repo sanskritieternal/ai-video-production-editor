@@ -1,7 +1,7 @@
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../services/veoStudioImage';
 import { storyboardFrameInstruction } from '../services/storyboardFrameInstruction';
-import { peopleRuleFor } from '../services/referencePromptRules';
-import { matchesReferenceInText, normalizeSearchText, tokenize } from '../services/referenceTextMatch';
+import { baseImageForRegeneration, peopleRuleFor } from '../services/referencePromptRules';
+import { handAddedContext, matchesReferenceInText, normalizeSearchText, tokenize } from '../services/referenceTextMatch';
 
 import React, { useState, useRef, useEffect, useMemo, useCallback, useSyncExternalStore } from 'react';
 import BurstFrameShotModal, { shotStartFrame, type BurstSave } from '../components/BurstFrameShotModal';
@@ -79,7 +79,7 @@ import { PublishPanel } from '../components/PublishPanel';
 import { PackageImportButton } from '../components/PackageImportButton';
 import { ShotReviewButton } from '../components/ShotReviewGrid';
 import { savedClipFileUrl, stripClipAudio } from '../services/stripClipAudio';
-import { detectTextCard, framePromptForShot } from '../services/textCard';
+import { cardTextOf, framePromptForShot, usesAppTextCard } from '../services/textCard';
 import { clearAudioFlags } from '../services/shotChecks';
 import type { StudioToolContext } from '../mcp/toolModules';
 import { useBatchRun } from '../hooks/useBatchRun';
@@ -1956,6 +1956,8 @@ const ReferenceCard: React.FC<{
     onUpdate: (id: string, updates: Partial<ReferenceItem>) => void;
     onGenerateDetails: (id: string) => void;
     onRegenerateImage: (id: string) => void;
+    /** Makes the picture again from the written prompt alone, without the old picture as a reference. */
+    onRegenerateFromText?: (id: string) => void;
     onUpload: (id: string, file: File) => void;
     onImportFromLibrary: (id: string) => void;
     onRemove: (id: string) => void;
@@ -1972,7 +1974,7 @@ const ReferenceCard: React.FC<{
     onOpenSheet?: (id: string) => void;
     /** Image model the card will generate with; enables the "Prompt for …" preview. */
     previewModelId?: string;
-}> = ({ reference, onUpdate, onGenerateDetails, previewModelId, onRegenerateImage, onUpload, onImportFromLibrary, onRemove, onViewFull, onRelight, extraContent, showCameraControls, detailsContent, detailsLabel, defaultExpanded, showAngleStrip, onOpenSheet ,
+}> = ({ reference, onUpdate, onGenerateDetails, previewModelId, onRegenerateImage, onRegenerateFromText, onUpload, onImportFromLibrary, onRemove, onViewFull, onRelight, extraContent, showCameraControls, detailsContent, detailsLabel, defaultExpanded, showAngleStrip, onOpenSheet ,
     aspect,
 }) => {
     // Set when this reference failed in the last Concept batch.
@@ -2170,6 +2172,7 @@ const ReferenceCard: React.FC<{
                                 <button type="button" className="app-menu-item" onClick={(e) => { closeMenu(e); onImportFromLibrary(reference.id); }}>Pick from library…</button>
                                 {hasImage && <button type="button" className="app-menu-item" onClick={(e) => { closeMenu(e); onViewFull(reference.imageUrl!, reference.name); }}>Full view</button>}
                                 {hasImage && <a className="app-menu-item" href={reference.imageUrl!} download onClick={closeMenu}>Download</a>}
+                                {hasImage && onRegenerateFromText && <button type="button" className="app-menu-item" title="Makes a new picture from the prompt alone. Generate again hands the old picture to the model, so anything unwanted in it (a person in a prop picture) comes back. The old picture stays as an earlier version." onClick={(e) => { closeMenu(e); onRegenerateFromText(reference.id); }} disabled={reference.isGenerating}>Start over from the text</button>}
                                 {hasImage && onRelight && <button type="button" className="app-menu-item" onClick={(e) => { closeMenu(e); onRelight(reference.id); }}>Relight…</button>}
                                 {onOpenSheet && <button type="button" className="app-menu-item" onClick={(e) => { closeMenu(e); onOpenSheet(reference.id); }}>Open sheet</button>}
                             </div>
@@ -5429,7 +5432,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         ].filter(Boolean).join(' ');
         const inConcept = (ctx: { name: string }) =>
             refs.some(ref => matchesRefName(ref.name, ctx.name));
-        const existing = (shot.contextReferences || []).filter(inConcept);
+        // The app's own entries are worked out again below; only what was added by hand is kept from before.
+        const existing = handAddedContext(shot.contextReferences).filter(inConcept);
         const merged = [...existing];
         const seen = new Set(existing.map(ref => `${normalizeRefName(ref.name)}|${ref.tag || 'other'}`));
         const addReference = (
@@ -9393,7 +9397,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
     const regenerateReferenceImage = async (
         referenceId: string,
-        options?: { promptSuffix?: string; includeCamera?: boolean }
+        options?: { promptSuffix?: string; includeCamera?: boolean; fromText?: boolean }
     ) => {
         const target = references.find((ref) => ref.id === referenceId);
         if (target?.type === 'character' && target.voiceOnly) {
@@ -9410,7 +9414,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 reference,
                 imagePrompt,
                 referenceAspectRatio,
-                reference.imageUrl || undefined
+                // "Start over from the text" leaves the old picture out, so what is wrong in it cannot come back.
+                baseImageForRegeneration(reference.imageUrl, options?.fromText)
             );
             const finalImage = await finalizeReferenceImage(reference, image, angleUrls);
             setReferences(prev => prev.map(ref => ref.id === referenceId ? {
@@ -17311,6 +17316,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         onRegenerateImage={async (id) => {
                                                             await regenerateReferenceImage(id);
                                                         }}
+                                                        onRegenerateFromText={async (id) => {
+                                                            await regenerateReferenceImage(id, { fromText: true });
+                                                        }}
                                                         onUpload={handleReferenceUpload}
                                                         onImportFromLibrary={(id) => openLibraryPicker({ kind: 'reference', id })}
                                                         onRemove={(id) => setReferences(prev => prev.filter(r => r.id !== id))}
@@ -18189,6 +18197,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     onRegenerateImage={async (id) => {
                                                         await regenerateReferenceImage(id);
                                                     }}
+                                                    onRegenerateFromText={async (id) => {
+                                                        await regenerateReferenceImage(id, { fromText: true });
+                                                    }}
                                                     onUpload={handleReferenceUpload}
                                                     onImportFromLibrary={(id) => openLibraryPicker({ kind: 'reference', id })}
                                                     onRemove={(id) => setReferences(prev => prev.filter(r => r.id !== id))}
@@ -18470,6 +18481,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     }}
                                                     onRegenerateImage={async (id) => {
                                                         await regenerateReferenceImage(id);
+                                                    }}
+                                                    onRegenerateFromText={async (id) => {
+                                                        await regenerateReferenceImage(id, { fromText: true });
                                                     }}
                                                     onUpload={handleReferenceUpload}
                                                     onImportFromLibrary={(id) => openLibraryPicker({ kind: 'reference', id })}
@@ -19407,14 +19421,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
                                                                         />
                                                                     </div>
-                                                                    {detectTextCard(shot.prompt) && (
+                                                                    {cardTextOf(shot) && (
                                                                         <label className="flex items-center gap-2 text-xs text-fg-muted" title="The image shows only the background. The words are drawn by the app as a text clip held for the whole shot, so nothing extra is ever added.">
                                                                             <input
                                                                                 type="checkbox"
-                                                                                checked={shot.textCardMode !== 'model'}
+                                                                                checked={usesAppTextCard(shot)}
                                                                                 onChange={e => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, textCardMode: e.target.checked ? 'app' : 'model', imageUrl: s.imageUrl } : s))}
                                                                             />
-                                                                            Draw the card's words in the app ("{detectTextCard(shot.prompt)?.text}")
+                                                                            Draw the card's words in the app ("{cardTextOf(shot)?.text}")
                                                                         </label>
                                                                     )}
                                                                     <div className="grid grid-cols-1 gap-2">

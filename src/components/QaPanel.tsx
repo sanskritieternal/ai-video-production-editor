@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import type { ReferenceItem, ShotPrompt } from '../types';
 import { audioFlags, ageFlags, mergeQa, parseVisionAnswer, textFlags, unexpectedTextFlags, VISION_QUESTION, type ShotFlag } from '../services/shotChecks';
-import { detectTextCard, usesAppTextCard } from '../services/textCard';
+import { cardTextOf, usesAppTextCard } from '../services/textCard';
 import { relativeClipPath } from '../services/stripClipAudio';
 import { confirmAction, notify } from '../services/appDialogs';
 
@@ -65,7 +65,7 @@ export const QaPanel: React.FC<Props> = ({ shots, references, projectPath, setSh
         const answer = parseVisionAnswer(await analyzeImage(VISION_QUESTION, await getBase64FromUrl(shot.imageUrl as string)));
         if (!answer) continue;
         const flags: ShotFlag[] = [];
-        const card = usesAppTextCard(shot) || shot.textCardMode === 'model' ? detectTextCard(shot.prompt) : null;
+        const card = usesAppTextCard(shot) || shot.textCardMode === 'model' ? cardTextOf(shot) : null;
         if (card && shot.textCardMode === 'model') flags.push(...textFlags(card.text, answer.text));
         else flags.push(...unexpectedTextFlags(answer.text));
         const character = (shot.characters || []).map((name) => references.find((ref) => ref.type === 'character' && ref.name.toLowerCase() === name.toLowerCase())).find((ref) => ref?.baseAge);

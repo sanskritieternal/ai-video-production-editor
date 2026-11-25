@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { OBJECT_ONLY_RULE, ONE_CHARACTER_RULE, peopleRuleFor } from './referencePromptRules.ts';
+import { baseImageForRegeneration, OBJECT_ONLY_RULE, ONE_CHARACTER_RULE, peopleRuleFor } from './referencePromptRules.ts';
 
 const base = { name: 'x', prompt: '', description: '' };
 
@@ -20,4 +20,11 @@ test('a prop meant to be shown with a person gets no rule', () => {
 
 test('an environment reference gets no rule', () => {
   assert.equal(peopleRuleFor({ ...base, type: 'environment', prompt: 'a crowded market square' }), '');
+});
+
+test('Generate again hands over the old picture; Start over from the text hands over nothing', () => {
+  assert.equal(baseImageForRegeneration('data:image/jpeg;base64,AAAA'), 'data:image/jpeg;base64,AAAA');
+  assert.equal(baseImageForRegeneration('data:image/jpeg;base64,AAAA', true), undefined);
+  assert.equal(baseImageForRegeneration(null), undefined);
+  assert.equal(baseImageForRegeneration('', false), undefined);
 });

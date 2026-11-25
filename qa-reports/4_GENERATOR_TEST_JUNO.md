@@ -67,6 +67,14 @@ Not fixed: 2 (Bolt drift: needs the Gemini review and a key), 4 (extra pigeons),
 13. **The app finds no text card in a generated project.** It looks for a prompt that starts with "banner", "title card", "card" or "title" and has the words in quotes. The generator's card prompts start "the words ..." and must not contain "banner" or "title card" (QA-14), so "Place text cards" shows 0 cards, and the `drawn: video` / `drawn: app` choice written in the `CARD:` line is never read.
 14. **Generate again reuses the old picture.** See the first row above; there is no way to start a reference over without deleting its picture first.
 
+### Fixed afterwards (3.2.92)
+
+| Finding | What changed |
+|---|---|
+| 12 Prop attached by style words, wrong match kept | Props, products and characters match by name or tags; places ignore look words; the app's own saved context is worked out again each time (unit tests; not rerun live). |
+| 13 No text card found | A package's `CARD:` line and its `drawn:` value are read on import; `drawn: app` cards are found without a banner word (unit tests; not rerun live). |
+| 14 Generate again reuses the old picture | New "Start over from the text" in the ⋯ menu (unit test; not tried live). |
+
 ### Generator changes made (approved: "work on this")
 Checker, brief workflow, changelog and `QA_LESSONS.md` (QA-23 to QA-28) in `D:\AI Video Production Editor Script Generator Main Files`; all four projects report 0 errors and Juno is down from 13 warnings to 1.
 ## Not tested (needs keys or was not done)
