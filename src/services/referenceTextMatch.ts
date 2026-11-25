@@ -27,6 +27,8 @@ const LOOK_WORDS = new Set([
   'render', 'rendered', 'warm', 'soft', 'cold', 'dark', 'bright', 'light', 'shallow', 'depth', 'field', 'detailed',
   'quality', 'resolution', 'texture', 'film', 'grain', 'color', 'colour', 'palette', 'golden', 'natural', 'tiny',
   'small', 'large', 'huge', 'round', 'still', 'quiet', 'calm', 'empty', 'wide', 'close', 'shot', 'very', 'with',
+  // Tags written by the app's prompt helper repeat the style line and the time of day.
+  'prop', 'design', 'morning', 'evening', 'dawn', 'sunrise', 'sunset', 'moody', 'lighting',
 ]);
 
 /**
@@ -43,7 +45,7 @@ export const matchesReferenceInText = (
   const textTokens = new Set(tokenize(text));
   if (textTokens.size === 0) return false;
   const nameTokens = tokenize(ref.name);
-  const tagTokens = (ref.tags || []).flatMap((tag) => tokenize(tag));
+  const tagTokens = (ref.tags || []).flatMap((tag) => tokenize(tag)).filter((token) => !LOOK_WORDS.has(token));
   const descTokens = tokenize(ref.description || '').filter((token) => !LOOK_WORDS.has(token));
   const countMatches = (tokens: string[]) => tokens.filter((token) => textTokens.has(token)).length;
   const nameMatches = countMatches(nameTokens);

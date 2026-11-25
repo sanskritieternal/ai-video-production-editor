@@ -55,3 +55,10 @@ test('a shot is made with its hand-added context and what the app works out now,
   assert.deepEqual(mergeShotContext(stored, fresh).map((entry) => entry.name), ['Moonlit lantern', 'Pennywhistle Town Square']);
   assert.deepEqual(mergeShotContext(undefined, fresh).map((entry) => entry.id), ['ctx-2-square-lighting', 'manual-1']);
 });
+
+test('tags that repeat the style line and the time of day do not attach a prop to a shot', () => {
+  const handbell = { type: 'prop' as const, name: 'Test Brass Handbell', tags: ['prop-design', 'brass-handbell', 'wooden-handle', '3d-family-animation', 'warm-morning-light'], description: '' };
+  const clock = 'SCENE 01 - THE SILENT MORNING. close shot, a round tower clock face, silent bell tower above, soft pink-gold light, 3D family animation.';
+  assert.equal(matchesReferenceInText(clock, handbell), false);
+  assert.equal(matchesReferenceInText('Juno rings the brass handbell with its wooden handle', handbell), true);
+});
