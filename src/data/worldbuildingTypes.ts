@@ -87,6 +87,7 @@ export const createWorldbuildingGlossaryEntry = (): WorldbuildingGlossaryEntry =
 export const createDefaultWorldbuildingState = (): WorldbuildingState => ({
   universeName: '',
   genre: '',
+  subGenre: '',
   tone: '',
   era: '',
   coreConflict: '',

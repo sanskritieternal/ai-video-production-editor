@@ -268,7 +268,7 @@ const parseBible = (body: string, pkg: ParsedProjectPackage, registry: Registry)
   const glossary = (readTables(section('4')).find((rows) => rows[0] && 'term' in rows[0]) || [])
     .map((row) => ({ term: row.term, meaning: row.meaning })).filter((row) => text(row.term) && text(row.meaning));
   Object.assign(pkg.world, drop({
-    universeName: text(universe.universeName), genre: text(universe.genre), tone: text(universe.tone), era: text(universe.era),
+    universeName: text(universe.universeName), genre: text(universe.genre), subGenre: text(universe.subGenre), tone: text(universe.tone), era: text(universe.era),
     coreConflict: text(universe.coreConflict), magicSystem: text(universe.magicSystem), technologyLevel: text(universe.technologyLevel),
     rules: text(universe.rules), history: text(universe.history), mapLegend: text(universe.mapLegend), lookNotes: text(universe.lookNotes),
     lookStyleIds: list(universe.lookStyleIds), factionsSummary: text(factions.factionsSummary),

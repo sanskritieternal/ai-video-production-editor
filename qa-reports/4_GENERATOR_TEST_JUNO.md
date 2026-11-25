@@ -40,7 +40,7 @@ A fresh project made with the Script Generator (`D:\AI Video Production Editor S
 10. **The structure share warnings cannot be met on a short film.** A beat of two shots is 13% of 15 shots; Cold open and Tag and close ask for 4–6% and 5–7%.
 11. **Narrated shots on invented story lines "cite no source".** The story's own canon (`S0`) has no URL, so nothing can be cited. The warning is expected for fiction.
 
-## Fixed afterwards (3.2.90, app findings only)
+## Fixed afterwards (3.2.91, app findings only)
 
 | Finding | What changed |
 |---|---|

@@ -199,11 +199,29 @@ export const worldExclusions = (...texts: Array<string | null | undefined>): str
   return Array.from(new Set(out));
 };
 
+const SETTING_LABEL_LIMIT = 60;
+const SETTING_CHIP_LIMIT = 36;
+
+/** A short label as it is; a longer comma-separated list of short chips cut to the leading chips that fit; a long note, nothing. */
+export const fitSettingLabel = (raw: string): string => {
+  const value = raw.trim().replace(/[.\s]+$/, '');
+  if (!value) return '';
+  if (value.length <= SETTING_LABEL_LIMIT) return value;
+  const items = value.split(',').map((item) => item.trim()).filter(Boolean);
+  if (items.length < 2 || items.some((item) => item.length > SETTING_CHIP_LIMIT)) return '';
+  const kept: string[] = [];
+  for (const item of items) {
+    if ([...kept, item].join(', ').length > SETTING_LABEL_LIMIT) break;
+    kept.push(item);
+  }
+  return kept.join(', ');
+};
+
 export const buildWorldLook = (
   world: unknown,
   presets: ReadonlyArray<{ id: string; prompt: string; avoid?: string }>,
 ): WorldLook => {
-  const source = (world && typeof world === 'object' ? world : {}) as { lookStyleIds?: unknown; lookNotes?: unknown; customLooks?: unknown; rules?: unknown; technologyLevel?: unknown; genre?: unknown; tone?: unknown; era?: unknown };
+  const source = (world && typeof world === 'object' ? world : {}) as { lookStyleIds?: unknown; lookNotes?: unknown; customLooks?: unknown; rules?: unknown; technologyLevel?: unknown; genre?: unknown; subGenre?: unknown; tone?: unknown; era?: unknown };
   const ids = Array.isArray(source.lookStyleIds) ? source.lookStyleIds.filter((id): id is string => typeof id === 'string') : [];
   // Looks the user defined in this project sit beside the built-in presets, in selection order.
   const custom = (Array.isArray(source.customLooks) ? source.customLooks : [])
@@ -222,10 +240,11 @@ export const buildWorldLook = (
     })
     .filter((prompt): prompt is string => Boolean(prompt));
   const { direction, never } = splitLookNotes(typeof source.lookNotes === 'string' ? source.lookNotes : '');
-  // Genre, tone and era are short labels in most projects; a long era or genre note is a description, not a look, so it stays out.
-  const setting = (['genre', 'tone', 'era'] as const)
-    .map((key) => (typeof source[key] === 'string' ? (source[key] as string).trim().replace(/[.\s]+$/, '') : ''))
-    .filter((value) => value && value.length <= 60);
+  // Genre, story blend, tone and era are short labels in most projects; a long era or genre note is a description, not a look, so it stays out.
+  // A list of several short chips that runs past the limit keeps the first chips that fit instead of being dropped whole.
+  const setting = (['genre', 'subGenre', 'tone', 'era'] as const)
+    .map((key) => fitSettingLabel(typeof source[key] === 'string' ? (source[key] as string) : ''))
+    .filter(Boolean);
   return { style: [...presetPrompts, ...direction, ...setting].join(', '), never: Array.from(new Set([...customNever, ...never, ...worldExclusions(typeof source.rules === 'string' ? source.rules : '', typeof source.technologyLevel === 'string' ? source.technologyLevel : '')])) };
 };
 
