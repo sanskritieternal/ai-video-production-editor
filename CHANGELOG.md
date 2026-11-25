@@ -40,7 +40,8 @@ Fixes from the card test of 3.2.92 on "Juno and the Silent Bell" (`qa-reports/4_
 
 - Checked: unit tests for the replace, the shift of later clips and of a covering card, the added shot, the plate flag; the type check; the full suite.
 - Checked in the packaged 3.2.96 on the real Juno project (VEO Studio): the card plate of shot 3 first came back with "SUNRISE SQUARE" in the corner and the second pass took it out (the first stays as an earlier version); Export to Timeline asked "Replace those clips / Add after" and replaced 15 clips, leaving 15 clips and the card (16); Place text cards then said "Every text card is already on the Timeline" and did not ask about the title.
-- Not checked: the export of a replaced clip with the numbered-file fix (found after the build; checked in the next build below), a shorter or longer clip moving the later ones in the real app (unit tests only).
+- Checked in the rebuilt 3.2.96 (numbered-file fix): after Replace and an export, the film at 17 to 24 s shows the new clip made from the cleaned plate with the app's title drawn once, and no title baked into the picture (before, the export still showed the first clip with its own bold title).
+- Not checked: a shorter or longer clip moving the later ones in the real app (unit tests only), a first Export to Timeline that must not ask, and a plate whose lettering the second pass could not remove.
 
 ## [3.2.95] - 2026-11-25
 

@@ -92,5 +92,14 @@ The Juno package was imported again with the title card set to `drawn: app` and 
 15. **The model paints lettering on a card plate.** The new plate and clip carried a made-up title, so "title appears once over a clean plate" could not be reached with VEO Studio Nano Banana Pro. Ideas: leave the location name out of the labels sent with the reference images for a card shot (the made-up words look like the place name, "Sunrise Square"), send no context images at all for a card plate, or paint the plate in a first pass and let a second pass remove writing.
 16. **Export to Timeline adds the clips again.** After shot 3 was filmed again, Export to Timeline put 15 more clips on the Timeline (30) instead of replacing shot 3's clip. Undo brought back 15, but then "Place text cards" found no clips until the project was reopened.
 17. **An app card does not warn when the shot already has a clip with the words in it.** `drawn: app` means "the picture has no words", so the "Title may already be in the picture" question is not asked, even for an old clip that has them.
+### Fixed afterwards (3.2.96, findings 15 to 17)
+
+| Finding | What changed |
+|---|---|
+| 15 Lettering on the card plate | A second pass takes every word out of the finished plate. Checked live: the first plate had "SUNRISE SQUARE" in the corner, the cleaned one had none; the film shows the app's title once. |
+| 16 Export to Timeline adds the clips again | It asks "Replace those clips / Add after"; Replace swapped 15 clips and left 15 (plus the card). Checked live. |
+| 17 No warning for a picture not made as a plate | Shots record that their picture was made as a plate; an app card on any other picture asks first (unit tests; the shot checked live had a plate, so no question). |
+| New: the export used the first clip of a shot filmed again | The saved file of a re-filmed shot is `shot_NN_video_vN.mp4`, not `shot_NN_video.mp4`. Export to Timeline and Check sound now use the numbered file. Checked live: the export shows the new clip. |
+
 ## Not tested (needs keys or was not done)
 Real music and effects, Record narrator, Check frames, the Gemini continuity review and Marketing images (no keys); "Place text cards" was tried with `drawn: app` (see the card test).
