@@ -1,6 +1,7 @@
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../services/veoStudioImage';
 import { storyboardFrameInstruction } from '../services/storyboardFrameInstruction';
 import { baseImageForRegeneration, forObjectPicture, peopleRuleFor, withoutTextCues } from '../services/referencePromptRules';
+import { buildObjectPicturePrompt } from '../services/objectPicturePrompt';
 import { handAddedContext, matchesReferenceInText, mergeShotContext, normalizeSearchText, tokenize } from '../services/referenceTextMatch';
 
 import React, { useState, useRef, useEffect, useMemo, useCallback, useSyncExternalStore } from 'react';
@@ -1976,7 +1977,9 @@ const ReferenceCard: React.FC<{
     onOpenSheet?: (id: string) => void;
     /** Image model the card will generate with; enables the "Prompt for …" preview. */
     previewModelId?: string;
-}> = ({ reference, onUpdate, onGenerateDetails, previewModelId, onRegenerateImage, onRegenerateFromText, onUpload, onImportFromLibrary, onRemove, onViewFull, onRelight, extraContent, showCameraControls, detailsContent, detailsLabel, defaultExpanded, showAngleStrip, onOpenSheet ,
+    /** The exact text a picture of this reference is made from (props and products); shown in the preview in place of the card prompt. */
+    finalPromptFor?: (reference: ReferenceItem) => string | undefined;
+}> = ({ reference, onUpdate, onGenerateDetails, previewModelId, finalPromptFor, onRegenerateImage, onRegenerateFromText, onUpload, onImportFromLibrary, onRemove, onViewFull, onRelight, extraContent, showCameraControls, detailsContent, detailsLabel, defaultExpanded, showAngleStrip, onOpenSheet ,
     aspect,
 }) => {
     // Set when this reference failed in the last Concept batch.
@@ -2113,6 +2116,18 @@ const ReferenceCard: React.FC<{
                     aria-label="Reference description"
                 />
 
+                {(reference.type === 'prop' || reference.type === 'product') && (
+                    <input
+                        type="text"
+                        value={reference.leaveOut || ''}
+                        onChange={e => onUpdate(reference.id, { leaveOut: e.target.value })}
+                        className="ref-card__name"
+                        placeholder="Leave out (optional): what the picture must not show"
+                        aria-label="Leave out of the picture"
+                        title="Added to the end of the picture's prompt as 'Do not include: ...'"
+                    />
+                )}
+
                 {reference.type === 'character' && (
                     <label className="ref-card__base" style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }} title="Heard but never shown (e.g. a narrator): skips base reference image generation, and this character is never attached as visual context to a shot.">
                         <input
@@ -2186,7 +2201,7 @@ const ReferenceCard: React.FC<{
                 </div>
 
                 {previewModelId && (
-                    <PromptPreview modelId={previewModelId} prompt={composeReferencePrompt(reference)} kind="image" hasReferences={Boolean(reference.imageUrl)} />
+                    <PromptPreview modelId={previewModelId} prompt={finalPromptFor?.(reference) || composeReferencePrompt(reference)} kind="image" hasReferences={Boolean(reference.imageUrl)} negatives={finalPromptFor?.(reference) ? [] : undefined} />
                 )}
 
                 {detailsContent && (
@@ -4925,6 +4940,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         // A picture of an object also leaves out the parts of the style line that talk about characters.
         return [type === 'character' ? withoutTextCues(style) : forObjectPicture(style), directorPersonaPrompt].filter(Boolean).join(', ');
     };
+    /** The text a prop or product picture is made from; undefined for other references. */
+    const finalReferencePrompt = (reference: ReferenceItem): string | undefined =>
+        reference.type === 'prop' || reference.type === 'product' ? buildObjectPicturePrompt(reference, { look: referenceStylePrompt(reference.type) }) : undefined;
     /** What the LLMs that write image prompts get as "Visual Style": the look, how the model reads prompts, what to keep out. */
     const neverShowLine = worldLook.never.length > 0 ? `Never show: ${worldLook.never.join('; ')}.` : '';
     const imagePromptBrief = (model: string) => [stylePrompt, promptStyleGuide(model, 'image', styleLock), neverShowLine].filter(Boolean).join('\n');
@@ -7207,7 +7225,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const selectedIsMultiAngleModel = isReferenceModelMultiAngleMode(selectedReferenceModel);
         const sendsStyleFrame = STYLE_FRAME_CONCEPT_MODELS.has(selectedReferenceModel) && styleFrameUrl !== baseImageUrl && Boolean(await loadStyleFrame());
         // Every model reads prompts differently (Midjourney params vs. Gemini prose vs. Seedream directives…).
-        prompt = adaptPromptForModel(selectedReferenceModel, prompt, { kind: 'image', aspectRatio, hasReferences: Boolean(baseImageUrl) || sendsStyleFrame, styleLock, negatives: opts?.objectPicture ? [] : worldLook.never, styleAnchor: sendsStyleFrame });
+        prompt = adaptPromptForModel(selectedReferenceModel, prompt, { kind: 'image', aspectRatio, hasReferences: Boolean(baseImageUrl) || sendsStyleFrame, styleLock: opts?.objectPicture ? null : styleLock, negatives: opts?.objectPicture ? [] : worldLook.never, styleAnchor: sendsStyleFrame });
         const loraOptions = referenceLoraUrl.trim()
             ? { loraUrl: referenceLoraUrl.trim(), loraScale: Number.isFinite(referenceLoraScale) ? referenceLoraScale : 0.75 }
             : undefined;
@@ -9197,7 +9215,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 const useCameraPrompt = isReferenceModelMultiAngleMode(effectiveModel);
                 const imagePrompt = currentRef.type === 'character'
                     ? composeCharacterBaseReferencePrompt(currentRef, { includeCamera: useCameraPrompt, stylePrompt: referenceStylePrompt('character') })
-                    : composeReferencePrompt(currentRef, { includeCamera: useCameraPrompt });
+                    : currentRef.type === 'prop' || currentRef.type === 'product'
+                        ? buildObjectPicturePrompt(currentRef, { look: referenceStylePrompt(currentRef.type) })
+                        : composeReferencePrompt(currentRef, { includeCamera: useCameraPrompt });
                 const { image, angleUrls } = await generateReferenceImageWithAngles(
                     currentRef,
                     imagePrompt,
@@ -9425,7 +9445,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         try {
             const basePrompt = composeReferencePrompt(reference, { includeCamera: options?.includeCamera ?? isMultiAngleModel });
             // Subject first: Midjourney and most image models weight the opening words most.
-            const imagePrompt = [basePrompt, options?.promptSuffix, referenceStylePrompt(reference.type)].filter(Boolean).join('. ');
+            // A prop or product picture is built like the character picture: the object, the look, a plain background, the framing.
+            const imagePrompt = reference.type === 'prop' || reference.type === 'product'
+                ? buildObjectPicturePrompt(reference, { look: referenceStylePrompt(reference.type), suffix: options?.promptSuffix })
+                : [basePrompt, options?.promptSuffix, referenceStylePrompt(reference.type)].filter(Boolean).join('. ');
             const { image, angleUrls } = await generateReferenceImageWithAngles(
                 reference,
                 imagePrompt,
@@ -17316,7 +17339,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         {conceptBrandingSubtab === 'base_ref' && (
                                             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                                                 {references.filter(r => r.type === 'product').map(ref => (
-                                                    <ReferenceCard previewModelId={referenceImageModel}
+                                                    <ReferenceCard previewModelId={referenceImageModel} finalPromptFor={finalReferencePrompt}
                                                         aspect={isPortraitAspect(referenceAspectRatio) ? '3 / 4' : aspectRatioToCss(referenceAspectRatio)}
                                                         key={ref.id}
                                                         reference={ref}
@@ -17497,7 +17520,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         )}
                                         <div className={`grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-4 ${conceptCharacterSubtab === 'outfits' || conceptCharacterSubtab === 'ages' ? 'hidden' : ''}`}>
                                             {references.filter(r => r.type === 'character').map(ref => (
-                                                <ReferenceCard previewModelId={referenceImageModel}
+                                                <ReferenceCard previewModelId={referenceImageModel} finalPromptFor={finalReferencePrompt}
                                                     aspect="3 / 4"
                                                     key={ref.id}
                                                     reference={ref}
@@ -18197,7 +18220,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         )}
                                         <div className={`grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-4 ${conceptEnvironmentSubtab === 'time_of_day' ? 'hidden' : ''}`}>
                                             {references.filter(r => r.type === 'environment').map(ref => (
-                                                <ReferenceCard previewModelId={referenceImageModel}
+                                                <ReferenceCard previewModelId={referenceImageModel} finalPromptFor={finalReferencePrompt}
                                                     aspect={isPortraitAspect(referenceAspectRatio) ? '3 / 4' : aspectRatioToCss(referenceAspectRatio)}
                                                     key={ref.id}
                                                     reference={ref}
@@ -18482,7 +18505,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         <ConceptAreaHelp area="props" />
                                         <div className={`grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-4 ${conceptPropSubtab === 'state' ? 'hidden' : ''}`}>
                                             {references.filter(r => r.type === 'prop').map(ref => (
-                                                <ReferenceCard previewModelId={referenceImageModel}
+                                                <ReferenceCard previewModelId={referenceImageModel} finalPromptFor={finalReferencePrompt}
                                                     aspect={isPortraitAspect(referenceAspectRatio) ? '3 / 4' : aspectRatioToCss(referenceAspectRatio)}
                                                     key={ref.id}
                                                     reference={ref}

@@ -24,15 +24,26 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 Tag `v3.2.97`.
 
+Fixes from the retest of the Juno film's prop pictures (`qa-reports/4_GENERATOR_TEST_JUNO.md`).
+
+### Changed
+
+- **A picture of a prop or product is built like the character picture.** The prompt is now: the object (the card's prompt without style tails, people, text and "no ..." rules, and without the word "family" in "family animation look"), the look and palette, "plain neutral white or light gray background, nothing else in frame", "the whole object visible, centred, even lighting", "Only this one object is in the picture", the locks, and your own **Leave out** text as "Do not include: ...". Before, the object was about 15 words at the end of a prompt of about 120: a long style block first, with "Art style: ... every figure, face, hand, object and background is rendered ...", then the film's own "never show" list. The model answered with scenes: families, birds, a squirrel and made-up titles ("SUNRISE BELL") around a bell, a nest and a handbell.
+- **Pictures of a prop or product no longer get** the style lock sentences, the world's "never show" list ("no shot shows danger to the birds" became "Avoid: danger to the birds"), the Moodboard's lighting and composition notes, the genre line "Gentle family adventure", look-note lines that name text ("no text in the picture except the title card") or are written as "no ...". Pictures of characters keep their style, without the lighting and composition notes and the lines that name text.
+
+### Added
+
+- **Leave out** on prop and product cards (and a `leaveOut` column in the bible's §8 table): what the picture must not show.
+- **The "Prompt for ..." panel on a prop or product card shows the exact text the picture is made from**, with Copy, in place of the card prompt alone.
+
 ### Fixed
 
-- **A picture of one character, prop or product no longer takes the Moodboard's lighting and composition notes.** Every reference picture got the project's whole style sentence, which includes the Moodboard's palette, lighting and composition notes. Those notes describe a scene ("close cosy details in the bell room", "soft low morning sun through dusty tower windows"), so a picture of a bell or a handbell came back dressed as that room, with people and birds in it (the "extra birds" that Start over from the text added in 3.2.92, and the people in the first prop pictures). Pictures of characters, props and products now get the look and the palette only; a place keeps the full style sentence. This covers Generate, Generate again, Start over from the text, the base pictures of characters and their age variants. A picture of a prop or product also leaves out the parts of the style line that talk about characters ("rounded appealing characters with large expressive eyes, soft subsurface skin, detailed fabric" made the model add families, birds with big eyes and bears to a picture of a bell, a nest and a handbell; found when the first 3.2.97 build still did it). The same goes for the words "family animation look" at the end of a prop's own prompt: the model reads "family" as people (the nest and the handbell came back alone once the word was taken out), so a prop or product prompt now says "3D animation look". The object-only rule now asks for an isolated product shot: one object, alone and centred on a plain studio backdrop, soft even light, nothing else in the picture. The style sentence put on a picture of an object also drops the look-note lines that name text ("no text in the picture except the title card" made the model paint "SUNRISE BELL" or "MORNING LIGHTS" on the picture), the "no ..." rules and the genre line "Gentle family adventure"; pictures of characters drop the lines that name text. A picture of an object also no longer gets the world's "never show" list (the film's rule "no shot shows danger to the birds" became "Avoid: danger to the birds" on every picture, which drew birds around a bell, a nest and a handbell). The object rule no longer lists what must be absent ("no people, animals, text"): with that wording, and even with the word "family" taken out, the bell, nest and handbell pictures came back as scenes with birds, a squirrel and a made-up title such as "MORNING DISCOVERY"; the reshaping of the prompt for the image model also left some of those nouns in the main sentence.
+- The "object only" rule of 3.2.91 switched itself off when a prop's own text had the word "family" (it read it as "meant to be shown with a person"), which was every prop of the Juno film. It is replaced by the structure above.
 
 ### Checked and not checked
 
-- Checked: a unit test that the palette note is kept and the lighting and composition notes are left out for these pictures, and that places still get all three; the type check; the full suite.
-- Checked: a unit test of the style line for a prop (people clauses dropped, look, light and palette kept).
-- See below for the live check on the real project.
+- Checked: unit tests of the prompt (order, locks, leave-out, nothing about people, text or the film's rules), of the import of the `leaveOut` column and of the cleaning of style lines; the type check; the full suite.
+- Live results are below once the pictures have been made and the sent text has been read.
 
 ## [3.2.96] - 2026-11-25
 

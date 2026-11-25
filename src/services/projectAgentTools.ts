@@ -44,7 +44,7 @@ const ENVIRONMENT_TIMES_OF_DAY = ['auto', 'day', 'night', 'sunset', 'sunrise'] a
 /** Plain string fields on ReferenceItem copied through verbatim when passed. */
 const REFERENCE_TEXT_FIELDS = [
   'backstory', 'characterGoals', 'characterArc', 'personalityNotes', 'voiceNotes', 'speechStyle',
-  'gestureNotes', 'doDontRules', 'designNotes', 'propStatePrompt', 'brandingColorNotes',
+  'gestureNotes', 'doDontRules', 'designNotes', 'propStatePrompt', 'leaveOut', 'brandingColorNotes',
   'brandingApplicationPrompt', 'elevenLabsVoiceId', 'elevenLabsModelId', 'elevenLabsOutputFormat',
 ] as const;
 export const PRODUCTION_FORMAT_IDS: NonNullable<StoryBible['productionFormat']>[] = ['feature', 'short', 'commercial', 'microdrama', 'music-video', 'documentary', 'social', 'explainer', 'audiobook', 'animated-series', 'podcast', 'corporate', 'game-trailer'];

@@ -316,7 +316,7 @@ const parseBible = (body: string, pkg: ParsedProjectPackage, registry: Registry)
       remember(text(row.id), name, type);
       pkg.references.push(drop({
         code: text(row.id), type, name, description: text(row.description), prompt: text(row.prompt),
-        propStatePrompt: text(row.propstateprompt), brandingColorNotes: text(row.brandingcolornotes), brandingApplicationPrompt: text(row.brandingapplicationprompt),
+        propStatePrompt: text(row.propstateprompt), leaveOut: text(row.leaveout), brandingColorNotes: text(row.brandingcolornotes), brandingApplicationPrompt: text(row.brandingapplicationprompt),
       }));
     }
   }
