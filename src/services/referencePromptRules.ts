@@ -37,11 +37,19 @@ const PEOPLE_CLAUSE = /\b(characters?|people|persons?|faces?|skin|eyes?|figures?
 // "family animation look" is a look, but the model reads "family" as people: a retest drew families around a bell, a nest and a
 // handbell until the word was taken out. The look stays ("3D animation look"); the word "family" in front of it goes.
 const FAMILY_LOOK = /\bfamily[- ](animation|film|friendly)\b/gi;
-/** A prompt or style line for a picture of an object: no "family" look, and no clause about people. */
+// A line such as "no text in the picture except the title card" in the look notes made the model paint a title on a
+// picture of a bell ("SUNRISE BELL", "MORNING LIGHTS"): naming text or a title card asks for one.
+const TEXT_CLAUSE = /\b(titles?|title cards?|text|lettering|letters|captions?|logos?|words)\b/i;
+// Rules written as "no ..." name what to avoid, and naming it makes the model draw it.
+const NEGATIVE_CLAUSE = /^(no|nothing|never|avoid|without|not)\b/i;
+const clauses = (text: string): string[] => String(text || '').split(/\s*[,;]\s*/).filter(Boolean);
+
+/** A style line for any reference picture: the clauses that name text or a title card are left out. */
+export const withoutTextCues = (text: string): string => clauses(text).filter((clause) => !TEXT_CLAUSE.test(clause)).join(', ');
+
+/** A prompt or style line for a picture of an object: no "family" look, no clause about people or text, no "no ..." rules. */
 export const forObjectPicture = (text: string): string =>
-  String(text || '')
-    .replace(FAMILY_LOOK, '$1')
-    .split(/\s*[,;]\s*/)
-    .filter((clause) => clause && !PEOPLE_CLAUSE.test(clause))
+  clauses(String(text || '').replace(FAMILY_LOOK, '$1'))
+    .filter((clause) => !PEOPLE_CLAUSE.test(clause) && !TEXT_CLAUSE.test(clause) && !NEGATIVE_CLAUSE.test(clause))
     .join(', ');
 export const withoutPeopleClauses = forObjectPicture;
