@@ -51,5 +51,23 @@ A fresh project made with the Script Generator (`D:\AI Video Production Editor S
 
 Not fixed: 2 (Bolt drift: needs the Gemini review and a key), 4 (extra pigeons), 5 (the "1 failed" label could not be reproduced after the editor restarted). The generator findings 8 to 11 are waiting for your approval.
 
+
+## Retest in the packaged 3.2.91 (2026-11-25)
+
+| Fix | Result |
+|---|---|
+| Prop picture without people | A **fresh** prop ("Test Brass Handbell", first generation): the handbell alone on a stone ledge, no people (checked). **Generate again** on the three existing props gave the same people back (checked): the app hands the old picture to the model as a reference, so the fix cannot undo a picture that already has people. |
+| Character matched by description words | Not shown by the live run: shot 2 kept its earlier saved context (the sparrow was stored on the shot as "listed" before the fix), and a new prop was attached to it instead (see finding 12). The unit test with the sparrow and the clock shot passes. |
+| Export file name | The Export page showed "Juno and the Silent Bell", changed from the folder name `qa-juno-bell` (checked). |
+| "STATUS: Planned" dropped on import | Not retested live (needs a new import; unit-tested). |
+| "Place text cards" on the title shot | The button was disabled: 0 cards found (finding 13). |
+
+### New findings
+12. **A prop is attached to a shot by shared style words.** The new prop's description ended in "polished 3D family animation look"; the words "family" and "animation" in shot 2's prompt made the app attach it to the clock shot. The description rule of the free-text fallback (3 shared words) is still active for props, products and places; 3.2.91 only removed it for characters. Context saved on a shot before a fix also stays: shot 2 still lists the sparrow.
+13. **The app finds no text card in a generated project.** It looks for a prompt that starts with "banner", "title card", "card" or "title" and has the words in quotes. The generator's card prompts start "the words ..." and must not contain "banner" or "title card" (QA-14), so "Place text cards" shows 0 cards, and the `drawn: video` / `drawn: app` choice written in the `CARD:` line is never read.
+14. **Generate again reuses the old picture.** See the first row above; there is no way to start a reference over without deleting its picture first.
+
+### Generator changes made (approved: "work on this")
+Checker, brief workflow, changelog and `QA_LESSONS.md` (QA-23 to QA-28) in `D:\AI Video Production Editor Script Generator Main Files`; all four projects report 0 errors and Juno is down from 13 warnings to 1.
 ## Not tested (needs keys or was not done)
-Real music and effects, Record narrator, Check frames, the Gemini continuity review, Marketing images, "Place text cards" on the title shot.
+Real music and effects, Record narrator, Check frames, the Gemini continuity review and Marketing images (no keys); "Place text cards" could not be tried (finding 13).
