@@ -101,5 +101,14 @@ The Juno package was imported again with the title card set to `drawn: app` and 
 | 17 No warning for a picture not made as a plate | Shots record that their picture was made as a plate; an app card on any other picture asks first (unit tests; the shot checked live had a plate, so no question). |
 | New: the export used the first clip of a shot filmed again | The saved file of a re-filmed shot is `shot_NN_video_vN.mp4`, not `shot_NN_video.mp4`. Export to Timeline and Check sound now use the numbered file. Checked live: the export shows the new clip. |
 
+## Listening check by machine (2026-11-25)
+
+Nobody listened to the film; the 15 clips were checked by measurement and transcription instead (faster-whisper "base", run on this PC, no keys).
+
+- **Every narrated line was spoken, nearly word for word.** 13 of 13 narrated shots matched the script (similarity 0.71 to 1.00; 9 of them 1.00). Differences are spelling ("Pennywhistle" heard as "Penny Whistle") and a shouted "Heave! Ho!" heard as "Heeeyve! Oh!". In shot 5 Bolt's "Juno" was heard as "you know" (may be the recogniser or the voice; worth one listen). The two card shots (3 and 15) have no speech.
+- **Voices by pitch:** the narrator (woman) about 208 Hz over four clips, Juno (girl) about 320 Hz over five, Bolt (boy) about 344 Hz over four. The narrator is clearly adult and female and the two children sit higher; girl and boy overlap, so pitch cannot tell them apart. Three clips sit well off their speaker's usual pitch (shot 8 Bolt 262 Hz, shot 14 Juno 262 Hz, shot 1 narrator 254 Hz); the pitch estimate can jump an octave, so these are the ones to listen to.
+- **An early worry was wrong:** a crude loudness measure suggested some lines were rushed or cut (shot 9: 18 words in 3.7 s); the transcript shows all 18 words are there.
+- Not covered: whether the same character sounds like the same person from clip to clip, and the sound effects and music (no key, nothing was made).
+
 ## Not tested (needs keys or was not done)
 Real music and effects, Record narrator, Check frames, the Gemini continuity review and Marketing images (no keys); "Place text cards" was tried with `drawn: app` (see the card test).
