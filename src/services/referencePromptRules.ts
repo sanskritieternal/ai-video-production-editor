@@ -18,3 +18,10 @@ export const peopleRuleFor = (reference: Pick<ReferenceItem, 'type' | 'prompt' |
   }
   return '';
 };
+
+/**
+ * The picture handed to the model when a reference is made again. "Generate again" hands over the old one (a variation
+ * of what is there); "Start over from the text" hands over nothing, so what is wrong in the old picture cannot come back.
+ */
+export const baseImageForRegeneration = (imageUrl: string | null | undefined, fromText?: boolean): string | undefined =>
+  fromText ? undefined : imageUrl || undefined;

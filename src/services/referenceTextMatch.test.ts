@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { matchesReferenceInText } from './referenceTextMatch.ts';
+import { handAddedContext, matchesReferenceInText, mergeShotContext } from './referenceTextMatch.ts';
 
 const sparrow = {
   type: 'character' as const,
@@ -19,7 +19,46 @@ test('a character is still matched by its name', () => {
   assert.equal(matchesReferenceInText('Mother Sparrow sits on the nest', sparrow), true);
 });
 
-test('a place or prop is still matched by its description words', () => {
-  const bell = { type: 'prop' as const, name: 'The Great Bell', tags: [], description: 'A huge bronze bell hanging from thick beams in the tower, with a clapper inside.' };
-  assert.equal(matchesReferenceInText('the huge bronze bell hangs from thick beams', bell), true);
+test('a prop is matched by its name, not by style words shared with the shot', () => {
+  const handbell = { type: 'prop' as const, name: 'Test Brass Handbell', tags: [], description: 'A small bright brass handbell with a wooden handle, polished 3D family animation look' };
+  const clock = 'close shot, a round tower clock face, silent bell tower above, 3D family animation. The tower clock reaches seven.';
+  assert.equal(matchesReferenceInText(clock, handbell), false);
+  assert.equal(matchesReferenceInText('Juno rings the Test Brass Handbell high', handbell), true);
+});
+
+test('a place is still matched by its description, but not by look words alone', () => {
+  const square = { type: 'environment' as const, name: 'Pennywhistle Town Square', tags: [], description: 'A cobbled hillside square with a round stone fountain, shuttered peach cottages and a tall blue-roofed clock tower, polished 3D family animation look' };
+  assert.equal(matchesReferenceInText('wide shot of a cobbled hillside square, stone fountain and shuttered cottages at dawn', square), true);
+  assert.equal(matchesReferenceInText('close shot of a round brass bell, polished 3D family animation look', square), false);
+});
+
+test('context saved by the app is dropped and what was added by hand stays', () => {
+  const saved = [
+    { name: 'Mother Sparrow', matchedBy: 'listed' as const },
+    { name: 'Moonlit lantern' },
+    { name: 'Test Brass Handbell', matchedBy: 'text' as const },
+  ];
+  assert.deepEqual(handAddedContext(saved).map((entry) => entry.name), ['Moonlit lantern']);
+  assert.deepEqual(handAddedContext(undefined), []);
+});
+
+test('a shot is made with its hand-added context and what the app works out now, not what it saved before', () => {
+  const stored = [
+    { id: 'ctx-2-sparrow-wardrobe', name: 'Mother Sparrow', matchedBy: 'listed' as const },
+    { id: 'ctx-2-handbell-props', name: 'Test Brass Handbell', matchedBy: 'listed' as const },
+    { id: 'manual-1', name: 'Moonlit lantern' },
+  ];
+  const fresh = [
+    { id: 'ctx-2-square-lighting', name: 'Pennywhistle Town Square', matchedBy: 'listed' as const },
+    { id: 'manual-1', name: 'Moonlit lantern' },
+  ];
+  assert.deepEqual(mergeShotContext(stored, fresh).map((entry) => entry.name), ['Moonlit lantern', 'Pennywhistle Town Square']);
+  assert.deepEqual(mergeShotContext(undefined, fresh).map((entry) => entry.id), ['ctx-2-square-lighting', 'manual-1']);
+});
+
+test('tags that repeat the style line and the time of day do not attach a prop to a shot', () => {
+  const handbell = { type: 'prop' as const, name: 'Test Brass Handbell', tags: ['prop-design', 'brass-handbell', 'wooden-handle', '3d-family-animation', 'warm-morning-light'], description: '' };
+  const clock = 'SCENE 01 - THE SILENT MORNING. close shot, a round tower clock face, silent bell tower above, soft pink-gold light, 3D family animation.';
+  assert.equal(matchesReferenceInText(clock, handbell), false);
+  assert.equal(matchesReferenceInText('Juno rings the brass handbell with its wooden handle', handbell), true);
 });

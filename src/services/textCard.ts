@@ -5,6 +5,8 @@
 
 export type TextCardShot = {
   prompt?: string;
+  /** A package writes the card on a line of its own: `CARD: title | "Words" | drawn: app`. */
+  description?: string;
   textCardMode?: 'app' | 'model';
   imagePath?: string;
   videoPath?: string;
@@ -21,8 +23,35 @@ export const detectTextCard = (prompt: string | null | undefined): { text: strin
   return match && match[1].trim() ? { text: match[1].trim() } : null;
 };
 
-/** Cards are drawn by the app unless the shot says the model should write them. */
-export const usesAppTextCard = (shot: TextCardShot): boolean => shot.textCardMode !== 'model' && detectTextCard(shot.prompt) !== null;
+const CARD_LINE = /(?:^|\n)\s*CARD:\s*(title|chapter|end)\b(?:\s*\|\s*"([^"]+)")?(?:\s*\|\s*drawn:\s*(video|app))?/i;
+
+/** The card written in a shot's description (`CARD: title | "Words" | drawn: video`), when there is one. */
+export const cardFromDescription = (description: string | null | undefined): { kind: 'title' | 'chapter' | 'end'; text: string; drawn?: 'video' | 'app' } | null => {
+  const match = CARD_LINE.exec(String(description || ''));
+  if (!match) return null;
+  return { kind: match[1].toLowerCase() as 'title' | 'chapter' | 'end', text: (match[2] || '').trim(), drawn: match[3] ? match[3].toLowerCase() as 'video' | 'app' : undefined };
+};
+
+/**
+ * The words on a card: from a banner or title-card prompt, or from the card line of a package. A package that says
+ * `drawn: video` has the words in the picture already, so the app has nothing to draw for it.
+ */
+export const cardTextOf = (shot: TextCardShot): { text: string } | null => {
+  const fromPrompt = detectTextCard(shot.prompt);
+  if (fromPrompt) return fromPrompt;
+  const card = cardFromDescription(shot.description);
+  return card && card.text && card.kind !== 'end' ? { text: card.text } : null;
+};
+
+/**
+ * Cards are drawn by the app unless the shot says the model should write them. A card known only from the card line
+ * of a package is drawn by the app only when the shot says so (`textCardMode: 'app'`, set from `drawn: app`).
+ */
+export const usesAppTextCard = (shot: TextCardShot): boolean => {
+  if (shot.textCardMode === 'model') return false;
+  if (detectTextCard(shot.prompt) !== null) return true;
+  return shot.textCardMode === 'app' && cardTextOf(shot) !== null;
+};
 
 const LETTERING_CLAUSE = /\b(?:lettering|letters?|typography|font|centred|centered|large|clear|words?|banner|title card|text)\b/i;
 
@@ -61,7 +90,7 @@ export const planTextCards = (shots: Array<TextCardShot & { shot: number }>, spa
   const noClip: number[] = [];
   for (const shot of shots) {
     if (!usesAppTextCard(shot)) continue;
-    const detected = detectTextCard(shot.prompt);
+    const detected = cardTextOf(shot);
     const span = spans.get(shot.shot);
     if (!detected) continue;
     if (!span) { noClip.push(shot.shot); continue; }

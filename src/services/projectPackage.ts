@@ -12,6 +12,7 @@ import type { CreativeDNAProfile, ExtraAsset, ReferenceItem, SceneWallReel, Scen
 import {
   cleanCreativeDNAFields, dropContextOfReference, findReference, mergeWorld, PRODUCTION_FORMAT_IDS, upsertReference, upsertShots,
 } from './projectAgentTools.ts';
+import { cardFromDescription } from './textCard.ts';
 import { describeUnknownPresets, normalizeShotPresetFields, type ShotPresetField } from '../data/shotPresetIds.ts';
 
 export type PackageFileKind = 'brief' | 'research' | 'bible' | 'script' | 'shots' | 'youtube';
@@ -407,6 +408,9 @@ const parseShots = (body: string, pkg: ParsedProjectPackage, registry: Registry)
     const shot: PackageShot = { shot: shotNumber };
     for (const field of SHOT_TEXT) { const value = text(fields[field]); if (value) shot[field] = value; }
     if (shot.description) { const cleaned = withoutPlannedStatus(String(shot.description)); if (cleaned) shot.description = cleaned; else delete shot.description; }
+    // A card line says who draws the words: `drawn: video` (the picture has them) or `drawn: app` ("Place text cards").
+    const drawn = cardFromDescription(String(shot.description || ''))?.drawn;
+    if (drawn) shot.textCardMode = drawn === 'app' ? 'app' : 'model';
     // "none" normally means "left empty", but for camera movement it is a preset of its own
     // ("No Movement"): keep it, so the shot says what the file says instead of nothing.
     if (/^(none|no movement)$/i.test((fields.cameraMovementPreset || '').trim())) shot.cameraMovementPreset = 'none';

@@ -20,6 +20,29 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.92] - 2026-11-25
+
+Tag `v3.2.92`.
+
+Fixes from the retest of 3.2.91 on "Juno and the Silent Bell" (`qa-reports/4_GENERATOR_TEST_JUNO.md`).
+
+### Added
+
+- **Start over from the text** (the ⋯ menu of a prop, product or place picture). **Generate again** hands the old picture to the model as a reference, so a prop picture that had people in it gave them back. Start over makes the picture from the prompt alone; the old picture stays as an earlier version.
+
+### Fixed
+
+- **Generated title and chapter cards work with "Place text cards".** The app found a card only when its prompt began with "banner", "title card", "card" or "title". A package writes the card on a line of its own (`CARD: title | "Words" | drawn: video`) and its prompt begins "the words ...", so the button showed 0 cards. Importing a package now reads the `drawn:` value: `drawn: video` (the picture has the words) is not drawn again by the app, and `drawn: app` is drawn by "Place text cards" even though the prompt has no banner word. The card toggle on the shot shows the card's words from either source.
+- **A prop, product or character is no longer attached to a shot by words that only describe the look.** In 3.2.91 only characters were covered; a new handbell was still attached to a clock shot because its description ended "polished 3D family animation look". Props, products and characters now match by name or tags only. A place still matches by its description, without words such as "polished", "family", "animation", "soft" or "round".
+- **A wrong match saved on a shot before a fix no longer stays for ever.** The shot kept every context entry it had saved, so the sparrow stayed on the clock shot. The app's own entries are now worked out again each time; entries you added by hand are kept. (Two further gaps were found by retesting on the real project: the saved entries were merged back in a second place, and a prop whose tags repeat the style line ("3d-family-animation", "warm-morning-light") still matched by those tags; both are fixed.)
+
+### Checked and not checked
+
+- Checked: unit tests for each fix (card line, `drawn:` value, the shot-by-shot match and the saved-context rule, the picture handed to the model), the type check and the full suite (one failure, the "49 new looks" test from the 3.2.90 looks release, which fails on `main` too).
+- Checked in the packaged 3.2.92 (run from its build folder, in a separate profile): importing the Juno package with `drawn: app` on the title card gave "Place text cards (1)" (0 before); with `drawn: video` it gave 0; imported shot descriptions no longer contain "STATUS: Planned" (0 of 15; it was 15 of 15).
+- Checked in the real QA project (VEO Studio, the packaged 3.2.92): regenerating shot 2 (the clock) gave a saved context of its own place only; before, it listed the sparrow and the test handbell. **Start over from the text** on The Great Bell made a picture without people (it filled the bell room with cartoon birds, which it did not before; the picture is built from the prompt and the style frame, so the model adds a scene). Not checked: the `drawn: app` card placed on a Timeline. Not changed: Bolt changing shape between shots (needs the Gemini review and a key) and extra animals in a picture.
+- Shots already imported keep their old fields; a re-import adds the `drawn:` value.
+
 ## [3.2.91] - 2026-11-25
 
 Tag `v3.2.91`.

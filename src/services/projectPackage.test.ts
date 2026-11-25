@@ -394,3 +394,14 @@ test('the "STATUS: Planned" line of a shot description is dropped, other lines a
   assert.equal(withoutPlannedStatus('ACTION: x\nSTATUS: Approved by the director'), 'ACTION: x\nSTATUS: Approved by the director');
   assert.equal(withoutPlannedStatus('STATUS: Planned/unrendered.'), '');
 });
+
+test('the drawn value of a card line sets who draws the card; a shot with no card line sets nothing', () => {
+  const text = '### Shot S01-01 — Scene 1\n\nshot: 1\nsceneNumber: 1\nsceneShotNumber: 1\nshotLabel: S01-01\n\n# Storyboard\nprompt: a calm dawn town square\ndescription: |\n  001 / S01-01 | 8s | WS\n  CARD: title | \"Juno and the Silent Bell\" | drawn: video\n  ACTION: Title card.\n  STATUS: Planned, unrendered.\n\n### Shot S02-01 — Scene 2\n\nshot: 2\nsceneNumber: 2\nsceneShotNumber: 1\nshotLabel: S02-01\n\n# Storyboard\nprompt: a calm dawn town square\ndescription: |\n  001 / S02-01 | 8s | WS\n  CARD: title | \"Juno and the Silent Bell\" | drawn: app\n  ACTION: Title card.\n  STATUS: Planned, unrendered.\n\n### Shot S03-01 — Scene 3\n\nshot: 3\nsceneNumber: 3\nsceneShotNumber: 1\nshotLabel: S03-01\n\n# Storyboard\nprompt: a calm dawn town square\ndescription: |\n  001 / S03-01 | 8s | WS\n  CARD: title | \"Juno and the Silent Bell\"\n  ACTION: Title card.\n  STATUS: Planned, unrendered.\n\n### Shot S04-01 — Scene 4\n\nshot: 4\nsceneNumber: 4\nsceneShotNumber: 1\nshotLabel: S04-01\n\n# Storyboard\nprompt: a calm dawn town square\ndescription: |\n  001 / S04-01 | 8s | WS\n  ACTION: Title card.\n  STATUS: Planned, unrendered.\n\n';
+  const pkg = parseProjectPackage([{ name: '5_Shots.md', text }]);
+  const byShot = new Map(pkg.shots.map((shot) => [shot.shot, shot]));
+  assert.equal(byShot.get(1)?.textCardMode, 'model');
+  assert.equal(byShot.get(2)?.textCardMode, 'app');
+  assert.equal(byShot.get(3)?.textCardMode, undefined);
+  assert.equal(byShot.get(4)?.textCardMode, undefined);
+  assert.ok(!String(byShot.get(1)?.description).includes('STATUS'));
+});
