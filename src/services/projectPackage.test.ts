@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyProjectPackage, classifyPackageFile, parseProjectPackage, readKeyValues, readTables, summarizeProjectPackage } from './projectPackage.ts';
+import { applyProjectPackage, classifyPackageFile, parseProjectPackage, readKeyValues, readTables, summarizeProjectPackage, withoutPlannedStatus } from './projectPackage.ts';
 import type { ProjectPackageState } from './projectPackage.ts';
 
 const BIBLE = `# Production Bible — The Eleventh Day
@@ -386,4 +386,11 @@ test('"Continuity context: Auto" in a shot is not reported as lost, another valu
   const warn = (value: string) => parseProjectPackage([{ name: '5_Shots.md', text: shots(value) }]).warnings.filter((entry) => /Continuity context/.test(entry));
   assert.deepEqual(warn('Auto'), []);
   assert.equal(warn('Locked to shot 3').length, 1);
+});
+
+test('the "STATUS: Planned" line of a shot description is dropped, other lines and other statuses stay', () => {
+  const d = '001 / S01-01 | 8s | WS\nACTION: Juno looks up.\nPlanned transition out: cross fade.\nSTATUS: Planned, unrendered.';
+  assert.equal(withoutPlannedStatus(d), '001 / S01-01 | 8s | WS\nACTION: Juno looks up.\nPlanned transition out: cross fade.');
+  assert.equal(withoutPlannedStatus('ACTION: x\nSTATUS: Approved by the director'), 'ACTION: x\nSTATUS: Approved by the director');
+  assert.equal(withoutPlannedStatus('STATUS: Planned/unrendered.'), '');
 });

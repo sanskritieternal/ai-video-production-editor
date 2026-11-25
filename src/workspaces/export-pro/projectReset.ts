@@ -25,3 +25,14 @@ export const resetForProject = (state: ExportPageState, projectName: string | nu
 /** True when the open project is not the one the saved settings were last used with. */
 export const projectChanged = (lastProject: string | null | undefined, current: string | null | undefined): boolean =>
     Boolean(current) && lastProject !== current;
+
+/**
+ * The page first names the file after the project's folder; the project's title is read a moment later. When the
+ * file name is still the folder's name, swap in the title. A name the user typed is left alone.
+ */
+export const titleForFolderName = (state: ExportPageState, folderName: string | null | undefined, title: string | null | undefined): ExportPageState => {
+    const wanted = safeExportName(title);
+    if (!String(title || '').trim() || wanted === state.settings.filename) return state;
+    if (state.settings.filename !== safeExportName(folderName)) return state;
+    return { ...state, settings: { ...state.settings, filename: wanted } };
+};

@@ -205,3 +205,14 @@ test('opening a different project resets the export range, folder and file name'
     assert.equal(projectChanged('F:/a', 'F:/a'), false);
     assert.equal(projectChanged('F:/a', null), false);
 });
+
+test('a file name that is still the folder name takes the project title, and one the user typed stays', async () => {
+    const { titleForFolderName } = await import('./projectReset.ts');
+    const { deserializeExportState } = await import('./exportState.ts');
+    const state = deserializeExportState(null);
+    const withName = (filename: string) => ({ ...state, settings: { ...state.settings, filename } });
+    assert.equal(titleForFolderName(withName('qa-juno-bell'), 'qa-juno-bell', 'Juno and the Silent Bell').settings.filename, 'Juno and the Silent Bell');
+    assert.equal(titleForFolderName(withName('my-cut'), 'qa-juno-bell', 'Juno and the Silent Bell').settings.filename, 'my-cut');
+    assert.equal(titleForFolderName(withName('qa-juno-bell'), 'qa-juno-bell', '').settings.filename, 'qa-juno-bell');
+    assert.equal(titleForFolderName(withName('qa-juno-bell'), 'qa-juno-bell', null).settings.filename, 'qa-juno-bell');
+});

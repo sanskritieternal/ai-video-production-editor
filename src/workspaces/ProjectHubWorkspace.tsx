@@ -1,5 +1,7 @@
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../services/veoStudioImage';
 import { storyboardFrameInstruction } from '../services/storyboardFrameInstruction';
+import { peopleRuleFor } from '../services/referencePromptRules';
+import { matchesReferenceInText, normalizeSearchText, tokenize } from '../services/referenceTextMatch';
 
 import React, { useState, useRef, useEffect, useMemo, useCallback, useSyncExternalStore } from 'react';
 import BurstFrameShotModal, { shotStartFrame, type BurstSave } from '../components/BurstFrameShotModal';
@@ -1630,8 +1632,7 @@ const composeReferencePrompt = (reference: ReferenceItem, opts?: { includeCamera
         if (reference.baseAge && !/\b\d{1,3}[- ]?(?:year|yr)s?[- ]?old\b|\bage[d]?\s*\d{1,3}\b/i.test(basePrompt)) {
             extras.push(`The person looks about ${reference.baseAge} years old, not older`);
         }
-        // A reference image shows one character. Without this the picture often adds bystanders behind them, who then leak into shots.
-        extras.push('Only this one character is in the picture: no other people, children, animals or creatures anywhere in the frame');
+        extras.push(peopleRuleFor(reference));
         extras.push(getOptionPrompt(CHARACTER_BACKGROUND_OPTIONS, reference.characterBackground));
         extras.push(getOptionPrompt(CHARACTER_PERSPECTIVE_OPTIONS, reference.characterPerspective));
         const locks = reference.consistencyLocks || [];
@@ -1641,6 +1642,11 @@ const composeReferencePrompt = (reference: ReferenceItem, opts?: { includeCamera
         if (reference.consistencyNotes) {
             extras.push(reference.consistencyNotes);
         }
+    }
+    if (reference.type === 'prop' || reference.type === 'product') {
+        // A prop reference shows the object. Without this the picture adds the people who use it.
+        const objectRule = peopleRuleFor(reference);
+        if (objectRule) extras.push(objectRule);
     }
     if (reference.type === 'environment') {
         extras.push(getOptionPrompt(ENVIRONMENT_TIME_OPTIONS, reference.environmentTimeOfDay));
@@ -5365,52 +5371,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     );
 
     const normalizeRefName = (value?: string) => value?.trim().toLowerCase() || '';
-    const normalizeSearchText = (value?: string) =>
-        value?.toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim() || '';
-    const STOP_TOKENS = new Set([
-        'the', 'and', 'with', 'from', 'shot', 'scene', 'camera', 'light', 'lighting', 'wide',
-        'close', 'medium', 'angle', 'back', 'front', 'side', 'left', 'right', 'day', 'night',
-        'sun', 'sunset', 'sunrise', 'interior', 'exterior', 'room', 'street', 'city', 'man',
-        'woman', 'person', 'people', 'crowd', 'style', 'mood', 'tone', 'color', 'palette',
-        'background', 'foreground', 'wide', 'closeup', 'close-up', 'over', 'under', 'low', 'high',
-    ]);
-    const tokenize = (value?: string) =>
-        normalizeSearchText(value)
-            .split(' ')
-            .filter(token => token.length >= 4 && !STOP_TOKENS.has(token));
     const matchesRefName = (a?: string, b?: string) => {
         const left = normalizeRefName(a);
         const right = normalizeRefName(b);
         if (!left || !right) return false;
         return left === right || left.includes(right) || right.includes(left);
-    };
-    const matchesReferenceInText = (text: string, ref: ReferenceItem) => {
-        const textTokens = new Set(tokenize(text));
-        if (textTokens.size === 0) return false;
-        const nameTokens = tokenize(ref.name);
-        const tagTokens = (ref.tags || []).flatMap(tag => tokenize(tag));
-        const descTokens = tokenize(ref.description || '');
-        const countMatches = (tokens: string[]) => tokens.filter(token => textTokens.has(token)).length;
-        const nameMatches = countMatches(nameTokens);
-        // Stricter matching: require 80% of name tokens to match (was 60%)
-        if (nameTokens.length >= 2 && nameMatches >= Math.max(2, Math.ceil(nameTokens.length * 0.8))) {
-            return true;
-        }
-        // Stricter: single-token names must be at least 6 chars (was 5)
-        if (nameTokens.length === 1 && nameTokens[0].length >= 6 && nameMatches >= 1) {
-            return true;
-        }
-        const tagMatches = countMatches(tagTokens);
-        // Stricter: require 3 tag matches (was 2)
-        if (tagTokens.length >= 3 && tagMatches >= 3) {
-            return true;
-        }
-        const descMatches = countMatches(descTokens);
-        // Stricter: require 3 description matches (was 2)
-        if (descTokens.length >= 4 && descMatches >= 3) {
-            return true;
-        }
-        return false;
     };
     const alignShotToConcept = (shot: ShotPrompt, refs: ReferenceItem[]) => {
         const shotText = [
