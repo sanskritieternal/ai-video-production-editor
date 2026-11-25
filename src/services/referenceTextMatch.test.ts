@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { handAddedContext, matchesReferenceInText } from './referenceTextMatch.ts';
+import { handAddedContext, matchesReferenceInText, mergeShotContext } from './referenceTextMatch.ts';
 
 const sparrow = {
   type: 'character' as const,
@@ -40,4 +40,18 @@ test('context saved by the app is dropped and what was added by hand stays', () 
   ];
   assert.deepEqual(handAddedContext(saved).map((entry) => entry.name), ['Moonlit lantern']);
   assert.deepEqual(handAddedContext(undefined), []);
+});
+
+test('a shot is made with its hand-added context and what the app works out now, not what it saved before', () => {
+  const stored = [
+    { id: 'ctx-2-sparrow-wardrobe', name: 'Mother Sparrow', matchedBy: 'listed' as const },
+    { id: 'ctx-2-handbell-props', name: 'Test Brass Handbell', matchedBy: 'listed' as const },
+    { id: 'manual-1', name: 'Moonlit lantern' },
+  ];
+  const fresh = [
+    { id: 'ctx-2-square-lighting', name: 'Pennywhistle Town Square', matchedBy: 'listed' as const },
+    { id: 'manual-1', name: 'Moonlit lantern' },
+  ];
+  assert.deepEqual(mergeShotContext(stored, fresh).map((entry) => entry.name), ['Moonlit lantern', 'Pennywhistle Town Square']);
+  assert.deepEqual(mergeShotContext(undefined, fresh).map((entry) => entry.id), ['ctx-2-square-lighting', 'manual-1']);
 });

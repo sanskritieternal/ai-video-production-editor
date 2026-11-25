@@ -1,7 +1,7 @@
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../services/veoStudioImage';
 import { storyboardFrameInstruction } from '../services/storyboardFrameInstruction';
 import { baseImageForRegeneration, peopleRuleFor } from '../services/referencePromptRules';
-import { handAddedContext, matchesReferenceInText, normalizeSearchText, tokenize } from '../services/referenceTextMatch';
+import { handAddedContext, matchesReferenceInText, mergeShotContext, normalizeSearchText, tokenize } from '../services/referenceTextMatch';
 
 import React, { useState, useRef, useEffect, useMemo, useCallback, useSyncExternalStore } from 'react';
 import BurstFrameShotModal, { shotStartFrame, type BurstSave } from '../components/BurstFrameShotModal';
@@ -11613,19 +11613,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             }
             const autoContextReferences = buildContextReferencesFromConcept(alignedShot, references);
 
-            // Merge manual and auto references unique by ID
-            const manualReferences = effectiveShot.contextReferences || [];
-            const mergedReferences = [...manualReferences];
-            const seenIds = new Set(manualReferences.map(r => r.id));
-
-            autoContextReferences.forEach(ref => {
-                if (!seenIds.has(ref.id)) {
-                    mergedReferences.push(ref);
-                    seenIds.add(ref.id);
-                }
-            });
-
-            const contextReferences = mergedReferences;
+            // What was added by hand, then what the app works out now. Entries the app saved on the shot earlier
+            // (a wrong match from before a fix) are not carried over.
+            const contextReferences = mergeShotContext(effectiveShot.contextReferences, autoContextReferences);
 
             // We do NOT update setShotPrompts here to avoid populating the manual list automatically
             const activeRefs: ReferenceItem[] = [];

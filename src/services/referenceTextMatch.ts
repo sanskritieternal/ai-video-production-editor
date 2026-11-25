@@ -75,3 +75,18 @@ export const matchesReferenceInText = (
  */
 export const handAddedContext = <T extends { matchedBy?: string }>(list: readonly T[] | undefined): T[] =>
   (list || []).filter((entry) => !entry.matchedBy);
+
+/**
+ * The context a shot is made with: what was added by hand, then what the app works out now. Entries the app saved
+ * earlier (a wrong match from before a fix) are not carried over.
+ */
+export const mergeShotContext = <T extends { id?: string; matchedBy?: string }>(stored: readonly T[] | undefined, fresh: readonly T[]): T[] => {
+  const merged = handAddedContext(stored);
+  const seen = new Set(merged.map((entry) => entry.id));
+  for (const entry of fresh) {
+    if (entry.id !== undefined && seen.has(entry.id)) continue;
+    merged.push(entry);
+    seen.add(entry.id);
+  }
+  return merged;
+};
