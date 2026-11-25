@@ -6254,6 +6254,63 @@ body[data-theme="light"] .wb-sheet {
 
 .wb-chip--more { border-style: dashed; }
 
+/* chip picker (World > Universe rows) */
+.wb-picker { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
+.wb-picker__bar { display: flex; align-items: center; gap: 0.5rem; }
+.wb-picker__search {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 1.8rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--wb-hairline-strong);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--app-text);
+  font-size: 0.76rem;
+  font-family: inherit;
+}
+.wb-picker__search:focus { outline: none; border-color: var(--app-accent); box-shadow: 0 0 0 3px var(--app-glow); }
+.wb-picker__search::placeholder { color: rgb(var(--app-muted-rgb) / 0.6); }
+.wb-picker__count { flex: none; font-size: 0.7rem; font-weight: 600; color: var(--app-muted); white-space: nowrap; }
+.wb-picker__tabs { display: flex; gap: 0.25rem; overflow-x: auto; padding-bottom: 0.15rem; scrollbar-width: thin; }
+.wb-picker__tabs--dim { opacity: 0.45; }
+.wb-picker__tab {
+  flex: none;
+  height: 1.5rem;
+  padding: 0 0.55rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--app-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.wb-picker__tab small { margin-left: 0.3rem; font-size: 0.65rem; opacity: 0.8; }
+.wb-picker__tab:hover { color: var(--app-text); }
+.wb-picker__tab--on { background: color-mix(in srgb, var(--app-accent) 16%, transparent); color: var(--app-text); }
+.wb-picker__add { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.wb-picker__add .wb-btn { height: 1.8rem; }
+.wb-picker__note, .wb-picker__notice { margin: 0; font-size: 0.7rem; color: var(--app-muted); }
+.wb-picker__notice { color: var(--app-accent); }
+.wb-chip-wrap { display: inline-flex; align-items: center; gap: 0.1rem; }
+.wb-chip-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.2rem;
+  height: 1.2rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--app-muted);
+  cursor: pointer;
+}
+.wb-chip-tool:hover { color: var(--app-text); background: color-mix(in srgb, var(--app-accent) 14%, transparent); }
+.wb-chip--edit { display: inline-flex; align-items: center; padding: 0 0.3rem; cursor: text; }
+.wb-chip--edit input { width: 9rem; border: 0; background: transparent; color: var(--app-text); font: inherit; outline: none; }
+
 /* master list */
 
 .wb-list {

@@ -20,15 +20,10 @@ import {
 } from '../data/worldbuildingTypes';
 import {
   WORLD_ENVIRONMENT_PRESETS,
-  WORLD_ERA_SUGGESTIONS,
   WORLD_FACTION_PRESETS,
-  WORLD_GENRE_SUGGESTIONS,
   WORLD_GLOSSARY_PACKS,
-  WORLD_MAGIC_SUGGESTIONS,
   WORLD_REGION_PRESETS,
-  WORLD_TECH_SUGGESTIONS,
   WORLD_TEMPLATES,
-  WORLD_TONE_SUGGESTIONS,
   buildWorldFromTemplate,
   environmentFromPreset,
   factionFromPreset,
@@ -50,6 +45,15 @@ import {
   saveLookLibrary,
   type LoreSuggestion,
 } from '../data/loreGuide';
+import { WorldChipPicker } from './WorldChipPicker';
+import {
+  emptyCustomChipStore,
+  loadCustomChipStore,
+  saveCustomChipStore,
+  toggleListValue,
+  type CustomChipStore,
+  type WorldChipRowId,
+} from '../data/worldChipLists';
 import {
   AddIcon,
   BoxIcon,
@@ -130,16 +134,6 @@ const kindLabel = (kind: WorldbuildingMapRegionKind) =>
 const containerLabel = (type: WorldbuildingEnvironment['containerType']) =>
   WORLD_ENVIRONMENT_CONTAINER_OPTIONS.find((option) => option.value === type)?.label || type;
 
-const toggleListValue = (current: string, chip: string) => {
-  const parts = current.split(',').map((part) => part.trim()).filter(Boolean);
-  const exists = parts.some((part) => part.toLowerCase() === chip.toLowerCase());
-  const next = exists ? parts.filter((part) => part.toLowerCase() !== chip.toLowerCase()) : [...parts, chip];
-  return next.join(', ');
-};
-
-const hasChip = (current: string, chip: string) =>
-  current.split(',').map((part) => part.trim().toLowerCase()).includes(chip.toLowerCase());
-
 /* ─── Small building blocks ─── */
 
 const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode; className?: string }> = ({ label, hint, children, className }) => (
@@ -151,25 +145,6 @@ const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode;
     {children}
   </label>
 );
-
-const Chips: React.FC<{ items: string[]; value: string; onToggle: (chip: string) => void; limit?: number }> = ({ items, value, onToggle, limit = 8 }) => {
-  const [expanded, setExpanded] = useState(false);
-  const visible = expanded ? items : items.slice(0, limit);
-  return (
-    <div className="wb-chips">
-      {visible.map((chip) => (
-        <button key={chip} type="button" className={`wb-chip ${hasChip(value, chip) ? 'wb-chip--on' : ''}`} onClick={() => onToggle(chip)}>
-          {chip}
-        </button>
-      ))}
-      {items.length > limit && (
-        <button type="button" className="wb-chip wb-chip--more" onClick={() => setExpanded((prev) => !prev)}>
-          {expanded ? 'Less' : `+${items.length - limit} more`}
-        </button>
-      )}
-    </div>
-  );
-};
 
 type ListRow = { id: string; name: string; meta?: string; color?: string };
 
@@ -350,6 +325,10 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
   const [lookNotice, setLookNotice] = useState('');
   const [lookLibrary, setLookLibrary] = useState<WorldbuildingCustomLook[]>(() => (typeof window === 'undefined' ? [] : loadLookLibrary()));
   const mapRef = useRef<HTMLDivElement>(null);
+  const [customChips, setCustomChips] = useState<CustomChipStore>(() => (typeof window === 'undefined' ? emptyCustomChipStore() : loadCustomChipStore()));
+  const changeCustomChips = (row: WorldChipRowId, next: string[]) => {
+    setCustomChips((prev) => { const store = { ...prev, [row]: next }; saveCustomChipStore(store); return store; });
+  };
   // Desktop app: line the browser copy of the Library up with its file once.
   useEffect(() => {
     let cancelled = false;
@@ -666,21 +645,25 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
           <div className="wb-two">
             <Field label="Genre">
               <input className="wb-input" value={world.genre} onChange={(event) => updateWorld({ genre: event.target.value })} placeholder="Dark fantasy, mythic adventure" />
-              <Chips items={WORLD_GENRE_SUGGESTIONS} value={world.genre} onToggle={(chip) => updateWorld({ genre: toggleListValue(world.genre, chip) })} />
+              <WorldChipPicker row="genre" value={world.genre || ''} onToggle={(chip) => updateWorld({ genre: toggleListValue(world.genre || '', chip) })} custom={customChips.genre} onCustomChange={(next) => changeCustomChips('genre', next)} />
             </Field>
             <Field label="Tone">
               <input className="wb-input" value={world.tone} onChange={(event) => updateWorld({ tone: event.target.value })} placeholder="Melancholic, epic, dangerous" />
-              <Chips items={WORLD_TONE_SUGGESTIONS} value={world.tone} onToggle={(chip) => updateWorld({ tone: toggleListValue(world.tone, chip) })} />
+              <WorldChipPicker row="tone" value={world.tone || ''} onToggle={(chip) => updateWorld({ tone: toggleListValue(world.tone || '', chip) })} custom={customChips.tone} onCustomChange={(next) => changeCustomChips('tone', next)} />
             </Field>
           </div>
+          <Field label="Story blend" hint="How the story is built">
+            <input className="wb-input" value={world.subGenre || ''} onChange={(event) => updateWorld({ subGenre: event.target.value })} placeholder="Political intrigue, slow-burn mystery" />
+            <WorldChipPicker row="blend" value={world.subGenre || ''} onToggle={(chip) => updateWorld({ subGenre: toggleListValue(world.subGenre || '', chip) })} custom={customChips.blend} onCustomChange={(next) => changeCustomChips('blend', next)} />
+          </Field>
           <div className="wb-two">
             <Field label="Era">
               <input className="wb-input" value={world.era} onChange={(event) => updateWorld({ era: event.target.value })} placeholder="Fifth age after the eclipse war" />
-              <Chips items={WORLD_ERA_SUGGESTIONS} value={world.era} onToggle={(chip) => updateWorld({ era: toggleListValue(world.era, chip) })} limit={6} />
+              <WorldChipPicker row="era" value={world.era || ''} onToggle={(chip) => updateWorld({ era: toggleListValue(world.era || '', chip) })} custom={customChips.era} onCustomChange={(next) => changeCustomChips('era', next)} />
             </Field>
             <Field label="Technology">
               <input className="wb-input" value={world.technologyLevel} onChange={(event) => updateWorld({ technologyLevel: event.target.value })} placeholder="Pre-industrial, arcane machinery…" />
-              <Chips items={WORLD_TECH_SUGGESTIONS} value={world.technologyLevel} onToggle={(chip) => updateWorld({ technologyLevel: toggleListValue(world.technologyLevel, chip) })} limit={6} />
+              <WorldChipPicker row="technology" value={world.technologyLevel || ''} onToggle={(chip) => updateWorld({ technologyLevel: toggleListValue(world.technologyLevel || '', chip) })} custom={customChips.technology} onCustomChange={(next) => changeCustomChips('technology', next)} />
             </Field>
           </div>
           <Field label="Core conflict" hint="The power struggle or threat the story turns on">
@@ -691,7 +674,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
             <div className="wb-more__body">
               <Field label="Magic or power logic" hint="Costs, limits, taboos">
                 <textarea className="wb-textarea wb-textarea--short" value={world.magicSystem} onChange={(event) => updateWorld({ magicSystem: event.target.value })} placeholder="Costs, limits, rituals, forbidden usage…" />
-                <Chips items={WORLD_MAGIC_SUGGESTIONS} value={world.magicSystem} onToggle={(chip) => updateWorld({ magicSystem: toggleListValue(world.magicSystem, chip) })} limit={5} />
+                <WorldChipPicker row="magic" value={world.magicSystem || ''} onToggle={(chip) => updateWorld({ magicSystem: toggleListValue(world.magicSystem || '', chip) })} custom={customChips.magic} onCustomChange={(next) => changeCustomChips('magic', next)} />
               </Field>
               <div className="wb-two">
                 <Field label="Rules of the world">

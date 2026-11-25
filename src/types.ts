@@ -1238,6 +1238,8 @@ export type WorldbuildingCustomLook = {
 export type WorldbuildingState = {
   universeName: string;
   genre: string;
+  /** Story blend chips (how the story is built, for example heist or slow-burn mystery). Older projects have none. */
+  subGenre?: string;
   tone: string;
   era: string;
   coreConflict: string;

@@ -12,7 +12,7 @@ import {
   createWorldbuildingFaction,
   createWorldbuildingGlossaryEntry,
   createWorldbuildingRegion,
-} from './worldbuildingTypes';
+} from './worldbuildingTypes.ts';
 
 /* ─── Suggestion chips for the universe core ─── */
 
@@ -42,7 +42,7 @@ export const WORLD_TECH_SUGGESTIONS = [
 ];
 
 export const WORLD_MAGIC_SUGGESTIONS = [
-  'No magic, only belief', 'Costly blood magic', 'Elemental binding', 'Ancestor spirits', 'Divine covenants',
+  'No magic (belief only)', 'Costly blood magic', 'Elemental binding', 'Ancestor spirits', 'Divine covenants',
   'Psionics', 'Nanotech treated as sorcery', 'Dream-walking', 'Runes and true names', 'Forbidden necromancy',
 ];
 
@@ -744,7 +744,7 @@ export const isWorldEmpty = (world: WorldbuildingState): boolean =>
 export const summarizeWorld = (world: WorldbuildingState): string => {
   const lines: string[] = [];
   if (world.universeName) lines.push(`Universe: ${world.universeName}`);
-  const core = [world.genre, world.tone, world.era].filter(Boolean).join(' · ');
+  const core = [world.genre, world.subGenre, world.tone, world.era].filter(Boolean).join(' · ');
   if (core) lines.push(core);
   if (world.coreConflict) lines.push(`Conflict: ${world.coreConflict}`);
   if (world.mapRegions.length) lines.push(`Regions: ${world.mapRegions.map((region) => region.name).join(', ')}`);
