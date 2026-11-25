@@ -71,9 +71,9 @@ Not fixed: 2 (Bolt drift: needs the Gemini review and a key), 4 (extra pigeons),
 
 | Finding | What changed |
 |---|---|
-| 12 Prop attached by style words, wrong match kept | Props, products and characters match by name or tags; places ignore look words; the app's own saved context is worked out again each time (unit tests; not rerun live). |
+| 12 Prop attached by style words, wrong match kept | Props, products and characters match by name or tags (tags that repeat the style line or the time of day are ignored); places ignore look words; the app's own saved context is worked out again each time. Checked live in 3.2.92: shot 2 now keeps only its own place; the sparrow and the test handbell are gone (two follow-up fixes were needed after the first retest). |
 | 13 No text card found | A package's `CARD:` line and its `drawn:` value are read on import; `drawn: app` cards are found without a banner word. Checked in the packaged 3.2.92: `drawn: app` gave "Place text cards (1)", `drawn: video` gave 0; the "STATUS: Planned" line was gone from all 15 shots. |
-| 14 Generate again reuses the old picture | New "Start over from the text" in the ⋯ menu (unit test; not tried live). |
+| 14 Generate again reuses the old picture | New "Start over from the text" in the ⋯ menu. Checked live on The Great Bell: no people in the new picture, but the model dressed the room with cartoon birds, so the picture is still not "the bell alone". |
 
 ### Generator changes made (approved: "work on this")
 Checker, brief workflow, changelog and `QA_LESSONS.md` (QA-23 to QA-28) in `D:\AI Video Production Editor Script Generator Main Files`; all four projects report 0 errors and Juno is down from 13 warnings to 1.
