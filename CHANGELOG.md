@@ -20,6 +20,28 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.90] - 2026-11-25
+
+Not packaged or tagged yet.
+
+### Added
+
+- **49 new visual looks, 100 in all** (plan 24 in `future-improvements/`), in 7 groups: Cinematic and film 20, Animation and illustration 25, Horror and dark 9, Sci-fi and neon 18, Retro and lo-fi 11, Dreamy and abstract 9 and Real-world and documentary 8. Examples: Golden Hour Romance, Ink Wash, Found-Footage Horror, Solarpunk Garden City, Super 8 Home Movie, Nature Documentary Wide and Archive Newsreel. Each has its own prompt, and some have an avoid list (for example Ink Wash keeps out photographic detail).
+- **Group tabs and a search box on World > Look.** The library shows how many looks match. The 51 original looks were sorted into the same groups and are unchanged.
+- **The new templates pick their looks from the new library.** The 31 templates added in 3.2.89 now use looks that fit them (for example Cold Harbor 1962 uses Cold War Spy Grain and Archive Newsreel).
+- **Pictures can be dropped in later.** A look's tile uses `src/assets/styles/looks/<id>.jpg` (or .webp, .png) when the file exists. The prompts for making the 49 pictures are in `future-improvements/24-look-picture-prompts.md`.
+
+### Known gaps
+
+- **The 49 new looks show a coloured gradient tile instead of a picture.** The pictures have not been made yet. Choosing a look works the same, and the look's prompt is what reaches the image models.
+- The new looks also appear in the project's Visual Style picker, the Image Generation workspace and the Project Hub, because they share one list; the group tabs are only on the World > Look page.
+- The 51 existing thumbnails were not reviewed for where they came from.
+
+### Checked and not checked
+
+- Checked: the full test suite (2,134 passed, 1 skipped, 0 failed), the type check, and in the browser version of the editor: the 100 looks, the group tabs, the search, picking a new look (the 1/4 counter), and the gradient tiles. New data tests check the 49 looks (ids, labels, groups, colours, no clash with the original 51 or with looks baked in from the Library) and that every template look exists.
+- Not checked: how a new look's prompt actually renders in any image model (no image was generated), the packaged desktop app, Dark theme and the compact window width, and the Visual Style picker and Image Generation workspace with the larger list.
+
 ## [3.2.89] - 2026-11-25
 
 Not packaged or tagged yet.
