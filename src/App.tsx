@@ -77,6 +77,7 @@ import { useTaskCenter } from './hooks/useTaskCenter';
 import { useAgentTaskBridge } from './hooks/useAgentTaskBridge';
 import { estimateProgress, setTaskCenterContext, startTask, summarizeTasks } from './services/taskCenter';
 import { confirmAction, getPendingConfirmations, notify } from './services/appDialogs';
+import { earlierRoughCutClips, replaceRoughCutClips, roughCutShotOf } from './services/roughCutReplace';
 import AppDialogHost from './components/AppDialogHost';
 import ApiKeyModal from './components/ApiKeyModal';
 import OnboardingModal from './components/OnboardingModal';
@@ -9425,8 +9426,29 @@ It may have been moved or deleted.`);
                         timelineClipCount={timelineClips.length}
                         studioContext={mcpContextRef.current}
                         setShotPrompts={setShotPrompts}
-                        onRoughCutReady={(newMedia) => {
+                        onRoughCutReady={async (newMedia) => {
                             if (!newMedia.length) return;
+                            // Clips from an earlier export: filming a shot again and exporting again swaps its clip.
+                            const earlierClips = earlierRoughCutClips(timelineClips);
+                            const sameShots = newMedia.filter((media) => earlierClips.has(roughCutShotOf(media.id) ?? -1));
+                            if (sameShots.length > 0) {
+                                const replace = await confirmAction(
+                                    `The Timeline already has clips from an earlier export (${earlierClips.size} shot${earlierClips.size === 1 ? '' : 's'}).
+
+Replace the clip of ${sameShots.length === 1 ? 'the shot' : `each of the ${sameShots.length} shots`} you are exporting with the new one? The clips after it move to close the gap, and a text card on it follows. Trims and effects on a replaced clip are not kept. Everything else stays.
+
+Or add the new clips after the last one?`,
+                                    { title: 'Export to Timeline', confirmLabel: 'Replace those clips', cancelLabel: 'Add after' },
+                                );
+                                if (replace) {
+                                    const result = replaceRoughCutClips(timelineClips, mediaItems, newMedia);
+                                    setMediaItems(result.mediaItems);
+                                    setTimelineClips(result.clips);
+                                    notify(`${result.replaced.length} clip${result.replaced.length === 1 ? '' : 's'} replaced${result.added.length ? `, ${result.added.length} added` : ''}.`, { tone: 'success' });
+                                    setActiveWorkspace('EDIT');
+                                    return;
+                                }
+                            }
                             const track = resolveTimelineTrackForMedia(newMedia[0]);
                             if (!track) return;
                             setMediaItems(previous => [...previous, ...newMedia]);

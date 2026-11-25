@@ -78,8 +78,8 @@ import { QaPanel } from '../components/QaPanel';
 import { PublishPanel } from '../components/PublishPanel';
 import { PackageImportButton } from '../components/PackageImportButton';
 import { ShotReviewButton } from '../components/ShotReviewGrid';
-import { savedClipFileUrl, stripClipAudio } from '../services/stripClipAudio';
-import { cardTextOf, framePromptForShot, usesAppTextCard } from '../services/textCard';
+import { clipVersionsOf, savedClipFileUrl, stripClipAudio } from '../services/stripClipAudio';
+import { CARD_PLATE_CLEAN_PROMPT, cardTextOf, framePromptForShot, usesAppTextCard } from '../services/textCard';
 import { clearAudioFlags } from '../services/shotChecks';
 import type { StudioToolContext } from '../mcp/toolModules';
 import { useBatchRun } from '../hooks/useBatchRun';
@@ -12168,6 +12168,18 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
             const bestAttempt = attemptResults[Math.max(0, bestAttemptIndex)];
             const attemptedUrls = attemptResults.map((entry) => entry.image.url);
+            // A card plate often comes back with a title the model made up: a second pass takes the writing out.
+            let plateImage = bestAttempt.image;
+            if (usesAppTextCard(shot)) {
+                try {
+                    pushUiStatus(`Shot ${formatShotLabel(shot)}: taking any writing out of the card background…`);
+                    plateImage = await generateReferenceImage(CARD_PLATE_CLEAN_PROMPT, effectiveAspectRatio, bestAttempt.image.url, referenceImageModel);
+                    attemptedUrls.push(plateImage.url);
+                } catch (cleanError) {
+                    console.warn(`Taking the writing out of the card plate of shot ${shotNumber} failed; the first picture is kept.`, cleanError);
+                    plateImage = bestAttempt.image;
+                }
+            }
             const refinementSummary = bestAttempt.review
                 ? `Continuity Auto-Refine: ${bestAttempt.review.status} ${bestAttempt.review.score}% after ${attemptResults.length} pass${attemptResults.length === 1 ? '' : 'es'}. ${bestAttempt.refinementSummary || bestAttempt.review.summary}`
                 : attemptResults.length > 1
@@ -12193,12 +12205,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     : (s.analysisNotes || []).filter((entry) => !entry.startsWith('Gemini Continuity Review'));
                 return {
                     ...s,
-                    imageUrl: bestAttempt.image.url,
+                    imageUrl: plateImage.url,
                     imageVersions: nextVersions,
-                    selectedVersionIndex: nextVersions.indexOf(bestAttempt.image.url),
+                    selectedVersionIndex: nextVersions.indexOf(plateImage.url),
                     generatedBy: referenceModelLabel,
                     isGenerating: false,
                     contextReferences,
+                    cardPlate: usesAppTextCard(shot),
                     continuityRefinedPrompt: nextPrompt,
                     continuityRefinementSummary: refinementSummary || undefined,
                     continuityRefinementPasses: attemptResults.length,
@@ -13958,7 +13971,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     type: 'video' as const,
                     url: s.videoUrl!,
                     // A clip that was just filmed is still held as video data; the exporter reads the saved file instead.
-                    ...(/^data:/i.test(s.videoUrl!) ? { sourceUrl: savedClipFileUrl(projectPath, s.shot) } : {}),
+                    ...(/^data:/i.test(s.videoUrl!) ? { sourceUrl: savedClipFileUrl(projectPath, s.shot, clipVersionsOf(s)) } : {}),
                     source: 'generated' as const,
                     duration: await getVideoDuration(s.videoUrl!)
                 })));

@@ -43,7 +43,9 @@ test('a shot that already has a picture made from the prompt as written may show
   assert.equal(titleMayBeInPicture({ prompt: 'title card, the words "X"' }), false);
   assert.equal(titleMayBeInPicture({ prompt: 'title card, the words "X"', imagePath: 'a.jpg' }), true);
   assert.equal(titleMayBeInPicture({ prompt: 'title card, the words "X"', videoPath: 'a.mp4' }), true);
-  assert.equal(titleMayBeInPicture({ prompt: 'title card, the words "X"', imagePath: 'a.jpg', textCardMode: 'app' }), false);
+  assert.equal(titleMayBeInPicture({ prompt: 'title card, the words "X"', imagePath: 'a.jpg', cardPlate: true }), false);
+  assert.equal(titleMayBeInPicture({ prompt: 'title card, the words "X"', imagePath: 'a.jpg', cardPlate: false }), true);
+  assert.equal(titleMayBeInPicture({ description: 'CARD: title | "X" | drawn: app', textCardMode: 'app', videoPath: 'a.mp4' }), true);
 });
 
 const WORDS_PROMPT = 'the words "Juno and the Silent Bell" in large clear lettering, centred, over a calm dawn town square, warm gold light';

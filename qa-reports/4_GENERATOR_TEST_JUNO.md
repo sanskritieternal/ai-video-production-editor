@@ -77,5 +77,29 @@ Not fixed: 2 (Bolt drift: needs the Gemini review and a key), 4 (extra pigeons),
 
 ### Generator changes made (approved: "work on this")
 Checker, brief workflow, changelog and `QA_LESSONS.md` (QA-23 to QA-28) in `D:\AI Video Production Editor Script Generator Main Files`; all four projects report 0 errors and Juno is down from 13 warnings to 1.
+## Card test in the packaged 3.2.92 (2026-11-25)
+
+The Juno package was imported again with the title card set to `drawn: app` and a prompt without its words, the plate was made again, shot 3 was filmed again, "Place text cards" was run and the film exported.
+
+| Step | Result |
+|---|---|
+| Import | "Place text cards (1)"; the title shot becomes an app card (checked). |
+| Plate (the frame without the words) | **Not clean.** The model wrote "SUNRISE SQUARE" in large letters over the square, twice, with and without the words "clear empty space" and "no lettering" in the shot prompt, and the filmed clip kept it. The plate prompt already says "empty background plate with nothing written on it" and "no text, no letters". |
+| Place text cards | "1 text card drawn on the Timeline" (checked, after the project was reopened). |
+| Export | The app's card is in the film: Georgia, upper middle, once, for the whole shot (checked). The file is named "Juno and the Silent Bell.mp4" (the 3.2.92 name). The timeline still held the old shot 3 clip, so its baked-in title (bold, at the bottom) showed as well. |
+
+### New findings
+15. **The model paints lettering on a card plate.** The new plate and clip carried a made-up title, so "title appears once over a clean plate" could not be reached with VEO Studio Nano Banana Pro. Ideas: leave the location name out of the labels sent with the reference images for a card shot (the made-up words look like the place name, "Sunrise Square"), send no context images at all for a card plate, or paint the plate in a first pass and let a second pass remove writing.
+16. **Export to Timeline adds the clips again.** After shot 3 was filmed again, Export to Timeline put 15 more clips on the Timeline (30) instead of replacing shot 3's clip. Undo brought back 15, but then "Place text cards" found no clips until the project was reopened.
+17. **An app card does not warn when the shot already has a clip with the words in it.** `drawn: app` means "the picture has no words", so the "Title may already be in the picture" question is not asked, even for an old clip that has them.
+### Fixed afterwards (3.2.96, findings 15 to 17)
+
+| Finding | What changed |
+|---|---|
+| 15 Lettering on the card plate | A second pass takes every word out of the finished plate. Checked live: the first plate had "SUNRISE SQUARE" in the corner, the cleaned one had none; the film shows the app's title once. |
+| 16 Export to Timeline adds the clips again | It asks "Replace those clips / Add after"; Replace swapped 15 clips and left 15 (plus the card). Checked live. |
+| 17 No warning for a picture not made as a plate | Shots record that their picture was made as a plate; an app card on any other picture asks first (unit tests; the shot checked live had a plate, so no question). |
+| New: the export used the first clip of a shot filmed again | The saved file of a re-filmed shot is `shot_NN_video_vN.mp4`, not `shot_NN_video.mp4`. Export to Timeline and Check sound now use the numbered file. Checked live: the export shows the new clip. |
+
 ## Not tested (needs keys or was not done)
-Real music and effects, Record narrator, Check frames, the Gemini continuity review and Marketing images (no keys); "Place text cards" could not be tried (finding 13).
+Real music and effects, Record narrator, Check frames, the Gemini continuity review and Marketing images (no keys); "Place text cards" was tried with `drawn: app` (see the card test).

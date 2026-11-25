@@ -20,6 +20,29 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.96] - 2026-11-25
+
+Tag `v3.2.96`.
+
+Fixes from the card test of 3.2.92 on "Juno and the Silent Bell" (`qa-reports/4_GENERATOR_TEST_JUNO.md`, findings 15 to 17).
+
+### Changed
+
+- **Export to Timeline replaces a shot's clip instead of adding it again.** After filming one shot again, Export to Timeline put all 15 clips on the Timeline a second time (30 clips). When the Timeline already has clips from an earlier export, the button now asks: **Replace those clips** (each exported shot takes the place of its clip; the clips after it move to close the gap; a text card over it follows; trims and effects on a replaced clip are not kept; everything else stays) or **Add after** (the old behaviour). A shot with no clip yet is added at the end. The media of a replaced clip leaves the Media Bin when nothing else uses it. A first export does not ask.
+
+### Fixed
+
+- **A card the app draws is no longer put over a picture that may already show the title.** "Place text cards" asked only for shots set the other way. The shot now records that its picture was made as an empty background plate (`cardPlate`, set when the picture is made); an app card on a picture or clip with no such record (made before, or made with the words in the prompt) asks "Title may already be in the picture" (Skip them / Draw all cards). Pictures made by an earlier version have no record, so the question appears once for them.
+- **The export used the old clip of a shot that was filmed again.** A clip just filmed is read from its saved file (3.2.39), and the file was always taken to be `shot_NN_video.mp4`. Once a shot has been filmed again, its clips are saved as `shot_NN_video_v1.mp4`, `_v2.mp4` and so on, and the file without a number stays with the first clip, so the film kept showing the first clip (found when shot 3 was filmed again and the export still had the old title). Export to Timeline and Check sound now use the numbered file of the clip in use.
+- **A card background plate has its writing taken out.** The image model often paints a title of its own on a plate it was told to leave empty (the test film got "SUNRISE SQUARE" over the town square, twice). After a card plate is made, the app now sends it back once with "Remove every word, letter, number, sign and logo from this picture ... change nothing else", and keeps the cleaned picture (the first one stays as an earlier version). If that second call fails, the first picture is kept. It costs one more image call per app card.
+
+### Checked and not checked
+
+- Checked: unit tests for the replace, the shift of later clips and of a covering card, the added shot, the plate flag; the type check; the full suite.
+- Checked in the packaged 3.2.96 on the real Juno project (VEO Studio): the card plate of shot 3 first came back with "SUNRISE SQUARE" in the corner and the second pass took it out (the first stays as an earlier version); Export to Timeline asked "Replace those clips / Add after" and replaced 15 clips, leaving 15 clips and the card (16); Place text cards then said "Every text card is already on the Timeline" and did not ask about the title.
+- Checked in the rebuilt 3.2.96 (numbered-file fix): after Replace and an export, the film at 17 to 24 s shows the new clip made from the cleaned plate with the app's title drawn once, and no title baked into the picture (before, the export still showed the first clip with its own bold title).
+- Not checked: a shorter or longer clip moving the later ones in the real app (unit tests only), a first Export to Timeline that must not ask, and a plate whose lettering the second pass could not remove.
+
 ## [3.2.95] - 2026-11-25
 
 Not packaged or tagged yet.
