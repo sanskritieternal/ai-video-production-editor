@@ -18,6 +18,16 @@ Ideas from the full QA of `03_Ayurveda_Beyond_Herbs` (2026-11-20). Nothing here 
 | 12 | [A page for YouTube upload details](12-youtube-metadata-page.md) | Gap |
 | 13 | [Keep the editor awake during batches](13-keep-awake-during-batches.md) | Useful |
 | 14 | [Voice from clips: one locked voice per character](14-voice-from-clips-character-voices.md) | On hold (user's choice) |
+| 15 | [Deeper Genre chips on the World page](15-deeper-world-genre-chips.md) | Useful |
+| 16 | [Deeper Tone chips on the World page](16-deeper-world-tone-chips.md) | Useful |
+| 17 | [Deeper Era and Technology chips on the World page](17-deeper-world-era-technology-chips.md) | Useful |
+| 18 | [The chip lists themselves: genre, blend, tone, era, technology (reference for 15 to 17)](18-world-chip-lists.md) | Reference |
+| 19 | [More world templates, with categories and search, on "Start with a world"](19-more-world-templates.md) | Useful |
+| 20 | [The template and preset lists themselves (reference for 19)](20-world-template-lists.md) | Reference |
+| 21 | [More region presets, with a kind filter, and the list we are adding](21-region-presets.md) | Useful |
+| 22 | [More faction archetypes, with a group filter, and the list we are adding](22-faction-presets.md) | Useful |
+| 23 | [More place presets, with a group filter, and the list we are adding](23-place-presets.md) | Useful |
+| 24 | [More visual looks, with groups and search, and the list we are adding](24-visual-look-library.md) | Useful |
 
 Suggested order: 01, then 02, then 04.
 

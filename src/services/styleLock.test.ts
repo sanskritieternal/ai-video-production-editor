@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { moodboardLook, worldExclusions, buildWorldLook, joinStyleParts, resolveStyleLock, splitLookNotes, stripPhotoWording, styleLockFromBrief, styleLockWriterNote } from './styleLock.ts';
+import { fitSettingLabel, moodboardLook, worldExclusions, buildWorldLook, joinStyleParts, resolveStyleLock, splitLookNotes, stripPhotoWording, styleLockFromBrief, styleLockWriterNote } from './styleLock.ts';
 import { adaptPromptForModel, promptStyleGuide } from './promptStyle.ts';
 
 const MINIATURE = 'Classical Indian miniature painting, 16:9, saffron, deep blue and gold palette, soft golden light, fine gold linework';
@@ -189,6 +189,19 @@ test('short genre, tone and era labels join the world look; long descriptions st
   const look = buildWorldLook({ genre: 'Documentary explainer', tone: 'Calm, grounded, clear', era: 'Contemporary frame, drawing on texts composed well over a thousand years ago' }, []);
   assert.equal(look.style, 'Documentary explainer, Calm, grounded, clear');
   assert.equal(buildWorldLook({ era: 'Late Victorian' }, []).style, 'Late Victorian');
+});
+
+test('story blend joins the world look, and a long list of short chips keeps the chips that fit', () => {
+  assert.equal(buildWorldLook({ genre: 'Noir crime', subGenre: 'Heist, Betrayal', tone: 'Gritty' }, []).style, 'Noir crime, Heist, Betrayal, Gritty');
+  const long = 'Melancholic, Hopeful, Bittersweet, Haunted, Tender, Wistful, Bleak, Uplifting, Nostalgic';
+  assert.ok(long.length > 60);
+  assert.equal(fitSettingLabel(long), 'Melancholic, Hopeful, Bittersweet, Haunted, Tender, Wistful');
+  assert.ok(fitSettingLabel(long).length <= 60);
+  assert.equal(buildWorldLook({ tone: long }, []).style, 'Melancholic, Hopeful, Bittersweet, Haunted, Tender, Wistful');
+  // A sentence is still a description and stays out, even with commas in it.
+  assert.equal(fitSettingLabel('Fifth age after the eclipse war, when the sun came back and nobody was glad'), '');
+  assert.equal(fitSettingLabel('A single very long phrase without any comma that goes on well past the limit of sixty'), '');
+  assert.equal(fitSettingLabel(' Late Victorian. '), 'Late Victorian');
 });
 
 test('palette, lighting and composition notes on the Moodboard feed the look', () => {

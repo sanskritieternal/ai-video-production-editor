@@ -20,15 +20,11 @@ import {
 } from '../data/worldbuildingTypes';
 import {
   WORLD_ENVIRONMENT_PRESETS,
-  WORLD_ERA_SUGGESTIONS,
   WORLD_FACTION_PRESETS,
-  WORLD_GENRE_SUGGESTIONS,
   WORLD_GLOSSARY_PACKS,
-  WORLD_MAGIC_SUGGESTIONS,
   WORLD_REGION_PRESETS,
-  WORLD_TECH_SUGGESTIONS,
   WORLD_TEMPLATES,
-  WORLD_TONE_SUGGESTIONS,
+  WORLD_TEMPLATE_CATEGORIES,
   buildWorldFromTemplate,
   environmentFromPreset,
   factionFromPreset,
@@ -37,7 +33,7 @@ import {
   regionFromPreset,
   type WorldTemplate,
 } from '../data/worldbuildingPresets';
-import { STYLE_PRESETS } from '../data/styleData';
+import { STYLE_GROUPS, STYLE_PRESETS } from '../data/styleData';
 import { confirmAction } from '../services/appDialogs';
 import {
   CUSTOM_LOOK_PREFIX,
@@ -50,6 +46,16 @@ import {
   saveLookLibrary,
   type LoreSuggestion,
 } from '../data/loreGuide';
+import { WorldChipPicker } from './WorldChipPicker';
+import { FACTION_GROUPS, PLACE_GROUPS } from '../data/worldPresetsExtra';
+import {
+  emptyCustomChipStore,
+  loadCustomChipStore,
+  saveCustomChipStore,
+  toggleListValue,
+  type CustomChipStore,
+  type WorldChipRowId,
+} from '../data/worldChipLists';
 import {
   AddIcon,
   BoxIcon,
@@ -130,16 +136,6 @@ const kindLabel = (kind: WorldbuildingMapRegionKind) =>
 const containerLabel = (type: WorldbuildingEnvironment['containerType']) =>
   WORLD_ENVIRONMENT_CONTAINER_OPTIONS.find((option) => option.value === type)?.label || type;
 
-const toggleListValue = (current: string, chip: string) => {
-  const parts = current.split(',').map((part) => part.trim()).filter(Boolean);
-  const exists = parts.some((part) => part.toLowerCase() === chip.toLowerCase());
-  const next = exists ? parts.filter((part) => part.toLowerCase() !== chip.toLowerCase()) : [...parts, chip];
-  return next.join(', ');
-};
-
-const hasChip = (current: string, chip: string) =>
-  current.split(',').map((part) => part.trim().toLowerCase()).includes(chip.toLowerCase());
-
 /* ─── Small building blocks ─── */
 
 const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode; className?: string }> = ({ label, hint, children, className }) => (
@@ -151,25 +147,6 @@ const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode;
     {children}
   </label>
 );
-
-const Chips: React.FC<{ items: string[]; value: string; onToggle: (chip: string) => void; limit?: number }> = ({ items, value, onToggle, limit = 8 }) => {
-  const [expanded, setExpanded] = useState(false);
-  const visible = expanded ? items : items.slice(0, limit);
-  return (
-    <div className="wb-chips">
-      {visible.map((chip) => (
-        <button key={chip} type="button" className={`wb-chip ${hasChip(value, chip) ? 'wb-chip--on' : ''}`} onClick={() => onToggle(chip)}>
-          {chip}
-        </button>
-      ))}
-      {items.length > limit && (
-        <button type="button" className="wb-chip wb-chip--more" onClick={() => setExpanded((prev) => !prev)}>
-          {expanded ? 'Less' : `+${items.length - limit} more`}
-        </button>
-      )}
-    </div>
-  );
-};
 
 type ListRow = { id: string; name: string; meta?: string; color?: string };
 
@@ -237,7 +214,9 @@ const EmptyDetail: React.FC<{ title: string; hint: string; action?: React.ReactN
   </div>
 );
 
-type SheetItem = { id: string; name: string; subtitle: string; meta?: string; color?: string; gradient?: string; tags?: string[] };
+type SheetItem = { id: string; name: string; subtitle: string; meta?: string; color?: string; gradient?: string; tags?: string[]; group?: string; added?: boolean };
+
+const REGION_GROUP_ORDER = ['City', 'Kingdom', 'Wildlands', 'Sea', 'Landmark', 'Route', 'Continent'];
 
 const PresetSheet: React.FC<{
   title: string;
@@ -247,8 +226,11 @@ const PresetSheet: React.FC<{
   onClose: () => void;
   pickLabel?: string;
   large?: boolean;
-}> = ({ title, description, items, onPick, onClose, pickLabel = 'Add', large = false }) => {
+  /** Order of the group tabs; groups not listed follow in the order they appear. */
+  groupOrder?: readonly string[];
+}> = ({ title, description, items, onPick, onClose, pickLabel = 'Add', large = false, groupOrder = [] }) => {
   const [query, setQuery] = useState('');
+  const [group, setGroup] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     inputRef.current?.focus();
@@ -257,9 +239,12 @@ const PresetSheet: React.FC<{
     return () => window.removeEventListener('keydown', handler);
   }, [onClose]);
   const normalized = query.trim().toLowerCase();
+  const present = new Set(items.map((item) => item.group).filter((value): value is string => Boolean(value)));
+  const groups = [...groupOrder.filter((value) => present.has(value)), ...Array.from(present).filter((value) => !groupOrder.includes(value))];
+  const inGroup = group ? items.filter((item) => item.group === group) : items;
   const filtered = normalized
-    ? items.filter((item) => [item.name, item.subtitle, item.meta, ...(item.tags || [])].filter(Boolean).join(' ').toLowerCase().includes(normalized))
-    : items;
+    ? inGroup.filter((item) => [item.name, item.subtitle, item.meta, ...(item.tags || [])].filter(Boolean).join(' ').toLowerCase().includes(normalized))
+    : inGroup;
   return (
     <div className="wb-overlay" onClick={onClose}>
       <div className="wb-sheet-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-label={title}>
@@ -274,6 +259,16 @@ const PresetSheet: React.FC<{
           <SearchIcon className="w-4 h-4" />
           <input ref={inputRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search presets" />
         </div>
+        {groups.length > 1 && (
+          <div className="wb-picker__tabs wb-preset-tabs" role="tablist" aria-label="Groups">
+            <button type="button" role="tab" aria-selected={group === ''} className={`wb-picker__tab ${group === '' ? 'wb-picker__tab--on' : ''}`} onClick={() => setGroup('')}>{`All ${items.length}`}</button>
+            {groups.map((name) => (
+              <button key={name} type="button" role="tab" aria-selected={group === name} className={`wb-picker__tab ${group === name ? 'wb-picker__tab--on' : ''}`} onClick={() => setGroup(name)}>
+                {name}<small>{items.filter((item) => item.group === name).length}</small>
+              </button>
+            ))}
+          </div>
+        )}
         <div className={`wb-preset-grid ${large ? 'wb-preset-grid--large' : ''}`}>
           {filtered.length === 0 && <p className="wb-list__empty">Nothing matches that search.</p>}
           {filtered.map((item) => (
@@ -288,6 +283,7 @@ const PresetSheet: React.FC<{
                 <span className="wb-preset__sub">{item.subtitle}</span>
                 {item.meta && <span className="wb-preset__meta">{item.meta}</span>}
               </span>
+              {item.added && <span className="wb-preset__added">Added</span>}
               <span className="wb-preset__cta">{pickLabel}</span>
             </button>
           ))}
@@ -350,6 +346,14 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
   const [lookNotice, setLookNotice] = useState('');
   const [lookLibrary, setLookLibrary] = useState<WorldbuildingCustomLook[]>(() => (typeof window === 'undefined' ? [] : loadLookLibrary()));
   const mapRef = useRef<HTMLDivElement>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const [heroCategory, setHeroCategory] = useState('');
+  const [lookGroup, setLookGroup] = useState('');
+  const [lookQuery, setLookQuery] = useState('');
+  const [customChips, setCustomChips] = useState<CustomChipStore>(() => (typeof window === 'undefined' ? emptyCustomChipStore() : loadCustomChipStore()));
+  const changeCustomChips = (row: WorldChipRowId, next: string[]) => {
+    setCustomChips((prev) => { const store = { ...prev, [row]: next }; saveCustomChipStore(store); return store; });
+  };
   // Desktop app: line the browser copy of the Library up with its file once.
   useEffect(() => {
     let cancelled = false;
@@ -602,13 +606,13 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
   };
 
   const sheetItems: SheetItem[] = sheet === 'templates'
-    ? WORLD_TEMPLATES.map((template) => ({ id: template.id, name: template.name, subtitle: template.tagline, meta: `${template.regions.length} regions · ${template.factions.length} factions · ${template.environments.length} places`, gradient: template.gradient, tags: [template.core.genre, template.core.tone] }))
+    ? WORLD_TEMPLATES.map((template) => ({ id: template.id, name: template.name, subtitle: template.tagline, meta: `${template.regions.length} regions · ${template.factions.length} factions · ${template.environments.length} places`, gradient: template.gradient, tags: [template.core.genre, template.core.tone], group: template.category, added: world.templateId === template.id }))
     : sheet === 'regions'
-      ? WORLD_REGION_PRESETS.map((preset) => ({ id: preset.id, name: preset.name, subtitle: preset.summary, meta: `${kindLabel(preset.kind)} · ${preset.climate}`, color: preset.color, tags: preset.tags }))
+      ? WORLD_REGION_PRESETS.map((preset) => ({ id: preset.id, name: preset.name, subtitle: preset.summary, meta: `${kindLabel(preset.kind)} · ${preset.climate}`, color: preset.color, tags: preset.tags, group: kindLabel(preset.kind), added: world.mapRegions.some((region) => region.name.trim().toLowerCase() === preset.name.toLowerCase()) }))
       : sheet === 'factions'
-        ? WORLD_FACTION_PRESETS.map((preset) => ({ id: preset.id, name: preset.name, subtitle: preset.agenda, meta: `${preset.archetype} · ${preset.influence}`, color: preset.color, tags: preset.tags }))
+        ? WORLD_FACTION_PRESETS.map((preset) => ({ id: preset.id, name: preset.name, subtitle: preset.agenda, meta: `${preset.archetype} · ${preset.influence}`, color: preset.color, tags: preset.tags, group: preset.group, added: world.factions.some((faction) => faction.name.trim().toLowerCase() === preset.name.toLowerCase()) }))
         : sheet === 'places'
-          ? WORLD_ENVIRONMENT_PRESETS.map((preset) => ({ id: preset.id, name: preset.name, subtitle: preset.description, meta: `${containerLabel(preset.containerType)} · ${preset.mood}`, tags: preset.tags }))
+          ? WORLD_ENVIRONMENT_PRESETS.map((preset) => ({ id: preset.id, name: preset.name, subtitle: preset.description, meta: `${containerLabel(preset.containerType)} · ${preset.mood}`, tags: preset.tags, group: preset.group, added: world.environments.some((environment) => environment.name.trim().toLowerCase() === preset.name.toLowerCase()) }))
           : sheet === 'lore'
             ? WORLD_GLOSSARY_PACKS.map((pack) => ({ id: pack.id, name: pack.name, subtitle: pack.description, meta: `${pack.entries.length} terms · ${pack.entries.map((entry) => entry.term).join(', ')}` }))
             : [];
@@ -647,8 +651,23 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
             <h3>Start with a world</h3>
             <p>Pick a template to get a universe, a map, factions, places and lore in one step, or begin with a blank universe below. Everything stays editable.</p>
           </div>
+          <div className="wb-picker__tabs wb-preset-tabs" role="tablist" aria-label="Template categories">
+            <button type="button" role="tab" aria-selected={heroCategory === ''} className={`wb-picker__tab ${heroCategory === '' ? 'wb-picker__tab--on' : ''}`} onClick={() => setHeroCategory('')}>{`All ${WORLD_TEMPLATES.length}`}</button>
+            {WORLD_TEMPLATE_CATEGORIES.map((category) => (
+              <button key={category} type="button" role="tab" aria-selected={heroCategory === category} className={`wb-picker__tab ${heroCategory === category ? 'wb-picker__tab--on' : ''}`} onClick={() => setHeroCategory(category)}>
+                {category}<small>{WORLD_TEMPLATES.filter((template) => template.category === category).length}</small>
+              </button>
+            ))}
+          </div>
           <div className="wb-template-grid">
-            {WORLD_TEMPLATES.map((template) => (
+            <button type="button" className="wb-template wb-template--blank" onClick={() => { nameInputRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); nameInputRef.current?.focus(); }}>
+              <span className="wb-template__body">
+                <span className="wb-template__name">Blank world</span>
+                <span className="wb-template__tag">Start empty and fill in the universe yourself</span>
+                <span className="wb-template__meta">0 regions · 0 factions · 0 places</span>
+              </span>
+            </button>
+            {WORLD_TEMPLATES.filter((template) => !heroCategory || template.category === heroCategory).map((template) => (
               <TemplateCard key={template.id} template={template} onPick={() => { void applyTemplate(template); }} />
             ))}
           </div>
@@ -661,26 +680,30 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
             <p>The facts every other page refers to.</p>
           </div>
           <Field label="Name">
-            <input className="wb-input wb-input--large" value={world.universeName} onChange={(event) => updateWorld({ universeName: event.target.value })} placeholder="Name your world" />
+            <input ref={nameInputRef} className="wb-input wb-input--large" value={world.universeName} onChange={(event) => updateWorld({ universeName: event.target.value })} placeholder="Name your world" />
           </Field>
           <div className="wb-two">
             <Field label="Genre">
               <input className="wb-input" value={world.genre} onChange={(event) => updateWorld({ genre: event.target.value })} placeholder="Dark fantasy, mythic adventure" />
-              <Chips items={WORLD_GENRE_SUGGESTIONS} value={world.genre} onToggle={(chip) => updateWorld({ genre: toggleListValue(world.genre, chip) })} />
+              <WorldChipPicker row="genre" value={world.genre || ''} onToggle={(chip) => updateWorld({ genre: toggleListValue(world.genre || '', chip) })} custom={customChips.genre} onCustomChange={(next) => changeCustomChips('genre', next)} />
             </Field>
             <Field label="Tone">
               <input className="wb-input" value={world.tone} onChange={(event) => updateWorld({ tone: event.target.value })} placeholder="Melancholic, epic, dangerous" />
-              <Chips items={WORLD_TONE_SUGGESTIONS} value={world.tone} onToggle={(chip) => updateWorld({ tone: toggleListValue(world.tone, chip) })} />
+              <WorldChipPicker row="tone" value={world.tone || ''} onToggle={(chip) => updateWorld({ tone: toggleListValue(world.tone || '', chip) })} custom={customChips.tone} onCustomChange={(next) => changeCustomChips('tone', next)} />
             </Field>
           </div>
+          <Field label="Story blend" hint="How the story is built">
+            <input className="wb-input" value={world.subGenre || ''} onChange={(event) => updateWorld({ subGenre: event.target.value })} placeholder="Political intrigue, slow-burn mystery" />
+            <WorldChipPicker row="blend" value={world.subGenre || ''} onToggle={(chip) => updateWorld({ subGenre: toggleListValue(world.subGenre || '', chip) })} custom={customChips.blend} onCustomChange={(next) => changeCustomChips('blend', next)} />
+          </Field>
           <div className="wb-two">
             <Field label="Era">
               <input className="wb-input" value={world.era} onChange={(event) => updateWorld({ era: event.target.value })} placeholder="Fifth age after the eclipse war" />
-              <Chips items={WORLD_ERA_SUGGESTIONS} value={world.era} onToggle={(chip) => updateWorld({ era: toggleListValue(world.era, chip) })} limit={6} />
+              <WorldChipPicker row="era" value={world.era || ''} onToggle={(chip) => updateWorld({ era: toggleListValue(world.era || '', chip) })} custom={customChips.era} onCustomChange={(next) => changeCustomChips('era', next)} />
             </Field>
             <Field label="Technology">
               <input className="wb-input" value={world.technologyLevel} onChange={(event) => updateWorld({ technologyLevel: event.target.value })} placeholder="Pre-industrial, arcane machinery…" />
-              <Chips items={WORLD_TECH_SUGGESTIONS} value={world.technologyLevel} onToggle={(chip) => updateWorld({ technologyLevel: toggleListValue(world.technologyLevel, chip) })} limit={6} />
+              <WorldChipPicker row="technology" value={world.technologyLevel || ''} onToggle={(chip) => updateWorld({ technologyLevel: toggleListValue(world.technologyLevel || '', chip) })} custom={customChips.technology} onCustomChange={(next) => changeCustomChips('technology', next)} />
             </Field>
           </div>
           <Field label="Core conflict" hint="The power struggle or threat the story turns on">
@@ -691,7 +714,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
             <div className="wb-more__body">
               <Field label="Magic or power logic" hint="Costs, limits, taboos">
                 <textarea className="wb-textarea wb-textarea--short" value={world.magicSystem} onChange={(event) => updateWorld({ magicSystem: event.target.value })} placeholder="Costs, limits, rituals, forbidden usage…" />
-                <Chips items={WORLD_MAGIC_SUGGESTIONS} value={world.magicSystem} onToggle={(chip) => updateWorld({ magicSystem: toggleListValue(world.magicSystem, chip) })} limit={5} />
+                <WorldChipPicker row="magic" value={world.magicSystem || ''} onToggle={(chip) => updateWorld({ magicSystem: toggleListValue(world.magicSystem || '', chip) })} custom={customChips.magic} onCustomChange={(next) => changeCustomChips('magic', next)} />
               </Field>
               <div className="wb-two">
                 <Field label="Rules of the world">
@@ -884,7 +907,10 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
         <div className="wb-detail">
           <DetailHeader name={selectedFaction.name} placeholder="Faction name" onName={(name) => updateFaction(selectedFaction.id, { name })} onDelete={() => { void removeFaction(selectedFaction); }} color={selectedFaction.color} onColor={(color) => updateFaction(selectedFaction.id, { color })} />
           <div className="wb-two">
-            <Field label="Archetype"><input className="wb-input" value={selectedFaction.archetype} onChange={(event) => updateFaction(selectedFaction.id, { archetype: event.target.value })} placeholder="Empire, cult, guild…" /></Field>
+            <Field label="Archetype">
+                <input className="wb-input" value={selectedFaction.archetype} onChange={(event) => updateFaction(selectedFaction.id, { archetype: event.target.value })} placeholder="Empire, cult, guild…" />
+                <WorldChipPicker row="archetype" value={selectedFaction.archetype} onToggle={(chip) => updateFaction(selectedFaction.id, { archetype: selectedFaction.archetype.trim().toLowerCase() === chip.toLowerCase() ? '' : chip })} custom={customChips.archetype} onCustomChange={(next) => changeCustomChips('archetype', next)} />
+              </Field>
             <Field label="Influence"><input className="wb-input" value={selectedFaction.influence} onChange={(event) => updateFaction(selectedFaction.id, { influence: event.target.value })} placeholder="Military, trade, occult…" /></Field>
           </div>
           <div className="wb-two">
@@ -1111,6 +1137,8 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
     // A look of the user's that has since become built in is shown once, as the built-in tile.
     const libraryToAdd = lookLibrary.filter((look) => !customLooks.some((entry) => entry.id === look.id) && !isCoveredByBuiltIn(look, STYLE_PRESETS));
     const draftExists = Boolean(lookDraft && customLooks.some((look) => look.id === lookDraft.id));
+    const lookNeedle = lookQuery.trim().toLowerCase();
+    const visibleStyles = STYLE_PRESETS.filter((style) => (!lookGroup || style.group === lookGroup) && (!lookNeedle || `${style.label} ${style.prompt}`.toLowerCase().includes(lookNeedle)));
     return (
       <div className="wb-grid wb-grid--look">
         <section className="wb-sheet">
@@ -1145,6 +1173,20 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
           </div>
           <div className="wb-look-group">
             <h4>Library <small>{STYLE_PRESETS.length + libraryToAdd.length}</small></h4>
+            <div className="wb-look-filter">
+              <div className="wb-picker__bar">
+                <input type="search" className="wb-picker__search" value={lookQuery} onChange={(event) => setLookQuery(event.target.value)} placeholder="Search looks" aria-label="Search looks" />
+                <span className="wb-picker__count" aria-live="polite">{visibleStyles.length} shown</span>
+              </div>
+              <div className="wb-picker__tabs" role="tablist" aria-label="Look groups">
+                <button type="button" role="tab" aria-selected={lookGroup === ''} className={`wb-picker__tab ${lookGroup === '' ? 'wb-picker__tab--on' : ''}`} onClick={() => setLookGroup('')}>{`All ${STYLE_PRESETS.length}`}</button>
+                {STYLE_GROUPS.map((name) => (
+                  <button key={name} type="button" role="tab" aria-selected={lookGroup === name} className={`wb-picker__tab ${lookGroup === name ? 'wb-picker__tab--on' : ''}`} onClick={() => setLookGroup(name)}>
+                    {name}<small>{STYLE_PRESETS.filter((style) => style.group === name).length}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="wb-style-grid">
               {/* Looks the user added to the Library on this device; picking one copies it into the project. */}
               {libraryToAdd.map((look) => (
@@ -1157,7 +1199,8 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
                   <button type="button" className="wb-style__edit wb-style__edit--danger" onClick={() => removeLibraryLook(look.id)} title={`Remove ${look.label} from the Library`} aria-label={`Remove ${look.label} from the Library`}><XIcon className="w-3.5 h-3.5" /></button>
                 </div>
               ))}
-              {STYLE_PRESETS.map((style) => {
+              {visibleStyles.length === 0 && <p className="wb-list__empty">No look matches that search.</p>}
+              {visibleStyles.map((style) => {
                 const active = selectedIds.includes(style.id);
                 const disabled = !active && full;
                 return (
@@ -1283,6 +1326,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
 
       {sheet && (
         <PresetSheet
+          key={sheet}
           title={sheetMeta[sheet].title}
           description={sheetMeta[sheet].description}
           pickLabel={sheetMeta[sheet].pickLabel}
@@ -1290,6 +1334,7 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
           onPick={pickPreset}
           onClose={() => setSheet(null)}
           large={sheet === 'templates'}
+          groupOrder={sheet === 'templates' ? WORLD_TEMPLATE_CATEGORIES : sheet === 'regions' ? REGION_GROUP_ORDER : sheet === 'factions' ? FACTION_GROUPS : sheet === 'places' ? PLACE_GROUPS : []}
         />
       )}
     </div>

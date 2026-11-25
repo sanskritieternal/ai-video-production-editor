@@ -284,7 +284,7 @@ export const upsertShots = (shots: ShotPrompt[], inputs: Array<Record<string, un
   return { shots: [...byNumber.values()].sort((a, b) => a.shot - b.shot), touched, warnings: describeUnknownPresets(unknownPresets) };
 };
 
-const WORLD_TEXT_FIELDS = ['universeName', 'genre', 'tone', 'era', 'coreConflict', 'magicSystem', 'technologyLevel', 'rules', 'history', 'factionsSummary', 'lookNotes', 'mapLegend'] as const;
+const WORLD_TEXT_FIELDS = ['universeName', 'genre', 'subGenre', 'tone', 'era', 'coreConflict', 'magicSystem', 'technologyLevel', 'rules', 'history', 'factionsSummary', 'lookNotes', 'mapLegend'] as const;
 /** Resolve a region reference (an id, or a region name match) to its id. */
 const resolveRegionId = (regions: WorldbuildingState['mapRegions'], ref: unknown): string | undefined => {
   const value = asString(ref)?.trim();
@@ -655,6 +655,7 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
       properties: {
         universeName: str('Name of the world / series universe.'),
         genre: str('Genre.'),
+        subGenre: str('Story blend: how the story is built, for example heist or slow-burn mystery.'),
         tone: str('Tone.'),
         era: str('Era / time period.'),
         coreConflict: str('The central conflict of the world.'),

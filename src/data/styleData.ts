@@ -51,6 +51,7 @@ import styleClassicCelAnimation from '../assets/styles/style_classic_cel_animati
 import styleStopMotion from '../assets/styles/style_stop_motion.png';
 import styleComicBook from '../assets/styles/style_comic_book.png';
 import { USER_STYLE_PRESETS } from './userStylePresets.generated';
+import { BASE_STYLE_GROUP, EXTRA_STYLE_PRESETS } from './styleDataExtra';
 
 export type StylePreset = {
   id: string;
@@ -59,6 +60,8 @@ export type StylePreset = {
   image: string;
   /** Things this look keeps out of the image (comma-separated). Set on looks baked in from the user's Library. */
   avoid?: string;
+  /** Group tab on the Look page (see STYLE_GROUPS). Looks baked in from the user's Library have none. */
+  group?: string;
 };
 
 const BUILT_IN_STYLE_PRESETS: StylePreset[] = [
@@ -370,5 +373,11 @@ const BUILT_IN_STYLE_PRESETS: StylePreset[] = [
   }
 ];
 
-/** The hand-written looks followed by the ones baked in from the user's Library (scripts/bake-look-library.mjs). */
-export const STYLE_PRESETS: StylePreset[] = [...BUILT_IN_STYLE_PRESETS, ...USER_STYLE_PRESETS];
+/** The hand-written looks, the added ones (styleDataExtra.ts), then the ones baked in from the user's Library (scripts/bake-look-library.mjs). */
+export const STYLE_PRESETS: StylePreset[] = [
+  ...BUILT_IN_STYLE_PRESETS.map((preset) => ({ ...preset, group: BASE_STYLE_GROUP[preset.id] })),
+  ...EXTRA_STYLE_PRESETS,
+  ...USER_STYLE_PRESETS,
+];
+
+export { STYLE_GROUPS } from './styleDataExtra';
