@@ -28,6 +28,7 @@ Ideas from the full QA of `03_Ayurveda_Beyond_Herbs` (2026-11-20). Nothing here 
 | 22 | [More faction archetypes, with a group filter, and the list we are adding](22-faction-presets.md) | Useful |
 | 23 | [More place presets, with a group filter, and the list we are adding](23-place-presets.md) | Useful |
 | 24 | [More visual looks, with groups and search, and the list we are adding](24-visual-look-library.md) | Useful |
+| 25 | [More looks: anime, paper cut-out, print, 3D and folk art (and replacing older thumbnails)](25-more-looks.md) | Useful |
 
 Suggested order: 01, then 02, then 04.
 

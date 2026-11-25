@@ -20,6 +20,26 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.94] - 2026-11-25
+
+Not packaged or tagged yet.
+
+### Added
+
+- **50 more visual looks, 150 in all** (plan 25 in `future-improvements/`), in five new groups on World > Look: **Anime and manga** (15: Gentle Pastoral Anime, Spirit Forest Anime, Sunlit Summer Anime, Rainy Day Anime, Shonen Action, Shojo Romance, Mecha, Retro 80s, Magical Girl, Dark Fantasy Manga Ink, Seinen Crime, Chibi Cute, Sports Energy, Slice of Life, Webtoon), **Paper and craft** (11: Paper Cut-Out Layers, Shadow Puppet Silhouette, Cut-Out Collage Animation, Kirigami Pop-Up Book, Felt and Yarn, Quilled Paper, Embroidery Thread, Stained Glass, Mosaic Tiles, Chalkboard, Crayon Child's Drawing), **Print and graphic** (12: Ukiyo-e Woodblock, Art Nouveau Poster, Art Deco Glamour, Bauhaus, Risograph, Blueprint, Cross-Hatch Etching, Vintage Travel Poster, Mid-Century Modern, Constructivist Poster, Halftone Newsprint, Screenprint Gig Poster), **3D and game** (7: 16-Bit Pixel Art, Voxel Block World, Cel-Shaded 3D, Vinyl Toy Figure, Matte Clay 3D, Retro Console 3D, Hand-Painted Game Fantasy) and **Folk and traditional art** (5: Indian Miniature Painting, Madhubani, Tanjore Gold-Leaf, Kalamkari Textile, Temple Fresco Mural). The twelve group tabs scroll sideways.
+- **Styles are described, not named.** Looks such as Gentle Pastoral Anime describe the feel (soft hand-painted skies, warm countryside, wind in the grass) instead of naming a studio or artist, and the search finds them by words like soft, pastoral or hand-painted. No label or prompt names a studio, artist, film or character.
+- Each new look has its own picture, generated with the editor's `veo-studio-image` model (16:9, 1K) from an original scene and cut to a 480 by 300 tile of 72 KB at most. The prompts are in `future-improvements/25-more-looks.md` and `25-look-picture-prompts.md`.
+
+### Changed
+
+- **36 older look thumbnails were replaced with original pictures.** About 21 of the first 51 thumbnails were stills from well-known films, shows or games, or well-known artworks (for example Grand Budapest, Blade Runner 2049, Dune, Hereditary, Midsommar, Tron: Legacy, Sin City, the Matrix, Studio Ghibli, The Incredibles, The Wizard of Oz, Wallace and Gromit, Minecraft, Warhol, Hopper and Dali), and about 15 more had no known source. All 36 that were not made inside the app now use original pictures made from each look's own prompt. The 15 pictures made inside the app (Retro-Futurism to Comic Book) are kept. The 36 old image files are deleted, so the app is about 3 MB smaller even with 50 more looks.
+
+### Checked and not checked
+
+- Checked: the full test suite (2,155 passed, 1 skipped, 0 failed); all 36 replacement and all 50 new pictures looked through on contact sheets (original scenes, no recognisable characters, no readable text); and that the packaged 3.2.93 app, rebuilt properly, runs and shows the World and Look pages in Light and Dark theme and at 1024, 800 and 640 pixels wide without sideways overflow.
+- Not checked yet in this release's own build: the packaged app of 3.2.94 itself (see the note below) and how each new look's prompt renders in an image model inside a project.
+- **Packaging note.** The packages first built for 3.2.90 and 3.2.93 were broken: they were built in a fresh folder with a shortcut to `node_modules`, which left out about 5,000 packages, and the app stopped at startup with "Cannot find module isexe". The commits are fine; only those two packages should not be used. A proper build of 3.2.93 (12,540 files in `app.asar`) starts and passes the checks above.
+
 ## [3.2.93] - 2026-11-25
 
 Not packaged or tagged yet.

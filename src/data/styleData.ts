@@ -1,40 +1,4 @@
-import handPaintedAnimation from '../assets/styles/hand-painted-animation.jpg';
-import urbanLoneliness from '../assets/styles/urban-loneliness.jpg';
-import classicSuspense from '../assets/styles/classic-suspense.png';
-import noirBw from '../assets/styles/noir-bw.jpg';
-import painterly from '../assets/styles/painterly.png';
-import cyberpunk from '../assets/styles/cyberpunk.jpg';
-import watercolor from '../assets/styles/watercolor.jpg';
-import symmetricPastel from '../assets/styles/symmetric-pastel.jpg';
-import neonBrutalist from '../assets/styles/neon-brutalist.jpg';
-import greenCyberNoir from '../assets/styles/green-cyber-noir.jpg';
-import desertEpic from '../assets/styles/desert-epic.jpg';
-import psychologicalHorror from '../assets/styles/psychological-horror.jpg';
-import daylightHorror from '../assets/styles/daylight-horror.jpg';
-import neonGridWorld from '../assets/styles/neon-grid-world.jpg';
-import graphicNoir from '../assets/styles/graphic-noir.jpg';
-import historicalDrama from '../assets/styles/historical-drama.jpg';
 // New Styles
-import styleSteampunk from '../assets/styles/style-steampunk.jpg';
-import styleVaporwave from '../assets/styles/style-vaporwave.jpg';
-import styleGothic from '../assets/styles/style-gothic.jpg';
-import styleMinimalist from '../assets/styles/style-minimalist.jpg';
-import styleSurrealist from '../assets/styles/style-surrealist.jpg';
-import styleDocumentary from '../assets/styles/style-documentary.jpg';
-import styleBotanicalDocumentary from '../assets/styles/style-botanical-documentary.jpg';
-import styleVintage70s from '../assets/styles/style-vintage-70s.jpg';
-import styleAnime90s from '../assets/styles/style-anime-90s.jpg';
-import style3dAnimation from '../assets/styles/style-3d-animation.jpg';
-import stylePolaroid from '../assets/styles/style-polaroid.png';
-import styleVhs from '../assets/styles/style-vhs.png';
-import styleTechnicolor from '../assets/styles/style-technicolor.png';
-import styleGrindhouse from '../assets/styles/style-grindhouse.png';
-import styleEthereal from '../assets/styles/style-ethereal.png';
-import styleClaymation from '../assets/styles/style-claymation.jpg';
-import styleInfrared from '../assets/styles/style-infrared.png';
-import stylePopArt from '../assets/styles/style-pop-art.jpg';
-import styleGlitch from '../assets/styles/style-glitch.jpg';
-import stylePapercraft from '../assets/styles/style-papercraft.png';
 import styleRetrofuturism from '../assets/styles/style_retrofuturism_1772276196864.png';
 import styleDarkacademia from '../assets/styles/style_darkacademia_1772276210571.png';
 import styleCybergoth from '../assets/styles/style_cybergoth_1772276305380.png';
@@ -51,7 +15,7 @@ import styleClassicCelAnimation from '../assets/styles/style_classic_cel_animati
 import styleStopMotion from '../assets/styles/style_stop_motion.png';
 import styleComicBook from '../assets/styles/style_comic_book.png';
 import { USER_STYLE_PRESETS } from './userStylePresets.generated';
-import { BASE_STYLE_GROUP, EXTRA_STYLE_PRESETS } from './styleDataExtra';
+import { BASE_STYLE_GROUP, EXTRA_STYLE_PRESETS, LOOK_PICTURES } from './styleDataExtra';
 
 export type StylePreset = {
   id: string;
@@ -69,217 +33,217 @@ const BUILT_IN_STYLE_PRESETS: StylePreset[] = [
     id: 'historical-drama',
     label: 'Historical Drama',
     prompt: 'historical drama aesthetic, era-appropriate architecture and costumes matching the story setting, natural and candlelit interiors, rich textures, soft cinematic lighting',
-    image: historicalDrama,
+    image: '',
   },
   {
     id: 'hand-painted-animation',
     label: 'Hand-Painted Animation',
     prompt: 'hand-painted animation, warm light, soft gradients, whimsical atmosphere',
-    image: handPaintedAnimation,
+    image: '',
   },
   {
     id: 'urban-loneliness',
     label: 'Urban Loneliness',
     prompt: 'quiet realism, hard sunlight, cinematic loneliness, sparse urban interiors',
-    image: urbanLoneliness,
+    image: '',
   },
   {
     id: 'classic-suspense',
     label: 'Classic Suspense',
     prompt: 'classic suspense lighting, dramatic shadows, 1950s cinema mood',
-    image: classicSuspense,
+    image: '',
   },
   {
     id: 'noir-bw',
     label: 'Black and White',
     prompt: 'black and white, high contrast, film grain, moody shadows',
-    image: noirBw,
+    image: '',
   },
   {
     id: 'painterly',
     label: 'Painterly',
     prompt: 'visible brush strokes, textured canvas, expressive colors',
-    image: painterly,
+    image: '',
   },
   {
     id: 'cyberpunk',
     label: 'Cyberpunk',
     prompt: 'neon city lights, rain, reflective surfaces, futuristic atmosphere',
-    image: cyberpunk,
+    image: '',
   },
   {
     id: 'watercolor',
     label: 'Watercolor',
     prompt: 'watercolor illustration, soft edges, textured paper, gentle washes',
-    image: watercolor,
+    image: '',
   },
   {
     id: 'symmetric-pastel',
     label: 'Symmetric Pastel',
     prompt: 'symmetrical composition, pastel color palette, flat lighting, quirky aesthetic',
-    image: symmetricPastel,
+    image: '',
   },
   {
     id: 'neon-brutalist',
     label: 'Neon Brutalist',
     prompt: 'monochromatic orange haze, brutalist architecture, atmospheric fog, silhouette lighting',
-    image: neonBrutalist,
+    image: '',
   },
   {
     id: 'green-cyber-noir',
     label: 'Green Cyber Noir',
     prompt: 'green tint, cybergoth aesthetic, high contrast, glossy textures, code rain atmosphere',
-    image: greenCyberNoir,
+    image: '',
   },
   {
     id: 'desert-epic',
     label: 'Desert Epic',
     prompt: 'monochromatic desert tones, spice haze, brutalist scale, organic technology, cinematic wide shot',
-    image: desertEpic,
+    image: '',
   },
   {
     id: 'psychological-horror',
     label: 'Psychological Horror',
     prompt: 'dark psychological horror, dim lighting, miniature aesthetic, unsettling atmosphere',
-    image: psychologicalHorror,
+    image: '',
   },
   {
     id: 'daylight-horror',
     label: 'Daylight Horror',
     prompt: 'bright daylight horror, overexposed whites, vibrant floral colors, unsettling cheerfulness',
-    image: daylightHorror,
+    image: '',
   },
   {
     id: 'neon-grid-world',
     label: 'Neon Grid World',
     prompt: 'dark background, glowing neon lines, clean geometry, electrical blue and orange, digital world',
-    image: neonGridWorld,
+    image: '',
   },
   {
     id: 'graphic-noir',
     label: 'Graphic Noir',
     prompt: 'high contrast black and white, splashes of single vibrant color, comic book noir aesthetic',
-    image: graphicNoir,
+    image: '',
   },
   {
     id: 'steampunk',
     label: 'Steampunk',
     prompt: 'steampunk aesthetic, Victorian industrial, brass gears, steam power, copper tones, intricate mechanical details',
-    image: styleSteampunk,
+    image: '',
   },
   {
     id: 'vaporwave',
     label: 'Vaporwave',
     prompt: 'vaporwave aesthetic, 80s nostalgia, neon pink and blue, marble statues, glitch art, lo-fi VHS look',
-    image: styleVaporwave,
+    image: '',
   },
   {
     id: 'gothic',
     label: 'Gothic',
     prompt: 'gothic aesthetic, dark moody atmosphere, cathedral architecture, fog, shadows, dramatic lighting',
-    image: styleGothic,
+    image: '',
   },
   {
     id: 'minimalist',
     label: 'Minimalist',
     prompt: 'minimalist composition, clean lines, negative space, simple color palette, uncluttered',
-    image: styleMinimalist,
+    image: '',
   },
   {
     id: 'surrealist',
     label: 'Surrealist',
     prompt: 'surrealist art style, dream-like atmosphere, bizarre juxtapositions, impossible objects',
-    image: styleSurrealist,
+    image: '',
   },
   {
     id: 'documentary',
     label: 'Documentary',
     prompt: 'documentary style, handheld camera, natural lighting, raw realism, journalistic look',
-    image: styleDocumentary,
+    image: '',
   },
   {
     id: 'botanical-documentary',
     label: 'Cinematic Botanical Documentary',
     prompt: 'live-action nature-documentary look, photographic, macro botanical photography detail, warm natural and golden light, palette of deep greens, turmeric gold, clay and cream, soft natural color grading',
-    image: styleBotanicalDocumentary,
+    image: '',
   },
   {
     id: 'vintage-70s',
     label: 'Vintage 70s',
     prompt: '1970s film look, warm yellow tones, film grain, vintage fashion, retro aesthetic',
-    image: styleVintage70s,
+    image: '',
   },
   {
     id: 'anime-90s',
     label: '90s Anime',
     prompt: '90s anime style, cel shading, hand drawn, detailed backgrounds, retro animation aesthetic',
-    image: styleAnime90s,
+    image: '',
   },
   {
     id: 'friendly-3d-animation',
     label: '3D Animation',
     prompt: 'high fidelity 3D animation, bright colors, soft lighting, expressive characters',
-    image: style3dAnimation,
+    image: '',
   },
   {
     id: 'polaroid',
     label: 'Polaroid',
     prompt: 'polaroid film aesthetic, instant photo look, faded colors, soft focus, vintage vibe',
-    image: stylePolaroid,
+    image: '',
   },
   {
     id: 'vhs',
     label: 'VHS',
     prompt: 'VHS tape aesthetic, tracking lines, color bleeding, low resolution, 80s home video look',
-    image: styleVhs,
+    image: '',
   },
   {
     id: 'technicolor',
     label: 'Technicolor',
     prompt: 'technicolor process, saturated colors, vibrant reds and greens, classic hollywood look',
-    image: styleTechnicolor,
+    image: '',
   },
   {
     id: 'grindhouse',
     label: 'Grindhouse',
     prompt: 'grindhouse cinema, scratched film, dirt, high contrast, saturated colors, b-movie aesthetic',
-    image: styleGrindhouse,
+    image: '',
   },
   {
     id: 'ethereal',
     label: 'Ethereal',
     prompt: 'ethereal atmosphere, soft bloom, dreamy lighting, pastel colors, angelic vibe',
-    image: styleEthereal,
+    image: '',
   },
   {
     id: 'claymation',
     label: 'Claymation',
     prompt: 'stop motion claymation, plasticine texture, handmade look, studio lighting, aardman style',
-    image: styleClaymation,
+    image: '',
   },
   {
     id: 'papercraft',
     label: 'Papercraft',
     prompt: 'papercraft style, cut paper textures, layered depth, origami elements, handmade aesthetic, soft shadows, vibrant colors, stop motion feel',
-    image: stylePapercraft,
+    image: '',
   },
   {
     id: 'infrared',
     label: 'Infrared',
     prompt: 'infrared photography, surreal colors, white foliage, dark skies, dreamlike contrast',
-    image: styleInfrared,
+    image: '',
   },
   {
     id: 'pop-art',
     label: 'Pop Art',
     prompt: 'pop art style, warhol aesthetic, bold colors, halftone dots, comic book elements',
-    image: stylePopArt,
+    image: '',
   },
   {
     id: 'glitch',
     label: 'Glitch Art',
     prompt: 'digital glitch art, data mosh, pixel sorting, visual artifacts, cyber chaos',
-    image: styleGlitch,
+    image: '',
   },
   {
     id: 'retrofuturism',
@@ -375,7 +339,7 @@ const BUILT_IN_STYLE_PRESETS: StylePreset[] = [
 
 /** The hand-written looks, the added ones (styleDataExtra.ts), then the ones baked in from the user's Library (scripts/bake-look-library.mjs). */
 export const STYLE_PRESETS: StylePreset[] = [
-  ...BUILT_IN_STYLE_PRESETS.map((preset) => ({ ...preset, group: BASE_STYLE_GROUP[preset.id] })),
+  ...BUILT_IN_STYLE_PRESETS.map((preset) => ({ ...preset, group: BASE_STYLE_GROUP[preset.id], image: LOOK_PICTURES[preset.id] || preset.image })),
   ...EXTRA_STYLE_PRESETS,
   ...USER_STYLE_PRESETS,
 ];
