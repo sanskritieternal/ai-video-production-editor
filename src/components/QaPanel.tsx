@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import type { ReferenceItem, ShotPrompt } from '../types';
 import { audioFlags, ageFlags, mergeQa, parseVisionAnswer, textFlags, unexpectedTextFlags, VISION_QUESTION, type ShotFlag } from '../services/shotChecks';
 import { cardTextOf, usesAppTextCard } from '../services/textCard';
-import { relativeClipPath } from '../services/stripClipAudio';
+import { clipVersionsOf, relativeClipPath } from '../services/stripClipAudio';
 import { confirmAction, notify } from '../services/appDialogs';
 
 type Props = {
@@ -35,7 +35,7 @@ export const QaPanel: React.FC<Props> = ({ shots, references, projectPath, setSh
       if (cancelRef.current) break;
       const shot = withClips[index];
       setBusy(`Checking sound ${index + 1} of ${withClips.length}`);
-      const relativePath = relativeClipPath(projectPath, shot.videoUrl, shot.shot);
+      const relativePath = relativeClipPath(projectPath, shot.videoUrl, shot.shot, clipVersionsOf(shot));
       if (!relativePath) { failed += 1; continue; }
       const stats = await bridge.audioStats({ folderPath: projectPath, relativePath }).catch(() => ({ ok: false }) as { ok: boolean; hasAudio?: boolean; meanDb?: number | null; maxDb?: number | null });
       if (!stats.ok) { failed += 1; continue; }

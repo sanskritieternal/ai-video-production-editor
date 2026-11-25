@@ -78,7 +78,7 @@ import { QaPanel } from '../components/QaPanel';
 import { PublishPanel } from '../components/PublishPanel';
 import { PackageImportButton } from '../components/PackageImportButton';
 import { ShotReviewButton } from '../components/ShotReviewGrid';
-import { savedClipFileUrl, stripClipAudio } from '../services/stripClipAudio';
+import { clipVersionsOf, savedClipFileUrl, stripClipAudio } from '../services/stripClipAudio';
 import { CARD_PLATE_CLEAN_PROMPT, cardTextOf, framePromptForShot, usesAppTextCard } from '../services/textCard';
 import { clearAudioFlags } from '../services/shotChecks';
 import type { StudioToolContext } from '../mcp/toolModules';
@@ -13971,7 +13971,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     type: 'video' as const,
                     url: s.videoUrl!,
                     // A clip that was just filmed is still held as video data; the exporter reads the saved file instead.
-                    ...(/^data:/i.test(s.videoUrl!) ? { sourceUrl: savedClipFileUrl(projectPath, s.shot) } : {}),
+                    ...(/^data:/i.test(s.videoUrl!) ? { sourceUrl: savedClipFileUrl(projectPath, s.shot, clipVersionsOf(s)) } : {}),
                     source: 'generated' as const,
                     duration: await getVideoDuration(s.videoUrl!)
                 })));
