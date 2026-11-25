@@ -2201,7 +2201,7 @@ const ReferenceCard: React.FC<{
                 </div>
 
                 {previewModelId && (
-                    <PromptPreview modelId={previewModelId} prompt={finalPromptFor?.(reference) || composeReferencePrompt(reference)} kind="image" hasReferences={Boolean(reference.imageUrl)} negatives={finalPromptFor?.(reference) ? [] : undefined} />
+                    <PromptPreview modelId={previewModelId} prompt={finalPromptFor?.(reference) || composeReferencePrompt(reference)} kind="image" hasReferences={Boolean(reference.imageUrl)} negatives={finalPromptFor?.(reference) ? [] : undefined} asWritten={Boolean(finalPromptFor?.(reference))} />
                 )}
 
                 {detailsContent && (
@@ -7225,7 +7225,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const selectedIsMultiAngleModel = isReferenceModelMultiAngleMode(selectedReferenceModel);
         const sendsStyleFrame = STYLE_FRAME_CONCEPT_MODELS.has(selectedReferenceModel) && styleFrameUrl !== baseImageUrl && Boolean(await loadStyleFrame());
         // Every model reads prompts differently (Midjourney params vs. Gemini prose vs. Seedream directives…).
-        prompt = adaptPromptForModel(selectedReferenceModel, prompt, { kind: 'image', aspectRatio, hasReferences: Boolean(baseImageUrl) || sendsStyleFrame, styleLock: opts?.objectPicture ? null : styleLock, negatives: opts?.objectPicture ? [] : worldLook.never, styleAnchor: sendsStyleFrame });
+        prompt = adaptPromptForModel(selectedReferenceModel, prompt, { kind: 'image', aspectRatio, hasReferences: Boolean(baseImageUrl) || sendsStyleFrame, styleLock: opts?.objectPicture ? null : styleLock, asWritten: Boolean(opts?.objectPicture), negatives: opts?.objectPicture ? [] : worldLook.never, styleAnchor: sendsStyleFrame });
         const loraOptions = referenceLoraUrl.trim()
             ? { loraUrl: referenceLoraUrl.trim(), loraScale: Number.isFinite(referenceLoraScale) ? referenceLoraScale : 0.75 }
             : undefined;

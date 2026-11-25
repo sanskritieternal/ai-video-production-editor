@@ -164,3 +164,10 @@ test('a subject sentence that ends in an aspect clause keeps its subject', () =>
     assert.doesNotMatch(out, /9:16/, model);
   }
 });
+
+test('a prompt marked as written is sent in its own order, except for Midjourney', () => {
+  const written = 'huge bronze bell with green patina. Rendered in a 3D animation look. plain neutral white or light gray background, nothing else in frame. Only this one object is in the picture';
+  assert.equal(adaptPromptForModel('veo-studio-image', written, { kind: 'image', asWritten: true, negatives: ['danger to the birds'] }), written);
+  assert.notEqual(adaptPromptForModel('veo-studio-image', written, { kind: 'image' }), written);
+  assert.notEqual(adaptPromptForModel('midjourney', written, { kind: 'image', asWritten: true }), written);
+});
