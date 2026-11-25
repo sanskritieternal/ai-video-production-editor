@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { fitSettingLabel, unknownLookIds, moodboardLook, worldExclusions, buildWorldLook, joinStyleParts, resolveStyleLock, splitLookNotes, stripPhotoWording, styleLockFromBrief, styleLockWriterNote } from './styleLock.ts';
+import { fitSettingLabel, unknownLookIds, moodboardLook, MOODBOARD_LOOK_ONLY_CATEGORIES, worldExclusions, buildWorldLook, joinStyleParts, resolveStyleLock, splitLookNotes, stripPhotoWording, styleLockFromBrief, styleLockWriterNote } from './styleLock.ts';
 import { adaptPromptForModel, promptStyleGuide } from './promptStyle.ts';
 
 const MINIATURE = 'Classical Indian miniature painting, 16:9, saffron, deep blue and gold palette, soft golden light, fine gold linework';
@@ -223,4 +223,14 @@ test('palette, lighting and composition notes on the Moodboard feed the look', (
   assert.deepEqual(look.direction, ['Muted sage, ochre, terracotta', 'Soft natural daylight', 'Calm, centred, uncluttered frames']);
   assert.deepEqual(look.never, ['hard flash', 'neon']);
   assert.deepEqual(moodboardLook(undefined), { direction: [], never: [] });
+});
+
+test('a picture of one character or object takes the palette notes only, not the scene notes', () => {
+  const board = { items: [
+    { kind: 'note', categoryId: 'color_palette', text: 'Butter yellow, sky blue, peach' },
+    { kind: 'note', categoryId: 'lighting', text: 'Soft low morning sun through dusty tower windows' },
+    { kind: 'note', categoryId: 'composition', text: 'Friendly eye-level framing; close cosy details in the bell room' },
+  ] };
+  assert.deepEqual(moodboardLook(board, MOODBOARD_LOOK_ONLY_CATEGORIES).direction, ['Butter yellow, sky blue, peach']);
+  assert.equal(moodboardLook(board).direction.length, 4);
 });

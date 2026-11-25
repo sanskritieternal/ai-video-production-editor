@@ -87,7 +87,7 @@ import { BatchControls } from '../components/BatchControls';
 import { ConceptAreaHelp } from '../components/ConceptAreaHelp';
 import { useBatchFailure } from '../services/batchFailures';
 import { ConceptBrandKitPanel } from '../components/ConceptBrandKitPanel';
-import { buildWorldLook, joinStyleParts, moodboardLook, resolveStyleLock, styleLockWriterNote } from '../services/styleLock';
+import { buildWorldLook, joinStyleParts, MOODBOARD_LOOK_ONLY_CATEGORIES, moodboardLook, resolveStyleLock, styleLockWriterNote } from '../services/styleLock';
 import PromptPreview from '../components/PromptPreview';
 import { FAL_VIDEO_CATALOG, getFalVideoCatalogEntry, isFalCatalogVideoModel, pickCatalogAspect } from '../services/falVideoCatalog';
 import { generateCatalogVideo } from '../services/videoCatalogRouter';
@@ -4910,6 +4910,18 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const projectStyle = joinStyleParts(buildStylePrompt(visualStyle), worldLook.style);
     const styleLock = useMemo(() => resolveStyleLock(visualStyle, worldLook.style), [visualStyle, worldLook.style]);
     const stylePrompt = [projectStyle, directorPersonaPrompt].filter(Boolean).join(', ');
+    /**
+     * The style sentence for a picture of one character or one object: the look and the palette, without the Moodboard's
+     * lighting and composition notes. Those describe a scene ("close cosy details in the bell room"), and with them a
+     * picture of a bell or a handbell came back dressed as that room, with people and birds in it.
+     */
+    const referenceStylePrompt = (type: ReferenceItem['type']): string => {
+        if (type === 'environment') return stylePrompt;
+        const lookOnly = moodboardLook(storyBible.categorizedMoodboard, MOODBOARD_LOOK_ONLY_CATEGORIES).direction;
+        const world = buildWorldLook(storyBible.worldbuilding, RICH_STYLE_PRESETS);
+        const style = joinStyleParts(buildStylePrompt(visualStyle), lookOnly.length ? joinStyleParts(world.style, lookOnly.join(', ')) : world.style);
+        return [style, directorPersonaPrompt].filter(Boolean).join(', ');
+    };
     /** What the LLMs that write image prompts get as "Visual Style": the look, how the model reads prompts, what to keep out. */
     const neverShowLine = worldLook.never.length > 0 ? `Never show: ${worldLook.never.join('; ')}.` : '';
     const imagePromptBrief = (model: string) => [stylePrompt, promptStyleGuide(model, 'image', styleLock), neverShowLine].filter(Boolean).join('\n');
@@ -9180,7 +9192,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, isGenerating: true } : r));
                 const useCameraPrompt = isReferenceModelMultiAngleMode(effectiveModel);
                 const imagePrompt = currentRef.type === 'character'
-                    ? composeCharacterBaseReferencePrompt(currentRef, { includeCamera: useCameraPrompt, stylePrompt })
+                    ? composeCharacterBaseReferencePrompt(currentRef, { includeCamera: useCameraPrompt, stylePrompt: referenceStylePrompt('character') })
                     : composeReferencePrompt(currentRef, { includeCamera: useCameraPrompt });
                 const { image, angleUrls } = await generateReferenceImageWithAngles(
                     currentRef,
@@ -9336,7 +9348,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 ? 'fully dressed in simple age-appropriate everyday clothing'
                 : resolveBaseReferenceMode(reference) === 'outfit' ? 'wearing the same outfit as the reference, adjusted to fit' : 'wearing the same plain neutral base layer as the reference';
             const agePrompt = [
-                stylePrompt,
+                referenceStylePrompt('character'),
                 composeReferencePrompt(reference),
                 `The exact same person as in the reference image${baseAge}, now ${variant.age} years old`,
                 'Identical identity: same eye colour, bone structure, skin tone, distinctive marks and hair colour, aged naturally — face, hair, skin texture, build and posture appropriate for that age',
@@ -9409,7 +9421,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         try {
             const basePrompt = composeReferencePrompt(reference, { includeCamera: options?.includeCamera ?? isMultiAngleModel });
             // Subject first: Midjourney and most image models weight the opening words most.
-            const imagePrompt = [basePrompt, options?.promptSuffix, stylePrompt].filter(Boolean).join('. ');
+            const imagePrompt = [basePrompt, options?.promptSuffix, referenceStylePrompt(reference.type)].filter(Boolean).join('. ');
             const { image, angleUrls } = await generateReferenceImageWithAngles(
                 reference,
                 imagePrompt,
@@ -10407,7 +10419,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 ? 'age-appropriate child-safe swimwear only (simple one-piece or rash guard with swim shorts), fully non-sexualized, modest coverage'
                 : 'plain studio swimsuit reference outfit, neutral and non-sexualized';
             const finalPrompt = [
-                stylePrompt,
+                referenceStylePrompt('character'),
                 basePrompt,
                 safetyPrompt,
                 'single character only, no additional people, no props, no scene background elements'
@@ -17504,7 +17516,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         setReferences(prev => prev.map(r => r.id === id ? { ...r, isGenerating: true } : r));
                                                         try {
                                                             const prepared = (await ensureReferencePrompt(id)) || ref;
-                                                            const imagePrompt = composeCharacterBaseReferencePrompt(prepared, { includeCamera: isMultiAngleModel, stylePrompt });
+                                                            const imagePrompt = composeCharacterBaseReferencePrompt(prepared, { includeCamera: isMultiAngleModel, stylePrompt: referenceStylePrompt('character') });
                                                             const { image, angleUrls } = await generateReferenceImageWithAngles(
                                                                 ref,
                                                                 imagePrompt,

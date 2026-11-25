@@ -271,15 +271,20 @@ export const joinStyleParts = (...parts: Array<string | null | undefined>): stri
 };
 
 const MOODBOARD_STYLE_CATEGORIES = ['color_palette', 'lighting', 'composition'];
+/**
+ * The Moodboard notes that describe the look itself. The lighting and composition notes describe a scene ("close cosy
+ * details in the bell room", "wide squares"), so a picture of one character or one object leaves them out.
+ */
+export const MOODBOARD_LOOK_ONLY_CATEGORIES = ['color_palette'];
 
 /**
  * The look written in the Moodboard's notes (palette, lighting, composition) as style direction, with
  * "no ..." parts (no hard flash, no neon) set apart as things the images must not show.
  */
-export const moodboardLook = (board: { items?: Array<{ kind?: string; text?: string; categoryId?: string }> } | null | undefined): { direction: string[]; never: string[] } => {
+export const moodboardLook = (board: { items?: Array<{ kind?: string; text?: string; categoryId?: string }> } | null | undefined, categories: readonly string[] = MOODBOARD_STYLE_CATEGORIES): { direction: string[]; never: string[] } => {
   const direction: string[] = [];
   const never: string[] = [];
-  for (const categoryId of MOODBOARD_STYLE_CATEGORIES) {
+  for (const categoryId of categories) {
     for (const item of (board?.items || []).filter((entry) => entry.categoryId === categoryId && (entry.kind === 'note' || entry.kind === 'text') && entry.text?.trim())) {
       for (const raw of String(item.text).split(/[;\n]+|(?<=[.!?])\s+/)) {
         const clause = raw.trim().replace(/[.!?]+$/, '').trim();
