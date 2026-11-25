@@ -270,7 +270,7 @@ const tools: StudioTool[] = [
   },
   {
     name: 'voice_dialogue_place',
-    description: 'Places voice clips from the Media Bin on the Timeline as a dialogue, in the order given: every speaker gets an audio track of their own, named after them ("Ravi", "Meera"; lines without a speaker share "Voice"), with natural turn-taking gaps (about 0.35 s when the speaker changes, about 0.21 s when the same one goes on, small fixed variations, no gap next to a pause the script wrote), and a line marked interrupts starts 0.3 s before the line it cuts into ends. A speaker who is louder than the others is turned down to the quietest speaker (never boosted) unless levelSpeakers is false. Make the lines first with voice_speak (placeOnTimeline: false). Silent clips (a line that was only a [pause]) keep their time but get no clip on the Timeline.',
+    description: 'Places voice clips from the Media Bin on the Timeline as a dialogue, in the order given: every speaker gets an audio track of their own, named after them ("Ravi", "Meera"; lines without a speaker share "Voice"), with natural turn-taking gaps (about 0.35 s when the speaker changes, about 0.21 s when the same one goes on, small fixed variations, no gap next to a pause the script wrote), and a line marked interrupts starts 0.3 s before the line it cuts into ends. A speaker who is louder than the others is turned down to the quietest speaker (never boosted) unless levelSpeakers is false. Make the lines first with voice_speak (placeOnTimeline: false). Silent clips (a line that was only a [pause]) keep their time but get no clip on the Timeline. start and end in the answer are where the dialogue begins and ends on the Timeline, in seconds (the earliest start and the latest end of its lines, so lines given a start of their own are counted where they were put); each line also says where it went.',
     writes: true,
     parameters: {
       type: 'object',
@@ -330,7 +330,7 @@ const tools: StudioTool[] = [
         const cut = trimClip(line.media);
         return cut.trimmed ? cut : whole;
       });
-      const layout = layoutDialogue(lines.map((line, index) => ({ key: String(index), speaker: line.speaker, duration: trims[index].length / line.speed, silent: line.silent, interrupts: line.interrupts, leadingPause: line.leadingPause, trailingPause: line.trailingPause })), { origin, gaps: args.gaps === 'none' ? 'none' : 'natural' });
+      const layout = layoutDialogue(lines.map((line, index) => ({ key: String(index), speaker: line.speaker, duration: trims[index].length / line.speed, start: line.start, silent: line.silent, interrupts: line.interrupts, leadingPause: line.leadingPause, trailingPause: line.trailingPause })), { origin, gaps: args.gaps === 'none' ? 'none' : 'natural' });
       const gainBySpeaker = new Map<string, number>();
       let levelling = '';
       let levelNote = '';
@@ -346,20 +346,17 @@ const tools: StudioTool[] = [
         }
       }
       const { placeDialogue } = await import('../../services/cueTimeline.ts');
-      // A line with its own start goes exactly there (the layout still decides its track).
-      lines.forEach((line, index) => {
-        if (line.start === undefined) return;
-        const length = layout.placements[index].end - layout.placements[index].start;
-        layout.placements[index] = { ...layout.placements[index], start: line.start, end: Math.round((line.start + length) * 1000) / 1000, reason: 'given' };
-      });
-      layout.placements.forEach((placement, index) => { placement.gapBefore = index ? Math.round((placement.start - layout.placements[index - 1].end) * 1000) / 1000 : 0; });
+      // A line with its own start goes exactly there, and the lines after it follow from where it ends (the layout decides that, and the track).
       const spoken = lines.map((line, index) => ({ line, placement: layout.placements[index] })).filter((entry) => !entry.line.silent);
       const result = placeDialogue(ctx, spoken.map(({ line, placement }) => ({
         media: line.media, start: placement.start, track: useTracks ? placement.track : 'Voice', length: trims[lines.indexOf(line)].length, sourceIn: trims[lines.indexOf(line)].sourceIn, speed: line.speed, volume: gainBySpeaker.get(trackLabel(line.speaker)) ?? 1,
       })));
       const cutTrims = trims.filter((trim, index) => trim.trimmed && !lines[index].silent);
+      // Where the dialogue really is: a line given a start of its own (a dub) is where it was put, not where the natural layout would have had it.
+      const spanStart = Math.min(...layout.placements.map((placement) => placement.start));
+      const spanEnd = Math.max(...layout.placements.map((placement) => placement.end));
       return {
-        placed: result.placed, tracks: result.tracks, tracksAdded: result.tracksAdded, start: origin, end: layout.end,
+        placed: result.placed, tracks: result.tracks, tracksAdded: result.tracksAdded, start: spanStart, end: spanEnd,
         ...(levelling ? { levelling } : {}), ...(levelNote ? { levelNote } : {}),
         ...(cutTrims.length ? { trimmedLines: cutTrims.length, quietCutSeconds: Math.round(cutTrims.reduce((sum, trim) => sum + trim.lead + trim.trail, 0) * 1000) / 1000, trim: describeTrims(trims.filter((_, index) => !lines[index].silent)) } : {}),
         lines: layout.placements.map((placement, index) => ({ mediaId: lines[index].media.id, speaker: lines[index].speaker, track: placement.track, start: placement.start, end: placement.end, gapBefore: placement.gapBefore, why: placement.reason, placed: !placement.silent, ...(trims[index].trimmed && !lines[index].silent ? { sourceIn: trims[index].sourceIn, length: trims[index].length } : {}) })),

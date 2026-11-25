@@ -38,6 +38,11 @@ export type DialogueLine = {
   leadingPause?: boolean;
   trailingPause?: boolean;
   interrupts?: boolean;
+  /**
+   * Where this line starts, in seconds (a dub puts each line where the original was said). It goes exactly there, whatever the origin and the gap rules
+   * say, and the lines after it follow from where it ends. A start that is not a number of seconds from 0 up is ignored.
+   */
+  start?: number;
 };
 
 /** Why a line starts where it does; 'given' means the caller chose the start (a dub places each line where the original was said). */
@@ -112,7 +117,9 @@ export const layoutDialogue = (lines: DialogueLine[], options: LayoutOptions = {
         reason = sameSpeaker ? 'same' : 'turn';
       }
     }
-    const start = round(Math.max(origin, (previous ? previous.end : origin) + gap));
+    const given = typeof line.start === 'number' && Number.isFinite(line.start) && line.start >= 0 ? line.start : undefined;
+    if (given !== undefined) reason = 'given';
+    const start = given !== undefined ? round(given) : round(Math.max(origin, (previous ? previous.end : origin) + gap));
     const end = round(start + duration);
     placements.push({ key: line.key, start, end, track: trackLabel(line.speaker), gapBefore: previous ? round(start - previous.end) : 0, reason, silent: Boolean(line.silent) });
     previous = { line, end, start };

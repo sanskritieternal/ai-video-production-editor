@@ -315,7 +315,7 @@ for (let i = 0; i < rounds; i += 1) {
   }
 
   // ---- dialogue and dub maths with lengths that are not tidy
-  const lines = Array.from({ length: Math.floor(rand() * 8) }, (_, k) => ({ key: 'k' + k, speaker: pick([null, 'Ravi', 'Meera', ' ']), duration: hostile(), silent: rand() < 0.1, interrupts: rand() < 0.2, leadingPause: rand() < 0.1, trailingPause: rand() < 0.1 }));
+  const lines = Array.from({ length: Math.floor(rand() * 8) }, (_, k) => ({ key: 'k' + k, speaker: pick([null, 'Ravi', 'Meera', ' ']), duration: hostile(), silent: rand() < 0.1, interrupts: rand() < 0.2, leadingPause: rand() < 0.1, trailingPause: rand() < 0.1, ...(rand() < 0.3 ? { start: hostile() } : {}) }));
   const options = { origin: hostile(), gaps: pick(['natural', 'none', undefined]), seed: hostile() };
   run('layoutDialogue', { lines, options }, () => dialogue.layoutDialogue(lines, options), (r) => (r.placements.every((p) => finite(p.start) && finite(p.end) && p.start >= 0 && p.end >= p.start) && finite(r.end)) ? '' : 'a placement is not finite or goes backwards');
   const levels = Array.from({ length: Math.floor(rand() * 6) }, () => ({ speaker: pick(['Ravi', 'Meera', null]), db: pick([-30, -20.5, -12, rand() * -40]) }));
