@@ -20,6 +20,27 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.88] - 2026-11-25
+
+Not packaged or tagged yet.
+
+### Added
+
+- **Deeper chips on World > Universe** (plans 15 to 18 in `future-improvements/`). Genre, Tone, Era, Technology and the Magic row now offer grouped suggestion chips: 93 genres in 10 groups, 61 tones in 5, 47 eras in 6, 40 technology levels in 5 and 45 magic styles in 6, each with a **Popular** tab holding the short lists that were there before. Every old chip is still in a group, and saved text is unchanged.
+- **Search and a count.** Each row has a search box over all its chips and shows how many are picked; picked chips are listed first.
+- **Your own chips.** A **My genres / tones / eras / technologies / magic styles** tab turns a typed word into a chip you can reuse in every project. Chips can be renamed or deleted, a name that matches a built-in chip is refused, and **Save typed** turns words typed in the field into chips in one step. They are kept for the whole app in the browser storage of the editor, not inside a project file.
+- **Story blend row.** A new row under Genre with 20 chips (political intrigue, heist, found family and so on). It is saved with the world as `subGenre`, shows in the world summary, can be written by the agent tool `project_update_world`, and joins the image style line. Projects saved before have none and open unchanged.
+
+### Changed
+
+- **A long list of short chips no longer disappears from the image style line.** Genre, story blend, tone and era were left out of the style line whenever they ran past 60 characters, so picking several chips silently removed them. A list of short chips now keeps the leading chips that fit; a long sentence is still treated as a description and left out.
+- The magic chips "No magic, only belief" is now "No magic (belief only)". The comma made it two words in the text, so it could not be switched off by clicking it again.
+
+### Checked and not checked
+
+- Checked: the full test suite (2,121 passed, 1 skipped, 0 failed), the type check, and the chip rows in the browser version of the editor (tabs, picking and un-picking, search, counts, adding, renaming and deleting a custom chip, a duplicate refused, Save typed, custom chips still there after a reload).
+- Not checked: the packaged desktop app, Dark theme and the compact window width, writing the Story blend through the agent tool in a live session, and a long world saved to a project file and reopened.
+
 ## [3.2.87] - 2026-11-24
 
 Tag `v3.2.87`.
