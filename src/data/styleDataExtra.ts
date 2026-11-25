@@ -1,7 +1,7 @@
 import type { StylePreset } from './styleData.ts';
 
 /**
- * Looks added after the first 51 (see future-improvements/24-visual-look-library.md).
+ * Looks added after the first 51 (see future-improvements/24-visual-look-library.md and 25-more-looks.md).
  * A look's picture is the file src/assets/styles/looks/<id>.jpg (or .webp or .png) when it exists;
  * until then a coloured gradient tile from `tint` stands in, so the library works without pictures.
  */
@@ -16,6 +16,11 @@ export const STYLE_GROUPS = [
   'Retro and lo-fi',
   'Dreamy and abstract',
   'Real-world and documentary',
+  'Anime and manga',
+  'Paper and craft',
+  'Print and graphic',
+  '3D and game',
+  'Folk and traditional art',
 ] as const;
 
 /** Group of each of the original 51 looks. */
@@ -92,6 +97,57 @@ const EXTRA_LOOKS: ExtraLook[] = [
   { id: 'travel-magazine-photography', label: 'Travel Magazine Photography', group: 'Real-world and documentary', tint: ['#2a8ab8', '#f4d890'], prompt: 'travel magazine photography, clean natural colour, balanced framing, local people and places, golden light, authentic scenes' },
   { id: 'archive-newsreel', label: 'Archive Newsreel', group: 'Real-world and documentary', tint: ['#3a3a3a', '#d0d0c8'], prompt: 'archive newsreel footage, grainy black and white, scratches and dust, mid-century broadcast look, slightly jittery frame' },
   { id: 'clean-studio-product', label: 'Clean Studio Product', group: 'Real-world and documentary', tint: ['#f4f4f4', '#b8c0c8'], prompt: 'clean studio product photography, seamless white backdrop, soft even light, sharp edges, subtle shadow', avoid: 'clutter, harsh shadows' },
+  /* Anime and manga, paper and craft, print and graphic, 3D and game, folk and traditional art (plan 25) */
+  { id: 'gentle-pastoral-anime', label: 'Gentle Pastoral Anime', group: 'Anime and manga', tint: ['#7ab8e8', '#f4e8b8'], prompt: 'gentle pastoral anime film, soft hand-painted skies and towering clouds, warm countryside light, wind in tall grass, nostalgic wonder, painterly backgrounds with clean character lines' },
+  { id: 'spirit-forest-anime', label: 'Spirit Forest Anime', group: 'Anime and manga', tint: ['#2f6a4a', '#a8d8a0'], prompt: 'spirit forest fantasy anime, lush mossy ancient trees, glowing forest spirits, lantern light, hand-painted depth and mist, gentle mysterious mood' },
+  { id: 'sunlit-summer-anime', label: 'Sunlit Summer Anime', group: 'Anime and manga', tint: ['#2a9ae8', '#f8f0d0'], prompt: 'sunlit summer anime film, vivid blue sky with towering clouds, sparkling sea light, crisp clean linework, luminous colour, the feeling of one perfect afternoon' },
+  { id: 'rainy-day-anime', label: 'Rainy Day Anime', group: 'Anime and manga', tint: ['#3a4a7a', '#e8a8c8'], prompt: 'rainy day anime romance, rain streaks and puddle reflections, soft bokeh city lights, glowing umbrellas, delicate cinematic colour' },
+  { id: 'shonen-action-anime', label: 'Shonen Action Anime', group: 'Anime and manga', tint: ['#e8502a', '#f8d84a'], prompt: 'shonen action anime, dynamic speed lines, bold ink outlines, high-energy poses, saturated colours, dramatic low angles, impact flashes' },
+  { id: 'shojo-romance-anime', label: 'Shojo Romance Anime', group: 'Anime and manga', tint: ['#f4a8c8', '#fff0f4'], prompt: 'shojo romance anime, sparkling large eyes, soft pastel gradients, falling flower petals, delicate thin lines, dreamy highlights' },
+  { id: 'mecha-anime', label: 'Mecha Anime', group: 'Anime and manga', tint: ['#3a5a8a', '#c8d4e0'], prompt: 'mecha anime, giant robots with hard-edged cel shading, retro mechanical design, dramatic skies, panel lines and decals, heroic scale' },
+  { id: 'retro-80s-anime', label: 'Retro 80s Anime', group: 'Anime and manga', tint: ['#d84a8a', '#2a2a6a'], prompt: '1980s retro anime, grainy cel film look, airbrushed glow, neon city nights, slightly soft focus, hand-drawn detail, VHS-era colour' },
+  { id: 'magical-girl-anime', label: 'Magical Girl Anime', group: 'Anime and manga', tint: ['#f86ac8', '#6ac8f8'], prompt: 'magical girl anime, sparkles and ribbons, bright candy colours, transformation light, starry backgrounds, glossy highlights' },
+  { id: 'dark-fantasy-manga-ink', label: 'Dark Fantasy Manga Ink', group: 'Anime and manga', tint: ['#1a1a1a', '#d8d8d8'], prompt: 'dark fantasy manga ink, black and white, heavy cross-hatching, screentone shading, dramatic panel composition, deep blacks', avoid: 'colour, photographic detail' },
+  { id: 'seinen-crime-anime', label: 'Seinen Crime Anime', group: 'Anime and manga', tint: ['#2a3a3a', '#8a9a8a'], prompt: 'seinen crime anime, gritty muted palette, realistic proportions, moody low-key lighting, rain-slick streets, detailed grown-up tone' },
+  { id: 'chibi-cute-anime', label: 'Chibi Cute Anime', group: 'Anime and manga', tint: ['#f8c8e8', '#a8e8f8'], prompt: 'chibi cute anime, super-deformed characters with big heads, pastel candy colours, simple round shapes, playful expressions' },
+  { id: 'sports-anime-energy', label: 'Sports Anime Energy', group: 'Anime and manga', tint: ['#e86a2a', '#2a8ae8'], prompt: 'sports anime energy, motion blur and speed, dramatic angles, sweat and sunlight, intense focused faces, vivid stadium colours' },
+  { id: 'slice-of-life-anime', label: 'Slice of Life Anime', group: 'Anime and manga', tint: ['#e8c898', '#a8c8b8'], prompt: 'slice of life anime, soft everyday scenes, school corridors and cafes, warm afternoon light, gentle muted colours, quiet detail' },
+  { id: 'webtoon-vertical-comic', label: 'Webtoon Vertical Comic', group: 'Anime and manga', tint: ['#8a6ae8', '#f8d8f0'], prompt: 'webtoon digital comic, clean digital colouring, soft cell shading, expressive characters, vertical-scroll panel composition, glossy highlights' },
+  { id: 'paper-cut-out-layers', label: 'Paper Cut-Out Layers', group: 'Paper and craft', tint: ['#e8884a', '#f8e8c8'], prompt: 'paper cut-out layers, flat coloured paper shapes stacked for depth, soft drop shadows between layers, handmade scissor-cut edges, visible paper grain', avoid: 'photographic realism, gradients' },
+  { id: 'shadow-puppet-silhouette', label: 'Shadow Puppet Silhouette', group: 'Paper and craft', tint: ['#f0a838', '#2a1a0a'], prompt: 'shadow puppet silhouette, black cut-out figures against a glowing backlit paper screen, warm amber glow, intricate cut details, theatrical stillness' },
+  { id: 'cut-out-collage-animation', label: 'Cut-Out Collage Animation', group: 'Paper and craft', tint: ['#d8684a', '#f0e0b8'], prompt: 'cut-out collage animation, flat cut-paper characters with jointed limbs, visible torn edges, mixed paper textures, simple stop-frame motion look' },
+  { id: 'kirigami-pop-up-book', label: 'Kirigami Pop-Up Book', group: 'Paper and craft', tint: ['#f8f4ec', '#a8c8e8'], prompt: 'kirigami pop-up book, folded and cut paper architecture, standing paper layers, soft studio light, crisp white and pastel paper' },
+  { id: 'felt-and-yarn-craft', label: 'Felt and Yarn Craft', group: 'Paper and craft', tint: ['#e86a6a', '#f8d8a8'], prompt: 'felt and yarn craft, soft felt textures, stitched edges, fuzzy yarn details, cosy handmade colours, tactile fibres' },
+  { id: 'quilled-paper-art', label: 'Quilled Paper Art', group: 'Paper and craft', tint: ['#e8a8c8', '#a8d8e8'], prompt: 'quilled paper art, rolled paper strips forming flowing patterns, delicate coils, layered colour, soft side light' },
+  { id: 'embroidery-thread-art', label: 'Embroidery Thread Art', group: 'Paper and craft', tint: ['#c84a6a', '#f0e4c8'], prompt: 'embroidery thread art, stitched thread textures on linen fabric, visible stitches, rich colour, hand-made folk detail' },
+  { id: 'stained-glass-window', label: 'Stained Glass Window', group: 'Paper and craft', tint: ['#2a4ac8', '#e8c83a'], prompt: 'stained glass window, bold black lead lines, jewel-toned glass, strong backlight, geometric segments, luminous colour' },
+  { id: 'mosaic-tiles', label: 'Mosaic Tiles', group: 'Paper and craft', tint: ['#c8883a', '#4a8ac8'], prompt: 'mosaic tile art, small coloured tesserae, visible grout lines, ancient floor and wall pattern, warm Mediterranean colours' },
+  { id: 'chalkboard-chalk-drawing', label: 'Chalkboard Chalk Drawing', group: 'Paper and craft', tint: ['#2a3a32', '#e8f0e8'], prompt: 'chalkboard chalk drawing, white and coloured chalk on dark slate, smudged edges, hand-drawn lines, classroom texture' },
+  { id: 'crayon-childs-drawing', label: "Crayon Child's Drawing", group: 'Paper and craft', tint: ['#f8d83a', '#e84a4a'], prompt: "crayon child's drawing, waxy crayon strokes, uneven colouring, naive shapes, bright primary colours, paper texture" },
+  { id: 'ukiyo-e-woodblock', label: 'Ukiyo-e Woodblock Print', group: 'Print and graphic', tint: ['#2a5a8a', '#f0e0c0'], prompt: 'ukiyo-e woodblock print, flat colour areas, bold outlines, wave and cloud patterns, washi paper texture, restrained palette' },
+  { id: 'art-nouveau-poster', label: 'Art Nouveau Poster', group: 'Print and graphic', tint: ['#6a8a5a', '#e8d8a8'], prompt: 'art nouveau poster, flowing organic lines, ornamental floral borders, elegant muted palette, decorative frame', avoid: 'readable text' },
+  { id: 'art-deco-glamour', label: 'Art Deco Glamour', group: 'Print and graphic', tint: ['#d8b24a', '#1a1a1a'], prompt: 'art deco glamour, gold and black geometric patterns, symmetrical composition, polished metallic highlights, 1920s elegance' },
+  { id: 'bauhaus-geometric', label: 'Bauhaus Geometric', group: 'Print and graphic', tint: ['#e8382a', '#2a4ac8'], prompt: 'bauhaus geometric design, primary colours, circles squares and triangles, clean modernist composition, flat shapes' },
+  { id: 'risograph-print', label: 'Risograph Print', group: 'Print and graphic', tint: ['#f8508a', '#2a8ae8'], prompt: 'risograph print, two or three overprinted spot colours, grainy ink texture, slight misregistration, bright fluorescent pink and blue' },
+  { id: 'blueprint-technical-drawing', label: 'Blueprint Technical Drawing', group: 'Print and graphic', tint: ['#1a3a8a', '#e8f0ff'], prompt: 'blueprint technical drawing, white lines on deep blue, precise construction lines and measurement marks, engineering grid', avoid: 'readable text' },
+  { id: 'cross-hatch-etching', label: 'Cross-Hatch Etching', group: 'Print and graphic', tint: ['#3a3028', '#f0e8d0'], prompt: 'cross-hatch etching, fine engraved lines, dense hatching for shadow, antique ink on cream paper' },
+  { id: 'vintage-travel-poster', label: 'Vintage Travel Poster', group: 'Print and graphic', tint: ['#f8884a', '#2a9ac8'], prompt: 'vintage travel poster, flat bold shapes, sunny limited palette, simplified landscape, mid-century illustration, space left for a title', avoid: 'readable text' },
+  { id: 'mid-century-modern-illustration', label: 'Mid-Century Modern Illustration', group: 'Print and graphic', tint: ['#2a8a8a', '#e8a83a'], prompt: 'mid-century modern illustration, simple geometric figures, muted teal orange and mustard, textured flat colour, 1950s editorial style' },
+  { id: 'constructivist-poster', label: 'Constructivist Poster', group: 'Print and graphic', tint: ['#d82a2a', '#1a1a1a'], prompt: 'constructivist poster, strong diagonals, red black and cream, bold geometric shapes, photomontage energy, graphic layout', avoid: 'readable text' },
+  { id: 'halftone-newsprint', label: 'Halftone Newsprint', group: 'Print and graphic', tint: ['#e8e0c8', '#2a2a2a'], prompt: 'halftone newsprint, coarse dot pattern, off-white newspaper paper, limited ink colours, slight misprint', avoid: 'readable text' },
+  { id: 'screenprint-gig-poster', label: 'Screenprint Gig Poster', group: 'Print and graphic', tint: ['#e8582a', '#6a2ac8'], prompt: 'screenprint gig poster, limited layered ink colours, bold flat shapes, textured paper, dramatic psychedelic composition', avoid: 'readable text' },
+  { id: 'pixel-art-16-bit', label: '16-Bit Pixel Art', group: '3D and game', tint: ['#3a8ae8', '#58c858'], prompt: '16-bit pixel art, crisp pixels, limited colour palette, dithering, side-scrolling game scene, nostalgic console look' },
+  { id: 'voxel-block-world', label: 'Voxel Block World', group: '3D and game', tint: ['#58b858', '#a8d8f8'], prompt: 'voxel block world, cubic voxel shapes, bright blocky landscape, simple shading, toy-like game scene' },
+  { id: 'cel-shaded-3d', label: 'Cel-Shaded 3D', group: '3D and game', tint: ['#f86a3a', '#3aa8f8'], prompt: 'cel-shaded 3D, flat toon shading with bold outlines, bright colours, stylised 3D animation look, clean shapes' },
+  { id: 'vinyl-toy-figure', label: 'Vinyl Toy Figure', group: '3D and game', tint: ['#f84a8a', '#f8f8f0'], prompt: 'vinyl toy figure, glossy plastic surfaces, rounded designer toy shapes, studio product lighting, bright solid colours' },
+  { id: 'matte-clay-3d', label: 'Matte Clay 3D', group: '3D and game', tint: ['#f8c8a8', '#a8d8e8'], prompt: 'matte clay 3D render, soft rounded forms, smooth matte surfaces, pastel colours, soft studio lighting, tactile feel' },
+  { id: 'retro-console-3d', label: 'Retro Console 3D', group: '3D and game', tint: ['#5a6a9a', '#a8a8c8'], prompt: 'retro console 3D, low-polygon models, 1990s game look, simple textures, affine warping, limited draw distance haze' },
+  { id: 'hand-painted-game-fantasy', label: 'Hand-Painted Game Fantasy', group: '3D and game', tint: ['#c8683a', '#58a8c8'], prompt: 'hand-painted stylised 3D game fantasy, painted textures, exaggerated shapes, warm saturated colour, adventure world, soft rim light' },
+  { id: 'indian-miniature-painting', label: 'Indian Miniature Painting', group: 'Folk and traditional art', tint: ['#c8284a', '#e8c83a'], prompt: 'Indian miniature painting, flat jewel colours, fine detailed linework, ornate borders, gold highlights, courtly garden scenes, no perspective depth' },
+  { id: 'madhubani-folk-art', label: 'Madhubani Folk Art', group: 'Folk and traditional art', tint: ['#c8482a', '#f0d890'], prompt: 'Madhubani folk art, bold double-line outlines, dense geometric fills, floral and fish motifs, natural earthy pigments, handmade paper texture' },
+  { id: 'tanjore-gold-leaf-painting', label: 'Tanjore Gold-Leaf Painting', group: 'Folk and traditional art', tint: ['#c8982a', '#8a1a2a'], prompt: 'Tanjore painting style, gold leaf relief, rich saturated reds and blues, glass beads and gems, ornate arch, glowing decorative detail', avoid: 'human figures' },
+  { id: 'kalamkari-textile-art', label: 'Kalamkari Textile Art', group: 'Folk and traditional art', tint: ['#8a3a2a', '#2a3a6a'], prompt: 'Kalamkari hand-painted textile art, natural dye colours on cotton, flowing tree of life patterns, fine pen outlines, earthy reds and indigo' },
+  { id: 'temple-fresco-mural', label: 'Temple Fresco Mural', group: 'Folk and traditional art', tint: ['#b8782a', '#6a3a2a'], prompt: 'temple fresco mural, mineral pigments on plaster, flat stylised figures, cracked ancient surface, warm ochre and deep reds, narrative frieze' },
 ];
 
 /** A soft diagonal gradient stands in for a look's picture until its file is added. */
@@ -100,8 +156,8 @@ const placeholderTile = ([from, to]: [string, string]): string => {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 };
 
-/** Pictures added under src/assets/styles/looks/, by look id (the file name without its extension). */
-const LOOK_PICTURES: Record<string, string> = (() => {
+/** Pictures under src/assets/styles/looks/, by look id (the file name without its extension). They also replace the pictures of older looks. */
+export const LOOK_PICTURES: Record<string, string> = (() => {
   const files = import.meta.glob('../assets/styles/looks/*.{jpg,jpeg,png,webp}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
   const out: Record<string, string> = {};
   for (const [path, url] of Object.entries(files)) out[path.split('/').pop()!.replace(/\.[a-z]+$/i, '')] = url;

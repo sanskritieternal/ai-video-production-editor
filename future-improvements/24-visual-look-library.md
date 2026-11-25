@@ -3,7 +3,7 @@
 Priority: Useful
 Size: Medium. The writing is small (a name, a prompt and an "avoid" line per look); the bulk is one original thumbnail image per look.
 Related: [19 World templates](19-more-world-templates.md) (templates pick their looks from this library), [21 Region presets](21-region-presets.md) (same grid-with-filter pattern).
-Status: built in 3.2.90 and 3.2.93. The 49 new looks work with group tabs and search (3.2.90); their pictures were generated on 2026-11-25 with the editor's `veo-studio-image` model (16:9, 1K) and added as 480 by 300 tiles in `src/assets/styles/looks/` (3.2.93). The 51 existing thumbnails were not reviewed.
+Status: built in 3.2.90 and 3.2.93; extended by [plan 25](25-more-looks.md) in 3.2.94, which also replaced 36 of the 51 original thumbnails with original pictures. See the CHANGELOG.
 
 ## What was seen
 World > Look ("Visual look 0/4") shows a **Library of 51 looks** as picture tiles, plus a "Your looks" row with a "New look" button. Checked 2026-11-25:
