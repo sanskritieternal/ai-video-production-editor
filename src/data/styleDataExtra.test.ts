@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 
 // styleDataExtra.ts uses Vite's import.meta.glob for the pictures, so it cannot be loaded by Node: read its source instead.
 const extra = readFileSync(new URL('./styleDataExtra.ts', import.meta.url), 'utf8');
@@ -8,7 +8,7 @@ const base = readFileSync(new URL('./styleData.ts', import.meta.url), 'utf8');
 
 const GROUPS = ['Cinematic and film', 'Animation and illustration', 'Horror and dark', 'Sci-fi and neon', 'Retro and lo-fi', 'Dreamy and abstract', 'Real-world and documentary'];
 
-const lookLines = extra.split('\n').filter((line) => /^\s*\{ id: '/.test(line));
+const lookLines = extra.split(/\r?\n/).filter((line) => /^\s*\{ id: '/.test(line));
 const looks = lookLines.map((line) => ({
   id: /id: '([^']+)'/.exec(line)![1],
   label: /label: '([^']+)'/.exec(line)![1],
@@ -60,4 +60,16 @@ test('every original look has a group, and the totals are the planned 100 in 7 g
 test('the group list in the source matches the tabs', () => {
   const listed = [...extra.slice(extra.indexOf('export const STYLE_GROUPS'), extra.indexOf('] as const')).matchAll(/'([^']+)'/g)].map((match) => match[1]);
   assert.deepEqual(listed, GROUPS);
+});
+
+test('every new look has its picture, a small JPEG tile', () => {
+  const folder = new URL('../assets/styles/looks/', import.meta.url);
+  for (const look of looks) {
+    const file = new URL(`${look.id}.jpg`, folder);
+    assert.ok(existsSync(file), `${look.label}: missing src/assets/styles/looks/${look.id}.jpg`);
+    const size = statSync(file).size;
+    assert.ok(size > 4 * 1024 && size < 200 * 1024, `${look.label}: picture is ${size} bytes`);
+    const head = readFileSync(file).subarray(0, 3);
+    assert.deepEqual([...head], [0xff, 0xd8, 0xff], `${look.label}: not a JPEG`);
+  }
 });

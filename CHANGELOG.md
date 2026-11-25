@@ -20,6 +20,24 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.93] - 2026-11-25
+
+Not packaged or tagged yet.
+
+### Added
+
+- **Pictures for the 49 new visual looks.** The looks added in 3.2.90 showed a gradient tile; each now has its own picture on World > Look, in the Visual Style picker and in the Image Generation workspace. The pictures were generated with the editor's `veo-studio-image` model (16:9, 1K, one per look), cut to 480 by 300 tiles of 70 KB at most (1.3 MB in all) and saved as `src/assets/styles/looks/<id>.jpg`. The subjects are original scenes: no text, no logos, no recognisable people or characters. The prompts are in `future-improvements/24-look-picture-prompts.md`.
+
+### Changed
+
+- Nothing in the app's code: a look's tile has used `src/assets/styles/looks/<id>.jpg` since 3.2.90, so the files are picked up on their own. A new test checks that every new look has a JPEG of a sensible size.
+
+### Checked and not checked
+
+- Checked: all 49 pictures looked through on one contact sheet (no text, logos or franchise characters seen), the full test suite (2,154 passed, 1 skipped, 0 failed), and in the browser version of the editor all 49 tiles loading as real 480 by 300 pictures on World > Look (no gradient tile left).
+- Not checked: the packaged desktop app, Dark theme and the compact window width, and how each new look's prompt renders in an image model (the pictures were made from the look prompts, but no look was used in a project).
+- Still open: the 51 original look thumbnails were not reviewed for where they came from.
+
 ## [3.2.92] - 2026-11-25
 
 Tag `v3.2.92`.
