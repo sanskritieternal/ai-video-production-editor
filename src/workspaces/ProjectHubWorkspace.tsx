@@ -1630,7 +1630,7 @@ const composeReferencePrompt = (reference: ReferenceItem, opts?: { includeCamera
     const includeCamera = opts?.includeCamera ?? false;
     const writtenPrompt = reference.prompt || reference.description || reference.name;
     // The model reads "family animation look" as people, so a picture of an object gets the look without that word.
-    const basePrompt = reference.type === 'prop' || reference.type === 'product' ? forObjectPicture(writtenPrompt) || writtenPrompt : writtenPrompt;
+    const basePrompt = reference.type === 'prop' || reference.type === 'product' || reference.type === 'environment' ? forObjectPicture(writtenPrompt) || writtenPrompt : writtenPrompt;
     const extras: string[] = [];
     if (reference.type === 'character') {
         // The base age was only used for age variants, so a prompt like "ambiguous middle age" drew someone far older.
@@ -1654,6 +1654,7 @@ const composeReferencePrompt = (reference: ReferenceItem, opts?: { includeCamera
         if (objectRule) extras.push(objectRule);
     }
     if (reference.type === 'environment') {
+        extras.push(peopleRuleFor(reference));
         extras.push(getOptionPrompt(ENVIRONMENT_TIME_OPTIONS, reference.environmentTimeOfDay));
     }
     if (includeCamera) {
@@ -5066,7 +5067,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
      * picture of a bell or a handbell came back dressed as that room, with people and birds in it.
      */
     const referenceStylePrompt = (type: ReferenceItem['type']): string => {
-        if (type === 'environment') return stylePrompt;
+        // A place picture gets the look without the words that make the model add people ("family animation", "characters with large expressive eyes").
+        if (type === 'environment') return forObjectPicture(stylePrompt) || stylePrompt;
         const lookOnly = moodboardLook(storyBible.categorizedMoodboard, MOODBOARD_LOOK_ONLY_CATEGORIES).direction;
         const world = buildWorldLook(storyBible.worldbuilding, RICH_STYLE_PRESETS);
         const style = joinStyleParts(buildStylePrompt(visualStyle), lookOnly.length ? joinStyleParts(world.style, lookOnly.join(', ')) : world.style);
