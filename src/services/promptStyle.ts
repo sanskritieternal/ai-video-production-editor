@@ -64,6 +64,8 @@ export type AdaptContext = {
   styleLock?: StyleLock | null;
   /** True when the project's style frame is among the images sent with the prompt. */
   styleAnchor?: boolean;
+  /** The prompt is already in its final order and is sent as written (Midjourney still gets its parameters). */
+  asWritten?: boolean;
 };
 
 const CINEMASCOPE = /2\.39|2\.35|235:100|239:100|21:9|cinemascope|anamorphic/i;
@@ -322,6 +324,9 @@ const RECIPES: Record<PromptFamily, Recipe> = {
 export const adaptPromptForModel = (modelId: string | null | undefined, prompt: string, ctx: AdaptContext): string => {
   let raw = String(prompt || '').trim();
   if (!raw) return raw;
+  // A prompt written in its final order (the picture of one object: object, look, background, framing) is sent as written;
+  // reshaping moved the object to the end, behind the look and the rules. Midjourney still needs its parameters.
+  if (ctx.asWritten && resolvePromptFamily(modelId, ctx.kind) !== 'midjourney') return raw;
   const family = resolvePromptFamily(modelId, ctx.kind);
   const recipe = RECIPES[family];
   const lock = ctx.kind === 'image' ? ctx.styleLock || null : null;

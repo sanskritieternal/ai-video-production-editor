@@ -405,3 +405,10 @@ test('the drawn value of a card line sets who draws the card; a shot with no car
   assert.equal(byShot.get(4)?.textCardMode, undefined);
   assert.ok(!String(byShot.get(1)?.description).includes('STATUS'));
 });
+
+test('a prop row with a leaveOut column keeps what the picture must not show', () => {
+  const text = '# Production Bible — X\n\n## 8. Props & Products\n\n| `id` | type | `name` | `description` | `prompt` | `leaveOut` |\n|---|---|---|---|---|---|\n| PROP-BELL | prop | The Great Bell | A bronze bell | bronze bell with green patina | chains, a bird |\n';
+  const pkg = parseProjectPackage([{ name: '3_Production_Bible.md', text }]);
+  const bell = pkg.references.find((ref) => ref.name === 'The Great Bell');
+  assert.equal(bell?.leaveOut, 'chains, a bird');
+});

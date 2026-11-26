@@ -4,7 +4,8 @@ import type { ReferenceItem } from '../types.ts';
 export const ONE_CHARACTER_RULE = 'Only this one character is in the picture: no other people, children, animals or creatures anywhere in the frame';
 
 /** A prop or product reference shows the object. Without this the picture often adds the people who use it (a handbell came with three of them). */
-export const OBJECT_ONLY_RULE = 'Only the object itself is in the picture: no people, children, hands, animals or creatures anywhere in the frame';
+// Written without naming what must be absent: a retest showed that listing "no people, animals, text" made the model draw them.
+export const OBJECT_ONLY_RULE = 'Isolated product shot of a single object, alone and centred on a plain neutral studio backdrop, soft even light, nothing else in the picture';
 
 /** Words that say the prop is meant to be shown with a person (a worn necklace, a held tool), so the rule would fight the brief. */
 const WITH_PERSON_WORDS = /\b(person|people|man|woman|boy|girl|child|children|kid|worn|wearing|wears|held|holding|hands?|hold|carried|carrying|model|crowd|family|worker|player)\b/i;
@@ -25,3 +26,30 @@ export const peopleRuleFor = (reference: Pick<ReferenceItem, 'type' | 'prompt' |
  */
 export const baseImageForRegeneration = (imageUrl: string | null | undefined, fromText?: boolean): string | undefined =>
   fromText ? undefined : imageUrl || undefined;
+
+/**
+ * Visual style lines are written for whole films ("polished 3D family animation look, rounded appealing characters with
+ * large expressive eyes, soft subsurface skin, detailed fabric"). Put on a picture of a bell, the parts about characters
+ * make the model add some: a Start over on a prop picture came back with families, birds with big eyes and bears. For a
+ * prop or product the clauses that talk about people are left out; the look, light and palette stay.
+ */
+const PEOPLE_CLAUSE = /\b(characters?|people|persons?|faces?|skin|eyes?|figures?|expressive|fabric|hair|kids?|children|family|families)\b/i;
+// "family animation look" is a look, but the model reads "family" as people: a retest drew families around a bell, a nest and a
+// handbell until the word was taken out. The look stays ("3D animation look"); the word "family" in front of it goes.
+const FAMILY_LOOK = /\bfamily[- ](animation|film|friendly)\b/gi;
+// A line such as "no text in the picture except the title card" in the look notes made the model paint a title on a
+// picture of a bell ("SUNRISE BELL", "MORNING LIGHTS"): naming text or a title card asks for one.
+const TEXT_CLAUSE = /\b(titles?|title cards?|text|lettering|letters|captions?|logos?|words)\b/i;
+// Rules written as "no ..." name what to avoid, and naming it makes the model draw it.
+const NEGATIVE_CLAUSE = /^(no|nothing|never|avoid|without|not)\b/i;
+const clauses = (text: string): string[] => String(text || '').split(/\s*[,;]\s*/).filter(Boolean);
+
+/** A style line for any reference picture: the clauses that name text or a title card are left out. */
+export const withoutTextCues = (text: string): string => clauses(text).filter((clause) => !TEXT_CLAUSE.test(clause)).join(', ');
+
+/** A prompt or style line for a picture of an object: no "family" look, no clause about people or text, no "no ..." rules. */
+export const forObjectPicture = (text: string): string =>
+  clauses(String(text || '').replace(FAMILY_LOOK, '$1'))
+    .filter((clause) => !PEOPLE_CLAUSE.test(clause) && !TEXT_CLAUSE.test(clause) && !NEGATIVE_CLAUSE.test(clause))
+    .join(', ');
+export const withoutPeopleClauses = forObjectPicture;

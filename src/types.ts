@@ -1371,6 +1371,8 @@ export type ReferenceItem = {
   blockoutGeneratedAt?: string;
   isGeneratingBlockout?: boolean;
   propStatePrompt?: string;
+  /** Props and products: what the picture must not contain (added to its prompt as "Do not include: ..."). */
+  leaveOut?: string;
   brandingColorNotes?: string;
   brandingApplicationPrompt?: string;
   personalityNotes?: string;

@@ -20,6 +20,33 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.98] - 2026-11-26
+
+Tag `v3.2.98`.
+
+Fixes from the retest of the Juno film's prop pictures (`qa-reports/4_GENERATOR_TEST_JUNO.md`).
+
+### Changed
+
+- **A picture of a prop or product is built like the character picture.** The prompt is now: the object (the card's prompt without style tails, people, text and "no ..." rules, and without the word "family" in "family animation look"), the look and palette, "plain neutral white or light gray background, nothing else in frame", "the whole object visible, centred, even lighting", "Only this one object is in the picture", the locks, and your own **Leave out** text as "Do not include: ...". Before, the object was about 15 words at the end of a prompt of about 120: a long style block first, with "Art style: ... every figure, face, hand, object and background is rendered ...", then the film's own "never show" list. The model answered with scenes: families, birds, a squirrel and made-up titles ("SUNRISE BELL") around a bell, a nest and a handbell.
+- **The prompt of an object picture is sent in its own order.** The app reshapes a prompt for the image model, and in a capture of the real request it moved the object description to the end, behind the look and the rules. A prompt built for one object is now sent as written (Midjourney still gets its parameters), and the panel on the card shows the same text.
+- **Pictures of a prop or product no longer get** the style lock sentences, the world's "never show" list ("no shot shows danger to the birds" became "Avoid: danger to the birds"), the Moodboard's lighting and composition notes, the genre line "Gentle family adventure", look-note lines that name text ("no text in the picture except the title card") or are written as "no ...". Pictures of characters keep their style, without the lighting and composition notes and the lines that name text.
+
+### Added
+
+- **Leave out** on prop and product cards (and a `leaveOut` column in the bible's §8 table): what the picture must not show.
+- **The "Prompt for ..." panel on a prop or product card shows the exact text the picture is made from**, with Copy, in place of the card prompt alone.
+
+### Fixed
+
+- The "object only" rule of 3.2.91 switched itself off when a prop's own text had the word "family" (it read it as "meant to be shown with a person"), which was every prop of the Juno film. It is replaced by the structure above.
+
+### Checked and not checked
+
+- Checked: unit tests of the prompt (order, locks, leave-out, nothing about people, text or the film's rules), of the import of the `leaveOut` column and of the cleaning of style lines; the type check; the full suite.
+- Live, in a second editor on the packaged-test build with the real image service, the sent text read from the app's own process: 3 props (the great bell, the nest, the handbell) twice each. All six pictures show one object alone on a plain light backdrop, no people, birds, animals, text or scene. The sent prompt starts with the object, ends with the "Only this one object" line, and has no "never show" list.
+- Not checked: other styles and other image services; the Leave out field in a live picture (unit tests only); a real project with many props.
+
 ## [3.2.97] - 2026-11-25
 
 Tag `v3.2.97`.
@@ -33,6 +60,7 @@ Tag `v3.2.97`.
 - Checked with 4 new tests that run the real tool: the reported dub (an original clip on the Timeline, two lines given starts of 0.2 s and 3 s: the answer is 0.2 s to 5.2 s and agrees with the clips on the Timeline), a mix of lines with and without a start, the natural case (start 10, answer 10 to 16.5), and the layout itself (a start is exact, the lines after follow from it, bad starts are ignored, a silent line can be given one). The full suite (2,172 tests, 1 skipped) and the typecheck pass; `npm run fuzz:voice` now also gives lines random starts, bad ones among them: 7 seeds of 3,000 rounds and one of 12,000 found nothing.
 - **Not checked.** The packaged app with this fix: it was found there, and the tool's own test runs the same handler, but nothing was rebuilt for it.
 - **Not built.** Nothing else about dub placement was changed.
+
 
 ## [3.2.96] - 2026-11-25
 
