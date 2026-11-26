@@ -171,3 +171,15 @@ test('a prompt marked as written is sent in its own order, except for Midjourney
   assert.notEqual(adaptPromptForModel('veo-studio-image', written, { kind: 'image' }), written);
   assert.notEqual(adaptPromptForModel('midjourney', written, { kind: 'image', asWritten: true }), written);
 });
+
+test('film rules in the negatives are not sent as things to avoid (the pigeons in the bell room)', () => {
+  const out = adaptPromptForModel('generic-image', 'Juno and Bolt under a huge bronze bell. No dark shadows, no violence, no text in the picture except the title card.', {
+    kind: 'image',
+    aspectRatio: '16:9',
+    negatives: ['beeping between words', 'shot shows danger to the birds', 'gore'],
+  });
+  const avoid = /Avoid: ([^.]*)\./.exec(out)?.[1] || '';
+  assert.ok(avoid.includes('dark shadows') && avoid.includes('violence') && avoid.includes('gore'), out);
+  assert.ok(avoid.includes('text in the picture') && !/title card/i.test(avoid), out);
+  assert.ok(!/bird|beeping/i.test(out), out);
+});

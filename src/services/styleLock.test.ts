@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { fitSettingLabel, unknownLookIds, moodboardLook, MOODBOARD_LOOK_ONLY_CATEGORIES, worldExclusions, buildWorldLook, joinStyleParts, resolveStyleLock, splitLookNotes, stripPhotoWording, styleLockFromBrief, styleLockWriterNote } from './styleLock.ts';
+import { styleLockLead, styleLockTrail, isPictureTerm, fitSettingLabel, unknownLookIds, moodboardLook, MOODBOARD_LOOK_ONLY_CATEGORIES, worldExclusions, buildWorldLook, joinStyleParts, resolveStyleLock, splitLookNotes, stripPhotoWording, styleLockFromBrief, styleLockWriterNote } from './styleLock.ts';
 import { adaptPromptForModel, promptStyleGuide } from './promptStyle.ts';
 
 const MINIATURE = 'Classical Indian miniature painting, 16:9, saffron, deep blue and gold palette, soft golden light, fine gold linework';
@@ -233,4 +233,26 @@ test('a picture of one character or object takes the palette notes only, not the
   ] };
   assert.deepEqual(moodboardLook(board, MOODBOARD_LOOK_ONLY_CATEGORIES).direction, ['Butter yellow, sky blue, peach']);
   assert.equal(moodboardLook(board).direction.length, 4);
+});
+
+test('a rule about the film is not a thing to leave out of a picture (the pigeons in the bell room)', () => {
+  assert.equal(isPictureTerm('shot shows danger to the birds'), false);
+  assert.equal(isPictureTerm('beeping between words'), false);
+  assert.equal(isPictureTerm('background music'), false);
+  assert.equal(isPictureTerm('dark shadows'), true);
+  assert.equal(isPictureTerm('violence'), true);
+  assert.equal(isPictureTerm('film grain'), true);
+  assert.equal(isPictureTerm('violent scenes'), true);
+});
+
+test('never-show lists drop film rules and keep the picture terms', () => {
+  const notes = 'Soft light. Avoid: dark shadows, violence, text in the picture except the title card, beeping between words, shot shows danger to the birds.';
+  assert.deepEqual(splitLookNotes(notes).never, ['dark shadows', 'violence', 'text in the picture']);
+  assert.deepEqual(worldExclusions('No shot shows danger to the birds. No modern packaging, branding.'), ['modern packaging', 'branding']);
+});
+
+test('the style lock names the look without the word "family" (it drew a family into an empty room)', () => {
+  const lock = { medium: 'polished 3D family animation' };
+  assert.equal(styleLockLead(lock), 'Art style: polished 3D animation.');
+  assert.ok(!/family/i.test(styleLockTrail(lock)));
 });

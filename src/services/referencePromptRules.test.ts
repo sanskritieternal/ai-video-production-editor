@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { baseImageForRegeneration, OBJECT_ONLY_RULE, ONE_CHARACTER_RULE, peopleRuleFor, forObjectPicture, withoutTextCues } from './referencePromptRules.ts';
+import { baseImageForRegeneration, EMPTY_PLACE_RULE, OBJECT_ONLY_RULE, ONE_CHARACTER_RULE, peopleRuleFor, forObjectPicture, withoutTextCues } from './referencePromptRules.ts';
 
 const base = { name: 'x', prompt: '', description: '' };
 
@@ -18,8 +18,9 @@ test('a prop meant to be shown with a person gets no rule', () => {
   assert.equal(peopleRuleFor({ ...base, type: 'prop', description: 'a lantern held in one hand' }), '');
 });
 
-test('an environment reference gets no rule', () => {
+test('an environment reference shows the empty place, unless it is described as busy', () => {
   assert.equal(peopleRuleFor({ ...base, type: 'environment', prompt: 'a crowded market square' }), '');
+  assert.equal(peopleRuleFor({ ...base, type: 'environment', prompt: 'interior of a stone clock tower bell room' }), EMPTY_PLACE_RULE);
 });
 
 test('Generate again hands over the old picture; Start over from the text hands over nothing', () => {

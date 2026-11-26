@@ -125,10 +125,13 @@ export const stripPhotoWording = (sentence: string): string => {
 const LOCK_LEAD = 'Art style: ';
 const LOCK_TRAIL = 'Keep the whole image in this art style';
 
-export const styleLockLead = (lock: StyleLock) => `${LOCK_LEAD}${lock.medium}.`;
+/** "family animation" is a look, but the model reads "family" as people (a retest drew a whole family into an empty bell room). */
+const mediumForPrompt = (medium: string): string => medium.replace(/\bfamily[- ](animation|film|friendly)\b/gi, '$1');
+
+export const styleLockLead = (lock: StyleLock) => `${LOCK_LEAD}${mediumForPrompt(lock.medium)}.`;
 
 export const styleLockTrail = (lock: StyleLock, opts?: { allowNegative?: boolean }) =>
-  `${LOCK_TRAIL}: every figure, face, hand, object and background is rendered in the ${lock.medium} style${opts?.allowNegative === false ? '' : ', never photorealistic'}.`;
+  `${LOCK_TRAIL}: every figure, face, hand, object and background is rendered in the ${mediumForPrompt(lock.medium)} style${opts?.allowNegative === false ? '' : ', never photorealistic'}.`;
 
 /** A sentence an earlier adapt pass added (prompts of rendered shots are saved and adapted again). */
 export const isStyleLockSentence = (sentence: string) => {
@@ -158,6 +161,17 @@ export type WorldLook = {
   never: string[];
 };
 
+/**
+ * A "never show" entry is sent to the image model as a thing to leave out. A rule about the film (not about what a picture
+ * holds) turns into the opposite: "No shot shows danger to the birds" became "Avoid: shot shows danger to the birds" and
+ * the bell room filled with pigeons, and "beeping between words" is a sound rule. Such entries are not picture terms.
+ */
+export const isPictureTerm = (term: string): boolean =>
+  !/\bshots?\b|\b(?:shows|showing|depicts|depicting|contains|features|involves)\b|\b(?:narrat\w*|dialogue|voice\w*|music|audio|beep\w*|subtitles?|sound effects?)\b/i.test(term);
+
+/** Cleans one never-show term: a title-card exception is dropped ("text in the picture except the title card" keeps "text in the picture"). */
+export const cleanNeverTerm = (term: string): string => term.trim().replace(/\s+except\b.*$/i, '');
+
 const NEVER_LEAD = /^(?:(?:must |should )?never(?: be)?(?: shown| show| seen| appears?| included?| used?| depict(?:ed)?)?|avoid|do not (?:show|include|use|depict)|don't (?:show|include|use|depict)|must not appear|not shown|no)\b\s*[:\-–—]?\s*/i;
 
 /** Splits art direction notes into direction ("saffron and gold") and exclusions ("Never shown: gore, …"). */
@@ -169,8 +183,8 @@ export const splitLookNotes = (notes: string | null | undefined): { direction: s
     if (!sentence) continue;
     if (NEVER_LEAD.test(sentence)) {
       for (const term of sentence.replace(NEVER_LEAD, '').split(/\s*[,;]\s*/)) {
-        const cleaned = term.trim().replace(/^(?:and|or)\s+/i, '');
-        if (cleaned) never.push(cleaned);
+        const cleaned = cleanNeverTerm(term.trim().replace(/^(?:and|or)\s+/i, ''));
+        if (cleaned && isPictureTerm(cleaned)) never.push(cleaned);
       }
     } else {
       direction.push(sentence);
@@ -191,8 +205,8 @@ export const worldExclusions = (...texts: Array<string | null | undefined>): str
       if (!match) continue;
       const body = match[1].replace(/\s+(?:is|are)\s+(?:ever\s+)?(?:shown|seen|used|allowed|spoken|included)\b.*$/i, '');
       for (const term of body.split(/\s*,\s*(?:or\s+|and\s+)?|\s+or\s+/i)) {
-        const cleaned = term.trim().replace(/^(?:and|or|no|never|without)\s+/i, '');
-        if (cleaned && cleaned.length <= 40) out.push(cleaned);
+        const cleaned = cleanNeverTerm(term.trim().replace(/^(?:and|or|no|never|without)\s+/i, ''));
+        if (cleaned && cleaned.length <= 40 && isPictureTerm(cleaned)) out.push(cleaned);
       }
     }
   }
