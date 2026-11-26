@@ -20,6 +20,20 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.110] - 2026-11-27
+
+Packaged and tagged v3.2.110.
+
+### Fixed
+
+- **Expression pictures on a character sheet are framed the same, with the face filling the frame.** In the Look tab, the Neutral expression came out smaller than the other seven (a head and shoulders in a small part of the picture, with a lot of empty space). The prompt asked for "head and shoulders only", which the model read loosely. Every expression now asks for "the head fills the frame from forehead to chin, with only a sliver of the shoulders". Two wordings were tried against the old one on a person and a fox; the first ("the face fills most of the frame") framed tighter than before, and this stronger one is the shipped wording.
+
+### Checked and not checked
+
+- Checked: the type check and the full test suite; the prompt test now checks the new framing line and that the old words are gone.
+- Checked in the 3.2.110 package against the 3.2.109 build: see the git tag message.
+- Not checked: the other six expressions with the new wording (only Neutral and one other were compared).
+
 ## [3.2.109] - 2026-11-26
 
 Packaged and tagged v3.2.109.
