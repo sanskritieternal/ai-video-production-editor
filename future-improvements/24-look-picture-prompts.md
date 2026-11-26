@@ -30,7 +30,7 @@ Common ending: `wide 16:10 frame, original scene, no text, no logos, no watermar
 | rubber-hose-cartoon | a cheerful round-limbed character dancing beside a lamppost |
 | gouache-picture-book | a bear sitting under a big red tree with a picnic basket |
 | whiteboard-sketch-explainer | a whiteboard sketch of a water cycle with arrows and small labels shown as plain marks |
-| found-footage-horror | a dark corridor in a house seen through a shaky camera with a faint figure far away |
+| found-footage-horror | a dark corridor in a house seen through a night-vision camera with a faint figure far away, a clean frame with no camera interface, no recording label and no date |
 | folk-horror-pastoral | a field of tall wheat with a ring of stones and a scarecrow at dusk |
 | cosmic-dread | a tiny figure on a barren plain under an enormous dim shape in the sky |
 | dark-fairy-tale | a twisted forest path with lanterns and a small red-hooded silhouette |

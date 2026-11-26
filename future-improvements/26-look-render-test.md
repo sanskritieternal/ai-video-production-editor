@@ -50,3 +50,10 @@ Run on 2026-11-25 to answer the last open question of plans 24 and 25 ("how each
 - **Not yet tested in a project:** the 47 older looks from 3.2.90 (only Nature Documentary Wide and Cold War Spy Grain were rendered).
 
 The scripts used for the pictures and these render tests are in `scripts/look-tools/` (see its README).
+
+## Third test: the 47 older looks of 3.2.90 (2026-11-26)
+Each look rendered as the only shot of its own project (same market-square scene, Veo Studio, installed 3.2.101): all 47 rendered, all clearly different from one another, 43 followed their description.
+- **Weak** (looked like a normal photo): 16mm Indie Grain (no visible grain), CRT Screen Glow (no scanlines or phosphor), Holographic Interface (faint panels), Clean Studio Product (only brightened the square).
+- **Readable text drawn into the picture**: Silent Film Era (a painted title card), Found-Footage Horror (REC label and a date stamp), Whiteboard Sketch Explainer (labels such as "CLOCK TOWER"), Photocopy Zine Collage (handwriting). The text repeats in every shot made with the look.
+- **Fixed in 3.2.102**: the eight prompts were reworded and tried as overrides first (`--overrides`); all eight improved and none got worse. Silent Film, Found-Footage, Whiteboard, Zine and Holographic now have avoid lists for the text; 16mm asks for "heavy visible film grain"; CRT asks for a picture "photographed off a CRT television screen"; Clean Studio asks for the subject isolated on a pure white backdrop with no environment. The eight tile pictures were made again; the Found-Footage tile needed an explicit "no camera interface, recording label or date" in its subject, and the subject in plan 24 was changed to match.
+- **Not fixed**: the neutral scene is a market square, so aerial and food looks show the person tiny or blurred, which is what those looks do.
