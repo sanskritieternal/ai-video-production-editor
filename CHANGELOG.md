@@ -20,6 +20,22 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.108] - 2026-11-26
+
+Packaged and tagged v3.2.108.
+
+### Fixed
+
+- **A Gemini key that has run out of quota now stops with a message, instead of about 40 minutes of "Reviewing...".** In a check with a key whose quota was used up, Gemini Continuity Review retried the "You exceeded your current quota ... billing details" error five times for each of the 15 shots (waiting 2, 4, 8 and 16 seconds), showed no progress, and ended on an empty summary with no error. A quota that has run out is now recognised and stops at once with one plain sentence ("Gemini says this API key has run out of quota, so nothing more can be sent to it for now. Check the plan and billing for the key, or try again later."), and the review stops at the first shot instead of trying the others and falling back to the embedding review, which uses the same key. A short per-minute limit is still waited out, for as long as Gemini says (up to 90 seconds); a plain "resource exhausted" keeps the old backoff. This applies to every Gemini call that used the retry helper, not only the review.
+- **The review shows its progress.** The loading line reads "Running Gemini Continuity Review... shot 3 of 15" while it works.
+
+### Checked and not checked
+
+- Checked: the type check and the full test suite; new tests for how a quota message is read (hard quota, daily limit, per-minute limit with a named wait, plain 429, other errors), for the retry rules (one call and no waiting on a hard quota; the named wait on a per-minute limit; the old backoff and give-up on a plain 429; overloaded, 400, 404 and permission errors as before) and for the plain message.
+- Checked in the 3.2.108 package: see the git tag message.
+- Not done: the review is not listed under Activity (the tracker keeps that as a separate item).
+- Not checked: a real key whose quota is used up (a stand-in answering 429 was used instead).
+
 ## [3.2.107] - 2026-11-26
 
 Packaged and tagged v3.2.107.
