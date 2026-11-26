@@ -471,6 +471,8 @@ export const parseProjectPackage = (files: PackageFile[]): ParsedProjectPackage 
   const byKind = new Map<PackageFileKind, PackageFile>();
   for (const file of files) {
     const kind = classifyPackageFile(file);
+    // The generator writes a report of its own checks next to the package; it is not part of the package, and a warning for it on every import is noise.
+    if (!kind && /^6_Push_Report\.md$/i.test(file.name)) continue;
     if (!kind) { pkg.warnings.push(`"${file.name}" was not recognised as a brief, research, bible, script or shots file and was skipped.`); continue; }
     if (byKind.has(kind)) { pkg.warnings.push(`"${file.name}" is a second ${kind} file and was skipped; "${byKind.get(kind)!.name}" is used.`); continue; }
     byKind.set(kind, file);

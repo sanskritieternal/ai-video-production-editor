@@ -430,3 +430,9 @@ test('importing with replaceShots drops the shots the package does not list and 
   assert.deepEqual(replaced.shotPrompts.map((shot) => shot.shot), [1, 2], 'with it the shot the package does not list is dropped');
   assert.equal(replaced.shotPrompts[0].imageUrl, 'file:///s1.png', 'and the listed shot keeps its picture');
 });
+
+test('the push report of the generator is left out quietly, other unknown files are still reported (GEN-030)', () => {
+  const pkg = parseProjectPackage([...FILES, { name: '6_Push_Report.md', text: '# Push report' }, { name: 'notes.md', text: 'something else' }]);
+  assert.ok(!pkg.warnings.some((warning) => warning.includes('6_Push_Report.md')), pkg.warnings.join(' | '));
+  assert.ok(pkg.warnings.some((warning) => warning.includes('notes.md') && warning.includes('was skipped')), pkg.warnings.join(' | '));
+});

@@ -23,6 +23,9 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - **Importing a package with "replace shots" no longer wipes the pictures and clips of the shots it lists.** The option is meant to drop the shots the package does not list. It started from an empty list, so a shot the package did list lost its generated picture and clips as well, and had to be made again. Now the listed shots are merged as in any re-import (they keep their pictures and clips) and only the unlisted ones are dropped. ScriptFlow's "Replace shots" is not touched: it still starts from a clean list.
   - Unit-tested through the whole import (a listed shot keeps its picture, an unlisted one is dropped, and without the option the extra shot stays).
   - Not checked live: the import screen does not offer the option; it is used by the agent import tool.
+- **Importing a script package no longer warns about the generator's push report.** The generator writes `6_Push_Report.md` next to the package files; every import printed "was not recognised ... and was skipped" for it. That file is now left out quietly. Any other unknown file is still reported.
+  - Unit-tested (the report gives no warning, an unknown file still does).
+  - Not checked live: an import of a generator project in the app.
 
 ### Removed
 
