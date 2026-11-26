@@ -20,6 +20,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.106] - 2026-11-26
+
+Packaged and tagged v3.2.106.
+
+### Fixed
+
+- **A batch can no longer be started twice at once.** On Storyboard, Regenerate > "All 2" (and every other batch start: Generate remaining, From the first, Selected, From a chosen item) asks for a confirmation first, and the check "is a batch already running?" was made before that dialog. Two starts in quick succession (a very fast double click, Enter pressed twice) both passed it, both showed a dialog, and confirming both launched two batches: in a test, shot 5 got two new versions and shot 6 got none. While one start is waiting for its confirmation, a second is now turned away, and the check is made again just before launching. A resumed batch is also held back while a start is waiting.
+
+### Checked and not checked
+
+- Checked: reproduced live in the installed 3.2.103 (two starts in one instant, both dialogs confirmed: shot 5 went from 2 to 4 versions, shot 6 stayed at 2); the type check and the full test suite; new tests for the start gate (two starts in the same instant launch one batch; the gate opens again after a finished, cancelled or failed start). Checked again in the 3.2.106 package: see the git tag message.
+- Not checked: a long batch of about 75 frames (APP-082).
+
 ## [3.2.105] - 2026-11-26
 
 Packaged and tagged v3.2.105.

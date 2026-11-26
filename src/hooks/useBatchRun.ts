@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  createBatchRun, planBatchQueue, describeBatchProgress, checkpointFromSnapshot, unresolvedFailures, isBatchSettled, saveBatchCheckpoint, loadBatchCheckpoint, pendingFromCheckpoint, resumeFromCheckpoint,
-  type BatchCheckpoint, type BatchFailure, type BatchItem, type BatchItemResult, type BatchPlanMode, type BatchPlanOptions, type BatchRun, type BatchSnapshot,
+  createBatchRun, createStartGate, planBatchQueue, describeBatchProgress, checkpointFromSnapshot, unresolvedFailures, isBatchSettled, saveBatchCheckpoint, loadBatchCheckpoint, pendingFromCheckpoint, resumeFromCheckpoint,
+  type StartGate, type BatchCheckpoint, type BatchFailure, type BatchItem, type BatchItemResult, type BatchPlanMode, type BatchPlanOptions, type BatchRun, type BatchSnapshot,
 } from '../services/batchRun';
 import { startTask, type TaskHandle, type TaskKind } from '../services/taskCenter';
 import { confirmAction, notify } from '../services/appDialogs';
@@ -25,12 +25,14 @@ type Live = {
   /** Releases the keep-awake hold taken when the batch started. */
   endGuard: (() => void) | null;
   listeners: Set<() => void>;
+  /** One start at a time: a start waits on its confirmation dialog, and a second one must not slip in meanwhile. */
+  gate: StartGate;
 };
 const live = new Map<string, Live>();
 const liveFor = (key: string): Live => {
   let entry = live.get(key);
   if (!entry) {
-    entry = { run: null, snapshot: null, lastFailed: [], mode: null, settled: false, runItem: async () => false, labelOf: (id) => id, task: null, endGuard: null, listeners: new Set() };
+    entry = { run: null, snapshot: null, lastFailed: [], mode: null, settled: false, runItem: async () => false, labelOf: (id) => id, task: null, endGuard: null, listeners: new Set(), gate: createStartGate() };
     live.set(key, entry);
   }
   return entry;
@@ -183,7 +185,7 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
     });
   }, [key]);
 
-  const start = useCallback(async (mode: BatchPlanMode, planOptions: BatchPlanOptions = {}) => {
+  const startUnlocked = useCallback(async (mode: BatchPlanMode, planOptions: BatchPlanOptions = {}) => {
     const target = liveFor(key);
     if (target.snapshot && ACTIVE.includes(target.snapshot.status)) return false;
     const current = optionsRef.current;
@@ -216,18 +218,26 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
     } else if (plan.blocked.length) {
       notify(`${plan.blocked.length} skipped: ${plan.blocked[0].label}: ${plan.blocked[0].reason}`, { tone: 'info' });
     }
+    // The dialog above can stay open a long time; look again, because a batch may have started meanwhile (a resumed one).
+    if (target.snapshot && ACTIVE.includes(target.snapshot.status)) return false;
     launch(plan.queue, mode);
     return true;
   }, [key, launch]);
+
+  const start = useCallback((mode: BatchPlanMode, planOptions: BatchPlanOptions = {}) => (
+    liveFor(key).gate.run(() => startUnlocked(mode, planOptions), false)
+  ), [key, startUnlocked]);
 
   const checkpointLeft = useMemo(() => (checkpoint ? pendingFromCheckpoint(checkpoint, items) : []), [checkpoint, items]);
 
   const resumeCheckpoint = useCallback(() => {
     if (!checkpoint) return;
+    const target = liveFor(key);
+    if (target.gate.isBusy() || (target.snapshot && ACTIVE.includes(target.snapshot.status))) return;
     const plan = resumeFromCheckpoint(checkpoint, optionsRef.current.items);
     if (plan.queue.length === 0) { saveBatchCheckpoint(null, page, projectKey); setCheckpoint(null); return; }
     launch(plan.queue, checkpoint.mode, { completed: plan.completed, failed: plan.failed });
-  }, [checkpoint, launch, page, projectKey]);
+  }, [checkpoint, key, launch, page, projectKey]);
 
   const discardCheckpoint = useCallback(() => {
     saveBatchCheckpoint(null, page, projectKey);
