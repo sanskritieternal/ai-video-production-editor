@@ -110,5 +110,14 @@ Nobody listened to the film; the 15 clips were checked by measurement and transc
 - **An early worry was wrong:** a crude loudness measure suggested some lines were rushed or cut (shot 9: 18 words in 3.7 s); the transcript shows all 18 words are there.
 - Not covered: whether the same character sounds like the same person from clip to clip, and the sound effects and music (no key, nothing was made).
 
+## Prop pictures rebuilt and retested (3.2.98, 2026-11-26)
+
+The bell, nest and handbell kept coming back as scenes with people, birds and made-up titles through about ten builds of word changes. This round started by reading what the app really sent to the image service (the prompt text only, read from the app's own process in a second editor on a copy of the settings).
+
+- **Cause found.** The object was about 15 words at the end of a prompt of about 120, behind a long style block, the film's own "never show" list (it named birds) and look notes that named a title card. The rule that asked for "one object only" switched itself off because a prop's text had the word "family". The app also reordered the prompt and put the object last.
+- **Fix (3.2.98).** The prop and product picture is built like the character picture: the object, the look, a plain background, framing, "Only this one object is in the picture", locks, and the new **Leave out** text. It is sent as written, and the card's prompt panel shows the same text. The generator got a checker warning with the reasons (people words, style line, place, text words, "no ..." rules, more than 30 words) and the `leaveOut` column.
+- **Result.** 3 props (the great bell, the nest, the handbell) twice each with the real image service: all six pictures are one object alone on a plain light backdrop, with no people, birds, animals, text or scene. The sent prompt began with the object and ended with the "Only this one object" line.
+- Not covered: other styles and image services, the Leave out field in a live picture (unit tests only), a project with many props.
+
 ## Not tested (needs keys or was not done)
 Real music and effects, Record narrator, Check frames, the Gemini continuity review and Marketing images (no keys); "Place text cards" was tried with `drawn: app` (see the card test).
