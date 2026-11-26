@@ -72,7 +72,8 @@ test('every new look has its picture, a small JPEG tile', () => {
     const file = new URL(`${look.id}.jpg`, folder);
     assert.ok(existsSync(file), `${look.label}: missing src/assets/styles/looks/${look.id}.jpg`);
     const size = statSync(file).size;
-    assert.ok(size > 4 * 1024 && size < 200 * 1024, `${look.label}: picture is ${size} bytes`);
+    // The floor only catches an empty or broken file: a mug on a white studio backdrop is a legitimate 3.5 KB tile.
+    assert.ok(size > 2 * 1024 && size < 200 * 1024, `${look.label}: picture is ${size} bytes`);
     const head = readFileSync(file).subarray(0, 3);
     assert.deepEqual([...head], [0xff, 0xd8, 0xff], `${look.label}: not a JPEG`);
   }
@@ -111,4 +112,26 @@ test('look prompts describe a style, not a subject that would appear in every sh
   assert.ok(/avoid: [^}]*speech bubbles/.test(lineOf('webtoon-vertical-comic')), 'Webtoon must avoid speech bubbles');
   // Retro 80s came out clean and modern.
   assert.ok(/film grain/.test(lineOf('retro-80s-anime')), 'Retro 80s must ask for film grain');
+});
+
+test('looks that drew text into the picture avoid it, and the weak looks name what makes them recognisable', () => {
+  const lineOf = (id: string) => lookLines.find((line) => line.includes(`id: '${id}'`)) || '';
+  const avoidOf = (id: string) => /avoid: '([^']*)'/.exec(lineOf(id))?.[1] || '';
+  const promptOf = (id: string) => /prompt: '([^']*)'/.exec(lineOf(id))?.[1] || '';
+  // Render test, 2026-11-26: these four put readable text in the picture, and the text repeats in every shot made with the look.
+  assert.match(avoidOf('silent-film-era'), /title cards/);
+  assert.ok(!/title card/.test(promptOf('silent-film-era')), 'Silent Film must not ask for a painted-on title card');
+  assert.match(avoidOf('found-footage-horror'), /timestamp/);
+  assert.match(avoidOf('found-footage-horror'), /REC label/);
+  assert.match(avoidOf('whiteboard-sketch-explainer'), /labels/);
+  assert.match(avoidOf('whiteboard-sketch-explainer'), /readable text/);
+  assert.match(avoidOf('photocopy-zine-collage'), /handwriting/);
+  assert.ok(!/handwritten/.test(promptOf('photocopy-zine-collage')), 'Zine must not ask for handwritten marks');
+  assert.match(avoidOf('holographic-interface'), /readable text/);
+  // These four came out looking like a normal photo.
+  assert.match(promptOf('16mm-indie-grain'), /heavy visible film grain/);
+  assert.match(promptOf('crt-screen-glow'), /photographed off a CRT television screen/);
+  assert.match(promptOf('holographic-interface'), /hologram panels/);
+  assert.match(promptOf('clean-studio-product'), /no environment/);
+  assert.match(avoidOf('clean-studio-product'), /buildings/);
 });
