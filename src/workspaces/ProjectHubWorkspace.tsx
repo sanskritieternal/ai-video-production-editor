@@ -80,6 +80,8 @@ import { PublishPanel } from '../components/PublishPanel';
 import { PackageImportButton } from '../components/PackageImportButton';
 import { ShotReviewButton } from '../components/ShotReviewGrid';
 import { clipVersionsOf, savedClipFileUrl, stripClipAudio } from '../services/stripClipAudio';
+import { buildExpressionPrompt, buildScaleReferencePrompt, buildSwatchPrompt, buildTurnaroundPrompt, EXPRESSION_CHOICES, materialsFromText, TURNAROUND_VIEWS } from '../services/characterSheetPrompts';
+import type { TurnaroundView } from '../services/characterSheetPrompts';
 import { CARD_PLATE_CLEAN_PROMPT, cardTextOf, framePromptForShot, usesAppTextCard } from '../services/textCard';
 import { clearAudioFlags } from '../services/shotChecks';
 import type { StudioToolContext } from '../mcp/toolModules';
@@ -2423,8 +2425,15 @@ const NewProjectModal: React.FC<{
     );
 };
 
+type SheetPictureSpec =
+    | { kind: 'turnaround'; view: TurnaroundView }
+    | { kind: 'expression'; label: string }
+    | { kind: 'swatch'; label: string }
+    | { kind: 'scale' };
+
 const CharacterSheetModal: React.FC<{
     character: ReferenceItem;
+    onMakeSheetPicture: (characterId: string, spec: SheetPictureSpec) => Promise<string>;
     onClose: () => void;
     onUpdate: (id: string, updates: Partial<ReferenceItem>) => void;
     onUpdateOutfit: (characterId: string, outfitId: string, updates: Partial<CharacterOutfit>) => void;
@@ -2443,6 +2452,7 @@ const CharacterSheetModal: React.FC<{
     angleSameLabel: string;
 }> = ({
     character,
+    onMakeSheetPicture,
     onClose,
     onUpdate,
     onUpdateOutfit,
@@ -2579,6 +2589,51 @@ const CharacterSheetModal: React.FC<{
             const next = materialSwatches.map((item) => (item.id === id ? { ...item, ...updates } : item));
             update({ materialSwatches: next });
         };
+        // Generate buttons of the Look tab. One kind runs at a time; each picture is saved as soon as it is made.
+        const [sheetBusy, setSheetBusy] = useState<string | null>(null);
+        const [sheetError, setSheetError] = useState('');
+        const [pickedExpressions, setPickedExpressions] = useState<string[]>(['Neutral', 'Happy', 'Sad', 'Angry']);
+        const [swatchInput, setSwatchInput] = useState('');
+        const hasBasePicture = Boolean(character.imageUrl);
+        const suggestedMaterials = materialsFromText(character.description, ...(character.outfits || []).map((outfit) => outfit.prompt));
+        const runSheetJob = async (busyKey: string, job: () => Promise<void>) => {
+            if (sheetBusy) return;
+            setSheetBusy(busyKey);
+            setSheetError('');
+            try { await job(); } catch (error) { setSheetError(error instanceof Error ? error.message : String(error)); } finally { setSheetBusy(null); }
+        };
+        const makeTurnarounds = (views: TurnaroundView[]) => runSheetJob('turnaround', async () => {
+            const next = { ...turnaroundUrls };
+            for (const view of views) {
+                next[view] = await onMakeSheetPicture(character.id, { kind: 'turnaround', view });
+                update({ turnaroundUrls: { ...next } });
+            }
+        });
+        const makeExpressions = () => runSheetJob('expression', async () => {
+            const next = [...expressionSet];
+            for (const label of pickedExpressions) {
+                const url = await onMakeSheetPicture(character.id, { kind: 'expression', label });
+                const existing = next.findIndex((item) => item.label.trim().toLowerCase() === label.toLowerCase());
+                if (existing >= 0) next[existing] = { ...next[existing], url };
+                else next.push({ id: buildSheetId(), label, url });
+                update({ expressionSet: [...next] });
+            }
+        });
+        const makeSwatches = () => runSheetJob('swatch', async () => {
+            const wanted = (swatchInput.trim() ? swatchInput.split(',') : suggestedMaterials).map((item) => item.trim()).filter(Boolean).slice(0, 8);
+            if (wanted.length === 0) throw new Error('Type the materials first, for example: leather, linen, brass.');
+            const next = [...materialSwatches];
+            for (const label of wanted) {
+                const url = await onMakeSheetPicture(character.id, { kind: 'swatch', label });
+                const existing = next.findIndex((item) => item.label.trim().toLowerCase() === label.toLowerCase());
+                if (existing >= 0) next[existing] = { ...next[existing], url };
+                else next.push({ id: buildSheetId(), label, url });
+                update({ materialSwatches: [...next] });
+            }
+        });
+        const makeScaleReference = () => runSheetJob('scale', async () => {
+            update({ scaleReferenceUrl: await onMakeSheetPicture(character.id, { kind: 'scale' }) });
+        });
         const resolveSavedAngles = () => {
             const savedPresetIds = character.anglePresetIds || [];
             const savedPresets = savedPresetIds
@@ -2887,7 +2942,22 @@ const CharacterSheetModal: React.FC<{
                                             />
                                         </div>
                                         <div className="space-y-3">
-                                            <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Turnarounds</div>
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Turnarounds</div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => { void makeTurnarounds(TURNAROUND_VIEWS.map((view) => view.key)); }}
+                                                    disabled={!hasBasePicture || Boolean(sheetBusy)}
+                                                    title={hasBasePicture ? 'Makes the front, side and back pictures from the base picture (3 pictures)' : 'Make the base picture first'}
+                                                    className="text-[10px] px-2 py-1 rounded bg-action text-white hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
+                                                >
+                                                    {sheetBusy === 'turnaround' ? 'Generating...' : 'Generate turnaround (3 pictures)'}
+                                                </button>
+                                            </div>
+                                            {!hasBasePicture && (
+                                                <div className="text-xs text-fg-subtle">These pictures are made from the character&apos;s base picture. Make the base picture first (close this sheet and generate the character), or upload your own below.</div>
+                                            )}
+                                            {sheetError && <div role="alert" className="text-xs text-red-400">{sheetError}</div>}
                                             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                                                 {([
                                                     { key: 'front', label: 'Front' },
@@ -2927,6 +2997,16 @@ const CharacterSheetModal: React.FC<{
                                                                         }}
                                                                     />
                                                                 </label>
+                                                                {hasBasePicture && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => { void makeTurnarounds([key]); }}
+                                                                        disabled={Boolean(sheetBusy)}
+                                                                        className="text-[10px] text-accent hover:text-accent disabled:opacity-50"
+                                                                    >
+                                                                        {url ? 'Again' : 'Generate'}
+                                                                    </button>
+                                                                )}
                                                                 {url && (
                                                                     <>
                                                                         <button
@@ -2964,8 +3044,33 @@ const CharacterSheetModal: React.FC<{
                                                     Add Expression
                                                 </button>
                                             </div>
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                {EXPRESSION_CHOICES.map((label) => {
+                                                    const picked = pickedExpressions.includes(label);
+                                                    return (
+                                                        <button
+                                                            key={label}
+                                                            type="button"
+                                                            aria-pressed={picked}
+                                                            onClick={() => setPickedExpressions((prev) => (prev.includes(label) ? prev.filter((item) => item !== label) : [...prev, label]))}
+                                                            className={`px-2 py-1 rounded text-[10px] font-semibold border ${picked ? 'bg-action text-white border-accent' : 'bg-card text-fg-muted border-line hover:border-accent'}`}
+                                                        >
+                                                            {label}
+                                                        </button>
+                                                    );
+                                                })}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => { void makeExpressions(); }}
+                                                    disabled={!hasBasePicture || pickedExpressions.length === 0 || Boolean(sheetBusy)}
+                                                    title={hasBasePicture ? `Makes ${pickedExpressions.length} face pictures from the base picture` : 'Make the base picture first'}
+                                                    className="text-[10px] px-2 py-1 rounded bg-action text-white hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
+                                                >
+                                                    {sheetBusy === 'expression' ? 'Generating...' : `Generate ${pickedExpressions.length} expression${pickedExpressions.length === 1 ? '' : 's'}`}
+                                                </button>
+                                            </div>
                                             {expressionSet.length === 0 ? (
-                                                <div className="text-xs text-fg-subtle">No expressions yet.</div>
+                                                <div className="text-xs text-fg-subtle">No expressions yet.{hasBasePicture ? '' : ' Make the base picture first to generate them.'}</div>
                                             ) : (
                                                 <div className="space-y-2">
                                                     {expressionSet.map((item) => (
@@ -3038,8 +3143,25 @@ const CharacterSheetModal: React.FC<{
                                                     Add Swatch
                                                 </button>
                                             </div>
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <input
+                                                    value={swatchInput}
+                                                    onChange={(e) => setSwatchInput(e.target.value)}
+                                                    placeholder={suggestedMaterials.length ? `Materials, e.g. ${suggestedMaterials.join(', ')}` : 'Materials, e.g. leather, linen, brass'}
+                                                    className="flex-1 min-w-[200px] bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => { void makeSwatches(); }}
+                                                    disabled={Boolean(sheetBusy)}
+                                                    title="Makes one flat close-up picture per material (no base picture needed)"
+                                                    className="text-[10px] px-2 py-1 rounded bg-action text-white hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
+                                                >
+                                                    {sheetBusy === 'swatch' ? 'Generating...' : 'Generate swatches'}
+                                                </button>
+                                            </div>
                                             {materialSwatches.length === 0 ? (
-                                                <div className="text-xs text-fg-subtle">No swatches yet.</div>
+                                                <div className="text-xs text-fg-subtle">No swatches yet. Leave the box empty to use the materials found in the description{suggestedMaterials.length ? ` (${suggestedMaterials.join(', ')})` : ''}.</div>
                                             ) : (
                                                 <div className="space-y-2">
                                                     {materialSwatches.map((item) => (
@@ -3132,6 +3254,17 @@ const CharacterSheetModal: React.FC<{
                                                                 }}
                                                             />
                                                         </label>
+                                                        {hasBasePicture && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => { void makeScaleReference(); }}
+                                                                disabled={Boolean(sheetBusy)}
+                                                                title="Makes one full-body picture next to a measuring marker, using the scale notes"
+                                                                className="text-[10px] bg-action text-white px-2 py-1 rounded hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
+                                                            >
+                                                                {sheetBusy === 'scale' ? 'Generating...' : character.scaleReferenceUrl ? 'Generate again' : 'Generate'}
+                                                            </button>
+                                                        )}
                                                         {character.scaleReferenceUrl && (
                                                             <button
                                                                 type="button"
@@ -3258,7 +3391,7 @@ const CharacterSheetModal: React.FC<{
                                             </div>
                                         </div>
                                         {outfits.length === 0 && (
-                                            <div className="text-xs text-fg-subtle">No outfits generated yet.</div>
+                                            <div className="text-xs text-fg-subtle">No outfits generated yet.{hasBasePicture ? '' : ' Outfits are made from the base picture: make the base picture first.'}</div>
                                         )}
                                         <div className="space-y-3">
                                             {outfits.map(outfit => {
@@ -3543,14 +3676,14 @@ const CharacterSheetModal: React.FC<{
                                                 </div>
                                             </div>
                                         ) : (
-                                            <div className="text-sm text-fg-subtle">No angles generated yet.</div>
+                                            <div className="text-sm text-fg-subtle">No angles generated yet.{hasBasePicture ? '' : ' Angles are made from the base picture: make the base picture first.'}</div>
                                         )}
                                     </div>
                                 )}
                                 {activeTab === 'versions' && (
                                     <div className="space-y-4">
                                         {imageVersions.length === 0 ? (
-                                            <div className="text-sm text-fg-subtle">No versions saved yet.</div>
+                                            <div className="text-sm text-fg-subtle">No versions saved yet. Each picture made for this character is kept here once the base picture exists.</div>
                                         ) : (
                                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                 {imageVersions.map((url, index) => {
@@ -10717,6 +10850,26 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             setReferences(prev => prev.map(ref => ref.id === characterId ? { ...ref, isGeneratingAngles: false } : ref));
             handleError(error);
         }
+    };
+
+    /** One picture for a character sheet's Look tab. Returns its url; the sheet stores it. Throws a plain message when it cannot. */
+    const handleMakeSheetPicture = async (characterId: string, spec: SheetPictureSpec): Promise<string> => {
+        const character = references.find(ref => ref.id === characterId);
+        if (!character) throw new Error('This character is no longer in the project.');
+        if (spec.kind === 'swatch') {
+            const prompt = buildSwatchPrompt({ material: spec.label, style: stylePrompt });
+            const image = await generateReferenceImage(prompt, '1:1', undefined, undefined, { objectPicture: true });
+            return image.url;
+        }
+        if (!character.imageUrl) throw new Error('Make the base picture first: this sheet works from it.');
+        const base = { name: character.name, description: character.description, style: stylePrompt };
+        const prompt = spec.kind === 'turnaround' ? buildTurnaroundPrompt({ ...base, view: spec.view })
+            : spec.kind === 'expression' ? buildExpressionPrompt({ ...base, expression: spec.label })
+                : buildScaleReferencePrompt({ ...base, note: character.scaleReferenceNote });
+        const baseImage = await getBase64FromUrl(character.imageUrl);
+        const images = await editAngleImages(prompt, baseImage, { numOutputs: 1, aspectRatio: spec.kind === 'expression' ? '1:1' : '3:4' });
+        if (!images[0]?.url) throw new Error('The model returned no picture. Try again.');
+        return images[0].url;
     };
 
     const handleGenerateOutfitAngles = async (characterId: string, outfitId: string) => {
@@ -21924,6 +22077,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             {activeCharacter && (
                 <CharacterSheetModal
                     character={activeCharacter}
+                    onMakeSheetPicture={handleMakeSheetPicture}
                     onClose={() => setActiveCharacterSheetId(null)}
                     onUpdate={updateReferenceFields}
                     onUpdateOutfit={updateCharacterOutfit}

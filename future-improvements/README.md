@@ -30,6 +30,7 @@ Ideas from the full QA of `03_Ayurveda_Beyond_Herbs` (2026-11-20). Nothing here 
 | 24 | [More visual looks, with groups and search, and the list we are adding](24-visual-look-library.md) | Useful |
 | 25 | [More looks: anime, paper cut-out, print, 3D and folk art (and replacing older thumbnails)](25-more-looks.md) | Useful |
 | 26 | [Look render test: do the new looks shape a project's images? (results and fixes)](26-look-render-test.md) | Reference |
+| 27 | [Generate buttons for the character sheet's Look tab (turnaround, expressions, swatches, scale)](27-character-sheet-generate-buttons.md) | Useful |
 
 Suggested order: 01, then 02, then 04.
 
