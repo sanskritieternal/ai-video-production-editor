@@ -203,3 +203,56 @@ test('a character’s locked voice is saved with the project and read back check
     else delete (globalThis as { window?: unknown }).window;
   }
 });
+
+test('a character sheet\'s Look tab pictures are saved as files, not inline in project.json, and read back', async () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const big = (letter: string) => `data:image/jpeg;base64,${letter.repeat(1_200_000)}`;
+  let savedProject: any = null;
+  let savedAssets: Array<{ relativePath: string }> = [];
+  const api = {
+    saveProject: async ({ project, assets }: { project: any; assets: Array<{ relativePath: string }> }) => { savedProject = project; savedAssets = assets; return { ok: true }; },
+    loadProject: async () => ({ project: savedProject }),
+  };
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: { electron: { project: api } } });
+  try {
+    await saveProjectToFolder('/tmp/project', {
+      storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' } as any,
+      references: [{
+        id: 'c1', type: 'character', name: 'Mira', description: '', prompt: '', imageUrl: null, isGenerating: false,
+        turnaroundUrls: { front: big('A'), back: big('B') },
+        expressionSet: [{ id: 'e1', label: 'Happy', url: big('C') }, { id: 'e2', label: 'Sad', url: '' }],
+        materialSwatches: [{ id: 's1', label: 'leather', url: big('D') }],
+        scaleReferenceUrl: big('E'),
+      }] as any,
+      avatars: [], mediaItems: [], timelineClips: [], timelineTracks: [], waveformCache: {},
+    } as any, 'Test project');
+
+    const record = savedProject.references[0];
+    assert.match(record.turnaroundUrls.front, /^media\/images\/references\/sheet\/.+\/turnaround_front\.jpg$/);
+    assert.match(record.turnaroundUrls.back, /turnaround_back\.jpg$/);
+    assert.equal('side' in record.turnaroundUrls, false);
+    assert.match(record.expressionSet[0].url, /expression_e1\.jpg$/);
+    assert.equal(record.expressionSet[0].label, 'Happy');
+    assert.equal(record.expressionSet[1].url, '', 'an expression with no picture stays empty');
+    assert.match(record.materialSwatches[0].url, /swatch_s1\.jpg$/);
+    assert.match(record.scaleReferenceUrl, /scale_reference\.jpg$/);
+    assert.ok(JSON.stringify(savedProject).length < 20_000, 'no picture is left inline in project.json');
+    for (const path of [record.turnaroundUrls.front, record.turnaroundUrls.back, record.expressionSet[0].url, record.materialSwatches[0].url, record.scaleReferenceUrl]) {
+      assert.ok(savedAssets.some((asset) => asset.relativePath === path), `${path} is written as a file`);
+    }
+
+    // Read back: the paths become file urls, and an older project that still holds an inline picture keeps it.
+    savedProject.references[0].turnaroundUrls.side = 'data:image/png;base64,AQID';
+    const loaded = await loadProjectFromFolder('/tmp/project');
+    const back = loaded.references[0];
+    assert.match(String(back.turnaroundUrls?.front), /^file:/);
+    assert.equal(back.turnaroundUrls?.side, 'data:image/png;base64,AQID');
+    assert.match(String(back.expressionSet?.[0].url), /^file:.*expression_e1\.jpg$/);
+    assert.equal(back.expressionSet?.[1].url, '');
+    assert.match(String(back.materialSwatches?.[0].url), /^file:/);
+    assert.match(String(back.scaleReferenceUrl), /^file:/);
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'window', original);
+    else delete (globalThis as { window?: unknown }).window;
+  }
+});
