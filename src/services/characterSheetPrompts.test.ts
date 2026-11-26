@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  appearanceOf,
+  buildExpressionPrompt,
+  buildScaleReferencePrompt,
+  buildSwatchPrompt,
+  buildTurnaroundPrompt,
+  EXPRESSION_CHOICES,
+  materialsFromText,
+  TURNAROUND_VIEWS,
+} from './characterSheetPrompts.ts';
+
+const hero = { name: 'Mira', description: 'A tall courier in a green leather coat. She meets Tomas at the dock and they fight.', style: 'soft watercolour' };
+
+test('appearance keeps only the first sentence, so story events and co-stars stay out', () => {
+  assert.equal(appearanceOf(hero.description), 'A tall courier in a green leather coat');
+  assert.equal(appearanceOf(undefined), '');
+  const prompt = buildTurnaroundPrompt({ ...hero, view: 'front' });
+  assert.ok(!/Tomas|dock|fight/.test(prompt));
+});
+
+test('each turnaround view names its own direction and keeps identity from the base picture', () => {
+  assert.deepEqual(TURNAROUND_VIEWS.map((view) => view.key), ['front', 'side', 'back']);
+  const prompts = TURNAROUND_VIEWS.map((view) => buildTurnaroundPrompt({ ...hero, view: view.key }));
+  assert.equal(new Set(prompts).size, 3);
+  assert.match(prompts[0], /facing the camera/);
+  assert.match(prompts[1], /profile/);
+  assert.match(prompts[2], /from directly behind/);
+  for (const prompt of prompts) {
+    assert.ok(prompt.startsWith('soft watercolour'));
+    assert.match(prompt, /strict identity anchor/);
+    assert.match(prompt, /Mira/);
+    assert.match(prompt, /no text/);
+  }
+});
+
+test('an expression prompt is a face close-up with the chosen expression', () => {
+  assert.equal(EXPRESSION_CHOICES.length, 8);
+  const prompt = buildExpressionPrompt({ ...hero, expression: 'Surprised' });
+  assert.match(prompt, /clearly surprised expression/);
+  assert.match(prompt, /head and shoulders only/);
+  assert.match(buildExpressionPrompt({ ...hero, expression: ' ' }), /clearly neutral expression/);
+});
+
+test('a swatch is a flat close-up of a material with no person and no character text', () => {
+  const prompt = buildSwatchPrompt({ material: 'green leather', style: 'soft watercolour' });
+  assert.match(prompt, /extreme close-up of green leather/);
+  assert.match(prompt, /no person, no hands, no text/);
+  assert.ok(!/Mira|identity/.test(prompt));
+  assert.match(buildSwatchPrompt({ material: '' }), /the material/);
+});
+
+test('the scale reference uses the height note when there is one', () => {
+  assert.match(buildScaleReferencePrompt({ ...hero, note: '1.85 m, broad shoulders' }), /1\.85 m, broad shoulders/);
+  assert.match(buildScaleReferencePrompt({ ...hero }), /standard door/);
+});
+
+test('materials are found as whole words, once each, at most six', () => {
+  assert.deepEqual(materialsFromText('A green leather coat with brass buttons', 'linen shirt, leather boots'), ['leather', 'linen', 'brass']);
+  assert.deepEqual(materialsFromText('a woodland guide'), []);
+  assert.equal(materialsFromText('leather linen cotton silk wool denim velvet lace').length, 6);
+});
