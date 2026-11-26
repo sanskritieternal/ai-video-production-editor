@@ -388,6 +388,14 @@ const buildReferenceAnglePath = (reference: ReferenceItem, ext: string, index: n
   return `media/images/references/angles/${safeName}_${safeId}_angle_${angleIndex + 1}.${ext}`;
 };
 
+/** A picture of a character sheet's Look tab (turnaround view, expression, swatch, scale reference). `key` names it, for example `turnaround_front` or `expression_<id>`. */
+export const buildReferenceSheetPath = (reference: ReferenceItem, ext: string, index: number, key: string) => {
+  const safeName = sanitizeName(`${reference.type}_${reference.name}`) || `reference_${index + 1}`;
+  const safeId = sanitizeName(reference.id) || `${index + 1}`;
+  const safeKey = sanitizeName(key) || 'picture';
+  return `media/images/references/sheet/${safeName}_${safeId}/${safeKey}.${ext}`;
+};
+
 const buildReferenceSwimsuitBasePath = (reference: ReferenceItem, ext: string, index: number) => {
   const safeName = sanitizeName(`${reference.type}_${reference.name}`) || `reference_${index + 1}`;
   const safeId = sanitizeName(reference.id) || `${index + 1}`;
@@ -869,6 +877,39 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
       }
     }
 
+    // The Look tab pictures are written to files like the angles; left inline they made every save carry about 1 MB of text each.
+    const persistSheetPicture = async (url: string | undefined, key: string): Promise<string | undefined> => {
+      if (!url) return undefined;
+      const { buffer, path } = await fetchAssetUnlessUnchanged(url, api, folderPath, ledger, (mime) => (
+        buildReferenceSheetPath(reference, resolveExtension(`${reference.name || 'reference'}_${key}`, mime, 'png'), i, key)
+      ));
+      if (buffer) assets.push({ relativePath: path, data: buffer });
+      return path;
+    };
+    let sheetTurnarounds: ReferenceItem['turnaroundUrls'] = undefined;
+    if (reference.turnaroundUrls) {
+      sheetTurnarounds = {};
+      for (const view of ['front', 'side', 'back'] as const) {
+        const saved = await persistSheetPicture(reference.turnaroundUrls[view], `turnaround_${view}`);
+        if (saved) sheetTurnarounds[view] = saved;
+      }
+    }
+    let sheetExpressions: ReferenceItem['expressionSet'] = undefined;
+    if (reference.expressionSet) {
+      sheetExpressions = [];
+      for (const item of reference.expressionSet) {
+        sheetExpressions.push({ ...item, url: (await persistSheetPicture(item.url, `expression_${item.id}`)) || '' });
+      }
+    }
+    let sheetSwatches: ReferenceItem['materialSwatches'] = undefined;
+    if (reference.materialSwatches) {
+      sheetSwatches = [];
+      for (const item of reference.materialSwatches) {
+        sheetSwatches.push({ ...item, url: (await persistSheetPicture(item.url, `swatch_${item.id}`)) || '' });
+      }
+    }
+    const sheetScaleReference = await persistSheetPicture(reference.scaleReferenceUrl, 'scale_reference');
+
     let swimsuitBasePath: string | null = null;
     if (swimsuitBaseUrl) {
       const { buffer, mime } = await fetchAsset(swimsuitBaseUrl, api);
@@ -1014,6 +1055,10 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
       multiAngleMeta: restoreAngleMetadata(rest.multiAngleMeta, multiAnglePaths || []),
       swimsuitBasePath,
       outfits: savedOutfits,
+      ...(sheetTurnarounds ? { turnaroundUrls: sheetTurnarounds } : {}),
+      ...(sheetExpressions ? { expressionSet: sheetExpressions } : {}),
+      ...(sheetSwatches ? { materialSwatches: sheetSwatches } : {}),
+      ...(sheetScaleReference !== undefined ? { scaleReferenceUrl: sheetScaleReference } : {}),
     });
   }
 
@@ -1480,6 +1525,17 @@ export const loadProjectFromFolder = async (folderPath: string) => {
       multiAngleMeta: restoreAngleMetadata(ref.multiAngleMeta, multiAngleUrls),
       swimsuitBaseUrl: resolveAssetUrl(ref.swimsuitBasePath || null) || undefined,
       outfits,
+      // Look tab pictures are saved as files; older projects hold them inline (data: urls), which resolveAssetUrl passes through.
+      ...(ref.turnaroundUrls ? {
+        turnaroundUrls: Object.fromEntries(
+          (['front', 'side', 'back'] as const)
+            .map((view) => [view, resolveAssetUrl(ref.turnaroundUrls?.[view] || null) || undefined] as const)
+            .filter(([, url]) => Boolean(url)),
+        ),
+      } : {}),
+      ...(ref.expressionSet ? { expressionSet: ref.expressionSet.map((item) => ({ ...item, url: resolveAssetUrl(item.url) || '' })) } : {}),
+      ...(ref.materialSwatches ? { materialSwatches: ref.materialSwatches.map((item) => ({ ...item, url: resolveAssetUrl(item.url) || '' })) } : {}),
+      ...(ref.scaleReferenceUrl ? { scaleReferenceUrl: resolveAssetUrl(ref.scaleReferenceUrl) || undefined } : {}),
     };
   });
 

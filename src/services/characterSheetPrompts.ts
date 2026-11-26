@@ -34,7 +34,7 @@ export const buildTurnaroundPrompt = (input: { name: string; description?: strin
   return join([
     input.style,
     subjectLine(input.name, input.description),
-    'Character turnaround sheet picture on a plain light background, no story action or other subjects',
+    'One single picture of exactly one figure on a plain light background, no other views, no model sheet, no story action or other subjects',
     'use the base reference image as strict identity anchor',
     `full body ${view.hint}, standing in a relaxed neutral pose, whole silhouette visible`,
     'keep face, hair, outfit, colours, proportions and materials exactly as in the input image, same lighting',
@@ -45,7 +45,7 @@ export const buildTurnaroundPrompt = (input: { name: string; description?: strin
 export const buildExpressionPrompt = (input: { name: string; description?: string; style?: string; expression: string }): string => join([
   input.style,
   subjectLine(input.name, input.description),
-  'Expression sheet picture on a plain light background',
+  'One single picture of exactly one face on a plain light background, no other faces, no expression chart',
   'use the base reference image as strict identity anchor',
   `tight close-up portrait of the face, head and shoulders only, showing a clearly ${input.expression.trim().toLowerCase() || 'neutral'} expression`,
   'keep facial structure, hair, skin and outfit exactly as in the input image, same lighting',
