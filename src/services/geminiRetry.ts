@@ -34,12 +34,49 @@ export const classifyQuotaError = (message: string): QuotaVerdict => {
   return { kind: 'transient', retryAfterMs: retryAfterMs !== undefined && retryAfterMs <= MAX_QUOTA_WAIT_MS ? retryAfterMs : undefined };
 };
 
+/** "16 h 31 min", "45 min", "40 s". */
+export const describeWait = (seconds: number): string => {
+  const total = Math.max(0, Math.round(seconds));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  if (hours > 0) return minutes > 0 ? `${hours} h ${minutes} min` : `${hours} h`;
+  if (minutes > 0) return `${minutes} min`;
+  return `${total} s`;
+};
+
+/** How long Google says the quota is gone: "retryDelay":"59469s" or "Please retry in 16h31m9.4s". Undefined when it names none. */
+export const quotaWaitSeconds = (text: string): number | undefined => {
+  const delay = /"retryDelay":\s*"(\d+(?:\.\d+)?)s"/.exec(text)?.[1];
+  if (delay !== undefined) return Number(delay);
+  const match = /Please retry in\s+(?:(\d+)h)?\s*(?:(\d+)m(?!s))?\s*(?:(\d+(?:\.\d+)?)s)?/i.exec(text);
+  if (!match || (!match[1] && !match[2] && !match[3])) return undefined;
+  return Number(match[1] || 0) * 3600 + Number(match[2] || 0) * 60 + Number(match[3] || 0);
+};
+
+/**
+ * The sentence the user reads when the quota is gone. Google's answer names the model, the daily limit and when the quota comes
+ * back; those are used when they are there, and the raw JSON of the answer is not shown (tracker APP-113).
+ */
+export const quotaMessageFor = (original: string): string => {
+  const text = String(original || '');
+  const model = /"model":\s*"([^"]+)"/.exec(text)?.[1] || /model:\s*([A-Za-z0-9._-]+)/.exec(text)?.[1];
+  const limitText = /"quotaValue":\s*"(\d+)"/.exec(text)?.[1] || /limit:\s*(\d+)/.exec(text)?.[1];
+  const limit = limitText && Number(limitText) > 0 ? Number(limitText) : undefined;
+  const daily = /PerDay|per day/i.test(text);
+  const wait = quotaWaitSeconds(text);
+  const back = wait !== undefined ? ` It comes back in about ${describeWait(wait)}.` : '';
+  if (daily) {
+    return `Gemini's daily free-tier limit${model ? ` for ${model}` : ''} is used up${limit ? ` (${limit} requests a day)` : ''}.${back} Turn on billing for the key's Google project, or try again later.`;
+  }
+  return `Gemini says this API key has run out of quota, so nothing more can be sent to it for now.${back} Check the plan and billing for the key, or try again later.`;
+};
+
 /** The key's quota is used up. Not worth retrying; the message says what to do. */
 export class GeminiQuotaError extends Error {
   readonly quotaExhausted = true;
   readonly original: string;
   constructor(original: string) {
-    super(`Gemini says this API key has run out of quota, so nothing more can be sent to it for now. Check the plan and billing for the key, or try again later. (${String(original).replace(/\s+/g, ' ').trim().slice(0, 160)})`);
+    super(quotaMessageFor(original));
     this.name = 'GeminiQuotaError';
     this.original = original;
   }
