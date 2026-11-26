@@ -22,7 +22,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [3.2.100] - 2026-11-26
 
-Packaged and tagged: see the git tag .
+Packaged and tagged v3.2.100.
 
 ### Added
 
@@ -35,7 +35,7 @@ Packaged and tagged: see the git tag .
 ### Checked and not checked
 
 - Checked: the type check and the full test suite (2,191 passed, 0 failed); six new tests for the prompts (view named, identity anchor, no story events or co-stars, no person in swatches, materials found as whole words).
-- Not checked: the buttons against a real image model, and the sheet in a project with a character (see the packaged-app check below).
+- Not checked: the buttons against a real image model, and the sheet in a project with a character.
 
 ## [3.2.99] - 2026-11-26
 
