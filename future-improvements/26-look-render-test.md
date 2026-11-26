@@ -34,3 +34,17 @@ Run on 2026-11-25 to answer the last open question of plans 24 and 25 ("how each
 2. Tanjore's avoid list ("human figures") removed the people, and Nature Documentary's ("people") clashed with any shot with people. Tanjore now has no avoid list; Nature Documentary keeps "text overlays, staged poses".
 3. Pixel art invented garbled game interface text. It now avoids "interface text, HUD, readable text".
 4. `project_generate_shot_images` could report "No new frame was produced" while the frame was being saved. It now waits up to 6 seconds for the new frame before reporting a failure.
+
+## Second round (2026-11-26): the other 35 looks of the 3.2.94 groups
+- **First attempt, discarded.** Rendering the 35 looks as consecutive shots of one project was not a fair test: each frame is anchored by the previous one. The giant robot from the Mecha Anime look appeared in every later shot, and the same woman, dog and tower repeated. The looks still changed the rendering style on top (quilled paper, mosaic, chalkboard, crayon, art nouveau, art deco, constructivist), so they do take effect, but the frames were not independent.
+- **Method for a clean test.** Put each look in as the only shot of the project (`project_upsert_shots` with `replace: true`), render, save the project and copy the frame out, then do the next look. 35 of 35 rendered.
+- **Result.** All 35 follow their look: 12 anime and manga, 7 paper and craft, 9 print and graphic, 5 3D and game, 2 folk art. Three had weak spots:
+
+| Look | Problem | Change | Result after the change |
+|---|---|---|---|
+| Mecha Anime | the prompt named a subject ("giant robots"), so a giant robot dominated every frame | now "retro mecha anime style, hard-edged cel shading, mechanical panel lines and decals, dramatic skies, heroic scale" | mecha-style dress and industry, only small robots far away |
+| Webtoon Vertical Comic | "vertical-scroll panel composition" gave narrow comic strips with speech bubbles and text in a 16:9 frame | "one wide comic frame", and avoid "speech bubbles, readable text, multiple panels" | one clean wide frame, no bubbles |
+| Retro 80s Anime | came out clean and modern, no grain | "visible film grain, soft halation glow, airbrushed highlights, slightly faded cel colours, hand-painted backgrounds, neon accents, VHS-era look" | warmer, faded and more 80s in clothing and colour; film grain still not clearly visible |
+
+- The picture tiles for Retro 80s Anime and Webtoon Vertical Comic were generated again from the new prompts. The Mecha tile keeps its robot, since it is an illustration of the look.
+- **Not yet tested in a project:** the 47 older looks from 3.2.90 (only Nature Documentary Wide and Cold War Spy Grain were rendered).
