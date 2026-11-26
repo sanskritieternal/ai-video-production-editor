@@ -15,6 +15,23 @@ Full log with evidence: `ayurveda-beyond-herbs-qa.md`. Script-side issues: `2_SC
 | Shot videos (38) | PASS: 38 of 38 made, 7.85 s, 1080p, 24 fps, with audio |
 | Video audio | Not checked by ear (levels only) |
 
+## Status on 2026-11-26 (packaged 3.2.98)
+
+This report was written on 2026-11-20 for builds 3.2.29 and 3.2.30. Its "Test status" and "Next for the app" sections below are out of date: every fix marked FIXED in source went into builds from 3.2.31 on, and all of it is in 3.2.98. A check of the current source found each fix present (age rule, cards and title text, never-show list from rules, music/SFX/transition notes, quiet-ambience line, narrator voice profile, Concept lore type, Real-World Documentary template, Publish details, Moodboard import).
+
+Live checks made in a second editor on a copy of the settings (3.2.98 code, VEO Studio, Juno QA project):
+
+| Item | Result |
+|---|---|
+| Bug 4, the age number in the character prompt | PASS. The sent prompt has "The person looks about 8 years old, not older"; the picture shows a child of about 8. |
+| Bug 9, ambient sound or speech on a clip with no narration | PASS. The title-card clip was filmed again; the sent prompt ends "Audio: quiet natural ambience only. Avoid: movement, speech, music." Transcription of the new clip found no speech; level about -37 dBFS (rms), peak about -14.5 dBFS. Whether it is ambience or faint music was not judged by ear. |
+| Moodboard page | PASS. 14 categories with the imported notes, plus Uncategorized. |
+| Look tab (World rules and lore) | PASS. 150 library looks in 12 categories, up to 4 can be picked. |
+| Bugs 5, 6 (card text, props on cards) | Seen live in the Juno card test (`4_GENERATOR_TEST_JUNO.md`). |
+| Bug 12 (narrator voice differs per clip) | The machine listening check found the narrator at one pitch over four clips. A recorded voiceover from one voice still needs the ElevenLabs key. |
+| Video model badge "Fixture verified" | Still needs you: confirm in Settings that the custom video mapping points at VEO Studio's API. |
+| Bugs 10 and 11 | Not app bugs (model output and model behaviour). |
+
 ## Bugs
 
 | # | Severity | Problem | Status |
