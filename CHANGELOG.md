@@ -20,6 +20,21 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.102] - 2026-11-26
+
+Packaged and tagged v3.2.102.
+
+### Fixed
+
+- **Four looks that looked like a normal photo now show their style.** Found by a render test of the 47 looks added in 3.2.90 (all 47 rendered and differed from one another; 43 followed their description). **16mm Indie Grain** now asks for heavy visible film grain; **CRT Screen Glow** for a picture "photographed off a CRT television screen" with scanlines, phosphor dots and curved glass; **Holographic Interface** for glowing hologram panels and fine lines floating in a dark space; **Clean Studio Product** for the subject isolated on a pure white backdrop with no environment (and avoiding buildings, streets and outdoor backgrounds).
+- **Four looks no longer draw readable text into the picture.** **Silent Film Era** put a painted title card ("A Busy Day in the Market Square") in the frame, **Found-Footage Horror** a REC label and a date stamp, **Whiteboard Sketch Explainer** labels such as "CLOCK TOWER", and **Photocopy Zine Collage** handwriting; in a project the text repeated in every shot. They now avoid it (Silent Film: title cards and intertitles; Found-Footage: timestamp and REC label; Whiteboard: labels and lettering; Zine: handwriting). Holographic Interface also avoids readable text.
+- The tiles of those eight looks on World > Look were made again from the new prompts.
+
+### Checked and not checked
+
+- Checked: each new prompt was tried in a real project first (same market-square scene, one look per project, Veo Studio) and compared with the old frame: all eight improved and none got worse; the type check and the full test suite; a new test checks the avoid lists and the key words of the weak looks.
+- Not checked: the 3.2.102 package in a project (the prompts were tried as custom looks in 3.2.101, which uses the same wording); Retro 80s Anime film grain is still faint.
+
 ## [3.2.101] - 2026-11-26
 
 Packaged and tagged v3.2.101.
