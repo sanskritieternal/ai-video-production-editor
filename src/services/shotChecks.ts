@@ -23,13 +23,27 @@ export const audioFlags = (stats: AudioStats, context: { hasNarration: boolean; 
 
 const words = (text: string) => String(text || '').toLowerCase().replace(/[^\p{L}\p{N}\s']/gu, ' ').split(/\s+/).filter(Boolean);
 
+/** The numerals of a clock face or dial, Roman or Arabic: they belong to the object, they are not lettering the model added. */
+const CLOCK_NUMERALS = new Set(['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12']);
+
+/**
+ * Three or more different clock numerals read together are a clock face (the vision model read "xii, i, ii ... xi" off the clock
+ * in the Juno film and the check called it text that should not be there; tracker APP-110). One numeral alone stays: "I" is a word.
+ */
+export const withoutClockNumerals = (tokens: string[]): string[] => {
+  const distinct = new Set(tokens.filter((token) => CLOCK_NUMERALS.has(token)));
+  return distinct.size >= 3 ? tokens.filter((token) => !CLOCK_NUMERALS.has(token)) : tokens;
+};
+
+const readWords = (found: string[]) => withoutClockNumerals(found.flatMap((line) => words(line)));
+
 /**
  * Compares the words a card should show with the words read from the frame. Missing words mean the
  * card is wrong or incomplete; extra words mean the model added text of its own.
  */
 export const textFlags = (expected: string, found: string[]): ShotFlag[] => {
   const want = words(expected);
-  const have = found.flatMap((line) => words(line));
+  const have = readWords(found);
   const flags: ShotFlag[] = [];
   const haveSet = new Set(have);
   const wantSet = new Set(want);
@@ -42,7 +56,7 @@ export const textFlags = (expected: string, found: string[]): ShotFlag[] => {
 
 /** Flags text in a frame that should have none (no card, no sign). */
 export const unexpectedTextFlags = (found: string[]): ShotFlag[] => {
-  const have = found.flatMap((line) => words(line));
+  const have = readWords(found);
   return have.length ? [{ code: 'text-unexpected', message: `Text appears in a frame that should have none: ${[...new Set(have)].join(', ')}.` }] : [];
 };
 
