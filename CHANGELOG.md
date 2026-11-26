@@ -20,6 +20,20 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.107] - 2026-11-26
+
+Packaged and tagged v3.2.107.
+
+### Added
+
+- **Saving now says when a picture is stored inside the project file.** A picture field the saver does not know about stays inline in `project.json` as about 1 MB of text each, and every save rewrites it; that is how the character sheet pictures made a 14 MB project file (fixed in 3.2.101) without anyone noticing. On every save the project record is now scanned for picture data (a data: url of about 75 KB or more) and, if any is found, the log gets a plain line: how many pictures, how many MB, and the first fields (for example `[project save] 1 picture is stored inside project.json (1.1 MB) instead of as files ... First: $.references[0].futureSketchUrl`). The save itself goes ahead as it always did, and the project still opens: the saver never rewrites a field it does not know, because the loader would not turn the path back into a picture. A test also checks that every picture field the saver knows (the main picture and its versions, angles, swimsuit base, outfits, the four Look tab fields, shot frames) is written as a file and leaves the guard quiet.
+
+### Checked and not checked
+
+- Checked: the type check and the full test suite; new tests for the scan (found anywhere, with path and size; tiny data urls and long text ignored; depth and count limits), for the warning on an unknown picture field (the project still saves and opens), and for the known fields staying quiet.
+- Checked in the 3.2.107 package: see the git tag message.
+- Not checked: the warning in a real project with an unknown picture field (none exists today; it is covered by the test).
+
 ## [3.2.106] - 2026-11-26
 
 Packaged and tagged v3.2.106.

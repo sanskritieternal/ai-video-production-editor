@@ -1,4 +1,5 @@
 import { persistCharacterAgeVariants, restoreAngleMetadata } from './imageUrlPersistence.ts';
+import { describeInlineData, findInlinePictureData, summarizeInlineData } from './projectInlineData.ts';
 import { persistMarketingImages } from './marketingAssetPersistence.ts';
 import { getFileExtension } from '../utils/fileExtension.ts';
 import { dataUrlMime, decodeDataUrl } from './dataUrl.ts';
@@ -1454,10 +1455,14 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
     worldGen: snapshot.worldGen,
   };
 
+  // Say so when a picture is left inside project.json (a field the saver does not know). The save goes ahead as it is.
+  const inlineData = summarizeInlineData(findInlinePictureData(projectFile));
+  if (inlineData) console.warn(`[project save] ${describeInlineData(inlineData)}`);
+
   await api.saveProject({ folderPath, project: projectFile, assets });
   // Only now are the embedded images known to be on disk.
   ledger.commit();
-  return { savedAt };
+  return { savedAt, inlineData };
 };
 
 export const loadProjectFromFolder = async (folderPath: string) => {
