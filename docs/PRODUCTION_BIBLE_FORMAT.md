@@ -11,8 +11,10 @@ belongs in this app.
 Everything below is a real field in the codebase (`src/types.ts`,
 `src/data/worldbuildingTypes.ts`), not a proposal — this documents what
 already works today, confirmed live in a running project via the app's
-own UI, not just by reading source. The 3 gaps found in an earlier pass
-have since been closed (§14), and §15 lists what each MCP tool covers.
+own UI, not just by reading source. Three gaps found in an earlier pass
+have since been closed; one narrower gap (a general planned duration
+before the shot is on the Timeline) is still open. §14 has both, and §15
+lists what each MCP tool covers.
 
 ⚠️ There is also a **second, separate pipeline** — Microdrama Studio —
 with its own structure and vocabulary. It's not part of the §1–§13
