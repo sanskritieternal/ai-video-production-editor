@@ -48,3 +48,5 @@ Run on 2026-11-25 to answer the last open question of plans 24 and 25 ("how each
 
 - The picture tiles for Retro 80s Anime and Webtoon Vertical Comic were generated again from the new prompts. The Mecha tile keeps its robot, since it is an illustration of the look.
 - **Not yet tested in a project:** the 47 older looks from 3.2.90 (only Nature Documentary Wide and Cold War Spy Grain were rendered).
+
+The scripts used for the pictures and these render tests are in `scripts/look-tools/` (see its README).
