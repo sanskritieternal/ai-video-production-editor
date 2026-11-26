@@ -17,6 +17,9 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - **The "quota used up" message says what is used up and when it comes back.** It ended with the raw JSON from Google. Now, for the daily free-tier cap, it reads: "Gemini's daily free-tier limit for gemini-3-flash is used up (20 requests a day). It comes back in about 16 h 2 min. Turn on billing for the key's Google project, or try again later." The model, the daily limit and the wait are read from Google's answer; when the answer names none of them, the plain sentence stays.
   - Checked live against a key whose daily quota was really used up: the Gemini Continuity Review stopped after 12 seconds with the sentence above. Unit-tested: the real answer, a plain answer, the wait in both of Google's forms (4 new tests).
   - Not checked: a quota that is not a daily one, in a real run.
+- **Check frames no longer calls the numerals of a clock face "text that should not be there".** On the Juno film it flagged the clock in shot 2: "xii, i, ii, iii, iv, v, vi, vii, viii, ix, x, xi". Three or more different clock numerals read together (Roman or Arabic, 1 to 12) are now taken as a clock face and ignored, for a frame that should have no text and for the extra words on a card. One or two numerals alone are still read as text, so a stray "II" is still flagged, and a sign next to a clock ("BAKERY") is still flagged without the numerals in the message.
+  - Unit-tested (2 new tests, the real clock among them).
+  - Not checked live: the key's daily Gemini quota was used up, so Check frames could not be run again; the flag saved on shot 2 stays until the check is run again.
 
 ### Removed
 

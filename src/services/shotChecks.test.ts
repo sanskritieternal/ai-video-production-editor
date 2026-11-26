@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { ageFlags, audioFlags, clearAudioFlags, mergeQa, parseVisionAnswer, textFlags, unexpectedTextFlags } from './shotChecks.ts';
+import { ageFlags, audioFlags, clearAudioFlags, mergeQa, parseVisionAnswer, textFlags, unexpectedTextFlags, withoutClockNumerals } from './shotChecks.ts';
 
 test('a peak at 0 dB is flagged on any clip', () => {
   const flags = audioFlags({ hasAudio: true, meanDb: -17.7, maxDb: -0.0 }, { hasNarration: true });
@@ -56,4 +56,24 @@ test('removing a clip\'s sound drops its sound flags and keeps the others', () =
   const qa = { at: 't', checked: ['audio' as const], flags: [{ code: 'audio-peak', message: 'a' }, { code: 'text-extra', message: 'b' }] };
   assert.deepEqual(clearAudioFlags(qa)?.flags.map((flag) => flag.code), ['text-extra']);
   assert.equal(clearAudioFlags(undefined), undefined);
+});
+
+test('the numerals of a clock face are not text that should not be there (APP-110)', () => {
+  // What the vision model read off the clock in shot 2 of the Juno film.
+  assert.deepEqual(unexpectedTextFlags(['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI']), []);
+  assert.deepEqual(unexpectedTextFlags(['12', '3', '6', '9']), []);
+  // A sign next to a clock is still flagged, without the numerals in the message.
+  const flags = unexpectedTextFlags(['XII', 'III', 'VI', 'BAKERY']);
+  assert.equal(flags.length, 1);
+  assert.match(flags[0].message, /bakery/);
+  assert.ok(!/xii|iii/.test(flags[0].message), flags[0].message);
+  // Extra words on a card also ignore a clock face.
+  assert.deepEqual(textFlags('Juno', ['JUNO', 'XII', 'III', 'VI']), []);
+});
+
+test('one or two numerals are still read as text', () => {
+  assert.equal(unexpectedTextFlags(['II'])[0].code, 'text-unexpected');
+  assert.equal(unexpectedTextFlags(['XII', 'VI'])[0].code, 'text-unexpected');
+  assert.deepEqual(withoutClockNumerals(['i', 'am', 'here']), ['i', 'am', 'here']);
+  assert.deepEqual(withoutClockNumerals(['xii', 'iii', 'vi', 'open']), ['open']);
 });
