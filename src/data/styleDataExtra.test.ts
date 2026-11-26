@@ -101,3 +101,14 @@ test('avoid lists do not fight the usual subject of a look', () => {
   // Pixel art used to invent garbled game interface text.
   assert.ok(/avoid: [^}]*interface text/.test(lineOf('pixel-art-16-bit')), 'Pixel Art must avoid interface text');
 });
+
+test('look prompts describe a style, not a subject that would appear in every shot', () => {
+  const lineOf = (id: string) => lookLines.find((line) => line.includes(`id: '${id}'`)) || '';
+  // Mecha Anime used to say "giant robots", which put a giant robot into every frame made with the look.
+  assert.ok(!/giant robots?/i.test(lineOf('mecha-anime')), 'Mecha Anime must not name a subject');
+  // Webtoon used to ask for vertical-scroll panels, which gave narrow comic strips with speech bubbles in a widescreen frame.
+  assert.ok(!/vertical-scroll|panel composition/.test(lineOf('webtoon-vertical-comic')), 'Webtoon must not ask for vertical panels');
+  assert.ok(/avoid: [^}]*speech bubbles/.test(lineOf('webtoon-vertical-comic')), 'Webtoon must avoid speech bubbles');
+  // Retro 80s came out clean and modern.
+  assert.ok(/film grain/.test(lineOf('retro-80s-anime')), 'Retro 80s must ask for film grain');
+});

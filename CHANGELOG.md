@@ -20,6 +20,23 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.99] - 2026-11-26
+
+Not packaged or tagged yet.
+
+### Fixed
+
+- **Mecha Anime no longer puts a giant robot in every picture.** The look's prompt named a subject ("giant robots"), so any image made with it got a robot. It now describes only the style: retro mecha anime, hard-edged cel shading, mechanical panel lines and decals, dramatic skies, heroic scale.
+- **Webtoon Vertical Comic gives one clean wide frame.** It asked for vertical-scroll panels, which produced narrow comic strips with speech bubbles and text in a widescreen picture. It now asks for one wide comic frame and avoids speech bubbles, readable text and multiple panels.
+- **Retro 80s Anime looks more 80s.** The prompt now asks for visible film grain, a soft halation glow, airbrushed highlights, slightly faded cel colours, hand-painted backgrounds, neon accents and a VHS-era look. The result is warmer and more period; film grain is still not clearly visible.
+- The tiles of Retro 80s Anime and Webtoon Vertical Comic on World > Look were made again from the new prompts.
+
+### Checked and not checked
+
+- Checked: a second render test of the other 35 looks of the 3.2.94 groups, each as the only shot in a project (all 35 followed their look), and the three changed looks rendered again with the new prompts (details in `future-improvements/26-look-render-test.md`); the full test suite (2,181 passed, 1 skipped, 0 failed) and the type check; a new test checks that Mecha names no subject, Webtoon avoids speech bubbles and Retro 80s asks for film grain.
+- Not checked: the 47 older looks from 3.2.90 in a project; film grain on Retro 80s Anime.
+- Note: rendering looks as consecutive shots of one project is not a fair test, because each frame is anchored by the previous one; the test notes describe a clean method.
+
 ## [3.2.98] - 2026-11-26
 
 Tag `v3.2.98`.
