@@ -28,9 +28,11 @@ Packaged and tagged v3.2.101.
 
 - **Character sheet pictures no longer bloat the project file.** The pictures on a character sheet's Look tab (turnaround views, expressions, material swatches, scale reference) were kept inline in `project.json`, about 1 MB each: 15 pictures made a 14.9 MB project file that had to be rewritten on every save. They are now saved as picture files under `media/images/references/sheet/`, like angles and outfits, and read back from there. Projects saved earlier, with the pictures inline, open unchanged and are converted the next time they are saved.
 
+- **A turnaround view is one figure.** The prompt for a turnaround picture said "turnaround sheet", and for a cartoon fox the model drew front, side and back together in the Front slot. The turnaround and expression prompts now ask for exactly one figure (or one face) with no other views.
+
 ### Checked and not checked
 
-- Checked: the type check and the full test suite (2,192 passed, 0 failed); a new test saves a character with turnaround, expression, swatch and scale pictures and checks that each is written as a file, that `project.json` holds only paths, and that they read back (including an older inline picture).
+- Checked: the type check and the full test suite (2,193 passed, 0 failed); a new test saves a character with turnaround, expression, swatch and scale pictures and checks that each is written as a file, that `project.json` holds only paths, and that they read back (including an older inline picture).
 - Checked in the packaged app: see the git tag message for the real-project save and reload.
 
 ## [3.2.100] - 2026-11-26

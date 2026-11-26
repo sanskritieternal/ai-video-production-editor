@@ -36,6 +36,19 @@ test('each turnaround view names its own direction and keeps identity from the b
   }
 });
 
+test('turnaround and expression prompts ask for one figure, not a model sheet of several views', () => {
+  // Found with a cartoon fox: "turnaround sheet" made the model draw front, side and back together in the Front slot.
+  for (const view of TURNAROUND_VIEWS) {
+    const prompt = buildTurnaroundPrompt({ ...hero, view: view.key });
+    assert.match(prompt, /exactly one figure/);
+    assert.match(prompt, /no other views/);
+    assert.ok(!/turnaround sheet|model sheet picture|sheet picture/i.test(prompt));
+  }
+  const expression = buildExpressionPrompt({ ...hero, expression: 'Happy' });
+  assert.match(expression, /exactly one face/);
+  assert.ok(!/expression sheet/i.test(expression));
+});
+
 test('an expression prompt is a face close-up with the chosen expression', () => {
   assert.equal(EXPRESSION_CHOICES.length, 8);
   const prompt = buildExpressionPrompt({ ...hero, expression: 'Surprised' });
