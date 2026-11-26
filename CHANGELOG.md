@@ -20,6 +20,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.103] - 2026-11-26
+
+Packaged and tagged v3.2.103.
+
+### Fixed
+
+- **Retro 80s Anime now shows film grain.** The picture came out clean and digital, and one render drew a large neon sign with readable lettering. The look now asks for "heavy visible film grain and dust specks across the whole frame" and avoids readable text and lettering on signs. Four new wordings were tried in real projects against the old prompt (one look per project, same market-square scene): this one gave clearly visible grain and kept the 80s anime character; a film-print wording lost it, and adding scratches added black bars at the sides. The tile on World > Look was made again.
+
+### Checked and not checked
+
+- Checked: the wording in real renders against the old frame (above); the type check and the full test suite; a test checks the grain wording and the avoid line.
+- Not checked: the 3.2.103 package rendering a project with the look (the prompt was tried as a custom look in 3.2.102, which uses the same wording).
+
 ## [3.2.102] - 2026-11-26
 
 Packaged and tagged v3.2.102.
