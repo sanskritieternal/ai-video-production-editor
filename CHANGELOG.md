@@ -20,6 +20,23 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.100] - 2026-11-26
+
+Packaged and tagged v3.2.100.
+
+### Added
+
+- **Generate buttons on the character sheet's Look tab.** Turnarounds, expressions, material swatches and the scale reference could only be uploaded by hand, so they were always empty. Now: **Generate turnaround** makes the front, side and back pictures from the base picture (each slot also has Generate / Again); **Generate expressions** makes the ticked ones of Neutral, Happy, Sad, Angry, Surprised, Afraid, Thinking and Laughing; **Generate swatches** makes a flat close-up per material you type (or the materials found in the description and outfits), from text alone so no face or person appears; **Generate** on the scale reference makes a full-body picture next to a measuring marker, using the scale notes. Each picture is saved as soon as it finishes. Turnarounds, expressions and the scale picture use the Angle model setting.
+
+### Changed
+
+- **Empty character sheet tabs say why.** With no base picture, the Look, Wardrobe and Angles tabs now say the base picture has to be made first, and the Look buttons that need it are disabled. The Versions tab explains when versions appear.
+
+### Checked and not checked
+
+- Checked: the type check and the full test suite (2,191 passed, 0 failed); six new tests for the prompts (view named, identity anchor, no story events or co-stars, no person in swatches, materials found as whole words).
+- Not checked: the buttons against a real image model, and the sheet in a project with a character.
+
 ## [3.2.99] - 2026-11-26
 
 Not packaged or tagged yet.
