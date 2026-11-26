@@ -1,0 +1,21 @@
+# Working in this repository (AI Video Production Editor)
+
+Rules for any agent working here. `AGENTS.md` points to this file.
+
+## The tracker
+
+Every bug, issue, improvement or suggestion that turns up, or changes status, goes into [tracker/](tracker/README.md): add or change the row in `tracker/APP.md` (the app) or `tracker/SCRIPT_GENERATOR.md` (the script generator and its scripts), then run `python tracker/build_master.py` and commit both the area file and `tracker/MASTER.md`. Do not edit `MASTER.md` by hand. When you finish a fix, set its row to Completed with the version and say whether it was checked live or only unit-tested.
+
+## Commands
+
+- Tests: `npm test`
+- Typecheck for the build: `npx tsc -p tsconfig.build.json --noEmit` (`tsconfig.json` does not cover `src`)
+- Build: `npm run build`
+- Packaging and tags: [RELEASE_PROCESS.md](RELEASE_PROCESS.md). Every packaged build gets its own patch version, a `## [X.Y.Z]` section in `CHANGELOG.md` and an annotated tag `vX.Y.Z`; tags stay local until the user says to push.
+
+## Working rules
+
+- Other sessions may edit the main folder at the same time. Do your work in a git worktree on its own branch, and recheck the free version number against `origin/main` before bumping.
+- Push, open a pull request, merge, push tags, or close the user's running editor only when the user says so.
+- Report what was checked live and what was only unit-tested; do not call something fixed that was not seen working.
+- Reports of tests live in `qa-reports/`, plans in `future-improvements/`.
