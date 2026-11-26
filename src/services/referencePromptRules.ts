@@ -7,6 +7,15 @@ export const ONE_CHARACTER_RULE = 'Only this one character is in the picture: no
 // Written without naming what must be absent: a retest showed that listing "no people, animals, text" made the model draw them.
 export const OBJECT_ONLY_RULE = 'Isolated product shot of a single object, alone and centred on a plain neutral studio backdrop, soft even light, nothing else in the picture';
 
+/**
+ * An environment reference shows the place. Its look line says "family animation" and "characters with large expressive eyes", and
+ * a retest drew a whole family (and pigeons) into the bell room; every bell-room frame then copied them from that reference.
+ * Written without naming what must be absent, as the object rule is.
+ */
+export const EMPTY_PLACE_RULE = 'A wide establishing view of the place itself, nothing but the location in the frame';
+
+const PEOPLE_IN_PLACE_WORDS = /\b(crowd\w*|bustling|busy|people|villagers|townsfolk|pedestrians|shoppers|audience)\b/i;
+
 /** Words that say the prop is meant to be shown with a person (a worn necklace, a held tool), so the rule would fight the brief. */
 const WITH_PERSON_WORDS = /\b(person|people|man|woman|boy|girl|child|children|kid|worn|wearing|wears|held|holding|hands?|hold|carried|carrying|model|crowd|family|worker|player)\b/i;
 
@@ -16,6 +25,11 @@ export const peopleRuleFor = (reference: Pick<ReferenceItem, 'type' | 'prompt' |
   if (reference.type === 'prop' || reference.type === 'product') {
     const text = [reference.prompt, reference.description].filter(Boolean).join(' ');
     return WITH_PERSON_WORDS.test(text) ? '' : OBJECT_ONLY_RULE;
+  }
+  if (reference.type === 'environment') {
+    // A place described as busy ("a crowded market square") is meant to hold people.
+    const text = [reference.prompt, reference.description].filter(Boolean).join(' ');
+    return PEOPLE_IN_PLACE_WORDS.test(text) ? '' : EMPTY_PLACE_RULE;
   }
   return '';
 };

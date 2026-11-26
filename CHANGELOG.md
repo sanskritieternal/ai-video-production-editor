@@ -14,7 +14,12 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
-- Nothing recorded yet.
+- **Pigeons (and a family) in the bell room of the Juno film.** Three causes, found by reading what the app really sent and by looking at the pictures it made:
+  - The film's own rules reached the image model as things to leave out: "No shot shows danger to the birds" went out as "Avoid: ... shot shows danger to the birds", which drew birds, and "beeping between words" went out too. An "Avoid" entry that is a rule about the film (it names a shot, says "shows" or "depicts", or is about sound or narration) is now left out, and "text in the picture except the title card" keeps only "text in the picture".
+  - The look line "polished 3D family animation" made the model draw people. The word "family" is taken out of the art-style lead and trail of every picture prompt (the look stays: "3D animation").
+  - A picture of a place (an environment reference) was made from the whole film look, with its "characters with large expressive eyes", and without any instruction to leave the place empty: the Clock Tower Bell Room came back with pigeons and three people who are not in the story, and every frame set in that room copied them. An environment picture now takes the look without the clauses about people, and asks for the place alone ("A wide establishing view of the place itself, nothing but the location in the frame") unless its text says the place is busy ("a crowded market square").
+  - Checked live in a second editor with the real image service: the sent prompt ends "Avoid: dark shadows, violence, text in the picture."; the new Bell Room picture is an empty room; two frames made from it (shots 5 and 6) have no pigeons. Before, the frames had up to six pigeons, also when only the prompt was fixed.
+  - Not checked: other projects and other image services. Pictures made before this change are not changed: a project needs its environment pictures, and the frames that copied them, made again.
 
 ### Removed
 
