@@ -15,6 +15,7 @@ import { extractVerdictObject, parseVisualContinuityVerdict, VISUAL_CONTINUITY_S
 import { getGoogleModelProvider } from './googleModelProvider';
 import { composeMessageWithDocuments } from './assistantAttachments';
 import { isAgentTextReady, isPermanentPipelineTextError, withPipelineText } from './pipelineTextService';
+import { runWithRetry } from './geminiRetry';
 import { assertAnalysisRoute, parseNeurocinematicsResult, resolveLocalVision } from './analysisRouting';
 import { generateImageWithGemini3ProReplicate, generateTextWithGemini3ProReplicate, generateVideoWithVeoReplicate } from './replicateService';
 
@@ -28,46 +29,18 @@ declare global {
     }
 }
 
-const withRetry = async <T>(
+// A quota that has run out stops at once with a plain message; a short per-minute limit waits as long as Gemini says (APP-109).
+// The rules live in geminiRetry.ts so they can be tested.
+const withRetry = <T>(
     apiCall: () => Promise<T>,
     maxRetries = 5,
     initialDelay = 2000
-): Promise<T> => {
-    let attempt = 0;
-    while (true) {
-        try {
-            return await apiCall();
-        } catch (error: any) {
-            const errorMessage = error.message || '';
-            const isPermissionError = errorMessage.includes('403') || errorMessage.includes('PERMISSION_DENIED') || errorMessage.includes('The caller does not have permission');
-            const isQuotaError = errorMessage.includes('429') || errorMessage.includes('RESOURCE_EXHAUSTED') || errorMessage.includes('quota');
-
-            if (isPermissionError || isPermanentPipelineTextError(error)) {
-                throw error;
-            }
-
-            attempt++;
-            if (attempt >= maxRetries) {
-                throw error;
-            }
-
-            const delay = initialDelay * Math.pow(2, attempt - 1);
-
-            if (isQuotaError) {
-                console.warn(`Quota exceeded (429). Retrying in ${delay}ms... (Attempt ${attempt}/${maxRetries})`);
-                await new Promise(resolve => setTimeout(resolve, delay + Math.random() * 1000));
-            } else if (errorMessage.includes("overloaded")) {
-                console.warn(`Model overloaded. Retrying in ${delay}ms... (Attempt ${attempt}/${maxRetries})`);
-                await new Promise(resolve => setTimeout(resolve, delay));
-            } else if (!errorMessage.includes("400") && !errorMessage.includes("404")) {
-                console.warn(`API Error (${errorMessage}). Retrying in ${delay}ms... (Attempt ${attempt}/${maxRetries})`);
-                await new Promise(resolve => setTimeout(resolve, delay));
-            } else {
-                throw error;
-            }
-        }
-    }
-};
+): Promise<T> => runWithRetry(apiCall, {
+    maxRetries,
+    initialDelay,
+    isPermanent: isPermanentPipelineTextError,
+    warn: (message) => console.warn(message),
+});
 
 const withTimeout = async <T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> => {
     let timeoutId: number | undefined;

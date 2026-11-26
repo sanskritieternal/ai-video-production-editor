@@ -91,6 +91,7 @@ import { ConceptAreaHelp } from '../components/ConceptAreaHelp';
 import { useBatchFailure } from '../services/batchFailures';
 import { ConceptBrandKitPanel } from '../components/ConceptBrandKitPanel';
 import { buildWorldLook, joinStyleParts, MOODBOARD_LOOK_ONLY_CATEGORIES, moodboardLook, resolveStyleLock, styleLockWriterNote } from '../services/styleLock';
+import { asQuotaErrorIfExhausted, isGeminiQuotaError } from '../services/geminiRetry';
 import PromptPreview from '../components/PromptPreview';
 import { FAL_VIDEO_CATALOG, getFalVideoCatalogEntry, isFalCatalogVideoModel, pickCatalogAspect } from '../services/falVideoCatalog';
 import { generateCatalogVideo } from '../services/videoCatalogRouter';
@@ -11695,11 +11696,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             let result: Awaited<ReturnType<typeof reviewGeminiContinuityForRenderedShots>>;
             try {
                 const shotReviews: Array<{ shot: number; review: ShotContinuityReview }> = [];
-                for (const entry of reviewableShots) {
-                    if (!entry.imageUrl) continue;
+                const withFrame = reviewableShots.filter((entry) => entry.imageUrl);
+                for (const [position, entry] of withFrame.entries()) {
+                    if (!options?.silent) setIsLoading(`Running Gemini Continuity Review... shot ${position + 1} of ${withFrame.length}`);
                     try {
                         shotReviews.push({ shot: entry.shot, review: await reviewShotFrameVisually(entry.shot, { shots: sourceShots }) });
                     } catch (shotError) {
+                        // A key whose quota has run out fails every shot the same way: stop now and say so (APP-109).
+                        if (isGeminiQuotaError(shotError)) throw shotError;
                         console.warn(`Visual continuity review failed for shot ${entry.shot}`, shotError);
                     }
                 }
@@ -11713,14 +11717,20 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     shotReviews,
                 };
             } catch (visualError) {
+                // The embedding review uses the same key, so it would run into the same wall.
+                if (isGeminiQuotaError(visualError)) throw visualError;
                 console.warn('Visual continuity review unavailable, using embedding similarity.', visualError);
-                result = await reviewGeminiContinuityForRenderedShots({
-                    storyBible,
-                    references,
-                    shotPrompts: sourceShots,
-                    targetShots,
-                    mode: options?.mode,
-                });
+                try {
+                    result = await reviewGeminiContinuityForRenderedShots({
+                        storyBible,
+                        references,
+                        shotPrompts: sourceShots,
+                        targetShots,
+                        mode: options?.mode,
+                    });
+                } catch (fallbackError) {
+                    throw asQuotaErrorIfExhausted(fallbackError);
+                }
             }
 
             if (!result.ok) {
