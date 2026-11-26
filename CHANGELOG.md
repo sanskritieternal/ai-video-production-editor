@@ -14,6 +14,18 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
+- Nothing recorded yet.
+
+### Removed
+
+- Nothing recorded yet.
+
+## [3.2.109] - 2026-11-26
+
+Packaged and tagged v3.2.109.
+
+### Fixed
+
 - **The "quota used up" message says what is used up and when it comes back.** It ended with the raw JSON from Google. Now, for the daily free-tier cap, it reads: "Gemini's daily free-tier limit for gemini-3-flash is used up (20 requests a day). It comes back in about 16 h 2 min. Turn on billing for the key's Google project, or try again later." The model, the daily limit and the wait are read from Google's answer; when the answer names none of them, the plain sentence stays.
   - Checked live against a key whose daily quota was really used up: the Gemini Continuity Review stopped after 12 seconds with the sentence above. Unit-tested: the real answer, a plain answer, the wait in both of Google's forms (4 new tests).
   - Not checked: a quota that is not a daily one, in a real run.
@@ -26,10 +38,6 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - **Importing a script package no longer warns about the generator's push report.** The generator writes `6_Push_Report.md` next to the package files; every import printed "was not recognised ... and was skipped" for it. That file is now left out quietly. Any other unknown file is still reported.
   - Unit-tested (the report gives no warning, an unknown file still does).
   - Not checked live: an import of a generator project in the app.
-
-### Removed
-
-- Nothing recorded yet.
 
 ## [3.2.108] - 2026-11-26
 
