@@ -134,4 +134,7 @@ test('looks that drew text into the picture avoid it, and the weak looks name wh
   assert.match(promptOf('holographic-interface'), /hologram panels/);
   assert.match(promptOf('clean-studio-product'), /no environment/);
   assert.match(avoidOf('clean-studio-product'), /buildings/);
+  // Retro 80s Anime came out clean and drew a big neon sign with readable text (render test, 2026-11-26).
+  assert.match(promptOf('retro-80s-anime'), /heavy visible film grain and dust specks/);
+  assert.match(avoidOf('retro-80s-anime'), /readable text/);
 });
