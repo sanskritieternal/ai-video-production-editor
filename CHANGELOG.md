@@ -20,6 +20,9 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - **Check frames no longer calls the numerals of a clock face "text that should not be there".** On the Juno film it flagged the clock in shot 2: "xii, i, ii, iii, iv, v, vi, vii, viii, ix, x, xi". Three or more different clock numerals read together (Roman or Arabic, 1 to 12) are now taken as a clock face and ignored, for a frame that should have no text and for the extra words on a card. One or two numerals alone are still read as text, so a stray "II" is still flagged, and a sign next to a clock ("BAKERY") is still flagged without the numerals in the message.
   - Unit-tested (2 new tests, the real clock among them).
   - Not checked live: the key's daily Gemini quota was used up, so Check frames could not be run again; the flag saved on shot 2 stays until the check is run again.
+- **Importing a package with "replace shots" no longer wipes the pictures and clips of the shots it lists.** The option is meant to drop the shots the package does not list. It started from an empty list, so a shot the package did list lost its generated picture and clips as well, and had to be made again. Now the listed shots are merged as in any re-import (they keep their pictures and clips) and only the unlisted ones are dropped. ScriptFlow's "Replace shots" is not touched: it still starts from a clean list.
+  - Unit-tested through the whole import (a listed shot keeps its picture, an unlisted one is dropped, and without the option the extra shot stays).
+  - Not checked live: the import screen does not offer the option; it is used by the agent import tool.
 
 ### Removed
 

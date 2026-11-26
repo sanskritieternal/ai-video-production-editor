@@ -412,3 +412,21 @@ test('a prop row with a leaveOut column keeps what the picture must not show', (
   const bell = pkg.references.find((ref) => ref.name === 'The Great Bell');
   assert.equal(bell?.leaveOut, 'chains, a bird');
 });
+
+test('importing with replaceShots drops the shots the package does not list and keeps the pictures of the ones it does (GEN-035)', () => {
+  const pkg = parseProjectPackage(FILES);
+  const first = applyProjectPackage(emptyState(), pkg, { now: () => 1000 }).state;
+  assert.equal(first.shotPrompts.length, 2);
+  const withImages: ProjectPackageState = {
+    ...first,
+    shotPrompts: [
+      ...first.shotPrompts.map((shot) => (shot.shot === 1 ? { ...shot, imageUrl: 'file:///s1.png' } : shot)),
+      { shot: 9, prompt: 'a shot added by hand', description: 'a shot added by hand', characters: [], environment: null, imageUrl: 'file:///s9.png' },
+    ],
+  };
+  const kept = applyProjectPackage(withImages, pkg, { now: () => 2000 }).state;
+  assert.deepEqual(kept.shotPrompts.map((shot) => shot.shot), [1, 2, 9], 'without the option the extra shot stays');
+  const replaced = applyProjectPackage(withImages, pkg, { now: () => 2000, replaceShots: true }).state;
+  assert.deepEqual(replaced.shotPrompts.map((shot) => shot.shot), [1, 2], 'with it the shot the package does not list is dropped');
+  assert.equal(replaced.shotPrompts[0].imageUrl, 'file:///s1.png', 'and the listed shot keeps its picture');
+});

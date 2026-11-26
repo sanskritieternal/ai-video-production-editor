@@ -701,8 +701,10 @@ export const applyProjectPackage = (state: ProjectPackageState, pkg: ParsedProje
     for (const input of inputs) {
       try { upsertShots([], [input]); valid.push(input); } catch (error) { skipped.push(`Shot ${input.shot}: ${(error as Error).message}`); }
     }
-    const result = upsertShots(shotPrompts, valid, options.replaceShots === true);
-    shotPrompts = result.shots;
+    // replaceShots drops the shots the package does not list; the ones it lists are merged, so they keep their pictures and clips
+    // (upsertShots' own replace starts from an empty list, which is what ScriptFlow's "Replace shots" wants; tracker GEN-035).
+    const result = upsertShots(shotPrompts, valid, false);
+    shotPrompts = options.replaceShots === true ? result.shots.filter((shot) => result.touched.includes(shot.shot)) : result.shots;
     touchedShots = result.touched.length;
   }
 
