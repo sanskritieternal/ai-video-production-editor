@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createBatchRun, planBatchQueue, estimateBatchEtaMs, formatBatchDuration, describeBatchProgress,
+  createBatchRun, createStartGate, planBatchQueue, estimateBatchEtaMs, formatBatchDuration, describeBatchProgress,
   checkpointFromSnapshot, saveBatchCheckpoint, loadBatchCheckpoint, pendingFromCheckpoint, resumeFromCheckpoint,
   type BatchItem, type BatchSnapshot,
 } from './batchRun.ts';
@@ -240,4 +240,34 @@ test('fixed failures drop off the list and a batch with nothing left is settled'
   assert.equal(isBatchSettled(items), false);
   assert.equal(isBatchSettled(items.map((item) => (item.id === 'b' ? { ...item, done: true } : item))), true);
   assert.equal(isBatchSettled([]), false);
+});
+
+test('two starts in the same instant launch one batch, not two (APP-106)', async () => {
+  const gate = createStartGate();
+  const launched: string[] = [];
+  let answerDialog: (agreed: boolean) => void = () => undefined;
+  // A start as the page does it: wait for the user's confirmation, then launch.
+  const start = (label: string) => gate.run(async () => {
+    const agreed = await new Promise<boolean>((resolve) => { answerDialog = resolve; });
+    if (!agreed) return false;
+    launched.push(label);
+    return true;
+  }, false);
+  const first = start('first');
+  const second = start('second');            // a fast double click or Enter pressed twice
+  assert.equal(await second, false, 'the second start is turned away while the first waits for its dialog');
+  assert.equal(gate.isBusy(), true);
+  answerDialog(true);
+  assert.equal(await first, true);
+  assert.deepEqual(launched, ['first'], 'only one batch was launched');
+  assert.equal(gate.isBusy(), false);
+});
+
+test('the start gate opens again after a start finishes, is cancelled or fails', async () => {
+  const gate = createStartGate();
+  assert.equal(await gate.run(async () => true, false), true);
+  assert.equal(await gate.run(async () => false, true), false, 'a cancelled start (the user pressed Cancel) frees the gate');
+  await assert.rejects(gate.run(async () => { throw new Error('the dialog failed'); }, false), /dialog failed/);
+  assert.equal(gate.isBusy(), false, 'a failing start does not leave the gate shut');
+  assert.equal(await gate.run(async () => true, false), true, 'the next start works');
 });

@@ -331,3 +331,22 @@ export const unresolvedFailures = <T extends { id: string }>(failures: T[], item
 
 /** Every item that can run already has a result, so a held "remaining" batch has nothing left to do. */
 export const isBatchSettled = (items: BatchItem[]): boolean => items.length > 0 && items.every((item) => item.done || Boolean(item.blocked));
+
+/**
+ * Lets one batch start at a time. Starting a batch waits on a confirmation dialog, and the check "is a batch
+ * running?" is made before that wait, so two starts in quick succession (a fast double click, Enter pressed
+ * twice) both passed it and both launched: the first shot was made twice and the last not at all (APP-106).
+ * While one start is waiting, a second is turned away.
+ */
+export type StartGate = { isBusy: () => boolean; run: <T>(task: () => Promise<T>, whenBusy: T) => Promise<T> };
+export const createStartGate = (): StartGate => {
+  let busy = false;
+  return {
+    isBusy: () => busy,
+    run: async <T>(task: () => Promise<T>, whenBusy: T): Promise<T> => {
+      if (busy) return whenBusy;
+      busy = true;
+      try { return await task(); } finally { busy = false; }
+    },
+  };
+};
