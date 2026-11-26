@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { asQuotaErrorIfExhausted, classifyQuotaError, GeminiQuotaError, isGeminiQuotaError, MAX_QUOTA_WAIT_MS, parseRetryAfterMs, runWithRetry } from './geminiRetry.ts';
+import { asQuotaErrorIfExhausted, describeWait, quotaMessageFor, quotaWaitSeconds, classifyQuotaError, GeminiQuotaError, isGeminiQuotaError, MAX_QUOTA_WAIT_MS, parseRetryAfterMs, runWithRetry } from './geminiRetry.ts';
 
 const HARD = '[429] You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits.';
 const PER_MINUTE = 'You exceeded your current quota. * Quota exceeded for metric: generate_content_free_tier_requests, limit: 15, quotaId: GenerateRequestsPerMinutePerProjectPerModel-FreeTier. Please retry in 21.9s.';
@@ -91,4 +91,50 @@ test('a raw quota error from a call that has no retry becomes the plain message;
   const already = new GeminiQuotaError(HARD);
   assert.equal(asQuotaErrorIfExhausted(already), already);
   assert.equal(asQuotaErrorIfExhausted('not an error object'), 'not an error object');
+});
+
+// The real answer of a free-tier key on 2026-11-26 (20 requests a day for gemini-3-flash).
+const REAL_DAILY = JSON.stringify({
+  error: {
+    code: 429,
+    message: 'You exceeded your current quota, please check your plan and billing details. * Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3-flash, description: Generate content requests per day limit exceeded on Free Tier. Please retry in 16h31m9.479060841s.',
+    status: 'RESOURCE_EXHAUSTED',
+    details: [
+      { '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', quotaDimensions: { model: 'gemini-3-flash' }, quotaValue: '20' }] },
+      { '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: '59469s' },
+    ],
+  },
+});
+
+test('the quota message names the model, the daily limit and when it comes back, without raw JSON (APP-113)', () => {
+  const message = quotaMessageFor(REAL_DAILY);
+  assert.match(message, /daily free-tier limit for gemini-3-flash is used up \(20 requests a day\)/);
+  assert.match(message, /It comes back in about 16 h 31 min/);
+  assert.match(message, /billing/);
+  assert.ok(!/[{}"]/.test(message), message);
+  const error = new GeminiQuotaError(REAL_DAILY);
+  assert.equal(error.message, message);
+  assert.equal(error.original, REAL_DAILY);
+});
+
+test('a quota message with nothing readable keeps the plain sentence', () => {
+  const message = quotaMessageFor(HARD);
+  assert.match(message, /has run out of quota/);
+  assert.match(message, /plan and billing/);
+  assert.ok(!/comes back/.test(message));
+});
+
+test('the wait is read from the retry info or from the text', () => {
+  assert.equal(quotaWaitSeconds(REAL_DAILY), 59469);
+  assert.equal(quotaWaitSeconds('Please retry in 16h31m9.5s.'), 16 * 3600 + 31 * 60 + 9.5);
+  assert.equal(quotaWaitSeconds('Please retry in 21.9s.'), 21.9);
+  assert.equal(quotaWaitSeconds('Please retry in 2m.'), 120);
+  assert.equal(quotaWaitSeconds(HARD), undefined);
+});
+
+test('waits are written in hours and minutes', () => {
+  assert.equal(describeWait(59469), '16 h 31 min');
+  assert.equal(describeWait(7200), '2 h');
+  assert.equal(describeWait(2700), '45 min');
+  assert.equal(describeWait(40), '40 s');
 });
