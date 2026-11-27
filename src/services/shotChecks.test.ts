@@ -9,6 +9,16 @@ test('a peak at 0 dB is flagged on any clip', () => {
   assert.deepEqual(audioFlags({ hasAudio: true, meanDb: -18, maxDb: -3 }, { hasNarration: true }), []);
 });
 
+test('the peaks of a normal video-model clip (-1 to -0.2 dB) are not flagged; only a clip that reaches 0 dB is', () => {
+  // the peaks measured on the 38 clips of the Agni film that were flagged at the old -0.5 dB level or close to it
+  for (const maxDb of [-1.0, -0.8, -0.6, -0.4, -0.3, -0.2]) {
+    assert.deepEqual(audioFlags({ hasAudio: true, meanDb: -18, maxDb }, { hasNarration: true }), [], `${maxDb} dB`);
+  }
+  for (const maxDb of [-0.1, -0.0, 0, 0.3]) {
+    assert.deepEqual(audioFlags({ hasAudio: true, meanDb: -18, maxDb }, { hasNarration: true }).map((flag) => flag.code), ['audio-peak'], `${maxDb} dB`);
+  }
+});
+
 test('sound on a clip with no narration is flagged, unless the sound was removed or it is only room tone', () => {
   assert.deepEqual(audioFlags({ hasAudio: true, meanDb: -21.5, maxDb: -6.6 }, { hasNarration: false }).map((flag) => flag.code), ['audio-unplanned']);
   assert.deepEqual(audioFlags({ hasAudio: true, meanDb: -21.5, maxDb: -6.6 }, { hasNarration: false, audioRemoved: true }), []);
