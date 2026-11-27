@@ -50,6 +50,8 @@ test('engines take only the controls they have, and the others get the settings 
   assert.deepEqual(withDelivery(windows, { mood: 'whispering' }), { ...windows, rate: -10, volume: -40 }, 'no pitch on Windows');
   const minimax = { engine: 'minimax', voice: '', rate: 0, pitch: 0, volume: 0 };
   assert.deepEqual(withDelivery(minimax, { mood: 'whispering' }), { ...minimax, rate: -10 }, 'speed only');
+  const local = { engine: 'local', voice: 'af_heart', rate: 0, pitch: 0, volume: 0 };
+  assert.deepEqual(withDelivery(local, { mood: 'whispering' }), { ...local, rate: -10 }, 'the offline voice takes speed only');
   const gemini = { engine: 'gemini', voice: 'Kore', rate: 0, pitch: 0, volume: 0 };
   assert.deepEqual(withDelivery(gemini, { mood: 'whispering' }), { ...gemini, style: 'softly, in a whisper' }, 'Gemini is told how to say it; its controls stay as they are');
   assert.equal(withDelivery(gemini, { mood: 'mysterious' }), gemini, 'an unknown mood tells it nothing');

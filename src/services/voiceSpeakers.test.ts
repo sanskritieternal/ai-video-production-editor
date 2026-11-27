@@ -137,3 +137,16 @@ test('a comment line is nobody\'s line, and does not carry the speaker on', asyn
   const lines = parseSpeakerLines(['Ravi: Hello.', '// Meera should hurry here', 'Meera: Hi.', '   // another note', 'And more.'].join('\n'));
   assert.deepEqual(lines.map((line) => [line.speaker, line.text]), [['Ravi', 'Hello.'], ['Meera', 'Hi.'], ['Meera', 'And more.']]);
 });
+
+test('the offline backup gives each speaker a different local voice of the language, women and men alternating', () => {
+  const primary = { A: 'hi-IN-SwaraNeural', B: 'hi-IN-MadhurNeural', C: 'hi-IN-SwaraNeural' };
+  const local: VoiceOption[] = [
+    { id: 'af_heart', locale: 'en-US', gender: 'Female' }, { id: 'am_michael', locale: 'en-US', gender: 'Male' },
+    { id: 'hf_alpha', locale: 'hi-IN', gender: 'Female' }, { id: 'hf_beta', locale: 'hi-IN', gender: 'Female' }, { id: 'hm_omega', locale: 'hi-IN', gender: 'Male' }, { id: 'hm_psi', locale: 'hi-IN', gender: 'Male' },
+  ];
+  const voices = assignBackupSpeakerVoices('local', ['A', 'B', 'C'], primary, 'hf_alpha', local);
+  assert.equal(voices.A, 'hf_alpha', 'the first speaker gets the backup voice');
+  assert.ok(['hm_omega', 'hm_psi'].includes(voices.B), `B is a Hindi man: ${voices.B}`);
+  assert.ok(['hf_beta', 'hf_alpha'].includes(voices.C) && voices.C !== voices.B);
+  assert.ok(Object.values(voices).every((voice) => voice.startsWith('h')), 'every speaker keeps to Hindi');
+});

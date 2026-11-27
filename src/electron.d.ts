@@ -35,6 +35,51 @@ declare global {
                 listVoices: () => Promise<{ ok: boolean; voices?: Array<{ name: string; locale: string; gender: 'Female' | 'Male' | 'Neutral' }>; error?: string }>;
                 synthesize: (payload: { text: string; voice: string; rate?: number; volume?: number }) => Promise<{ ok: boolean; bytes?: Uint8Array; mimeType?: string; error?: string }>;
             };
+            localVoice?: {
+                /** The offline voice engine: where its model is, whether it is installed, which voices it has. */
+                status: () => Promise<import('./services/localVoice').LocalVoiceStatus>;
+                setFolder: (payload: { dir: string }) => Promise<import('./services/localVoice').LocalVoiceStatus | { ok: false; error: string }>;
+                chooseFolder: () => Promise<(import('./services/localVoice').LocalVoiceStatus & { canceled?: undefined }) | { ok: true; canceled: true } | { ok: false; error: string }>;
+                install: () => Promise<{ ok: boolean; error?: string; canceled?: boolean; status?: import('./services/localVoice').LocalVoiceStatus }>;
+                cancelInstall: () => Promise<{ ok: boolean; error?: string }>;
+                synthesize: (payload: { text: string; voice?: string; rate?: number }) => Promise<{ ok: boolean; bytes?: Uint8Array; mimeType?: string; seconds?: number; sampleRate?: number; workMs?: number; voice?: string; needsInstall?: boolean; error?: string }>;
+                stop: () => Promise<{ ok: boolean }>;
+                onProgress: (callback: (progress: import('./services/localVoice').LocalVoiceProgress) => void) => () => void;
+            };
+            localSpeaker?: {
+                /** The offline speaker tools (who speaks, and whether a voice stays the same): where their models are and whether they are installed. */
+                status: () => Promise<import('./services/localSpeaker').LocalSpeakerStatus>;
+                install: () => Promise<{ ok: boolean; error?: string; canceled?: boolean; status?: import('./services/localSpeaker').LocalSpeakerStatus }>;
+                cancelInstall: () => Promise<{ ok: boolean; error?: string }>;
+                /** A fingerprint of each clip (null for a clip too short to have one). */
+                embed: (payload: { clips: Array<{ samples: Float32Array; rate: number }> }) => Promise<{ ok: boolean; embeddings?: Array<Float32Array | null>; dim?: number; workMs?: number; needsInstall?: boolean; error?: string }>;
+                /** Who speaks when in a recording. numSpeakers 0 or left out finds the number. */
+                diarize: (payload: { samples: Float32Array; rate: number; numSpeakers?: number; threshold?: number }) => Promise<{ ok: boolean; segments?: Array<{ start: number; end: number; speaker: number }>; speakers?: number; asked?: number; seconds?: number; workMs?: number; needsInstall?: boolean; error?: string }>;
+                stop: () => Promise<{ ok: boolean }>;
+            };
+            localOcr?: {
+                /** The offline OCR of scanned PDFs (Tesseract): where its language files are and whether they are installed. */
+                status: () => Promise<import('./services/localOcr').LocalOcrStatus>;
+                install: () => Promise<{ ok: boolean; error?: string; canceled?: boolean; status?: import('./services/localOcr').LocalOcrStatus }>;
+                cancelInstall: () => Promise<{ ok: boolean; error?: string }>;
+                /** The lines of one page picture (a PNG), with where each sits in it (pixels from the top left). */
+                recognize: (payload: { png: Uint8Array; languages?: string }) => Promise<{ ok: boolean; lines?: Array<{ text: string; x0: number; y0: number; x1: number; y1: number; confidence: number }>; confidence?: number; workMs?: number; needsInstall?: boolean; error?: string }>;
+                stop: () => Promise<{ ok: boolean }>;
+            };
+            localWhisper?: {
+                /** The offline transcription (Whisper base): where its model is and whether it is installed. */
+                status: () => Promise<import('./services/localWhisper').LocalWhisperStatus>;
+                /** Installs one model by name (base, small or turbo; base when none is named). */
+                install: (payload?: { model?: string }) => Promise<{ ok: boolean; error?: string; canceled?: boolean; status?: import('./services/localWhisper').LocalWhisperStatus }>;
+                cancelInstall: () => Promise<{ ok: boolean; error?: string }>;
+                /** What Whisper hears in one stretch of speech of up to 30 seconds (no time for each word), with the model named (base when none is). */
+                transcribe: (payload: { samples: Float32Array; rate: number; language?: string; model?: string }) => Promise<{ ok: boolean; text?: string; lang?: string; model?: string; seconds?: number; workMs?: number; needsInstall?: boolean; error?: string }>;
+                stop: () => Promise<{ ok: boolean }>;
+            };
+            scriptFile?: {
+                /** The bytes of a DOCX, PDF, EPUB, TXT, MD or Fountain file at a full path (40 MB at most). */
+                read: (payload: { path: string }) => Promise<{ ok: boolean; name?: string; size?: number; bytes?: Uint8Array; error?: string }>;
+            };
             customVoice?: {
                 /** Sends one request to the user's own voice server from the main process (no page rules, no redirects followed). */
                 request: (payload: { url: string; method?: 'GET' | 'POST'; headers?: Record<string, string>; body?: string; timeoutMs?: number; maxBytes?: number }) => Promise<import('./services/voiceServer').ServerResponse>;

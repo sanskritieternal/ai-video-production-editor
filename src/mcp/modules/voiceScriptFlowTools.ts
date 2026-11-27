@@ -22,10 +22,13 @@ import { DUCK, applyOriginalSound, type OriginalSoundMode } from '../../services
 import { describeTrims, trimClip, type ClipTrim } from '../../services/voiceTrim.ts';
 import { describeTuning, sanitizeTuning, type ElevenTuning } from '../../services/elevenLabsSettings.ts';
 import { describeDeliveryOf, directLines, directionPrompt, linesOfSpeaker, parseDirectionAnswer } from '../../services/voiceDirect.ts';
-import { VOICE_PROFILE_ENGINES, describeProfile, findCharacterForSpeaker, lockVoice, profileUnusableReason, sanitizeProfile, summarizeVoices, type CharacterVoiceProfile } from '../../services/characterVoice.ts';
+import { VOICE_PROFILE_ENGINES, describeProfile, findCharacterForSpeaker, lockVoice, profileUnusableReason, referenceVoicesForGroups, sanitizeProfile, summarizeVoices, withReference, type CharacterVoiceProfile } from '../../services/characterVoice.ts';
+import { REFERENCE_NOTE, describeReference, judgeNewLine, type MadeReference, type ReferenceCheck, type VoiceReference } from '../../services/voiceReference.ts';
 import { getExtra, setExtra } from '../projectExtras.ts';
 import { DEFAULT_VOICES } from '../../services/voiceDefaults.ts';
 import type { ReferenceItem } from '../../types.ts';
+import { DRIFT_NOTE } from '../../services/voiceDrift.ts';
+import { DIARIZE_NOTE, describeTurns, labelWordsWithTurns, speakerIdOf, speakerName, summarizeTurns, type Turn } from '../../services/speakerTurns.ts';
 import { describePipelineTextSelection, getPipelineTextAvailability, getResolvedPipelineTextSelection } from '../../services/pipelineTextService.ts';
 import {
   COMMERCIAL_LABELS, CORE_LANGUAGE_LABELS, VOICE_MODELS, VOICE_MODELS_CHECKED, VOICE_MODEL_TASK_LABELS, filterVoiceModels,
@@ -44,7 +47,7 @@ const assLook = (args: Record<string, unknown>): AssLook => {
   const shape = CAPTION_SHAPES[args.shape as CaptionShape];
   return { ...(shape ? { width: shape.width, height: shape.height } : {}), ...(args.karaoke === false ? { karaoke: false } : {}) };
 };
-const ENGINES = ['edge', 'azure', 'windows', 'gemini', 'elevenlabs', 'minimax', 'custom'] as const;
+const ENGINES = ['edge', 'azure', 'windows', 'local', 'gemini', 'elevenlabs', 'minimax', 'custom'] as const;
 
 /** The character an agent means by a name or an id: the same rules as a speaker name in a script (the name, or its first word when only one fits). */
 const findCharacter = (references: ReferenceItem[], wanted: string): ReferenceItem | null => {
@@ -53,7 +56,7 @@ const findCharacter = (references: ReferenceItem[], wanted: string): ReferenceIt
   const people = references.filter((entry) => !entry.type || entry.type === 'character');
   return people.find((entry) => entry.id === key) ?? findCharacterForSpeaker(key, people);
 };
-const FREE_ENGINES: readonly string[] = ['edge', 'windows'];
+const FREE_ENGINES: readonly string[] = ['edge', 'windows', 'local'];
 
 type TranslationAsker = (prompt: string, shape: 'lines' | 'line') => Promise<string>;
 let translationAsker: TranslationAsker | null = null;
@@ -93,6 +96,64 @@ type VoiceConverter = (
 let voiceConverter: VoiceConverter | null = null;
 /** Replaces the call to the ElevenLabs voice changer (for tests, which have no account). */
 export const setVoiceConverter = (converter: VoiceConverter | null) => { voiceConverter = converter; };
+
+/** Reads a script file at a path into chapters (the desktop app reads the bytes; the page's reader cuts them). Tests replace it. */
+type ScriptFileReader = (path: string, options?: { ocr?: boolean }) => Promise<import('../../services/scriptImport.ts').ImportedScript>;
+let scriptFileReader: ScriptFileReader | null = null;
+export const setScriptFileReader = (reader: ScriptFileReader | null) => { scriptFileReader = reader; };
+const readScriptFileAtPath: ScriptFileReader = async (filePath, options = {}) => {
+  const bridge = typeof window !== 'undefined' ? (window as { electron?: { scriptFile?: { read: (payload: { path: string }) => Promise<{ ok: boolean; name?: string; bytes?: Uint8Array; error?: string }> } } }).electron?.scriptFile : undefined;
+  if (!bridge) throw new Error('Reading a script file by path needs the desktop app.');
+  const result = await bridge.read({ path: filePath });
+  if (!result.ok || !result.bytes) throw new Error(result.error || 'The file could not be read.');
+  const { readScriptFile } = await import('../../services/scriptFileImport');
+  // The OCR is only asked for when the PDF turns out to be a scan, so ocr: true does no harm on a PDF that has text.
+  const ocr = options.ocr ? { readPage: async (png: Uint8Array) => (await (await import('../../services/scriptOcrFlow')).installedOcrEngine()).readPage(png) } : undefined;
+  return readScriptFile(new File([result.bytes as BlobPart], result.name || 'script.txt'), ocr ? { ocr } : {});
+};
+
+/** Whether the transcription provider chosen in Settings is the offline one (Whisper on this computer): free, so the tools that transcribe ask for no confirm. */
+const transcriptionFree = async (): Promise<boolean> => {
+  try { return (await import('../../services/transcriptionService.ts')).transcriptionIsFree(); } catch { return false; }
+};
+
+/** The offline speaker tools (who speaks, does a voice stay the same): in the app they run in the desktop app's worker; tests replace them. */
+type SpeakerRunner = {
+  status: () => Promise<{ available: boolean; installed: boolean }>;
+  check: (clips: Array<{ id: string; name: string; group?: string | null; item: unknown }>, options: { referenceId?: string; references?: Record<string, { name: string; embedding: ArrayLike<number> }> }) => Promise<{ rows: Array<Record<string, unknown>>; groups: Array<Record<string, unknown>>; summary: string; referenceMissing?: string }>;
+  diarize: (item: unknown, options: { speakers?: number; threshold?: number; from?: number; to?: number }) => Promise<{ turns: Turn[]; speakers: number; asked?: number; seconds: number; workMs: number }>;
+  /** Keeps the voice of a clip as a reference (the fingerprint only). */
+  fingerprint: (item: unknown, label: string) => Promise<MadeReference>;
+  /** How a new line compares with a reference. */
+  lineCheck: (item: unknown, reference: VoiceReference) => Promise<ReferenceCheck>;
+};
+let speakerRunner: SpeakerRunner | null = null;
+/** Replaces the speaker tools (for tests, which have no desktop app and no models). */
+export const setSpeakerRunner = (runner: SpeakerRunner | null) => { speakerRunner = runner; };
+const realSpeakerRunner = (): SpeakerRunner => ({
+  status: async () => {
+    const status = await (await import('../../services/localSpeaker')).fetchLocalSpeakerStatus();
+    return { available: Boolean(status), installed: Boolean(status?.installed) };
+  },
+  check: async (clips, options) => (await import('../../services/localSpeaker')).checkClipsForDrift(clips as Parameters<typeof import('../../services/localSpeaker').checkClipsForDrift>[0], options),
+  diarize: async (item, options) => (await import('../../services/localSpeaker')).diarizeClip(item as Parameters<typeof import('../../services/localSpeaker').diarizeClip>[0], options),
+  fingerprint: async (item, label) => (await import('../../services/localSpeaker')).referenceFromClip(item as Parameters<typeof import('../../services/localSpeaker').referenceFromClip>[0], label),
+  lineCheck: async (item, reference) => (await import('../../services/localSpeaker')).checkLineAgainstReference(item as Parameters<typeof import('../../services/localSpeaker').checkLineAgainstReference>[0], reference),
+});
+
+/** Tells the person in the app that a run is waiting for them (the tool result tells the agent). Nothing happens where there is no page, as in tests. */
+const tellThePerson = async (message: string): Promise<void> => {
+  try { (await import('../../services/appDialogs.ts')).notify(message, { tone: 'warning' }); } catch { /* no page, no notice */ }
+};
+const SPEAKER_TOOLS_NOT_INSTALLED = 'The speaker tools are not installed yet. Ask the user to open the Voice page, find "Speaker tools (offline)" and press Install (two files, about 36 MB, from the official sherpa-onnx release); an agent cannot install them.';
+/** Throws a sentence that says what to do when the speaker tools cannot run; returns the runner when they can. */
+const requireSpeakerTools = async (): Promise<SpeakerRunner> => {
+  const runner = speakerRunner || realSpeakerRunner();
+  const status = await runner.status();
+  if (!status.available) throw new Error('The speaker tools run in the desktop app.');
+  if (!status.installed) throw new Error(SPEAKER_TOOLS_NOT_INSTALLED);
+  return runner;
+};
 
 /**
  * What voice_speak reads: the text with the Voice page's pronunciation list applied, unless turned off. The voice (its id) decides which
@@ -173,14 +234,14 @@ const tools: StudioTool[] = [
   },
   {
     name: 'voice_speak',
-    description: 'Speaks text with the Voice page engines and adds the clip to the Media Bin, optionally on a free audio track (at the playhead unless start is given). engine "edge" is free (desktop app, voice like "en-US-AriaNeural" or "hi-IN-SwaraNeural"); "windows" is free and offline (voice like "Microsoft Zira Desktop"); azure (same voice names as edge, needs an Azure key set on the Voice page), gemini, elevenlabs and minimax spend credits and need confirm: true. "custom" is the voice server set up on the Voice page (VoiceStudio, voxwell, Mirli or any OpenAI-style server): free on this computer or your own network, but a service outside your network spends money and needs confirm: true; the voice is a voice name or id of that server (see voice_server_get). The text may hold directives: [pause 1s], [pause 500ms], [beat], [long pause] (real silence, at most 10 s) and [[shown|spoken]] (captions show the first, the voice says the second, for example [[NPX|N P X]]); any other [tag] is not spoken. Never write stage directions such as (whispering) in the text: the voice would say them aloud. Check a script first with voice_script_check. To build a scene with several speakers, make each line with placeOnTimeline: false and then place them all with voice_dialogue_place.',
+    description: 'Speaks text with the Voice page engines and adds the clip to the Media Bin, optionally on a free audio track (at the playhead unless start is given). engine "edge" is free (desktop app, voice like "en-US-AriaNeural" or "hi-IN-SwaraNeural"); "windows" is free and offline (voice like "Microsoft Zira Desktop"); "local" is free and offline too (Kokoro, English and Hindi; voice like "af_heart", "bm_george" or the Hindi "hf_alpha" and "hm_omega"; the model must have been installed on the Voice page, an agent cannot install it, and it takes about 2 s of work per second of speech on a weak PC); azure (same voice names as edge, needs an Azure key set on the Voice page), gemini, elevenlabs and minimax spend credits and need confirm: true. "custom" is the voice server set up on the Voice page (VoiceStudio, voxwell, Mirli or any OpenAI-style server): free on this computer or your own network, but a service outside your network spends money and needs confirm: true; the voice is a voice name or id of that server (see voice_server_get). The text may hold directives: [pause 1s], [pause 500ms], [beat], [long pause] (real silence, at most 10 s) and [[shown|spoken]] (captions show the first, the voice says the second, for example [[NPX|N P X]]); any other [tag] is not spoken. Never write stage directions such as (whispering) in the text: the voice would say them aloud. Check a script first with voice_script_check. With character, when the character has a reference voice (voice_character_reference_set) the new line is compared with it (offline, needs the speaker tools): a line that sounds like a different voice is added to the Media Bin but not placed, and the result says needsYou: true with a message. Stop and ask the user; after they listened, place it with voice_dialogue_place or speak it again (ignoreReference: true places it at once). The referenceCheck in the result gives the verdict and similarity, or says why no comparison was made. To build a scene with several speakers, make each line with placeOnTimeline: false and then place them all with voice_dialogue_place.',
     writes: true,
     parameters: {
       type: 'object',
       properties: {
-        text: { type: 'string', description: 'What the voice says; may hold [pause 1s], [beat], [long pause], [[shown|spoken]], and [mood: worried], [whispering] or [speed: 1.2] (how the whole line is said: speed, pitch and volume of Edge, Azure and Windows voices, speed only for MiniMax and a custom server, speed, stability and style of an ElevenLabs voice, nothing for Gemini; never spoken)' },
+        text: { type: 'string', description: 'What the voice says; may hold [pause 1s], [beat], [long pause], [[shown|spoken]], and [mood: worried], [whispering] or [speed: 1.2] (how the whole line is said: speed, pitch and volume of Edge, Azure and Windows voices, speed only for MiniMax, a local voice and a custom server, speed, stability and style of an ElevenLabs voice, nothing for Gemini; never spoken)' },
         engine: { type: 'string', enum: [...ENGINES], description: 'Default edge' },
-        voice: { type: 'string', description: 'Edge/Azure voice name, Windows voice name, Gemini voice (Kore, Puck…), ElevenLabs voice id or MiniMax voice id' },
+        voice: { type: 'string', description: 'Edge/Azure voice name, Windows voice name, local voice id (af_heart, am_michael, bf_emma, hf_alpha, hm_omega…), Gemini voice (Kore, Puck…), ElevenLabs voice id or MiniMax voice id' },
         character: { type: 'string', description: 'Speak with the locked voice of this character (name or id; see voice_characters_list) instead of engine and voice: its engine, voice, speed, pitch, volume and model exactly as locked. Not together with engine or voice.' },
         rate: { type: 'number', minimum: -50, maximum: 100, description: 'Edge, Azure, MiniMax and custom server: speed change in percent' },
         pitch: { type: 'number', minimum: -50, maximum: 50, description: 'Edge: pitch change in Hz' },
@@ -199,6 +260,7 @@ const tools: StudioTool[] = [
         },
         placeOnTimeline: { type: 'boolean', description: 'Default true' },
         start: { type: 'number', minimum: 0, description: 'Timeline seconds (default: playhead)' },
+        ignoreReference: { type: 'boolean', description: 'With character: place the line even when it sounds like a different voice than the character\'s reference voice (after a person listened to it). Default false: such a line is added to the Media Bin but not placed, and the result says needsYou.' },
         applyPronunciations: { type: 'boolean', description: 'Read the text with the Voice page pronunciation list (whole-word "Write → Say as" replacements). Default true. The clip keeps the text as written.' },
         ...CONFIRM_PROP,
       },
@@ -258,14 +320,22 @@ const tools: StudioTool[] = [
         // Edge clips carry the time of every word; voice_captions turns them into subtitles.
         ...(item.wordTimings?.length ? { wordTimings: item.wordTimings.length } : {}),
       };
+      // A character with a reference voice: the new line is compared with it before it goes on the Timeline, and one that sounds like a different voice waits for a person.
+      const judged = locked?.reference ? await judgeNewLine(speakerRunner || realSpeakerRunner(), item, locked.reference, lockedName, { ignore: args.ignoreReference === true }) : null;
+      const referenceInfo = judged ? judged.info : {};
+      if (judged?.stop) {
+        ctx.actions.addMediaItem(item);
+        await tellThePerson(String(judged.message));
+        return { mediaId: item.id, duration: item.duration, placed: false, needsYou: true, message: judged.message, ...referenceInfo, ...read };
+      }
       if (args.placeOnTimeline === false) {
         ctx.actions.addMediaItem(item);
-        return { mediaId: item.id, duration: item.duration, placed: false, ...read };
+        return { mediaId: item.id, duration: item.duration, placed: false, ...referenceInfo, ...read };
       }
       const { placeSounds } = await import('../../services/cueTimeline.ts');
       const start = typeof args.start === 'number' ? args.start : ctx.getState().playheadPosition;
       const result = placeSounds(ctx, [{ media: item, start, kind: 'voice' }]);
-      return { mediaId: item.id, duration: item.duration, placed: result.placed === 1, start, ...read };
+      return { mediaId: item.id, duration: item.duration, placed: result.placed === 1, start, ...referenceInfo, ...read };
     },
   },
   {
@@ -443,12 +513,14 @@ const tools: StudioTool[] = [
   },
   {
     name: 'voice_dub_lines',
-    description: 'Transcribes a voice or video clip from the Media Bin with the transcription provider chosen in Settings (ElevenLabs Scribe tells who speaks, Gemini usually does not; spends credits, needs confirm: true) and cuts the transcript into dub lines: each has the speaker, the start and end in seconds, the length and the words. If the clip is on the Timeline, only the part that plays is used and the times are Timeline times. Returns the lines, a script of "Name: words" lines ready for voice_translate_script (pass its lineSeconds from the lines\' seconds and from the language), and where the clip starts. Then voice_speak each translated line with placeOnTimeline: false and place them with voice_dialogue_place, giving every line its start from here, so each is said where the original was. If the user turned on key terms (Voice page, Pronunciation), the written words of the pronunciation list go with the request (the Voice page also adds the names of the project characters; this tool does not), and ElevenLabs Scribe charges 20% more for a request with key terms.',
+    description: 'Transcribes a voice or video clip from the Media Bin with the transcription provider chosen in Settings (ElevenLabs Scribe tells who speaks, Gemini usually does not; both spend credits and need confirm: true. Whisper on this computer is free and needs no confirm, but tells nobody apart, reads English well and Hindi poorly, and places the word times on the speech instead of measuring them: use speakers "local" with it) and cuts the transcript into dub lines: each has the speaker, the start and end in seconds, the length and the words. If the clip is on the Timeline, only the part that plays is used and the times are Timeline times. Returns the lines, a script of "Name: words" lines ready for voice_translate_script (pass its lineSeconds from the lines\' seconds and from the language), and where the clip starts. Then voice_speak each translated line with placeOnTimeline: false and place them with voice_dialogue_place, giving every line its start from here, so each is said where the original was. If the user turned on key terms (Voice page, Pronunciation), the written words of the pronunciation list go with the request (the Voice page also adds the names of the project characters; this tool does not), and ElevenLabs Scribe charges 20% more for a request with key terms.',
     parameters: {
       type: 'object',
       properties: {
         mediaId: { type: 'string', description: 'Media Bin id of the audio or video clip' },
         names: { type: 'object', description: 'Names for the speakers by speaker id (the ids are in the answer of a first call), so the script reads "Ravi: …" instead of "Speaker 1: …"' },
+        speakers: { type: 'string', enum: ['provider', 'local', 'auto'], description: 'Who says each word. provider (default): the speakers the transcription gave (Scribe does, Gemini usually does not). local: find the turns on this computer with the offline speaker tools (free, needs them installed) and use them instead. auto: the provider\'s when it gave any, else local when the tools are installed.' },
+        speakerCount: { type: 'integer', minimum: 1, maximum: 20, description: 'With speakers local or auto: how many people speak, when you know. It makes the local finding far better; without it the count is a guess and similar voices can be merged.' },
         ...CONFIRM_PROP,
       },
       required: ['mediaId'],
@@ -459,9 +531,28 @@ const tools: StudioTool[] = [
       const item = state.mediaItems.find((entry) => entry.id === mediaId);
       if (!item) throw new Error(`No media item "${mediaId}" in the Media Bin.`);
       if (item.type !== 'audio' && item.type !== 'video') throw new Error(`"${item.name}" is not an audio or video clip.`);
-      requireConfirm(args, `Transcribing "${item.name}"`);
+      if (!(await transcriptionFree())) requireConfirm(args, `Transcribing "${item.name}"`);
+      const speakersMode = args.speakers === 'local' || args.speakers === 'auto' ? args.speakers : 'provider';
+      // A local finding that cannot run is refused before anything is sent to the provider (the transcription costs credits).
+      let localRunner: SpeakerRunner | null = null;
+      let speakersNote: string | undefined;
+      if (speakersMode === 'local') localRunner = await requireSpeakerTools();
+      else if (speakersMode === 'auto') {
+        const status = await (speakerRunner || realSpeakerRunner()).status().catch(() => ({ available: false, installed: false }));
+        if (status.available && status.installed) localRunner = speakerRunner || realSpeakerRunner();
+        else speakersNote = status.available ? 'The offline speaker tools are not installed, so speakers are as the transcription gave them.' : undefined;
+      }
       const transcribe = dubTranscriber || (await import('../../services/voiceCaptions')).transcribeForDubbing;
       const result = await transcribe(item);
+      let speakersFrom: 'provider' | 'local' | 'none' = result.words.some((word) => word.speakerId) ? 'provider' : 'none';
+      let localTurns: Turn[] | null = null;
+      if (localRunner && (speakersMode === 'local' || speakersFrom === 'none')) {
+        const speakerCount = typeof args.speakerCount === 'number' && Number.isInteger(args.speakerCount) && args.speakerCount > 0 ? args.speakerCount : undefined;
+        localTurns = (await localRunner.diarize(item, { speakers: speakerCount })).turns;
+        result.words = labelWordsWithTurns(result.words, localTurns).words;
+        speakersFrom = 'local';
+        speakersNote = DIARIZE_NOTE;
+      }
       const clip = state.timelineClips.find((entry) => entry.mediaId === item.id);
       const scoped = scopeToClip(result.words, clip ? { start: clip.start, sourceIn: clip.sourceIn, sourceOut: clip.sourceOut, speed: clip.speed } : null);
       const lines = segmentTranscript(scoped.words);
@@ -471,10 +562,132 @@ const tools: StudioTool[] = [
       const labels = speakerLabels(lines);
       return {
         language: languageFromCode(result.languageCode) ?? null, provider: result.provider,
+        speakersFrom, ...(speakersNote ? { speakersNote } : {}),
         origin: scoped.origin, onTimeline: scoped.onTimeline,
         speakers: [...labels.entries()].map(([id, label]) => ({ id, label })),
         lines: lines.map((line, index) => ({ line: index + 1, speakerId: line.speakerId, speaker: script.slots[index].speaker, start: line.start, end: line.end, seconds: Math.round((line.end - line.start) * 10) / 10, startOnTimeline: Math.round((scoped.origin + line.start) * 1000) / 1000, text: line.text })),
         script: script.text,
+      };
+    },
+  },
+  {
+    name: 'script_import_file',
+    description: 'Reads a script, story or book file from disk (the desktop app; a Word .docx, a .pdf, an .epub, or a .txt, .md or .fountain file; at most 40 MB) and returns its chapters, and the text of the chapters asked for (read-only and free). Chapters are found from the headings of a Word file or an EPUB, and from lines like "Chapter 3", "Part One", "Prologue" or "अध्याय 2". Without chapters, a file of up to 8000 words comes back whole and a longer one comes back as the list of chapters only: choose some and call again with chapters (1-based numbers). The text keeps paragraphs as blank-line separated blocks, and a chapter starts with its title. Pass it to scriptflow_split, voice_script_check or voice_speak. A PDF is read as prose (lines joined, page numbers and running headers dropped); a scan with no text is refused. Returns name, kind, title, author, words, chapters [{ n, title, words }], notes, and text with textChars and truncated (the text is cut at a paragraph at maxChars, default 60000).',
+    parameters: {
+      type: 'object',
+      properties: {
+        path: { type: 'string', description: 'Full path of the file on this computer, for example D:\\books\\story.epub' },
+        chapters: { type: 'array', items: { type: 'integer', minimum: 1 }, description: 'Which chapters to return the text of, by number (from a first call without it)' },
+        maxChars: { type: 'integer', minimum: 1000, maximum: 400000, description: 'The most text to return (default 60000)' },
+        ocr: { type: 'boolean', description: 'A PDF that is a scan (its pages are pictures, so it has no text) is read with the offline OCR on this computer: English, Hindi and Gujarati, about 1 to 3 seconds a page. The OCR languages must be installed: an agent cannot install them, so ask the user to import such a PDF once with the Import button of ScriptFlow or the Voice page, which offers to install them. Default false.' },
+      },
+      required: ['path'],
+    },
+    handler: async (args) => {
+      const filePath = str(args, 'path');
+      const { chaptersToText, countWords, limitScriptText } = await import('../../services/scriptImport.ts');
+      const script = await (scriptFileReader || readScriptFileAtPath)(filePath, { ocr: args.ocr === true });
+      const wanted = Array.isArray(args.chapters) ? args.chapters.filter((n): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= script.chapters.length).map((n) => n - 1) : [];
+      if (Array.isArray(args.chapters) && args.chapters.length && !wanted.length) throw new Error(`There are ${script.chapters.length} chapters; pass numbers from 1 to ${script.chapters.length}.`);
+      const whole = !wanted.length && script.words <= 8000;
+      const base = {
+        name: script.name, kind: script.kind, ...(script.title ? { title: script.title } : {}), ...(script.author ? { author: script.author } : {}), words: script.words,
+        chapters: script.chapters.map((chapter, index) => ({ n: index + 1, title: chapter.title, words: chapter.words })), notes: script.notes,
+      };
+      if (!wanted.length && !whole) {
+        return { ...base, message: `This is ${script.words} words in ${script.chapters.length} chapters. Call again with chapters, for example [1, 2], to get the text of some of them.` };
+      }
+      const maxChars = typeof args.maxChars === 'number' && Number.isFinite(args.maxChars) ? Math.max(1000, Math.min(400000, Math.round(args.maxChars))) : 60000;
+      const limited = limitScriptText(chaptersToText(script.chapters, wanted.length ? wanted : null), maxChars);
+      return { ...base, text: limited.text, textChars: limited.text.length, textWords: countWords(limited.text), truncated: limited.cut > 0, ...(limited.cut ? { cutChars: limited.cut } : {}) };
+    },
+  },
+  {
+    name: 'voice_check_drift',
+    description: 'Checks whether voice clips from the Media Bin still sound like the same voice (read-only, free and offline; needs the speaker tools installed on the Voice page, which an agent cannot do). Each clip is turned into a fingerprint of the speaker (from the part where it speaks, at most 20 s) and compared with a reference: referenceMediaId when given, else the clip that is most like the others of its group. A group is the voice or speaker the clips should share: pass groups as { mediaId: "Ravi", … }; clips without a group are one group. Returns for each clip the similarity to the reference (0 to 1), a verdict (same voice from 0.9, check between 0.8 and 0.9, different voice under 0.8, too short under 1.5 s of speech, nothing to compare when a voice has one clip), and notes, plus a summary. ' + DRIFT_NOTE,
+    parameters: {
+      type: 'object',
+      properties: {
+        mediaIds: { type: 'array', items: { type: 'string' }, description: 'Media Bin ids of the voice clips to check (2 to 40)' },
+        groups: { type: 'object', description: 'Whose voice each clip should have, by media id: { "clip-1": "Ravi", "clip-2": "Ravi", "clip-3": "Maya" }. Clips of one group are compared with each other.' },
+        referenceMediaId: { type: 'string', description: 'A clip every other clip is compared with (for example the character\'s locked sample or the original recording), instead of the group\'s own most typical clip. It need not be among mediaIds' },
+        character: { type: 'string', description: 'A character with a reference voice (voice_character_reference_set): every clip is compared with that reference. Without it, a group named like a character that has a reference voice is compared with that reference anyway, and one clip is then enough.' },
+      },
+      required: ['mediaIds'],
+    },
+    handler: async (args, ctx) => {
+      const ids = Array.isArray(args.mediaIds) ? args.mediaIds.map((id) => String(id)) : [];
+      const referenceId = typeof args.referenceMediaId === 'string' && args.referenceMediaId.trim() ? args.referenceMediaId.trim() : undefined;
+      // A reference that is not among the clips to check is fingerprinted too, and only compared with.
+      const extraReference = referenceId !== undefined && !ids.includes(referenceId);
+      const items = ctx.getState().mediaItems;
+      const groups = (args.groups && typeof args.groups === 'object' ? args.groups : {}) as Record<string, unknown>;
+      // Reference voices of characters: the one asked for compares every clip; else a group named like a character that has one is compared with it.
+      const characters = (getExtra(ctx, 'references') ?? []) as ReferenceItem[];
+      const groupNames = [...new Set(ids.map((id) => (typeof groups[id] === 'string' ? String(groups[id]) : '')))];
+      let characterReferences = referenceVoicesForGroups(groupNames, characters);
+      const characterAsked = typeof args.character === 'string' ? args.character.trim() : '';
+      if (characterAsked) {
+        const character = findCharacter(characters, characterAsked);
+        if (!character) throw new Error('There is no character "' + characterAsked + '" in the project (see voice_characters_list).');
+        const kept = character.voiceProfile?.reference;
+        if (!kept) throw new Error(character.name + ' has no reference voice yet: keep one with voice_character_reference_set.');
+        characterReferences = Object.fromEntries(groupNames.map((name) => [name, { name: character.name, embedding: kept.embedding }]));
+      }
+      const hasCharacterReference = Object.keys(characterReferences).length > 0;
+      if (ids.length + (extraReference ? 1 : 0) < (hasCharacterReference ? 1 : 2)) throw new Error('Pass mediaIds: at least two voice clips to compare (or one clip and a referenceMediaId, or one clip of a character that has a reference voice).');
+      if (ids.length > 40) throw new Error('At most 40 clips at a time.');
+      const clips = (extraReference ? [...ids, referenceId as string] : ids).map((id) => {
+        const item = items.find((entry) => entry.id === id);
+        if (!item) throw new Error(`No media item "${id}" in the Media Bin.`);
+        if (item.type !== 'audio' && item.type !== 'video') throw new Error(`"${item.name}" is not an audio or video clip.`);
+        return { id, name: item.name, group: typeof groups[id] === 'string' ? String(groups[id]) : null, item };
+      });
+      const runner = await requireSpeakerTools();
+      const result = await runner.check(clips, { referenceId, ...(hasCharacterReference ? { references: characterReferences } : {}) });
+      return {
+        summary: result.summary, ...(result.referenceMissing ? { referenceProblem: result.referenceMissing } : {}),
+        rows: result.rows.filter((row) => !(extraReference && row.id === referenceId)).map((row) => ({ mediaId: row.id, name: row.name, group: row.group || null, seconds: row.seconds, similarity: row.similarity, verdict: row.verdict, isReference: row.isReference, ...(row.note ? { note: row.note } : {}) })),
+        groups: result.groups, note: DRIFT_NOTE,
+      };
+    },
+  },
+  {
+    name: 'voice_diarize',
+    description: 'Finds who speaks when in a voice or video clip from the Media Bin, on this computer (read-only, free and offline; needs the speaker tools installed on the Voice page, which an agent cannot do). Returns the turns: each has start and end in seconds of the clip and a speaker number, with how long each speaker speaks. It finds the turns from the sound alone, so it works for any language and needs no transcription. ' + DIARIZE_NOTE + ' A recording of up to 20 minutes is analysed at once, in about a fifth of its length on a computer like a laptop. Use speakers to say how many people speak when you know. For a dub, voice_dub_lines with speakers: "local" does this and puts the result on the transcript.',
+    parameters: {
+      type: 'object',
+      properties: {
+        mediaId: { type: 'string', description: 'Media Bin id of the audio or video clip' },
+        speakers: { type: 'integer', minimum: 1, maximum: 20, description: 'How many people speak, when you know (strongly recommended)' },
+        threshold: { type: 'number', minimum: 0.1, maximum: 0.9, description: 'Without speakers: how alike two voices may sound and still be one person (default 0.5; higher merges more)' },
+        from: { type: 'number', minimum: 0, description: 'Only analyse from this second of the clip' },
+        to: { type: 'number', minimum: 0, description: 'Only analyse up to this second of the clip' },
+      },
+      required: ['mediaId'],
+    },
+    handler: async (args, ctx) => {
+      const mediaId = str(args, 'mediaId');
+      const item = ctx.getState().mediaItems.find((entry) => entry.id === mediaId);
+      if (!item) throw new Error(`No media item "${mediaId}" in the Media Bin.`);
+      if (item.type !== 'audio' && item.type !== 'video') throw new Error(`"${item.name}" is not an audio or video clip.`);
+      const runner = await requireSpeakerTools();
+      const options = {
+        ...(typeof args.speakers === 'number' && Number.isInteger(args.speakers) && args.speakers > 0 ? { speakers: args.speakers } : {}),
+        ...(typeof args.threshold === 'number' && Number.isFinite(args.threshold) ? { threshold: args.threshold } : {}),
+        ...(typeof args.from === 'number' && Number.isFinite(args.from) && args.from >= 0 ? { from: args.from } : {}),
+        ...(typeof args.to === 'number' && Number.isFinite(args.to) && args.to > 0 ? { to: args.to } : {}),
+      };
+      const found = await runner.diarize(item, options);
+      const summary = summarizeTurns(found.turns);
+      return {
+        speakers: found.speakers, seconds: Math.round(found.seconds * 10) / 10, workSeconds: Math.round(found.workMs / 100) / 10,
+        summary: describeTurns(found.turns),
+        ...(options.speakers && found.speakers !== options.speakers ? { askedNote: `You said ${options.speakers} speakers and ${found.speakers} ${found.speakers === 1 ? 'was' : 'were'} found: the voices were too alike for the model to tell apart, or one person only speaks over the others.` } : {}),
+        ...(found.speakers === 1 && found.seconds >= 20 && !options.speakers ? { hint: 'Only one speaker was found. If more people speak, pass speakers with how many (best), or a lower threshold such as 0.25: voices that sound alike are merged at the default.' } : {}),
+        perSpeaker: summary.map((entry) => ({ speaker: entry.label, speakerId: speakerIdOf(entry.speaker), seconds: entry.seconds, turns: entry.turns, firstAt: Math.round(entry.first * 10) / 10 })),
+        turns: found.turns.map((turn) => ({ start: Math.round(turn.start * 100) / 100, end: Math.round(turn.end * 100) / 100, speaker: speakerName(turn.speaker), speakerId: speakerIdOf(turn.speaker) })),
+        note: DIARIZE_NOTE,
       };
     },
   },
@@ -603,7 +816,7 @@ const tools: StudioTool[] = [
   },
   {
     name: 'voice_self_test',
-    description: 'Tries the voice engines that are set up: each one speaks one short line (the sample sentence of the language) and what comes back is measured, so you know whether an engine really works here and whether it sounds sane without listening. Returns for each engine: working, to check or failed (with the engine\'s own error), how long it took, how long the audio is, its sample rate, where the speech starts and stops, the peak and voice level, how much is clipped, whether the voice gave word times, and problems in plain sentences (silence, a very short or very long speech for the words, clipping, very quiet, a low sample rate). With hearBack the clip is also played back to the transcription chosen in Settings and what it hears is compared with the line (heard 90% or more is fine). An engine that is not set up is reported as not tried with the reason, and nothing is called. Engines that use credits (Azure, Gemini, ElevenLabs, MiniMax, a server outside the network) and hearBack need confirm: true; Edge, Windows voices and a server on your own side are free. Windows voices are always tried in English. ElevenLabs is tried with elevenLabsVoiceId, which it needs. A measurement is not a judgement of quality: say so, and let the user listen before trusting a voice. Returns report, a text to paste.',
+    description: 'Tries the voice engines that are set up: each one speaks one short line (the sample sentence of the language) and what comes back is measured, so you know whether an engine really works here and whether it sounds sane without listening. Returns for each engine: working, to check or failed (with the engine\'s own error), how long it took, how long the audio is, its sample rate, where the speech starts and stops, the peak and voice level, how much is clipped, whether the voice gave word times, and problems in plain sentences (silence, a very short or very long speech for the words, clipping, very quiet, a low sample rate). With hearBack the clip is also played back to the transcription chosen in Settings and what it hears is compared with the line (heard 90% or more is fine). An engine that is not set up is reported as not tried with the reason, and nothing is called. Engines that use credits (Azure, Gemini, ElevenLabs, MiniMax, a server outside the network) and hearBack need confirm: true; Edge, Windows voices, the offline local voices and a server on your own side are free. Windows voices are always tried in English; the local voices in English or Hindi (a language they do not speak is skipped). ElevenLabs is tried with elevenLabsVoiceId, which it needs. A measurement is not a judgement of quality: say so, and let the user listen before trusting a voice. Returns report, a text to paste.',
     parameters: {
       type: 'object',
       properties: {
@@ -681,7 +894,7 @@ const tools: StudioTool[] = [
   },
   {
     name: 'voice_character_voice_set',
-    description: 'Locks an existing voice to a character of the project, or unlocks it (clear: true): the character then speaks with it wherever a script names them (Voice page, dialogue) and with voice_speak character. It only binds a voice that already exists: it never clones a voice, never designs one and never records consent (a clone or a design made in Character voices keeps its record when the same voice is locked again here, and loses it when another voice is locked). The engine is one of edge, azure, windows, gemini, elevenlabs, minimax or custom; voice is the voice name or id (an ElevenLabs voice needs its id); rate, pitch and volume are the Voice page changes (speed -50 to 100 %, pitch -50 to 50 Hz, volume -50 to 50 %) and model the ElevenLabs speech model. Nothing is spoken and nothing costs credits. Returns the character and the voice in words.',
+    description: 'Locks an existing voice to a character of the project, or unlocks it (clear: true): the character then speaks with it wherever a script names them (Voice page, dialogue) and with voice_speak character. It only binds a voice that already exists: it never clones a voice, never designs one and never records consent (a clone or a design made in Character voices keeps its record when the same voice is locked again here, and loses it when another voice is locked). The engine is one of edge, azure, windows, local, gemini, elevenlabs, minimax or custom; voice is the voice name or id (an ElevenLabs voice needs its id); rate, pitch and volume are the Voice page changes (speed -50 to 100 %, pitch -50 to 50 Hz, volume -50 to 50 %) and model the ElevenLabs speech model. Nothing is spoken and nothing costs credits. Returns the character and the voice in words.',
     writes: true,
     parameters: {
       type: 'object',
@@ -719,7 +932,7 @@ const tools: StudioTool[] = [
       const made = lockVoice(
         { engine, voice: voiceId, rate: number('rate'), pitch: number('pitch'), volume: number('volume'), ...(engine === 'elevenlabs' && typeof args.model === 'string' && args.model.trim() ? { model: args.model.trim() } : {}) },
         // The record of a clone or a design belongs to its voice: it stays with that voice and with no other.
-        same && previous ? { clone: previous.clone, design: previous.design, consent: previous.consent } : {},
+        { ...(same && previous ? { clone: previous.clone, design: previous.design, consent: previous.consent } : {}), ...(previous?.reference ? { reference: previous.reference } : {}) },
       );
       const profile = sanitizeProfile(made);
       if (!profile) throw new Error('That voice could not be locked: check the engine and the voice.');
@@ -727,6 +940,45 @@ const tools: StudioTool[] = [
       if (why) throw new Error(why);
       setExtra(ctx, 'references', references.map((entry) => (entry.id === character.id ? { ...entry, voiceProfile: profile } : entry)));
       return { character: character.name, locked: true, voice: describeProfile(profile), ...(same ? { note: 'The same voice as before: its clone or design record was kept.' } : previous ? { note: 'The earlier voice was replaced.' } : {}) };
+    },
+  },
+  {
+    name: 'voice_character_reference_set',
+    description: 'Keeps the voice of a clip from the Media Bin as the reference voice of a character that has a locked voice (or takes the reference away with clear: true), on this computer (free and offline; needs the speaker tools installed on the Voice page, which an agent cannot do). Only the fingerprint of the voice is kept with the character (512 numbers), never the clip. Afterwards voice_speak with that character compares every new line with it, and a line that sounds like a different voice is added to the Media Bin but not placed on the Timeline (the result says needsYou: stop and ask the user); voice_check_drift compares clips with it. The clip needs at least 3 s of speech. ' + REFERENCE_NOTE,
+    writes: true,
+    parameters: {
+      type: 'object',
+      properties: {
+        character: { type: 'string', description: 'The character: its name as in the project (or the first word of it when only one character starts with it) or its id. It needs a locked voice (voice_character_voice_set).' },
+        mediaId: { type: 'string', description: 'Media Bin id of a clip with the character speaking the way they should (not needed with clear)' },
+        label: { type: 'string', description: 'Where the reference comes from, for people (default: the clip\'s name)' },
+        clear: { type: 'boolean', description: 'Take the reference away instead' },
+      },
+      required: ['character'],
+    },
+    handler: async (args, ctx) => {
+      const references = (getExtra(ctx, 'references') ?? []) as ReferenceItem[];
+      const asked = str(args, 'character');
+      const character = findCharacter(references, asked);
+      if (!character) throw new Error('There is no single character "' + asked + '" in the project (see voice_characters_list).');
+      const profile = character.voiceProfile;
+      if (!profile) throw new Error(character.name + ' has no locked voice yet: lock one with voice_character_voice_set first; the reference belongs to the locked voice.');
+      if (args.clear === true) {
+        if (!profile.reference) return { character: character.name, hasReference: false, note: 'It had no reference voice.' };
+        setExtra(ctx, 'references', references.map((entry) => (entry.id === character.id ? { ...entry, voiceProfile: withReference(profile, null) } : entry)));
+        return { character: character.name, hasReference: false, note: 'The reference voice was removed.' };
+      }
+      const mediaId = str(args, 'mediaId');
+      const item = ctx.getState().mediaItems.find((entry) => entry.id === mediaId);
+      if (!item) throw new Error('No media item "' + mediaId + '" in the Media Bin.');
+      if (item.type !== 'audio' && item.type !== 'video') throw new Error('"' + item.name + '" is not an audio or video clip.');
+      const runner = await requireSpeakerTools();
+      const label = typeof args.label === 'string' && args.label.trim() ? args.label.trim() : item.name;
+      const made = await runner.fingerprint(item, label);
+      const kept = 'reference' in made ? made.reference : null;
+      if (!kept) throw new Error('message' in made ? made.message : 'The reference could not be made.');
+      setExtra(ctx, 'references', references.map((entry) => (entry.id === character.id ? { ...entry, voiceProfile: withReference(profile, kept) } : entry)));
+      return { character: character.name, hasReference: true, reference: describeReference(kept), ...(profile.reference ? { note: 'The earlier reference was replaced.' } : {}) };
     },
   },
   {
@@ -874,7 +1126,7 @@ const tools: StudioTool[] = [
       if (item.type !== 'audio') throw new Error(`"${item.name}" is not an audio clip.`);
       const meant = typeof args.text === 'string' && args.text.trim() ? args.text : String(item.prompt || '');
       if (!meant.trim()) throw new Error('This clip has no saved text. Pass what it was meant to say in "text".');
-      requireConfirm(args, `Checking "${item.name}" with a transcription`);
+      if (!(await transcriptionFree())) requireConfirm(args, `Checking "${item.name}" with a transcription`);
       const transcribe = dubTranscriber || (await import('../../services/voiceCaptions')).transcribeForDubbing;
       const result = await transcribe(item);
       const spoken = parseDirectives(meant).spoken || meant;
@@ -958,7 +1210,7 @@ const tools: StudioTool[] = [
       const format = (CAPTION_FORMATS.some((entry) => entry.id === args.format) ? args.format : 'srt') as CaptionFormat;
       let clip = item;
       if (args.transcribe === true) {
-        requireConfirm(args, 'Transcribing this clip');
+        if (!(await transcriptionFree())) requireConfirm(args, 'Transcribing this clip');
         const { provider: _provider, ...timed } = await (await import('../../services/voiceCaptions')).transcribeClipWordTimings(item);
         clip = { ...item, ...timed };
       }

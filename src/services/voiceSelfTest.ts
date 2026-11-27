@@ -9,10 +9,10 @@ import { SAMPLE_LINES } from './voiceHear.ts';
 import { compareSpoken } from './voiceQc.ts';
 import { speechLevelDb } from './voiceSample.ts';
 
-export type TestEngineId = 'edge' | 'azure' | 'windows' | 'gemini' | 'elevenlabs' | 'minimax' | 'custom';
-export const TEST_ENGINES: TestEngineId[] = ['edge', 'azure', 'windows', 'gemini', 'elevenlabs', 'minimax', 'custom'];
+export type TestEngineId = 'edge' | 'azure' | 'windows' | 'local' | 'gemini' | 'elevenlabs' | 'minimax' | 'custom';
+export const TEST_ENGINES: TestEngineId[] = ['edge', 'azure', 'windows', 'local', 'gemini', 'elevenlabs', 'minimax', 'custom'];
 export const TEST_ENGINE_LABELS: Record<TestEngineId, string> = {
-  edge: 'Edge neural voices (free)', azure: 'Azure neural voices', windows: 'Windows voices', gemini: 'Gemini voices',
+  edge: 'Edge neural voices (free)', azure: 'Azure neural voices', windows: 'Windows voices', local: 'Local voices (offline)', gemini: 'Gemini voices',
   elevenlabs: 'ElevenLabs', minimax: 'MiniMax', custom: 'Custom server',
 };
 export const TEST_LANGUAGES = [{ code: 'en', name: 'English' }, { code: 'hi', name: 'Hindi' }, { code: 'gu', name: 'Gujarati' }] as const;
@@ -27,6 +27,8 @@ export type EngineEnv = {
   /** Whether the desktop app's bridge for Edge, Azure and Windows voices is there. */
   desktop: Partial<Record<TestEngineId, boolean>>;
   azureCredentials: boolean;
+  /** False when the offline voice's model is known not to be installed yet (unknown counts as possible). */
+  localInstalled?: boolean;
   /** Why the custom server cannot be used yet (see voiceServerProblem), or null. */
   serverProblem: string | null;
   /** A custom server outside the network is a paid service. */
@@ -40,6 +42,7 @@ export const probeEngines = (env: EngineEnv): EngineProbe[] => TEST_ENGINES.map(
   const label = TEST_ENGINE_LABELS[engine];
   const probe = (ready: boolean, why: string | undefined, paid: boolean): EngineProbe => ({ engine, label, ready, ...(ready ? {} : { why }), paid });
   if (engine === 'edge' || engine === 'windows') return probe(Boolean(env.desktop[engine]), `${label} need the desktop app.`, false);
+  if (engine === 'local') return probe(Boolean(env.desktop.local) && env.localInstalled !== false, env.desktop.local ? 'Install the local voice model on the Voice page first.' : `${label} need the desktop app.`, false);
   if (engine === 'azure') {
     if (!env.desktop.azure) return probe(false, `${label} need the desktop app.`, true);
     return probe(env.azureCredentials, 'Add your Azure Speech key and region first.', true);
@@ -62,6 +65,12 @@ export const voiceForTest = (engine: TestEngineId, language: string, page: PageV
   const own = page.engine === engine ? page.voice.trim() : '';
   if (engine === 'edge' || engine === 'azure') return { voice: EDGE_TEST_VOICES[language] || EDGE_TEST_VOICES.en, language: EDGE_TEST_VOICES[language] ? language : 'en' };
   if (engine === 'windows') return { voice: own || 'Microsoft Zira Desktop', language: 'en', ...(language !== 'en' ? { note: 'A Windows voice speaks the language it was installed for, so it was tried in English.' } : {}) };
+  if (engine === 'local') {
+    // The offline voices speak English and Hindi (Kokoro); a voice of the other language is not used for this one.
+    if (language !== 'en' && language !== 'hi') return { voice: '', language, skip: 'The local voices speak English and Hindi only.' };
+    const fits = /^h[fm]_/.test(own) === (language === 'hi');
+    return { voice: own && fits ? own : language === 'hi' ? 'hf_alpha' : 'af_heart', language };
+  }
   if (engine === 'gemini') return { voice: own || 'Kore', language };
   if (engine === 'elevenlabs') return own ? { voice: own, language } : { voice: '', language, skip: 'Choose an ElevenLabs voice on the Voice page first: the test speaks with the voice you have chosen.' };
   return { voice: own, language };

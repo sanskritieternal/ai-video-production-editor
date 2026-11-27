@@ -117,3 +117,42 @@ test('Scribe sends each key term as its own field, only the ones it accepts, and
   await transcribeWithScribe({ base64: 'UklGRg==', mimeType: 'audio/wav', keyTerms: [] }, fetchStub);
   assert.equal(forms[2].has('keyterms'), false);
 });
+
+test('the offline provider can be chosen, is free, and needs the desktop app and a model that is not known to be missing', async () => {
+  const { isTranscriptionProviderConfigured, rememberLocalWhisperInstalled, transcriptionIsFree } = await import('./transcriptionService.ts');
+  setTranscriptionProvider('local-whisper');
+  assert.equal(getTranscriptionProvider(), 'local-whisper');
+  assert.equal(transcriptionIsFree(), true);
+  const w = globalThis as unknown as { window: Record<string, unknown> };
+  assert.equal(isTranscriptionProviderConfigured(true), false, 'a browser has no offline model');
+  w.window.electron = { localWhisper: {} };
+  rememberLocalWhisperInstalled(true);
+  assert.equal(isTranscriptionProviderConfigured(false), true, 'no key is needed');
+  rememberLocalWhisperInstalled(false);
+  assert.equal(isTranscriptionProviderConfigured(true), false, 'a model known to be missing is not ready');
+  delete w.window.electron;
+  setTranscriptionProvider('elevenlabs-scribe-v3');
+  assert.equal(transcriptionIsFree(), false);
+  values.set('transcription_provider_v1', 'something-else');
+  assert.equal(getTranscriptionProvider(), 'gemini', 'an unknown value falls back to Gemini');
+});
+
+test('the offline model size and language are remembered, and anything unknown falls back to base and "detect"', async () => {
+  const { getLocalWhisperLanguage, getLocalWhisperModel, setLocalWhisperLanguage, setLocalWhisperModel } = await import('./transcriptionService.ts');
+  assert.equal(getLocalWhisperModel(), 'base');
+  assert.equal(getLocalWhisperLanguage(), '');
+  setLocalWhisperModel('small');
+  setLocalWhisperLanguage('hi');
+  assert.equal(getLocalWhisperModel(), 'small');
+  assert.equal(getLocalWhisperLanguage(), 'hi');
+  setLocalWhisperModel('turbo');
+  assert.equal(getLocalWhisperModel(), 'turbo');
+  values.set('local_whisper_model_v1', 'huge');
+  values.set('local_whisper_language_v1', 'klingon');
+  assert.equal(getLocalWhisperModel(), 'base', 'a name that is not a model is not used');
+  assert.equal(getLocalWhisperLanguage(), '', 'a language that is not offered is not used');
+  setLocalWhisperModel('gigantic' as never);
+  setLocalWhisperLanguage('xx');
+  assert.equal(values.get('local_whisper_model_v1'), 'base', 'nothing unknown is stored');
+  assert.equal(values.get('local_whisper_language_v1'), '');
+});
