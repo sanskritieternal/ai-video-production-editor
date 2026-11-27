@@ -31,6 +31,11 @@ Ideas from the full QA of `03_Ayurveda_Beyond_Herbs` (2026-11-20). Nothing here 
 | 25 | [More looks: anime, paper cut-out, print, 3D and folk art (and replacing older thumbnails)](25-more-looks.md) | Useful |
 | 26 | [Look render test: do the new looks shape a project's images? (results and fixes)](26-look-render-test.md) | Reference |
 | 27 | [Generate buttons for the character sheet's Look tab (turnaround, expressions, swatches, scale)](27-character-sheet-generate-buttons.md) | Useful |
+| 28 | [More lighting presets (about 20 new, from the 36 lighting styles list)](28-more-lighting-presets.md) | Useful |
+| 29 | [More camera movements (about 30 new, from the camera motion library)](29-more-camera-movements.md) | Useful |
+| 30 | [More Genre and Era chips (from the genre and era reference lists)](30-genre-era-chips-from-reference-lists.md) | Useful |
+| 31 | [Character sheet: more expressions, pose sheet, relationships, lock states](31-character-sheet-framework.md) | Useful |
+| 32 | [A film look layer next to the art style (large, needs a design talk)](32-film-look-layer.md) | Useful |
 
 Suggested order: 01, then 02, then 04.
 
