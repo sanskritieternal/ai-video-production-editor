@@ -822,6 +822,10 @@ just the handful of flagship fields.
   the app draws them over a plain picture (**Place text cards**) and the
   prompt must not contain them. The importer reads `drawn:` into
   `textCardMode` (`app` or `model`).
+  With `drawn: video` the video model draws the lettering, and cards of the
+  same film can come out in different typefaces (a serif on one chapter
+  card, a plain sans on the next; seen in a 38-shot test). When one
+  typeface matters across all the cards, write `drawn: app`.
 - **musicCue / sfxCue / plannedTransition** — notes, not tracks. In a
   package, the shot lines `Sound — Music cue` and `Sound — SFX / ambience`
   fill `musicCue` and `sfxCue`; `transitionOut.type` (for example

@@ -10,11 +10,12 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
-- Nothing recorded yet.
+- **The package import preview lists the extra assets** (the thumbnail or poster entries of a package), as "1 extra asset (thumbnails, posters; the pictures are made later)". They were imported but not shown.
+- **The format document says that `drawn: video` leaves the typeface of title and chapter cards to the video model** (cards of one film came out in different typefaces) and that `drawn: app` gives one typeface.
 
 ### Fixed
 
-- Nothing recorded yet.
+- **A package import is written to disk at once.** The header said "Saved" while an imported package of 38 shots was still only in memory, because the autosave waits at least 60 seconds after the previous save. The import now asks for a save right after it is applied. Checked live: the 38 shots were in `project.json` about a second after clicking Import.
 
 ### Removed
 
