@@ -20,6 +20,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.111] - 2026-11-27
+
+Packaged and tagged v3.2.111.
+
+### Fixed
+
+- **The Gemini Continuity Review now shows under Activity.** A review of a whole film was only a line in the loading bar, so leaving the page hid it. It is now a task in the Activity panel with "Shot n of m", a progress bar and a **Stop review** button; a failure (for example a quota error) is listed there too. Stopping keeps what was already reviewed.
+
+### Checked and not checked
+
+- Checked: the type check and the full test suite; live check in the packaged 3.2.111, see the git tag message.
+- Not checked: a full review with real Gemini answers (the key still has no quota, APP-111).
+
 ## [3.2.110] - 2026-11-27
 
 Packaged and tagged v3.2.110.
