@@ -22,7 +22,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [3.2.123] - 2026-11-27
 
-Built and checked from source; not packaged or tagged yet.
+Packaged and tagged v3.2.123. This build also holds 3.2.114 to 3.2.122, which were built and checked from source only (the version numbers 3.2.114 to 3.2.117 were kept free for this branch).
 
 ### Added
 
@@ -35,7 +35,7 @@ Built and checked from source; not packaged or tagged yet.
 
 ## [3.2.122] - 2026-11-27
 
-Built and checked from source; not packaged or tagged yet.
+Built and checked from source; first packaged in 3.2.123.
 
 ### Added
 
@@ -47,7 +47,7 @@ Built and checked from source; not packaged or tagged yet.
 
 ## [3.2.121] - 2026-11-27
 
-Built and checked from source; not packaged or tagged yet.
+Built and checked from source; first packaged in 3.2.123.
 
 ### Added
 
@@ -61,7 +61,7 @@ Built and checked from source; not packaged or tagged yet.
 
 ## [3.2.120] - 2026-11-27
 
-Built and checked from source; not packaged or tagged yet.
+Built and checked from source; first packaged in 3.2.123.
 
 ### Added
 
@@ -103,7 +103,7 @@ Packaged and tagged v3.2.118. (3.2.114 to 3.2.117 are used by another unmerged b
 
 ## [3.2.117] - 2026-11-27
 
-Built and checked from source; not packaged or tagged yet.
+Built and checked from source; first packaged in 3.2.123.
 
 ### Added
 
@@ -124,7 +124,7 @@ Built and checked from source; not packaged or tagged yet.
 
 ## [3.2.116] - 2026-11-27
 
-Built and checked from source; not packaged or tagged yet.
+Built and checked from source; first packaged in 3.2.123.
 
 ### Added
 
@@ -145,7 +145,7 @@ Built and checked from source; not packaged or tagged yet.
 
 ## [3.2.115] - 2026-11-27
 
-Built and checked from source; not packaged or tagged yet.
+Built and checked from source; first packaged in 3.2.123.
 
 ### Added
 
@@ -166,7 +166,7 @@ Built and checked from source; not packaged or tagged yet.
 
 ## [3.2.114] - 2026-11-27
 
-Built and checked from source; not packaged or tagged yet.
+Built and checked from source; first packaged in 3.2.123.
 
 ### Added
 
