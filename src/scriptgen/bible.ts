@@ -1,0 +1,373 @@
+// Step 3 of a run, the production bible: the text of 3_Production_Bible.md in the generator's layout, the checks the screen shows (the
+// generator's own checker on the rendered text, plus the narrator-voice rule), the prompts for each section and the strict reading of the
+// model's answers. Plain functions only (they run under node's test runner).
+
+import { briefToText, type Brief } from './brief.ts';
+import {
+  BASICS_FIELDS, CHARACTER_KEYS, DNA_FIELDS, LOOK_FIELDS, MOODBOARD_KEYS, PRE_PUSH_CHECKLIST, PROP_FIELDS, TIMES_OF_DAY, UNIVERSE_FIELDS,
+} from './bibleFields.ts';
+import { checkProject, type CheckContext } from './checker/index.ts';
+import { researchOf, researchToText } from './research.ts';
+import type { Bible, BibleCharacter, BibleEnvironment, BibleProp, Niche, Research, ResearchSource, Run, Structure } from './types.ts';
+import { slugify } from './types.ts';
+
+const PRODUCTION_FORMATS = ['feature', 'short', 'microdrama', 'commercial', 'music-video', 'documentary', 'social', 'explainer', 'audiobook', 'animated-series', 'podcast', 'corporate', 'game-trailer'];
+const keyed = (keys: string[]): Record<string, string> => Object.fromEntries(keys.map((key) => [key, '']));
+
+export const emptyBible = (): Bible => ({
+  basics: keyed(BASICS_FIELDS.map((f) => f.key)),
+  moodboard: keyed(MOODBOARD_KEYS),
+  universe: keyed(UNIVERSE_FIELDS.map((f) => f.key)),
+  glossary: [],
+  mapNote: '',
+  factionsSummary: '',
+  places: [],
+  characters: [],
+  props: [],
+  look: keyed(LOOK_FIELDS.map((f) => f.key)),
+  dna: keyed(DNA_FIELDS.map((f) => f.key)),
+});
+
+const cell = (text: string): string => text.replace(/\|/g, '/').replace(/\s*\n\s*/g, ' ').trim();
+const line = (text: string): string => text.replace(/```/g, "'''").replace(/\s*\n\s*/g, ' ').trim();
+const cap = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
+
+/** The narrator's block, made from the brief. A narrator who is never seen is still a character; the voice word comes from the brief. */
+export const narratorCharacter = (brief: Brief): BibleCharacter => {
+  const voice = (brief.narratorVoice || 'man').toLowerCase();
+  const language = (brief.narrationLanguage || 'English').split(/\s+/)[0];
+  const fields = Object.fromEntries(CHARACTER_KEYS.map((key) => [key, ''])) as Record<string, string>;
+  Object.assign(fields, {
+    id: 'CH-NARRATOR', name: 'Narrator', description: `An unseen ${voice} who narrates the film; never shown on screen.`, prompt: 'voice-only narrator; not depicted on screen',
+    backstory: "Invented for this film as the storyteller's voice; not a real person.", characterGoals: 'Tell the story clearly and keep each point easy to follow.',
+    characterArc: 'Moves from a clear opening to a calm close.', personalityNotes: 'Warm, patient, clear.', voiceNotes: `${cap(voice)}, warm adult voice, unhurried.`,
+    speechStyle: `clear, unhurried, ${language}`, gestureNotes: 'Not shown on screen.', doDontRules: 'Do keep every line clear and in the narration language. Don\'t rush the listener.',
+    designNotes: 'No visual design — voice only.', consistencyNotes: 'Same voice in every narrated shot.', baseReferenceMode: 'auto', characterPerspective: 'auto', characterBackground: 'auto', tags: 'narrator',
+  });
+  return { id: 'CH-NARRATOR', fields };
+};
+
+/** A new bible for a run: the title, look and format from the brief, and the narrator. */
+export const defaultBible = (run: Pick<Run, 'name' | 'brief'>): Bible => {
+  const bible = emptyBible();
+  bible.basics.title = run.brief.topic.trim().split(/\s+/).slice(0, 10).join(' ') || run.name;
+  bible.basics.directorPersona = 'None';
+  bible.basics.selectedStyle = run.brief.visualStyle || '';
+  bible.basics.productionFormat = run.brief.productionFormat || '';
+  if (run.brief.narratorSetup !== 'characters only') bible.characters.push(narratorCharacter(run.brief));
+  return bible;
+};
+
+export const bibleOf = (run: Run): Bible => run.bible ?? defaultBible(run);
+
+// ---- the text -----------------------------------------------------------------------------------------------------------------
+
+export type BibleTextExtras = {
+  /** The research sources that have a link and that you opened (bible section 14 lists these). */
+  sources: ResearchSource[];
+  /** The structure's beats, for the chapter plan. */
+  beats: string[];
+};
+
+export const sourcesForBible = (research: Research): ResearchSource[] => research.sources.filter((source) => source.url.trim() && source.checked);
+export const beatNames = (structure: Pick<Structure, 'beats'> | null): string[] => (structure ? structure.beats.map((beat) => beat.name) : []);
+
+const fence = (pairs: Array<[string, string]>): string => `\`\`\`\n${pairs.map(([key, value]) => (value.trim() ? `${key}: ${line(value)}` : `${key}:`)).join('\n')}\n\`\`\``;
+
+export const bibleToText = (bible: Bible, extras: BibleTextExtras): string => {
+  const title = bible.basics.title || 'Untitled';
+  const codePrefix = (title.split(/\s+/)[0] || 'FILM').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || 'FILM';
+  const out: string[] = [];
+  out.push(`# Production Bible — ${line(title)}`, '', '# Part A — Project bible (fill once)', '');
+  out.push('## 3. Project basics', '', fence(BASICS_FIELDS.map((f) => [f.key, bible.basics[f.key] ?? ''])), '');
+  out.push('Moodboard (UI only):', '', fence(MOODBOARD_KEYS.map((key) => [key, bible.moodboard[key] ?? ''])), '');
+  out.push('## 4. Universe', '', fence(UNIVERSE_FIELDS.map((f) => [f.key, bible.universe[f.key] ?? ''])), '', 'Glossary:', '', '| `term` | `meaning` |', '|---|---|');
+  for (const entry of bible.glossary) out.push(`| ${cell(entry.term)} | ${cell(entry.meaning)} |`);
+  out.push('');
+  out.push('## 5. Map & Factions', '', bible.mapNote.trim() || 'N/A — nothing in this film turns on a map or on factions.', '', fence([['factionsSummary', bible.factionsSummary]]), '');
+  out.push('## 6. Places / Environments', '', 'World-level (lore):', '', '| `name` | `containerType` | `linkedRegionId` | `biome` | `mood` | `purpose` | `description` | `hazards` | `resources` | `notes` (set design) |', '|---|---|---|---|---|---|---|---|---|---|', '');
+  out.push('Production-level (shootable):', '', '| `id` | `name` | `description` | `prompt` | `environmentTimeOfDay` |', '|---|---|---|---|---|');
+  for (const place of bible.places) out.push(`| ${place.id} | ${cell(place.name)} | ${cell(place.description)} | ${cell(place.prompt)} | ${cell(place.timeOfDay)} |`);
+  out.push('');
+  out.push('## 7. Characters', '');
+  for (const character of bible.characters) out.push(fence(CHARACTER_KEYS.map((key) => [key, key === 'id' ? character.id : character.fields[key] ?? ''])), '');
+  if (bible.characters.length) out.push('Outfits: none — each character wears one outfit.', '');
+  out.push('## 8. Props & Products', '', '| `id` | type | `name` | `description` | `prompt` | `propStatePrompt` | `brandingColorNotes` | `brandingApplicationPrompt` |', '|---|---|---|---|---|---|---|---|');
+  for (const prop of bible.props) out.push(`| ${prop.id} | ${cell(prop.type)} | ${cell(prop.name)} | ${cell(prop.description)} | ${cell(prop.prompt)} | ${cell(prop.propStatePrompt)} | ${cell(prop.brandingColorNotes)} | ${cell(prop.brandingApplicationPrompt)} |`);
+  out.push('');
+  out.push('## 9. Project-wide look', '', fence(LOOK_FIELDS.map((f) => [f.key, bible.look[f.key] ?? ''])), '');
+  out.push('## 10. Director / Creative DNA', '', fence(DNA_FIELDS.map((f) => [f.key, bible.dna[f.key] ?? ''])), '');
+  out.push('## 13. Chapters / Batches', '', '| `name` | `sceneRange` | `sceneCode` prefix convention (UI only) |', '|---|---|---|');
+  extras.beats.forEach((beat, index) => out.push(`| Chapter ${index + 1}: ${cell(beat)} | | ${codePrefix}_001_${String((index + 1) * 10).padStart(4, '0')} |`));
+  out.push('');
+  out.push('## 14. Research sources', '', '| `url` | `title` | `tags` |', '|---|---|---|');
+  for (const source of extras.sources) out.push(`| ${cell(source.url)} | ${cell(source.title)} | ${cell(source.tags)} |`);
+  out.push('');
+  out.push('## 15. Marketing / extra deliverables', '', '| `category` | `name` | `linkedConceptIds` | `linkedShotNumbers` | `linkedScriptExcerpt` | `aspectRatio` |', '|---|---|---|---|---|---|', '');
+  out.push('---', '', '# Part D — Bookkeeping', '', '## Reference ID registry', '', '| ID | Type | Name | First appears (batch/scene) |', '|---|---|---|---|');
+  for (const character of bible.characters) out.push(`| ${character.id} | character | ${cell(character.fields.name ?? '')} | |`);
+  for (const place of bible.places) out.push(`| ${place.id} | environment | ${cell(place.name)} | |`);
+  for (const prop of bible.props) out.push(`| ${prop.id} | prop | ${cell(prop.name)} | |`);
+  out.push('', '## Pre-push checklist', '');
+  for (const item of PRE_PUSH_CHECKLIST) out.push(`- [ ] ${item}`);
+  return `${out.join('\n')}\n`;
+};
+
+// ---- the checks ---------------------------------------------------------------------------------------------------------------
+
+export type BibleIssue = { level: 'error' | 'warning'; text: string };
+
+const normName = (name: string): string => name.trim().toLowerCase();
+
+/** The extras the text needs, from the run. */
+export const extrasOf = (run: Run): BibleTextExtras => ({ sources: sourcesForBible(researchOf(run)), beats: beatNames(run.snapshots.structure) });
+
+/**
+ * What the screen tells you about the bible: the generator's checker on the rendered text (every line about 3_Production_Bible.md),
+ * the narrator's voice, and whether everything the research said to show has a block. Errors stop the approval.
+ */
+export const bibleIssues = (run: Run, ctx: CheckContext): BibleIssue[] => {
+  const bible = bibleOf(run);
+  const issues: BibleIssue[] = [];
+  const result = checkProject({ brief: briefToText(run.brief, run.defaulted), research: researchToText(researchOf(run), run.name), bible: bibleToText(bible, extrasOf(run)) }, ctx);
+  for (const text of result.errors) if (text.startsWith('3_Production_Bible.md')) issues.push({ level: 'error', text });
+  for (const text of result.warnings) if (text.startsWith('3_Production_Bible.md')) issues.push({ level: 'warning', text });
+  const voice = (run.brief.narratorVoice || '').toLowerCase();
+  const narrator = bible.characters.find((c) => c.id === 'CH-NARRATOR');
+  if (run.brief.narratorSetup !== 'characters only') {
+    if (!narrator) issues.push({ level: 'error', text: 'The brief has a narrator, so the bible needs the character CH-NARRATOR (an unseen narrator is still a character).' });
+    else if (voice) {
+      const first = (narrator.fields.voiceNotes || '').trim().split(/[\s,.;:]+/)[0]?.toLowerCase();
+      if (first !== voice) issues.push({ level: 'error', text: `The narrator's voice notes must start with "${cap(voice)}" (the brief's narrator voice), then the voice. Now: "${(narrator.fields.voiceNotes || '').slice(0, 40)}".` });
+      if (!new RegExp(`\\b${voice}\\b`, 'i').test(narrator.fields.description || '')) issues.push({ level: 'error', text: `The narrator's description must say "${voice}" too (for example "An unseen ${voice} who narrates ...").` });
+    }
+  }
+  const have = new Set([...bible.characters.map((c) => normName(c.fields.name ?? '')), ...bible.places.map((p) => normName(p.name)), ...bible.props.map((p) => normName(p.name))]);
+  for (const item of researchOf(run).show) {
+    if (item.what.trim() && !have.has(normName(item.what))) issues.push({ level: 'warning', text: `The research says to show "${item.what}" (${item.kind}), but the bible has no ${item.kind === 'character' ? 'character' : item.kind === 'environment' ? 'place' : 'prop'} with that name.` });
+  }
+  return issues;
+};
+
+// ---- asking the model ---------------------------------------------------------------------------------------------------------
+
+export type BibleSection = 'world' | 'places' | 'characters' | 'props';
+export type BibleAiContext = { niche: Pick<Niche, 'name' | 'sections'> | null; structure: Pick<Structure, 'name' | 'beats'> | null };
+
+const researchDigest = (research: Research): string => [
+  research.question ? `Research question: ${research.question}` : '',
+  research.facts.length ? `Facts:\n${research.facts.map((f) => `- ${f.id}: ${f.fact}`).join('\n')}` : '',
+  research.terms.length ? `Terms:\n${research.terms.map((t) => `- ${t.term}: ${t.meaning}${t.note ? ` (${t.note})` : ''}`).join('\n')}` : '',
+  research.show.length ? `To show:\n${research.show.map((s) => `- ${s.kind}: ${s.what} — ${s.why}`).join('\n')}` : '',
+  research.doNotClaim.length ? `Do not claim:\n${research.doNotClaim.map((d) => `- ${d}`).join('\n')}` : '',
+].filter(Boolean).join('\n');
+
+const rules = (title: string, items: string[]): string => (items.length ? `${title}:\n${items.map((i) => `- ${i}`).join('\n')}` : '');
+
+const sharedContext = (run: Run, context: BibleAiContext): string => [
+  `Topic: ${run.brief.topic}`,
+  `Look: ${run.brief.visualStyle}`,
+  `Format: ${run.brief.productionFormat}; aspect ratio ${run.brief.aspectRatio}; tone: ${run.brief.tone}; narration language: ${run.brief.narrationLanguage}.`,
+  run.brief.mustInclude ? `Must include: ${run.brief.mustInclude}` : '',
+  run.brief.mustAvoid ? `Must avoid: ${run.brief.mustAvoid}` : '',
+  context.niche ? rules(`Niche (${context.niche.name}) rules for the bible — follow them`, context.niche.sections.bible) : '',
+  context.niche ? rules('The content must', context.niche.sections.must) : '',
+  context.niche ? rules('The content never', context.niche.sections.never) : '',
+  context.structure ? `Structure: ${context.structure.name}: ${context.structure.beats.map((b) => b.name).join(', ')}.` : '',
+  '',
+  'Research (the bible may state nothing as fact that is not here):',
+  researchDigest(researchOf(run)),
+].filter((l) => l !== '').join('\n');
+
+const JSON_RULE = 'Return only the JSON asked for. Write single lines of plain text in every value.';
+
+const str = { type: 'STRING' };
+const obj = (properties: Record<string, unknown>, required: string[] = []) => ({ type: 'OBJECT', properties, required });
+const arr = (items: unknown) => ({ type: 'ARRAY', items });
+const strings = (keys: string[]) => Object.fromEntries(keys.map((key) => [key, str]));
+
+export const buildBiblePrompt = (section: BibleSection, run: Run, context: BibleAiContext): string => {
+  const head = ['You are writing part of the production bible for a video made with an AI production editor.', JSON_RULE, '', sharedContext(run, context), ''];
+  if (section === 'world') {
+    return [...head,
+      'Write the world and the direction:',
+      '- title: three to ten words. logline: two lines on what the film is and what happens.',
+      `- moodboard: short phrases for ${MOODBOARD_KEYS.join(', ')} (empty string where it does not apply).`,
+      '- universe: universeName, genre (a word for the feel; never "family" or "kids"), tone (three words at most), era, coreConflict, magicSystem (say what is impossible), technologyLevel, rules (how the world works: things a shot can obey or break; NOT rules about what shots show), history, lookNotes (palette, light and what is never shown; say how the film looks, keep text and title rules out).',
+      '- glossary: names and terms from the research, with their meaning in one line.',
+      '- mapNote: "N/A — <why>" when no map or factions matter to this film, otherwise a short note; factionsSummary: one line.',
+      '- dna: the seven Creative DNA values, each chosen from its allowed list, and notes (the one or two rules that matter most, including rules about what shots show).',
+      ...DNA_FIELDS.filter((f) => f.options).map((f) => `  - ${f.key}: ${f.options!.join(' | ')}`),
+    ].join('\n');
+  }
+  if (section === 'places') {
+    return [...head,
+      'Write the places the shots use, from the research items to show with kind environment and anything else the topic needs.',
+      '- One entry for each place and each time of day (a place seen at dawn and at night is two entries). name; description; prompt: a full image prompt for the EMPTY place (no people, no creatures, no text); timeOfDay: one of auto, day, night, sunset, sunrise.',
+    ].join('\n');
+  }
+  if (section === 'characters') {
+    const voice = run.brief.narratorSetup === 'characters only' ? '' : `The narrator CH-NARRATOR is added by the app (a ${run.brief.narratorVoice} voice); do not write it.`;
+    return [...head,
+      'Write the on-screen characters, deities and speaking voices from the research items to show with kind character. ' + voice,
+      '- name; kind: person, deity or creature; speaks: true when it has lines.',
+      '- description (who they are and how they look; every age word must agree with baseAge), prompt (ONE character alone on a plain background, no bystanders or creatures behind), backstory (say whether the figure is traditional, historical or invented for this film), characterGoals, characterArc, personalityNotes.',
+      '- voiceNotes: for anyone who speaks, start with exactly one of Man, Woman, Boy or Girl, then the voice. speechStyle: two to four short descriptors separated by commas. gestureNotes. doDontRules: what they say or never say; for a presence that is felt but never shown, what it must not look like.',
+      '- designNotes, consistencyNotes, consistencyLocks (short, literal, semicolon-separated details that must never change, such as "seven-ray gold crown"), baseAge (a number), tags (lowercase, hyphens, comma-separated).',
+    ].join('\n');
+  }
+  return [...head,
+    'Write the props and products: only objects that recur or carry meaning, from the research items to show with kind prop.',
+    '- name; type: prop or product; description; prompt: the OBJECT ONLY (what it is, material, colour, details, 12 to 30 words; no people, place, style, text, or "no ..." rules); propStatePrompt when the object changes state ("silent: ...; ringing: ..."); brandingColorNotes and brandingApplicationPrompt only for a product.',
+  ].join('\n');
+};
+
+export const bibleJsonSchema = (section: BibleSection): Record<string, unknown> => {
+  if (section === 'world') {
+    return obj({
+      title: str, logline: str,
+      moodboard: obj(strings(MOODBOARD_KEYS)),
+      universe: obj(strings(UNIVERSE_FIELDS.map((f) => f.key))),
+      glossary: arr(obj({ term: str, meaning: str }, ['term', 'meaning'])),
+      mapNote: str, factionsSummary: str,
+      dna: obj(strings(DNA_FIELDS.map((f) => f.key))),
+    }, ['title', 'logline', 'universe', 'dna']);
+  }
+  if (section === 'places') return obj({ places: arr(obj({ name: str, description: str, prompt: str, timeOfDay: str }, ['name', 'description', 'prompt', 'timeOfDay'])) }, ['places']);
+  if (section === 'characters') {
+    return obj({ characters: arr(obj({ name: str, kind: str, speaks: { type: 'BOOLEAN' }, ...strings(CHARACTER_KEYS.filter((k) => !['id', 'name', 'baseReferenceMode', 'characterPerspective', 'characterBackground', 'ageVariants', 'elevenLabsVoiceId', 'elevenLabsModelId', 'elevenLabsOutputFormat'].includes(k))) }, ['name', 'kind', 'description', 'prompt'])) }, ['characters']);
+  }
+  return obj({ props: arr(obj(strings(PROP_FIELDS.map((f) => f.key)), ['name', 'type', 'description', 'prompt'])) }, ['props']);
+};
+
+const text = (value: unknown, max = 700): string => (typeof value === 'string' ? value.replace(/\s*\n\s*/g, ' ').replace(/```/g, "'''").trim().slice(0, max) : '');
+const pickOption = (value: string, options: string[]): string | null => options.find((o) => o.toLowerCase() === value.toLowerCase()) ?? null;
+
+/** A reference code from a name: CH-JUNO, ENV-BELL-ROOM-DAY, PROP-NEST. Unique among the codes given. */
+export const codeFor = (prefix: 'CH' | 'DV' | 'ENV' | 'PROP', name: string, taken: Iterable<string>): string => {
+  const used = new Set(taken);
+  const base = slugify(name).toUpperCase().replace(/[^A-Z0-9-]/g, '') || 'ITEM';
+  let code = `${prefix}-${base}`;
+  for (let n = 2; used.has(code); n += 1) code = `${prefix}-${base}-${n}`;
+  return code;
+};
+
+export type BibleMerge = { bible: Bible; ignored: string[] };
+
+const namesInUse = (bible: Bible, except: BibleSection): Set<string> => new Set([
+  ...(except === 'characters' ? [] : bible.characters.map((c) => normName(c.fields.name ?? ''))),
+  ...(except === 'places' ? [] : bible.places.map((p) => normName(p.name))),
+  ...(except === 'props' ? [] : bible.props.map((p) => normName(p.name))),
+]);
+
+/** Reads the model's answer for one section into the bible. Only that section changes; unknown keys and values that are not allowed are ignored and reported. */
+export const mergeAiSection = (bible: Bible, section: BibleSection, answer: unknown, brief: Brief): BibleMerge => {
+  const data = (answer && typeof answer === 'object' ? answer : {}) as Record<string, any>;
+  const ignored: string[] = [];
+  const next: Bible = JSON.parse(JSON.stringify(bible));
+  if (section === 'world') {
+    for (const key of ['title', 'logline']) if (text(data[key])) next.basics[key] = text(data[key], key === 'title' ? 100 : 400);
+    for (const key of MOODBOARD_KEYS) if (typeof data.moodboard?.[key] === 'string') next.moodboard[key] = text(data.moodboard[key], 300);
+    for (const field of UNIVERSE_FIELDS) if (typeof data.universe?.[field.key] === 'string') next.universe[field.key] = text(data.universe[field.key], 900);
+    // An answer with no usable glossary leaves the glossary as it was.
+    const glossary = (Array.isArray(data.glossary) ? data.glossary : []).slice(0, 40).map((entry: any) => ({ term: text(entry?.term, 80), meaning: text(entry?.meaning, 250) })).filter((entry: { term: string; meaning: string }) => entry.term && entry.meaning);
+    if (glossary.length) next.glossary = glossary;
+    if (text(data.mapNote)) next.mapNote = text(data.mapNote, 300);
+    if (typeof data.factionsSummary === 'string') next.factionsSummary = text(data.factionsSummary, 300);
+    for (const field of DNA_FIELDS) {
+      const value = text(data.dna?.[field.key], 700);
+      if (!value) continue;
+      if (field.options) {
+        const match = pickOption(value, field.options);
+        if (!match) { ignored.push(`${field.key}: "${value}" is not allowed (${field.options.join(', ')})`); continue; }
+        next.dna[field.key] = match;
+      } else next.dna[field.key] = value;
+    }
+    return { bible: next, ignored };
+  }
+  const taken = namesInUse(next, section);
+  if (section === 'places') {
+    const places: BibleEnvironment[] = [];
+    for (const raw of (Array.isArray(data.places) ? data.places : []).slice(0, 40)) {
+      const name = text(raw?.name, 120); const description = text(raw?.description); const prompt = text(raw?.prompt);
+      if (!name || !description || !prompt) { if (name) ignored.push(`place "${name}": needs a description and a prompt`); continue; }
+      if (taken.has(normName(name))) { ignored.push(`place "${name}": another reference already has this name`); continue; }
+      taken.add(normName(name));
+      places.push({ id: codeFor('ENV', name, places.map((p) => p.id)), name, description, prompt, timeOfDay: pickOption(text(raw?.timeOfDay, 20), TIMES_OF_DAY) ?? 'auto' });
+    }
+    next.places = places;
+    return { bible: next, ignored };
+  }
+  if (section === 'characters') {
+    const kept = next.characters.filter((c) => c.id === 'CH-NARRATOR');
+    const characters: BibleCharacter[] = [...kept];
+    for (const raw of (Array.isArray(data.characters) ? data.characters : []).slice(0, 30)) {
+      const name = text(raw?.name, 100); const description = text(raw?.description); const prompt = text(raw?.prompt);
+      if (!name || !description || !prompt) { if (name) ignored.push(`character "${name}": needs a description and a prompt`); continue; }
+      if (/^narrator$/i.test(name)) { ignored.push('the narrator is added by the app'); continue; }
+      if (taken.has(normName(name))) { ignored.push(`character "${name}": another reference already has this name`); continue; }
+      taken.add(normName(name));
+      const kind = text(raw?.kind, 20).toLowerCase();
+      const id = codeFor(kind === 'deity' ? 'DV' : 'CH', name, characters.map((c) => c.id));
+      const fields = Object.fromEntries(CHARACTER_KEYS.map((key) => [key, ''])) as Record<string, string>;
+      for (const key of CHARACTER_KEYS) if (!['id', 'elevenLabsVoiceId', 'elevenLabsModelId', 'elevenLabsOutputFormat'].includes(key)) fields[key] = text(raw?.[key], 900);
+      fields.id = id; fields.name = name;
+      fields.baseAge = (fields.baseAge.match(/\d+/) ?? [''])[0];
+      fields.tags = fields.tags.toLowerCase().split(',').map((t) => t.trim().replace(/\s+/g, '-')).filter(Boolean).join(', ');
+      fields.baseReferenceMode = 'auto'; fields.characterPerspective = 'auto'; fields.characterBackground = 'auto';
+      characters.push({ id, fields });
+    }
+    next.characters = characters;
+    return { bible: next, ignored };
+  }
+  const props: BibleProp[] = [];
+  for (const raw of (Array.isArray(data.props) ? data.props : []).slice(0, 40)) {
+    const name = text(raw?.name, 100); const description = text(raw?.description); const prompt = text(raw?.prompt);
+    if (!name || !description || !prompt) { if (name) ignored.push(`prop "${name}": needs a description and a prompt`); continue; }
+    if (taken.has(normName(name))) { ignored.push(`prop "${name}": another reference already has this name`); continue; }
+    taken.add(normName(name));
+    props.push({
+      id: codeFor('PROP', name, props.map((p) => p.id)), type: pickOption(text(raw?.type, 20), ['prop', 'product']) ?? 'prop', name, description, prompt,
+      propStatePrompt: text(raw?.propStatePrompt), brandingColorNotes: text(raw?.brandingColorNotes), brandingApplicationPrompt: text(raw?.brandingApplicationPrompt),
+    });
+  }
+  next.props = props;
+  void brief;
+  return { bible: next, ignored };
+};
+
+export type AskStructured = (prompt: string, schema: Record<string, unknown>) => Promise<string>;
+
+const parseJson = (reply: string): unknown => {
+  const cleaned = reply.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+  try { return JSON.parse(cleaned); } catch { return null; }
+};
+
+const countIn = (bible: Bible, section: BibleSection): number => (section === 'world' ? bible.glossary.length + (bible.universe.universeName ? 1 : 0) + (bible.dna.directorMode ? 1 : 0) : section === 'places' ? bible.places.length : section === 'characters' ? bible.characters.filter((c) => c.id !== 'CH-NARRATOR').length : bible.props.length);
+
+/** One round trip for one section. Throws a readable message when nothing usable came back; the bible is not changed then. */
+export const draftBibleSection = async (ask: AskStructured, section: BibleSection, run: Run, context: BibleAiContext): Promise<BibleMerge> => {
+  const answer = parseJson(await ask(buildBiblePrompt(section, run, context), bibleJsonSchema(section)));
+  if (!answer || typeof answer !== 'object') throw new Error('The model did not return JSON, so the bible was not changed. Try again, or choose another text model in Settings.');
+  const before = bibleOf(run);
+  const result = mergeAiSection(before, section, answer, run.brief);
+  const left = result.ignored.length ? ` Left out: ${result.ignored.slice(0, 4).join('; ')}.` : '';
+  // A list section is replaced by the answer, so an answer with nothing usable must not wipe what is there.
+  if (section !== 'world' && countIn(result.bible, section) === 0) throw new Error(`The model's answer had nothing usable for this section, so the bible was not changed.${left}`);
+  if (JSON.stringify(result.bible) === JSON.stringify(before)) throw new Error(`The model's answer changed nothing, so the bible was not changed.${left}`);
+  return result;
+};
+
+// ---- the run ------------------------------------------------------------------------------------------------------------------
+
+export const withBible = (run: Run, bible: Bible, now: string = new Date().toISOString()): Run => ({ ...run, bible, updatedAt: now });
+
+/** Approving step 3 needs the brief and the research approved first. */
+export const approveBible = (run: Run, now: string = new Date().toISOString()): Run => {
+  if (!run.approved.includes(1) || !run.approved.includes(2)) throw new Error('Approve the brief and the research first.');
+  return { ...run, approved: [...new Set([...run.approved, 3])].sort((a, b) => a - b), step: Math.max(run.step, 3), updatedAt: now };
+};
+
+export const reopenBible = (run: Run, now: string = new Date().toISOString()): Run => ({ ...run, approved: run.approved.filter((step) => step < 3), updatedAt: now });
+
+export { PRODUCTION_FORMATS };

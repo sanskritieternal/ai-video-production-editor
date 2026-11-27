@@ -213,7 +213,7 @@ export const ResearchStep: React.FC<Props> = ({ run, library, commit }) => {
             <div className="sg-actions">
               <button type="button" className="app-button app-primary" disabled={locked || errors.length > 0} title={errors.length ? 'Fix the errors first' : ''} onClick={approve}>{locked ? 'Approved' : 'Approve the research'}</button>
             </div>
-            <p className="sg-hint">Steps 3 to 6 (bible, script and shots, check, extras) come in the next releases.</p>
+            <p className="sg-hint">Step 3 (the bible) opens once the research is approved. Steps 4 to 6 come in the next releases.</p>
           </section>
           <section className="sg-card">
             <div className="sg-editor__head"><h3>2_Research.md</h3>

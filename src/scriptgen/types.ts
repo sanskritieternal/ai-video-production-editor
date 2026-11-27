@@ -194,6 +194,50 @@ export type Research = {
   openItems: string[];
 };
 
+/** A place the shots use ("ENV-SQUARE-DAWN"): one row of the production-level table of bible section 6. */
+export type BibleEnvironment = { id: string; name: string; description: string; prompt: string; timeOfDay: string };
+
+/** A character, deity or voice. `fields` holds the 24 fields of a character block of bible section 7 (id included), as text. */
+export type BibleCharacter = { id: string; fields: Record<string, string> };
+
+export type BibleProp = {
+  id: string;
+  /** prop or product. */
+  type: string;
+  name: string;
+  description: string;
+  prompt: string;
+  propStatePrompt: string;
+  brandingColorNotes: string;
+  brandingApplicationPrompt: string;
+};
+
+export type BibleGlossaryEntry = { term: string; meaning: string };
+
+/** Step 3 of a run: the production bible, written as 3_Production_Bible.md in the app's own sections. */
+export type Bible = {
+  /** Section 3: title, logline, directorPersona, directorPersonaPrompt, selectedStyle, productionFormat. */
+  basics: Record<string, string>;
+  /** The moodboard fields of section 3 (UI only). */
+  moodboard: Record<string, string>;
+  /** Section 4. */
+  universe: Record<string, string>;
+  glossary: BibleGlossaryEntry[];
+  /** Section 5: why a map and factions are not needed ("N/A" text) or a note, and the one-line factions summary. */
+  mapNote: string;
+  factionsSummary: string;
+  /** Section 6, production level. */
+  places: BibleEnvironment[];
+  /** Section 7. */
+  characters: BibleCharacter[];
+  /** Section 8. */
+  props: BibleProp[];
+  /** Section 9. */
+  look: Record<string, string>;
+  /** Section 10: the seven Creative DNA values and `notes`. */
+  dna: Record<string, string>;
+};
+
 /** One generator job: a brief and, in later releases, the research, bible, script and shots made from it. */
 export type Run = Stamped & {
   topic: string;
@@ -213,6 +257,8 @@ export type Run = Stamped & {
   frozen: boolean;
   /** Step 2. Runs made before step 2 existed have none. */
   research?: Research | null;
+  /** Step 3. Runs made before step 3 existed have none. */
+  bible?: Bible | null;
 };
 
 // ---- settings and the import record -----------------------------------------------------------------------------------
