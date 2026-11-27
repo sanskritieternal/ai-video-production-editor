@@ -22,6 +22,7 @@ import {
     setPipelineTextSelection,
     type PipelineTextSelection,
 } from '../services/pipelineTextService';
+import { getPictureCheckProvider, PICTURE_CHECK_PROVIDERS, setPictureCheckProvider, type PictureCheckProvider } from '../services/pictureCheckProvider';
 import StudioConnectPanel from './StudioConnectPanel';
 import SplashSettingsSection from '../splash/SplashSettingsSection';
 import { MACHGEN_API_KEY_STORAGE_KEY } from '../services/machgenService';
@@ -72,6 +73,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
     const [preferredProvider, setPreferredProvider] = useState<AppWideProviderPreference>(() => getAppWideProviderPreference());
     const [transcriptionProvider, setTranscriptionProviderState] = useState<TranscriptionProvider>(() => getTranscriptionProvider());
     const [pipelineTextSelection, setPipelineTextSelectionState] = useState<PipelineTextSelection>(() => getPipelineTextSelection());
+    const [pictureCheckProvider, setPictureCheckProviderState] = useState<PictureCheckProvider>(() => getPictureCheckProvider());
     const [customVideo, setCustomVideo] = useState(() => getCustomVideoAdapterConfig());
     const [customVideoDurationInput, setCustomVideoDurationInput] = useState(() => getCustomVideoAdapterConfig().durationOptions?.join(', ') || '');
     const [customVideoPing, setCustomVideoPing] = useState<{ status: 'idle' | 'testing' | 'ok' | 'error'; message?: string }>({ status: 'idle' });
@@ -792,6 +794,25 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                         <span className="pk-alert pk-alert--warn" role="alert">No Gemini API key or Vertex setting was found for Gemini CLI. Text steps that use it fail until you sign in in a terminal (run gemini once) or set GEMINI_API_KEY. Google One and free personal accounts moved to Antigravity CLI on 2026-06-18, so use an API key if you have no organisation login.</span>
                                     )}
                                     <span className="pk-hint">Applies immediately to eligible text-only pipeline actions. Images, audio, video, embeddings and tool-running Assistant sessions retain their own providers. The Studio never silently changes connection or billing mode.</span>
+                                </label>
+                                <label className="pk-stack">Picture checks
+                                    <select
+                                        aria-label="Picture checks provider"
+                                        className="app-select"
+                                        value={pictureCheckProvider}
+                                        onChange={event => setPictureCheckProviderState(setPictureCheckProvider(event.target.value as PictureCheckProvider))}
+                                    >
+                                        {PICTURE_CHECK_PROVIDERS.map(provider => (
+                                            <option key={provider.id} value={provider.id} disabled={provider.id === 'claude-code' && !localAgents.some(agent => agent.id === 'claude-code' && agent.installed)}>
+                                                {provider.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <span className="pk-hint">{PICTURE_CHECK_PROVIDERS.find(provider => provider.id === pictureCheckProvider)?.note}</span>
+                                    {pictureCheckProvider === 'claude-code' && localAgents.some(agent => agent.id === 'claude-code' && agent.installed && agent.login !== 'signed-in' && agent.login !== 'likely') && (
+                                        <span className="pk-alert pk-alert--warn" role="alert">Claude Code is not signed in on this computer, so picture checks that use it will fail. Run claude in a terminal once and sign in, or choose Gemini.</span>
+                                    )}
+                                    <span className="pk-hint">Applies to Check frames, the continuity review, the photoreal check, burst analysis and the picture questions in QA and the Assistant. There is no automatic fallback: if the chosen one fails, the check says so. Gemini stays the default.</span>
                                 </label>
                                 <div className="settings__providers">
                                     {localAgents.map((agent) => (

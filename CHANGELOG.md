@@ -6,6 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
+- **Picture checks can use Claude Code instead of Gemini.** Settings, Local agents has a new "Picture checks" choice (Gemini by default). With Claude Code chosen, Check frames, the continuity review, the photoreal check, burst analysis and the picture questions in QA and the Assistant send the picture to your own Claude Code sign-in (no Gemini key, no tools, no project files; large pictures are shrunk to 1568 px first). There is no automatic fallback: if the chosen one fails, the check says so (APP-115).
 - Nothing recorded yet.
 
 ### Changed
