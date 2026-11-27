@@ -14,7 +14,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
-- Nothing recorded yet.
+- **A clip no longer shows garbled caption text from the continuity sentence.** The motion prompt carried "Continuity anchors: preserve Shot 29, Manuscript Study — Day, Five Elements Studio — Day, ..." and the video model drew those words onto the clip (a chapter card showed "Shot 29 / Manuscipp Studiio – Day"). The sentence now names nothing ("Keep the same people, place and objects as in the reference images."), title and chapter cards get none, and an old sentence stored in a shot's motion prompt is removed before filming. Checked live on VEO Studio: the re-filmed chapter card shows only its title.
 
 ### Removed
 

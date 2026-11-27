@@ -83,6 +83,7 @@ import { clipVersionsOf, savedClipFileUrl, stripClipAudio } from '../services/st
 import { buildExpressionPrompt, buildScaleReferencePrompt, buildSwatchPrompt, buildTurnaroundPrompt, EXPRESSION_CHOICES, materialsFromText, TURNAROUND_VIEWS } from '../services/characterSheetPrompts';
 import type { TurnaroundView } from '../services/characterSheetPrompts';
 import { CARD_PLATE_CLEAN_PROMPT, cardTextOf, framePromptForShot, usesAppTextCard } from '../services/textCard';
+import { continuityAnchorSentence, stripContinuityAnchors } from '../services/filmingAnchors';
 import { clearAudioFlags } from '../services/shotChecks';
 import type { StudioToolContext } from '../mcp/toolModules';
 import { useBatchRun } from '../hooks/useBatchRun';
@@ -13041,7 +13042,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const shouldAutoRefineFilmingContinuity = shouldReviewFilmingContinuity && useFilmingContinuityAutoRefine;
             const previousShot = previousShotMap.get(shotNumber) || null;
 
-            let motionPrompt = burstPrompt || shot.filmingContinuityRefinedPrompt?.trim() || shot.motionPrompt?.trim();
+            let motionPrompt = stripContinuityAnchors(burstPrompt || shot.filmingContinuityRefinedPrompt?.trim() || shot.motionPrompt?.trim());
             if (!motionPrompt) {
                 motionPrompt = await generateMotionPromptForShot(
                     storyBible.script,
@@ -13092,9 +13093,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 ...filmingContextImageSuggestions.map((ref) => ref.name).filter(Boolean),
                 ...filmingContextVideoSuggestions.map((ref) => ref.name).filter(Boolean),
             ])).slice(0, 4);
-            if (filmingContinuityAnchors.length > 0) {
-                motionPrompt = `${motionPrompt}. Continuity anchors: preserve ${filmingContinuityAnchors.join(', ')} across the shot.`;
-            }
+            const continuityAnchorText = continuityAnchorSentence(filmingContinuityAnchors.length, shot);
+            if (continuityAnchorText) motionPrompt = `${motionPrompt}. ${continuityAnchorText}`;
             // Without a word about sound the video model invents speech or music (seen on clips with no narration).
             if (!burstPrompt && !/\b(?:audio|sound|music|ambience|ambient)\b/i.test(motionPrompt)) {
                 motionPrompt = shot.voiceoverText?.trim()
