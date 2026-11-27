@@ -142,6 +142,8 @@ import BulkQueueWorkspace from './workspaces/BulkQueueWorkspace';
 import MicrodramaWorkspace from './workspaces/MicrodramaWorkspace';
 import PluginsWorkspace from './workspaces/PluginsWorkspace';
 import LocalAiWorkspace from './workspaces/LocalAiWorkspace';
+import ScriptGeneratorLibraryWorkspace from './workspaces/script-generator/LibraryWorkspace';
+import ScriptGeneratorSettingsWorkspace from './workspaces/script-generator/SettingsWorkspace';
 import PostPageBar, { POST_PAGES, isPostPage } from './components/PostPageBar';
 import PricingScreen from './components/PricingScreen';
 import OptionsModal, { EstimateResult, OptionsModalConfig, PricingResult } from './components/OptionsModal';
@@ -9930,6 +9932,8 @@ Or add the new clips after the last one?`,
                 />
             );
             case 'LOCAL_AI': return <LocalAiWorkspace />;
+            case 'SCRIPT_GEN_LIBRARY': return <ScriptGeneratorLibraryWorkspace />;
+            case 'SCRIPT_GEN_SETTINGS': return <ScriptGeneratorSettingsWorkspace />;
             case 'PLUGINS': return (
                 <PluginsWorkspace onOpenGrading={() => setActiveWorkspace('POST')} />
             );

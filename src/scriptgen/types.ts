@@ -1,0 +1,169 @@
+// What the Script Generator keeps in the app: the content that used to live as markdown files in the generator folder
+// (niches, structures, visual styles, extras), plus the frame rules and the list of style variations they share.
+// Plain types and constants only, so the tests run under node's test runner.
+
+/** Where an item came from. An imported item that the user then edits becomes `edited`, and a later import leaves it alone. */
+export type Origin = 'import' | 'user';
+
+export type Stamped = {
+  /** Short, stable name used in the brief and in links between items (a file name without .md for imported items). */
+  id: string;
+  name: string;
+  origin: Origin;
+  /** True once the user has changed an imported item in the app. */
+  edited: boolean;
+  /** The file the item was imported from, for the record. */
+  sourceName?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+// ---- niches ----------------------------------------------------------------------------------------------------------
+
+export type NicheSectionKey =
+  | 'useWhen' | 'must' | 'never' | 'research' | 'bible' | 'scriptAndShots' | 'disclaimers' | 'stopAndAsk' | 'checklist';
+
+export type NicheSectionInfo = {
+  key: NicheSectionKey;
+  /** The heading used in the old markdown file. */
+  heading: string;
+  label: string;
+  help: string;
+};
+
+export const NICHE_SECTIONS: NicheSectionInfo[] = [
+  { key: 'useWhen', heading: 'Use this file when', label: 'Use this when', help: 'What kind of topic belongs to this niche.' },
+  { key: 'must', heading: 'Must', label: 'Must', help: 'Rules the content always follows. One rule per line.' },
+  { key: 'never', heading: 'Never', label: 'Never', help: 'Things the content never does or shows. One rule per line.' },
+  { key: 'research', heading: 'Research', label: 'Research rules', help: 'Which sources come first, and what must be sourced more strictly.' },
+  { key: 'bible', heading: 'Bible', label: 'Bible rules', help: 'What each bible section must contain for this niche.' },
+  { key: 'scriptAndShots', heading: 'Script and shots', label: 'Script and shots', help: 'Tone, language, framing and camera rules.' },
+  { key: 'disclaimers', heading: 'Disclaimers', label: 'Disclaimers', help: 'Lines the film must close with, when they apply.' },
+  { key: 'stopAndAsk', heading: 'Stop and ask the user first', label: 'Stop and ask first', help: 'Cases where the generator must ask before going on.' },
+  { key: 'checklist', heading: 'Checklist before finishing', label: 'Checklist before finishing', help: 'What is checked before a run is handed over.' },
+];
+
+export type Niche = Stamped & {
+  /** The id of the structure this niche uses unless the brief names another. Set here, nowhere else. */
+  defaultStructureId: string;
+  /** Each section is a list of lines (rules). `useWhen` is normally one line. */
+  sections: Record<NicheSectionKey, string[]>;
+};
+
+// ---- structures ------------------------------------------------------------------------------------------------------
+
+export type CardKind = 'none' | 'title' | 'banner' | 'end';
+export const CARD_KINDS: CardKind[] = ['none', 'title', 'banner', 'end'];
+
+export type Beat = {
+  name: string;
+  /** Share of the running time, in percent, as a range (cards included). */
+  shareMin: number;
+  shareMax: number;
+  /** `1` is exactly one chapter; `1+` is one or more. A structure has at most one `1+` beat. */
+  chapters: '1' | '1+';
+  card: CardKind;
+  mustDo: string;
+};
+
+export type Structure = Stamped & {
+  description: string;
+  beats: Beat[];
+  /** Niche ids this structure is also suggested for (the default link is set on the niche, not here). */
+  alsoSuggestedFor: string[];
+};
+
+export type FrameRule = { card: CardKind; added: string; where: string };
+
+/** One set of card rules for every structure. The four card kinds are fixed (the importer and checker depend on them). */
+export type FrameRules = {
+  rules: FrameRule[];
+  /** Films this long (in seconds) or longer get the frame. */
+  minSeconds: number;
+  /** How many shots one card takes. */
+  shotsPerCard: number;
+};
+
+export const DEFAULT_FRAME_RULES: FrameRules = {
+  rules: [
+    { card: 'none', added: 'Nothing', where: '' },
+    { card: 'title', added: "Title card showing the film's title", where: "First shot of that beat's chapter, straight after the hook" },
+    { card: 'banner', added: "Chapter banner showing the chapter's title", where: 'First shot of each chapter in that beat' },
+    { card: 'end', added: 'End card with no text, calm, with clear space', where: 'Last shot of the film' },
+  ],
+  minSeconds: 90,
+  shotsPerCard: 1,
+};
+
+// ---- visual styles ---------------------------------------------------------------------------------------------------
+
+/** A named variation (Dawn Pastel, Golden Dusk ...). Each base style offers some of them. */
+export type StyleVariation = {
+  id: string;
+  name: string;
+  /** What it changes, in a few words ("Colours and light"). */
+  changes: string;
+  /** Words added to the base style's look line. */
+  words: string;
+};
+
+export type VisualStyle = Stamped & {
+  /** The group tab ("Indian traditional"). */
+  group: string;
+  /** One line about the style. */
+  summary: string;
+  /** The look line that goes into the brief, the bible and every shot prompt. */
+  line: string;
+  /** Things this look keeps out of the picture (comma separated), if any. */
+  avoid: string;
+  /** Rows of the style's notes table (Colours, Light, Characters ...). */
+  details: Record<string, string>;
+  suitsNiches: string[];
+  watchOut: string;
+  /** Ids of the variations this style offers. */
+  variationIds: string[];
+};
+
+// ---- extras ----------------------------------------------------------------------------------------------------------
+
+export type ExtraLimit = { item: string; limit: string; source: string };
+export type ExtraSection = { name: string; rules: string };
+
+/**
+ * An extra (YouTube metadata first). Phase 1 keeps what the generator wrote about it: the platform limits, the rules for
+ * each part, the form the AI fills and what the checker tests. The builder that turns these into editable sections and
+ * checks comes with the extras step.
+ */
+export type ExtraDefinition = Stamped & {
+  purpose: string;
+  /** Date the limits were last checked, as YYYY-MM-DD, or empty. */
+  checkedOn: string;
+  limits: ExtraLimit[];
+  sections: ExtraSection[];
+  form: string;
+  checkNotes: string;
+};
+
+// ---- settings and the import record -----------------------------------------------------------------------------------
+
+export type ImportCounts = { niches: number; structures: number; styles: number; variations: number; extras: number };
+
+export type ImportRecord = {
+  at: string;
+  folder: string;
+  counts: ImportCounts;
+  skipped: string[];
+  warnings: string[];
+};
+
+export type ScriptGenSettings = {
+  frameRules: FrameRules;
+  variations: StyleVariation[];
+  imports: ImportRecord[];
+};
+
+export const EMPTY_SETTINGS = (): ScriptGenSettings => ({ frameRules: DEFAULT_FRAME_RULES, variations: [], imports: [] });
+
+/** A short, filename-safe id made from a name ("Soft flute" gives "soft-flute"). */
+export const slugify = (name: string): string =>
+  name.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'item';

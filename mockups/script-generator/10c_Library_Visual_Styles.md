@@ -7,6 +7,13 @@ Decided 2026-11-27:
   scheme, amount of detail, framing) become options on each base style; the app builds the look line.
 - No sample pictures at first. A Generate button makes one with the app's image tool on demand.
 
+Corrected 2026-11-27 after reading the real data (built in phase 1): the variations are not five option types
+(time of day, weather, colour, detail, framing). There are **20 named variations** (Dawn Pastel, Golden Dusk,
+Monsoon Rain, Sepia Tone ...), each with the words it adds to the look line, and each base style offers **nine** of
+them. The built page therefore has a "Variation types" list of the 20 and, on each style, tick boxes for the nine
+it offers plus a preview of the look line with one variation added. The five dropdowns drawn below were a guess
+and are not built.
+
 ```
 +--------------------------------------------------------------------------------------+
 | Script Generator > Library > Visual styles          [ + New style ] [ Import from D: ]|

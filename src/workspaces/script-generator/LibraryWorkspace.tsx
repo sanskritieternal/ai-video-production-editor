@@ -1,0 +1,50 @@
+import React, { useState } from 'react';
+import ExtrasTab from './ExtrasTab';
+import NichesTab from './NichesTab';
+import PresetsTab from './PresetsTab';
+import StructuresTab from './StructuresTab';
+import StylesTab from './StylesTab';
+import { useLibrary } from './useLibrary';
+
+type TabKey = 'niches' | 'structures' | 'styles' | 'presets' | 'extras';
+
+const ScriptGeneratorLibraryWorkspace: React.FC = () => {
+  const library = useLibrary();
+  const [tab, setTab] = useState<TabKey>('niches');
+  const tabs: Array<{ key: TabKey; label: string; count?: number }> = [
+    { key: 'niches', label: 'Niches', count: library.niches.length },
+    { key: 'structures', label: 'Structures', count: library.structures.length },
+    { key: 'styles', label: 'Visual styles', count: library.styles.length },
+    { key: 'presets', label: 'Shot presets' },
+    { key: 'extras', label: 'Extras', count: library.extras.length },
+  ];
+  const empty = library.loaded && library.niches.length + library.structures.length + library.styles.length + library.extras.length === 0;
+  return (
+    <div className="sg-page">
+      <header className="sg-page__head">
+        <div>
+          <h1>Script Generator Library</h1>
+          <p className="sg-hint">The rules the generator works from. Everything here is kept in the app on this computer; nothing is read from files while you work.</p>
+        </div>
+        <div className="sg-tabs" role="tablist" aria-label="Library">
+          {tabs.map((entry) => (
+            <button key={entry.key} type="button" role="tab" aria-selected={tab === entry.key} className={`sg-tab ${tab === entry.key ? 'is-active' : ''}`} onClick={() => setTab(entry.key)}>
+              {entry.label}{entry.count !== undefined && library.loaded ? ` (${entry.count})` : ''}
+            </button>
+          ))}
+        </div>
+      </header>
+      {library.error && <p className="sg-warning" role="alert">The Library could not be read: {library.error}</p>}
+      {empty && <p className="sg-notice" role="status">The Library is empty. Use <strong>Generator settings</strong> to import the old generator folder once, or add items here by hand.</p>}
+      <div className="sg-page__body">
+        {tab === 'niches' && <NichesTab library={library} />}
+        {tab === 'structures' && <StructuresTab library={library} />}
+        {tab === 'styles' && <StylesTab library={library} />}
+        {tab === 'presets' && <PresetsTab />}
+        {tab === 'extras' && <ExtrasTab library={library} />}
+      </div>
+    </div>
+  );
+};
+
+export default ScriptGeneratorLibraryWorkspace;
