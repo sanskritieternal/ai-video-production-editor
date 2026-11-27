@@ -14,11 +14,20 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
-- **A Filming batch now says that it uses Gemini, and shows when a Gemini step fails.** With a Gemini key set, "Continuity & context memory" is on by default: the app ranks the references of each shot and reviews every finished clip with Gemini, also when another provider (for example VEO Studio) makes the clips. The batch dialog now says so ("This batch also uses Gemini ... whichever provider makes the clips") and how to turn it off. When the Gemini review or the reference ranking fails (for example the daily free limit is used up), one notice now says why and that the clips are still filmed without it; before, the failure was only in the log and 38 clips could be filmed without a word. One notice per kind every 30 minutes. Checked live with VEO Studio: the dialog text and, with Gemini's limit used up, the notice after the clip.
+- Nothing recorded yet.
 
 ### Removed
 
 - Nothing recorded yet.
+
+## [3.2.113] - 2026-11-27
+
+Packaged and tagged v3.2.113.
+
+### Fixed
+
+- **Creating a new project while another one is open no longer renames and overwrites the open project.** The new project was saved by the render in which the old project was still open, so the open project's file was written again under the new name, the new project got no folder and its folder stayed empty, and later the editor could load the old project under the new name. The new project is now saved after the old one has closed, with the render that holds the empty state. Reproduced and checked live (Project A open, Project B created in another folder): before, A's file was renamed to "Project B" and B's folder was empty; now A keeps its name and B is created with its own folder.
+- **A Filming batch now says that it uses Gemini, and shows when a Gemini step fails.** With a Gemini key set, "Continuity & context memory" is on by default: the app ranks the references of each shot and reviews every finished clip with Gemini, also when another provider (for example VEO Studio) makes the clips. The batch dialog now says so ("This batch also uses Gemini ... whichever provider makes the clips") and how to turn it off. When the Gemini review or the reference ranking fails (for example the daily free limit is used up), one notice now says why and that the clips are still filmed without it; before, the failure was only in the log and 38 clips could be filmed without a word. One notice per kind every 30 minutes. Checked live with VEO Studio: the dialog text and, with Gemini's limit used up, the notice after the clip.
 
 ## [3.2.112] - 2026-11-27
 
@@ -40,7 +49,7 @@ Packaged and tagged v3.2.112.
 
 - Nothing recorded yet.
 
-## [3.2.115] - 2026-11-27
+## [3.2.116] - 2026-11-27
 
 Built and checked from source; not packaged or tagged yet.
 
@@ -61,7 +70,7 @@ Built and checked from source; not packaged or tagged yet.
 - **Hindi is poor at this size.** Whisper base wrote a Hindi sentence in Latin letters with wrong words ("Subhah ki ghar, iksha hap bhajhe station se nikalti hai…"). English is the language it suits; the box says so. A larger model (small is 609 MB, turbo 537 MB) would do better and needs your OK to download.
 - Not checked: real recordings of people (only synthetic voices and one Edge voice were used), noisy audio and music, languages other than English and Hindi, the packaged app and macOS.
 
-## [3.2.114] - 2026-11-27
+## [3.2.115] - 2026-11-27
 
 Built and checked from source; not packaged or tagged yet.
 
@@ -82,7 +91,7 @@ Built and checked from source; not packaged or tagged yet.
 - Measured, not a flaw to hide: with the **count left to the tool**, the test voices (made by one model, so they sound alike) were merged into one speaker at the default setting; a lower threshold (0.2) found them without splitting one voice in two, but real people were not tried. So the tools say to give the count, and a recording where only one speaker is found says so.
 - Not checked: diarization on a real recording of people speaking (only synthetic voices were available), the drift check on real cloned voices, the packaged app, and macOS. A score is a measurement, not a judgement: the middle band (0.80 to 0.90) is where two voices of the same kind (two men, two women) also fall, so it says "check", and a person listens.
 
-## [3.2.113] - 2026-11-27
+## [3.2.114] - 2026-11-27
 
 Built and checked from source; not packaged or tagged yet.
 
