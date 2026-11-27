@@ -151,8 +151,8 @@ export const assignSpeakerVoices = (
 /**
  * Speaker voices in the backup when the free Edge voices fail, so every speaker keeps a distinct voice:
  * - Azure has the same voice names, so each speaker keeps exactly the voice chosen for Edge.
- * - Gemini and Windows: the first speaker gets the backup voice set for the language (`firstVoice`); the
- *   others get a different Gemini voice, or a different installed Windows voice of that language
+ * - Gemini, Windows and the local voices: the first speaker gets the backup voice set for the language (`firstVoice`); the
+ *   others get a different Gemini voice, or a different installed Windows or local voice of that language
  *   (alternating female/male), from `candidates` while there are unused ones.
  * - ElevenLabs and MiniMax: there is no voice list to choose from, so every speaker uses the backup voice.
  */
@@ -164,7 +164,7 @@ export const assignBackupSpeakerVoices = (
   candidates: VoiceOption[],
 ): Record<string, string> => {
   if (engine === 'azure') return { ...primaryVoices };
-  if (engine !== 'gemini' && engine !== 'windows') return Object.fromEntries(speakers.map((speaker) => [speaker, firstVoice]));
+  if (engine !== 'gemini' && engine !== 'windows' && engine !== 'local') return Object.fromEntries(speakers.map((speaker) => [speaker, firstVoice]));
   return assignSpeakerVoices(speakers, firstVoice, candidates);
 };
 

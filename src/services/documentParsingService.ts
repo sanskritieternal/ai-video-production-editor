@@ -1,6 +1,7 @@
 import mammoth from 'mammoth/mammoth.browser';
 import * as XLSX from '@e965/xlsx';
 import { parsePdfScript } from './pdfParsingService';
+import { chaptersToText, importedFromEpub, readEpub } from './scriptImport';
 
 const readFileAsText = (file: File): Promise<string> =>
     new Promise((resolve, reject) => {
@@ -57,6 +58,9 @@ export const parseScriptDocument = async (file: File): Promise<string> => {
     if (extension === 'docx') {
         return parseDocx(file);
     }
+    if (extension === 'epub') {
+        return chaptersToText(importedFromEpub(file.name, await readEpub(new Uint8Array(await readFileAsArrayBuffer(file)))).chapters);
+    }
     if (extension === 'xlsx' || extension === 'xls' || extension === 'csv') {
         return parseSpreadsheet(file, extension);
     }
@@ -68,6 +72,6 @@ export const parseScriptDocument = async (file: File): Promise<string> => {
     }
 
     throw new Error(
-        `Unsupported file format ".${extension || 'unknown'}". Use PDF, DOCX, XLSX/XLS/CSV, TXT, MD, or JSON.`
+        `Unsupported file format ".${extension || 'unknown'}". Use PDF, DOCX, EPUB, XLSX/XLS/CSV, TXT, MD, or JSON.`
     );
 };

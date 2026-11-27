@@ -3,26 +3,63 @@ import { recordUsage } from '../utils/usageTracker.ts';
 import { assertProviderOutputReady } from './providerOutputPreflight.ts';
 import { startTask } from './taskCenter.ts';
 import { limitKeyTerms } from './voiceKeyTerms.ts';
+import { isWhisperLanguage, isWhisperModelKey, type WhisperModelKey } from './whisperChunks.ts';
 
-export type TranscriptionProvider = 'gemini' | 'elevenlabs-scribe-v3';
+/** local-whisper: Whisper base on this computer (desktop app, installed on the Voice page): free, offline, no key; the word times are placed on the speech. */
+export type TranscriptionProvider = 'gemini' | 'elevenlabs-scribe-v3' | 'local-whisper';
 /** `keyTerms`: names and words to spell as given (Scribe's keyterms, costing 20% more; for Gemini a sentence in the instruction). */
 export type TranscriptionAudioInput = { base64: string; mimeType: string; durationSeconds?: number; keyTerms?: string[] };
 export type TimedTranscript = { transcript: string; words: SubtitleWordTiming[]; languageCode?: string; provider: string; modelId: string };
 export const TRANSCRIPTION_PROVIDER_KEY = 'transcription_provider_v1';
 export const ELEVENLABS_SCRIBE_MODEL_ID = 'scribe_v3';
 
+const KNOWN_PROVIDERS: readonly TranscriptionProvider[] = ['gemini', 'elevenlabs-scribe-v3', 'local-whisper'];
+
 export const getTranscriptionProvider = (): TranscriptionProvider => {
   if (typeof window === 'undefined') return 'gemini';
-  return window.localStorage.getItem(TRANSCRIPTION_PROVIDER_KEY) === 'elevenlabs-scribe-v3' ? 'elevenlabs-scribe-v3' : 'gemini';
+  const saved = window.localStorage.getItem(TRANSCRIPTION_PROVIDER_KEY);
+  return KNOWN_PROVIDERS.includes(saved as TranscriptionProvider) ? saved as TranscriptionProvider : 'gemini';
 };
 
 export const setTranscriptionProvider = (provider: TranscriptionProvider): void => {
   if (typeof window === 'undefined') return;
-  window.localStorage.setItem(TRANSCRIPTION_PROVIDER_KEY, provider === 'elevenlabs-scribe-v3' ? provider : 'gemini');
+  window.localStorage.setItem(TRANSCRIPTION_PROVIDER_KEY, KNOWN_PROVIDERS.includes(provider) ? provider : 'gemini');
 };
 
+/** True when the provider chosen now costs nothing and sends nothing out (the offline one): callers then skip the "this can use credits" question. */
+export const transcriptionIsFree = (): boolean => getTranscriptionProvider() === 'local-whisper';
+
+/** The offline transcription's model size (base, small or turbo) and language ("" = detect), kept with the other settings of this page. */
+export const LOCAL_WHISPER_MODEL_KEY = 'local_whisper_model_v1';
+export const LOCAL_WHISPER_LANGUAGE_KEY = 'local_whisper_language_v1';
+export const getLocalWhisperModel = (): WhisperModelKey => {
+  if (typeof window === 'undefined') return 'base';
+  const saved = window.localStorage.getItem(LOCAL_WHISPER_MODEL_KEY);
+  return isWhisperModelKey(saved) ? saved : 'base';
+};
+export const setLocalWhisperModel = (model: WhisperModelKey): void => {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(LOCAL_WHISPER_MODEL_KEY, isWhisperModelKey(model) ? model : 'base');
+};
+export const getLocalWhisperLanguage = (): string => {
+  if (typeof window === 'undefined') return '';
+  const saved = window.localStorage.getItem(LOCAL_WHISPER_LANGUAGE_KEY);
+  return isWhisperLanguage(saved) ? saved : '';
+};
+export const setLocalWhisperLanguage = (language: string): void => {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(LOCAL_WHISPER_LANGUAGE_KEY, isWhisperLanguage(language) ? language : '');
+};
+
+// What the page last learned about the offline model (see localWhisper.ts); unknown counts as possible, and a transcription says what to do when it is missing.
+let whisperInstalled: boolean | undefined;
+export const rememberLocalWhisperInstalled = (installed: boolean): void => { whisperInstalled = installed; };
+export const knownLocalWhisperInstalled = (): boolean | undefined => whisperInstalled;
+
 export const isTranscriptionProviderConfigured = (geminiReady = false): boolean => {
-  if (getTranscriptionProvider() === 'gemini') return geminiReady;
+  const provider = getTranscriptionProvider();
+  if (provider === 'gemini') return geminiReady;
+  if (provider === 'local-whisper') return typeof window !== 'undefined' && Boolean((window as { electron?: { localWhisper?: unknown } }).electron?.localWhisper) && whisperInstalled !== false;
   return typeof window !== 'undefined' && Boolean(window.localStorage.getItem('elevenlabs_api_key')?.trim());
 };
 
@@ -89,6 +126,7 @@ export const transcribeWithScribe = async (audio: TranscriptionAudioInput, fetch
 
 const transcribeAskingTheService = async (audio: TranscriptionAudioInput): Promise<TimedTranscript> => {
   if (getTranscriptionProvider() === 'elevenlabs-scribe-v3') return transcribeWithScribe(audio);
+  if (getTranscriptionProvider() === 'local-whisper') return (await import('./localWhisper')).transcribeLocally(audio);
   const { transcribeAudioWithWordTimings: transcribeWithGemini } = await import('./geminiService.ts');
   const result = await transcribeWithGemini(audio); return { ...result, provider: 'gemini', modelId: 'gemini-3.1-flash-preview' };
 };
@@ -104,6 +142,8 @@ export const transcribeAudioWithSelectedProvider = async (audio: TranscriptionAu
   try { kept = await import('./voiceAnswersApp'); } catch { kept = undefined; }
   if (!kept) return transcribeAskingTheService(audio);
   const provider = getTranscriptionProvider();
-  const model = provider === 'elevenlabs-scribe-v3' ? ELEVENLABS_SCRIBE_MODEL_ID : 'gemini-3.1-flash-preview';
+  // The kept answer is by model and by language, so a transcript made with Whisper base is not reused for Whisper small, or for another language.
+  // "v2" is the library the transcription reads on since 3.2.121 (the one before wrote Hindi with half its letters missing): older kept answers are not reused.
+  const model = provider === 'elevenlabs-scribe-v3' ? ELEVENLABS_SCRIBE_MODEL_ID : provider === 'local-whisper' ? `whisper-${getLocalWhisperModel()}-int8-v2${getLocalWhisperLanguage() ? `-${getLocalWhisperLanguage()}` : ''}` : 'gemini-3.1-flash-preview';
   return (await kept.rememberTranscript(audio, provider, model, () => transcribeAskingTheService(audio), options)).value;
 };

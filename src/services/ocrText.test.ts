@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { MAX_OCR_PAGES, OCR_HEADING_FACTOR, OCR_MIN_CONFIDENCE, SCANNED_PDF_MESSAGE, describeOcrRead, ocrLinesToPdfLines } from './ocrText.ts';
+import { pdfPagesToBlocks } from './scriptImport.ts';
+
+const line = (text: string, y0: number, height = 40, x0 = 200, confidence = 95) => ({ text, x0, y0, x1: x0 + 900, y1: y0 + height, confidence });
+
+test('the lines of a page come out from the top down, with y counted up from the bottom, as a PDF with a text layer gives them', () => {
+  const out = ocrLinesToPdfLines([line('second', 500), line('first', 300), line('third', 700)], 2339);
+  assert.deepEqual(out.map((entry) => entry.text), ['first', 'second', 'third']);
+  assert.deepEqual(out.map((entry) => entry.y), [2339 - 340, 2339 - 540, 2339 - 740], 'a line lower on the page has a lower y');
+  assert.deepEqual(out.map((entry) => entry.x), [200, 200, 200]);
+});
+
+test('only a clearly taller line is a heading: letters that reach higher or lower do not make one', () => {
+  const body = [line('one', 400, 34), line('two', 480, 43), line('three', 560, 38), line('four', 640, 34), line('five', 720, 43)];
+  const out = ocrLinesToPdfLines([line('Chapter 1', 250, 54), ...body], 2339);
+  const sizes = Object.fromEntries(out.map((entry) => [entry.text, entry.size]));
+  assert.ok(sizes['Chapter 1'] >= 54, 'a line 1.4 times the usual height keeps at least its own size and reads as a heading');
+  assert.deepEqual([sizes.one, sizes.two, sizes.three, sizes.four, sizes.five], [40.5, 40.5, 40.5, 40.5, 40.5], 'the others have the usual size (the median of the page), whatever their letters');
+  assert.ok(54 / 38 > OCR_HEADING_FACTOR);
+  const blocks = pdfPagesToBlocks([out]);
+  assert.deepEqual(blocks.map((block) => [block.kind, block.kind === 'heading' ? block.text : '']), [['heading', 'Chapter 1'], ['paragraph', '']]);
+  assert.match(blocks[1].kind === 'paragraph' ? blocks[1].text : '', /^one two three four five$/);
+});
+
+test('noise is dropped: lines with no text, no box, a box that is upside down or little certainty', () => {
+  const out = ocrLinesToPdfLines([
+    line('real text', 300), line('   ', 400), line('speck', 500, 40, 200, OCR_MIN_CONFIDENCE - 1),
+    { text: 'no box', x0: Number.NaN, y0: 600, x1: 900, y1: 640, confidence: 90 }, { text: 'flat', x0: 0, y0: 700, x1: 900, y1: 700, confidence: 90 },
+    null as never, { text: 7 as never, x0: 0, y0: 800, x1: 9, y1: 9, confidence: 90 },
+  ], 2339);
+  assert.deepEqual(out.map((entry) => entry.text), ['real text']);
+  assert.deepEqual(ocrLinesToPdfLines([], 2339), []);
+  assert.deepEqual(ocrLinesToPdfLines(undefined as never, 2339), []);
+});
+
+test('a line from a script that has no breaks inside it is kept as the OCR wrote it, with its spaces made single', () => {
+  const out = ocrLinesToPdfLines([line('आज   सुबह  मौसम\nबहुत सुंदर है।', 300)], 2339);
+  assert.equal(out[0].text, 'आज सुबह मौसम बहुत सुंदर है।');
+});
+
+test('a scanned book becomes paragraphs and chapters by the rules of a PDF with a text layer', () => {
+  const page = (title: string, bodyText: string[], first = 250) => ocrLinesToPdfLines([line(title, first, 56), ...bodyText.map((text, index) => line(text, first + 140 + index * 62, 38))], 2339);
+  const blocks = pdfPagesToBlocks([
+    page('Chapter 1', ['The morning train leaves the station at six,', 'and nobody ever seems to be late.']),
+    page('Chapter 2', ['A small biscuit with tea is all I need.']),
+  ]);
+  assert.deepEqual(blocks.filter((block) => block.kind === 'heading').map((block) => (block.kind === 'heading' ? block.text : '')), ['Chapter 1', 'Chapter 2']);
+  assert.match(blocks.find((block) => block.kind === 'paragraph')!.kind === 'paragraph' ? (blocks.find((block) => block.kind === 'paragraph') as { text: string }).text : '', /^The morning train leaves the station at six, and nobody ever seems to be late\.$/);
+});
+
+test('the note says the text came from OCR, how sure it was, and which pages to look at', () => {
+  const notes = describeOcrRead(3, [95, 90, 40]);
+  assert.match(notes[0], /Read from 3 scanned pages by OCR on this computer \(the OCR was 75% sure on average\): check names, numbers/);
+  assert.match(notes[1], /1 page was read with little certainty/);
+  assert.equal(describeOcrRead(1, [96]).length, 1, 'a sure page needs no second note');
+  assert.match(describeOcrRead(1, [96])[0], /1 scanned page by OCR/);
+  assert.match(describeOcrRead(600, [90], 600)[1], /Only the first 600 pages were read/);
+  assert.doesNotMatch(describeOcrRead(2, [0, Number.NaN])[0], /sure on average/, 'no average when the OCR gave none');
+  assert.equal(MAX_OCR_PAGES, 600);
+  assert.match(SCANNED_PDF_MESSAGE, /^No text was found in this PDF/);
+});
+
+test('a line that opens a chapter is a heading in English, Hindi and Gujarati even when its letters are no larger than the text', () => {
+  const body = (y: number) => line('The text goes on and on.', y, 40);
+  const lines = [line('Chapter 4', 200, 40), line('अध्याय 2', 300, 40), line('પ્રકરણ 3', 400, 40), ...[500, 580, 660, 740, 820, 900, 980, 1060].map(body)];
+  const out = ocrLinesToPdfLines(lines, 2339);
+  const heading = (text: string) => out.find((entry) => entry.text === text)!.size > 40 * OCR_HEADING_FACTOR;
+  assert.deepEqual([heading('Chapter 4'), heading('अध्याय 2'), heading('પ્રકરણ 3')], [true, true, true]);
+  assert.equal(out.find((entry) => entry.text === 'The text goes on and on.')!.size, 40, 'ordinary lines keep the usual size');
+  const blocks = pdfPagesToBlocks([out]);
+  assert.deepEqual(blocks.filter((block) => block.kind === 'heading').map((block) => (block.kind === 'heading' ? block.text : '')), ['Chapter 4', 'अध्याय 2', 'પ્રકરણ 3']);
+});
