@@ -6,11 +6,27 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- **A Guide page in the sidebar (Project group, all modes).** "Writing a package" shows the four format documents (Production Bible format, Shot template, Bible template, Script format rules) with their tables, a search box over all of them, the preset id tables for camera, lens, movement, shot type and lighting (built from the app's own lists, with a Copy table button), and "What is new" from these release notes with a "New since your last visit" badge. A document joins the Guide by starting with the line `<!-- guide: writers | title: ... | order: N | summary: ... -->`, so new documents appear in the next build without editing the page. A test fails when the importer reads a table column that no Guide document names. "Using the app" has two pages (How an import works, with a diagram; From package to film) and "Tutorials" has three (write and import a package; make a picture and fix a bad one; Check frames and the review). `npm run guide:bundle` writes one file for the public site; when `GUIDE_BUNDLE_URL` (src/config/guideSource.ts) is set, the Guide offers a newer published guide, after checking its hash and that it is not older. The address is empty for now, so no request is made.
+- Nothing recorded yet.
 
 ### Changed
 
 - Nothing recorded yet.
+
+### Fixed
+
+- **A Filming batch now says that it uses Gemini, and shows when a Gemini step fails.** With a Gemini key set, "Continuity & context memory" is on by default: the app ranks the references of each shot and reviews every finished clip with Gemini, also when another provider (for example VEO Studio) makes the clips. The batch dialog now says so ("This batch also uses Gemini ... whichever provider makes the clips") and how to turn it off. When the Gemini review or the reference ranking fails (for example the daily free limit is used up), one notice now says why and that the clips are still filmed without it; before, the failure was only in the log and 38 clips could be filmed without a word. One notice per kind every 30 minutes. Checked live with VEO Studio: the dialog text and, with Gemini's limit used up, the notice after the clip.
+
+### Removed
+
+- Nothing recorded yet.
+
+## [3.2.112] - 2026-11-27
+
+Packaged and tagged v3.2.112.
+
+### Added
+
+- **A Guide page in the sidebar (Project group, all modes).** "Writing a package" shows the four format documents (Production Bible format, Shot template, Bible template, Script format rules) with their tables, a search box over all of them, the preset id tables for camera, lens, movement, shot type and lighting (built from the app's own lists, with a Copy table button), and "What is new" from these release notes with a "New since your last visit" badge. A document joins the Guide by starting with the line `<!-- guide: writers | title: ... | order: N | summary: ... -->`, so new documents appear in the next build without editing the page. A test fails when the importer reads a table column that no Guide document names. "Using the app" has two pages (How an import works, with a diagram; From package to film) and "Tutorials" has three (write and import a package; make a picture and fix a bad one; Check frames and the review). `npm run guide:bundle` writes one file for the public site; when `GUIDE_BUNDLE_URL` (src/config/guideSource.ts) is set, the Guide offers a newer published guide, after checking its hash and that it is not older. The address is empty for now, so no request is made.
 
 ### Fixed
 
@@ -24,7 +40,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
-## [3.2.113] - 2026-11-27
+## [3.2.114] - 2026-11-27
 
 Built and checked from source; not packaged or tagged yet.
 
@@ -45,7 +61,7 @@ Built and checked from source; not packaged or tagged yet.
 - Measured, not a flaw to hide: with the **count left to the tool**, the test voices (made by one model, so they sound alike) were merged into one speaker at the default setting; a lower threshold (0.2) found them without splitting one voice in two, but real people were not tried. So the tools say to give the count, and a recording where only one speaker is found says so.
 - Not checked: diarization on a real recording of people speaking (only synthetic voices were available), the drift check on real cloned voices, the packaged app, and macOS. A score is a measurement, not a judgement: the middle band (0.80 to 0.90) is where two voices of the same kind (two men, two women) also fall, so it says "check", and a person listens.
 
-## [3.2.112] - 2026-11-27
+## [3.2.113] - 2026-11-27
 
 Built and checked from source; not packaged or tagged yet.
 

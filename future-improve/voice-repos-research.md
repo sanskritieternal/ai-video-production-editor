@@ -54,20 +54,20 @@ Related: [Multi-language voice](multi-language-voice-proposal.md) (track 24), [V
 
 Counted from the 43 features of section 5 (A to F), the build notes above and the code on `main` (3.2.97 and later). **Built** means it does what the feature says, inside the editor. **Partly** means some of it, with the gap named. **Not built** means nothing yet. The sorting is a judgement, written down so it can be argued with.
 
-Of the 43: **26 built, 15 partly, 2 not built** (E2, F4). A3 and A5 changed on 2026-11-27 (3.2.112), B4 and D8 the same day (3.2.113).
+Of the 43: **26 built, 15 partly, 2 not built** (E2, F4). A3 and A5 changed on 2026-11-27 (3.2.113), B4 and D8 the same day (3.2.114).
 
 | ID | Feature | Status | Where, or what is missing |
 | --- | --- | --- | --- |
 | A1 | One engine slot with a capability manifest | Partly | Engines sit in one list with notes for what each takes (moods, ElevenLabs settings, sound cues); there is no formal manifest and not every engine refuses a language it does not list |
 | A2 | Custom voice server | Built | 3.2.47 |
-| A3 | Local voice engine sidecar | Built | 3.2.112: Kokoro through sherpa-onnx-node in a worker process, English and Hindi, no cloning; installed by a button into a folder you choose. No Chatterbox or OmniVoice yet |
+| A3 | Local voice engine sidecar | Built | 3.2.113: Kokoro through sherpa-onnx-node in a worker process, English and Hindi, no cloning; installed by a button into a folder you choose. No Chatterbox or OmniVoice yet |
 | A4 | Model catalogue with licence and "verified" | Partly | Model list with licence labels (3.2.47) and the self-test (3.2.71); no "fits my GPU" check, no licence acceptance |
-| A5 | Setup: "on this computer" or "elsewhere" | Partly | 3.2.112: the Local voices tab is the install card (size, source, licence, folder, free space). There is no first-run question that suggests "here" or "elsewhere" by the hardware |
+| A5 | Setup: "on this computer" or "elsewhere" | Partly | 3.2.113: the Local voices tab is the install card (size, source, licence, folder, free space). There is no first-run question that suggests "here" or "elsewhere" by the hardware |
 | A6 | Errors with a plain hint | Built | 3.2.47, 3.2.71 |
 | B1 | Voice profile from 1 to 5 clips | Built | 3.2.48 |
 | B2 | Reference clip intake and clean-up | Partly | Checks, tidy and join (3.2.48); no Demucs separation |
 | B3 | Lock the voice from a chosen take | Partly | Locked as engine, voice and settings (3.2.48, 3.2.84); not a locked take with a seed |
-| B4 | Voice-drift check | Partly | 3.2.113: Check voices on the Voice page and `voice_check_drift` (WeSpeaker CAM++ fingerprints, offline); compares clips of one speaker with each other or with a chosen clip. Not done: a locked reference stored on the character, and a pause with "needs you" in an autonomous run |
+| B4 | Voice-drift check | Partly | 3.2.114: Check voices on the Voice page and `voice_check_drift` (WeSpeaker CAM++ fingerprints, offline); compares clips of one speaker with each other or with a chosen clip. Not done: a locked reference stored on the character, and a pause with "needs you" in an autonomous run |
 | B5 | Consent and provenance | Partly | The consent question (3.2.48) and the record that goes with a clone (3.2.64, 3.2.84); no live consent read (open question 3) |
 | B6 | Voice from a text description | Built | 3.2.63 (ElevenLabs route) |
 | B7 | Voice export and import | Built | 3.2.64 |
@@ -88,7 +88,7 @@ Of the 43: **26 built, 15 partly, 2 not built** (E2, F4). A3 and A5 changed on 2
 | D5 | Fitting a line into its slot | Built | 3.2.69, 3.2.81; the "re-film" strategy is not built |
 | D6 | Re-dub only what changed | Built | 3.2.86, 3.2.87 |
 | D7 | Exports | Partly | SRT, WebVTT, ASS, Remotion captions and word times; no MP4 with several audio tracks, no per-speaker stems |
-| D8 | Speaker diarization on the CPU | Built | 3.2.113: pyannote segmentation 3.0 and WeSpeaker CAM++ through sherpa-onnx; `voice_diarize`, `voice_dub_lines` with `speakers: "local"` and "Tell the speakers apart on this computer" in Dub a clip. Turn edges are found well; the automatic speaker count merges voices that sound alike, so the count should be given (see the results under section 10) |
+| D8 | Speaker diarization on the CPU | Built | 3.2.114: pyannote segmentation 3.0 and WeSpeaker CAM++ through sherpa-onnx; `voice_diarize`, `voice_dub_lines` with `speakers: "local"` and "Tell the speakers apart on this computer" in Dub a clip. Turn edges are found well; the automatic speaker count merges voices that sound alike, so the count should be given (see the results under section 10) |
 | E1 | Edge word boundaries | Built | 3.2.46 |
 | E2 | Local Whisper word timestamps | **Not built** | Needs a local model |
 | E3 | Align a known script to audio | Built | 3.2.46 |
@@ -923,14 +923,14 @@ Each stage is usable on its own.
 
 **Answers and results (2026-11-27).**
 
-- **Route (1):** a native engine inside the editor, the `sherpa-onnx-node` package (Apache-2.0), with no Python and nothing cloned. Kokoro first, English and Hindi. Built as A3 in 3.2.112.
+- **Route (1):** a native engine inside the editor, the `sherpa-onnx-node` package (Apache-2.0), with no Python and nothing cloned. Kokoro first, English and Hindi. Built as A3 in 3.2.113.
 - **Where the models live:** a folder you choose, suggested as `D:\ai-video-voice-models` (D: has about 66 GB free, C: about 4 GB).
 - **F4:** only the script import (DOCX, PDF, EPUB) into ScriptFlow and the Voice page. The audiobook tools stay out.
 - **Hindi voice:** after hearing samples you chose Kokoro's Hindi voices (slower, two female and two male) over Piper's (faster, three voices).
 - **Version pin:** sherpa-onnx 2.x removed espeak-ng, so Hindi gave silence or an error; 1.12.40 works. Pinned in `package.json`.
 - **Electron:** the library's default of handing back samples as an external buffer fails inside Electron ("External buffers are not allowed"); the worker asks for a copy (`enableExternalBuffer: false`).
 - **Speed on this PC (CPU only, 2 threads best, GPU not used):** Kokoro English about 2.2 seconds of work for each second of speech, Kokoro Hindi about 2.0 to 2.5, Piper Hindi about 0.5 to 0.6. Memory about 300 to 450 MB for one Kokoro language. So local voices suit short lines, samples and drafts, not a long batch.
-- **B4 and D8 (3.2.113):** two files from the official releases, 36 MB (pyannote segmentation 3.0, MIT; WeSpeaker CAM++ trained on VoxCeleb, CC-BY-4.0, so it asks for credit). The fingerprint has 512 numbers. Measured with 6 Kokoro voices, 3 lines each: 17 of 18 pairs of one voice scored 0.90 or more (lowest 0.86); of 135 pairs of different voices 88 scored under 0.80, 46 between 0.80 and 0.90 (the same kind of voice, two men or two women) and 1 scored 0.91. Hildegard's 0.75 for "the same speaker" would call most of these different voices the same, so the bands here are 0.90 and 0.80. Under 1.5 s of speech the same voice scored as low as 0.57, so shorter clips are not judged. Diarization runs at about a fifth of the recording's length on this PC (a 27 s recording in 3 to 5 s); the turn edges matched the truth within about 0.1 s; with the speaker count given, a woman and a man and also two similar men were separated perfectly, but the automatic count at the default threshold (0.5) found one speaker in both (threshold 0.2 found them, and kept one voice as one; 0.15 split a voice in three). The test voices are synthetic and from one model, which sound more alike than people do, so the default was kept and real recordings are still to be tried. The int8 segmentation model did worse than the full one (one speaker where the full one found turns), so the full one is used.
+- **B4 and D8 (3.2.114):** two files from the official releases, 36 MB (pyannote segmentation 3.0, MIT; WeSpeaker CAM++ trained on VoxCeleb, CC-BY-4.0, so it asks for credit). The fingerprint has 512 numbers. Measured with 6 Kokoro voices, 3 lines each: 17 of 18 pairs of one voice scored 0.90 or more (lowest 0.86); of 135 pairs of different voices 88 scored under 0.80, 46 between 0.80 and 0.90 (the same kind of voice, two men or two women) and 1 scored 0.91. Hildegard's 0.75 for "the same speaker" would call most of these different voices the same, so the bands here are 0.90 and 0.80. Under 1.5 s of speech the same voice scored as low as 0.57, so shorter clips are not judged. Diarization runs at about a fifth of the recording's length on this PC (a 27 s recording in 3 to 5 s); the turn edges matched the truth within about 0.1 s; with the speaker count given, a woman and a man and also two similar men were separated perfectly, but the automatic count at the default threshold (0.5) found one speaker in both (threshold 0.2 found them, and kept one voice as one; 0.15 split a voice in three). The test voices are synthetic and from one model, which sound more alike than people do, so the default was kept and real recordings are still to be tried. The int8 segmentation model did worse than the full one (one speaker where the full one found turns), so the full one is used.
 - Still open: 2 (where voices live), 3 (consent strength), 4 (personal tier), 5 (separate app), 6 (GPU).
 
 ## Appendix: notes per source
