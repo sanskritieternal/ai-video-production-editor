@@ -7,6 +7,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Added
 
 - **20 more lighting presets** (39 in all) from the 36 lighting styles list: Soft Mist, Even Daylight, Overcast Light, Sunrise / Dawn, Sunset / Dusk, Moonlight, Tungsten Light, Fluorescent Light, Spotlight, High-Key Lighting, Firelight, Colored Gel Lighting, Loop, Top, Underlighting, Bounce, Diffused, Direct Flash, Strobe and Laser. Each has a picture made with the VEO Studio image model. The lighting picker now shows three sections (natural and environmental, artificial and studio, advanced cinematic and portrait), and Direct Flash, Strobe and Laser carry a "May not work" badge because a still picture or short clip may not show them well. The script generator's preset list and checker accept the new ids (APP-117).
+- **32 face expressions instead of 8** for the character sheet. The Expressions row now has a Core row (18) and a More row (14: Sarcastic, Mischievous, Suspicious, Exhausted, Determined, Devotional, Peaceful, Compassionate, Nostalgic, Shocked, Guilty, Relieved, Awe, Melancholy). The new ones add a short face description to the picture prompt; the original eight keep their wording (APP-120).
+- **27 more genre chips and a Decades group of era chips on the World page.** Genres: two new groups, Artistic and experimental (Surrealism, Absurdist, Experimental, Avant-garde, Magical realism, Allegory, Existential drama, Abstract visual, Visual poetry, Art film) and Music and performance (Music video, Experimental music video, Dance film, Concert film, Performance film, Fashion film, Commercial and advertisement), and 10 more in the existing groups (Pastoral drama, Tragedy, Pulp fiction, Gothic, Spaghetti western, Colonial drama, Frontier drama, Social, Ethnographic and Science documentary). "Noir" was left out because "Noir crime" and "Neo-noir" exist. Eras: a Decades group (1920s to 2020s, Today, Timeless). 120 genre chips in 12 groups and 60 era chips in 7 groups now.
 
 ### Changed
 
@@ -19,6 +21,58 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Removed
 
 - Nothing recorded yet.
+
+## [3.2.123] - 2026-11-27
+
+Packaged and tagged v3.2.123. This build also holds 3.2.114 to 3.2.122, which were built and checked from source only (the version numbers 3.2.114 to 3.2.117 were kept free for this branch).
+
+### Added
+
+- **A scanned PDF is read with OCR on this computer.** A PDF whose pages are pictures (no text layer) was refused with a sentence. Now ScriptFlow's and the Voice page's Import offer to read it with Tesseract (through tesseract.js, in a worker process of the desktop app): free, nothing is sent out, English, Hindi and Gujarati read together. The first time it asks to install three language files (6.6 MB from github.com/tesseract-ocr/tessdata_fast, Apache-2.0, pinned to a commit and checked against SHA-256s) into the same models folder as the other offline models; nothing is downloaded until you say yes. The pages are drawn at 200 dpi, read one by one with the progress (and Stop) in the Activity list, and the lines are cut into paragraphs and chapters by the same rules as a PDF that has text, so a scanned book asks which chapters to load like any other. The imported text carries a note that it came from OCR, how sure the OCR was on average, and which pages were read with little certainty. At most 600 pages are read. The `script_import_file` tool takes `ocr: true` for a scan (the languages must already be installed: an agent cannot install them). Checked live from source in an isolated window: an image-only three-page PDF (an English, a Hindi and a Gujarati page) was imported with the Voice page's Import button; the app asked, installed the three files from GitHub in a few seconds, and read the pages in about 10 s into three chapters whose text matched exactly (the tool read the same file with `ocr: true`). A degraded copy (1.2 degrees of skew, speckle, faint grey ink, smaller type) read with tesseract.js gave error rates of 0.11 for English, 0.76 for Hindi (33% sure) and 0.22 for Gujarati: a poor scan is read poorly, and the note says how sure the OCR was. The picture is not cleaned before it is read.
+
+### Changed
+
+- A PDF with no text now says "its pages are pictures (a scan)" and that the desktop app can read it with OCR; in a browser, where there is no OCR, that is still the answer.
+- **The packaging keeps the two speech libraries apart.** The first package of this branch shipped the transcription library's native files in place of the voices' (electron-builder lists packages by name, and both builds have a native package called `sherpa-onnx-win-x64`), which cut every Hindi voice line to a second of audio. A script (`scripts/prepare-whisper-lib.cjs`, run after an install and before a build) now moves the transcription library's native files into its own package folder and removes the nested copy, so the app has one package of that name. A speech worker also refuses to load both builds into one process (their DLLs share names).
+- The packaged app unpacks `tesseract.js` and the packages it loads beside the archive (a worker thread and a WebAssembly file cannot be read from inside it).
+
+## [3.2.122] - 2026-11-27
+
+Built and checked from source; first packaged in 3.2.123.
+
+### Added
+
+- **A reference voice for each character, and a stop when a line drifts.** In Character voices, a character with a locked voice can keep a clip of themselves sounding the way they should ("Keep as the reference", at least 3 s of speech; "Remove the reference"). Only the fingerprint of the voice (512 numbers) is kept with the character, never the clip, and it goes into the voices file as numbers only. It survives a replaced voice (a new engine for the same character). Then: (1) **`voice_speak` with `character`** compares the new line with the reference on this computer (free, offline, needs the speaker tools); a line that sounds like a **different voice** (under 0.80) is added to the Media Bin but **not placed on the Timeline**, the result says `needsYou: true` with a message, and the page shows a notice, so an unattended run stops at that line instead of building a wrong voice into the cut; `ignoreReference: true` places it after a person listened. A line that is only "worth a listen" (0.80 to 0.90) is flagged in the result but does not stop the run, and a missing tool or a failed comparison is reported and does not stop it either. (2) **`voice_character_reference_set`** keeps or clears the reference from a Media Bin clip; `voice_characters_list` says that one exists (never the numbers). (3) **`voice_check_drift`** has a `character` option, and a group named like a character that has a reference is compared with it, so one clip is enough. (4) **On the Voice page**, lines spoken in a character's voice are compared with its reference as soon as they are made (clips are badged "different voice 0.69" and a notice says how many), and "Check voices" compares a speaker with the reference of the character of that name. Checked live from source with the real local voices and speaker models: the reference was kept from a 3.9 s clip (0.91 for another line of the same voice, 0.65 and 0.72 for two other voices), a new line in the same voice scored 0.96 and was placed, after the voice was changed the next line scored 0.65, was stopped with `needsYou` and a notice, and `ignoreReference` let it through; the dialog and the Voice page badge were driven in the isolated window.
+
+### Changed
+
+- The characters' voices file says that a reference voice is only the fingerprint of a voice, never a recording.
+
+## [3.2.121] - 2026-11-27
+
+Built and checked from source; first packaged in 3.2.123.
+
+### Added
+
+- **Whisper small and turbo for the offline transcription, and a language choice.** The Offline transcription box on the Voice page now lists three models: base (208 MB, the first one), small (639 MB) and turbo (564 MB). Each is its own install button (one download from the official sherpa-onnx release on github.com, checked against its pinned SHA-256 before it is unpacked, shown with its size and a sentence on what to expect), a radio button chooses the one to use, and a list chooses the language (detect it, English, Hindi, Gujarati, Marathi, Bengali, Tamil, Telugu, Urdu, Spanish, French, German, Portuguese, Arabic, Japanese, Chinese). The choice is kept, and a transcript is now kept by model and language, so one made with base is not reused for small. Measured on this PC with known sentences: **small reads English as well as base and Hindi in Devanagari with mistakes** (about one letter in six wrong on clean voices: "आज सुबह मोसम बहुत सुन्दर है और हम सब भाजार जाकर ताजे प्ल कहरी देंगे" for "आज सुबह मौसम बहुत सुंदर है, और हम सब बाज़ार जाकर ताज़े फल खरीदेंगे"), reading takes about as long as the recording and about 1 GB of memory. Gujarati comes out in Devanagari letters, not Gujarati ones. **Turbo reads English as well but repeated one syllable on every Hindi clip**, takes two to five times the recording's length and about 3 GB, so use small for Hindi. Base does not read Hindi (Urdu or Latin letters).
+- `voice_diarize` says how many speakers it was asked for and how many it found.
+
+### Fixed
+
+- **Hindi was transcribed with about half its letters missing.** The library used for the voices (sherpa-onnx-node 1.12.40) drops the pieces of a letter that Whisper writes in several tokens, so every Devanagari sentence came out as a string of fragments ("सह मोसम हत सन्र है र हम स"), whatever the model size; it also cuts a sentence after the first words at its default limit of 6 tokens for each second of speech. The transcription now reads on sherpa-onnx-node 2.0.3, installed beside the other under its own name (`@whisper/sherpa-onnx-node`; 23 MB more on Windows; each runs in its own process) and with the limit raised to 30. The voices and the speaker models stay on 1.12.40, which they were checked with.
+- **Asking for a number of speakers could return fewer.** On a real two-person recording the clustering returned one speaker when two were asked for. When fewer are found than asked for, the thresholds 0.5 down to 0.25 are tried in turn and the result with the most speakers that is not more than asked for is kept. The four real recordings tried (one with four speakers, three with two) were all counted right at the default without being told.
+
+## [3.2.120] - 2026-11-27
+
+Built and checked from source; first packaged in 3.2.123.
+
+### Added
+
+- **The local voices can be the backup when the free Edge voices are down.** On the Voice page, "If the free Edge voices fail" offers a new engine, "Local voices (free, offline; English and Hindi; slow)", next to Azure, Windows, Gemini, ElevenLabs and MiniMax. It costs nothing and sends nothing out. A Hindi batch is redone with a Hindi voice (hf_alpha), an English batch, or one whose voice has no known language, with an English voice (af_heart), or with the voice chosen for that language when it speaks it. A batch in a language the offline voices do not speak (Gujarati, for one) is not redone with a wrong voice: the page says why ("the offline voices speak English and Hindi only, and this voice speaks Gujarati"), and with the offline voice not installed it says that. The whole batch is redone, so one narration never mixes two voices, and with several speakers each keeps a different local voice (the storyboard narration follows the same rule). Checked live from source in an isolated window with the Edge voice service refused: English and Hindi lines were made with the local voice and the page said so, and Gujarati stopped with the sentence above. A real Edge outage has not been seen; this one was simulated by refusing the connection.
+
+### Changed
+
+- The backup list on the Voice page says the local voices are free (no "paid" warning is shown for them).
 
 ## [3.2.119] - 2026-11-27
 
@@ -46,6 +100,93 @@ Packaged and tagged v3.2.118. (3.2.114 to 3.2.117 are used by another unmerged b
 - **A reference picture is saved once, not once per shot.** Every shot saved its own copy of each reference picture it was made with (`shot_01_context_1_name.jpg`, ...): a 38-shot project with 11 reference pictures held 252 copies, 201 MB. Pictures are now saved once under a name made from their content (`context_<hash>.jpg`) and every shot that used one points at it; a changed picture gets another name, so older shots keep the picture they were made with. On the real Agni data the new save writes 46 files, 38 MB. Projects saved earlier keep their per-shot copies as they are (nothing is moved or deleted) and open and save as before; checked live on the Agni project.
 - **A package import is written to disk at once.** The header said "Saved" while an imported package of 38 shots was still only in memory, because the autosave waits at least 60 seconds after the previous save. The import now asks for a save right after it is applied. Checked live: the 38 shots were in `project.json` about a second after clicking Import.
 
+### Removed
+
+- Nothing recorded yet.
+
+## [3.2.117] - 2026-11-27
+
+Built and checked from source; first packaged in 3.2.123.
+
+### Added
+
+- **Import a book or a script from a Word, PDF or EPUB file, into ScriptFlow and the Voice page.** The Import button of both pages (now "Import file" in ScriptFlow) takes `.docx`, `.pdf` and `.epub` as well as the text formats it took before. A file with several chapters and more than 4,000 words asks which chapters to load (all are ticked; Cancel loads nothing), because a whole book would be thousands of lines; a shorter one loads straight away, and the page says how many words came in. ScriptFlow's "Scene headings" split then cuts a book at its "Chapter N" lines, and the Voice page's default "one clip per paragraph" fits a book.
+- **Chapters are found** from the headings of a Word file or an EPUB, and from lines like "Chapter 3", "CHAPTER XII: The Harbour", "Part One", "Prologue" or "अध्याय 2" (a Roman numeral must be in capitals, so "Part did not matter" stays a sentence).
+- **A PDF is read as prose, not as a screenplay:** lines are joined into paragraphs, a hyphen at the end of a line is closed up, page numbers and a header or footer that repeats on most pages are dropped, and a paragraph that runs over a page is one paragraph. (The older PDF reader tags screenplay elements for the AI; it is unchanged.)
+- **EPUB without a library:** an EPUB is a ZIP of XHTML files, read in its reading order with the book's title and author; the navigation file and sections marked not linear are left out. The ZIP is read with the browser's own deflate, so nothing was added to the app (the popular EPUB libraries are AGPL). The older import in Auto Cut and the assistant reads EPUB too.
+- **For agents: `script_import_file`** reads a `.docx`, `.pdf`, `.epub`, `.txt`, `.md` or `.fountain` file by its full path (desktop app, 40 MB at most, only those extensions) and returns the chapters and the text of the chapters asked for; a file of up to 8,000 words comes back whole, a longer one as the list of chapters.
+
+### Fixed
+
+- Nothing was fixed in older code; one bug of the new reader was found by its own test run (the `<?xml …?>` line at the top of every EPUB page was read as a word of text) and is fixed before release.
+
+### Checked and not checked
+
+- Checked: the type check and the full test suite (2353 tests, none failed; 18 of them new for this release). Live, in the app run from source in an isolated window, with files made for the test: an EPUB, a Word file and a PDF printed by Chromium with a running header and page numbers, all of the same 4,822-word book in 6 chapters. The three came out the same: 6 chapters of the same sizes and the same 26,570 characters of text, with the PDF's header and page numbers gone. On the Voice page and in ScriptFlow the chapter dialog opened, unticking chapters changed the count and the words (3,120 of 4,822), Load put the text in the box, Cancel loaded nothing, and a short Word script loaded straight away.
+- Not checked: real books and real PDFs (the test files are generated and the PDF is simple one-column text), PDFs with two columns, footnotes or scanned pages (a scan with no text is refused with a sentence that says it needs OCR), Hindi documents, DOCX files with tables or lists, and the packaged app. Audiobook rendering (M4B, chapters in the audio, tone memory) stays out: it was only ever a candidate for a separate app.
+
+## [3.2.116] - 2026-11-27
+
+Built and checked from source; first packaged in 3.2.123.
+
+### Added
+
+- **Offline transcription: Whisper on this computer, free and with nothing sent out.** A new **Offline transcription** box on the Voice page installs Whisper base on your word (one download of 208 MB from the official sherpa-onnx release, checked against its pinned SHA-256; about 160 MB stay on disk, in the same folder as the other offline models). Tick *Use it for transcription*, or choose **Whisper on this computer (offline, free)** under Settings → Subtitle transcription, and every place that transcribes (word times on a clip, Dub a clip, `voice_dub_lines`, `voice_captions`, `voice_check_speech`, subtitles from a clip) runs it. It is free, so those places no longer ask the "this can use credits" question and the tools need no `confirm`.
+- A recording is cut at its pauses into stretches of up to 28 seconds (Whisper reads 30 at a time), each stretch is read, and the words are placed on the speech in the sound. The Activity panel shows the progress, and it can be canceled between two stretches. A stretch that reads like the filler Whisper invents on noise is left out.
+- With **Tell the speakers apart on this computer** (3.2.114) it is a fully offline dub: words from Whisper, who speaks from the speaker tools.
+
+### Fixed
+
+- A transcribed clip whose word times were only placed on the speech is now marked "sound" (not "transcript"), so captions say they are placed and trimming does not trust them as measured.
+
+### Checked and not checked
+
+- Checked: the type check and the full test suite (2333 tests, none failed; 15 of them new for this release; one unrelated network test failed once while the computer was busy and passed on its own and on a second full run). Live, in the app run from source in an isolated window: the real install (74 s, checksum matched, only the three int8 files kept), English dub lines read exactly ("The morning train leaves the station at 6 and nobody ever seems to be late."), an 85-second recording in three stretches, no credits question, the Voice page box and the Settings choice, and the speed: about 0.2 to 0.3 seconds of work for each second of speech on this PC.
+- **Word times are placed, not measured.** Against a 19-second Edge clip whose real word times were known (60 words): the start of a word was within 0.1 s for 24, within 0.25 s for 51 and within 0.41 s for all 60 (mean error 0.15 s). A word can land further off where Whisper leaves a sentence out. Good for captions, not for editing to the frame.
+- **Hindi is poor at this size.** Whisper base wrote a Hindi sentence in Latin letters with wrong words ("Subhah ki ghar, iksha hap bhajhe station se nikalti hai…"). English is the language it suits; the box says so. A larger model (small is 609 MB, turbo 537 MB) would do better and needs your OK to download.
+- Not checked: real recordings of people (only synthetic voices and one Edge voice were used), noisy audio and music, languages other than English and Hindi, the packaged app and macOS.
+
+## [3.2.115] - 2026-11-27
+
+Built and checked from source; first packaged in 3.2.123.
+
+### Added
+
+- **Speaker tools (offline): "does this voice still sound like itself?" and "who speaks when?" on this computer.** A new **Speaker tools (offline)** box on the Voice page installs two small models on your word (two files, 36 MB in all, from the official sherpa-onnx releases, each checked against its pinned SHA-256; they go into the same folder as the voice model, and nothing is downloaded until you press Install). They need no key, no credits and no graphics card, and nothing leaves the computer.
+- **Check voices** (a button above the clips): every finished line is turned into a fingerprint of its voice and compared with the others of the same speaker (or the same voice). Each clip gets a badge: *same voice* from a score of 0.90, *check* from 0.80, *different voice* under 0.80, *too short* when there is under 1.5 s of speech. The same check is the agent tool `voice_check_drift` (give it a reference clip, such as the original recording, or let it use the most typical clip of each speaker).
+- **Tell the speakers apart on this computer** (in *Dub a clip*, and `voice_dub_lines` with `speakers: "local"` or `"auto"`): who speaks when is found from the sound alone and put on the transcript, for a transcription that does not say who speaks (Gemini) or to replace its guess. Say how many people speak when you know. `voice_diarize` gives the turns of a clip directly.
+- A model install is now one shared piece (`electron/local-models.js`) used by the voice model and the speaker models: a pack of one or more files, each checked, put together and moved into place, with the marker written last.
+
+### Fixed
+
+- Pressing **Install** twice quickly could start two installs (the lock was taken after a wait). The lock is now taken first.
+
+### Checked and not checked
+
+- Checked: the type check and the full test suite (2316 tests, none failed; 32 of them new for this release). Live, in the app run from source in an isolated window: the real install of the speaker tools (16 seconds, both checksums matched), fingerprints of real clips through `voice_check_drift` (three lines of one voice scored 0.91; a different man scored 0.71 and another 0.80), and `voice_diarize` on recordings with known turns: the turn edges came out within about 0.1 s of the truth, and with the number of speakers given, a woman and a man and also two similar men were separated perfectly.
+- Measured, not a flaw to hide: with the **count left to the tool**, the test voices (made by one model, so they sound alike) were merged into one speaker at the default setting; a lower threshold (0.2) found them without splitting one voice in two, but real people were not tried. So the tools say to give the count, and a recording where only one speaker is found says so.
+- Not checked: diarization on a real recording of people speaking (only synthetic voices were available), the drift check on real cloned voices, the packaged app, and macOS. A score is a measurement, not a judgement: the middle band (0.80 to 0.90) is where two voices of the same kind (two men, two women) also fall, so it says "check", and a person listens.
+
+## [3.2.114] - 2026-11-27
+
+Built and checked from source; first packaged in 3.2.123.
+
+### Added
+
+- **Local voices (offline): a free voice engine that runs inside the editor, in English and Hindi.** A new "Local voices (offline)" tab on the Voice page. It uses the Kokoro model through sherpa-onnx, so once it is installed there is no internet, no key and no credits, and nothing leaves the computer. It has 28 English voices (American and British) and 4 Hindi voices. Pick one and play a sample like any other engine. The speed slider, the compare tray, speaker voices, ScriptFlow narration, character voices, the agent tools (`voice_speak` with `engine: "local"`) and the voice self-test all work with it, and a line made once is reused from the stored line instead of being made again.
+- **The install is a button, on your word.** The tab says what will be downloaded (one file of 126 MB from the official sherpa-onnx release on GitHub), the licence (Apache-2.0), the models folder and the free space. The folder is suggested as a second drive when there is one (`D:\ai-video-voice-models`), because the system drive is often short of room; **Change…** picks another. Nothing is downloaded until you press **Install**. The file is checked against its published SHA-256 before it is unpacked; a wrong checksum, a wrong size, a redirect away from GitHub or too little room stops the install and leaves nothing behind. **Cancel** works during the download.
+- **A worker process holds the model**, so a long clip does not freeze the window and a crash of the native library takes down only the worker. It starts when a clip is wanted and stops after two idle minutes (the model takes 300 to 450 MB of memory). A long text is read in parts of at most 400 characters, cut at sentence ends (the Hindi danda too) and joined with a short pause.
+- A mood or a speed note in a script line changes the speed of a local voice (it has no pitch or volume control).
+
+### Changed
+
+- The app now ships the `sherpa-onnx-node` library, pinned to 1.12.40 and unpacked from the app archive. It is not the 2.x line: 2.x removed the phonemiser that Hindi needs.
+
+### Checked and not checked
+
+- Checked: the type check and the full test suite (2261 tests, none failed; 40 of them new for this release). Live, in the app run from source in an isolated window: the install into `D:\ai-video-voice-models` (95 seconds, checksum matched, unpacked, marker written), a real download canceled at 45% (nothing left behind), English and Hindi voices through the Voice page, `voice_speak` with the local engine (the second call reused the stored line), and the voice self-test in Hindi (working, no clipping). Speed on this PC (a GTX 1050 Ti that is not used): about 2 seconds of work for each second of speech, so a 10-second Hindi line takes about 25 seconds.
+- Not checked: the packaged app (the worker file and the library have to be unpacked from the app archive; the settings are in `package.json`), a macOS build (a universal build has to keep the native files of the two chips apart), listening by someone who knows Hindi (the Hindi voices were only judged by ear on samples), a script with several speakers all in local voices, and the offline voice as the backup for the free Edge voices (it is not offered there yet).
+
 ## [3.2.113] - 2026-11-27
 
 Packaged and tagged v3.2.113.
@@ -70,6 +211,10 @@ Packaged and tagged v3.2.112.
 - **The Filming batch dialog now says when self-refine is on.** Self-refine films a clip again when the Gemini review marks it as drifted, up to three films per shot, and it is on by default whenever a Gemini key is set, also when another provider makes the clips. In a live test two shots took 13 and 10 minutes instead of 3 with no warning. The dialog now says "up to 3 films per shot (up to N films for these M)" and that each extra film spends video credits, and the checkbox says "up to 2 extra films per shot".
 - **Assemble rough cut works on a reopened project.** After a project was closed and opened again, Filming > Assemble rough cut said "No shot has a filmed clip or a recording yet" although every shot had its clip, because it found clips only through library items that a session creates while filming. It now makes the library item for a filmed clip that is missing from the library, as Review > Export to Timeline does. The hint on "Build soundtrack from cues" now says where to put the clips on the Timeline. Checked live on a copy of the Agni project with an empty library and Timeline: 38 clips placed, 298.3 s.
 - **A clip no longer shows garbled caption text from the continuity sentence.** The motion prompt carried "Continuity anchors: preserve Shot 29, Manuscript Study — Day, Five Elements Studio — Day, ..." and the video model drew those words onto the clip (a chapter card showed "Shot 29 / Manuscipp Studiio – Day"). The sentence now names nothing ("Keep the same people, place and objects as in the reference images."), title and chapter cards get none, and an old sentence stored in a shot's motion prompt is removed before filming. Checked live on VEO Studio: the re-filmed chapter card shows only its title.
+
+### Removed
+
+- Nothing recorded yet.
 
 ## [3.2.111] - 2026-11-27
 

@@ -2,9 +2,11 @@
 // "Locking" a voice pins the engine, the voice and the speed, pitch and volume it was chosen with; a cloned voice also
 // remembers where it came from and who agreed to it. Pure code (no browser), so it runs under node's test runner.
 
-export const VOICE_PROFILE_ENGINES = ['edge', 'azure', 'windows', 'gemini', 'elevenlabs', 'minimax', 'custom'] as const;
+import { describeReference, sanitizeReference, type VoiceReference } from './voiceReference.ts';
+
+export const VOICE_PROFILE_ENGINES = ['edge', 'azure', 'windows', 'local', 'gemini', 'elevenlabs', 'minimax', 'custom'] as const;
 export const ENGINE_NAMES: Record<string, string> = {
-  edge: 'Edge', azure: 'Azure', windows: 'Windows', gemini: 'Gemini', elevenlabs: 'ElevenLabs', minimax: 'MiniMax', custom: 'Server',
+  edge: 'Edge', azure: 'Azure', windows: 'Windows', local: 'Local', gemini: 'Gemini', elevenlabs: 'ElevenLabs', minimax: 'MiniMax', custom: 'Server',
 };
 
 // ---------------------------------------------------------------- consent
@@ -73,18 +75,31 @@ export type CharacterVoiceProfile = {
   consent?: VoiceConsent;
   /** ElevenLabs only: the speech model the voice was locked with (absent = the default). */
   model?: string;
+  /** The fingerprint of a clip that sounds the way this character should (research B4): new lines are compared with it. The clip itself is not kept. */
+  reference?: VoiceReference;
 };
 
 export type VoiceSettingsLike = { engine: string; voice: string; rate: number; pitch: number; volume: number; model?: string };
 
 /** Pins the voice chosen on the Voice page for a character. */
-export const lockVoice = (settings: VoiceSettingsLike, extras: { clone?: CloneInfo; design?: DesignInfo; consent?: VoiceConsent } = {}, now: string = new Date().toISOString()): CharacterVoiceProfile => ({
+export const lockVoice = (settings: VoiceSettingsLike, extras: { clone?: CloneInfo; design?: DesignInfo; consent?: VoiceConsent; reference?: VoiceReference } = {}, now: string = new Date().toISOString()): CharacterVoiceProfile => ({
   engine: settings.engine, voice: settings.voice, rate: settings.rate, pitch: settings.pitch, volume: settings.volume, lockedAt: now,
   ...(extras.clone ? { clone: extras.clone } : {}),
   ...(extras.design ? { design: extras.design } : {}),
   ...(extras.consent ? { consent: extras.consent } : {}),
+  ...(extras.reference ? { reference: extras.reference } : {}),
   ...(settings.engine === 'elevenlabs' && settings.model ? { model: settings.model } : {}),
 });
+
+/** A new locked voice keeps the reference of the one it replaces: the reference is what the character should sound like, whatever engine speaks it. */
+export const keepReference = (previous: CharacterVoiceProfile | undefined, next: CharacterVoiceProfile): CharacterVoiceProfile =>
+  (previous?.reference && !next.reference ? { ...next, reference: previous.reference } : next);
+
+/** The profile with a reference kept (or, with null, taken away). */
+export const withReference = (profile: CharacterVoiceProfile, reference: VoiceReference | null): CharacterVoiceProfile => {
+  const { reference: _old, ...rest } = profile;
+  return reference ? { ...rest, reference } : rest;
+};
 
 /** What to speak with: the same fields the Voice page uses. */
 export const profileSettings = (profile: CharacterVoiceProfile): VoiceSettingsLike => ({
@@ -144,6 +159,8 @@ export const sanitizeProfile = (value: unknown): CharacterVoiceProfile | undefin
   if (design && typeof design === 'object' && design.provider === 'elevenlabs' && typeof design.voiceId === 'string' && design.voiceId) {
     profile.design = { provider: 'elevenlabs', voiceId: design.voiceId.slice(0, 100), description: typeof design.description === 'string' ? design.description.slice(0, 1000) : '' };
   }
+  const reference = sanitizeReference(input.reference);
+  if (reference) profile.reference = reference;
   const consent = input.consent as Record<string, unknown> | undefined;
   if (consent && typeof consent === 'object' && (consent.basis === 'own' || consent.basis === 'agreed' || consent.basis === 'synthetic')) {
     profile.consent = {
@@ -187,6 +204,18 @@ export const voiceForSpeaker = <T extends CharacterLike>(speaker: string, charac
   return character && profile && !profileUnusableReason(profile) ? { character, profile } : null;
 };
 
+/** The reference voices of the characters that the group names (a speaker's name) stand for, by group name: what a drift check compares those clips with. */
+export const referenceVoicesForGroups = <T extends CharacterLike>(groupNames: string[], characters: T[]): Record<string, { name: string; embedding: number[] }> => {
+  const out: Record<string, { name: string; embedding: number[] }> = {};
+  for (const name of groupNames) {
+    if (!name) continue;
+    const character = findCharacterForSpeaker(name, characters);
+    const reference = character?.voiceProfile?.reference;
+    if (character && reference) out[name] = { name: character.name, embedding: reference.embedding };
+  }
+  return out;
+};
+
 /** The locked voice of the character a shot names (voiceCharacterId), when it can be used. */
 export const voiceForShot = <T extends CharacterLike>(voiceCharacterId: string | undefined, characters: T[]): CharacterVoiceMatch<T> | null => {
   if (!voiceCharacterId) return null;
@@ -195,7 +224,7 @@ export const voiceForShot = <T extends CharacterLike>(voiceCharacterId: string |
   return character && profile && !profileUnusableReason(profile) ? { character, profile } : null;
 };
 
-export type VoiceSummary = { id: string; name: string; locked: boolean; voice?: string; engine?: string; cloned?: boolean; consent?: string; unusable?: string };
+export type VoiceSummary = { id: string; name: string; locked: boolean; voice?: string; engine?: string; cloned?: boolean; consent?: string; unusable?: string; reference?: string };
 
 /** A short summary for agents and lists: the voice in words, never a voice id or a key. */
 export const summarizeVoices = <T extends CharacterLike>(characters: T[]): VoiceSummary[] =>
@@ -205,6 +234,7 @@ export const summarizeVoices = <T extends CharacterLike>(characters: T[]): Voice
       ? {
         id: entry.id, name: entry.name, locked: true, voice: describeProfile(profile), engine: profile.engine, cloned: Boolean(profile.clone),
         consent: describeConsent(profile.consent) || undefined, unusable: profileUnusableReason(profile) || undefined,
+        ...(profile.reference ? { reference: describeReference(profile.reference) } : {}),
       }
       : { id: entry.id, name: entry.name, locked: false };
   });

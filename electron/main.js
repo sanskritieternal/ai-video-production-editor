@@ -1,5 +1,5 @@
 
-const { app, BrowserWindow, shell, ipcMain, dialog, powerSaveBlocker } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, dialog, powerSaveBlocker, utilityProcess } = require('electron');
 // Windows' native window-occlusion tracking has a known Chromium/Electron bug
 // where it can wrongly decide this window is occluded (e.g. after a
 // minimize/restore or GPU process hiccup) and the renderer stops submitting
@@ -701,6 +701,38 @@ registerFxBakeIpc(ipcMain, { getFfmpegPath: () => ffmpegBinaryPath, resolveSourc
 require('./edge-tts').registerEdgeTtsIpc(ipcMain);
 require('./azure-tts').registerAzureTtsIpc(ipcMain);
 require('./windows-tts').registerWindowsTtsIpc(ipcMain);
+// Script files (DOCX, PDF, EPUB, TXT) read by path for the script_import_file tool.
+require('./script-file').registerScriptFileIpc(ipcMain);
+// Local voice (Kokoro through sherpa-onnx, English and Hindi): installed on the user's word, speaks from a worker process.
+// The speaker tools (who speaks, does a voice stay the same) install into the same folder, through the same checked install.
+const sendLocalModelProgress = (payload) => { if (studioWindow && !studioWindow.isDestroyed()) studioWindow.webContents.send('localVoice:progress', payload); };
+const localModelStore = require('./local-models').createModelStore({ userDataPath: app.getPath('userData'), sendProgress: sendLocalModelProgress });
+const localWorkerFile = path.join(__dirname, 'local-voice-worker.js');
+const localVoice = require('./local-voice').registerLocalVoiceIpc(ipcMain, {
+  getUserDataPath: () => app.getPath('userData'),
+  store: localModelStore,
+  dialog,
+  getWindow: () => studioWindow,
+  workerFile: localWorkerFile,
+  forkWorker: (file) => utilityProcess.fork(file, [], { serviceName: 'Local voice' }),
+});
+const localSpeaker = require('./local-speaker').registerLocalSpeakerIpc(ipcMain, {
+  store: localModelStore,
+  workerFile: localWorkerFile,
+  forkWorker: (file) => utilityProcess.fork(file, [], { serviceName: 'Local speaker tools' }),
+});
+const localWhisper = require('./local-whisper').registerLocalWhisperIpc(ipcMain, {
+  store: localModelStore,
+  workerFile: localWorkerFile,
+  forkWorker: (file) => utilityProcess.fork(file, [], { serviceName: 'Local transcription' }),
+});
+// The offline OCR of scanned PDFs (Tesseract through tesseract.js): its own worker process, the same models folder and checked install.
+const localOcr = require('./local-ocr').registerLocalOcrIpc(ipcMain, {
+  store: localModelStore,
+  workerFile: path.join(__dirname, 'local-ocr-worker.js'),
+  forkWorker: (file) => utilityProcess.fork(file, [], { serviceName: 'Local OCR' }),
+});
+app.on('will-quit', () => { localVoice.stopWorker(); localSpeaker.stopWorker(); localWhisper.stopWorker(); localOcr.stopWorker(); });
 require('./custom-voice-server').registerCustomVoiceIpc(ipcMain);
 // Native OpenFX host sidecar (native/ofx-host): scan, proxy renders and bakes.
 const ofxIpc = registerOfxIpc(ipcMain, { getFfmpegPath: () => ffmpegBinaryPath });
