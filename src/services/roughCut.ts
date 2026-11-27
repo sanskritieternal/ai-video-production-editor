@@ -152,6 +152,24 @@ const overlaps = (clips: TimelineClip[], trackId: string, start: number, end: nu
   clips.some((clip) => clip.trackId === trackId && clip.end > start + 0.001 && clip.start < end - 0.001);
 
 /** End of everything already on the Timeline; a new cut starts there. */
+/**
+ * A library item for a shot's filmed clip, for a clip the library does not hold yet (a project that was reopened keeps
+ * the clip file on the shot but not a library item). The length is measured afterwards by withMeasuredDurations.
+ * `sourceUrl` is the saved file of a clip still held as video data.
+ */
+export const shotClipMedia = (shot: { shot: number; videoUrl?: string | null; description?: string }, sourceUrl?: string): MediaItem | null => {
+  if (!shot.videoUrl) return null;
+  return {
+    id: `video-shot-${shot.shot}-${Date.now()}`,
+    name: `Shot ${shot.shot}: ${String(shot.description || '').slice(0, 20)}...`,
+    type: 'video',
+    url: shot.videoUrl,
+    ...(sourceUrl ? { sourceUrl } : {}),
+    source: 'generated',
+    duration: 0,
+  } as MediaItem;
+};
+
 export const timelineEnd = (clips: TimelineClip[]) => Math.max(0, ...clips.map((clip) => clip.end));
 
 export type ApplyResult = { placed: { video: number; voice: number; subtitles: number; music: number }; start: number; end: number; tracksAdded: number; warnings: string[] };

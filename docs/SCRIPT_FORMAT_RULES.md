@@ -1,3 +1,5 @@
+<!-- guide: writers | title: Script format rules | order: 4 | summary: How to write scene headings so scenes and shots are counted and linked correctly. -->
+
 # Script Format Rules
 
 How to write a script so it parses correctly in this app: scene counting, the

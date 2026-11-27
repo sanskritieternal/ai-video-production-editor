@@ -4,7 +4,7 @@ import type { StudioToolContext } from '../mcp/toolModules';
 import { GEMINI_VOICE_NAMES, NARRATION_PROVIDERS, NARRATION_PROVIDER_LABELS, isNarratorVoice, modelVoiceWarning, shotsToRecord, type NarratorVoice } from '../services/narratorVoice';
 import { placeSounds, shotSpans } from '../services/cueTimeline';
 import { confirmAction, notify } from '../services/appDialogs';
-import { applyRoughCut, describeResult, makeTransparentTextMedia, planRoughCut, timelineEnd, withMeasuredDurations } from '../services/roughCut';
+import { applyRoughCut, describeResult, makeTransparentTextMedia, planRoughCut, shotClipMedia, timelineEnd, withMeasuredDurations } from '../services/roughCut';
 import { getVideoDuration } from '../utils/helpers';
 
 type Props = {
@@ -14,6 +14,8 @@ type Props = {
   setShotPrompts: React.Dispatch<React.SetStateAction<ShotPrompt[]>>;
   setMediaItems: React.Dispatch<React.SetStateAction<MediaItem[]>>;
   context?: StudioToolContext;
+  /** The saved file of a clip that is still held as video data (the exporter reads files, not data). */
+  clipSourceUrl?: (shot: ShotPrompt) => string | undefined;
 };
 
 const record = async (text: string, narrator: NarratorVoice): Promise<MediaItem> => {
@@ -27,7 +29,7 @@ const record = async (text: string, narrator: NarratorVoice): Promise<MediaItem>
  * One narrator for the whole film: choose a provider and voice once, record every spoken line with it,
  * film the clips silent and lay the recordings over them.
  */
-export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBible, setShotPrompts, setMediaItems, context }) => {
+export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBible, setShotPrompts, setMediaItems, context, clipSourceUrl }) => {
   const narrator: NarratorVoice = isNarratorVoice(storyBible.narratorVoice) ? storyBible.narratorVoice : { provider: 'gemini', voice: 'Kore' };
   const [busy, setBusy] = useState<string | null>(null);
   const cancelRef = useRef(false);
@@ -83,7 +85,7 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
     const state = context.getState();
     const byUrl = (url?: string | null) => (url ? state.mediaItems.find((item) => item.url === url) || null : null);
     const ordered = [...shots].sort((a, b) => a.shot - b.shot);
-    const pieces = ordered.map((shot) => ({ label: `Shot ${shot.shot}`, text: String(shot.voiceoverText || '').trim(), video: byUrl(shot.videoUrl), voice: byUrl(shot.voiceoverUrl) }))
+    const pieces = ordered.map((shot) => ({ label: `Shot ${shot.shot}`, text: String(shot.voiceoverText || '').trim(), video: byUrl(shot.videoUrl) || shotClipMedia(shot, clipSourceUrl?.(shot)), voice: byUrl(shot.voiceoverUrl) }))
       .filter((piece) => piece.video || piece.voice);
     if (!pieces.length) { notify('No shot has a filmed clip or a recording yet.', { tone: 'info' }); return; }
     const options = { clips: true, voice: true, subtitles: true, crossFade: 0.5 };

@@ -36,12 +36,15 @@ const LOOK_WORDS = new Set([
  * A character, prop or product is matched by its name or tags, never by the words of its description: "soft",
  * "round" and "family" describe half the pictures in a film, and a sparrow reference was attached to a shot of a
  * clock (and a handbell to the same shot) because of them. A place may still match by its description, without
- * the words that only describe the look.
+ * the words that only describe the look. A voice-only character never matches: they are not on screen.
  */
 export const matchesReferenceInText = (
   text: string,
-  ref: Pick<ReferenceItem, 'type' | 'name' | 'tags' | 'description'>,
+  ref: Pick<ReferenceItem, 'type' | 'name' | 'tags' | 'description' | 'voiceOnly'>,
 ): boolean => {
+  // A voice-only character (a narrator) is heard, never shown. A line such as "AUDIO: Narrator speaks the line" names
+  // them, and matching that put the narrator "in frame" for the continuity review, which then marked the shot down.
+  if (ref.type === 'character' && ref.voiceOnly) return false;
   const textTokens = new Set(tokenize(text));
   if (textTokens.size === 0) return false;
   const nameTokens = tokenize(ref.name);

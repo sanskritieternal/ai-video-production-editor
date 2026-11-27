@@ -62,3 +62,12 @@ test('tags that repeat the style line and the time of day do not attach a prop t
   assert.equal(matchesReferenceInText(clock, handbell), false);
   assert.equal(matchesReferenceInText('Juno rings the brass handbell with its wooden handle', handbell), true);
 });
+
+test('a voice-only narrator is never matched from a shot text, so the review does not list them in frame', () => {
+  const narrator = { type: 'character' as const, name: 'Narrator', voiceOnly: true, description: 'An unseen man who narrates the film from start to finish.' };
+  const spoken = 'SCENE 04 palm-leaf manuscripts on a desk. AUDIO: Narrator speaks the line. Faint room tone.';
+  assert.equal(matchesReferenceInText(spoken, narrator), false);
+  // the same name on a character who IS on screen still matches
+  assert.equal(matchesReferenceInText(spoken, { ...narrator, voiceOnly: false }), true);
+  assert.equal(matchesReferenceInText(spoken, { type: 'character' as const, name: 'The Hearth Keeper', description: 'A woman in her sixties' }), false);
+});

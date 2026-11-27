@@ -55,6 +55,19 @@ uses generic release-note text, so a maintainer must supply the versioned
 changelog text to the GitHub Release separately unless the workflow is updated.
 The workflow's macOS signing and notarization require the configured secrets.
 
+## Publish the Guide
+
+The Guide page in the editor shows the documents built into each version. To let installed editors offer
+a newer Guide without a new build, publish the bundle after the release is tagged:
+
+1. `npm run guide:bundle` writes `guide-bundle/guide-bundle.json` (the documents that carry the
+   `<!-- guide: ... -->` marker plus the release notes; internal documents are never included).
+2. Upload that one file to the public site at the address set in `src/config/guideSource.ts`
+   (`GUIDE_BUNDLE_URL`). While that constant is empty the editor makes no request and the check is off.
+3. The editor fetches it when the Guide opens, refuses a file whose hash does not match, and only offers it
+   when its words differ and its version is not older than the installed one. The built-in Guide stays the
+   fallback when the site cannot be reached.
+
 ## Public download mirror limitation
 
 An earlier version of this document described a **download-only public mirror**
