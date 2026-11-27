@@ -36,14 +36,16 @@ const group = (label: string, items: string[]): WorldChipGroup => ({
 export const WORLD_GENRE_GROUPS: WorldChipGroup[] = [
   group('Fantasy', ['Dark fantasy', 'High fantasy', 'Low fantasy', 'Urban fantasy', 'Cozy fantasy', 'Fairy tale', 'Mythic antiquity', 'Sword and sorcery', 'Gothic fantasy', 'Portal fantasy']),
   group('Sci-fi', ['Space opera', 'Cyberpunk', 'Hard sci-fi', 'Military sci-fi', 'Post-apocalyptic', 'Dystopia', 'Solarpunk', 'Steampunk', 'Biopunk', 'Time travel', 'First contact']),
-  group('Horror and thriller', ['Cosmic horror', 'Gothic horror', 'Folk horror', 'Supernatural horror', 'Psychological thriller', 'Survival horror', 'Slasher', 'Techno-thriller', 'Mystery', 'Paranormal investigation']),
-  group('Crime and noir', ['Noir crime', 'Neo-noir', 'Detective mystery', 'Heist', 'Gangster', 'Police procedural', 'Legal drama', 'Spy thriller']),
-  group('Historical and period', ['Historical epic', 'Period drama', 'Western', 'Ancient world', 'Medieval chronicle', 'War drama', 'Samurai and wuxia', 'Pirate adventure', 'Alternate history']),
-  group('Real-world and documentary', ['Documentary explainer', 'Observational documentary', 'Biography', 'How-to and education', 'True crime documentary', 'Nature documentary', 'Travel and culture', 'Investigative documentary', 'History documentary', 'Science explainer', 'Interview-led documentary']),
-  group('Drama and romance', ['Contemporary drama', 'Romantic drama', 'Coming-of-age', 'Family saga', 'Social realism', 'Melodrama', 'Slice of life', 'Sports drama', 'Political drama', 'Musical drama']),
+  group('Horror and thriller', ['Cosmic horror', 'Gothic horror', 'Folk horror', 'Supernatural horror', 'Psychological thriller', 'Survival horror', 'Slasher', 'Techno-thriller', 'Mystery', 'Paranormal investigation', 'Gothic']),
+  group('Crime and noir', ['Noir crime', 'Neo-noir', 'Detective mystery', 'Heist', 'Gangster', 'Police procedural', 'Legal drama', 'Spy thriller', 'Pulp fiction']),
+  group('Historical and period', ['Historical epic', 'Period drama', 'Western', 'Ancient world', 'Medieval chronicle', 'War drama', 'Samurai and wuxia', 'Pirate adventure', 'Alternate history', 'Spaghetti western', 'Colonial drama', 'Frontier drama']),
+  group('Real-world and documentary', ['Documentary explainer', 'Observational documentary', 'Biography', 'How-to and education', 'True crime documentary', 'Nature documentary', 'Travel and culture', 'Investigative documentary', 'History documentary', 'Science explainer', 'Interview-led documentary', 'Social documentary', 'Ethnographic documentary', 'Science documentary']),
+  group('Drama and romance', ['Contemporary drama', 'Romantic drama', 'Coming-of-age', 'Family saga', 'Social realism', 'Melodrama', 'Slice of life', 'Sports drama', 'Political drama', 'Musical drama', 'Pastoral drama', 'Tragedy']),
   group('Comedy and satire', ['Romantic comedy', 'Black comedy', 'Satire', 'Parody', 'Mockumentary', 'Sitcom-style', 'Absurdist comedy', 'Buddy comedy']),
   group('Action and adventure', ['Action thriller', 'Martial arts', 'Survival adventure', 'Disaster', 'Superhero', 'Road movie', 'Treasure hunt', 'Expedition']),
   group('Animation and family', ['Family adventure', "Kids' educational", 'Anime-style', 'Cartoon comedy', 'Fable and parable', 'Mythology retelling', 'Stop-motion fantasy', "Children's bedtime story"]),
+  group('Artistic and experimental', ['Surrealism', 'Absurdist', 'Experimental', 'Avant-garde', 'Magical realism', 'Allegory', 'Existential drama', 'Abstract visual', 'Visual poetry', 'Art film']),
+  group('Music and performance', ['Music video', 'Experimental music video', 'Dance film', 'Concert film', 'Performance film', 'Fashion film', 'Commercial and advertisement']),
 ];
 
 export const WORLD_BLEND_GROUPS: WorldChipGroup[] = [
@@ -68,6 +70,7 @@ export const WORLD_ERA_GROUPS: WorldChipGroup[] = [
   group('Present day', ['Contemporary', 'Digital present', 'Present day with historical roots', 'Recent past', 'Social-media age', 'Post-pandemic world']),
   group('Future', ['Near future', 'Far future', 'After the collapse', 'First contact', 'Long peace ending', 'Post-human era', 'Interstellar age', 'Climate-crisis era', 'Deep future']),
   group('Story-only ages', ['Age of heroes', 'Age of ruin', 'Age of magic', 'Mythic age', 'Lost golden age', 'Eve of war']),
+  group('Decades', ['1920s', '1930s', '1940s', '1950s', '1960s', '1970s', '1980s', '1990s', '2000s', '2010s', '2020s', 'Today', 'Timeless']),
 ];
 
 export const WORLD_TECH_GROUPS: WorldChipGroup[] = [

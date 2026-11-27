@@ -6,7 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- Nothing recorded yet.
+- **27 more genre chips and a Decades group of era chips on the World page.** Genres: two new groups, Artistic and experimental (Surrealism, Absurdist, Experimental, Avant-garde, Magical realism, Allegory, Existential drama, Abstract visual, Visual poetry, Art film) and Music and performance (Music video, Experimental music video, Dance film, Concert film, Performance film, Fashion film, Commercial and advertisement), and 10 more in the existing groups (Pastoral drama, Tragedy, Pulp fiction, Gothic, Spaghetti western, Colonial drama, Frontier drama, Social, Ethnographic and Science documentary). "Noir" was left out because "Noir crime" and "Neo-noir" exist. Eras: a Decades group (1920s to 2020s, Today, Timeless). 120 genre chips in 12 groups and 60 era chips in 7 groups now.
 
 ### Changed
 
