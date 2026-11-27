@@ -7,6 +7,7 @@ import {
 import {
   BASICS_FIELDS, CHARACTER_FIELDS, CHARACTER_MAIN_KEYS, DNA_FIELDS, LOOK_FIELDS, MOODBOARD_KEYS, PROP_FIELDS, TIMES_OF_DAY, UNIVERSE_FIELDS, type BibleFieldDef,
 } from '../../scriptgen/bibleFields.ts';
+import { bibleTextOf } from '../../scriptgen/shots.ts';
 import { contextFromLibrary } from '../../scriptgen/checker/index.ts';
 import type { Bible, BibleCharacter, BibleEnvironment, BibleProp, Run } from '../../scriptgen/types.ts';
 import { downloadText } from './ui';
@@ -53,7 +54,7 @@ export const BibleStep: React.FC<Props> = ({ run, library, commit }) => {
   const issues = useMemo(() => bibleIssues(run, ctx), [run, ctx]);
   const errors = issues.filter((issue) => issue.level === 'error');
   const warnings = issues.filter((issue) => issue.level === 'warning');
-  const text = useMemo(() => bibleToText(bible, extrasOf(run)), [bible, run]);
+  const text = useMemo(() => bibleTextOf(run), [run]);
 
   const update = (patch: Partial<Bible>) => commit(withBible(run, { ...bible, ...patch }));
   const setIn = (group: 'basics' | 'moodboard' | 'universe' | 'look' | 'dna', key: string, value: string) => update({ [group]: { ...bible[group], [key]: value } } as Partial<Bible>);

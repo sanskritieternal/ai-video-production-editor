@@ -1,0 +1,401 @@
+// Step 4, second part, the shots: the shot list the script and the cards make, the text of 5_Shots.md in the generator's layout (the 28
+// fields, the sound lines, the sources), the registry and the thumbnail row of the bible, the checks the screen shows (the generator's own
+// checker on the whole package), the prompts for a chapter's shots and the strict reading of the model's answers. Plain functions only (they
+// run under node's test runner).
+
+import { bibleOf, bibleToText, extrasOf, type MarketingRow } from './bible.ts';
+import { briefToText, parseNumber, type Brief } from './brief.ts';
+import { checkProject, type CheckContext, type ProjectFiles } from './checker/index.ts';
+import {
+  CAMERA_MOVEMENT_PRESETS, CAMERA_PRESET_OPTIONS, LENS_PRESET_OPTIONS, LIGHTING_PRESET_OPTIONS, SHOT_TYPE_PRESET_OPTIONS, resolvePresetId, type PresetOption,
+} from '../data/shotPresetIds.ts';
+import { researchOf, researchToText } from './research.ts';
+import { scriptOf, scriptToText, sceneCards, wordsPerSecond } from './script.ts';
+import type { Niche, Run, ScriptLine, ShotDraft, Shots } from './types.ts';
+
+export const TRANSITION_IDS = ['CROSS_FADE', 'FADE_TO_BLACK', 'FADE_TO_WHITE', 'DIP_TO_WHITE', 'ZOOM_IN', 'SWIPE_LEFT', 'GLITCH_CUT', 'WHIP_PAN', 'LIGHTNING_FLASH', 'FILM_BURN'];
+const NARRATOR_CODE = 'CH-NARRATOR';
+
+export const emptyDraft = (): ShotDraft => ({
+  action: '', prompt: '', keyMessage: '', cameraAngle: '', shotType: '', lighting: '', camera: '', lens: '', yaw: 0, pitch: 0, motionPrompt: '', movement: 'none', music: '', sfx: '', transition: '', sources: '',
+});
+export const emptyShots = (): Shots => ({ drafts: {}, cardDrawn: 'video', thumbnailShot: 0 });
+export const shotsOf = (run: Run): Shots => run.shots ?? emptyShots();
+export const withShots = (run: Run, shots: Shots, now: string = new Date().toISOString()): Run => ({ ...run, shots, updatedAt: now });
+
+// ---- the shot list ----------------------------------------------------------------------------------------------------------------
+
+export type PlanShot = {
+  /** `<scene index>.<n>` for a narrated shot, `<scene index>.card.<kind>` for a card. */
+  key: string;
+  /** Position in the film, from 1. */
+  number: number;
+  label: string;
+  /** Scene number, from 1. */
+  scene: number;
+  chapter: number;
+  position: number;
+  kind: 'narrated' | 'title' | 'chapter' | 'end';
+  cardText: string;
+  /** The spoken words of this shot (one speaker), or none. */
+  speaker: string;
+  text: string;
+  seconds: number;
+  sceneIndex: number;
+};
+
+const per = (brief: Brief): number => parseNumber(brief.secondsPerShot ?? '') || 8;
+const cardKey = { title: 'titleCardSeconds', chapter: 'bannerSeconds', end: 'endCardSeconds' } as const;
+const cardSeconds = (brief: Brief, kind: 'title' | 'chapter' | 'end'): number => parseNumber(brief[cardKey[kind]] ?? '') || per(brief);
+const sentences = (text: string): string[] => text.split(/(?<=[.!?…।])\s+/).map((s) => s.trim()).filter(Boolean);
+const countWords = (text: string): number => text.split(/\s+/).filter(Boolean).length;
+const spokenCards = (brief: Brief): boolean => (brief.cardNarration || 'on') !== 'off';
+
+type Group = { speaker: string; text: string };
+
+/** The spoken lines of a scene shared among its shots: one speaker to a shot, the words split at sentence ends so that the shots carry about the same. */
+export const groupLines = (lines: ScriptLine[], shots: number): Group[] => {
+  const units: Group[] = [];
+  for (const line of lines) for (const sentence of sentences(line.text.replace(/\s+/g, ' ').trim())) units.push({ speaker: line.speaker, text: sentence });
+  if (!units.length) return [];
+  const total = units.reduce((sum, u) => sum + countWords(u.text), 0);
+  const target = total / Math.max(1, shots);
+  const groups: Group[] = [];
+  let words = 0;
+  for (const unit of units) {
+    const last = groups[groups.length - 1];
+    const startNew = !last || last.speaker !== unit.speaker || (words >= target && groups.length < shots);
+    if (startNew) { groups.push({ speaker: unit.speaker, text: unit.text }); words = countWords(unit.text); } else { last.text = `${last.text} ${unit.text}`; words += countWords(unit.text); }
+  }
+  return groups;
+};
+
+const padScene = (n: number, scenes: number): string => String(n).padStart(scenes >= 100 ? 3 : 2, '0');
+
+/** Every shot of the film in order, with the cards where the structure puts them. */
+export const shotPlan = (run: Run): PlanShot[] => {
+  const script = scriptOf(run);
+  const cards = sceneCards(run, script);
+  const out: PlanShot[] = [];
+  const seconds = per(run.brief);
+  script.scenes.forEach((scene, sceneIndex) => {
+    let position = 0;
+    const push = (partial: Pick<PlanShot, 'key' | 'kind' | 'cardText' | 'speaker' | 'text' | 'seconds'>) => {
+      position += 1;
+      out.push({ ...partial, number: out.length + 1, label: `S${padScene(sceneIndex + 1, script.scenes.length)}-${String(position).padStart(2, '0')}`, scene: sceneIndex + 1, chapter: scene.chapter, position, sceneIndex });
+    };
+    const spokenFor = (kind: 'title' | 'chapter', text: string): { speaker: string; text: string } => {
+      if (!spokenCards(run.brief)) return { speaker: '', text: '' };
+      const preview = kind === 'title' ? script.titlePreview : script.chapters[scene.chapter]?.preview ?? '';
+      const title = text.replace(/\s*:\s*/g, ', ');
+      return { speaker: 'NARRATOR (V.O.)', text: [title, preview].filter((s) => s.trim()).map((s) => s.replace(/\s+/g, ' ').trim()).join('. ').replace(/\.\./g, '.').replace(/\.$/, '') + '.' };
+    };
+    for (const card of cards[sceneIndex]) {
+      if (card.kind === 'end') continue;
+      push({ key: `${sceneIndex}.card.${card.kind}`, kind: card.kind, cardText: card.text, ...spokenFor(card.kind, card.text), seconds: cardSeconds(run.brief, card.kind) });
+    }
+    const groups = groupLines(scene.lines, scene.shots);
+    const count = Math.max(scene.shots, groups.length);
+    for (let n = 0; n < count; n += 1) push({ key: `${sceneIndex}.${n + 1}`, kind: 'narrated', cardText: '', speaker: groups[n]?.speaker ?? '', text: groups[n]?.text ?? '', seconds });
+    for (const card of cards[sceneIndex]) if (card.kind === 'end') push({ key: `${sceneIndex}.card.end`, kind: 'end', cardText: '', speaker: '', text: '', seconds: cardSeconds(run.brief, 'end') });
+  });
+  return out;
+};
+
+// ---- the text ----------------------------------------------------------------------------------------------------------------------
+
+const flat = (text: string): string => text.replace(/```/g, "'''").replace(/\s*\n\s*/g, ' ').trim();
+const field = (key: string, value: string): string => (value.trim() ? `${key}: ${flat(value)}` : `${key}:`);
+const num = (value: number): string => String(Math.round(value * 10) / 10);
+const abbreviation = (id: string): string => ({ extreme_closeup: 'ECU', closeup: 'CU', medium: 'MS', full_body: 'FS' } as Record<string, string>)[id] ?? (/wide|establishing/i.test(id) ? 'WS' : id ? id.toUpperCase().slice(0, 4) : 'WS');
+const transitionLabel = (id: string): string => id.toLowerCase().replace(/_/g, ' ');
+
+const speakerCode = (run: Run, speaker: string): { id: string; type: string } => {
+  if (!speaker) return { id: '', type: '' };
+  if (/^NARRATOR\b/i.test(speaker)) return { id: NARRATOR_CODE, type: 'narrator' };
+  const match = bibleOf(run).characters.find((c) => (c.fields.name || '').trim().toUpperCase() === speaker.trim().toUpperCase());
+  return { id: match?.id ?? '', type: 'character' };
+};
+
+/** The source lines (url | title | tags) a scene's narration rests on: the research sources of its facts that have a link and were opened. */
+export const sourceLinesFor = (run: Run, facts: string[]): string[] => {
+  const research = researchOf(run);
+  const out: string[] = [];
+  for (const id of facts) {
+    const fact = research.facts.find((f) => f.id === id);
+    for (const sourceId of fact?.sources ?? []) {
+      const source = research.sources.find((s) => s.id === sourceId);
+      if (!source || !source.url.trim() || !source.checked) continue;
+      const line = `${source.url.trim()} | ${source.title.trim()} | ${source.tags.trim()}`;
+      if (!out.includes(line)) out.push(line);
+    }
+  }
+  return out;
+};
+
+const placeName = (run: Run, code: string): string => bibleOf(run).places.find((p) => p.id === code)?.name ?? code;
+
+const cardPrompt = (kind: 'title' | 'chapter' | 'end', text: string, place: string, drawn: 'video' | 'app'): string => {
+  const scene = place.split(/\s+/).slice(0, 8).join(' ').toLowerCase();
+  if (kind === 'end') return `a calm, clear view of ${scene}, soft light, nothing moving, no people`;
+  return drawn === 'video'
+    ? `the words "${text}" in large clear lettering, centred, over a calm view of ${scene}; these exact words are the only text in the picture`
+    : `a plain, calm view of ${scene}, soft light, nothing moving`;
+};
+
+const draftOf = (shots: Shots, key: string): ShotDraft | null => shots.drafts[key] ?? null;
+
+/** The text of 5_Shots.md. */
+export const shotsToText = (run: Run): string => {
+  const script = scriptOf(run);
+  const shots = shotsOf(run);
+  const plan = shotPlan(run);
+  const bible = bibleOf(run);
+  const title = bible.basics.title || run.name;
+  const total = plan.reduce((sum, s) => sum + s.seconds, 0);
+  const out: string[] = [`# Shots — ${flat(title)}`, '', `${plan.length} shots in ${script.scenes.length} scenes, planned at ${num(per(run.brief))} seconds each, ${num(total)} seconds.`, ''];
+  for (const s of plan) {
+    const scene = script.scenes[s.sceneIndex];
+    const draft = draftOf(shots, s.key) ?? emptyDraft();
+    const card = s.kind !== 'narrated';
+    const voice = speakerCode(run, s.speaker);
+    const codes = card ? [] : scene.characters;
+    const characters = codes.filter((c) => /^(CH|DV)-/.test(c));
+    const products = codes.filter((c) => /^PROP-/.test(c));
+    const chapterTitle = (script.chapters[scene.chapter]?.title || '').toUpperCase();
+    const place = placeName(run, scene.environment);
+    const typeId = card ? '' : draft.shotType;
+    const spokenSeconds = s.text ? Math.min(s.seconds, Math.round((countWords(s.text) / wordsPerSecond(run.brief)) * 10) / 10) : 0;
+    const prompt = card ? cardPrompt(s.kind as 'title' | 'chapter' | 'end', s.cardText, place, shots.cardDrawn) : draft.prompt;
+    const audio = card
+      ? (s.text ? 'The narrator speaks the title.' : s.kind === 'end' ? 'Music settles to quiet, no dialogue.' : 'Soft music only, no dialogue.')
+      : [s.text ? (voice.type === 'narrator' ? 'Narrator speaks the line.' : 'The character speaks the line.') : 'No dialogue.', draft.sfx].filter(Boolean).join(' ');
+    const action = card
+      ? (s.kind === 'end' ? 'End card: a calm, clear scene that holds still. No text.' : `${s.kind === 'title' ? 'Title card' : 'Chapter banner'} over the calm scene. Nothing moves.`)
+      : draft.action || scene.action;
+    const description = [
+      `${String(s.number).padStart(3, '0')} / ${s.label} | ${num(s.seconds)}s | ${abbreviation(typeId)}`,
+      `SCENE ${padScene(s.scene, script.scenes.length)} — ${chapterTitle || flat(scene.slugline)}`,
+      `Location: ${place}`,
+      ...(card ? [`CARD: ${s.kind}${s.kind === 'end' ? '' : ` | "${s.cardText}" | drawn: ${shots.cardDrawn}`}`] : []),
+      `ACTION: ${flat(action)}`,
+      `AUDIO: ${flat(audio)}`,
+      ...(draft.transition && !card ? [`Planned transition out: ${transitionLabel(draft.transition)}.`] : []),
+      'STATUS: Planned, unrendered.',
+    ];
+    const sourceLines = card ? [] : sourceLinesFor(run, scene.facts);
+    const extraSources = draft.sources.split('\n').map((l) => l.trim()).filter(Boolean);
+    const music = s.position === 1 ? (draftOf(shots, `${s.sceneIndex}.1`)?.music ?? '') : '';
+    const sound = card ? (s.text ? 'Soft ambience under the narrator.' : '') : draft.sfx;
+    out.push(
+      '```', `### Shot ${s.label} — Scene ${s.scene}`, '',
+      field('shot', String(s.number)), field('sceneNumber', String(s.scene)), field('sceneShotNumber', String(s.position)), field('shotLabel', s.label),
+      field('sceneSlugline', scene.slugline), field('environment', scene.environment), field('characters', characters.join(', ')), field('products', products.join(', ')), '',
+      '# Storyboard', field('prompt', prompt), 'description: |', ...description.map((l) => `  ${l}`),
+      field('keyMessage', card ? (s.kind === 'title' ? "The film's title." : s.kind === 'chapter' ? 'A new chapter begins.' : 'The film ends.') : draft.keyMessage),
+      field('cameraAngle', card ? 'wide, locked' : draft.cameraAngle),
+      field('shotTypePresetId', typeId), field('lightingPresetId', card ? '' : draft.lighting), field('cameraPresetId', card ? '' : draft.camera), field('lensPresetId', card ? '' : draft.lens),
+      `cameraYaw / cameraPitch: ${card ? '0 / 0' : `${num(draft.yaw)} / ${num(draft.pitch)}`}`,
+      'visualTriggers:', 'directorPersonaOverride:', 'creativeDNAOverride:', 'analysisNotes:', '',
+      '# Filming',
+      field('motionPrompt', card ? (s.kind === 'end' ? 'Locked camera, no movement, the picture holds still.' : 'Locked camera, no movement, the text stays still and fully visible.') : draft.motionPrompt),
+      field('cameraMovementPreset', card ? 'none' : draft.movement || 'none'),
+      field('voiceoverText', s.text), field('voiceCharacterId', s.text ? voice.id : ''), field('speakerType', s.text ? voice.type : ''),
+      field('voiceoverDurationSeconds', s.text ? spokenSeconds.toFixed(1) : ''), 'voiceChangerEnabled: false', '',
+      '# 14. Sources cited by this shot', ...[...sourceLines, ...extraSources], '',
+      '# 12. Once timelined (UI only)', 'start / end / duration:', field('transitionOut.type', card ? '' : draft.transition), field('transitionOut.duration', draft.transition && !card ? '1' : ''), '',
+      '# Sound (read by the importer)', field('Sound — Music cue', music), field('Sound — SFX / ambience', sound), '',
+      '# 16. Optional — fill only if this scene needs it (all UI only)', 'Scene Map (blocking):', 'Set Design (3D previs):', 'Avatar (on-camera presenter):', 'Frame guides:', 'OpenPose composition:', '```', '',
+    );
+  }
+  return `${out.join('\n').replace(/\n{3,}/g, '\n\n').trim()}\n`;
+};
+
+// ---- the bible's thumbnail row ----------------------------------------------------------------------------------------------
+
+/** The shot the thumbnail row names: the one chosen, else the first narrated shot with a character or prop in frame. */
+export const thumbnailShotOf = (run: Run): PlanShot | null => {
+  const plan = shotPlan(run);
+  const script = scriptOf(run);
+  const chosen = plan.find((s) => s.number === shotsOf(run).thumbnailShot && s.kind === 'narrated');
+  return chosen ?? plan.find((s) => s.kind === 'narrated' && script.scenes[s.sceneIndex].characters.some((c) => c !== NARRATOR_CODE)) ?? plan.find((s) => s.kind === 'narrated') ?? null;
+};
+
+export const marketingRows = (run: Run): MarketingRow[] => {
+  const shot = thumbnailShotOf(run);
+  if (!shot) return [];
+  const scene = scriptOf(run).scenes[shot.sceneIndex];
+  const title = bibleOf(run).basics.title || run.name;
+  return [{ category: 'thumbnail', name: `${title} — thumbnail v1`, concepts: scene.characters.join(', '), shots: String(shot.number), excerpt: (shot.text || scene.lines[0]?.text || '').slice(0, 160), aspectRatio: run.brief.aspectRatio || '16:9' }];
+};
+
+/** The text of 3_Production_Bible.md as the package carries it: with the registry and the thumbnail row filled from the script and the shots. */
+export const bibleTextOf = (run: Run): string => bibleToText(bibleOf(run), { ...extrasOf(run), marketing: marketingRows(run) });
+
+// ---- the checks --------------------------------------------------------------------------------------------------------------------
+
+export type ShotIssue = { level: 'error' | 'warning'; text: string };
+
+export const packageOf = (run: Run): ProjectFiles => ({
+  brief: briefToText(run.brief, run.defaulted), research: researchToText(researchOf(run), run.name), bible: bibleTextOf(run), script: scriptToText(run), shots: shotsToText(run),
+});
+
+const LABEL = /^(?:5_Shots\.md\s+)?(S\d+-\d+)\b/;
+const BIBLE_NEWS = /shot|never used|Reference ID registry|§13|appears in|speaks/;
+
+/** A narrated shot is written once it has a picture prompt. */
+export const isWritten = (run: Run, key: string): boolean => Boolean(shotsOf(run).drafts[key]?.prompt.trim());
+
+export const shotsIssues = (run: Run, ctx: CheckContext): ShotIssue[] => {
+  const issues: ShotIssue[] = [];
+  const plan = shotPlan(run);
+  if (!plan.length) return [{ level: 'error', text: 'The script has no scenes, so there are no shots yet.' }];
+  const narrated = plan.filter((s) => s.kind === 'narrated');
+  const open = new Set(narrated.filter((s) => !isWritten(run, s.key)).map((s) => s.label));
+  if (open.size) issues.push({ level: 'error', text: `${open.size} of ${narrated.length} narrated shots have no picture prompt yet. Draft each chapter's shots with AI, or write them.` });
+  const script = scriptOf(run);
+  script.scenes.forEach((scene, index) => {
+    const groups = groupLines(scene.lines, scene.shots);
+    if (groups.length > scene.shots) issues.push({ level: 'warning', text: `Scene ${index + 1}: ${groups.length} speakers or turns need ${groups.length} shots (one speaker to a shot) but the script gives it ${scene.shots}; the shot list has ${groups.length}.` });
+  });
+  for (const s of plan) if (s.text && !speakerCode(run, s.speaker).id) issues.push({ level: 'error', text: `${s.label}: the speaker "${s.speaker}" is not a character in the bible, so the shot has no voice.` });
+  const result = checkProject(packageOf(run), ctx);
+  const keep = (text: string): boolean => {
+    if (/^(1_Brief|2_Research)\.md/.test(text)) return false;
+    if (/^3_Production_Bible\.md/.test(text)) return BIBLE_NEWS.test(text);
+    const label = LABEL.exec(text)?.[1];
+    return !(label && open.has(label));
+  };
+  for (const text of result.errors) if (keep(text)) issues.push({ level: 'error', text });
+  for (const text of result.warnings) if (keep(text)) issues.push({ level: 'warning', text });
+  return issues;
+};
+
+// ---- asking the model --------------------------------------------------------------------------------------------------------------
+
+export type ShotsAiContext = { niche: Pick<Niche, 'name' | 'sections'> | null };
+
+const str = { type: 'STRING' };
+const obj = (properties: Record<string, unknown>, required: string[] = []) => ({ type: 'OBJECT', properties, required });
+const arr = (items: unknown) => ({ type: 'ARRAY', items });
+const ids = (options: PresetOption[]): string => options.map((o) => o.id).join(', ');
+
+/** The narrated shots of one chapter, in order. */
+export const chapterShots = (run: Run, chapterIndex: number): PlanShot[] => shotPlan(run).filter((s) => s.kind === 'narrated' && s.chapter === chapterIndex);
+
+export const buildShotsPrompt = (run: Run, chapterIndex: number, context: ShotsAiContext): string => {
+  const script = scriptOf(run);
+  const bible = bibleOf(run);
+  const chapter = script.chapters[chapterIndex];
+  const list = chapterShots(run, chapterIndex);
+  const seconds = per(run.brief);
+  const lines = list.map((s) => {
+    const scene = script.scenes[s.sceneIndex];
+    const place = bible.places.find((p) => p.id === scene.environment);
+    const inFrame = scene.characters.map((code) => {
+      const c = bible.characters.find((x) => x.id === code);
+      if (c) return `${code} ${c.fields.name}: locked look "${(c.fields.consistencyLocks || '').trim()}"; ${c.fields.prompt || c.fields.description || ''}`;
+      const p = bible.props.find((x) => x.id === code);
+      return p ? `${code} ${p.name}: ${p.prompt || p.description}` : code;
+    });
+    return [
+      `- key ${s.key} (shot ${s.label}, ${seconds} s)`,
+      `  scene: ${scene.slugline}; place ${scene.environment}${place ? ` (${place.name}: ${place.prompt || place.description})` : ''}`,
+      `  what is seen: ${scene.action}`,
+      `  in frame: ${inFrame.length ? inFrame.join(' | ') : 'nobody'}`,
+      `  spoken in this shot: ${s.text ? `${s.speaker}: "${s.text}"` : '(silent)'}`,
+    ].join('\n');
+  });
+  return [
+    'You are writing the shot sheets of one chapter of a video made with an AI production editor. Each shot is one picture and one short clip.',
+    'Return only the JSON asked for. Write single lines of plain text. Do not invent characters, places or props that are not listed.',
+    '', `Topic: ${run.brief.topic}`, `Look: ${bible.basics.selectedStyle || run.brief.visualStyle}. Tone: ${run.brief.tone}.`,
+    context.niche && context.niche.sections.scriptAndShots.length ? `Niche (${context.niche.name}) rules for the script and shots — follow them:\n${context.niche.sections.scriptAndShots.map((i) => `- ${i}`).join('\n')}` : '',
+    '', `Chapter ${chapterIndex + 1}: "${chapter?.title ?? ''}" — ${chapter?.summary ?? ''}`, '', 'The shots to write:', ...lines, '',
+    'For every shot write:',
+    '- action: what is seen in this shot, in the present tense, one or two lines. No camera words.',
+    '- prompt: the picture prompt, 40 words at most. Name the framing, the place and who is in frame, REPEAT the locked look of every character in frame word for word, end with the look of the film.',
+    '- keyMessage: one line: what the viewer takes from this shot. cameraAngle: plain words, such as "wide, eye level".',
+    `- shotType, one of: ${ids(SHOT_TYPE_PRESET_OPTIONS)}. lighting, one of: ${ids(LIGHTING_PRESET_OPTIONS)}. camera, one of: ${ids(CAMERA_PRESET_OPTIONS)}. lens, one of: ${ids(LENS_PRESET_OPTIONS)}. Use an empty string when no hint is needed.`,
+    '- yaw (-180 to 180) and pitch (-60 to 60): the camera angle in degrees; 0 and 0 for a straight view.',
+    `- movement, one of: ${ids(CAMERA_MOVEMENT_PRESETS)}; motionPrompt: how the shot moves, in a short sentence (speed and feel).`,
+    '- music: the music cue for the scene (style, mood, tempo); write it on the first shot of each scene and leave it empty on the others. sfx: sounds and ambience of this shot, one line.',
+    `- transition: how the shot ends, one of: ${TRANSITION_IDS.join(', ')}, or an empty string.`,
+    'Answer with one entry for each key above.',
+  ].filter((l) => l !== '').join('\n');
+};
+
+export const shotsJsonSchema = (): Record<string, unknown> => obj({
+  shots: arr(obj({
+    key: str, action: str, prompt: str, keyMessage: str, cameraAngle: str, shotType: str, lighting: str, camera: str, lens: str, yaw: { type: 'NUMBER' }, pitch: { type: 'NUMBER' },
+    motionPrompt: str, movement: str, music: str, sfx: str, transition: str,
+  }, ['key', 'prompt'])),
+}, ['shots']);
+
+const text = (value: unknown, max = 600): string => (typeof value === 'string' ? value.replace(/\s*\n\s*/g, ' ').trim().slice(0, max) : '');
+const clamp = (value: unknown, lo: number, hi: number): number => { const n = Number(value); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n * 10) / 10)) : 0; };
+
+export type ShotsMerge = { shots: Shots; ignored: string[] };
+
+/** Reads the model's shots for one chapter: only keys of that chapter's narrated shots, preset ids checked, nothing outside the lists kept. */
+export const mergeAiShots = (run: Run, chapterIndex: number, answer: unknown): ShotsMerge => {
+  const data = (answer && typeof answer === 'object' ? answer : {}) as Record<string, any>;
+  const shots = shotsOf(run);
+  const known = new Map(chapterShots(run, chapterIndex).map((s) => [s.key, s]));
+  const drafts = { ...shots.drafts };
+  const ignored: string[] = [];
+  const preset = (options: PresetOption[], raw: unknown, label: string, key: string): string => {
+    const written = text(raw, 60);
+    if (!written) return '';
+    const id = resolvePresetId(options, written);
+    if (!id) { ignored.push(`${known.get(key)?.label ?? key}: ${label} "${written}" is not a preset id`); return ''; }
+    return id === 'auto' ? '' : id;
+  };
+  for (const raw of Array.isArray(data.shots) ? data.shots : []) {
+    const key = text(raw?.key, 20);
+    if (!known.has(key)) { if (key) ignored.push(`an answer for "${key}", which is not a shot of this chapter, was left out`); continue; }
+    const movement = resolvePresetId(CAMERA_MOVEMENT_PRESETS, text(raw?.movement, 40));
+    if (text(raw?.movement, 40) && !movement) ignored.push(`${known.get(key)!.label}: movement "${text(raw?.movement, 40)}" is not one of the preset ids, so it is none`);
+    const transitionRaw = text(raw?.transition, 40).toUpperCase().replace(/[\s-]+/g, '_');
+    if (transitionRaw && !TRANSITION_IDS.includes(transitionRaw)) ignored.push(`${known.get(key)!.label}: transition "${text(raw?.transition, 40)}" is not one of the ten, so there is none`);
+    const prev = drafts[key] ?? emptyDraft();
+    drafts[key] = {
+      ...prev,
+      action: text(raw?.action, 500), prompt: text(raw?.prompt, 700), keyMessage: text(raw?.keyMessage, 200), cameraAngle: text(raw?.cameraAngle, 100),
+      shotType: preset(SHOT_TYPE_PRESET_OPTIONS, raw?.shotType, 'shot type', key), lighting: preset(LIGHTING_PRESET_OPTIONS, raw?.lighting, 'lighting', key),
+      camera: preset(CAMERA_PRESET_OPTIONS, raw?.camera, 'camera', key), lens: preset(LENS_PRESET_OPTIONS, raw?.lens, 'lens', key),
+      yaw: clamp(raw?.yaw, -180, 180), pitch: clamp(raw?.pitch, -60, 60), motionPrompt: text(raw?.motionPrompt, 300), movement: movement ?? 'none',
+      music: text(raw?.music, 300), sfx: text(raw?.sfx, 300), transition: TRANSITION_IDS.includes(transitionRaw) ? transitionRaw : '',
+    };
+  }
+  return { shots: { ...shots, drafts }, ignored };
+};
+
+export type AskStructured = (prompt: string, schema: Record<string, unknown>) => Promise<string>;
+const parseJson = (reply: string): unknown => {
+  const cleaned = reply.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+  try { return JSON.parse(cleaned); } catch { return null; }
+};
+
+export const draftShotsWithAi = async (ask: AskStructured, run: Run, chapterIndex: number, context: ShotsAiContext): Promise<ShotsMerge> => {
+  if (!chapterShots(run, chapterIndex).length) throw new Error('This chapter has no scenes, so it has no shots.');
+  const answer = parseJson(await ask(buildShotsPrompt(run, chapterIndex, context), shotsJsonSchema()));
+  if (!answer || typeof answer !== 'object') throw new Error('The model did not return JSON, so the shots were not changed. Try again, or choose another text model in Settings.');
+  const result = mergeAiShots(run, chapterIndex, answer);
+  const wrote = chapterShots(run, chapterIndex).some((s) => result.shots.drafts[s.key]?.prompt && result.shots.drafts[s.key] !== shotsOf(run).drafts[s.key]);
+  if (!wrote) throw new Error(`The model's answer had no usable shot, so nothing was changed.${result.ignored.length ? ` Left out: ${result.ignored.slice(0, 3).join('; ')}.` : ''}`);
+  return result;
+};
+
+// ---- the run ------------------------------------------------------------------------------------------------------------------------
+
+/** Step 4 is approved when the script is and the shots are, so this needs the script approved and no errors. */
+export const approveShots = (run: Run, ctx: CheckContext, now: string = new Date().toISOString()): Run => {
+  if (![1, 2, 3].every((step) => run.approved.includes(step)) || !scriptOf(run).approved) throw new Error('Approve the brief, the research, the bible and the script first.');
+  if (shotsIssues(run, ctx).some((issue) => issue.level === 'error')) throw new Error('The shots still have errors.');
+  return { ...run, approved: [...new Set([...run.approved, 4])].sort((a, b) => a - b), step: Math.max(run.step, 4), updatedAt: now };
+};
+
+export const reopenShots = (run: Run, now: string = new Date().toISOString()): Run => ({ ...run, approved: run.approved.filter((step) => step < 4), updatedAt: now });
+
+export const shotsApproved = (run: Run): boolean => run.approved.includes(4);

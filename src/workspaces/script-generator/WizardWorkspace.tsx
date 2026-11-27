@@ -9,6 +9,7 @@ import type { Run } from '../../scriptgen/types.ts';
 import { useCurrentRunId } from './currentRun';
 import BibleStep from './BibleStep';
 import ScriptStep from './ScriptStep';
+import ShotsStep from './ShotsStep';
 import ResearchStep from './ResearchStep';
 import { getScriptGenStore, useLibrary } from './useLibrary';
 
@@ -221,7 +222,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns }) => {
         })}
       </ol>
       {viewStep === 1 && message && <p className={message.tone === 'error' ? 'sg-warning' : 'sg-notice'} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
-      {viewStep === 4 && draft.approved.includes(3) ? <ScriptStep run={draft} library={library} commit={commit} /> : viewStep === 3 && draft.approved.includes(2) ? <BibleStep run={draft} library={library} commit={commit} /> : viewStep === 2 && approved ? <ResearchStep run={draft} library={library} commit={commit} /> : (
+      {viewStep === 4 && draft.approved.includes(3) ? <><ScriptStep run={draft} library={library} commit={commit} />{draft.script?.approved && <ShotsStep run={draft} library={library} commit={commit} />}</> : viewStep === 3 && draft.approved.includes(2) ? <BibleStep run={draft} library={library} commit={commit} /> : viewStep === 2 && approved ? <ResearchStep run={draft} library={library} commit={commit} /> : (
       <div className="sg-wizard">
         <div className="sg-wizard__form">
           <section className="sg-card">

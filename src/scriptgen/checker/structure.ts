@@ -70,7 +70,31 @@ export const checkStructure = (brief: Dict, bible: string, shots: Shot[], E: str
     const lab = `5_Shots.md ${s.label}`;
     if (!expected.has(idx)) E.push(`${lab}: a '${kind}' card is not expected at this place in structure '${name}'`);
     if (idx === 0) E.push(`${lab}: the film must open on the hook, not on a card`);
-    if (get(fl, 'voiceoverText')) E.push(`${lab}: a card has no narration; leave voiceoverText empty`);
+    const narrOn = get(brief, 'cardNarration').trim().toLowerCase().startsWith('on');
+    const spoken = get(fl, 'voiceoverText').trim();
+    if (kind === 'end') {
+      if (spoken) E.push(`${lab}: the end card is silent; leave voiceoverText empty`);
+    } else if (!narrOn) {
+      if (spoken) E.push(`${lab}: a card has no narration; leave voiceoverText empty (or set cardNarration: on in the brief)`);
+    } else if (!spoken) {
+      E.push(`${lab}: cardNarration is on, so this ${kind} card needs a spoken line: the title, then a short preview`);
+    } else {
+      if (!get(fl, 'voiceCharacterId') || get(fl, 'speakerType').trim().toLowerCase() !== 'narrator') {
+        E.push(`${lab}: a spoken card needs voiceCharacterId (the narrator) and speakerType: narrator`);
+      }
+      const norm = (t: string): string[] => t.toLowerCase().replace(/[:,;.\-—–]/g, ' ').replace(/[^a-z0-9 ]/g, '').split(/\s+/).filter(Boolean);
+      const nt = norm(text);
+      const ns = norm(spoken);
+      if (text && ns.slice(0, nt.length).join(' ') !== nt.join(' ')) {
+        W.push(`${lab}: the spoken line should start with the card's title (${text}), written without the colon`);
+      }
+      if (ns.length > nt.length + 1 && !s.sources.length) {
+        W.push(`${lab}: the preview line after the title may state a fact; list its sources under 'Sources cited by this shot' (a line 'No factual claim' if it states none)`);
+      }
+      if (pyRe('^\\s*chapter\\s+(\\d+|[a-z]+)\\b', 'i').test(spoken)) {
+        W.push(`${lab}: say the title only, not 'Chapter N'; the number is not printed on the card`);
+      }
+    }
     if (get(fl, 'characters') || get(fl, 'products')) E.push(`${lab}: a card has no characters or products`);
     const d = shotSeconds(s, 0);
     const key = ({ title: 'titleCardSeconds', chapter: 'bannerSeconds', end: 'endCardSeconds' } as Record<string, string>)[kind];

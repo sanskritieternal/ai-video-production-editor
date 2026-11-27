@@ -280,6 +280,43 @@ export type Script = {
   approved: boolean;
 };
 
+/** What is written for one shot (a narrated one; the cards are made from the script). The key is `<scene index>.<n>` for the n-th narrated shot of a scene. */
+export type ShotDraft = {
+  /** The ACTION line of the description: what is seen. */
+  action: string;
+  /** The picture prompt, 40 words at most, with the locked description of every character in frame. */
+  prompt: string;
+  keyMessage: string;
+  /** Plain words about the angle ("wide, eye level"). */
+  cameraAngle: string;
+  /** Preset ids of the app (see the Presets page). Empty = no hint. */
+  shotType: string;
+  lighting: string;
+  camera: string;
+  lens: string;
+  yaw: number;
+  pitch: number;
+  motionPrompt: string;
+  /** One of the sixteen movement ids; `none` for none. */
+  movement: string;
+  /** The music cue; it is written on the first shot of the scene. */
+  music: string;
+  sfx: string;
+  /** A TransitionType name (CROSS_FADE ...), or empty. */
+  transition: string;
+  /** Extra source lines (url | title | tags) or the line No factual claim. */
+  sources: string;
+};
+
+/** Step 4, second part: the shots, written as 5_Shots.md. The shot list itself comes from the script; this keeps what is written for each shot. */
+export type Shots = {
+  drafts: Record<string, ShotDraft>;
+  /** Who draws the words of a title card or chapter banner: the video model (`video`) or the app (`app`). */
+  cardDrawn: 'video' | 'app';
+  /** The shot (its number in the film) whose picture the thumbnail row of the bible names; 0 = the first narrated shot with a character. */
+  thumbnailShot: number;
+};
+
 /** One generator job: a brief and, in later releases, the research, bible, script and shots made from it. */
 export type Run = Stamped & {
   topic: string;
@@ -303,6 +340,8 @@ export type Run = Stamped & {
   bible?: Bible | null;
   /** Step 4, first part. Runs made before it existed have none. */
   script?: Script | null;
+  /** Step 4, second part. */
+  shots?: Shots | null;
 };
 
 // ---- settings and the import record -----------------------------------------------------------------------------------

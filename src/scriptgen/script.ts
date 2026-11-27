@@ -431,4 +431,4 @@ export const approveScript = (run: Run, now: string = new Date().toISOString()):
   return { ...withScript(run, { ...scriptOf(run), approved: true }), step: Math.max(run.step, 4), updatedAt: now };
 };
 
-export const reopenScript = (run: Run, now: string = new Date().toISOString()): Run => withScript(run, { ...scriptOf(run), approved: false }, now);
+export const reopenScript = (run: Run, now: string = new Date().toISOString()): Run => ({ ...withScript(run, { ...scriptOf(run), approved: false }, now), approved: run.approved.filter((step) => step < 4) });

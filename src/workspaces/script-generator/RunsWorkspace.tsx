@@ -6,9 +6,9 @@ import { getScriptGenStore, notifyLibraryChanged, useLibrary } from './useLibrar
 
 type Props = { onOpenWizard: () => void };
 
-const stepLabel = (approved: number[]): string => {
+const stepLabel = (approved: number[], scriptApproved = false): string => {
   if (approved.includes(4)) return 'Script and shots approved';
-  if (approved.includes(3)) return 'Bible approved, script next';
+  if (approved.includes(3)) return scriptApproved ? 'Script approved, shots next' : 'Bible approved, script next';
   if (approved.includes(2)) return 'Research approved';
   if (approved.includes(1)) return 'Brief approved, research next';
   return 'Brief (draft)';
@@ -43,7 +43,7 @@ const ScriptGeneratorRunsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
       <header className="sg-page__head">
         <div>
           <h1>Script Generator runs</h1>
-          <p className="sg-hint">One run is one film from brief to script. This version covers step 1, the brief; research, bible, script and shots come in the next releases.</p>
+          <p className="sg-hint">One run is one film. This version covers the brief, the research, the bible, the script and the shots; the final check, the extras and the import into a project come in the next releases.</p>
         </div>
         <button type="button" className="app-button app-primary" onClick={() => setCreating(true)}>New run</button>
       </header>
@@ -84,7 +84,7 @@ const ScriptGeneratorRunsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
                     <td><button type="button" className="sg-link" onClick={() => open(run.id)}>{run.name}</button></td>
                     <td>{run.brief.niche || 'General'}</td>
                     <td>{run.brief.lengthSeconds ? `${run.brief.lengthSeconds} s` : ''}</td>
-                    <td>{stepLabel(run.approved)}</td>
+                    <td>{stepLabel(run.approved, Boolean(run.script?.approved))}</td>
                     <td>{new Date(run.updatedAt).toLocaleString()}</td>
                     <td className="sg-row-actions">
                       <button type="button" className="app-button app-secondary" onClick={() => open(run.id)}>Open</button>

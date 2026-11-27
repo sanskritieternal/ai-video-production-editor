@@ -62,7 +62,7 @@ export const ScriptStep: React.FC<Props> = ({ run, library, commit }) => {
     } finally { setBusy(''); }
   };
 
-  const approve = () => { if (!errors.length) { commit(approveScript(run), true); setMessage({ tone: 'info', text: 'The script is approved. The shots come in the next release.' }); } };
+  const approve = () => { if (!errors.length) { commit(approveScript(run), true); setMessage({ tone: 'info', text: 'The script is approved. The shots come next, below.' }); } };
   const reopen = () => { commit(reopenScript(run), true); setMessage(null); };
   const copy = async () => { try { await navigator.clipboard.writeText(text); notify('Copied the script text.', { tone: 'info' }); } catch { notify('Could not copy to the clipboard.', { tone: 'error' }); } };
   const aiDisabled = locked || Boolean(busy) || !availability.available;
@@ -74,7 +74,7 @@ export const ScriptStep: React.FC<Props> = ({ run, library, commit }) => {
         <div className="sg-wizard__form">
           <section className="sg-card">
             <div className="sg-editor__head"><h2>Step 4: Script</h2></div>
-            <p className="sg-hint">AI: {describePipelineTextSelection()}{availability.available ? '' : ` (not ready: ${availability.reason})`}. The script comes first; the shots are written from it in the next release.</p>
+            <p className="sg-hint">AI: {describePipelineTextSelection()}{availability.available ? '' : ` (not ready: ${availability.reason})`}. The script comes first; the shots are written from it below once you approve it.</p>
             {locked && <p className="sg-notice" role="status">The script is approved. <button type="button" className="sg-link" onClick={reopen}>Reopen it</button> to change it.</p>}
             <p className="sg-hint" aria-label="Shot budget"><strong>{budget.total} shots planned</strong>: {budget.cards} card{budget.cards === 1 ? '' : 's'} and {budget.narrated} narrated shots{framed ? '' : ' (no frame: the film is under the length that has title, banner and end cards, or has no structure)'}.</p>
           </section>
@@ -182,7 +182,7 @@ export const ScriptStep: React.FC<Props> = ({ run, library, commit }) => {
             {errors.length > 30 && <p className="sg-hint">… and {errors.length - 30} more.</p>}
             {warnings.length > 0 && <ul className="sg-warnings">{warnings.slice(0, 20).map((issue, index) => <li key={index}>{issue.text}</li>)}</ul>}
             <div className="sg-actions"><button type="button" className="app-button app-primary" disabled={locked || errors.length > 0} title={errors.length ? 'Fix the errors first' : ''} onClick={approve}>{locked ? 'Script approved' : 'Approve the script'}</button></div>
-            <p className="sg-hint">The shots (5_Shots.md), the chapter ranges and the registry's first-appearance column come next.</p>
+            <p className="sg-hint">The shots (5_Shots.md) are written from the approved script, below.</p>
           </section>
           <section className="sg-card">
             <div className="sg-editor__head"><h3>4_Script.txt</h3><div className="sg-actions">

@@ -67,7 +67,13 @@ export type BibleTextExtras = {
   sources: ResearchSource[];
   /** The chapters of bible section 13: from the script when it has scenes, otherwise a plan from the structure's beats (no scene ranges yet). */
   chapters: Array<{ name: string; from?: number; to?: number }>;
+  /** Where each code first appears ("Chapter 3 / Scene 5"), from the script; blank until the script has scenes. */
+  registry?: Record<string, string>;
+  /** Section 15, the thumbnail row, from the shots. */
+  marketing?: MarketingRow[];
 };
+
+export type MarketingRow = { category: string; name: string; concepts: string; shots: string; excerpt: string; aspectRatio: string };
 
 export const sourcesForBible = (research: Research): ResearchSource[] => research.sources.filter((source) => source.url.trim() && source.checked);
 export const beatNames = (structure: Pick<Structure, 'beats'> | null): string[] => (structure ? structure.beats.map((beat) => beat.name) : []);
@@ -106,11 +112,14 @@ export const bibleToText = (bible: Bible, extras: BibleTextExtras): string => {
   out.push('## 14. Research sources', '', '| `url` | `title` | `tags` |', '|---|---|---|');
   for (const source of extras.sources) out.push(`| ${cell(source.url)} | ${cell(source.title)} | ${cell(source.tags)} |`);
   out.push('');
-  out.push('## 15. Marketing / extra deliverables', '', '| `category` | `name` | `linkedConceptIds` | `linkedShotNumbers` | `linkedScriptExcerpt` | `aspectRatio` |', '|---|---|---|---|---|---|', '');
+  out.push('## 15. Marketing / extra deliverables', '', '| `category` | `name` | `linkedConceptIds` | `linkedShotNumbers` | `linkedScriptExcerpt` | `aspectRatio` |', '|---|---|---|---|---|---|');
+  for (const row of extras.marketing ?? []) out.push(`| ${cell(row.category)} | ${cell(row.name)} | ${cell(row.concepts)} | ${cell(row.shots)} | ${cell(row.excerpt)} | ${cell(row.aspectRatio)} |`);
+  out.push('');
   out.push('---', '', '# Part D — Bookkeeping', '', '## Reference ID registry', '', '| ID | Type | Name | First appears (batch/scene) |', '|---|---|---|---|');
-  for (const character of bible.characters) out.push(`| ${character.id} | character | ${cell(character.fields.name ?? '')} | |`);
-  for (const place of bible.places) out.push(`| ${place.id} | environment | ${cell(place.name)} | |`);
-  for (const prop of bible.props) out.push(`| ${prop.id} | prop | ${cell(prop.name)} | |`);
+  const first = (id: string): string => (extras.registry?.[id] ? ` ${extras.registry[id]} ` : ' ');
+  for (const character of bible.characters) out.push(`| ${character.id} | character | ${cell(character.fields.name ?? '')} |${first(character.id)}|`);
+  for (const place of bible.places) out.push(`| ${place.id} | environment | ${cell(place.name)} |${first(place.id)}|`);
+  for (const prop of bible.props) out.push(`| ${prop.id} | prop | ${cell(prop.name)} |${first(prop.id)}|`);
   out.push('', '## Pre-push checklist', '');
   for (const item of PRE_PUSH_CHECKLIST) out.push(`- [ ] ${item}`);
   return `${out.join('\n')}\n`;
@@ -135,7 +144,20 @@ export const extrasOf = (run: Run): BibleTextExtras => {
   } else {
     chapters = planned.map((beat, index) => ({ name: `Chapter ${index + 1}: ${beat}` }));
   }
-  return { sources: sourcesForBible(researchOf(run)), chapters };
+  return { sources: sourcesForBible(researchOf(run)), chapters, registry: registryOf(run) };
+};
+
+/** The scene each code first appears in, as the generator writes it: "Chapter 1 / Scene 2" (the narrator's is "(voice)"). */
+export const registryOf = (run: Run): Record<string, string> => {
+  const script = run.script;
+  const out: Record<string, string> = {};
+  if (!script || !script.scenes.length) return out;
+  const where = (index: number): string => `Chapter ${script.scenes[index].chapter + 1} / Scene ${index + 1}`;
+  script.scenes.forEach((scene, index) => {
+    for (const code of [scene.environment, ...scene.characters]) if (code && !out[code]) out[code] = where(index);
+    if (!out['CH-NARRATOR'] && scene.lines.some((l) => /^NARRATOR/i.test(l.speaker))) out['CH-NARRATOR'] = `${where(index)} (voice)`;
+  });
+  return out;
 };
 
 /**
