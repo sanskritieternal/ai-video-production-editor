@@ -6,11 +6,27 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- **A Guide page in the sidebar (Project group, all modes).** "Writing a package" shows the four format documents (Production Bible format, Shot template, Bible template, Script format rules) with their tables, a search box over all of them, the preset id tables for camera, lens, movement, shot type and lighting (built from the app's own lists, with a Copy table button), and "What is new" from these release notes with a "New since your last visit" badge. A document joins the Guide by starting with the line `<!-- guide: writers | title: ... | order: N | summary: ... -->`, so new documents appear in the next build without editing the page. A test fails when the importer reads a table column that no Guide document names. "Using the app" has two pages (How an import works, with a diagram; From package to film) and "Tutorials" has three (write and import a package; make a picture and fix a bad one; Check frames and the review). `npm run guide:bundle` writes one file for the public site; when `GUIDE_BUNDLE_URL` (src/config/guideSource.ts) is set, the Guide offers a newer published guide, after checking its hash and that it is not older. The address is empty for now, so no request is made.
+- Nothing recorded yet.
 
 ### Changed
 
 - Nothing recorded yet.
+
+### Fixed
+
+- Nothing recorded yet.
+
+### Removed
+
+- Nothing recorded yet.
+
+## [3.2.112] - 2026-11-27
+
+Packaged and tagged v3.2.112.
+
+### Added
+
+- **A Guide page in the sidebar (Project group, all modes).** "Writing a package" shows the four format documents (Production Bible format, Shot template, Bible template, Script format rules) with their tables, a search box over all of them, the preset id tables for camera, lens, movement, shot type and lighting (built from the app's own lists, with a Copy table button), and "What is new" from these release notes with a "New since your last visit" badge. A document joins the Guide by starting with the line `<!-- guide: writers | title: ... | order: N | summary: ... -->`, so new documents appear in the next build without editing the page. A test fails when the importer reads a table column that no Guide document names. "Using the app" has two pages (How an import works, with a diagram; From package to film) and "Tutorials" has three (write and import a package; make a picture and fix a bad one; Check frames and the review). `npm run guide:bundle` writes one file for the public site; when `GUIDE_BUNDLE_URL` (src/config/guideSource.ts) is set, the Guide offers a newer published guide, after checking its hash and that it is not older. The address is empty for now, so no request is made.
 
 ### Fixed
 
@@ -19,10 +35,6 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - **The Filming batch dialog now says when self-refine is on.** Self-refine films a clip again when the Gemini review marks it as drifted, up to three films per shot, and it is on by default whenever a Gemini key is set, also when another provider makes the clips. In a live test two shots took 13 and 10 minutes instead of 3 with no warning. The dialog now says "up to 3 films per shot (up to N films for these M)" and that each extra film spends video credits, and the checkbox says "up to 2 extra films per shot".
 - **Assemble rough cut works on a reopened project.** After a project was closed and opened again, Filming > Assemble rough cut said "No shot has a filmed clip or a recording yet" although every shot had its clip, because it found clips only through library items that a session creates while filming. It now makes the library item for a filmed clip that is missing from the library, as Review > Export to Timeline does. The hint on "Build soundtrack from cues" now says where to put the clips on the Timeline. Checked live on a copy of the Agni project with an empty library and Timeline: 38 clips placed, 298.3 s.
 - **A clip no longer shows garbled caption text from the continuity sentence.** The motion prompt carried "Continuity anchors: preserve Shot 29, Manuscript Study — Day, Five Elements Studio — Day, ..." and the video model drew those words onto the clip (a chapter card showed "Shot 29 / Manuscipp Studiio – Day"). The sentence now names nothing ("Keep the same people, place and objects as in the reference images."), title and chapter cards get none, and an old sentence stored in a shot's motion prompt is removed before filming. Checked live on VEO Studio: the re-filmed chapter card shows only its title.
-
-### Removed
-
-- Nothing recorded yet.
 
 ## [3.2.111] - 2026-11-27
 
