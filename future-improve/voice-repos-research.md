@@ -50,6 +50,69 @@ Built so far (the rest is still a proposal):
 
 Related: [Multi-language voice](multi-language-voice-proposal.md) (track 24), [Voice source choice](voice-source-choice-proposal.md) (track 25), [Voice from clips: one locked voice per character](../future-improvements/14-voice-from-clips-character-voices.md), [One narrator voice](../future-improvements/03-single-narrator-voice.md).
 
+## Coverage of the feature list (checked 2026-11-27)
+
+Counted from the 43 features of section 5 (A to F), the build notes above and the code on `main` (3.2.97 and later). **Built** means it does what the feature says, inside the editor. **Partly** means some of it, with the gap named. **Not built** means nothing yet. The sorting is a judgement, written down so it can be argued with.
+
+Of the 43: **24 built, 13 partly, 6 not built.**
+
+| ID | Feature | Status | Where, or what is missing |
+| --- | --- | --- | --- |
+| A1 | One engine slot with a capability manifest | Partly | Engines sit in one list with notes for what each takes (moods, ElevenLabs settings, sound cues); there is no formal manifest and not every engine refuses a language it does not list |
+| A2 | Custom voice server | Built | 3.2.47 |
+| A3 | Local voice engine sidecar | **Not built** | Needs a local model; open question 1 |
+| A4 | Model catalogue with licence and "verified" | Partly | Model list with licence labels (3.2.47) and the self-test (3.2.71); no "fits my GPU" check, no licence acceptance |
+| A5 | Setup: "on this computer" or "elsewhere" | **Not built** | Depends on A3 |
+| A6 | Errors with a plain hint | Built | 3.2.47, 3.2.71 |
+| B1 | Voice profile from 1 to 5 clips | Built | 3.2.48 |
+| B2 | Reference clip intake and clean-up | Partly | Checks, tidy and join (3.2.48); no Demucs separation |
+| B3 | Lock the voice from a chosen take | Partly | Locked as engine, voice and settings (3.2.48, 3.2.84); not a locked take with a seed |
+| B4 | Voice-drift check | **Not built** | Needs a speaker-embedding model |
+| B5 | Consent and provenance | Partly | The consent question (3.2.48) and the record that goes with a clone (3.2.64, 3.2.84); no live consent read (open question 3) |
+| B6 | Voice from a text description | Built | 3.2.63 (ElevenLabs route) |
+| B7 | Voice export and import | Built | 3.2.64 |
+| B8 | Compare voices | Built | 3.2.60 |
+| B9 | Voice conversion | Partly | ElevenLabs voice changer only (3.2.59); the Gujarati route through another converter was not tried |
+| C1 | Dialogue script format and auto-cast | Built | 3.2.45, 3.2.57 |
+| C2 | Inline directives | Built | 3.2.50, 3.2.61, 3.2.76, 3.2.80; small ones skipped on purpose (numeric directives, `#` comments, negation) |
+| C3 | One tag vocabulary, mapped per engine | Built | 3.2.61, 3.2.62, 3.2.70, 3.2.74, 3.2.76 |
+| C4 | Four sliders mapped to engine controls | Built | 3.2.78, 3.2.83 for ElevenLabs; Edge, Azure and Windows already had speed, pitch and volume |
+| C5 | Turn-taking gaps and the Timeline | Built | 3.2.51, 3.2.77 |
+| C6 | Check every voice first, one seed per scene | Partly | Check what was said (3.2.56) and the self-test (3.2.71); no seed per scene |
+| C7 | Per-line cache, takes, jobs that resume | Built | 3.2.86 (kept lines), 3.2.87 (kept answers), and the take counter |
+| C8 | Stitching quality defaults | Partly | Quiet cut (3.2.77), hum and loudness (3.2.73), speakers levelled (3.2.51); no fade at each join |
+| D1 | Language choice, checked per engine | Partly | ElevenLabs model and language check (3.2.65) and the Edge voice language note (3.2.52) |
+| D2 | Translate, then speak in the same time | Built | 3.2.52, 3.2.87 |
+| D3 | Predict whether a line fits | Built | 3.2.52, 3.2.81 |
+| D4 | The full dubbing pipeline | Partly | 3.2.53 to 3.2.56 and 3.2.69: everything except source separation (Demucs), which stays the Sound page's job |
+| D5 | Fitting a line into its slot | Built | 3.2.69, 3.2.81; the "re-film" strategy is not built |
+| D6 | Re-dub only what changed | Built | 3.2.86, 3.2.87 |
+| D7 | Exports | Partly | SRT, WebVTT, ASS, Remotion captions and word times; no MP4 with several audio tracks, no per-speaker stems |
+| D8 | Speaker diarization on the CPU | **Not built** | Scribe gives speakers in the cloud; a local one needs a model |
+| E1 | Edge word boundaries | Built | 3.2.46 |
+| E2 | Local Whisper word timestamps | **Not built** | Needs a local model |
+| E3 | Align a known script to audio | Built | 3.2.46 |
+| E4 | Fallback timing without speech-to-text | Built | 3.2.68 |
+| E5 | Snap caption starts to the voice onset | Partly | Captions follow the speech found from the loudness (3.2.68); the voice is not separated first |
+| E6 | Caption export formats | Built | 3.2.46, 3.2.58 |
+| E7 | Move subtitles after a fit | Built | 3.2.69 |
+| F1 | Long-text chunker that knows Indic punctuation | Built | 3.2.50 |
+| F2 | Pronunciation dictionary | Built | 3.2.45, 3.2.67 |
+| F3 | Pauses with room tone | Partly | Real silence (3.2.50); no room tone |
+| F4 | Audiobook-style long form | **Not built** | A separate-app candidate |
+| F5 | An LLM that picks a category, not a number | Built | 3.2.79, 3.2.82 |
+
+The rest of the file:
+
+- **G.** G1 (streaming preview) is not built. G2 and G3 are separate-app features and were never meant for the editor.
+- **H.** Built as `voice_characters_list` and `voice_character_voice_set` (3.2.84), `scriptflow_split` with a dialogue mode (3.2.57), `voice_dialogue_place`, `voice_translate_script` with `voice_fit_check`, `voice_captions` for script alignment, and `voice_pronunciations_get` and `voice_pronunciations_set`. Not built: `voice_lock_take`, `voice_check_drift`, progress heartbeats for long voice tools, recording the calling agent's name on a job, and a default voice for each agent.
+- **I.** Clean voice is partly built (3.2.73: high-pass, hum notches, loudness; no declick, denoise, gate or compressor). The self-test (3.2.71) covers part of the objective audio checks. Procedural sound effects and the music extras are not built.
+- **J.** A separate voice app is outside the editor.
+- **Section 9 (to check before building).** Mostly not done: the measurements of local engines on this PC, the Gujarati comparison and the licence checks. Edge word boundaries have been in use since 3.2.46.
+- **Section 10 (open questions).** All six are still unanswered. The six features marked **Not built** above wait on them.
+
+**Checked live, and not.** The whole dub (transcribe with speakers, translate, voice, fit, place, original sound lowered, subtitles) was run in the packaged app on 3.2.96 and on the QA copy 3.2.101, with stand-ins for the paid services and the real free Edge voices. Not checked by anyone: real ElevenLabs, Gemini or MiniMax accounts, and listening to real output.
+
 ## What the user asked for
 
 On 2026-11-21 the user asked for a deep report on eight sources, with a detailed feature list, to plan future work. Their answers to the scoping questions:
