@@ -31,6 +31,7 @@ Packaged and tagged v3.2.123. This build also holds 3.2.114 to 3.2.122, which we
 ### Changed
 
 - A PDF with no text now says "its pages are pictures (a scan)" and that the desktop app can read it with OCR; in a browser, where there is no OCR, that is still the answer.
+- **The packaging keeps the two speech libraries apart.** The first package of this branch shipped the transcription library's native files in place of the voices' (electron-builder lists packages by name, and both builds have a native package called `sherpa-onnx-win-x64`), which cut every Hindi voice line to a second of audio. A script (`scripts/prepare-whisper-lib.cjs`, run after an install and before a build) now moves the transcription library's native files into its own package folder and removes the nested copy, so the app has one package of that name. A speech worker also refuses to load both builds into one process (their DLLs share names).
 - The packaged app unpacks `tesseract.js` and the packages it loads beside the archive (a worker thread and a WebAssembly file cannot be read from inside it).
 
 ## [3.2.122] - 2026-11-27

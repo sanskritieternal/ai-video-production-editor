@@ -280,3 +280,34 @@ test('both sherpa-onnx builds are in the manifest and are unpacked from the app 
   assert.match(require('./local-worker-host').friendlyWorkerError("Cannot find module '@whisper/sherpa-onnx-node'"), /library is missing/);
   assert.match(require('./local-worker-host').friendlyWorkerError("Cannot find module 'sherpa-onnx-node'"), /library is missing/);
 });
+
+// ---- the 2.x native files are made part of their package, so the app has one package called sherpa-onnx-win-x64 --------------------------------
+
+test('prepare-whisper-lib moves the native files of the newer build into its package and removes the nested copy, and can be run again', () => {
+  const { prepareWhisperLib } = require('../scripts/prepare-whisper-lib.cjs');
+  const root = tempDir();
+  try {
+    const packageDir = path.join(root, '@whisper', 'sherpa-onnx-node');
+    const nested = path.join(packageDir, 'node_modules', 'sherpa-onnx-win-x64');
+    fs.mkdirSync(nested, { recursive: true });
+    fs.writeFileSync(path.join(packageDir, 'addon.js'), '// the package\'s own loader');
+    for (const [name, text] of [['sherpa-onnx.node', 'native'], ['sherpa-onnx-c-api.dll', 'api'], ['onnxruntime.dll', 'ort'], ['package.json', '{}'], ['index.js', 'x'], ['README.md', 'r']]) fs.writeFileSync(path.join(nested, name), text);
+    // a package that is not a native one is left alone, and so is everything not under node_modules
+    fs.mkdirSync(path.join(packageDir, 'node_modules', 'left-pad'), { recursive: true });
+    const moved = prepareWhisperLib(packageDir).sort();
+    assert.deepEqual(moved, ['onnxruntime.dll', 'sherpa-onnx-c-api.dll', 'sherpa-onnx.node']);
+    assert.equal(fs.readFileSync(path.join(packageDir, 'sherpa-onnx.node'), 'utf8'), 'native');
+    assert.deepEqual(fs.readdirSync(packageDir).sort(), ['addon.js', 'onnxruntime.dll', 'sherpa-onnx-c-api.dll', 'sherpa-onnx.node'], 'the package.json and index.js of the native package are not copied over the package\'s own files');
+    assert.equal(fs.existsSync(path.join(packageDir, 'node_modules')), false, 'no nested package of that name is left for electron-builder to confuse with the other build');
+    assert.deepEqual(prepareWhisperLib(packageDir), [], 'run again, it does nothing');
+    assert.equal(fs.readFileSync(path.join(packageDir, 'sherpa-onnx.node'), 'utf8'), 'native', 'and keeps what it moved');
+    assert.deepEqual(prepareWhisperLib(path.join(root, 'no-such-package')), [], 'a package that is not installed is no error');
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('the manifest runs prepare-whisper-lib after an install and before a build', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+  assert.match(manifest.scripts.postinstall, /prepare-whisper-lib\.cjs/);
+  assert.match(manifest.scripts.build, /^node scripts\/prepare-whisper-lib\.cjs && /);
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'scripts', 'prepare-whisper-lib.cjs')));
+});
