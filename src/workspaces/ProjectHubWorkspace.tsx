@@ -83,7 +83,7 @@ import { clipVersionsOf, savedClipFileUrl, stripClipAudio } from '../services/st
 import { buildExpressionPrompt, buildScaleReferencePrompt, buildSwatchPrompt, buildTurnaroundPrompt, EXPRESSION_CHOICES, materialsFromText, TURNAROUND_VIEWS } from '../services/characterSheetPrompts';
 import type { TurnaroundView } from '../services/characterSheetPrompts';
 import { CARD_PLATE_CLEAN_PROMPT, cardTextOf, framePromptForShot, usesAppTextCard } from '../services/textCard';
-import { selfRefineBatchWarning } from '../services/filmingRefine';
+import { filmingGeminiWarning, geminiStepAnnouncer } from '../services/filmingRefine';
 import { continuityAnchorSentence, stripContinuityAnchors } from '../services/filmingAnchors';
 import { clearAudioFlags } from '../services/shotChecks';
 import type { StudioToolContext } from '../mcp/toolModules';
@@ -13088,6 +13088,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     }));
                 } catch (contextError) {
                     console.warn(`Gemini Filming Context failed for shot ${shotNumber}.`, contextError);
+                    const contextNotice = geminiStepAnnouncer('context', contextError);
+                    if (contextNotice) notify(contextNotice, { tone: 'warning' });
                 }
             }
             const filmingContinuityAnchors = Array.from(new Set([
@@ -13605,6 +13607,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     return result.shotReviews?.[0]?.review || null;
                 } catch (reviewError) {
                     console.warn(`Gemini Continuity Review failed for shot ${shotNumber}.`, reviewError);
+                    const reviewNotice = geminiStepAnnouncer('review', reviewError);
+                    if (reviewNotice) notify(reviewNotice, { tone: 'warning' });
                     return null;
                 }
             };
@@ -14237,9 +14241,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             notify(`Shot ${shotNumber}: sound removed. The original is kept next to the clip as .with-audio.`, { tone: 'success' });
         } else notify(`Shot ${shotNumber}: ${result.error}`, { tone: 'warning' });
     };
-    const selfRefineOn = useFilmingContinuityAutoRefine && useGeminiContextMemory && isGeminiEmbedding2Configured();
-    const batchLiveRef = useRef({ references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible, selfRefineOn });
-    batchLiveRef.current = { references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible, selfRefineOn };
+    const contextMemoryOn = useGeminiContextMemory && isGeminiEmbedding2Configured();
+    const selfRefineOn = useFilmingContinuityAutoRefine && contextMemoryOn;
+    const batchLiveRef = useRef({ references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible, selfRefineOn, contextMemoryOn });
+    batchLiveRef.current = { references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible, selfRefineOn, contextMemoryOn };
     const batchProjectKey = projectPath || '';
     // The per-item handlers report a failure on the page (setError) and return false. The batch
     // keeps that message with the item, so the list of failures says why each one failed.
@@ -14315,8 +14320,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             if (record) notify('Clips will be filmed silent. When they are done, use "Record narrator" on this page to add the one voice.', { tone: 'info' });
             return true;
         },
-        // Self-refine can film a clip up to three times and also calls Gemini: say so before the batch starts.
-        beforeStart: (queue: unknown[]) => selfRefineBatchWarning(batchLiveRef.current.selfRefineOn, queue.length),
+        // The context memory (ranking and review) and self-refine call Gemini, and self-refine can film a clip up to three times: say so before the batch starts.
+        beforeStart: (queue: unknown[]) => filmingGeminiWarning(batchLiveRef.current.contextMemoryOn, batchLiveRef.current.selfRefineOn, queue.length),
         workspaceId: 'project.filming', open: () => setActivePhase('filming'),
         runItem: async (id) => { lastErrorRef.current = null; return batchOutcome(await batchLiveRef.current.handleGenerateShotVideo(Number(id))); },
     });
