@@ -901,6 +901,40 @@ Camera movement (`cameraMovementPreset`):
 | `orbit` | Orbit |
 | `handheld` | Handheld |
 | `camera-shake` | Camera Shake |
+| `crash-zoom` | Crash Zoom |
+| `snap-zoom` | Snap Zoom |
+| `whip-zoom` | Whip Zoom |
+| `pull-back-reveal` | Pull Back Reveal |
+| `whip-pan` | Whip Pan |
+| `pan-reveal` | Pan Reveal |
+| `tilt-reveal` | Tilt Reveal |
+| `arc-left` | Arc Left |
+| `arc-right` | Arc Right |
+| `orbit-reveal` | Orbit Reveal |
+| `parallax` | Parallax |
+| `crane-up` | Crane Up |
+| `crane-down` | Crane Down |
+| `jib-up` | Jib Up |
+| `jib-down` | Jib Down |
+| `pedestal-up` | Pedestal Up |
+| `pedestal-down` | Pedestal Down |
+| `aerial-rise` | Aerial Rise |
+| `aerial-descent` | Aerial Descent |
+| `low-angle-rise` | Low-Angle Rise |
+| `fpv-drone` | FPV Drone |
+| `shoulder-follow` | Shoulder Follow |
+| `snorricam` | Snorricam |
+| `side-tracking` | Side Tracking |
+| `backward-tracking` | Backward Tracking |
+| `forward-tracking` | Forward Tracking |
+| `lead-shot` | Lead Shot |
+| `follow-shot` | Follow Shot |
+| `tracking-360` | 360 Tracking |
+| `slow-motion` | Slow Motion |
+| `speed-ramp` | Speed Ramp |
+| `time-lapse` | Time-lapse |
+| `hyperlapse` | Hyperlapse |
+| `bullet-time` | Bullet Time |
 
 Camera (`cameraPresetId`):
 
