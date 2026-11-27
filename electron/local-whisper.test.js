@@ -34,7 +34,7 @@ const fakeGet = (url, _options, callback) => {
 const tarCalls = [];
 const fakeTar = async (_archive, dest, _signal, members = []) => {
   tarCalls.push(members);
-  const top = path.join(dest, 'sherpa-onnx-whisper-base');
+  const top = path.join(dest, members.length ? path.dirname(members[0]) : 'sherpa-onnx-whisper-base');
   await fsp.mkdir(top, { recursive: true });
   const names = members.length ? members.map((member) => path.basename(member)) : ['base-encoder.onnx', 'base-decoder.onnx', 'base-encoder.int8.onnx', 'base-decoder.int8.onnx', 'base-tokens.txt'];
   for (const name of names) await fsp.writeFile(path.join(top, name), 'x');
@@ -65,6 +65,7 @@ test('the model pack names only the int8 files and unpacks only those', async ()
   assert.ok(core.WHISPER.items[0].members.every((member) => member.startsWith('sherpa-onnx-whisper-base/')));
   assert.match(core.WHISPER.items[0].sha256, /^[0-9a-f]{64}$/);
   assert.equal(core.WHISPER.items[0].bytes, 207557382);
+  assert.equal(core.WHISPER.items[0].sha256, '911b2083efd7c0dca2ac3b358b75222660dc09fb716d64fbfc417ba6c99ff3de');
   const made = await make();
   try {
     tarCalls.length = 0;
@@ -147,4 +148,116 @@ test('what Whisper wrote is cleaned without touching its letters', () => {
   assert.equal(cleanTranscript('Please BLANK AUDIO: and UNDO it'), 'Please BLANK AUDIO: and UNDO it', 'only the marker in brackets goes, not the letters');
   assert.equal(cleanTranscript('नमस्ते दुनिया'), 'नमस्ते दुनिया');
   assert.equal(cleanTranscript(undefined), '');
+});
+
+// ---- three model sizes (base, small, turbo) -------------------------------------------------------------------------------------------------
+
+const SMALL = {
+  ...core.WHISPER_MODELS.small,
+  needBytes: 1000,
+  bytes: ARCHIVE.length,
+  items: [{ ...core.WHISPER_MODELS.small.items[0], url: 'https://github.com/k2-fsa/test/releases/download/asr/s.tar.bz2', bytes: ARCHIVE.length, sha256: crypto.createHash('sha256').update(ARCHIVE).digest('hex') }],
+};
+
+test('the three models are named by size, each with its own int8 files, pinned checksum and download size', () => {
+  assert.deepEqual(Object.keys(core.WHISPER_MODELS), ['base', 'small', 'turbo']);
+  assert.equal(core.WHISPER, core.WHISPER_MODELS.base, 'the first model keeps its old name');
+  const ids = new Set();
+  for (const [key, model] of Object.entries(core.WHISPER_MODELS)) {
+    ids.add(model.id);
+    assert.equal(model.key, key);
+    assert.deepEqual(model.files, [`${key}-encoder.int8.onnx`, `${key}-decoder.int8.onnx`, `${key}-tokens.txt`]);
+    assert.deepEqual(model.whisper, { encoder: `${key}-encoder.int8.onnx`, decoder: `${key}-decoder.int8.onnx`, tokens: `${key}-tokens.txt` });
+    assert.ok(model.items[0].members.every((member) => member.startsWith(`sherpa-onnx-whisper-${key}/`)), `${key}: only its own files are unpacked`);
+    assert.match(model.items[0].url, new RegExp(`^https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-${key}\\.tar\\.bz2$`));
+    assert.match(model.items[0].sha256, /^[0-9a-f]{64}$/, `${key}: the checksum is a measured one, not a placeholder`);
+    assert.ok(model.bytes > 100 * 1024 * 1024 && model.needBytes > model.bytes, `${key}: room is asked for beyond the download`);
+  }
+  assert.equal(ids.size, 3, 'each model has its own folder id');
+});
+
+test('status lists every model, and installing one leaves the others alone', async () => {
+  const made = await make(undefined, { pack: undefined, packs: { base: PACK, small: SMALL } });
+  try {
+    await made.store.setFolder({ dir: path.join(made.userData, 'models') });
+    const before = await made.whisper.status();
+    assert.deepEqual(before.models.map((model) => [model.key, model.installed]), [['base', false], ['small', false]]);
+    assert.equal(before.installed, false, 'the old field is about base');
+    tarCalls.length = 0;
+    const result = await made.whisper.startInstall({ model: 'small' });
+    assert.equal(result.ok, true);
+    assert.deepEqual(tarCalls[0], SMALL.items[0].members);
+    assert.deepEqual(result.status.models.map((model) => [model.key, model.installed]), [['base', false], ['small', true]]);
+    assert.equal(result.status.installed, false, 'base is still not installed');
+    assert.equal(fs.existsSync(path.join(made.userData, 'models', PACK.id)), false);
+  } finally { made.cleanup(); }
+});
+
+test('installing without a name installs base, and an unknown name is refused before anything is downloaded', async () => {
+  const made = await make(undefined, { pack: undefined, packs: { base: PACK, small: SMALL } });
+  try {
+    await made.store.setFolder({ dir: path.join(made.userData, 'models') });
+    tarCalls.length = 0;
+    const refused = await made.whisper.startInstall({ model: 'huge' });
+    assert.equal(refused.ok, false);
+    assert.match(refused.error, /no model called "huge"/);
+    assert.equal((await made.whisper.startInstall({ model: '__proto__' })).ok, false);
+    assert.equal((await made.whisper.startInstall({ model: 'constructor' })).ok, false);
+    assert.equal(tarCalls.length, 0);
+    assert.equal((await made.whisper.startInstall()).ok, true);
+    assert.equal((await made.whisper.status()).models.find((model) => model.key === 'base').installed, true);
+  } finally { made.cleanup(); }
+});
+
+test('a clip is transcribed with the model that was asked for, using that model\'s own files', async () => {
+  const made = await make((message) => ({ ok: true, text: `heard with ${message.files.encoder}`, lang: 'hi' }), { pack: undefined, packs: { base: PACK, small: SMALL } });
+  try {
+    await made.store.setFolder({ dir: path.join(made.userData, 'models') });
+    assert.equal((await made.whisper.startInstall({ model: 'small' })).ok, true);
+    const withBase = await made.whisper.transcribe({ samples: floats(16000), rate: 16000 });
+    assert.equal(withBase.needsInstall, true, 'no model named means base, and base is not installed');
+    assert.match(withBase.error, /Whisper base/);
+    assert.equal(made.log.requests.length, 0);
+    const result = await made.whisper.transcribe({ samples: floats(16000), rate: 16000, model: 'small', language: 'hi' });
+    assert.deepEqual([result.ok, result.text, result.model, result.lang], [true, 'heard with small-encoder.int8.onnx', 'small', 'hi']);
+    assert.ok(made.log.requests[0].modelDir.endsWith(SMALL.id));
+    assert.deepEqual(made.log.requests[0].files, { encoder: 'small-encoder.int8.onnx', decoder: 'small-decoder.int8.onnx', tokens: 'small-tokens.txt' });
+    assert.match((await made.whisper.transcribe({ samples: floats(16000), rate: 16000, model: 'turbo' })).error, /no model called "turbo"/);
+  } finally { made.cleanup(); }
+});
+
+// ---- the transcription reads on the newer library ---------------------------------------------------------------------------------------------
+
+test('Whisper reads on the newer library with a token limit that does not cut Hindi short; the other requests use the main one', () => {
+  const worker = require('./local-voice-worker');
+  const log = [];
+  const stream = { acceptWaveform() {}, setOption: (key, value) => log.push([key, value]) };
+  const recognizer = { createStream: () => stream, decode() {}, getResult: () => ({ text: ' [BLANK_AUDIO] नमस्ते   दुनिया ', lang: 'hi' }) };
+  worker._test.setRequire((name) => {
+    log.push(['library', name]);
+    return { OfflineRecognizer: function Recognizer(config) { log.push(['language', config.modelConfig.whisper.language]); return recognizer; } };
+  });
+  try {
+    const files = { encoder: 'small-encoder.int8.onnx', decoder: 'small-decoder.int8.onnx', tokens: 'small-tokens.txt' };
+    const reply = worker.handle({ id: 1, type: 'transcribe', modelDir: 'D:/models/whisper-small', files, samples: new Float32Array(16000), rate: 16000, language: 'hi', threads: 2 });
+    assert.deepEqual(reply, { id: 1, ok: true, text: 'नमस्ते दुनिया', lang: 'hi' });
+    assert.deepEqual(log.filter(([key]) => key === 'library'), [['library', '@whisper/sherpa-onnx-node']], 'only the newer build was loaded for transcribing');
+    assert.deepEqual(log.find(([key]) => key === 'language'), ['language', 'hi']);
+    assert.deepEqual(log.find(([key]) => key === 'max_tokens_per_second'), ['max_tokens_per_second', String(worker.WHISPER_TOKENS_PER_SECOND)]);
+    assert.ok(worker.WHISPER_TOKENS_PER_SECOND >= 20, 'more than the library default of 6, which cuts a Hindi sentence after its first words');
+    worker.handle({ id: 2, type: 'ping' });
+    assert.deepEqual(log.filter(([key]) => key === 'library').map(([, name]) => name), ['@whisper/sherpa-onnx-node', 'sherpa-onnx-node'], 'a ping loads the main build');
+  } finally {
+    worker._test.setRequire((name) => require(name)); // eslint-disable-line global-require, import/no-dynamic-require
+  }
+});
+
+test('both sherpa-onnx builds are in the manifest and are unpacked from the app archive', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+  assert.match(manifest.dependencies['sherpa-onnx-node'], /^1\.12\.\d+$/, 'the voices and speaker models stay on the build they were checked with');
+  assert.match(manifest.dependencies['@whisper/sherpa-onnx-node'], /^npm:sherpa-onnx-node@2\.\d+\.\d+$/, 'the transcription reads on the newer build, installed under its own name');
+  assert.ok(manifest.build.asarUnpack.includes('node_modules/sherpa-onnx-*/**'), 'the native files of the voices and speaker models are unpacked');
+  assert.ok(manifest.build.asarUnpack.includes('node_modules/@whisper/**'), 'and those of the newer build, which sits under its own scope');
+  assert.match(require('./local-worker-host').friendlyWorkerError("Cannot find module '@whisper/sherpa-onnx-node'"), /library is missing/);
+  assert.match(require('./local-worker-host').friendlyWorkerError("Cannot find module 'sherpa-onnx-node'"), /library is missing/);
 });

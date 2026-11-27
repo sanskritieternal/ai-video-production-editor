@@ -124,7 +124,7 @@ const createLocalSpeaker = (deps) => {
       const reply = await ensureHost().request({ type: 'diarize', modelDir, samples: request.samples, rate: request.rate, numSpeakers: request.numSpeakers, threshold: request.threshold, threads: 2 }, timeoutMs);
       if (!reply.ok) return { ok: false, error: friendlyWorkerError(reply.error) };
       const segments = reply.segments.filter((segment) => Number.isFinite(segment.start) && Number.isFinite(segment.end) && segment.end > segment.start);
-      return { ok: true, segments, speakers: new Set(segments.map((segment) => segment.speaker)).size, seconds: request.seconds, workMs: now() - started };
+      return { ok: true, segments, speakers: new Set(segments.map((segment) => segment.speaker)).size, asked: request.numSpeakers, seconds: request.seconds, workMs: now() - started };
     });
   };
 

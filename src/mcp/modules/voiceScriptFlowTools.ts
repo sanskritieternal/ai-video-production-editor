@@ -118,7 +118,7 @@ const transcriptionFree = async (): Promise<boolean> => {
 type SpeakerRunner = {
   status: () => Promise<{ available: boolean; installed: boolean }>;
   check: (clips: Array<{ id: string; name: string; group?: string | null; item: unknown }>, options: { referenceId?: string }) => Promise<{ rows: Array<Record<string, unknown>>; groups: Array<Record<string, unknown>>; summary: string; referenceMissing?: string }>;
-  diarize: (item: unknown, options: { speakers?: number; threshold?: number; from?: number; to?: number }) => Promise<{ turns: Turn[]; speakers: number; seconds: number; workMs: number }>;
+  diarize: (item: unknown, options: { speakers?: number; threshold?: number; from?: number; to?: number }) => Promise<{ turns: Turn[]; speakers: number; asked?: number; seconds: number; workMs: number }>;
 };
 let speakerRunner: SpeakerRunner | null = null;
 /** Replaces the speaker tools (for tests, which have no desktop app and no models). */
@@ -645,6 +645,7 @@ const tools: StudioTool[] = [
       return {
         speakers: found.speakers, seconds: Math.round(found.seconds * 10) / 10, workSeconds: Math.round(found.workMs / 100) / 10,
         summary: describeTurns(found.turns),
+        ...(options.speakers && found.speakers !== options.speakers ? { askedNote: `You said ${options.speakers} speakers and ${found.speakers} ${found.speakers === 1 ? 'was' : 'were'} found: the voices were too alike for the model to tell apart, or one person only speaks over the others.` } : {}),
         ...(found.speakers === 1 && found.seconds >= 20 && !options.speakers ? { hint: 'Only one speaker was found. If more people speak, pass speakers with how many (best), or a lower threshold such as 0.25: voices that sound alike are merged at the default.' } : {}),
         perSpeaker: summary.map((entry) => ({ speaker: entry.label, speakerId: speakerIdOf(entry.speaker), seconds: entry.seconds, turns: entry.turns, firstAt: Math.round(entry.first * 10) / 10 })),
         turns: found.turns.map((turn) => ({ start: Math.round(turn.start * 100) / 100, end: Math.round(turn.end * 100) / 100, speaker: speakerName(turn.speaker), speakerId: speakerIdOf(turn.speaker) })),

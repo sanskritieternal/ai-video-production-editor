@@ -54,16 +54,17 @@ declare global {
                 /** A fingerprint of each clip (null for a clip too short to have one). */
                 embed: (payload: { clips: Array<{ samples: Float32Array; rate: number }> }) => Promise<{ ok: boolean; embeddings?: Array<Float32Array | null>; dim?: number; workMs?: number; needsInstall?: boolean; error?: string }>;
                 /** Who speaks when in a recording. numSpeakers 0 or left out finds the number. */
-                diarize: (payload: { samples: Float32Array; rate: number; numSpeakers?: number; threshold?: number }) => Promise<{ ok: boolean; segments?: Array<{ start: number; end: number; speaker: number }>; speakers?: number; seconds?: number; workMs?: number; needsInstall?: boolean; error?: string }>;
+                diarize: (payload: { samples: Float32Array; rate: number; numSpeakers?: number; threshold?: number }) => Promise<{ ok: boolean; segments?: Array<{ start: number; end: number; speaker: number }>; speakers?: number; asked?: number; seconds?: number; workMs?: number; needsInstall?: boolean; error?: string }>;
                 stop: () => Promise<{ ok: boolean }>;
             };
             localWhisper?: {
                 /** The offline transcription (Whisper base): where its model is and whether it is installed. */
                 status: () => Promise<import('./services/localWhisper').LocalWhisperStatus>;
-                install: () => Promise<{ ok: boolean; error?: string; canceled?: boolean; status?: import('./services/localWhisper').LocalWhisperStatus }>;
+                /** Installs one model by name (base, small or turbo; base when none is named). */
+                install: (payload?: { model?: string }) => Promise<{ ok: boolean; error?: string; canceled?: boolean; status?: import('./services/localWhisper').LocalWhisperStatus }>;
                 cancelInstall: () => Promise<{ ok: boolean; error?: string }>;
-                /** What Whisper hears in one stretch of speech of up to 30 seconds (no time for each word). */
-                transcribe: (payload: { samples: Float32Array; rate: number; language?: string }) => Promise<{ ok: boolean; text?: string; lang?: string; seconds?: number; workMs?: number; needsInstall?: boolean; error?: string }>;
+                /** What Whisper hears in one stretch of speech of up to 30 seconds (no time for each word), with the model named (base when none is). */
+                transcribe: (payload: { samples: Float32Array; rate: number; language?: string; model?: string }) => Promise<{ ok: boolean; text?: string; lang?: string; model?: string; seconds?: number; workMs?: number; needsInstall?: boolean; error?: string }>;
                 stop: () => Promise<{ ok: boolean }>;
             };
             scriptFile?: {

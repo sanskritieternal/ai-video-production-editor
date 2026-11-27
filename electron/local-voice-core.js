@@ -50,28 +50,41 @@ const SPEAKER = Object.freeze({
 });
 
 /**
- * Whisper base (multilingual) for the offline transcription (research E2). One 208 MB archive from the official sherpa-onnx ASR release; only the
- * int8 files (about 160 MB) are kept. GitHub lists no digest for it, so the checksum is the one measured when it was first downloaded (2026-11-27).
- * English is read well; Hindi is poor at this size (see the results in the research file), and the model gives no time for each word.
+ * Whisper (multilingual, int8) for the offline transcription (research E2), in three sizes from the official sherpa-onnx ASR release. Only the
+ * int8 files are kept (the archives also hold full-size files, three times the size). GitHub lists no digest for them, so each checksum is the one
+ * measured when it was first downloaded (2026-11-27). The models give no time for each word. Base reads English well and Hindi not at all; small reads
+ * Hindi in Devanagari with mistakes; turbo repeated itself on Hindi (see the results in the research file). They are read by sherpa-onnx 2.x (see local-voice-worker.js).
  */
-const WHISPER = Object.freeze({
-  id: 'whisper-base-int8-v1',
-  label: 'Offline transcription: Whisper base',
-  bytes: 207557382,
+const makeWhisper = (key, { label, bytes, sha256, needBytes, note }) => Object.freeze({
+  id: `whisper-${key}-int8-v1`,
+  key,
+  label,
+  note,
+  bytes,
   items: Object.freeze([
     Object.freeze({
-      name: 'sherpa-onnx-whisper-base.tar.bz2', kind: 'tar', strip: true, bytes: 207557382,
-      url: 'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-base.tar.bz2',
-      sha256: '911b2083efd7c0dca2ac3b358b75222660dc09fb716d64fbfc417ba6c99ff3de',
-      // Only these are unpacked: the archive also holds the full-size files, which are three times the size.
-      members: Object.freeze(['sherpa-onnx-whisper-base/base-encoder.int8.onnx', 'sherpa-onnx-whisper-base/base-decoder.int8.onnx', 'sherpa-onnx-whisper-base/base-tokens.txt']),
+      name: `sherpa-onnx-whisper-${key}.tar.bz2`, kind: 'tar', strip: true, bytes,
+      url: `https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-${key}.tar.bz2`,
+      sha256,
+      // Only these are unpacked.
+      members: Object.freeze([`sherpa-onnx-whisper-${key}/${key}-encoder.int8.onnx`, `sherpa-onnx-whisper-${key}/${key}-decoder.int8.onnx`, `sherpa-onnx-whisper-${key}/${key}-tokens.txt`]),
     }),
   ]),
   licence: 'MIT (OpenAI Whisper)',
-  files: ['base-encoder.int8.onnx', 'base-decoder.int8.onnx', 'base-tokens.txt'],
-  dirs: [],
-  needBytes: 600 * 1024 * 1024,
+  files: Object.freeze([`${key}-encoder.int8.onnx`, `${key}-decoder.int8.onnx`, `${key}-tokens.txt`]),
+  /** The file names the recogniser is built from, inside the model's folder. */
+  whisper: Object.freeze({ encoder: `${key}-encoder.int8.onnx`, decoder: `${key}-decoder.int8.onnx`, tokens: `${key}-tokens.txt` }),
+  dirs: Object.freeze([]),
+  needBytes,
 });
+
+const WHISPER_MODELS = Object.freeze({
+  base: makeWhisper('base', { label: 'Whisper base', bytes: 207557382, sha256: '911b2083efd7c0dca2ac3b358b75222660dc09fb716d64fbfc417ba6c99ff3de', needBytes: 600 * 1024 * 1024, note: 'The fastest (about a fifth of the recording\'s length on a laptop). English is read well. Other languages come out in the wrong letters or with the wrong words: Hindi is not usable.' }),
+  small: makeWhisper('small', { label: 'Whisper small', bytes: 639387718, sha256: '486a46afbb7ba798507190ffe02fea2dd726049af212e774537efac6afb210a6', needBytes: 1400 * 1024 * 1024, note: 'About as long as the recording on a laptop, and about 1 GB of memory. English is read well. Hindi comes out in Devanagari and is readable, with about one letter in six wrong on clean voices; Gujarati comes out in Devanagari letters, not Gujarati ones. The model to use for Hindi.' }),
+  turbo: makeWhisper('turbo', { label: 'Whisper turbo', bytes: 563790207, sha256: 'b11acbbcd660b44a8e0df33724feb5aaa709cf65668f2823d59f656312544f22', needBytes: 1800 * 1024 * 1024, note: 'The slowest (two to five times the recording\'s length on a laptop) and about 3 GB of memory. English is read as well as with small. In the tests Hindi repeated one syllable until it ran out, so use small for Hindi.' }),
+});
+/** The first model, kept under its old name. */
+const WHISPER = WHISPER_MODELS.base;
 
 // The ids are the model's own table (id2speaker, read from the model file). English and Hindi only: the other languages of the model are
 // not offered because nobody has listened to them here.
@@ -218,6 +231,6 @@ const sha256File = (file) => new Promise((resolve, reject) => {
 const langOf = (voice) => (voice.language === 'hi' ? 'hi' : 'en');
 
 module.exports = {
-  KOKORO, SPEAKER, WHISPER, VOICES, DEFAULT_VOICE, DEFAULT_HINDI_VOICE, MAX_TEXT_CHARS, MAX_REQUEST_CHARS, PIECE_CHARS, MARKER,
+  KOKORO, SPEAKER, WHISPER, WHISPER_MODELS, VOICES, DEFAULT_VOICE, DEFAULT_HINDI_VOICE, MAX_TEXT_CHARS, MAX_REQUEST_CHARS, PIECE_CHARS, MARKER,
   voiceById, speedFromRate, checkSpeakRequest, encodeWav16, splitForSpeech, joinWav16, modelDirOf, readModelState, readPackState, packItems, packDirOf, sha256File, langOf,
 };

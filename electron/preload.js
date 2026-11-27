@@ -100,7 +100,7 @@ contextBridge.exposeInMainWorld('electron', {
   },
   localWhisper: {
     status: () => ipcRenderer.invoke('localWhisper:status'),
-    install: () => ipcRenderer.invoke('localWhisper:install'),
+    install: (payload) => ipcRenderer.invoke('localWhisper:install', payload),
     cancelInstall: () => ipcRenderer.invoke('localWhisper:cancelInstall'),
     transcribe: (payload) => ipcRenderer.invoke('localWhisper:transcribe', payload),
     stop: () => ipcRenderer.invoke('localWhisper:stop'),

@@ -3,12 +3,17 @@
 // is read by the model in the desktop app, and the words are placed on the speech. Free, offline, no key. English is read well; Hindi is poor
 // at this model size, so the result says which language Whisper heard and the Voice page says what to expect.
 import type { TimedTranscript } from './transcriptionService';
-import { rememberLocalWhisperInstalled } from './transcriptionService';
+import { getLocalWhisperLanguage, getLocalWhisperModel, rememberLocalWhisperInstalled } from './transcriptionService';
 import { decodeAudioBytes } from './voiceSampleDecode';
 import { analyzeSpeechRuns } from './voiceSpeechMap';
 import { cutSamples, resampleLinear, SPEAKER_RATE } from './speakerAudio';
 import { assembleTranscript, looksLikeNoise, planChunks, type ChunkReading } from './whisperChunks';
 import { startTask } from './taskCenter';
+
+export type LocalWhisperModelInfo = {
+  key: string; id: string; label: string; note: string; bytes: number; licence: string; needBytes: number;
+  installed: boolean; missing: string[]; installing: boolean; items: Array<{ name: string; bytes: number; url: string }>;
+};
 
 export type LocalWhisperStatus = {
   ok: true;
@@ -21,10 +26,13 @@ export type LocalWhisperStatus = {
   workerRunning: boolean;
   freeBytes: number | null;
   pack: { id: string; label: string; bytes: number; licence: string; needBytes: number; items: Array<{ name: string; bytes: number; url: string }> };
+  /** Every model the app can install, with whether each is installed. */
+  models: LocalWhisperModelInfo[];
   limits: { chunkSeconds: number };
 };
 
-export const LOCAL_WHISPER_MODEL_ID = 'whisper-base-int8';
+/** What the transcript's model field says for a model size, e.g. "whisper-small-int8". */
+export const localWhisperModelId = (model: string): string => `whisper-${model}-int8`;
 
 export const isLocalWhisperBridgeAvailable = (): boolean => typeof window !== 'undefined' && Boolean(window.electron?.localWhisper);
 
@@ -33,7 +41,8 @@ export const fetchLocalWhisperStatus = async (): Promise<LocalWhisperStatus | nu
   const bridge = typeof window !== 'undefined' ? window.electron?.localWhisper : undefined;
   if (!bridge) return null;
   const status = await bridge.status();
-  rememberLocalWhisperInstalled(status.installed);
+  // What counts is the model chosen for transcription.
+  rememberLocalWhisperInstalled(status.models.find((model) => model.key === getLocalWhisperModel())?.installed ?? status.installed);
   return status;
 };
 
@@ -48,11 +57,14 @@ const base64ToBuffer = (base64: string): ArrayBuffer => {
  * What Whisper hears in a recording, with the words placed on the speech. `language` is a two-letter code, or left out to let the model
  * decide for each stretch. Shows in the Activity panel while it runs, and can be canceled there between two stretches.
  */
-export const transcribeLocally = async (audio: { base64: string; mimeType: string; durationSeconds?: number }, options: { language?: string } = {}): Promise<TimedTranscript> => {
+export const transcribeLocally = async (audio: { base64: string; mimeType: string; durationSeconds?: number }, options: { language?: string; model?: string } = {}): Promise<TimedTranscript> => {
   const bridge = typeof window !== 'undefined' ? window.electron?.localWhisper : undefined;
   if (!bridge) throw new Error('The offline transcription runs in the desktop app.');
   let canceled = false;
-  const task = startTask({ label: 'Local transcription (Whisper base)', kind: 'audio', provider: 'local', modelId: LOCAL_WHISPER_MODEL_ID, message: 'Reading the recording…', cancel: () => { canceled = true; }, cancelMessage: 'Transcription canceled.' });
+  // The model and the language are the ones chosen on the Voice page, unless the caller says otherwise.
+  const model = options.model || getLocalWhisperModel();
+  const language = options.language ?? getLocalWhisperLanguage();
+  const task = startTask({ label: `Local transcription (Whisper ${model})`, kind: 'audio', provider: 'local', modelId: localWhisperModelId(model), message: 'Reading the recording…', cancel: () => { canceled = true; }, cancelMessage: 'Transcription canceled.' });
   try {
     const decoded = await decodeAudioBytes(base64ToBuffer(audio.base64), 'recording');
     const samples = resampleLinear(decoded.samples, decoded.rate, SPEAKER_RATE);
@@ -63,7 +75,7 @@ export const transcribeLocally = async (audio: { base64: string; mimeType: strin
     for (const [index, chunk] of chunks.entries()) {
       if (canceled) { task.cancel(); throw new Error('The transcription was canceled.'); }
       task.update({ progress: index / chunks.length, message: `Part ${index + 1} of ${chunks.length}…` });
-      const result = await bridge.transcribe({ samples: cutSamples(samples, SPEAKER_RATE, chunk.start, chunk.end), rate: SPEAKER_RATE, ...(options.language ? { language: options.language } : {}) });
+      const result = await bridge.transcribe({ samples: cutSamples(samples, SPEAKER_RATE, chunk.start, chunk.end), rate: SPEAKER_RATE, model, ...(language ? { language } : {}) });
       if (!result.ok) {
         if (result.needsInstall) rememberLocalWhisperInstalled(false);
         throw new Error(result.error || 'The offline transcription failed.');
@@ -74,7 +86,7 @@ export const transcribeLocally = async (audio: { base64: string; mimeType: strin
     const assembled = assembleTranscript(readings);
     if (!assembled.words.length) throw new Error('The offline transcription heard no words. Check that the recording has clear speech.');
     task.complete('Transcript ready');
-    return { transcript: assembled.transcript, words: assembled.words, ...(assembled.languageCode ? { languageCode: assembled.languageCode } : {}), provider: 'local-whisper', modelId: LOCAL_WHISPER_MODEL_ID };
+    return { transcript: assembled.transcript, words: assembled.words, ...(assembled.languageCode ? { languageCode: assembled.languageCode } : {}), provider: 'local-whisper', modelId: localWhisperModelId(model) };
   } catch (error) {
     if (!canceled) task.fail(error);
     throw error;

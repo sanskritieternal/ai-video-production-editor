@@ -7,7 +7,7 @@
 const core = require('./local-voice-core');
 const { createWorkerHost, friendlyWorkerError } = require('./local-worker-host');
 
-const { WHISPER } = core;
+const { WHISPER, WHISPER_MODELS } = core;
 const IDLE_STOP_MS = 2 * 60 * 1000;
 const LIMITS = {
   /** Whisper takes 30 s; a little less is asked so the end of a stretch is never cut. */
@@ -33,7 +33,11 @@ const checkTranscribeRequest = (request) => {
 };
 
 const createLocalWhisper = (deps) => {
-  const { store, forkWorker, workerFile, pack = WHISPER, idleMs = IDLE_STOP_MS, setTimer = setTimeout, clearTimer = clearTimeout, now = Date.now } = deps;
+  const { store, forkWorker, workerFile, idleMs = IDLE_STOP_MS, setTimer = setTimeout, clearTimer = clearTimeout, now = Date.now } = deps;
+  // The models by name (base, small, turbo). A single `pack` stands for the base model (the tests use it).
+  const packs = deps.pack ? { base: deps.pack } : (deps.packs || WHISPER_MODELS);
+  const pack = packs.base || WHISPER;
+  const packOf = (key) => (typeof key === 'string' && Object.prototype.hasOwnProperty.call(packs, key) ? packs[key] : null);
   let host = null;
 
   const ensureHost = () => {
@@ -42,26 +46,43 @@ const createLocalWhisper = (deps) => {
     return host;
   };
 
+  const describe = (key, dir) => {
+    const model = packs[key];
+    const state = core.readPackState(dir, model);
+    return {
+      key, id: model.id, label: model.label, note: model.note || '', bytes: model.bytes, licence: model.licence, needBytes: model.needBytes,
+      installed: state.installed, missing: state.installed ? [] : state.missing, installing: store.installing() === model.id,
+      items: core.packItems(model).map((item) => ({ name: item.name, bytes: item.bytes, url: item.url })),
+    };
+  };
+
   const status = async () => {
     const { dir, chosen } = await store.currentFolder();
-    const state = core.readPackState(dir, pack);
+    const models = Object.keys(packs).map((key) => describe(key, dir));
+    const first = models.find((model) => model.key === 'base') || models[0];
     return {
       ok: true,
       supported: true,
       modelsDir: dir,
       folderChosen: chosen,
-      installed: state.installed,
-      missing: state.installed ? [] : state.missing,
-      installing: store.installing() === pack.id,
+      // The first model's state, as before; every model is in `models`.
+      installed: first.installed,
+      missing: first.missing,
+      installing: models.some((model) => model.installing),
       workerRunning: Boolean(host && host.running()),
       freeBytes: await store.freeBytesAt(dir),
-      pack: { id: pack.id, label: pack.label, bytes: pack.bytes, licence: pack.licence, needBytes: pack.needBytes, items: core.packItems(pack).map((item) => ({ name: item.name, bytes: item.bytes, url: item.url })) },
+      pack: { id: pack.id, label: pack.label, bytes: pack.bytes, licence: pack.licence, needBytes: pack.needBytes, items: first.items },
+      models,
       limits: { chunkSeconds: LIMITS.chunkSeconds },
     };
   };
 
-  const startInstall = async () => {
-    const result = await store.installPack(pack);
+  /** Installs one model by name (the base model when none is named). */
+  const startInstall = async (payload) => {
+    const key = payload && typeof payload === 'object' && payload.model !== undefined ? payload.model : 'base';
+    const chosen = packOf(key);
+    if (!chosen) return { ok: false, error: `There is no model called "${String(key).slice(0, 20)}".` };
+    const result = await store.installPack(chosen);
     return result.ok ? { ...result, status: await status() } : result;
   };
 
@@ -69,15 +90,18 @@ const createLocalWhisper = (deps) => {
   const transcribe = async (payload) => {
     const request = checkTranscribeRequest(payload);
     if (!request.ok) return request;
+    const key = payload && typeof payload === 'object' && payload.model !== undefined ? payload.model : 'base';
+    const chosen = packOf(key);
+    if (!chosen) return { ok: false, error: `There is no model called "${String(key).slice(0, 20)}".` };
     if (store.installing()) return { ok: false, error: 'A model is still being installed.' };
     const { dir } = await store.currentFolder();
-    const state = core.readPackState(dir, pack);
-    if (!state.installed) return { ok: false, error: 'The offline transcription model is not installed yet. Install it from the Voice page.', needsInstall: true };
+    const state = core.readPackState(dir, chosen);
+    if (!state.installed) return { ok: false, error: `The offline transcription model (${chosen.label}) is not installed yet. Install it from the Voice page.`, needsInstall: true };
     const started = now();
     try {
-      const reply = await ensureHost().request({ type: 'transcribe', modelDir: state.dir, samples: request.samples, rate: request.rate, language: request.language, threads: 2 });
+      const reply = await ensureHost().request({ type: 'transcribe', modelDir: state.dir, files: chosen.whisper || { encoder: 'base-encoder.int8.onnx', decoder: 'base-decoder.int8.onnx', tokens: 'base-tokens.txt' }, samples: request.samples, rate: request.rate, language: request.language, threads: 2 });
       if (!reply.ok) return { ok: false, error: friendlyWorkerError(reply.error) };
-      return { ok: true, text: reply.text, lang: reply.lang, seconds: request.seconds, workMs: now() - started };
+      return { ok: true, text: reply.text, lang: reply.lang, model: chosen.key || 'base', seconds: request.seconds, workMs: now() - started };
     } catch (error) {
       return { ok: false, error: friendlyWorkerError(error instanceof Error ? error.message : String(error)) };
     }
@@ -91,7 +115,7 @@ const createLocalWhisper = (deps) => {
 const registerLocalWhisperIpc = (ipcMain, deps) => {
   const engine = createLocalWhisper(deps);
   ipcMain.handle('localWhisper:status', () => engine.status());
-  ipcMain.handle('localWhisper:install', () => engine.startInstall());
+  ipcMain.handle('localWhisper:install', (_event, payload) => engine.startInstall(payload || {}));
   ipcMain.handle('localWhisper:cancelInstall', () => engine.cancelInstall());
   ipcMain.handle('localWhisper:transcribe', (_event, payload) => engine.transcribe(payload || {}));
   ipcMain.handle('localWhisper:stop', () => engine.stopWorker());

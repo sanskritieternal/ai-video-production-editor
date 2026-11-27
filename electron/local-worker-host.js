@@ -4,7 +4,7 @@
 
 const friendlyWorkerError = (message) => {
   const text = String(message || 'The local model failed.');
-  if (/Cannot find module 'sherpa-onnx-node'|MODULE_NOT_FOUND/.test(text)) return 'The local model library is missing from this build of the app.';
+  if (/Cannot find module '(@whisper\/)?sherpa-onnx-node'|MODULE_NOT_FOUND/.test(text)) return 'The local model library is missing from this build of the app.';
   if (/The local voice worker (stopped|did not answer)/.test(text)) return text;
   return `Local model failed: ${text.slice(0, 300)}`;
 };

@@ -136,3 +136,23 @@ test('the offline provider can be chosen, is free, and needs the desktop app and
   values.set('transcription_provider_v1', 'something-else');
   assert.equal(getTranscriptionProvider(), 'gemini', 'an unknown value falls back to Gemini');
 });
+
+test('the offline model size and language are remembered, and anything unknown falls back to base and "detect"', async () => {
+  const { getLocalWhisperLanguage, getLocalWhisperModel, setLocalWhisperLanguage, setLocalWhisperModel } = await import('./transcriptionService.ts');
+  assert.equal(getLocalWhisperModel(), 'base');
+  assert.equal(getLocalWhisperLanguage(), '');
+  setLocalWhisperModel('small');
+  setLocalWhisperLanguage('hi');
+  assert.equal(getLocalWhisperModel(), 'small');
+  assert.equal(getLocalWhisperLanguage(), 'hi');
+  setLocalWhisperModel('turbo');
+  assert.equal(getLocalWhisperModel(), 'turbo');
+  values.set('local_whisper_model_v1', 'huge');
+  values.set('local_whisper_language_v1', 'klingon');
+  assert.equal(getLocalWhisperModel(), 'base', 'a name that is not a model is not used');
+  assert.equal(getLocalWhisperLanguage(), '', 'a language that is not offered is not used');
+  setLocalWhisperModel('gigantic' as never);
+  setLocalWhisperLanguage('xx');
+  assert.equal(values.get('local_whisper_model_v1'), 'base', 'nothing unknown is stored');
+  assert.equal(values.get('local_whisper_language_v1'), '');
+});

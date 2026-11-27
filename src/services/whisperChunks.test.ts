@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WHISPER_CHUNK, assembleTranscript, looksLikeNoise, placeChunkWords, planChunks } from './whisperChunks.ts';
+import { WHISPER_CHUNK, WHISPER_LANGUAGES, WHISPER_MODEL_KEYS, assembleTranscript, isWhisperLanguage, isWhisperModelKey, looksLikeNoise, placeChunkWords, planChunks } from './whisperChunks.ts';
 
 test('speech is grouped into stretches of at most 28 s, each ending at a pause, with a little quiet kept round it', () => {
   const runs = [{ start: 1, end: 6 }, { start: 7, end: 14 }, { start: 15, end: 22 }, { start: 23, end: 30 }, { start: 31, end: 36 }];
@@ -61,4 +61,18 @@ test('the filler Whisper invents on noise is recognised', () => {
   assert.equal(looksLikeNoise('you you you you you you you you'), true);
   assert.equal(looksLikeNoise('The morning train leaves at six.'), false);
   assert.equal(looksLikeNoise('Thank you.'), false);
+});
+
+test('the model sizes and languages the page offers are checked by name', () => {
+  assert.deepEqual([...WHISPER_MODEL_KEYS], ['base', 'small', 'turbo']);
+  assert.equal(isWhisperModelKey('small'), true);
+  assert.equal(isWhisperModelKey('Small'), false);
+  assert.equal(isWhisperModelKey('__proto__'), false);
+  assert.equal(isWhisperModelKey(null), false);
+  assert.equal(WHISPER_LANGUAGES[0].code, '', 'the first choice is to detect the language');
+  assert.equal(isWhisperLanguage(''), true);
+  assert.equal(isWhisperLanguage('hi'), true);
+  assert.equal(isWhisperLanguage('HI'), false);
+  assert.equal(isWhisperLanguage(undefined), false);
+  assert.equal(new Set(WHISPER_LANGUAGES.map((entry) => entry.code)).size, WHISPER_LANGUAGES.length, 'no language is listed twice');
 });

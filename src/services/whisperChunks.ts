@@ -82,3 +82,18 @@ export const looksLikeNoise = (text: string): boolean => {
   const tokens = clean.toLowerCase().split(/\s+/);
   return tokens.length >= 6 && new Set(tokens).size <= Math.max(1, Math.floor(tokens.length / 6));
 };
+
+// ---- which model, and which language -------------------------------------------------------------------------------------------
+
+/** The Whisper sizes the app can install, smallest first (see electron/local-voice-core.js for what each is). */
+export const WHISPER_MODEL_KEYS = ['base', 'small', 'turbo'] as const;
+export type WhisperModelKey = typeof WHISPER_MODEL_KEYS[number];
+export const isWhisperModelKey = (value: unknown): value is WhisperModelKey => typeof value === 'string' && (WHISPER_MODEL_KEYS as readonly string[]).includes(value);
+
+/** The languages offered for the offline transcription: none (the model decides for each stretch, from the sound) or one. Whisper knows about a hundred. */
+export const WHISPER_LANGUAGES: Array<{ code: string; label: string }> = [
+  { code: '', label: 'Detect the language' }, { code: 'en', label: 'English' }, { code: 'hi', label: 'Hindi' }, { code: 'gu', label: 'Gujarati' }, { code: 'mr', label: 'Marathi' },
+  { code: 'bn', label: 'Bengali' }, { code: 'ta', label: 'Tamil' }, { code: 'te', label: 'Telugu' }, { code: 'ur', label: 'Urdu' }, { code: 'es', label: 'Spanish' },
+  { code: 'fr', label: 'French' }, { code: 'de', label: 'German' }, { code: 'pt', label: 'Portuguese' }, { code: 'ar', label: 'Arabic' }, { code: 'ja', label: 'Japanese' }, { code: 'zh', label: 'Chinese' },
+];
+export const isWhisperLanguage = (value: unknown): value is string => typeof value === 'string' && WHISPER_LANGUAGES.some((entry) => entry.code === value);

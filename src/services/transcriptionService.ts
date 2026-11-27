@@ -3,6 +3,7 @@ import { recordUsage } from '../utils/usageTracker.ts';
 import { assertProviderOutputReady } from './providerOutputPreflight.ts';
 import { startTask } from './taskCenter.ts';
 import { limitKeyTerms } from './voiceKeyTerms.ts';
+import { isWhisperLanguage, isWhisperModelKey, type WhisperModelKey } from './whisperChunks.ts';
 
 /** local-whisper: Whisper base on this computer (desktop app, installed on the Voice page): free, offline, no key; the word times are placed on the speech. */
 export type TranscriptionProvider = 'gemini' | 'elevenlabs-scribe-v3' | 'local-whisper';
@@ -27,6 +28,28 @@ export const setTranscriptionProvider = (provider: TranscriptionProvider): void 
 
 /** True when the provider chosen now costs nothing and sends nothing out (the offline one): callers then skip the "this can use credits" question. */
 export const transcriptionIsFree = (): boolean => getTranscriptionProvider() === 'local-whisper';
+
+/** The offline transcription's model size (base, small or turbo) and language ("" = detect), kept with the other settings of this page. */
+export const LOCAL_WHISPER_MODEL_KEY = 'local_whisper_model_v1';
+export const LOCAL_WHISPER_LANGUAGE_KEY = 'local_whisper_language_v1';
+export const getLocalWhisperModel = (): WhisperModelKey => {
+  if (typeof window === 'undefined') return 'base';
+  const saved = window.localStorage.getItem(LOCAL_WHISPER_MODEL_KEY);
+  return isWhisperModelKey(saved) ? saved : 'base';
+};
+export const setLocalWhisperModel = (model: WhisperModelKey): void => {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(LOCAL_WHISPER_MODEL_KEY, isWhisperModelKey(model) ? model : 'base');
+};
+export const getLocalWhisperLanguage = (): string => {
+  if (typeof window === 'undefined') return '';
+  const saved = window.localStorage.getItem(LOCAL_WHISPER_LANGUAGE_KEY);
+  return isWhisperLanguage(saved) ? saved : '';
+};
+export const setLocalWhisperLanguage = (language: string): void => {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(LOCAL_WHISPER_LANGUAGE_KEY, isWhisperLanguage(language) ? language : '');
+};
 
 // What the page last learned about the offline model (see localWhisper.ts); unknown counts as possible, and a transcription says what to do when it is missing.
 let whisperInstalled: boolean | undefined;
@@ -119,6 +142,8 @@ export const transcribeAudioWithSelectedProvider = async (audio: TranscriptionAu
   try { kept = await import('./voiceAnswersApp'); } catch { kept = undefined; }
   if (!kept) return transcribeAskingTheService(audio);
   const provider = getTranscriptionProvider();
-  const model = provider === 'elevenlabs-scribe-v3' ? ELEVENLABS_SCRIBE_MODEL_ID : provider === 'local-whisper' ? 'whisper-base-int8' : 'gemini-3.1-flash-preview';
+  // The kept answer is by model and by language, so a transcript made with Whisper base is not reused for Whisper small, or for another language.
+  // "v2" is the library the transcription reads on since 3.2.121 (the one before wrote Hindi with half its letters missing): older kept answers are not reused.
+  const model = provider === 'elevenlabs-scribe-v3' ? ELEVENLABS_SCRIBE_MODEL_ID : provider === 'local-whisper' ? `whisper-${getLocalWhisperModel()}-int8-v2${getLocalWhisperLanguage() ? `-${getLocalWhisperLanguage()}` : ''}` : 'gemini-3.1-flash-preview';
   return (await kept.rememberTranscript(audio, provider, model, () => transcribeAskingTheService(audio), options)).value;
 };

@@ -20,6 +20,20 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.121] - 2026-11-27
+
+Built and checked from source; not packaged or tagged yet.
+
+### Added
+
+- **Whisper small and turbo for the offline transcription, and a language choice.** The Offline transcription box on the Voice page now lists three models: base (208 MB, the first one), small (639 MB) and turbo (564 MB). Each is its own install button (one download from the official sherpa-onnx release on github.com, checked against its pinned SHA-256 before it is unpacked, shown with its size and a sentence on what to expect), a radio button chooses the one to use, and a list chooses the language (detect it, English, Hindi, Gujarati, Marathi, Bengali, Tamil, Telugu, Urdu, Spanish, French, German, Portuguese, Arabic, Japanese, Chinese). The choice is kept, and a transcript is now kept by model and language, so one made with base is not reused for small. Measured on this PC with known sentences: **small reads English as well as base and Hindi in Devanagari with mistakes** (about one letter in six wrong on clean voices: "आज सुबह मोसम बहुत सुन्दर है और हम सब भाजार जाकर ताजे प्ल कहरी देंगे" for "आज सुबह मौसम बहुत सुंदर है, और हम सब बाज़ार जाकर ताज़े फल खरीदेंगे"), reading takes about as long as the recording and about 1 GB of memory. Gujarati comes out in Devanagari letters, not Gujarati ones. **Turbo reads English as well but repeated one syllable on every Hindi clip**, takes two to five times the recording's length and about 3 GB, so use small for Hindi. Base does not read Hindi (Urdu or Latin letters).
+- `voice_diarize` says how many speakers it was asked for and how many it found.
+
+### Fixed
+
+- **Hindi was transcribed with about half its letters missing.** The library used for the voices (sherpa-onnx-node 1.12.40) drops the pieces of a letter that Whisper writes in several tokens, so every Devanagari sentence came out as a string of fragments ("सह मोसम हत सन्र है र हम स"), whatever the model size; it also cuts a sentence after the first words at its default limit of 6 tokens for each second of speech. The transcription now reads on sherpa-onnx-node 2.0.3, installed beside the other under its own name (`@whisper/sherpa-onnx-node`; 23 MB more on Windows; each runs in its own process) and with the limit raised to 30. The voices and the speaker models stay on 1.12.40, which they were checked with.
+- **Asking for a number of speakers could return fewer.** On a real two-person recording the clustering returned one speaker when two were asked for. When fewer are found than asked for, the thresholds 0.5 down to 0.25 are tried in turn and the result with the most speakers that is not more than asked for is kept. The four real recordings tried (one with four speakers, three with two) were all counted right at the default without being told.
+
 ## [3.2.120] - 2026-11-27
 
 Built and checked from source; not packaged or tagged yet.
