@@ -20,6 +20,18 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.122] - 2026-11-27
+
+Built and checked from source; not packaged or tagged yet.
+
+### Added
+
+- **A reference voice for each character, and a stop when a line drifts.** In Character voices, a character with a locked voice can keep a clip of themselves sounding the way they should ("Keep as the reference", at least 3 s of speech; "Remove the reference"). Only the fingerprint of the voice (512 numbers) is kept with the character, never the clip, and it goes into the voices file as numbers only. It survives a replaced voice (a new engine for the same character). Then: (1) **`voice_speak` with `character`** compares the new line with the reference on this computer (free, offline, needs the speaker tools); a line that sounds like a **different voice** (under 0.80) is added to the Media Bin but **not placed on the Timeline**, the result says `needsYou: true` with a message, and the page shows a notice, so an unattended run stops at that line instead of building a wrong voice into the cut; `ignoreReference: true` places it after a person listened. A line that is only "worth a listen" (0.80 to 0.90) is flagged in the result but does not stop the run, and a missing tool or a failed comparison is reported and does not stop it either. (2) **`voice_character_reference_set`** keeps or clears the reference from a Media Bin clip; `voice_characters_list` says that one exists (never the numbers). (3) **`voice_check_drift`** has a `character` option, and a group named like a character that has a reference is compared with it, so one clip is enough. (4) **On the Voice page**, lines spoken in a character's voice are compared with its reference as soon as they are made (clips are badged "different voice 0.69" and a notice says how many), and "Check voices" compares a speaker with the reference of the character of that name. Checked live from source with the real local voices and speaker models: the reference was kept from a 3.9 s clip (0.91 for another line of the same voice, 0.65 and 0.72 for two other voices), a new line in the same voice scored 0.96 and was placed, after the voice was changed the next line scored 0.65, was stopped with `needsYou` and a notice, and `ignoreReference` let it through; the dialog and the Voice page badge were driven in the isolated window.
+
+### Changed
+
+- The characters' voices file says that a reference voice is only the fingerprint of a voice, never a recording.
+
 ## [3.2.121] - 2026-11-27
 
 Built and checked from source; not packaged or tagged yet.

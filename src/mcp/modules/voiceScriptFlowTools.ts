@@ -22,7 +22,8 @@ import { DUCK, applyOriginalSound, type OriginalSoundMode } from '../../services
 import { describeTrims, trimClip, type ClipTrim } from '../../services/voiceTrim.ts';
 import { describeTuning, sanitizeTuning, type ElevenTuning } from '../../services/elevenLabsSettings.ts';
 import { describeDeliveryOf, directLines, directionPrompt, linesOfSpeaker, parseDirectionAnswer } from '../../services/voiceDirect.ts';
-import { VOICE_PROFILE_ENGINES, describeProfile, findCharacterForSpeaker, lockVoice, profileUnusableReason, sanitizeProfile, summarizeVoices, type CharacterVoiceProfile } from '../../services/characterVoice.ts';
+import { VOICE_PROFILE_ENGINES, describeProfile, findCharacterForSpeaker, lockVoice, profileUnusableReason, referenceVoicesForGroups, sanitizeProfile, summarizeVoices, withReference, type CharacterVoiceProfile } from '../../services/characterVoice.ts';
+import { REFERENCE_NOTE, describeReference, judgeNewLine, type MadeReference, type ReferenceCheck, type VoiceReference } from '../../services/voiceReference.ts';
 import { getExtra, setExtra } from '../projectExtras.ts';
 import { DEFAULT_VOICES } from '../../services/voiceDefaults.ts';
 import type { ReferenceItem } from '../../types.ts';
@@ -117,8 +118,12 @@ const transcriptionFree = async (): Promise<boolean> => {
 /** The offline speaker tools (who speaks, does a voice stay the same): in the app they run in the desktop app's worker; tests replace them. */
 type SpeakerRunner = {
   status: () => Promise<{ available: boolean; installed: boolean }>;
-  check: (clips: Array<{ id: string; name: string; group?: string | null; item: unknown }>, options: { referenceId?: string }) => Promise<{ rows: Array<Record<string, unknown>>; groups: Array<Record<string, unknown>>; summary: string; referenceMissing?: string }>;
+  check: (clips: Array<{ id: string; name: string; group?: string | null; item: unknown }>, options: { referenceId?: string; references?: Record<string, { name: string; embedding: ArrayLike<number> }> }) => Promise<{ rows: Array<Record<string, unknown>>; groups: Array<Record<string, unknown>>; summary: string; referenceMissing?: string }>;
   diarize: (item: unknown, options: { speakers?: number; threshold?: number; from?: number; to?: number }) => Promise<{ turns: Turn[]; speakers: number; asked?: number; seconds: number; workMs: number }>;
+  /** Keeps the voice of a clip as a reference (the fingerprint only). */
+  fingerprint: (item: unknown, label: string) => Promise<MadeReference>;
+  /** How a new line compares with a reference. */
+  lineCheck: (item: unknown, reference: VoiceReference) => Promise<ReferenceCheck>;
 };
 let speakerRunner: SpeakerRunner | null = null;
 /** Replaces the speaker tools (for tests, which have no desktop app and no models). */
@@ -130,7 +135,14 @@ const realSpeakerRunner = (): SpeakerRunner => ({
   },
   check: async (clips, options) => (await import('../../services/localSpeaker')).checkClipsForDrift(clips as Parameters<typeof import('../../services/localSpeaker').checkClipsForDrift>[0], options),
   diarize: async (item, options) => (await import('../../services/localSpeaker')).diarizeClip(item as Parameters<typeof import('../../services/localSpeaker').diarizeClip>[0], options),
+  fingerprint: async (item, label) => (await import('../../services/localSpeaker')).referenceFromClip(item as Parameters<typeof import('../../services/localSpeaker').referenceFromClip>[0], label),
+  lineCheck: async (item, reference) => (await import('../../services/localSpeaker')).checkLineAgainstReference(item as Parameters<typeof import('../../services/localSpeaker').checkLineAgainstReference>[0], reference),
 });
+
+/** Tells the person in the app that a run is waiting for them (the tool result tells the agent). Nothing happens where there is no page, as in tests. */
+const tellThePerson = async (message: string): Promise<void> => {
+  try { (await import('../../services/appDialogs.ts')).notify(message, { tone: 'warning' }); } catch { /* no page, no notice */ }
+};
 const SPEAKER_TOOLS_NOT_INSTALLED = 'The speaker tools are not installed yet. Ask the user to open the Voice page, find "Speaker tools (offline)" and press Install (two files, about 36 MB, from the official sherpa-onnx release); an agent cannot install them.';
 /** Throws a sentence that says what to do when the speaker tools cannot run; returns the runner when they can. */
 const requireSpeakerTools = async (): Promise<SpeakerRunner> => {
@@ -220,7 +232,7 @@ const tools: StudioTool[] = [
   },
   {
     name: 'voice_speak',
-    description: 'Speaks text with the Voice page engines and adds the clip to the Media Bin, optionally on a free audio track (at the playhead unless start is given). engine "edge" is free (desktop app, voice like "en-US-AriaNeural" or "hi-IN-SwaraNeural"); "windows" is free and offline (voice like "Microsoft Zira Desktop"); "local" is free and offline too (Kokoro, English and Hindi; voice like "af_heart", "bm_george" or the Hindi "hf_alpha" and "hm_omega"; the model must have been installed on the Voice page, an agent cannot install it, and it takes about 2 s of work per second of speech on a weak PC); azure (same voice names as edge, needs an Azure key set on the Voice page), gemini, elevenlabs and minimax spend credits and need confirm: true. "custom" is the voice server set up on the Voice page (VoiceStudio, voxwell, Mirli or any OpenAI-style server): free on this computer or your own network, but a service outside your network spends money and needs confirm: true; the voice is a voice name or id of that server (see voice_server_get). The text may hold directives: [pause 1s], [pause 500ms], [beat], [long pause] (real silence, at most 10 s) and [[shown|spoken]] (captions show the first, the voice says the second, for example [[NPX|N P X]]); any other [tag] is not spoken. Never write stage directions such as (whispering) in the text: the voice would say them aloud. Check a script first with voice_script_check. To build a scene with several speakers, make each line with placeOnTimeline: false and then place them all with voice_dialogue_place.',
+    description: 'Speaks text with the Voice page engines and adds the clip to the Media Bin, optionally on a free audio track (at the playhead unless start is given). engine "edge" is free (desktop app, voice like "en-US-AriaNeural" or "hi-IN-SwaraNeural"); "windows" is free and offline (voice like "Microsoft Zira Desktop"); "local" is free and offline too (Kokoro, English and Hindi; voice like "af_heart", "bm_george" or the Hindi "hf_alpha" and "hm_omega"; the model must have been installed on the Voice page, an agent cannot install it, and it takes about 2 s of work per second of speech on a weak PC); azure (same voice names as edge, needs an Azure key set on the Voice page), gemini, elevenlabs and minimax spend credits and need confirm: true. "custom" is the voice server set up on the Voice page (VoiceStudio, voxwell, Mirli or any OpenAI-style server): free on this computer or your own network, but a service outside your network spends money and needs confirm: true; the voice is a voice name or id of that server (see voice_server_get). The text may hold directives: [pause 1s], [pause 500ms], [beat], [long pause] (real silence, at most 10 s) and [[shown|spoken]] (captions show the first, the voice says the second, for example [[NPX|N P X]]); any other [tag] is not spoken. Never write stage directions such as (whispering) in the text: the voice would say them aloud. Check a script first with voice_script_check. With character, when the character has a reference voice (voice_character_reference_set) the new line is compared with it (offline, needs the speaker tools): a line that sounds like a different voice is added to the Media Bin but not placed, and the result says needsYou: true with a message. Stop and ask the user; after they listened, place it with voice_dialogue_place or speak it again (ignoreReference: true places it at once). The referenceCheck in the result gives the verdict and similarity, or says why no comparison was made. To build a scene with several speakers, make each line with placeOnTimeline: false and then place them all with voice_dialogue_place.',
     writes: true,
     parameters: {
       type: 'object',
@@ -246,6 +258,7 @@ const tools: StudioTool[] = [
         },
         placeOnTimeline: { type: 'boolean', description: 'Default true' },
         start: { type: 'number', minimum: 0, description: 'Timeline seconds (default: playhead)' },
+        ignoreReference: { type: 'boolean', description: 'With character: place the line even when it sounds like a different voice than the character\'s reference voice (after a person listened to it). Default false: such a line is added to the Media Bin but not placed, and the result says needsYou.' },
         applyPronunciations: { type: 'boolean', description: 'Read the text with the Voice page pronunciation list (whole-word "Write → Say as" replacements). Default true. The clip keeps the text as written.' },
         ...CONFIRM_PROP,
       },
@@ -305,14 +318,22 @@ const tools: StudioTool[] = [
         // Edge clips carry the time of every word; voice_captions turns them into subtitles.
         ...(item.wordTimings?.length ? { wordTimings: item.wordTimings.length } : {}),
       };
+      // A character with a reference voice: the new line is compared with it before it goes on the Timeline, and one that sounds like a different voice waits for a person.
+      const judged = locked?.reference ? await judgeNewLine(speakerRunner || realSpeakerRunner(), item, locked.reference, lockedName, { ignore: args.ignoreReference === true }) : null;
+      const referenceInfo = judged ? judged.info : {};
+      if (judged?.stop) {
+        ctx.actions.addMediaItem(item);
+        await tellThePerson(String(judged.message));
+        return { mediaId: item.id, duration: item.duration, placed: false, needsYou: true, message: judged.message, ...referenceInfo, ...read };
+      }
       if (args.placeOnTimeline === false) {
         ctx.actions.addMediaItem(item);
-        return { mediaId: item.id, duration: item.duration, placed: false, ...read };
+        return { mediaId: item.id, duration: item.duration, placed: false, ...referenceInfo, ...read };
       }
       const { placeSounds } = await import('../../services/cueTimeline.ts');
       const start = typeof args.start === 'number' ? args.start : ctx.getState().playheadPosition;
       const result = placeSounds(ctx, [{ media: item, start, kind: 'voice' }]);
-      return { mediaId: item.id, duration: item.duration, placed: result.placed === 1, start, ...read };
+      return { mediaId: item.id, duration: item.duration, placed: result.placed === 1, start, ...referenceInfo, ...read };
     },
   },
   {
@@ -587,6 +608,7 @@ const tools: StudioTool[] = [
         mediaIds: { type: 'array', items: { type: 'string' }, description: 'Media Bin ids of the voice clips to check (2 to 40)' },
         groups: { type: 'object', description: 'Whose voice each clip should have, by media id: { "clip-1": "Ravi", "clip-2": "Ravi", "clip-3": "Maya" }. Clips of one group are compared with each other.' },
         referenceMediaId: { type: 'string', description: 'A clip every other clip is compared with (for example the character\'s locked sample or the original recording), instead of the group\'s own most typical clip. It need not be among mediaIds' },
+        character: { type: 'string', description: 'A character with a reference voice (voice_character_reference_set): every clip is compared with that reference. Without it, a group named like a character that has a reference voice is compared with that reference anyway, and one clip is then enough.' },
       },
       required: ['mediaIds'],
     },
@@ -595,10 +617,23 @@ const tools: StudioTool[] = [
       const referenceId = typeof args.referenceMediaId === 'string' && args.referenceMediaId.trim() ? args.referenceMediaId.trim() : undefined;
       // A reference that is not among the clips to check is fingerprinted too, and only compared with.
       const extraReference = referenceId !== undefined && !ids.includes(referenceId);
-      if (ids.length + (extraReference ? 1 : 0) < 2) throw new Error('Pass mediaIds: at least two voice clips to compare (or one clip and a referenceMediaId).');
-      if (ids.length > 40) throw new Error('At most 40 clips at a time.');
       const items = ctx.getState().mediaItems;
       const groups = (args.groups && typeof args.groups === 'object' ? args.groups : {}) as Record<string, unknown>;
+      // Reference voices of characters: the one asked for compares every clip; else a group named like a character that has one is compared with it.
+      const characters = (getExtra(ctx, 'references') ?? []) as ReferenceItem[];
+      const groupNames = [...new Set(ids.map((id) => (typeof groups[id] === 'string' ? String(groups[id]) : '')))];
+      let characterReferences = referenceVoicesForGroups(groupNames, characters);
+      const characterAsked = typeof args.character === 'string' ? args.character.trim() : '';
+      if (characterAsked) {
+        const character = findCharacter(characters, characterAsked);
+        if (!character) throw new Error('There is no character "' + characterAsked + '" in the project (see voice_characters_list).');
+        const kept = character.voiceProfile?.reference;
+        if (!kept) throw new Error(character.name + ' has no reference voice yet: keep one with voice_character_reference_set.');
+        characterReferences = Object.fromEntries(groupNames.map((name) => [name, { name: character.name, embedding: kept.embedding }]));
+      }
+      const hasCharacterReference = Object.keys(characterReferences).length > 0;
+      if (ids.length + (extraReference ? 1 : 0) < (hasCharacterReference ? 1 : 2)) throw new Error('Pass mediaIds: at least two voice clips to compare (or one clip and a referenceMediaId, or one clip of a character that has a reference voice).');
+      if (ids.length > 40) throw new Error('At most 40 clips at a time.');
       const clips = (extraReference ? [...ids, referenceId as string] : ids).map((id) => {
         const item = items.find((entry) => entry.id === id);
         if (!item) throw new Error(`No media item "${id}" in the Media Bin.`);
@@ -606,7 +641,7 @@ const tools: StudioTool[] = [
         return { id, name: item.name, group: typeof groups[id] === 'string' ? String(groups[id]) : null, item };
       });
       const runner = await requireSpeakerTools();
-      const result = await runner.check(clips, { referenceId });
+      const result = await runner.check(clips, { referenceId, ...(hasCharacterReference ? { references: characterReferences } : {}) });
       return {
         summary: result.summary, ...(result.referenceMissing ? { referenceProblem: result.referenceMissing } : {}),
         rows: result.rows.filter((row) => !(extraReference && row.id === referenceId)).map((row) => ({ mediaId: row.id, name: row.name, group: row.group || null, seconds: row.seconds, similarity: row.similarity, verdict: row.verdict, isReference: row.isReference, ...(row.note ? { note: row.note } : {}) })),
@@ -894,7 +929,7 @@ const tools: StudioTool[] = [
       const made = lockVoice(
         { engine, voice: voiceId, rate: number('rate'), pitch: number('pitch'), volume: number('volume'), ...(engine === 'elevenlabs' && typeof args.model === 'string' && args.model.trim() ? { model: args.model.trim() } : {}) },
         // The record of a clone or a design belongs to its voice: it stays with that voice and with no other.
-        same && previous ? { clone: previous.clone, design: previous.design, consent: previous.consent } : {},
+        { ...(same && previous ? { clone: previous.clone, design: previous.design, consent: previous.consent } : {}), ...(previous?.reference ? { reference: previous.reference } : {}) },
       );
       const profile = sanitizeProfile(made);
       if (!profile) throw new Error('That voice could not be locked: check the engine and the voice.');
@@ -902,6 +937,45 @@ const tools: StudioTool[] = [
       if (why) throw new Error(why);
       setExtra(ctx, 'references', references.map((entry) => (entry.id === character.id ? { ...entry, voiceProfile: profile } : entry)));
       return { character: character.name, locked: true, voice: describeProfile(profile), ...(same ? { note: 'The same voice as before: its clone or design record was kept.' } : previous ? { note: 'The earlier voice was replaced.' } : {}) };
+    },
+  },
+  {
+    name: 'voice_character_reference_set',
+    description: 'Keeps the voice of a clip from the Media Bin as the reference voice of a character that has a locked voice (or takes the reference away with clear: true), on this computer (free and offline; needs the speaker tools installed on the Voice page, which an agent cannot do). Only the fingerprint of the voice is kept with the character (512 numbers), never the clip. Afterwards voice_speak with that character compares every new line with it, and a line that sounds like a different voice is added to the Media Bin but not placed on the Timeline (the result says needsYou: stop and ask the user); voice_check_drift compares clips with it. The clip needs at least 3 s of speech. ' + REFERENCE_NOTE,
+    writes: true,
+    parameters: {
+      type: 'object',
+      properties: {
+        character: { type: 'string', description: 'The character: its name as in the project (or the first word of it when only one character starts with it) or its id. It needs a locked voice (voice_character_voice_set).' },
+        mediaId: { type: 'string', description: 'Media Bin id of a clip with the character speaking the way they should (not needed with clear)' },
+        label: { type: 'string', description: 'Where the reference comes from, for people (default: the clip\'s name)' },
+        clear: { type: 'boolean', description: 'Take the reference away instead' },
+      },
+      required: ['character'],
+    },
+    handler: async (args, ctx) => {
+      const references = (getExtra(ctx, 'references') ?? []) as ReferenceItem[];
+      const asked = str(args, 'character');
+      const character = findCharacter(references, asked);
+      if (!character) throw new Error('There is no single character "' + asked + '" in the project (see voice_characters_list).');
+      const profile = character.voiceProfile;
+      if (!profile) throw new Error(character.name + ' has no locked voice yet: lock one with voice_character_voice_set first; the reference belongs to the locked voice.');
+      if (args.clear === true) {
+        if (!profile.reference) return { character: character.name, hasReference: false, note: 'It had no reference voice.' };
+        setExtra(ctx, 'references', references.map((entry) => (entry.id === character.id ? { ...entry, voiceProfile: withReference(profile, null) } : entry)));
+        return { character: character.name, hasReference: false, note: 'The reference voice was removed.' };
+      }
+      const mediaId = str(args, 'mediaId');
+      const item = ctx.getState().mediaItems.find((entry) => entry.id === mediaId);
+      if (!item) throw new Error('No media item "' + mediaId + '" in the Media Bin.');
+      if (item.type !== 'audio' && item.type !== 'video') throw new Error('"' + item.name + '" is not an audio or video clip.');
+      const runner = await requireSpeakerTools();
+      const label = typeof args.label === 'string' && args.label.trim() ? args.label.trim() : item.name;
+      const made = await runner.fingerprint(item, label);
+      const kept = 'reference' in made ? made.reference : null;
+      if (!kept) throw new Error('message' in made ? made.message : 'The reference could not be made.');
+      setExtra(ctx, 'references', references.map((entry) => (entry.id === character.id ? { ...entry, voiceProfile: withReference(profile, kept) } : entry)));
+      return { character: character.name, hasReference: true, reference: describeReference(kept), ...(profile.reference ? { note: 'The earlier reference was replaced.' } : {}) };
     },
   },
   {

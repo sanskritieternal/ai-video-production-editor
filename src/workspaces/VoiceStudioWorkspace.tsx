@@ -72,7 +72,7 @@ import { VERDICT_LABELS, type DriftRow } from '../services/voiceDrift';
 import { fetchLocalVoiceStatus, localVoiceLocale, type LocalVoiceStatus } from '../services/localVoice';
 import { transcriptionIsFree } from '../services/transcriptionService';
 import CharacterVoicesDialog from '../components/CharacterVoicesDialog';
-import { describeProfile, profileSettings, voiceForShot, voiceForSpeaker, type CharacterVoiceMatch } from '../services/characterVoice';
+import { describeProfile, profileSettings, referenceVoicesForGroups, voiceForShot, voiceForSpeaker, type CharacterVoiceMatch } from '../services/characterVoice';
 import { AudioIcon, DownloadIcon, PlayIcon, SearchIcon, TrashIcon } from '../components/icons';
 
 type Props = {
@@ -670,6 +670,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
         : { ...clip, status: 'error', error: result.error, engine: result.engine };
     }));
     report(outcome, 'clip');
+    void checkNewLinesAgainstReferences(batch.map((clip, index) => ('item' in outcome.results[index] ? { ...clip, item: outcome.results[index].item } : clip)));
   };
 
   const addToMedia = (clip: Clip) => {
@@ -801,14 +802,17 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   /** Does each clip still sound like the others of its speaker? Fingerprints every clip on this computer and compares them (free, nothing is sent out). */
   const checkVoices = async (list: Clip[]) => {
     const targets = list.filter((clip) => clip.item && !clip.silent);
-    if (targets.length < 2 || busy || timingBusy) return;
+    const groupOf = (clip: Clip) => clip.speaker || clip.voice?.voice || settings.voice;
+    // A speaker named like a character that has a reference voice is compared with that reference (one clip is then enough); the others with each other.
+    const references = referenceVoicesForGroups([...new Set(targets.map(groupOf))], characters);
+    if (targets.length < (Object.keys(references).length ? 1 : 2) || busy || timingBusy) return;
     if (!speakerStatus?.installed) { notify('Install the speaker tools first: open "Speaker tools (offline)" under the voice settings and press Install. They are free and run on this computer.', { tone: 'info' }); return; }
     setBusy(`Checking voices 0 of ${targets.length}…`);
     try {
       // Clips of one speaker (or, with no names, of one voice) are compared with each other.
       const result = await checkClipsForDrift(
-        targets.map((clip) => ({ id: clip.item!.id, name: clip.text.slice(0, 40), group: clip.speaker || clip.voice?.voice || settings.voice, item: clip.item! })),
-        { onProgress: (done, total) => setBusy(`Checking voices ${done} of ${total}…`) },
+        targets.map((clip) => ({ id: clip.item!.id, name: clip.text.slice(0, 40), group: groupOf(clip), item: clip.item! })),
+        { references, onProgress: (done, total) => setBusy(`Checking voices ${done} of ${total}…`) },
       );
       setDrift(Object.fromEntries(result.rows.map((row) => [row.id, row])));
       setDriftNote(result.summary);
@@ -817,6 +821,24 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     } finally {
       setBusy(null);
     }
+  };
+
+  /**
+   * The new lines of characters that have a reference voice are compared with it, free and offline (when the speaker tools are installed): a line that sounds
+   * like someone else is marked "different voice" and announced, before anyone uses it. The lines are made either way; this is a help.
+   */
+  const checkNewLinesAgainstReferences = async (made: Clip[]) => {
+    if (!speakerStatus?.installed) return;
+    const names = [...new Set(made.filter((clip) => clip.speaker).map((clip) => clip.speaker as string))];
+    const references = referenceVoicesForGroups(names, characters);
+    const targets = made.filter((clip) => clip.item && !clip.silent && clip.speaker && references[clip.speaker]);
+    if (!targets.length) return;
+    try {
+      const result = await checkClipsForDrift(targets.map((clip) => ({ id: clip.item!.id, name: clip.text.slice(0, 40), group: clip.speaker, item: clip.item! })), { references });
+      setDrift((previous) => ({ ...previous, ...Object.fromEntries(result.rows.map((row) => [row.id, row])) }));
+      const off = result.rows.filter((row) => row.verdict === 'different').length;
+      if (off) notify(`${off} new line${off === 1 ? '' : 's'} may not sound like the reference voice of the character. Listen to ${off === 1 ? 'it' : 'them'}: marked "different voice" in the clip list.`, { tone: 'warning' });
+    } catch { /* the check is a help: the lines were made either way */ }
   };
 
   const checkSpeech = async (list: Clip[]) => {
@@ -1694,7 +1716,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
             <button type="button" className="app-button app-secondary text-[11px]" disabled={!conversionPlan.items.length || Boolean(busy)} onClick={() => { const byId = new Map(clips.map((clip) => [clip.id, clip])); void changeVoices(inReadingOrder(conversionPlan.items.map((item) => byId.get(item.clipId)!)).map((clip) => ({ clip, target: conversionPlan.items.find((item) => item.clipId === clip.id)!.target })), false); }} title={conversionPlan.items.length ? `Change the voice of ${conversionPlan.items.length} clip${conversionPlan.items.length === 1 ? '' : 's'} into their character's locked ElevenLabs voice (ElevenLabs voice changer, uses credits)` : 'Needs a clip whose speaker is a character with a locked ElevenLabs voice (Character voices), spoken in another voice: turn off "Use character voices" before Speak to hear a free Edge voice (or another engine) instead of the locked one'} data-testid="convert-characters">Change to character voices{conversionPlan.items.length ? ` (${conversionPlan.items.length})` : ''}</button>
             <button type="button" className="app-button app-secondary text-[11px]" disabled={!finished.length || Boolean(busy)} onClick={() => void checkSpeech(inReadingOrder(finished))} title="Hear every clip again (one transcription each) and flag the ones that are not said as written" data-testid="check-all">Check all</button>
             <button type="button" className="app-button app-secondary text-[11px]" disabled={!finished.length} onClick={() => void addAllToTimeline()} title="One after another. A script with several speakers is placed as a dialogue: a track per speaker with natural gaps (see the Speakers box)." data-testid="all-to-timeline">All to Timeline</button>
-            <button type="button" className="app-button app-secondary text-[11px]" disabled={finished.length < 2 || Boolean(busy) || Boolean(timingBusy)} onClick={() => void checkVoices(inReadingOrder(finished))} title="Does each line still sound like the same voice as the others of its speaker? Runs on this computer: free, nothing is sent out. Needs the speaker tools." data-testid="check-voices">Check voices</button>
+            <button type="button" className="app-button app-secondary text-[11px]" disabled={finished.length < (finished.some((clip) => clip.speaker && referenceVoicesForGroups([clip.speaker], characters)[clip.speaker]) ? 1 : 2) || Boolean(busy) || Boolean(timingBusy)} onClick={() => void checkVoices(inReadingOrder(finished))} title="Does each line still sound like the same voice as the others of its speaker? Runs on this computer: free, nothing is sent out. Needs the speaker tools." data-testid="check-voices">Check voices</button>
             <button type="button" className="app-button app-secondary text-[11px]" disabled={!clips.length || Boolean(busy)} onClick={() => { setClips([]); setDrift({}); setDriftNote(null); }}>Clear</button>
           </div>
           {driftNote && (

@@ -5,7 +5,8 @@ import type { MediaItem } from '../types';
 import { decodeMediaItem } from './voiceSampleDecode';
 import { cutSamples, resampleLinear, SPEAKER_RATE, stretchForFingerprint } from './speakerAudio';
 import { tidyTurns, type Turn } from './speakerTurns';
-import { checkDrift, describeDrift, type DriftInput } from './voiceDrift';
+import { checkDrift, describeDrift, type DriftInput, type ExternalReference } from './voiceDrift';
+import { compareWithReference, makeReference, type ReferenceCheck, type VoiceReference } from './voiceReference';
 
 export type LocalSpeakerStatus = {
   ok: true;
@@ -90,11 +91,25 @@ export const diarizeClip = async (item: MediaItem, options: { speakers?: number;
 export type DriftClip = { id: string; name: string; group?: string | null; item: MediaItem };
 
 /** Fingerprints the clips and checks each against its voice's reference (or against `referenceId`). */
-export const checkClipsForDrift = async (clips: DriftClip[], options: { referenceId?: string; onProgress?: (done: number, total: number) => void } = {}) => {
+export const checkClipsForDrift = async (clips: DriftClip[], options: { referenceId?: string; references?: Record<string, ExternalReference>; onProgress?: (done: number, total: number) => void } = {}) => {
   const prints = await fingerprintClips(clips.map((clip) => clip.item), options.onProgress);
   const inputs: DriftInput[] = clips.map((clip, index) => ({ id: clip.id, name: clip.name, group: clip.group, seconds: prints[index].seconds, embedding: prints[index].embedding }));
-  const result = checkDrift(inputs, { referenceId: options.referenceId });
+  const result = checkDrift(inputs, { referenceId: options.referenceId, references: options.references });
   // A clip that could not be read says why, in place of the generic note.
   const rows = result.rows.map((row, index) => (prints[index].error ? { ...row, note: prints[index].error } : row));
   return { ...result, rows, summary: describeDrift({ ...result, rows }) };
+};
+
+/** Keeps the voice of a clip as a character's reference: only its fingerprint is kept, never the clip. */
+export const referenceFromClip = async (item: MediaItem, label: string): Promise<ReturnType<typeof makeReference>> => {
+  const [print] = await fingerprintClips([item]);
+  if (print.error) return { ok: false, message: print.error };
+  return makeReference({ embedding: print.embedding, seconds: print.seconds, label });
+};
+
+/** How a new line compares with a character's reference (the same bands as the drift check). */
+export const checkLineAgainstReference = async (item: MediaItem, reference: VoiceReference): Promise<ReferenceCheck> => {
+  const [print] = await fingerprintClips([item]);
+  if (print.error) return { verdict: 'too-short', similarity: null, note: print.error };
+  return compareWithReference(reference, print.embedding, print.seconds);
 };

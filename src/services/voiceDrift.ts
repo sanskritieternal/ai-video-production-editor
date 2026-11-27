@@ -54,11 +54,15 @@ export type DriftRow = {
   note?: string;
 };
 
-export type DriftGroup = { group: string; referenceId: string | null; clips: number; same: number; check: number; different: number; notJudged: number };
+export type DriftGroup = { group: string; referenceId: string | null; /** The name of the character reference the group was compared with, when it was not compared with one of its own clips. */ fromReference?: string; clips: number; same: number; check: number; different: number; notJudged: number };
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
 type Usable = DriftInput & { embedding: ArrayLike<number> };
+
+/** A reference kept elsewhere (a character's reference voice): the clips of a group that has one are compared with it, not with each other. */
+export type ExternalReference = { name: string; embedding: ArrayLike<number> };
+const EXTERNAL_ID = '__reference__';
 const usable = (input: DriftInput): boolean => Boolean(input.embedding && input.embedding.length) && input.seconds >= DRIFT.minSeconds;
 
 const median = (values: number[]): number => {
@@ -88,7 +92,7 @@ const consensus = (members: Usable[]): Usable | null => {
  * Compares clips with a reference. With `referenceId` every other clip is compared with that clip; without it the clips are grouped by
  * `group` and each clip is compared with the clip that stands for its group (see consensus). The rows come back in the order given.
  */
-export const checkDrift = (inputs: DriftInput[], options: { referenceId?: string } = {}): { rows: DriftRow[]; groups: DriftGroup[]; referenceMissing?: string } => {
+export const checkDrift = (inputs: DriftInput[], options: { referenceId?: string; references?: Record<string, ExternalReference> } = {}): { rows: DriftRow[]; groups: DriftGroup[]; referenceMissing?: string } => {
   const named = inputs.map((input) => ({ ...input, group: String(input.group ?? '').trim() }));
   const explicit = options.referenceId ? named.find((input) => input.id === options.referenceId) : undefined;
   const explicitUsable = explicit && usable(explicit) ? (explicit as Usable) : null;
@@ -99,7 +103,12 @@ export const checkDrift = (inputs: DriftInput[], options: { referenceId?: string
   const referenceFor = new Map<string, Usable | null>();
   const groupsInOrder = [...new Set(named.map((input) => input.group))];
   for (const group of groupsInOrder) {
-    referenceFor.set(group, explicitUsable || consensus(named.filter((input) => input.group === group && usable(input)) as Usable[]));
+    const external = options.references?.[group];
+    const own: Usable | null = external && external.embedding && external.embedding.length
+      ? { id: EXTERNAL_ID, name: external.name, group, seconds: 999, embedding: external.embedding }
+      : null;
+    // A chosen reference clip counts for every group; else the group's own reference voice; else the group's most typical clip.
+    referenceFor.set(group, explicitUsable || own || consensus(named.filter((input) => input.group === group && usable(input)) as Usable[]));
   }
 
   const rows: DriftRow[] = named.map((input) => {
@@ -110,6 +119,7 @@ export const checkDrift = (inputs: DriftInput[], options: { referenceId?: string
     const reference = referenceFor.get(input.group) || null;
     if (!reference) return { ...base, similarity: null, verdict: 'alone', isReference: false, note: 'No other clip of this voice to compare with.' };
     if (reference.id === input.id) return { ...base, similarity: null, verdict: 'reference', isReference: true };
+    if (reference.embedding.length !== (input.embedding as ArrayLike<number>).length) return { ...base, similarity: null, verdict: 'alone', isReference: false, note: 'The reference has another fingerprint size (it was made by another model): keep the reference again.' };
     const similarity = round2(cosineSimilarity(input.embedding as ArrayLike<number>, reference.embedding));
     const verdict = judgeSimilarity(similarity);
     const notes: string[] = [];
@@ -122,7 +132,7 @@ export const checkDrift = (inputs: DriftInput[], options: { referenceId?: string
     const members = rows.filter((row) => row.group === group);
     const reference = referenceFor.get(group);
     return {
-      group, referenceId: reference ? reference.id : null, clips: members.length,
+      group, referenceId: reference && reference.id !== EXTERNAL_ID ? reference.id : null, ...(reference && reference.id === EXTERNAL_ID ? { fromReference: reference.name || 'reference' } : {}), clips: members.length,
       same: members.filter((row) => row.verdict === 'same').length, check: members.filter((row) => row.verdict === 'check').length,
       different: members.filter((row) => row.verdict === 'different').length,
       notJudged: members.filter((row) => row.verdict === 'too-short' || row.verdict === 'alone').length,

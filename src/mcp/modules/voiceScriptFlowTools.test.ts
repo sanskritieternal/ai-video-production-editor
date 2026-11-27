@@ -1452,3 +1452,117 @@ test('script_import_file lists the chapters of a long book, returns the ones ask
     mcp.dispose();
   }
 });
+
+// ---- a character's reference voice (research B4: a locked reference, and a stop when a line drifts) ----------------------------------------------
+
+const referenceFixture = async (): Promise<{ cast: any[]; reference: any }> => {
+  const { makeReference } = await import('../../services/voiceReference.ts');
+  const made = makeReference({ embedding: Array.from({ length: 512 }, (_, i) => Math.sin(i * 0.3) + 0.2), seconds: 9, label: 'Ravi, the actor' }, '2026-11-27T10:00:00.000Z');
+  if (!made.ok) throw new Error(made.message);
+  const cast = castFixture();
+  cast[0] = { ...cast[0], voiceProfile: { ...cast[0].voiceProfile, reference: made.reference } };
+  return { cast, reference: made.reference };
+};
+
+test('voice_speak offers ignoreReference, and the tools for the reference voice are listed', async () => {
+  const { ctx } = createTestContext();
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const tools = mcp.list();
+    const speak = tools.find((tool) => tool.name === 'voice_speak');
+    assert.equal(((speak?.inputSchema as any).properties || {}).ignoreReference?.type, 'boolean');
+    assert.match(String(speak?.description), /character/);
+    const set = tools.find((tool) => tool.name === 'voice_character_reference_set');
+    assert.ok(set, 'the tool that keeps a reference voice exists');
+    assert.match(String(set?.description), /needsYou/);
+    assert.match(String(set?.description), /never the clip/);
+  } finally {
+    mcp.dispose();
+  }
+});
+
+test('voice_character_reference_set keeps the fingerprint of a clip with the locked voice, and takes it away again', async () => {
+  const items = [{ id: 'take', type: 'audio', name: 'ravi_take3.wav', url: 'data:audio', source: 'generated' }, { id: 'pic', type: 'image', name: 'pic', url: 'x', source: 'upload' }] as any[];
+  const { ctx } = createTestContext({ mediaItems: items, extras: { references: castFixture() } as never });
+  const mcp = await createMcpHarness(ctx);
+  const { setSpeakerRunner } = await import('./voiceScriptFlowTools.ts');
+  const { makeReference } = await import('../../services/voiceReference.ts');
+  const asked: any[] = [];
+  setSpeakerRunner(speakerRunner({
+    fingerprint: async (item: any, label: string) => { asked.push([item.id, label]); return makeReference({ embedding: Array.from({ length: 512 }, (_, i) => Math.cos(i * 0.2) + 0.1), seconds: 7.5, label }, '2026-11-27T10:00:00.000Z'); },
+  }));
+  try {
+    const bad = async (args: Record<string, unknown>, pattern: RegExp) => { const answer = await mcp.call('voice_character_reference_set', args); assert.equal(answer.ok, false); assert.match(String(answer.message), pattern); };
+    await bad({ character: 'Nobody', mediaId: 'take' }, /There is no single character "Nobody"/);
+    await bad({ character: 'Asha', mediaId: 'nope' }, /No media item "nope"/);
+    await bad({ character: 'Asha', mediaId: 'pic' }, /not an audio or video clip/);
+    await bad({ character: 'Meera Rao', mediaId: 'take' }, /has no locked voice yet.*the reference belongs to the locked voice/);
+    const kept = await mcp.call('voice_character_reference_set', { character: 'Ravi', mediaId: 'take' });
+    assert.equal(kept.hasReference, true);
+    assert.match(String(kept.reference), /ravi_take3\.wav, 7\.5 s of speech, kept 2026-11-27/);
+    assert.deepEqual(asked[0], ['take', 'ravi_take3.wav'], 'the label defaults to the clip name');
+    const listed = await mcp.call('voice_characters_list', {});
+    const ravi = (listed.voices as any[]).find((entry) => entry.name === 'Ravi Sharma');
+    assert.match(String(ravi.reference), /ravi_take3\.wav/);
+    assert.equal(JSON.stringify(listed).includes('embedding'), false, 'agents see that a reference exists, never the numbers');
+    const again = await mcp.call('voice_character_reference_set', { character: 'Ravi', mediaId: 'take', label: 'the actor, take 3' });
+    assert.match(String(again.note), /earlier reference was replaced/);
+    // locking another voice keeps the reference
+    const relocked = await mcp.call('voice_character_voice_set', { character: 'Ravi', engine: 'edge', voice: 'hi-IN-SwaraNeural' });
+    assert.equal(relocked.locked, true);
+    assert.match(String(((await mcp.call('voice_characters_list', {})).voices as any[]).find((entry) => entry.name === 'Ravi Sharma').reference), /the actor, take 3/);
+    const cleared = await mcp.call('voice_character_reference_set', { character: 'Ravi', clear: true });
+    assert.equal(cleared.hasReference, false);
+    assert.equal(((await mcp.call('voice_characters_list', {})).voices as any[]).find((entry) => entry.name === 'Ravi Sharma').reference, undefined);
+    assert.match(String((await mcp.call('voice_character_reference_set', { character: 'Ravi', clear: true })).note), /had no reference voice/);
+    // a failed fingerprint says why
+    setSpeakerRunner(speakerRunner({ fingerprint: async () => ({ ok: false, message: 'The clip has 1.2 s of speech; a reference needs at least 3 s' }) }));
+    await bad({ character: 'Ravi', mediaId: 'take' }, /needs at least 3 s/);
+    setSpeakerRunner(speakerRunner({ status: async () => ({ available: true, installed: false }) }));
+    await bad({ character: 'Ravi', mediaId: 'take' }, /Speaker tools \(offline\).*an agent cannot install them/);
+  } finally {
+    setSpeakerRunner(null);
+    mcp.dispose();
+  }
+});
+
+test('voice_check_drift compares with the reference voice of a character: asked for, or named by a group; one clip is then enough', async () => {
+  const { cast, reference } = await referenceFixture();
+  const items = ['c1', 'c2'].map((id) => ({ id, type: 'audio', name: id + '.wav', url: 'data:audio', source: 'generated' })) as any[];
+  const { ctx } = createTestContext({ mediaItems: items, extras: { references: cast } as never });
+  const mcp = await createMcpHarness(ctx);
+  const { setSpeakerRunner } = await import('./voiceScriptFlowTools.ts');
+  const seen: any[] = [];
+  setSpeakerRunner(speakerRunner({
+    check: async (clips: any[], options: any) => {
+      seen.push({ groups: clips.map((clip) => clip.group), references: options.references });
+      return { summary: 'ok', groups: [], rows: clips.map((clip) => ({ id: clip.id, name: clip.name, group: clip.group, seconds: 5, similarity: 0.95, verdict: 'same', isReference: false })) };
+    },
+  }));
+  try {
+    // a group named like the character: that character's reference is used, and one clip is enough
+    const byGroup = await mcp.call('voice_check_drift', { mediaIds: ['c1'], groups: { c1: 'Ravi' } });
+    assert.equal(byGroup.summary, 'ok');
+    assert.deepEqual(Object.keys(seen[0].references), ['Ravi']);
+    assert.equal(seen[0].references.Ravi.name, 'Ravi Sharma');
+    assert.deepEqual(seen[0].references.Ravi.embedding, reference.embedding);
+    // asked for by name: every clip is compared with it, even with no group
+    const asked = await mcp.call('voice_check_drift', { mediaIds: ['c1', 'c2'], character: 'Ravi' });
+    assert.equal(asked.summary, 'ok');
+    assert.deepEqual(Object.keys(seen[1].references), ['']);
+    // without any reference, two clips are still needed, and a character without a reference is refused
+    const lone = await mcp.call('voice_check_drift', { mediaIds: ['c1'] });
+    assert.equal(lone.ok, false);
+    assert.match(String(lone.message), /at least two/);
+    const noReference = await mcp.call('voice_check_drift', { mediaIds: ['c1', 'c2'], character: 'Asha' });
+    assert.match(String(noReference.message), /Asha has no reference voice yet/);
+    const unknown = await mcp.call('voice_check_drift', { mediaIds: ['c1', 'c2'], character: 'Nobody' });
+    assert.match(String(unknown.message), /There is no character "Nobody"/);
+    // the old shape of the call is unchanged: no references are passed
+    await mcp.call('voice_check_drift', { mediaIds: ['c1', 'c2'], groups: { c1: 'Someone', c2: 'Someone' } });
+    assert.equal(seen[2].references, undefined);
+  } finally {
+    setSpeakerRunner(null);
+    mcp.dispose();
+  }
+});

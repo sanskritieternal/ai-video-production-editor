@@ -100,3 +100,35 @@ test('the summary says what was found in a sentence', () => {
   assert.match(DRIFT_NOTE, /0\.9 or more/);
   assert.match(DRIFT_NOTE, /1\.5 s/);
 });
+
+// ---- a character's reference voice -----------------------------------------------------------------------------------------------------------
+
+test('a group with a reference voice is compared with that, not with its own clips; one clip is enough', () => {
+  const result = checkDrift(
+    [clip('one', 'a', 4, 'Ravi'), clip('two', 'b', 4, 'Ravi'), clip('three', 'a', 4, 'Maya', 0.05)],
+    { references: { Ravi: { name: 'Ravi', embedding: vec('a') } } },
+  );
+  const by = (id: string) => result.rows.find((row) => row.id === id)!;
+  assert.deepEqual([by('one').verdict, by('one').similarity], ['same', 1], 'the first clip is the same voice as the reference');
+  assert.equal(by('two').verdict, 'different', 'the second sounds like someone else than the reference');
+  assert.equal(by('one').isReference, false, 'no clip of the group is the reference: it is kept elsewhere');
+  const ravi = result.groups.find((group) => group.group === 'Ravi')!;
+  assert.deepEqual([ravi.referenceId, ravi.fromReference, ravi.same, ravi.different], [null, 'Ravi', 1, 1]);
+  const maya = result.groups.find((group) => group.group === 'Maya')!;
+  assert.equal(maya.fromReference, undefined, 'a group without a reference is compared the usual way');
+  assert.equal(by('three').verdict, 'alone', 'a lone clip of a group with no reference has nothing to compare with');
+  const single = checkDrift([clip('only', 'a', 4, 'Ravi', 0.05)], { references: { Ravi: { name: 'Ravi', embedding: vec('a') } } });
+  assert.equal(single.rows[0].verdict, 'same', 'one clip is judged against the reference');
+});
+
+test('a chosen reference clip wins over a character reference, and a reference of another size is not used', () => {
+  const clips = [clip('x', 'a', 4, 'Ravi'), clip('y', 'b', 4, 'Ravi')];
+  const chosen = checkDrift(clips, { referenceId: 'y', references: { Ravi: { name: 'Ravi', embedding: vec('a') } } });
+  assert.equal(chosen.rows.find((row) => row.id === 'y')!.isReference, true);
+  assert.equal(chosen.groups[0].fromReference, undefined);
+  const wrongSize = checkDrift([clip('x', 'a', 4, 'Ravi')], { references: { Ravi: { name: 'Ravi', embedding: [1, 0] } } });
+  assert.equal(wrongSize.rows[0].verdict, 'alone');
+  assert.match(wrongSize.rows[0].note || '', /another fingerprint size/);
+  const empty = checkDrift([clip('x', 'a', 4, 'Ravi'), clip('y', 'a', 4, 'Ravi')], { references: { Ravi: { name: 'Ravi', embedding: [] } } });
+  assert.ok(empty.rows.some((row) => row.isReference), 'an empty reference is ignored and the group is compared the usual way');
+});
