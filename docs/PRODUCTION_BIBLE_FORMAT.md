@@ -901,6 +901,40 @@ Camera movement (`cameraMovementPreset`):
 | `orbit` | Orbit |
 | `handheld` | Handheld |
 | `camera-shake` | Camera Shake |
+| `crash-zoom` | Crash Zoom |
+| `snap-zoom` | Snap Zoom |
+| `whip-zoom` | Whip Zoom |
+| `pull-back-reveal` | Pull Back Reveal |
+| `whip-pan` | Whip Pan |
+| `pan-reveal` | Pan Reveal |
+| `tilt-reveal` | Tilt Reveal |
+| `arc-left` | Arc Left |
+| `arc-right` | Arc Right |
+| `orbit-reveal` | Orbit Reveal |
+| `parallax` | Parallax |
+| `crane-up` | Crane Up |
+| `crane-down` | Crane Down |
+| `jib-up` | Jib Up |
+| `jib-down` | Jib Down |
+| `pedestal-up` | Pedestal Up |
+| `pedestal-down` | Pedestal Down |
+| `aerial-rise` | Aerial Rise |
+| `aerial-descent` | Aerial Descent |
+| `low-angle-rise` | Low-Angle Rise |
+| `fpv-drone` | FPV Drone |
+| `shoulder-follow` | Shoulder Follow |
+| `snorricam` | Snorricam |
+| `side-tracking` | Side Tracking |
+| `backward-tracking` | Backward Tracking |
+| `forward-tracking` | Forward Tracking |
+| `lead-shot` | Lead Shot |
+| `follow-shot` | Follow Shot |
+| `tracking-360` | 360 Tracking |
+| `slow-motion` | Slow Motion |
+| `speed-ramp` | Speed Ramp |
+| `time-lapse` | Time-lapse |
+| `hyperlapse` | Hyperlapse |
+| `bullet-time` | Bullet Time |
 
 Camera (`cameraPresetId`):
 
@@ -980,6 +1014,26 @@ Lighting (`lightingPresetId`, id only):
 | `hard` | Hard Light |
 | `blue_hour` | Blue Hour |
 | `chiaroscuro` | Chiaroscuro |
+| `soft_mist` | Soft Mist |
+| `even_daylight` | Even Daylight |
+| `overcast` | Overcast Light |
+| `sunrise` | Sunrise / Dawn |
+| `sunset` | Sunset / Dusk |
+| `moonlight` | Moonlight |
+| `tungsten` | Tungsten Light |
+| `fluorescent` | Fluorescent Light |
+| `spotlight` | Spotlight |
+| `high_key` | High-Key Lighting |
+| `firelight` | Firelight |
+| `color_gel` | Colored Gel Lighting |
+| `loop` | Loop Lighting |
+| `top` | Top Lighting |
+| `underlight` | Underlighting |
+| `bounce` | Bounce Lighting |
+| `diffused` | Diffused Light |
+| `direct_flash` | Direct Flash |
+| `strobe` | Strobe Lighting |
+| `laser` | Laser Lighting |
 
 - **cameraYaw / cameraPitch** — numeric degrees only.
 
