@@ -19,8 +19,13 @@ const loaded = new Map();
 /** How a library is found; the tests put a stand-in here. */
 let requireLibrary = (name) => require(name); // eslint-disable-line global-require, import/no-dynamic-require
 
+// The two builds have DLLs of the same names (sherpa-onnx-c-api.dll, onnxruntime.dll): once one is loaded into a process, Windows hands the other build's
+// native file those DLLs instead of its own, and the native file fails to load. So a worker holds one build only; the app starts a worker for each tool.
+const BOTH_BUILDS = 'This worker already holds the other build of the speech library, and the two cannot share a process: the voices and the speaker models run in one worker, the transcription in another.';
+
 const loadLibrary = () => {
   if (sherpa) return sherpa;
+  if (sherpaAsr) throw new Error(BOTH_BUILDS);
   // The native library is a package of its own, not part of the app's bundle (it sits next to the app, unpacked).
   sherpa = requireLibrary('sherpa-onnx-node');
   return sherpa;
@@ -29,6 +34,7 @@ const loadLibrary = () => {
 /** The newer build Whisper reads on (see the top of this file). */
 const loadAsrLibrary = () => {
   if (sherpaAsr) return sherpaAsr;
+  if (sherpa) throw new Error(BOTH_BUILDS);
   sherpaAsr = requireLibrary('@whisper/sherpa-onnx-node');
   return sherpaAsr;
 };

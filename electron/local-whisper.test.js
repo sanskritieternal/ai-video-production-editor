@@ -228,7 +228,7 @@ test('a clip is transcribed with the model that was asked for, using that model\
 
 // ---- the transcription reads on the newer library ---------------------------------------------------------------------------------------------
 
-test('Whisper reads on the newer library with a token limit that does not cut Hindi short; the other requests use the main one', () => {
+test('Whisper reads on the newer library with a token limit that does not cut Hindi short; the main build is never loaded beside it', () => {
   const worker = require('./local-voice-worker');
   const log = [];
   const stream = { acceptWaveform() {}, setOption: (key, value) => log.push([key, value]) };
@@ -245,8 +245,27 @@ test('Whisper reads on the newer library with a token limit that does not cut Hi
     assert.deepEqual(log.find(([key]) => key === 'language'), ['language', 'hi']);
     assert.deepEqual(log.find(([key]) => key === 'max_tokens_per_second'), ['max_tokens_per_second', String(worker.WHISPER_TOKENS_PER_SECOND)]);
     assert.ok(worker.WHISPER_TOKENS_PER_SECOND >= 20, 'more than the library default of 6, which cuts a Hindi sentence after its first words');
-    worker.handle({ id: 2, type: 'ping' });
-    assert.deepEqual(log.filter(([key]) => key === 'library').map(([, name]) => name), ['@whisper/sherpa-onnx-node', 'sherpa-onnx-node'], 'a ping loads the main build');
+    assert.equal(worker.handle({ id: 2, type: 'ping' }).ok, false, 'a worker that reads with the newer build does not also load the main one');
+    assert.deepEqual(log.filter(([key]) => key === 'library').map(([, name]) => name), ['@whisper/sherpa-onnx-node'], 'only the newer build was ever loaded in it');
+  } finally {
+    worker._test.setRequire((name) => require(name)); // eslint-disable-line global-require, import/no-dynamic-require
+  }
+});
+
+test('a worker holds one build of the library only: the two share DLL names and cannot live in one process', () => {
+  const worker = require('./local-voice-worker');
+  const stand = { OfflineRecognizer: function Recognizer() { return { createStream: () => ({ acceptWaveform() {}, setOption() {} }), decode() {}, getResult: () => ({ text: 'x', lang: 'en' }) }; } };
+  worker._test.setRequire(() => stand);
+  try {
+    assert.equal(worker.handle({ id: 1, type: 'ping' }).ok, true, 'the voices and speaker models load the main build');
+    const refused = worker.handle({ id: 2, type: 'transcribe', modelDir: 'D:/m', files: { encoder: 'e', decoder: 'd', tokens: 't' }, samples: new Float32Array(160), rate: 16000, language: '', threads: 2 });
+    assert.equal(refused.ok, false, 'the same worker is not asked for the transcription build as well');
+    assert.match(refused.error, /already holds the other build/);
+    worker._test.setRequire(() => stand);
+    assert.equal(worker.handle({ id: 3, type: 'transcribe', modelDir: 'D:/m', files: { encoder: 'e', decoder: 'd', tokens: 't' }, samples: new Float32Array(160), rate: 16000, language: '', threads: 2 }).ok, true);
+    const other = worker.handle({ id: 4, type: 'ping' });
+    assert.equal(other.ok, false, 'and a worker that reads with the transcription build does not load the main one');
+    assert.match(other.error, /already holds the other build/);
   } finally {
     worker._test.setRequire((name) => require(name)); // eslint-disable-line global-require, import/no-dynamic-require
   }
