@@ -67,3 +67,16 @@ export const forObjectPicture = (text: string): string =>
     .filter((clause) => !PEOPLE_CLAUSE.test(clause) && !TEXT_CLAUSE.test(clause) && !NEGATIVE_CLAUSE.test(clause))
     .join(', ');
 export const withoutPeopleClauses = forObjectPicture;
+// The film's look line also names places, light sources and plants ("pre-modern domestic and botanical settings", "steady lamp
+// glow", "observational performances"). On a plain backdrop these become objects: the Agni retest drew a room and flowers behind a
+// brass lamp, and a lit lamp next to a palm-leaf manuscript. Only the look of the picture is kept for an object: the style name,
+// palette and the quality of the picture; the materials it names ("clay, brass, cotton and palm-leaf textures") became a palm-leaf mat under a lamp and a cloth beside a plate.
+const OBJECT_SCENE_CLAUSE = /\b(settings?|domestic|interiors?|exteriors?|rooms?|kitchens?|gardens?|streets?|landscapes?|locations?|environments?|hearths?|fireplaces?|lamps?|lanterns?|candles?|plants?|flowers?|performances?|acting|textures?|materials?)\b/i;
+const BOTANICAL_WORD = /\bbotanical\s+/gi;
+
+/** The look line for a picture of one prop or product: forObjectPicture, and without the clauses that name a place, a light source or plants. */
+export const forObjectLook = (text: string): string =>
+  clauses(forObjectPicture(text).replace(BOTANICAL_WORD, ''))
+    .filter((clause) => !OBJECT_SCENE_CLAUSE.test(clause))
+    .join(', ');
+
