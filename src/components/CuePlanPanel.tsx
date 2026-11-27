@@ -59,7 +59,7 @@ export const CuePlanPanel: React.FC<Props> = ({ shots, context, projectPath, set
   const needClips = () => {
     if (!context) { notify('The timeline is not available here.', { tone: 'warning' }); return null; }
     const spans = shotSpans(context.getState(), shots);
-    if (spans.size === 0) { notify('No shot has a clip on the Timeline yet. Send the filmed clips to the Timeline first, then build the soundtrack.', { tone: 'warning' }); return null; }
+    if (spans.size === 0) { notify('No shot has a clip on the Timeline yet. Put the filmed clips on the Timeline first (Assemble rough cut on this page, or Review, Export to Timeline), then build the soundtrack.', { tone: 'warning' }); return null; }
     return spans;
   };
 

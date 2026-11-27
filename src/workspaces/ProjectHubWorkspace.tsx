@@ -1,6 +1,6 @@
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../services/veoStudioImage';
 import { storyboardFrameInstruction } from '../services/storyboardFrameInstruction';
-import { baseImageForRegeneration, forObjectPicture, peopleRuleFor, withoutTextCues } from '../services/referencePromptRules';
+import { baseImageForRegeneration, forObjectLook, forObjectPicture, peopleRuleFor, withoutTextCues } from '../services/referencePromptRules';
 import { buildObjectPicturePrompt } from '../services/objectPicturePrompt';
 import { handAddedContext, matchesReferenceInText, mergeShotContext, normalizeSearchText, tokenize } from '../services/referenceTextMatch';
 
@@ -83,6 +83,8 @@ import { clipVersionsOf, savedClipFileUrl, stripClipAudio } from '../services/st
 import { buildExpressionPrompt, buildScaleReferencePrompt, buildSwatchPrompt, buildTurnaroundPrompt, EXPRESSION_CHOICES, materialsFromText, TURNAROUND_VIEWS } from '../services/characterSheetPrompts';
 import type { TurnaroundView } from '../services/characterSheetPrompts';
 import { CARD_PLATE_CLEAN_PROMPT, cardTextOf, framePromptForShot, usesAppTextCard } from '../services/textCard';
+import { selfRefineBatchWarning } from '../services/filmingRefine';
+import { continuityAnchorSentence, stripContinuityAnchors } from '../services/filmingAnchors';
 import { clearAudioFlags } from '../services/shotChecks';
 import type { StudioToolContext } from '../mcp/toolModules';
 import { useBatchRun } from '../hooks/useBatchRun';
@@ -5074,7 +5076,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const world = buildWorldLook(storyBible.worldbuilding, RICH_STYLE_PRESETS);
         const style = joinStyleParts(buildStylePrompt(visualStyle), lookOnly.length ? joinStyleParts(world.style, lookOnly.join(', ')) : world.style);
         // A picture of an object also leaves out the parts of the style line that talk about characters.
-        return [type === 'character' ? withoutTextCues(style) : forObjectPicture(style), directorPersonaPrompt].filter(Boolean).join(', ');
+        return [type === 'character' ? withoutTextCues(style) : forObjectLook(style), directorPersonaPrompt].filter(Boolean).join(', ');
     };
     /** The text a prop or product picture is made from; undefined for other references. */
     const finalReferencePrompt = (reference: ReferenceItem): string | undefined =>
@@ -13041,7 +13043,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const shouldAutoRefineFilmingContinuity = shouldReviewFilmingContinuity && useFilmingContinuityAutoRefine;
             const previousShot = previousShotMap.get(shotNumber) || null;
 
-            let motionPrompt = burstPrompt || shot.filmingContinuityRefinedPrompt?.trim() || shot.motionPrompt?.trim();
+            let motionPrompt = stripContinuityAnchors(burstPrompt || shot.filmingContinuityRefinedPrompt?.trim() || shot.motionPrompt?.trim());
             if (!motionPrompt) {
                 motionPrompt = await generateMotionPromptForShot(
                     storyBible.script,
@@ -13092,9 +13094,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 ...filmingContextImageSuggestions.map((ref) => ref.name).filter(Boolean),
                 ...filmingContextVideoSuggestions.map((ref) => ref.name).filter(Boolean),
             ])).slice(0, 4);
-            if (filmingContinuityAnchors.length > 0) {
-                motionPrompt = `${motionPrompt}. Continuity anchors: preserve ${filmingContinuityAnchors.join(', ')} across the shot.`;
-            }
+            const continuityAnchorText = continuityAnchorSentence(filmingContinuityAnchors.length, shot);
+            if (continuityAnchorText) motionPrompt = `${motionPrompt}. ${continuityAnchorText}`;
             // Without a word about sound the video model invents speech or music (seen on clips with no narration).
             if (!burstPrompt && !/\b(?:audio|sound|music|ambience|ambient)\b/i.test(motionPrompt)) {
                 motionPrompt = shot.voiceoverText?.trim()
@@ -14236,8 +14237,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             notify(`Shot ${shotNumber}: sound removed. The original is kept next to the clip as .with-audio.`, { tone: 'success' });
         } else notify(`Shot ${shotNumber}: ${result.error}`, { tone: 'warning' });
     };
-    const batchLiveRef = useRef({ references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible });
-    batchLiveRef.current = { references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible };
+    const selfRefineOn = useFilmingContinuityAutoRefine && useGeminiContextMemory && isGeminiEmbedding2Configured();
+    const batchLiveRef = useRef({ references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible, selfRefineOn });
+    batchLiveRef.current = { references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible, selfRefineOn };
     const batchProjectKey = projectPath || '';
     // The per-item handlers report a failure on the page (setError) and return false. The batch
     // keeps that message with the item, so the list of failures says why each one failed.
@@ -14313,6 +14315,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             if (record) notify('Clips will be filmed silent. When they are done, use "Record narrator" on this page to add the one voice.', { tone: 'info' });
             return true;
         },
+        // Self-refine can film a clip up to three times and also calls Gemini: say so before the batch starts.
+        beforeStart: (queue: unknown[]) => selfRefineBatchWarning(batchLiveRef.current.selfRefineOn, queue.length),
         workspaceId: 'project.filming', open: () => setActivePhase('filming'),
         runItem: async (id) => { lastErrorRef.current = null; return batchOutcome(await batchLiveRef.current.handleGenerateShotVideo(Number(id))); },
     });
@@ -20492,7 +20496,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 <ShotReviewButton shots={shotPrompts} mode="clips" snapshot={filmingBatch.snapshot} title="Filming review" onRemoveSound={(shot) => { void removeShotClipSound(shot); }} onRetry={(shot) => { void filmingBatch.start('selected', { selectedIds: [String(shot)] }); }} />
                                                 <CuePlanPanel shots={shotPrompts} context={studioContext} projectPath={projectPath} setShotPrompts={setShotPrompts} />
                                                 <QaPanel shots={shotPrompts} references={references} projectPath={projectPath} setShotPrompts={setShotPrompts} />
-                                                <NarratorPanel shots={shotPrompts} storyBible={storyBible} setStoryBible={setStoryBible} setShotPrompts={setShotPrompts} setMediaItems={setMediaItems} context={studioContext} />
+                                                <NarratorPanel shots={shotPrompts} storyBible={storyBible} setStoryBible={setStoryBible} setShotPrompts={setShotPrompts} setMediaItems={setMediaItems} context={studioContext} clipSourceUrl={(shot) => (shot.videoUrl && /^data:/i.test(shot.videoUrl) ? savedClipFileUrl(projectPath, shot.shot, clipVersionsOf(shot)) : undefined)} />
                                             </>
                                         )}
                                         <button
@@ -20875,11 +20879,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     disabled={!isGeminiEmbedding2Configured() || !useGeminiContextMemory}
                                                     className="h-3.5 w-3.5 rounded border-line-strong bg-panel"
                                                 />
-                                                Self-refine filmed continuity
+                                                Self-refine filmed continuity (up to 2 extra films per shot)
                                             </label>
                                             <span className="text-[10px] text-fg-muted">
                                                 {isGeminiEmbedding2Configured()
-                                                    ? 'Ranks start frame, prior shots, motion refs, research and moodboard before render. Optional self-refine retries drifted renders up to two extra passes and keeps the best take.'
+                                                    ? 'Ranks start frame, prior shots, motion refs, research and moodboard before render. Optional self-refine retries drifted renders up to two extra passes and keeps the best take; each extra pass spends video credits and a Gemini review.'
                                                     : 'Add a Gemini API key in Settings to enable multimodal filming context.'}
                                             </span>
                                         </div>
