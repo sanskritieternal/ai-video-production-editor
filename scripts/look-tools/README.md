@@ -38,3 +38,5 @@ STUDIO_USER_DATA_DIR=/tmp/qa-data STUDIO_CONNECT_FILE=/tmp/qa-connect.json STUDI
 Then drive it with `cdp.mjs` (`connect(39517)`, `evaluate(...)`).
 
 Run the tests with `node --test scripts/look-tools/lookData.test.mjs` (the normal `npm test` also picks them up).
+
+Check the Gemini Continuity Review in the Activity panel (APP-112) with a stand-in for Gemini: `node scripts/look-tools/review-activity-check.mjs "<packaged exe>" ok|stop|quota`.

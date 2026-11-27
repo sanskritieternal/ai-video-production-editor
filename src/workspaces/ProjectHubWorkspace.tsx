@@ -11690,6 +11690,18 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         if (!options?.silent) {
             setIsLoading('Running Gemini Continuity Review...');
         }
+        // A review of a whole film is a task of its own in the Activity panel, with its progress and a way to stop it (APP-112).
+        let reviewStopped = false;
+        const reviewTask = options?.silent ? null : startTask({
+            label: 'Gemini Continuity Review',
+            kind: 'analysis',
+            provider: 'gemini',
+            message: 'Starting...',
+            progress: 0,
+            cancel: () => { reviewStopped = true; },
+            cancelLabel: 'Stop review',
+            cancelMessage: 'Stopped',
+        });
 
         try {
             // Visual review (looks at the frames); the embedding similarity review is only the fallback.
@@ -11698,6 +11710,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 const shotReviews: Array<{ shot: number; review: ShotContinuityReview }> = [];
                 const withFrame = reviewableShots.filter((entry) => entry.imageUrl);
                 for (const [position, entry] of withFrame.entries()) {
+                    if (reviewStopped) break;
+                    reviewTask?.update({ progress: position / withFrame.length, message: `Shot ${position + 1} of ${withFrame.length}` });
                     if (!options?.silent) setIsLoading(`Running Gemini Continuity Review... shot ${position + 1} of ${withFrame.length}`);
                     try {
                         shotReviews.push({ shot: entry.shot, review: await reviewShotFrameVisually(entry.shot, { shots: sourceShots }) });
@@ -11707,7 +11721,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         console.warn(`Visual continuity review failed for shot ${entry.shot}`, shotError);
                     }
                 }
-                if (shotReviews.length === 0) throw new Error('No frames for the visual review.');
+                if (shotReviews.length === 0) throw new Error(reviewStopped ? 'The review was stopped.' : 'No frames for the visual review.');
                 const drifting = shotReviews.filter((entry) => entry.review.status !== 'aligned').length;
                 result = {
                     ok: true,
@@ -11718,7 +11732,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 };
             } catch (visualError) {
                 // The embedding review uses the same key, so it would run into the same wall.
-                if (isGeminiQuotaError(visualError)) throw visualError;
+                if (isGeminiQuotaError(visualError) || reviewStopped) throw visualError;
                 console.warn('Visual continuity review unavailable, using embedding similarity.', visualError);
                 try {
                     result = await reviewGeminiContinuityForRenderedShots({
@@ -11741,7 +11755,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 setShotPrompts((prev) => applyGeminiContinuityReviewToShots(prev, result.shotReviews, targetShots));
             }
 
+            if (!reviewStopped) reviewTask?.complete(result.summary);
             return result;
+        } catch (reviewError) {
+            if (!reviewStopped) reviewTask?.fail(reviewError);
+            throw reviewError;
         } finally {
             setGeminiContinuityReviewRunning(false);
             if (!options?.silent) {
