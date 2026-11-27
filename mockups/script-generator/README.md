@@ -59,6 +59,6 @@ Each phase is its own branch and version, with a tracker row and a QA report, as
 
 - Whether a shot stores the music style id or only the filled-in text.
 - How well the 900 style variations map onto the five variation types (checked at import).
-- Before the Python checker is retired, list every check it makes and confirm the app's checker covers it.
+- Checker: done 2026-11-27. Every statement of check_project.py was exercised and the TypeScript checker equals it (qa-reports/6_SCRIPT_GENERATOR_CHECKER.md). The Python file stays in the old folder as a reference.
 - The MCP bridge was not reachable when these were drawn; the MCP route needs it running.
 - The tool names for the MCP route are a sketch.

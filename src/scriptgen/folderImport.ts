@@ -81,3 +81,35 @@ export const readGeneratorFolder = async (folder: string): Promise<FolderRead> =
   if (stylesDir && !files.stylesMaster) bundle.warnings.push('Visual_Styles has no MASTER_VISUAL_STYLES.md, so no styles were read.');
   return { folder, bundle, found, missing };
 };
+
+export type ProjectFolderRead = { folder: string; name: string; files: import('./checker/core.ts').ProjectFiles; found: string[]; missing: string[] };
+
+const PROJECT_FILES: Array<[keyof import('./checker/core.ts').ProjectFiles, string]> = [
+  ['brief', '1_Brief.md'], ['research', '2_Research.md'], ['bible', '3_Production_Bible.md'], ['script', '4_Script.txt'], ['shots', '5_Shots.md'],
+];
+
+/** Reads the five project files (and Extras/YouTube_Metadata.md when there) from a project folder, for the checker. Nothing is written. */
+export const readProjectFolder = async (folder: string): Promise<ProjectFolderRead> => {
+  const api = bridge();
+  if (!api) throw new Error('Checking a folder needs the desktop app.');
+  const decode = async (path: string) => new TextDecoder('utf-8').decode(await api.readFile({ filePath: path }));
+  const top = await api.listDir({ dirPath: folder });
+  if (!top.ok) throw new Error(top.error || `Could not read ${folder}.`);
+  const entries = top.entries || [];
+  const files: import('./checker/core.ts').ProjectFiles = {};
+  const found: string[] = [];
+  const missing: string[] = [];
+  for (const [key, name] of PROJECT_FILES) {
+    const entry = entries.find((candidate) => !candidate.isDir && candidate.name.toLowerCase() === name.toLowerCase());
+    if (entry && entry.size <= MAX_FILE) { files[key] = await decode(entry.path); found.push(name); } else missing.push(name);
+  }
+  const extras = entries.find((entry) => entry.isDir && entry.name.toLowerCase() === 'extras');
+  if (extras) {
+    const inner = await api.listDir({ dirPath: extras.path });
+    const sheet = (inner.entries || []).find((entry) => !entry.isDir && entry.name.toLowerCase() === 'youtube_metadata.md' && entry.size <= MAX_FILE);
+    if (sheet) { files.youtube = await decode(sheet.path); found.push('Extras/YouTube_Metadata.md'); }
+  }
+  if (found.length === 0) throw new Error('None of 1_Brief.md, 2_Research.md, 3_Production_Bible.md, 4_Script.txt or 5_Shots.md were found here. Choose the project folder itself.');
+  const name = folder.split(/[\/]/).filter(Boolean).pop() || folder;
+  return { folder, name, files, found, missing };
+};

@@ -1,0 +1,1193 @@
+{
+ "nicheIds": [
+  "AI_Software_Tech",
+  "Arts_Culture",
+  "Ayurveda",
+  "Business_Finance",
+  "Cartoon",
+  "Design_Crafts",
+  "Education_Careers",
+  "Engineering_Industry",
+  "Film_Media",
+  "Food_Agriculture",
+  "Future_Speculative",
+  "General_Knowledge",
+  "Government_Law",
+  "Health_Medicine",
+  "History_Archaeology",
+  "Home_Lifestyle",
+  "Nature_Earth_Environment",
+  "Pets",
+  "Psychology_Society",
+  "Sanatan",
+  "Science_Math_Space",
+  "Security_Crime",
+  "Sports_Games",
+  "Transport_Vehicles",
+  "Travel_Geography"
+ ],
+ "structures": [
+  {
+   "id": "Biography",
+   "beats": [
+    {
+     "name": "Hook",
+     "shareMin": 4,
+     "shareMax": 6,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "The moment the person is remembered for."
+    },
+    {
+     "name": "Origins",
+     "shareMin": 9,
+     "shareMax": 12,
+     "chapters": "1",
+     "card": "title",
+     "mustDo": "Birth, family, place and time."
+    },
+    {
+     "name": "The making",
+     "shareMin": 28,
+     "shareMax": 36,
+     "chapters": "1+",
+     "card": "banner",
+     "mustDo": "Learning, early work, first successes; one chapter per phase of life."
+    },
+    {
+     "name": "The trial",
+     "shareMin": 12,
+     "shareMax": 16,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "The hardest test, opposition or loss."
+    },
+    {
+     "name": "The achievement",
+     "shareMin": 14,
+     "shareMax": 18,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "What the person did that lasted."
+    },
+    {
+     "name": "Legacy",
+     "shareMin": 8,
+     "shareMax": 12,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "What remains today, and differing views of the person."
+    },
+    {
+     "name": "Close",
+     "shareMin": 5,
+     "shareMax": 7,
+     "chapters": "1",
+     "card": "end",
+     "mustDo": "One line on what the life shows, any required disclaimer, call to action."
+    }
+   ]
+  },
+  {
+   "id": "Case_File",
+   "beats": [
+    {
+     "name": "Hook",
+     "shareMin": 4,
+     "shareMax": 6,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "The moment or the question that makes the case matter."
+    },
+    {
+     "name": "What happened",
+     "shareMin": 15,
+     "shareMax": 20,
+     "chapters": "1",
+     "card": "title",
+     "mustDo": "The agreed sequence of events, with dates and places."
+    },
+    {
+     "name": "Evidence",
+     "shareMin": 28,
+     "shareMax": 35,
+     "chapters": "1+",
+     "card": "banner",
+     "mustDo": "What is documented, source by source."
+    },
+    {
+     "name": "Competing explanations",
+     "shareMin": 15,
+     "shareMax": 20,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "Each account given fairly, with who holds it."
+    },
+    {
+     "name": "What is known",
+     "shareMin": 10,
+     "shareMax": 14,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "What is established, what is not, and why."
+    },
+    {
+     "name": "Takeaway",
+     "shareMin": 6,
+     "shareMax": 8,
+     "chapters": "1",
+     "card": "end",
+     "mustDo": "What the case shows, any required disclaimer, call to action."
+    }
+   ]
+  },
+  {
+   "id": "Character_Story",
+   "beats": [
+    {
+     "name": "Cold open",
+     "shareMin": 4,
+     "shareMax": 6,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "A moment that shows the main character and the tone."
+    },
+    {
+     "name": "Setup",
+     "shareMin": 10,
+     "shareMax": 14,
+     "chapters": "1",
+     "card": "title",
+     "mustDo": "Who, where, and what the character wants."
+    },
+    {
+     "name": "Problem",
+     "shareMin": 12,
+     "shareMax": 16,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "What stands in the way."
+    },
+    {
+     "name": "Attempts",
+     "shareMin": 30,
+     "shareMax": 38,
+     "chapters": "1+",
+     "card": "none",
+     "mustDo": "Tries that fail or half-work, each raising the stakes."
+    },
+    {
+     "name": "Climax",
+     "shareMin": 14,
+     "shareMax": 18,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "The decisive try."
+    },
+    {
+     "name": "Resolution",
+     "shareMin": 8,
+     "shareMax": 12,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "What changed, shown not told."
+    },
+    {
+     "name": "Tag and close",
+     "shareMin": 5,
+     "shareMax": 7,
+     "chapters": "1",
+     "card": "end",
+     "mustDo": "A last small beat, then the close."
+    }
+   ]
+  },
+  {
+   "id": "Comparison",
+   "beats": [
+    {
+     "name": "Hook",
+     "shareMin": 4,
+     "shareMax": 6,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "The choice the viewer faces."
+    },
+    {
+     "name": "What is compared and why",
+     "shareMin": 7,
+     "shareMax": 10,
+     "chapters": "1",
+     "card": "title",
+     "mustDo": "The options, who each is for, and the points they will be judged on."
+    },
+    {
+     "name": "Point by point",
+     "shareMin": 50,
+     "shareMax": 60,
+     "chapters": "1+",
+     "card": "banner",
+     "mustDo": "One chapter per point of comparison, every option judged on it with sourced facts."
+    },
+    {
+     "name": "Where each one wins",
+     "shareMin": 12,
+     "shareMax": 16,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "A fair summary; no option is declared best for everyone."
+    },
+    {
+     "name": "Which for whom",
+     "shareMin": 8,
+     "shareMax": 12,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "Match each option to a kind of viewer."
+    },
+    {
+     "name": "Takeaway and CTA",
+     "shareMin": 6,
+     "shareMax": 8,
+     "chapters": "1",
+     "card": "end",
+     "mustDo": "The deciding question in one line, any required disclaimer, call to action."
+    }
+   ]
+  },
+  {
+   "id": "Experiment",
+   "beats": [
+    {
+     "name": "Hook",
+     "shareMin": 4,
+     "shareMax": 6,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "The question, or the surprising result shown for a second."
+    },
+    {
+     "name": "The question and the guess",
+     "shareMin": 8,
+     "shareMax": 12,
+     "chapters": "1",
+     "card": "title",
+     "mustDo": "What is being asked and what most people expect."
+    },
+    {
+     "name": "The setup",
+     "shareMin": 10,
+     "shareMax": 14,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "What is used and how, with safety."
+    },
+    {
+     "name": "The test",
+     "shareMin": 28,
+     "shareMax": 36,
+     "chapters": "1+",
+     "card": "banner",
+     "mustDo": "The steps and what is seen at each; one chapter per trial."
+    },
+    {
+     "name": "The result",
+     "shareMin": 10,
+     "shareMax": 14,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "What happened, shown clearly."
+    },
+    {
+     "name": "Why it happens",
+     "shareMin": 16,
+     "shareMax": 20,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "The explanation, from the research."
+    },
+    {
+     "name": "Takeaway and CTA",
+     "shareMin": 6,
+     "shareMax": 8,
+     "chapters": "1",
+     "card": "end",
+     "mustDo": "The principle in one line, any required disclaimer, call to action."
+    }
+   ]
+  },
+  {
+   "id": "Explainer",
+   "beats": [
+    {
+     "name": "Hook",
+     "shareMin": 4,
+     "shareMax": 6,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "A question, a surprising fact from the research, or the problem the viewer has."
+    },
+    {
+     "name": "Context",
+     "shareMin": 8,
+     "shareMax": 10,
+     "chapters": "1",
+     "card": "title",
+     "mustDo": "Why it matters, what the viewer needs to know first, what will be covered."
+    },
+    {
+     "name": "Core explanation",
+     "shareMin": 38,
+     "shareMax": 44,
+     "chapters": "1+",
+     "card": "banner",
+     "mustDo": "The idea itself, built in steps from simple to full. One new idea per shot."
+    },
+    {
+     "name": "Worked example",
+     "shareMin": 20,
+     "shareMax": 24,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "One concrete case taken from start to finish, with real numbers or a real instance from the research."
+    },
+    {
+     "name": "Limitations",
+     "shareMin": 10,
+     "shareMax": 12,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "Where it does not apply, what is disputed or unknown, common misreadings."
+    },
+    {
+     "name": "Takeaway and CTA",
+     "shareMin": 7,
+     "shareMax": 9,
+     "chapters": "1",
+     "card": "end",
+     "mustDo": "The idea in one or two lines, any required disclaimer, call to action."
+    }
+   ]
+  },
+  {
+   "id": "Fable",
+   "beats": [
+    {
+     "name": "Opening image",
+     "shareMin": 4,
+     "shareMax": 6,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "The place and the main character, shown."
+    },
+    {
+     "name": "Who and what they want",
+     "shareMin": 10,
+     "shareMax": 14,
+     "chapters": "1",
+     "card": "title",
+     "mustDo": "The characters and the wish or the trouble."
+    },
+    {
+     "name": "Trouble",
+     "shareMin": 12,
+     "shareMax": 16,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "What goes wrong."
+    },
+    {
+     "name": "Tries",
+     "shareMin": 30,
+     "shareMax": 38,
+     "chapters": "1+",
+     "card": "none",
+     "mustDo": "Attempts that fail or half-work."
+    },
+    {
+     "name": "The turn",
+     "shareMin": 12,
+     "shareMax": 16,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "The clever or kind act that changes things."
+    },
+    {
+     "name": "The moral",
+     "shareMin": 8,
+     "shareMax": 12,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "What was learned, shown in action, then said in one line."
+    },
+    {
+     "name": "Close",
+     "shareMin": 5,
+     "shareMax": 7,
+     "chapters": "1",
+     "card": "end",
+     "mustDo": "A last warm image, then the close."
+    }
+   ]
+  },
+  {
+   "id": "Festival",
+   "beats": [
+    {
+     "name": "Hook",
+     "shareMin": 4,
+     "shareMax": 6,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "A scene of the day being kept, or the question a child would ask."
+    },
+    {
+     "name": "What and when",
+     "shareMin": 8,
+     "shareMax": 11,
+     "chapters": "1",
+     "card": "title",
+     "mustDo": "What the day is, when it falls, who keeps it."
+    },
+    {
+     "name": "The story behind it",
+     "shareMin": 32,
+     "shareMax": 40,
+     "chapters": "1+",
+     "card": "banner",
+     "mustDo": "The account or accounts, each with its source text named."
+    },
+    {
+     "name": "How it is observed",
+     "shareMin": 16,
+     "shareMax": 20,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "Customs by region and tradition, described not prescribed."
+    },
+    {
+     "name": "What it means",
+     "shareMin": 14,
+     "shareMax": 18,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "The meaning tradition gives it; interpretations presented as such."
+    },
+    {
+     "name": "Close",
+     "shareMin": 6,
+     "shareMax": 8,
+     "chapters": "1",
+     "card": "end",
+     "mustDo": "A reflective line, the niche's disclaimer, call to action."
+    }
+   ]
+  },
+  {
+   "id": "How_It_Is_Made",
+   "beats": [
+    {
+     "name": "Hook",
+     "shareMin": 4,
+     "shareMax": 6,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "The finished thing, or the most surprising stage."
+    },
+    {
+     "name": "The finished thing",
+     "shareMin": 6,
+     "shareMax": 9,
+     "chapters": "1",
+     "card": "title",
+     "mustDo": "What it is, how many are made, who uses it."
+    },
+    {
+     "name": "Raw materials",
+     "shareMin": 8,
+     "shareMax": 12,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "What goes in and where it comes from."
+    },
+    {
+     "name": "Stages in order",
+     "shareMin": 45,
+     "shareMax": 55,
+     "chapters": "1+",
+     "card": "banner",
+     "mustDo": "One chapter per stage, with the reason for each."
+    },
+    {
+     "name": "Checks and risks",
+     "shareMin": 8,
+     "shareMax": 12,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "How quality and safety are kept."
+    },
+    {
+     "name": "Where it goes",
+     "shareMin": 6,
+     "shareMax": 9,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "Delivery, use, and what happens at the end of its life."
+    },
+    {
+     "name": "Takeaway and CTA",
+     "shareMin": 5,
+     "shareMax": 7,
+     "chapters": "1",
+     "card": "end",
+     "mustDo": "One line on what the process shows, any required disclaimer, call to action."
+    }
+   ]
+  },
+  {
+   "id": "How_To",
+   "beats": [
+    {
+     "name": "Hook",
+     "shareMin": 4,
+     "shareMax": 6,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "The finished result or the problem it solves."
+    },
+    {
+     "name": "Result first",
+     "shareMin": 5,
+     "shareMax": 8,
+     "chapters": "1",
+     "card": "title",
+     "mustDo": "Show what will be made or achieved and how long it takes."
+    },
+    {
+     "name": "What you need",
+     "shareMin": 8,
+     "shareMax": 12,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "Materials, tools, conditions, safety."
+    },
+    {
+     "name": "Steps",
+     "shareMin": 45,
+     "shareMax": 55,
+     "chapters": "1+",
+     "card": "banner",
+     "mustDo": "Each step in order, one action per shot. A long task may be split into stages, one chapter each."
+    },
+    {
+     "name": "Common mistakes",
+     "shareMin": 10,
+     "shareMax": 14,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "What goes wrong and how to tell."
+    },
+    {
+     "name": "Recap and CTA",
+     "shareMin": 6,
+     "shareMax": 8,
+     "chapters": "1",
+     "card": "end",
+     "mustDo": "The steps in one breath, any required disclaimer, call to action."
+    }
+   ]
+  },
+  {
+   "id": "Journey",
+   "beats": [
+    {
+     "name": "Hook",
+     "shareMin": 4,
+     "shareMax": 6,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "The most striking place on the route."
+    },
+    {
+     "name": "Where and why",
+     "shareMin": 7,
+     "shareMax": 10,
+     "chapters": "1",
+     "card": "title",
+     "mustDo": "The route on a map, its length, the season, the reason to go."
+    },
+    {
+     "name": "Stops in order",
+     "shareMin": 52,
+     "shareMax": 62,
+     "chapters": "1+",
+     "card": "banner",
+     "mustDo": "One chapter per stop: what it is, what to see, its story."
+    },
+    {
+     "name": "The high point",
+     "shareMin": 10,
+     "shareMax": 14,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "The stop the journey is made for."
+    },
+    {
+     "name": "Practical notes",
+     "shareMin": 6,
+     "shareMax": 10,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "Time, access, cautions, from current sources."
+    },
+    {
+     "name": "Close",
+     "shareMin": 5,
+     "shareMax": 7,
+     "chapters": "1",
+     "card": "end",
+     "mustDo": "What the journey leaves with the traveller, any required disclaimer, call to action."
+    }
+   ]
+  },
+  {
+   "id": "List",
+   "beats": [
+    {
+     "name": "Hook",
+     "shareMin": 4,
+     "shareMax": 6,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "The most striking item teased, or the question the list answers."
+    },
+    {
+     "name": "Why this list",
+     "shareMin": 5,
+     "shareMax": 8,
+     "chapters": "1",
+     "card": "title",
+     "mustDo": "What was counted and how the order was decided."
+    },
+    {
+     "name": "Items in order",
+     "shareMin": 60,
+     "shareMax": 70,
+     "chapters": "1+",
+     "card": "banner",
+     "mustDo": "One chapter per item, each with its number, name and the one fact that earns its place."
+    },
+    {
+     "name": "Best one",
+     "shareMin": 8,
+     "shareMax": 12,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "The top item, given more time."
+    },
+    {
+     "name": "Takeaway",
+     "shareMin": 6,
+     "shareMax": 8,
+     "chapters": "1",
+     "card": "end",
+     "mustDo": "What the items have in common, any required disclaimer, call to action."
+    }
+   ]
+  },
+  {
+   "id": "Myth_vs_Fact",
+   "beats": [
+    {
+     "name": "Hook",
+     "shareMin": 4,
+     "shareMax": 6,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "The belief stated the way people say it, as a question."
+    },
+    {
+     "name": "Why people believe it",
+     "shareMin": 7,
+     "shareMax": 10,
+     "chapters": "1",
+     "card": "title",
+     "mustDo": "Where the belief comes from and why it sounds right."
+    },
+    {
+     "name": "Beliefs tested",
+     "shareMin": 48,
+     "shareMax": 58,
+     "chapters": "1+",
+     "card": "banner",
+     "mustDo": "One chapter per belief: the claim, what the sources say, the verdict in the research file's words."
+    },
+    {
+     "name": "What is true instead",
+     "shareMin": 14,
+     "shareMax": 18,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "The accurate picture, stated plainly, with its limits."
+    },
+    {
+     "name": "How to check next time",
+     "shareMin": 6,
+     "shareMax": 9,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "How the viewer can test a claim like this."
+    },
+    {
+     "name": "Takeaway and CTA",
+     "shareMin": 6,
+     "shareMax": 8,
+     "chapters": "1",
+     "card": "end",
+     "mustDo": "The corrected idea in one or two lines, any required disclaimer, call to action."
+    }
+   ]
+  },
+  {
+   "id": "News_Explained",
+   "beats": [
+    {
+     "name": "Hook",
+     "shareMin": 4,
+     "shareMax": 6,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "What happened, in one line, with its date."
+    },
+    {
+     "name": "What happened",
+     "shareMin": 16,
+     "shareMax": 22,
+     "chapters": "1",
+     "card": "title",
+     "mustDo": "The confirmed facts, who said so, and when."
+    },
+    {
+     "name": "Background",
+     "shareMin": 24,
+     "shareMax": 32,
+     "chapters": "1+",
+     "card": "banner",
+     "mustDo": "What led here; one chapter per strand of background."
+    },
+    {
+     "name": "Why it matters",
+     "shareMin": 16,
+     "shareMax": 20,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "Who is affected and how."
+    },
+    {
+     "name": "What is not yet known",
+     "shareMin": 8,
+     "shareMax": 12,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "Open questions and disputed points, stated as such."
+    },
+    {
+     "name": "What comes next",
+     "shareMin": 6,
+     "shareMax": 8,
+     "chapters": "1",
+     "card": "end",
+     "mustDo": "Dates or decisions to watch, any required disclaimer, call to action."
+    }
+   ]
+  },
+  {
+   "id": "Problem_Solution",
+   "beats": [
+    {
+     "name": "Hook",
+     "shareMin": 4,
+     "shareMax": 6,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "The problem as the viewer feels it."
+    },
+    {
+     "name": "The problem",
+     "shareMin": 12,
+     "shareMax": 16,
+     "chapters": "1",
+     "card": "title",
+     "mustDo": "What it is, how common, what it costs, from the research."
+    },
+    {
+     "name": "Why it persists",
+     "shareMin": 12,
+     "shareMax": 16,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "The causes, and why the usual fixes fail."
+    },
+    {
+     "name": "What works",
+     "shareMin": 34,
+     "shareMax": 42,
+     "chapters": "1+",
+     "card": "banner",
+     "mustDo": "The solution in parts, one chapter per part, each with its evidence."
+    },
+    {
+     "name": "Proof and limits",
+     "shareMin": 10,
+     "shareMax": 14,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "A real case or result, and where the solution does not apply."
+    },
+    {
+     "name": "First step and CTA",
+     "shareMin": 6,
+     "shareMax": 8,
+     "chapters": "1",
+     "card": "end",
+     "mustDo": "The one thing to do first, any required disclaimer, call to action."
+    }
+   ]
+  },
+  {
+   "id": "Question_Answer",
+   "beats": [
+    {
+     "name": "Hook",
+     "shareMin": 4,
+     "shareMax": 6,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "The question asked most often."
+    },
+    {
+     "name": "Why these questions",
+     "shareMin": 5,
+     "shareMax": 8,
+     "chapters": "1",
+     "card": "title",
+     "mustDo": "Who asks them and what the answers rest on."
+    },
+    {
+     "name": "Questions in order",
+     "shareMin": 58,
+     "shareMax": 68,
+     "chapters": "1+",
+     "card": "banner",
+     "mustDo": "One chapter per question: the question as asked, the short answer, then the reason."
+    },
+    {
+     "name": "The one most people miss",
+     "shareMin": 9,
+     "shareMax": 13,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "The question viewers should have asked."
+    },
+    {
+     "name": "Takeaway and CTA",
+     "shareMin": 6,
+     "shareMax": 8,
+     "chapters": "1",
+     "card": "end",
+     "mustDo": "What to remember, any required disclaimer, call to action."
+    }
+   ]
+  },
+  {
+   "id": "Review",
+   "beats": [
+    {
+     "name": "Hook",
+     "shareMin": 4,
+     "shareMax": 6,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "The claim it makes, or the question a buyer has."
+    },
+    {
+     "name": "What it is and who it is for",
+     "shareMin": 8,
+     "shareMax": 12,
+     "chapters": "1",
+     "card": "title",
+     "mustDo": "Maker, price, purpose, intended user, from the source."
+    },
+    {
+     "name": "Tested point by point",
+     "shareMin": 44,
+     "shareMax": 54,
+     "chapters": "1+",
+     "card": "banner",
+     "mustDo": "One chapter per point: what was claimed, what was found."
+    },
+    {
+     "name": "What falls short",
+     "shareMin": 12,
+     "shareMax": 16,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "Weaknesses and missing things, stated fairly."
+    },
+    {
+     "name": "Verdict",
+     "shareMin": 10,
+     "shareMax": 14,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "Who should choose it and who should not."
+    },
+    {
+     "name": "Takeaway and CTA",
+     "shareMin": 6,
+     "shareMax": 8,
+     "chapters": "1",
+     "card": "end",
+     "mustDo": "The verdict in one line, any required disclaimer, call to action."
+    }
+   ]
+  },
+  {
+   "id": "Story_Arc",
+   "beats": [
+    {
+     "name": "Hook",
+     "shareMin": 4,
+     "shareMax": 5,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "The question or image that earns the next minute. No greeting."
+    },
+    {
+     "name": "Promise and context",
+     "shareMin": 6,
+     "shareMax": 8,
+     "chapters": "1",
+     "card": "title",
+     "mustDo": "What this video will show, where and when it is set, who is in it."
+    },
+    {
+     "name": "Rising story",
+     "shareMin": 28,
+     "shareMax": 31,
+     "chapters": "1+",
+     "card": "banner",
+     "mustDo": "The main account, in order."
+    },
+    {
+     "name": "Re-hook or twist",
+     "shareMin": 3,
+     "shareMax": 4,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "A turn or a new question, placed at 35–45% of the running time."
+    },
+    {
+     "name": "Climax",
+     "shareMin": 13,
+     "shareMax": 15,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "The emotional or dramatic peak."
+    },
+    {
+     "name": "Deep dive",
+     "shareMin": 24,
+     "shareMax": 25,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "Meaning, symbolism and differing views, with sources."
+    },
+    {
+     "name": "Teaching and reflection",
+     "shareMin": 10,
+     "shareMax": 11,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "What the viewer takes away."
+    },
+    {
+     "name": "Close",
+     "shareMin": 5,
+     "shareMax": 6,
+     "chapters": "1",
+     "card": "end",
+     "mustDo": "Summary line, any required disclaimer, call to action."
+    }
+   ]
+  },
+  {
+   "id": "Timeline",
+   "beats": [
+    {
+     "name": "Hook",
+     "shareMin": 4,
+     "shareMax": 6,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "Where things stand now, or the moment that changed everything."
+    },
+    {
+     "name": "Where it begins",
+     "shareMin": 8,
+     "shareMax": 12,
+     "chapters": "1",
+     "card": "title",
+     "mustDo": "The starting point, the place and the people."
+    },
+    {
+     "name": "Milestones in order",
+     "shareMin": 45,
+     "shareMax": 55,
+     "chapters": "1+",
+     "card": "banner",
+     "mustDo": "One chapter per period or milestone, each with its date."
+    },
+    {
+     "name": "The turning point",
+     "shareMin": 10,
+     "shareMax": 14,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "The change that mattered most, and why."
+    },
+    {
+     "name": "Where it stands now",
+     "shareMin": 8,
+     "shareMax": 12,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "The present state, with a current source."
+    },
+    {
+     "name": "What comes next",
+     "shareMin": 6,
+     "shareMax": 8,
+     "chapters": "1",
+     "card": "end",
+     "mustDo": "What is expected or unknown, any required disclaimer, call to action."
+    }
+   ]
+  },
+  {
+   "id": "Two_Sides",
+   "beats": [
+    {
+     "name": "Hook",
+     "shareMin": 4,
+     "shareMax": 6,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "The question, put neutrally."
+    },
+    {
+     "name": "The question and its stakes",
+     "shareMin": 9,
+     "shareMax": 12,
+     "chapters": "1",
+     "card": "title",
+     "mustDo": "Why people disagree and what depends on the answer."
+    },
+    {
+     "name": "The case for",
+     "shareMin": 22,
+     "shareMax": 28,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "The strongest version, in the words its holders would use."
+    },
+    {
+     "name": "The case against",
+     "shareMin": 22,
+     "shareMax": 28,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "The strongest version of the other side, at equal length."
+    },
+    {
+     "name": "Where they agree and differ",
+     "shareMin": 12,
+     "shareMax": 16,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "Shared facts, and the exact point of disagreement."
+    },
+    {
+     "name": "What would settle it",
+     "shareMin": 8,
+     "shareMax": 12,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "The evidence or value that decides it. No side is declared right."
+    },
+    {
+     "name": "Close",
+     "shareMin": 5,
+     "shareMax": 7,
+     "chapters": "1",
+     "card": "end",
+     "mustDo": "The question handed back to the viewer, any required disclaimer, call to action."
+    }
+   ]
+  },
+  {
+   "id": "Verse_Teaching",
+   "beats": [
+    {
+     "name": "Hook",
+     "shareMin": 4,
+     "shareMax": 6,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "The situation in life the teaching speaks to."
+    },
+    {
+     "name": "The text and its source",
+     "shareMin": 8,
+     "shareMax": 12,
+     "chapters": "1",
+     "card": "title",
+     "mustDo": "The words exactly as in the research file, where they come from, who speaks."
+    },
+    {
+     "name": "Part by part",
+     "shareMin": 34,
+     "shareMax": 42,
+     "chapters": "1+",
+     "card": "banner",
+     "mustDo": "The teaching taken in parts, one chapter per part, each explained."
+    },
+    {
+     "name": "Its setting",
+     "shareMin": 12,
+     "shareMax": 16,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "What comes before and after it in the source, and how traditions read it."
+    },
+    {
+     "name": "In daily life",
+     "shareMin": 14,
+     "shareMax": 18,
+     "chapters": "1",
+     "card": "banner",
+     "mustDo": "One or two concrete situations; no promises of results."
+    },
+    {
+     "name": "Close",
+     "shareMin": 6,
+     "shareMax": 8,
+     "chapters": "1",
+     "card": "end",
+     "mustDo": "The teaching in the viewer's own words, any required disclaimer, call to action."
+    }
+   ]
+  }
+ ],
+ "frameMinSeconds": 90
+}

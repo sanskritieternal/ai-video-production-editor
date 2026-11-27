@@ -6,7 +6,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- Script Generator group in the sidebar (Advanced and Pro modes) with a Library and Generator settings. The Library keeps niches, structures (with their beats and the card frame rules), visual styles with their variations, shot presets and extras in the app, with forms to add, edit, duplicate and delete them. Shot presets are shown read-only from the app's own lists. Generator settings imports the old generator folder (Niches, Structures, Visual_Styles, Extras) once, with a preview first; an item you edited in the app is left alone by a later import. The wizard, the runs list and the checker are not part of this change.
+- Script Generator group in the sidebar (Advanced and Pro modes) with a Library and Generator settings. The Library keeps niches, structures (with their beats and the card frame rules), visual styles with their variations, shot presets and extras in the app, with forms to add, edit, duplicate and delete them. Shot presets are shown read-only from the app's own lists. Generator settings imports the old generator folder (Niches, Structures, Visual_Styles, Extras) once, with a preview first; an item you edited in the app is left alone by a later import. The wizard and the runs list are not part of this change.
+- Check a project folder, on Generator settings: runs the generator's checks (brief, research, bible, shots, planned length, chapters, script, cards, structure and the YouTube extra) on a project folder and lists the errors and warnings. It is a TypeScript port of the generator's check_project.py, checked against that script on seven real projects and 819 deliberate breakages; the niche and structure rules come from the Library.
 
 ### Changed
 

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { notify } from '../../services/appDialogs';
 import { chooseGeneratorFolder, folderImportAvailable, readGeneratorFolder, type FolderRead } from '../../scriptgen/folderImport';
 import { applyImportBundle } from '../../scriptgen/importers.ts';
+import CheckFolderCard from './CheckFolderCard';
 import { getScriptGenStore, notifyLibraryChanged, useLibrary } from './useLibrary';
 
 const ScriptGeneratorSettingsWorkspace: React.FC = () => {
@@ -100,6 +101,8 @@ const ScriptGeneratorSettingsWorkspace: React.FC = () => {
             </div>
           )}
         </section>
+
+        <CheckFolderCard library={library} />
 
         {library.settings.imports.length > 0 && (
           <section className="sg-card">

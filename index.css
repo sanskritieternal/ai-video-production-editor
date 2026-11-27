@@ -8296,3 +8296,4 @@ body[data-theme="light"] :is(
 .sg-beats th:nth-child(7), .sg-beats td:nth-child(7) { min-width: 16rem; }
 .sg-beats .sg-num { min-width: 3.6rem; }
 .sg-editor > *, .sg-single > * { flex-shrink: 0; }
+.sg-errors li { color: #c2410c; }
