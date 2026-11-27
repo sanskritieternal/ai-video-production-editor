@@ -6,7 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- Nothing recorded yet.
+- **20 more lighting presets** (39 in all) from the 36 lighting styles list: Soft Mist, Even Daylight, Overcast Light, Sunrise / Dawn, Sunset / Dusk, Moonlight, Tungsten Light, Fluorescent Light, Spotlight, High-Key Lighting, Firelight, Colored Gel Lighting, Loop, Top, Underlighting, Bounce, Diffused, Direct Flash, Strobe and Laser. Each has a picture made with the VEO Studio image model. The lighting picker now shows three sections (natural and environmental, artificial and studio, advanced cinematic and portrait), and Direct Flash, Strobe and Laser carry a "May not work" badge because a still picture or short clip may not show them well. The script generator's preset list and checker accept the new ids (APP-117).
 
 ### Changed
 
