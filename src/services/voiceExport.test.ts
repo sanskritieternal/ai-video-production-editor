@@ -123,3 +123,17 @@ test('the voices to apply follow the choices, and two voices for one character a
   assert.deepEqual(result.assignments.map((entry) => entry.name), ['Meera Sharma'], 'nothing is applied for the two that want Ravi');
   assert.equal(result.assignments[0].profile, entries[1].profile);
 });
+
+test('a reference voice goes into the voices file as numbers only, and comes back from it', async () => {
+  const { makeReference } = await import('./voiceReference.ts');
+  const { withReference } = await import('./characterVoice.ts');
+  const made = makeReference({ embedding: Array.from({ length: 512 }, (_, i) => Math.sin(i * 0.2) + 0.3), seconds: 7, label: 'Ravi, the actor' }, at);
+  assert.ok(made.ok);
+  if (!made.ok) return;
+  const file = buildVoiceExport([{ name: 'Ravi', voiceProfile: withReference(edge, made.reference) }, { name: 'Maya', voiceProfile: edge }], at);
+  assert.match(JSON.parse(file).note, /fingerprint of a voice \(numbers\), never a recording/);
+  const parsed = parseVoiceExport(file);
+  assert.deepEqual(parsed.entries.find((entry) => entry.name === 'Ravi')?.profile.reference, made.reference);
+  assert.equal(parsed.entries.find((entry) => entry.name === 'Maya')?.profile.reference, undefined);
+  assert.equal(file.includes('data:audio'), false);
+});

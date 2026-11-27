@@ -20,20 +20,21 @@ const sound = (parts: Array<['quiet' | 'tone', number, number?]>, rate = RATE): 
 };
 
 const env = (over: Partial<EngineEnv> = {}): EngineEnv => ({
-  desktop: { edge: true, azure: true, windows: true }, azureCredentials: true, serverProblem: null, serverMetered: false,
+  desktop: { edge: true, azure: true, windows: true, local: true }, azureCredentials: true, serverProblem: null, serverMetered: false,
   keys: { gemini: true, elevenlabs: true, replicate: true }, ...over,
 });
 
 test('each engine says whether it can be tried, why not, and whether it would spend credits', () => {
   const ready = probeEngines(env());
   assert.deepEqual(ready.map((probe) => [probe.engine, probe.ready, probe.paid]), [
-    ['edge', true, false], ['azure', true, true], ['windows', true, false], ['gemini', true, true], ['elevenlabs', true, true], ['minimax', true, true], ['custom', true, false],
+    ['edge', true, false], ['azure', true, true], ['windows', true, false], ['local', true, false], ['gemini', true, true], ['elevenlabs', true, true], ['minimax', true, true], ['custom', true, false],
   ]);
   const browser = probeEngines(env({ desktop: {}, azureCredentials: false, keys: { gemini: false, elevenlabs: false, replicate: false }, serverProblem: 'Enter the speech route.' }));
   const why = Object.fromEntries(browser.map((probe) => [probe.engine, probe.why]));
   assert.match(String(why.edge), /need the desktop app/);
   assert.match(String(why.azure), /need the desktop app/);
   assert.match(String(why.windows), /need the desktop app/);
+  assert.match(String(why.local), /need the desktop app/);
   assert.match(String(why.gemini), /Gemini key/);
   assert.match(String(why.elevenlabs), /ElevenLabs key/);
   assert.match(String(why.minimax), /Replicate key/);
@@ -256,4 +257,26 @@ test('an error that is a JSON body from the engine is shown as its message, and 
   assert.equal(plainError(''), '');
   const failed = await runEngineTest('gemini', page, 'en', makeDeps({ synth: async () => { throw new Error('{"error":{"code":403,"message":"API key not valid.","status":"PERMISSION_DENIED"}}'); } }).deps);
   assert.equal(failed.error, 'API key not valid. (403 PERMISSION_DENIED)');
+});
+
+test('the local engine is ready with the desktop app and a model, never paid', () => {
+  const env = { desktop: { local: true }, azureCredentials: false, serverProblem: null, serverMetered: false, keys: { gemini: false, elevenlabs: false, replicate: false } };
+  const find = (e: typeof env & { localInstalled?: boolean }) => probeEngines(e).find((entry) => entry.engine === 'local')!;
+  assert.deepEqual([find(env).ready, find(env).paid], [true, false], 'unknown install state counts as possible');
+  assert.equal(find({ ...env, localInstalled: true }).ready, true);
+  const missing = find({ ...env, localInstalled: false });
+  assert.equal(missing.ready, false);
+  assert.match(missing.why || '', /Install the local voice model/);
+  const browser = find({ ...env, desktop: { local: false } });
+  assert.equal(browser.ready, false);
+  assert.match(browser.why || '', /need the desktop app/);
+});
+
+test('the local test speaks English or Hindi in a voice of that language and skips the others', () => {
+  assert.deepEqual(voiceForTest('local', 'en', { engine: 'edge', voice: 'x' }), { voice: 'af_heart', language: 'en' });
+  assert.deepEqual(voiceForTest('local', 'hi', { engine: 'edge', voice: 'x' }), { voice: 'hf_alpha', language: 'hi' });
+  assert.equal(voiceForTest('local', 'hi', { engine: 'local', voice: 'hm_omega' }).voice, 'hm_omega', 'the voice of the page is used when it fits');
+  assert.equal(voiceForTest('local', 'hi', { engine: 'local', voice: 'af_heart' }).voice, 'hf_alpha', 'an English page voice is not used for Hindi');
+  assert.equal(voiceForTest('local', 'en', { engine: 'local', voice: 'hf_alpha' }).voice, 'af_heart');
+  assert.match(voiceForTest('local', 'gu', { engine: 'local', voice: 'af_heart' }).skip || '', /English and Hindi only/);
 });

@@ -93,7 +93,7 @@ export const cleanStoredItem = (raw: unknown): StoredItem | undefined => {
     const sound = words.every((word) => word && typeof word.text === 'string' && finite(word.start) && finite(word.end) && word.end >= word.start);
     if (sound) {
       item.wordTimings = words.map((word) => ({ text: String(word.text), start: Number(word.start), end: Number(word.end) }));
-      if (source.wordTimingSource === 'edge' || source.wordTimingSource === 'transcript') item.wordTimingSource = source.wordTimingSource;
+      if (source.wordTimingSource === 'edge' || source.wordTimingSource === 'transcript' || source.wordTimingSource === 'sound') item.wordTimingSource = source.wordTimingSource;
     }
   }
   if (Array.isArray(source.speechRuns) && source.speechRuns.length) {

@@ -2,7 +2,7 @@
 // page and follows the same backup rule when the free Edge voices are down.
 import type { MediaItem } from '../types';
 import { confirmAction } from './appDialogs';
-import { BACKUP_ENGINE_LABELS, resolveBackupSettings, runVoiceBatch, type BatchOutcome, type ClipResult, type PrimarySettings } from './voiceFallback';
+import { BACKUP_ENGINE_LABELS, localBackupProblem, resolveBackupSettings, runVoiceBatch, type BatchOutcome, type ClipResult, type PrimarySettings } from './voiceFallback';
 import {
   GEMINI_ALL_VOICES, VOICE_ENGINE_LABELS, edgeVoiceShortLabel, fetchEdgeVoices, fetchWindowsVoices, hasAzureCredentials, isDesktopEngineAvailable, loadAzureCredentials,
   loadBackupSettings, loadSpeakerVoices, loadVoiceSettings, recordEdgeHealth, speakerVoiceGroup, usesNeuralVoiceList, type VoiceEngine, type VoiceSettings,
@@ -11,6 +11,7 @@ import type { CharacterLike } from './characterVoice';
 import { planCast, type CastPlan } from './voiceCast';
 import { assignBackupSpeakerVoices, type VoiceOption } from './voiceSpeakers';
 import { loadPronunciations } from './voicePronunciation';
+import { fetchLocalVoiceStatus } from './localVoice';
 import { speakScripted } from './voiceScripted';
 
 /** "Edge neural voices (free) · Swara" for the current Voice page choice. */
@@ -32,6 +33,7 @@ export const loadCastOptions = async (engine: VoiceEngine): Promise<VoiceOption[
   try {
     if (usesNeuralVoiceList(engine)) return (await fetchEdgeVoices()).map((voice) => ({ id: voice.name, locale: voice.locale, gender: voice.gender }));
     if (engine === 'windows') return (await fetchWindowsVoices()).map((voice) => ({ id: voice.name, locale: voice.locale, gender: voice.gender }));
+    if (engine === 'local') return ((await fetchLocalVoiceStatus())?.voices || []).map((voice) => ({ id: voice.id, locale: voice.locale, gender: voice.gender }));
     if (engine === 'gemini') return GEMINI_ALL_VOICES.map((voice) => ({ id: voice }));
   } catch { /* no list: names share the page's voice, except the ones the Voice page saved a voice for */ }
   return [];
@@ -61,7 +63,11 @@ export const makeNarration = async (
   let target: VoiceSettings | { unavailable: string };
   if (!isDesktopEngineAvailable(engine)) target = { unavailable: `${BACKUP_ENGINE_LABELS[backup.engine]} need the desktop app` };
   else if (engine === 'azure' && !hasAzureCredentials(loadAzureCredentials())) target = { unavailable: 'no Azure Speech key and region are set' };
-  else {
+  else if (engine === 'local') {
+    const status = await fetchLocalVoiceStatus().catch(() => null);
+    const resolved = resolveBackupSettings(settings, backup) as VoiceSettings;
+    target = status && !status.installed ? { unavailable: 'the offline voice is not installed yet (Voice page, Local voices tab)' } : !resolved.voice ? { unavailable: localBackupProblem(settings.voice) } : resolved;
+  } else {
     const installed = engine === 'windows' ? await fetchWindowsVoices().catch(() => []) : [];
     const resolved = resolveBackupSettings(settings, backup, installed) as VoiceSettings;
     target = engine === 'windows' && !resolved.voice ? { unavailable: 'no Windows voice is installed' } : resolved;
@@ -95,9 +101,11 @@ export const makeNarration = async (
     if (cast && !('unavailable' in target)) {
       const named = [...new Set(speakers.filter((name): name is string => Boolean(name)))];
       const installed = backup.engine === 'windows' ? await fetchWindowsVoices().catch(() => []) : [];
+      const localVoices = backup.engine === 'local' ? ((await fetchLocalVoiceStatus().catch(() => null))?.voices || []) : [];
       const candidates: VoiceOption[] = backup.engine === 'gemini'
         ? GEMINI_ALL_VOICES.map((voice) => ({ id: voice }))
-        : backup.engine === 'windows' ? installed.map((voice) => ({ id: voice.name, locale: voice.locale, gender: voice.gender })) : [];
+        : backup.engine === 'windows' ? installed.map((voice) => ({ id: voice.name, locale: voice.locale, gender: voice.gender }))
+          : backup.engine === 'local' ? localVoices.map((voice) => ({ id: voice.id, locale: voice.locale, gender: voice.gender })) : [];
       const primaryVoices = Object.fromEntries(named.map((name) => [name, voices[speakers.indexOf(name)]]));
       const backupVoices = assignBackupSpeakerVoices(backup.engine, named, primaryVoices, target.voice, candidates);
       backupFor = (index, resolved) => ({ ...resolved, voice: (speakers[index] && backupVoices[speakers[index]!]) || resolved.voice });
@@ -111,7 +119,7 @@ export const makeNarration = async (
       backupFor,
       synth,
       ask: (message, confirmLabel) => confirmAction(message, { title: 'The free Edge voices are down', confirmLabel }),
-      concurrency: settings.engine === 'edge' || settings.engine === 'windows' ? 3 : 2,
+      concurrency: settings.engine === 'local' ? 1 : settings.engine === 'edge' || settings.engine === 'windows' ? 3 : 2,
       isCancelled,
       onProgress: (done, _total, phase) => onProgress?.(made + done, texts.length, phase),
     });

@@ -5,7 +5,7 @@ import { confirmAction, notify } from '../services/appDialogs';
 import { placeDialogue, placeSounds, shotSpans } from '../services/cueTimeline';
 import { estimateNarrationSeconds, wordCount } from '../services/scriptFlow';
 import {
-  BACKUP_ENGINES, BACKUP_ENGINE_LABELS, FAILURE_POLICY_LABELS, backupKeepsVoice, resolveBackupSettings, runVoiceBatch, voiceLanguage,
+  BACKUP_ENGINES, BACKUP_ENGINE_LABELS, FAILURE_POLICY_LABELS, backupKeepsVoice, localBackupProblem, resolveBackupSettings, runVoiceBatch, voiceLanguage,
   type BackupEngine, type BackupSettings, type BatchOutcome, type ClipResult, type EdgeHealth, type FailurePolicy, type PrimarySettings,
 } from '../services/voiceFallback';
 import {
@@ -60,8 +60,20 @@ import { downloadTextFile } from '../utils/fcpxmlExport';
 import { voiceServerProblem } from '../services/voiceServer';
 import VoiceServerBox from '../components/VoiceServerBox';
 import VoiceModelsPanel from '../components/VoiceModelsPanel';
+import LocalVoicePanel from '../components/LocalVoicePanel';
+import SpeakerToolsBox from '../components/SpeakerToolsBox';
+import LocalWhisperBox from '../components/LocalWhisperBox';
+import ScriptImportDialog from '../components/ScriptImportDialog';
+import { SCRIPT_IMPORT_ACCEPT, isBookFileName } from '../services/scriptFileImport';
+import { readScriptFileOffering } from '../services/scriptOcrFlow';
+import { ASK_ABOVE_WORDS, chaptersToText, describeImport, limitScriptText, type ImportedScript } from '../services/scriptImport';
+import { fetchLocalWhisperStatus, isLocalWhisperBridgeAvailable, type LocalWhisperStatus } from '../services/localWhisper';
+import { checkClipsForDrift, fetchLocalSpeakerStatus, isSpeakerBridgeAvailable, type LocalSpeakerStatus } from '../services/localSpeaker';
+import { VERDICT_LABELS, type DriftRow } from '../services/voiceDrift';
+import { fetchLocalVoiceStatus, localVoiceLocale, type LocalVoiceStatus } from '../services/localVoice';
+import { transcriptionIsFree } from '../services/transcriptionService';
 import CharacterVoicesDialog from '../components/CharacterVoicesDialog';
-import { describeProfile, profileSettings, voiceForShot, voiceForSpeaker, type CharacterVoiceMatch } from '../services/characterVoice';
+import { describeProfile, profileSettings, referenceVoicesForGroups, voiceForShot, voiceForSpeaker, type CharacterVoiceMatch } from '../services/characterVoice';
 import { AudioIcon, DownloadIcon, PlayIcon, SearchIcon, TrashIcon } from '../components/icons';
 
 type Props = {
@@ -106,7 +118,7 @@ type Clip = {
 /** Several speakers: the voice of each clip and who says it (null = lines before any name, main voice). */
 type SpeakerBatch = { voices: string[]; speakers: Array<string | null> };
 
-const ENGINE_SHORT: Record<string, string> = { edge: 'Edge', azure: 'Azure', windows: 'Windows', gemini: 'Gemini', elevenlabs: 'ElevenLabs', minimax: 'MiniMax', custom: 'Server' };
+const ENGINE_SHORT: Record<string, string> = { edge: 'Edge', azure: 'Azure', windows: 'Windows', local: 'Local', gemini: 'Gemini', elevenlabs: 'ElevenLabs', minimax: 'MiniMax', custom: 'Server' };
 const formatDay = (ms: number) => new Date(ms).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 type ElevenVoice = { voice_id: string; name: string; labels?: Record<string, string>; preview_url?: string };
@@ -163,6 +175,14 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const [azure, setAzure] = useState<AzureCredentials>(() => loadAzureCredentials());
   const [azureStatus, setAzureStatus] = useState<string | null>(null);
   const [windowsVoices, setWindowsVoices] = useState<WindowsVoice[]>([]);
+  const [localStatus, setLocalStatus] = useState<LocalVoiceStatus | null>(null);
+  // A book or script file (DOCX, PDF, EPUB) with several chapters asks which to load.
+  const [pendingImport, setPendingImport] = useState<ImportedScript | null>(null);
+  // The offline speaker tools, and what the last "Check voices" found: a row for each clip, by the id of its audio.
+  const [speakerStatus, setSpeakerStatus] = useState<LocalSpeakerStatus | null>(null);
+  const [whisperStatus, setWhisperStatus] = useState<LocalWhisperStatus | null>(null);
+  const [drift, setDrift] = useState<Record<string, DriftRow>>({});
+  const [driftNote, setDriftNote] = useState<string | null>(null);
   const [showBackup, setShowBackup] = useState(false);
   const [readNames, setReadNames] = useState(false);
   const [speakerChoices, setSpeakerChoices] = useState<Record<string, Record<string, string>>>(() => loadSpeakerVoices());
@@ -232,6 +252,20 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     fetchWindowsVoices().then(setWindowsVoices).catch(() => undefined);
   }, [settings.engine, backup.engine, windowsVoices.length]);
   useEffect(() => {
+    if (!isSpeakerBridgeAvailable()) return;
+    fetchLocalSpeakerStatus().then(setSpeakerStatus).catch(() => undefined);
+  }, []);
+  useEffect(() => {
+    if (!isLocalWhisperBridgeAvailable()) return;
+    fetchLocalWhisperStatus().then(setWhisperStatus).catch(() => undefined);
+  }, []);
+  // The offline voice: what the desktop app says about it, read when its tab is shown (and kept for the speaker lists).
+  useEffect(() => {
+    // The status is also wanted when the offline voices are only the backup (their list and whether they are installed).
+    if ((settings.engine !== 'local' && backup.engine !== 'local') || !isDesktopEngineAvailable('local')) return;
+    fetchLocalVoiceStatus().then(setLocalStatus).catch(() => undefined);
+  }, [settings.engine, backup.engine]);
+  useEffect(() => {
     if (initialText && initialText.trim()) {
       setText(initialText);
       onConsumeInitialText?.();
@@ -299,10 +333,11 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const speakerOptions = useMemo((): VoiceOption[] => {
     if (usesNeuralVoiceList(settings.engine)) return edgeVoices.map((voice) => ({ id: voice.name, label: `${edgeVoiceShortLabel(voice.name)} · ${voice.gender === 'Female' ? '♀' : voice.gender === 'Male' ? '♂' : '•'} · ${localeLabel(voice.locale)}`, locale: voice.locale, gender: voice.gender }));
     if (settings.engine === 'windows') return windowsVoices.map((voice) => ({ id: voice.name, label: `${voice.name.replace(/^Microsoft\s+/, '')} · ${voice.locale}`, locale: voice.locale, gender: voice.gender }));
+    if (settings.engine === 'local') return (localStatus?.voices || []).map((voice) => ({ id: voice.id, label: voice.label, locale: voice.locale, gender: voice.gender }));
     if (settings.engine === 'gemini') return GEMINI_ALL_VOICES.map((voice) => ({ id: voice, label: voice }));
     if (settings.engine === 'elevenlabs') return elevenVoices.map((voice) => ({ id: voice.voice_id, label: voice.name, gender: voice.labels?.gender }));
     return [];
-  }, [settings.engine, edgeVoices, windowsVoices, elevenVoices]);
+  }, [settings.engine, edgeVoices, windowsVoices, localStatus, elevenVoices]);
   const speakerGroup = speakerVoiceGroup(settings.engine);
   const speakerVoices = useMemo(
     () => assignSpeakerVoices(speakers, settings.voice, speakerOptions, speakerChoices[speakerGroup] || {}),
@@ -336,7 +371,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
 
   /** The sample a voice reads: the standard sentence in its language (a Windows voice by its locale), or the first line of my text. */
   const sampleFor = (voice: string, engine: VoiceEngine = settings.engine): string =>
-    sampleTextFor({ voice, locale: engine === 'windows' ? windowsVoices.find((entry) => entry.name === voice)?.locale : undefined, text, mode: sampleMode });
+    sampleTextFor({ voice, locale: engine === 'windows' ? windowsVoices.find((entry) => entry.name === voice)?.locale : engine === 'local' ? localVoiceLocale(voice) || undefined : undefined, text, mode: sampleMode });
   /** The recording of a line in a voice. The same engine, voice, settings and words are made once, so hearing it again is free. */
   const hear = async (voice: string, line: string, engine: VoiceEngine = settings.engine): Promise<MediaItem> => {
     const chosen = { ...settings, engine, voice };
@@ -412,7 +447,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
         setHeard({ ...results });
       }
     };
-    await Promise.all(Array.from({ length: Math.min(settings.engine === 'edge' || settings.engine === 'windows' ? 3 : 2, tray.length) }, worker));
+    await Promise.all(Array.from({ length: Math.min(settings.engine === 'local' ? 1 : settings.engine === 'edge' || settings.engine === 'windows' ? 3 : 2, tray.length) }, worker));
     setHearBusy(false);
     await playInOrder(tray, results);
   };
@@ -444,6 +479,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     if (!isDesktopEngineAvailable(engine)) return `${VOICE_ENGINE_LABELS[engine]} need the desktop app. Choose another engine here in the browser.`;
     if (engine === 'azure' && !hasAzureCredentials(azure)) return 'Add your Azure Speech key and region first.';
     if (engine === 'windows' && !voice) return 'Choose a Windows voice.';
+    if (engine === 'local' && localStatus && !localStatus.installed) return 'Install the offline voice first: open the Local voices tab and press Install.';
     if (engine === 'custom') return voiceServerProblem(loadVoiceServer());
     return null;
   };
@@ -463,6 +499,12 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     const engine = backup.engine as VoiceEngine;
     if (!isDesktopEngineAvailable(engine)) return { unavailable: `${BACKUP_ENGINE_LABELS[backup.engine]} need the desktop app` };
     if (engine === 'azure' && !hasAzureCredentials(azure)) return { unavailable: 'no Azure Speech key and region are set' };
+    if (engine === 'local') {
+      const status = localStatus || await fetchLocalVoiceStatus().catch(() => null);
+      if (status && !status.installed) return { unavailable: 'the offline voice is not installed yet (Local voices tab, Install)' };
+      const chosen = resolveBackupSettings(settings, backup) as VoiceSettings;
+      return chosen.voice ? chosen : { unavailable: localBackupProblem(settings.voice) };
+    }
     // The Windows list may still be loading when Speak is pressed right after choosing the backup.
     const installed = engine === 'windows' && !windowsVoices.length ? await fetchWindowsVoices().catch(() => []) : windowsVoices;
     const resolved = resolveBackupSettings(settings, backup, installed) as VoiceSettings;
@@ -493,7 +535,8 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
       const installed = backup.engine === 'windows' && !windowsVoices.length ? await fetchWindowsVoices().catch(() => [] as WindowsVoice[]) : windowsVoices;
       const candidates: VoiceOption[] = backup.engine === 'gemini'
         ? GEMINI_ALL_VOICES.map((voice) => ({ id: voice }))
-        : backup.engine === 'windows' ? installed.map((voice) => ({ id: voice.name, locale: voice.locale, gender: voice.gender })) : [];
+        : backup.engine === 'windows' ? installed.map((voice) => ({ id: voice.name, locale: voice.locale, gender: voice.gender }))
+          : backup.engine === 'local' ? (localStatus?.voices || []).map((voice) => ({ id: voice.id, locale: voice.locale, gender: voice.gender })) : [];
       const primaryVoices = Object.fromEntries(named.map((name) => [name, speakerBatch.voices[speakerBatch.speakers.indexOf(name)]]));
       const backupVoices = assignBackupSpeakerVoices(backup.engine, named, primaryVoices, target.voice, candidates);
       backupFor = (index, resolved) => {
@@ -510,7 +553,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
       backupFor,
       synth: (value, chosen) => speakLine(value, chosen as VoiceSettings),
       ask: (message, confirmLabel) => confirmAction(message, { title: 'The free Edge voices are down', confirmLabel }),
-      concurrency: settings.engine === 'edge' || settings.engine === 'windows' ? 3 : 2,
+      concurrency: settings.engine === 'local' ? 1 : settings.engine === 'edge' || settings.engine === 'windows' ? 3 : 2,
       isCancelled: () => cancelRef.current,
       onProgress: (done, total, phase) => setBusy(`${phase === 'backup' ? `Backup: ${ENGINE_SHORT[backup.engine]}` : label} ${done} of ${total}…`),
     });
@@ -628,6 +671,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
         : { ...clip, status: 'error', error: result.error, engine: result.engine };
     }));
     report(outcome, 'clip');
+    void checkNewLinesAgainstReferences(batch.map((clip, index) => ('item' in outcome.results[index] ? { ...clip, item: outcome.results[index].item } : clip)));
   };
 
   const addToMedia = (clip: Clip) => {
@@ -733,7 +777,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const getWordTimings = async (clip: Clip) => {
     if (!clip.item || timingBusy) return;
     const provider = transcriptionProviderLabel();
-    if (!(await confirmAction(`The audio of this clip is sent to ${provider} once, to get the time of every word. This can use ${provider} credits.${transcriptionKeyTermsNote(termsForTranscription.length)}`, { title: 'Get word timings?', confirmLabel: 'Get word timings' }))) return;
+    if (!transcriptionIsFree() && !(await confirmAction(`The audio of this clip is sent to ${provider} once, to get the time of every word. This can use ${provider} credits.${transcriptionKeyTermsNote(termsForTranscription.length)}`, { title: 'Get word timings?', confirmLabel: 'Get word timings' }))) return;
     setTimingBusy(clip.id);
     try {
       const { provider: used, ...timed } = await transcribeClipWordTimings(clip.item, { keyTerms: termsForTranscription });
@@ -756,12 +800,54 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
    * Hears each clip again: it is transcribed once and what was heard is compared with what was meant to be said (the line with the pronunciation
    * list applied). A clip is flagged, never changed. The transcription also gives a clip without word times its word times.
    */
+  /** Does each clip still sound like the others of its speaker? Fingerprints every clip on this computer and compares them (free, nothing is sent out). */
+  const checkVoices = async (list: Clip[]) => {
+    const targets = list.filter((clip) => clip.item && !clip.silent);
+    const groupOf = (clip: Clip) => clip.speaker || clip.voice?.voice || settings.voice;
+    // A speaker named like a character that has a reference voice is compared with that reference (one clip is then enough); the others with each other.
+    const references = referenceVoicesForGroups([...new Set(targets.map(groupOf))], characters);
+    if (targets.length < (Object.keys(references).length ? 1 : 2) || busy || timingBusy) return;
+    if (!speakerStatus?.installed) { notify('Install the speaker tools first: open "Speaker tools (offline)" under the voice settings and press Install. They are free and run on this computer.', { tone: 'info' }); return; }
+    setBusy(`Checking voices 0 of ${targets.length}…`);
+    try {
+      // Clips of one speaker (or, with no names, of one voice) are compared with each other.
+      const result = await checkClipsForDrift(
+        targets.map((clip) => ({ id: clip.item!.id, name: clip.text.slice(0, 40), group: groupOf(clip), item: clip.item! })),
+        { references, onProgress: (done, total) => setBusy(`Checking voices ${done} of ${total}…`) },
+      );
+      setDrift(Object.fromEntries(result.rows.map((row) => [row.id, row])));
+      setDriftNote(result.summary);
+    } catch (error) {
+      notify(errorText(error), { tone: 'warning' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  /**
+   * The new lines of characters that have a reference voice are compared with it, free and offline (when the speaker tools are installed): a line that sounds
+   * like someone else is marked "different voice" and announced, before anyone uses it. The lines are made either way; this is a help.
+   */
+  const checkNewLinesAgainstReferences = async (made: Clip[]) => {
+    if (!speakerStatus?.installed) return;
+    const names = [...new Set(made.filter((clip) => clip.speaker).map((clip) => clip.speaker as string))];
+    const references = referenceVoicesForGroups(names, characters);
+    const targets = made.filter((clip) => clip.item && !clip.silent && clip.speaker && references[clip.speaker]);
+    if (!targets.length) return;
+    try {
+      const result = await checkClipsForDrift(targets.map((clip) => ({ id: clip.item!.id, name: clip.text.slice(0, 40), group: clip.speaker, item: clip.item! })), { references });
+      setDrift((previous) => ({ ...previous, ...Object.fromEntries(result.rows.map((row) => [row.id, row])) }));
+      const off = result.rows.filter((row) => row.verdict === 'different').length;
+      if (off) notify(`${off} new line${off === 1 ? '' : 's'} may not sound like the reference voice of the character. Listen to ${off === 1 ? 'it' : 'them'}: marked "different voice" in the clip list.`, { tone: 'warning' });
+    } catch { /* the check is a help: the lines were made either way */ }
+  };
+
   const checkSpeech = async (list: Clip[]) => {
     const targets = list.filter((clip) => clip.item && !clip.silent && clip.raw);
     if (!targets.length || timingBusy || busy) return;
     const provider = transcriptionProviderLabel();
     const subject = targets.length === 1 ? 'The sound of this clip is' : `The sound of ${targets.length} clips is`;
-    if (!(await confirmAction(`${subject} sent to ${provider}, one request for each, to hear what was said and compare it with the text. This can use ${provider} credits.${transcriptionKeyTermsNote(termsForTranscription.length)}`, { title: 'Check what was said?', confirmLabel: targets.length === 1 ? 'Check' : `Check ${targets.length}` }))) return;
+    if (!transcriptionIsFree() && !(await confirmAction(`${subject} sent to ${provider}, one request for each, to hear what was said and compare it with the text. This can use ${provider} credits.${transcriptionKeyTermsNote(termsForTranscription.length)}`, { title: 'Check what was said?', confirmLabel: targets.length === 1 ? 'Check' : `Check ${targets.length}` }))) return;
     cancelRef.current = false;
     const results: SpeechCheck[] = [];
     let failure = '';
@@ -1276,6 +1362,11 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
             </ul>
           )}
 
+          {settings.engine === 'local' && (
+            <LocalVoicePanel status={localStatus} onStatus={setLocalStatus} voice={settings.voice} onPick={(voice) => update({ voice })} onSample={(voice) => void playSample(voice)} sampling={sampling}
+              trayToggle={trayToggle} desktop={isDesktopEngineAvailable('local')} />
+          )}
+
           {settings.engine === 'gemini' && (
             <div className="grid min-h-0 grid-cols-2 gap-1 overflow-y-auto">
               {GEMINI_ALL_VOICES.map((voice) => (
@@ -1342,10 +1433,19 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                 <option value="single">One clip</option><option value="paragraphs">One clip per paragraph</option><option value="lines">One clip per line</option>
               </select>
             </label>
-            <button type="button" className="app-button app-secondary text-xs" onClick={() => scriptFileRef.current?.click()} title="Load a .txt or .md script (Name: line) or a .fountain screenplay" data-testid="voice-import-script">Import script file</button>
-            <input ref={scriptFileRef} type="file" accept=".txt,.md,.fountain,text/plain" hidden data-testid="voice-import-script-input" onChange={(event) => {
+            <button type="button" className="app-button app-secondary text-xs" onClick={() => scriptFileRef.current?.click()} title="Load a .txt or .md script (Name: line), a .fountain screenplay, or a Word, PDF or EPUB file (a book asks which chapters)" data-testid="voice-import-script">Import script file</button>
+            <input ref={scriptFileRef} type="file" accept={SCRIPT_IMPORT_ACCEPT} hidden data-testid="voice-import-script-input" onChange={(event) => {
               const file = event.target.files?.[0];
               event.target.value = '';
+              if (file && isBookFileName(file.name)) {
+                void readScriptFileOffering(file).then((book) => {
+                  if (book.chapters.length > 1 && book.words > ASK_ABOVE_WORDS) { setPendingImport(book); return; }
+                  const { text: loaded, cut } = limitScriptText(chaptersToText(book.chapters));
+                  setText(loaded);
+                  notify(`${describeImport(book)}${cut ? ` The last ${cut.toLocaleString('en-US')} characters were left out because the text is too long.` : ''}`, { tone: 'success' });
+                }).catch((error) => notify(errorText(error), { tone: 'warning' }));
+                return;
+              }
               if (file) void file.text().then((content) => setText(scriptFileToText(file.name, content))).catch(() => notify('Could not read that file.', { tone: 'error' }));
             }} />
             {narratedShots.length > 0 && <button type="button" className="app-button app-secondary text-xs" onClick={() => setText(narratedShots.map((shot) => String(shot.voiceoverText).trim()).join('\n\n'))}>Load storyboard narration ({narratedShots.length})</button>}
@@ -1422,6 +1522,8 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
             </div>
           )}
           <VoiceSelfTestBox page={{ engine: settings.engine, voice: settings.voice }} />
+          <SpeakerToolsBox status={speakerStatus} onStatus={setSpeakerStatus} desktop={isSpeakerBridgeAvailable()} />
+          <LocalWhisperBox status={whisperStatus} onStatus={setWhisperStatus} desktop={isLocalWhisperBridgeAvailable()} />
           <div className="rounded-lg border border-fg/10 p-2" data-testid="voice-pronunciations">
             <button type="button" className="flex w-full items-center justify-between text-left text-xs" onClick={() => setShowPronunciations((value) => !value)} aria-expanded={showPronunciations}>
               <span><strong>Pronunciation:</strong> {pronunciations.filter((entry) => entry.write.trim()).length ? `${pronunciations.filter((entry) => entry.write.trim()).length} words` : 'none'}{pronunciations.some((entry) => entry.language || entry.voice) ? ' (some for one voice or language)' : ''}{keyTermsOn ? ', key terms on' : ''}</span>
@@ -1577,6 +1679,11 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                           <option value="">Automatic (matching language)</option>
                           {windowsVoices.map((voice) => <option key={voice.name} value={voice.name}>{voice.name.replace(/^Microsoft\s+/, '')} · {voice.locale}</option>)}
                         </select>
+                      ) : backup.engine === 'local' ? (
+                        <select className="app-select app-select--compact" value={backupVoice} onChange={(event) => setBackupVoice(event.target.value)} aria-label="Backup voice" data-testid="backup-local-voice">
+                          <option value="">Automatic (English or Hindi, matching the batch)</option>
+                          {(localStatus?.voices || []).map((voice) => <option key={voice.id} value={voice.id}>{voice.label}</option>)}
+                        </select>
                       ) : (
                         <input className="app-input app-input--compact text-xs" placeholder={backup.engine === 'elevenlabs' ? 'ElevenLabs voice ID' : 'MiniMax voice ID (empty = default)'} value={backupVoice} onChange={(event) => setBackupVoice(event.target.value)} aria-label="Backup voice" />
                       )}
@@ -1610,8 +1717,15 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
             <button type="button" className="app-button app-secondary text-[11px]" disabled={!conversionPlan.items.length || Boolean(busy)} onClick={() => { const byId = new Map(clips.map((clip) => [clip.id, clip])); void changeVoices(inReadingOrder(conversionPlan.items.map((item) => byId.get(item.clipId)!)).map((clip) => ({ clip, target: conversionPlan.items.find((item) => item.clipId === clip.id)!.target })), false); }} title={conversionPlan.items.length ? `Change the voice of ${conversionPlan.items.length} clip${conversionPlan.items.length === 1 ? '' : 's'} into their character's locked ElevenLabs voice (ElevenLabs voice changer, uses credits)` : 'Needs a clip whose speaker is a character with a locked ElevenLabs voice (Character voices), spoken in another voice: turn off "Use character voices" before Speak to hear a free Edge voice (or another engine) instead of the locked one'} data-testid="convert-characters">Change to character voices{conversionPlan.items.length ? ` (${conversionPlan.items.length})` : ''}</button>
             <button type="button" className="app-button app-secondary text-[11px]" disabled={!finished.length || Boolean(busy)} onClick={() => void checkSpeech(inReadingOrder(finished))} title="Hear every clip again (one transcription each) and flag the ones that are not said as written" data-testid="check-all">Check all</button>
             <button type="button" className="app-button app-secondary text-[11px]" disabled={!finished.length} onClick={() => void addAllToTimeline()} title="One after another. A script with several speakers is placed as a dialogue: a track per speaker with natural gaps (see the Speakers box)." data-testid="all-to-timeline">All to Timeline</button>
-            <button type="button" className="app-button app-secondary text-[11px]" disabled={!clips.length || Boolean(busy)} onClick={() => setClips([])}>Clear</button>
+            <button type="button" className="app-button app-secondary text-[11px]" disabled={finished.length < (finished.some((clip) => clip.speaker && referenceVoicesForGroups([clip.speaker], characters)[clip.speaker]) ? 1 : 2) || Boolean(busy) || Boolean(timingBusy)} onClick={() => void checkVoices(inReadingOrder(finished))} title="Does each line still sound like the same voice as the others of its speaker? Runs on this computer: free, nothing is sent out. Needs the speaker tools." data-testid="check-voices">Check voices</button>
+            <button type="button" className="app-button app-secondary text-[11px]" disabled={!clips.length || Boolean(busy)} onClick={() => { setClips([]); setDrift({}); setDriftNote(null); }}>Clear</button>
           </div>
+          {driftNote && (
+            <p className="text-[11px] text-fg-subtle" role="status" data-testid="drift-summary">
+              {driftNote} A score is a measurement, not a judgement: listen to the ones marked.{' '}
+              <button type="button" className="underline" onClick={() => { setDrift({}); setDriftNote(null); }}>Hide</button>
+            </p>
+          )}
           <ul className="min-h-0 flex-1 overflow-y-auto pr-1">
             {!clips.length && <li className="p-2 text-xs text-fg-muted">Clips you make appear here. Play them, then add them to Media or the Timeline.</li>}
             {clips.map((clip) => (
@@ -1627,7 +1741,11 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                   <>
                     <audio controls src={clip.item.url} className="h-8 w-full" preload="metadata" />
                     <div className="mt-1 flex flex-wrap gap-1">
-                      <span className="mr-auto self-center text-[10px] text-fg-subtle">{clip.engine && <span className={`mr-1 rounded px-1 ${clip.engine === settings.engine ? 'bg-fg/5' : 'bg-warn/15 text-warn'}`} data-testid="clip-engine">{ENGINE_SHORT[clip.engine] || clip.engine}</span>}{clip.item.duration ? `${clip.item.duration.toFixed(1)} s` : ''}{clip.addedToMedia ? ' · in Media' : ''}{clip.item.wordTimings?.length ? <span className="ml-1 rounded bg-success/15 px-1 text-success" data-testid="clip-timing" title={describeTimingSource(clip.item.wordTimingSource || 'edge')}>word times</span> : null}</span>
+                      <span className="mr-auto self-center text-[10px] text-fg-subtle">{clip.engine && <span className={`mr-1 rounded px-1 ${clip.engine === settings.engine ? 'bg-fg/5' : 'bg-warn/15 text-warn'}`} data-testid="clip-engine">{ENGINE_SHORT[clip.engine] || clip.engine}</span>}{clip.item.duration ? `${clip.item.duration.toFixed(1)} s` : ''}{clip.addedToMedia ? ' · in Media' : ''}{clip.item.id in drift && (() => {
+                    const row = drift[clip.item.id];
+                    const tone = row.verdict === 'same' || row.verdict === 'reference' ? 'bg-success/15 text-success' : row.verdict === 'check' ? 'bg-warn/15 text-warn' : row.verdict === 'different' ? 'bg-danger/15 text-danger' : 'bg-fg/5 text-fg-subtle';
+                    return <span className={`ml-1 rounded px-1 ${tone}`} data-testid="clip-drift" title={row.note || 'How much this clip sounds like the reference clip of its speaker (0 to 1; 0.9 or more is the same voice, under 0.8 a different one).'}>{VERDICT_LABELS[row.verdict]}{row.similarity !== null ? ` ${row.similarity.toFixed(2)}` : ''}</span>;
+                  })()}{clip.item.wordTimings?.length ? <span className="ml-1 rounded bg-success/15 px-1 text-success" data-testid="clip-timing" title={describeTimingSource(clip.item.wordTimingSource || 'edge')}>word times</span> : null}</span>
                       {!clip.item.wordTimings?.length && !clip.silent && (
                         <button type="button" className="app-button text-[11px]" disabled={Boolean(timingBusy)} onClick={() => void getWordTimings(clip)} title={`Transcribe this clip once with ${transcriptionProviderLabel()} to time every word. Without it, captions are estimated from the text.`} data-testid="clip-get-timings">{timingBusy === clip.id ? 'Timing…' : 'Word times'}</button>
                       )}
@@ -1718,6 +1836,11 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
           </div>
         </section>
       </div>
+      {pendingImport && (
+        <ScriptImportDialog script={pendingImport} purpose="one batch of voice clips"
+          onUse={(loaded, summary) => { setText(loaded); setPendingImport(null); notify(summary, { tone: 'success' }); }}
+          onCancel={() => setPendingImport(null)} />
+      )}
       {characterDialog && (
         <CharacterVoicesDialog
           references={references}
