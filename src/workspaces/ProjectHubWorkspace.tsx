@@ -21098,8 +21098,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                 }}
                                                                                 className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                                                             >
-                                                                                {CAMERA_MOVEMENT_PRESETS.map(preset => (
-                                                                                    <option key={preset.id} value={preset.id}>{preset.label}</option>
+                                                                                {[...new Set(CAMERA_MOVEMENT_PRESETS.map(preset => preset.group || 'Other'))].map(groupName => (
+                                                                                    <optgroup key={groupName} label={groupName}>
+                                                                                        {CAMERA_MOVEMENT_PRESETS.filter(preset => (preset.group || 'Other') === groupName).map(preset => (
+                                                                                            <option key={preset.id} value={preset.id} title={preset.note}>{preset.note ? `${preset.label} (may not work)` : preset.label}</option>
+                                                                                        ))}
+                                                                                    </optgroup>
                                                                                 ))}
                                                                             </select>
                                                                         </div>

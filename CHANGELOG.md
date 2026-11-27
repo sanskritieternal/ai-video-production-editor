@@ -6,6 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
+- **34 more camera movements** (50 in all) in the Filming camera movement dropdown, grouped: Crash, Snap and Whip Zoom, Pull Back Reveal, Whip Pan, Pan and Tilt Reveal, Arc Left and Right, Orbit Reveal, Parallax, Crane, Jib and Pedestal Up and Down, Aerial Rise and Descent, Low-Angle Rise, FPV Drone, Shoulder Follow, Snorricam, Side, Backward, Forward and 360 Tracking, Lead and Follow Shot, Slow Motion, Speed Ramp, Time-lapse, Hyperlapse and Bullet Time. Each was filmed once with VEO Studio from one close-up frame: 16 followed, 11 partly, 7 did not show the movement (Pan Reveal, Crane Down, Aerial Descent, Shoulder Follow, Forward Tracking, Slow Motion, Speed Ramp). Those seven and Bullet Time (the camera orbits but nothing freezes) are marked "may not work" in the dropdown. The script generator's preset list and checker accept the new ids (APP-118).
 - Nothing recorded yet.
 
 ### Changed

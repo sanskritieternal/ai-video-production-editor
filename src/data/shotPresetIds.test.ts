@@ -42,3 +42,34 @@ test('shot preset fields are rewritten to ids and unknown values are reported on
   assert.match(lines[0], /lensPresetId "wide-35mm" matches no preset \(shot 1, 2\)/);
   assert.match(lines[0], /24mm/);
 });
+
+test('the camera movement list has 50 movements in groups, the original 16 keep their prompts, and every new one has a prompt', () => {
+  assert.equal(CAMERA_MOVEMENT_PRESETS.length, 50);
+  const ids = CAMERA_MOVEMENT_PRESETS.map((preset) => preset.id);
+  assert.equal(new Set(ids).size, 50);
+  assert.equal(new Set(CAMERA_MOVEMENT_PRESETS.map((preset) => preset.label)).size, 50);
+  const original: Record<string, string> = {
+    none: '', 'zoom-in': 'slow zoom in', 'zoom-out': 'slow zoom out', 'pan-left': 'smooth pan left', 'pan-right': 'smooth pan right',
+    'pan-up': 'smooth pan up', 'pan-down': 'smooth pan down', 'tilt-up': 'gentle tilt up', 'tilt-down': 'gentle tilt down',
+    'dolly-in': 'slow dolly in', 'dolly-out': 'slow dolly out', 'truck-left': 'camera truck left', 'truck-right': 'camera truck right',
+    orbit: 'slow orbital move around subject', handheld: 'handheld camera, subtle micro jitters', 'camera-shake': 'noticeable camera shake, impact vibration',
+  };
+  for (const [id, prompt] of Object.entries(original)) {
+    assert.equal(CAMERA_MOVEMENT_PRESETS.find((preset) => preset.id === id)?.prompt, prompt, id);
+  }
+  for (const preset of CAMERA_MOVEMENT_PRESETS) {
+    assert.ok(preset.group, `${preset.id} has a group`);
+    assert.match(preset.id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
+    if (!(preset.id in original)) assert.ok(preset.prompt.length > 15 && preset.prompt.length < 160, preset.id);
+  }
+  assert.deepEqual([...new Set(CAMERA_MOVEMENT_PRESETS.map((preset) => preset.group))],
+    ['Still', 'Push and pull', 'Pan and tilt', 'Side, arc and orbit', 'Vertical and aerial', 'Handheld and shake', 'Tracking and follow', 'Speed and time']);
+  // Lens and effect settings are not movements (plan 29): they stay out of the list.
+  for (const left of ['deep-focus', 'shallow-focus', 'split-diopter', 'match-move', 'motion-blur-transition']) assert.ok(!ids.includes(left), left);
+  // Names resolve loosely, as for the other presets.
+  assert.deepEqual(CAMERA_MOVEMENT_PRESETS.filter((preset) => preset.note).map((preset) => preset.id),
+    ['pan-reveal', 'crane-down', 'aerial-descent', 'shoulder-follow', 'forward-tracking', 'slow-motion', 'speed-ramp', 'bullet-time']);
+  assert.equal(resolvePresetId(CAMERA_MOVEMENT_PRESETS, 'Crane Up'), 'crane-up');
+  assert.equal(resolvePresetId(CAMERA_MOVEMENT_PRESETS, '360 Tracking'), 'tracking-360');
+  assert.equal(resolvePresetId(CAMERA_MOVEMENT_PRESETS, 'low angle rise'), 'low-angle-rise');
+});
