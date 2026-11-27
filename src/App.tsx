@@ -1,4 +1,5 @@
 
+import { waitUntil } from './utils/waitUntil';
 import { FAL_VIDEO_CATALOG } from './services/falVideoCatalog';
 import { isCustomVideoAdapterReady } from './services/customVideoAdapter';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
@@ -3588,7 +3589,13 @@ It may have been moved or deleted.`);
             setWaveformCache({});
             await nextPaint();
             await nextPaint();
-            const saved = await saveProjectAt(folderPath, { name: trimmedName, throwOnError: true });
+            // handleCloseProject and the resets above only queue state updates: this function still holds the render in which the
+            // old project was open, so its saveProjectAt would write the OLD project's data to the OLD project's folder under the
+            // new name (the open project was renamed and the new folder stayed empty). Wait for the render with the cleared state
+            // and save with that render's function.
+            const cleared = await waitUntil(() => projectPathRef.current === null);
+            if (!cleared) throw new Error('The open project did not close in time, so nothing was created.');
+            const saved = await saveProjectAtRef.current(folderPath, { name: trimmedName, throwOnError: true });
             if (!saved) return false;
             // Microdrama and Nodes are alternative starting points over the same project data.
             const target = startIn !== 'PROJECT' && canAccessWorkspace(startIn) ? startIn : 'PROJECT';
