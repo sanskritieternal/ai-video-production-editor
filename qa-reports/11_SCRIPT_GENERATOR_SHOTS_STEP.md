@@ -47,6 +47,16 @@ Canned model answers (no key here), on the run from the script step (Sanatan nic
 - A spoken title card made the generator's checker count it as a narrated shot with no sound line, so spoken cards now get the scene's music cue (a card is the scene's first shot) and a sound line.
 - A text-editing slip had removed a word boundary from the narrator test in the registry; the unit test caught it.
 
+## Seen working live, second pass (2026-11-28, browser pane, three runs made in code and opened in the Wizard)
+
+| Case | Result |
+|---|---|
+| Film under 90 seconds (64 s, Story arc): 8 shots, no cards, no card choice on the screen, no error, no warning, Approve enabled | Yes |
+| Cards drawn by the app (128 s): 16 shots, 3 cards, `CARD: title | "Why Kites Fly" | drawn: app`, the title is not in the prompt, no error | Yes |
+| Two speakers in one scene (narrator, then Meera): two shots, `CH-NARRATOR` / narrator then `CH-MEERA` / character, the screen shows "Spoken by MEERA", no error | Yes |
+
+Still not checked: a real model, narrow windows, Copy and Download in the desktop app, and the folder import in the packaged app.
+
 ## Not checked
 
 - A real model: whether it repeats the locks, keeps to 40 words, and picks sensible presets.
