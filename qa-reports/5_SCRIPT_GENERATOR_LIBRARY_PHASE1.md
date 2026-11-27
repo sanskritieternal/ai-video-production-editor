@@ -1,6 +1,6 @@
 # Script Generator, phase 1: sidebar group, Library, one-time import (2026-11-27)
 
-Branch `feat/script-generator-library` (from origin/main at 3.2.111). Not released, no version bump, no tag. Tracker row APP-141.
+Branch `feat/script-generator-library` (from origin/main at 3.2.111). Not released, no version bump, no tag. Tracker row APP-147.
 Plan and pages: `mockups/script-generator/`.
 
 ## What was built

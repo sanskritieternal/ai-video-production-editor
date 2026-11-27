@@ -5609,6 +5609,8 @@ body[data-theme="light"] .studio-workspace select, body[data-theme="light"] .pro
 
 /* Project hub: navigation column ----------------------------------------- */
 .project-hub__scroll { padding: 1.25rem 1.5rem; }
+/* The floating AI Tools button sits at the bottom right (about 4.2rem high with its margin) and covered the last row of buttons of a page, such as Assemble rough cut on Filming, with nothing to scroll them clear. */
+.project-hub__scroll { padding-bottom: 5.5rem; }
 .project-hub .phase-bar { position: relative; top: auto; }
 .project-hub .shot-page__inspector { top: 0; max-height: calc(100vh - 8rem); overscroll-behavior: contain; }
 .project-hub .shot-page__inspector > * { flex-shrink: 0; }

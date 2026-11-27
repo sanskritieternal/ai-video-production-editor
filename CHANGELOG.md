@@ -20,7 +20,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
-## [3.2.114] - 2026-11-27
+## [3.2.124] - 2026-11-28
 
 ### Added
 
@@ -38,6 +38,32 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Removed
 
 - Nothing recorded yet.
+
+## [3.2.119] - 2026-11-27
+
+Packaged and tagged v3.2.119.
+
+### Changed
+
+- **The sound check flags a clip only when its loudest point reaches 0 dB.** The level was -0.5 dB, and a normal clip from a video model peaks at -1 to 0 dB, so 16 of the 38 clips of one film were flagged with the same message. The new level is -0.1 dB (on the measured Agni clips, 5 would be flagged instead of 16). The export's "Limit peaks" is on by default and keeps a clip that is close to 0 dB from clipping.
+
+### Fixed
+
+- **The AI Tools button no longer covers the last buttons of a page.** The floating button at the bottom right sat over the last row of a project page (for example Assemble rough cut on Filming) with nothing to scroll it clear. Project pages now end with 5.5 rem of space. Checked live: at the end of the Filming page the last content is above the button (697 px against 714 px; before it was below its top edge).
+
+## [3.2.118] - 2026-11-27
+
+Packaged and tagged v3.2.118. (3.2.114 to 3.2.117 are used by another unmerged branch, so this build skips them.)
+
+### Changed
+
+- **The package import preview lists the extra assets** (the thumbnail or poster entries of a package), as "1 extra asset (thumbnails, posters; the pictures are made later)". They were imported but not shown.
+- **The format document says that `drawn: video` leaves the typeface of title and chapter cards to the video model** (cards of one film came out in different typefaces) and that `drawn: app` gives one typeface.
+
+### Fixed
+
+- **A reference picture is saved once, not once per shot.** Every shot saved its own copy of each reference picture it was made with (`shot_01_context_1_name.jpg`, ...): a 38-shot project with 11 reference pictures held 252 copies, 201 MB. Pictures are now saved once under a name made from their content (`context_<hash>.jpg`) and every shot that used one points at it; a changed picture gets another name, so older shots keep the picture they were made with. On the real Agni data the new save writes 46 files, 38 MB. Projects saved earlier keep their per-shot copies as they are (nothing is moved or deleted) and open and save as before; checked live on the Agni project.
+- **A package import is written to disk at once.** The header said "Saved" while an imported package of 38 shots was still only in memory, because the autosave waits at least 60 seconds after the previous save. The import now asks for a save right after it is applied. Checked live: the 38 shots were in `project.json` about a second after clicking Import.
 
 ## [3.2.113] - 2026-11-27
 

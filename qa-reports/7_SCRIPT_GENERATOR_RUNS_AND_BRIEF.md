@@ -1,6 +1,6 @@
 # Script Generator, phase 2: Runs and Step 1, the brief (2026-11-27)
 
-Branch `feat/script-generator-library`, on top of phases 1 and 3. Not released, no version bump, no tag. Tracker row APP-141.
+Branch `feat/script-generator-library`, on top of phases 1 and 3. Not released, no version bump, no tag. Tracker row APP-147.
 Decisions taken with you before building: the wizard uses the app's existing text-model choice; each step asks for structured JSON; Runs and
 Wizard are sidebar items; this release is the Runs list, run storage and Step 1 only.
 

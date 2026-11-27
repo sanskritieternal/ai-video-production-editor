@@ -1,6 +1,6 @@
 # Script Generator, phase 2, fifth part: step 4, second half, the shots (2026-11-27)
 
-Branch `feat/script-generator-library`, on top of the script step. Not released, no version bump, no tag. Tracker row APP-141.
+Branch `feat/script-generator-library`, on top of the script step. Not released, no version bump, no tag. Tracker row APP-147.
 Still no real model has been tried on any step.
 
 ## What was built

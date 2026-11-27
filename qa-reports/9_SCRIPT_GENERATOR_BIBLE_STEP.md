@@ -1,6 +1,6 @@
 # Script Generator, phase 2, third part: step 3, the production bible (2026-11-27)
 
-Branch `feat/script-generator-library`, on top of the research step. Not released, no version bump, no tag. Tracker row APP-141.
+Branch `feat/script-generator-library`, on top of the research step. Not released, no version bump, no tag. Tracker row APP-147.
 Taken as agreed earlier: one step per release; the AI follows the app's text-model setting and answers in JSON; you try the brief and the research with a real model when you can
 (not done yet, so nothing here has met a real model either).
 

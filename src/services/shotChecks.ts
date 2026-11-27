@@ -6,8 +6,12 @@ export type ShotFlag = { code: string; message: string };
 
 export type AudioStats = { hasAudio: boolean; meanDb: number | null; maxDb: number | null };
 
-/** A peak at or above this level has no headroom and may clip. */
-export const CLIP_PEAK_DB = -0.5;
+/**
+ * A peak at or above this level has no headroom and may clip. It was -0.5 dB, and a normal clip from a video model peaks at -1
+ * to 0 dB, so 16 of the 38 clips of one film were flagged (Agni live test); at -0.1 dB only the clips that really reach 0 dB are.
+ * The export's "Limit peaks" is on by default and keeps a clip that is close to 0 dB from clipping.
+ */
+export const CLIP_PEAK_DB = -0.1;
 /** A mean level above this on a clip with nothing to say is more than room tone. */
 export const UNPLANNED_SOUND_MEAN_DB = -28;
 
