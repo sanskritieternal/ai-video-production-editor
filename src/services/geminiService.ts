@@ -16,6 +16,7 @@ import { getGoogleModelProvider } from './googleModelProvider';
 import { composeMessageWithDocuments } from './assistantAttachments';
 import { isAgentTextReady, isPermanentPipelineTextError, withPipelineText } from './pipelineTextService';
 import { runWithRetry } from './geminiRetry';
+import { askClaudeAboutPictures, isPictureCheckViaClaude } from './pictureCheckProvider';
 import { assertAnalysisRoute, parseNeurocinematicsResult, resolveLocalVision } from './analysisRouting';
 import { generateImageWithGemini3ProReplicate, generateTextWithGemini3ProReplicate, generateVideoWithVeoReplicate } from './replicateService';
 
@@ -1251,6 +1252,7 @@ export const relightImageWithGemini3Pro = async (
 
 /** Like analyzeImage, with several images in order (e.g. start frame first, then references). */
 export const analyzeImages = async (prompt: string, images: Array<{ base64: string, mimeType: string }>): Promise<string> => {
+    if (isPictureCheckViaClaude()) return askClaudeAboutPictures(prompt, images);
     const ai = getAiClient();
     const response: GenerateContentResponse = await withRetry(() => ai.models.generateContent({
         model: GEMINI_TEXT_MODEL_FLASH,
@@ -1265,6 +1267,7 @@ export const analyzeImages = async (prompt: string, images: Array<{ base64: stri
 };
 
 export const analyzeImage = async (prompt: string, image: { base64: string, mimeType: string }): Promise<string> => {
+    if (isPictureCheckViaClaude()) return askClaudeAboutPictures(prompt, [image]);
     const ai = getAiClient();
     const response: GenerateContentResponse = await withRetry(() => ai.models.generateContent({
         model: GEMINI_TEXT_MODEL_FLASH,
@@ -3044,6 +3047,17 @@ export const reviewShotVisualContinuity = async (
     prompt: string,
     images: Array<{ base64: string; mimeType: string; label: string }>,
 ): Promise<{ verdict: VisualContinuityVerdict; model: string }> => {
+    if (isPictureCheckViaClaude()) {
+        const question = `${prompt}\n\nReturn ONLY one JSON object, no other text, with the fields: score (0-100), status, summary, issues[{category, severity, message}], promptFix, needsReverseAngle, reverseYaw, reverseReason.`;
+        // An empty or malformed answer is retried once and then reported, as for Gemini; a failed request is not retried and not sent to Gemini.
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+            const answer = await askClaudeAboutPictures(question, images.map((image) => ({ base64: image.base64, mimeType: image.mimeType || 'image/png', label: image.label })));
+            let raw: unknown = null;
+            try { raw = parseJsonFromText(answer, 'VisualContinuityReview'); } catch { raw = null; }
+            if (extractVerdictObject(raw)) return { verdict: parseVisualContinuityVerdict(raw), model: 'claude-code' };
+        }
+        throw new Error('Claude Code returned no continuity verdict.');
+    }
     if (shouldUseReplicateForGoogleModels()) throw new Error('Visual continuity review needs the Gemini API.');
     const ai = getAiClient();
     const parts: any[] = [{ text: `${prompt}\n\nJSON fields: score, status, summary, issues[{category, severity, message}], promptFix, needsReverseAngle, reverseYaw, reverseReason.` }];
