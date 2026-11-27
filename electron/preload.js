@@ -76,6 +76,45 @@ contextBridge.exposeInMainWorld('electron', {
     listVoices: () => ipcRenderer.invoke('windowsTts:listVoices'),
     synthesize: (payload) => ipcRenderer.invoke('windowsTts:synthesize', payload),
   },
+  localVoice: {
+    status: () => ipcRenderer.invoke('localVoice:status'),
+    setFolder: (payload) => ipcRenderer.invoke('localVoice:setFolder', payload),
+    chooseFolder: () => ipcRenderer.invoke('localVoice:chooseFolder'),
+    install: () => ipcRenderer.invoke('localVoice:install'),
+    cancelInstall: () => ipcRenderer.invoke('localVoice:cancelInstall'),
+    synthesize: (payload) => ipcRenderer.invoke('localVoice:synthesize', payload),
+    stop: () => ipcRenderer.invoke('localVoice:stop'),
+    onProgress: (callback) => {
+      const handler = (_event, value) => callback(value);
+      ipcRenderer.on('localVoice:progress', handler);
+      return () => ipcRenderer.removeListener('localVoice:progress', handler);
+    },
+  },
+  localSpeaker: {
+    status: () => ipcRenderer.invoke('localSpeaker:status'),
+    install: () => ipcRenderer.invoke('localSpeaker:install'),
+    cancelInstall: () => ipcRenderer.invoke('localSpeaker:cancelInstall'),
+    embed: (payload) => ipcRenderer.invoke('localSpeaker:embed', payload),
+    diarize: (payload) => ipcRenderer.invoke('localSpeaker:diarize', payload),
+    stop: () => ipcRenderer.invoke('localSpeaker:stop'),
+  },
+  localOcr: {
+    status: () => ipcRenderer.invoke('localOcr:status'),
+    install: () => ipcRenderer.invoke('localOcr:install'),
+    cancelInstall: () => ipcRenderer.invoke('localOcr:cancelInstall'),
+    recognize: (payload) => ipcRenderer.invoke('localOcr:recognize', payload),
+    stop: () => ipcRenderer.invoke('localOcr:stop'),
+  },
+  localWhisper: {
+    status: () => ipcRenderer.invoke('localWhisper:status'),
+    install: (payload) => ipcRenderer.invoke('localWhisper:install', payload),
+    cancelInstall: () => ipcRenderer.invoke('localWhisper:cancelInstall'),
+    transcribe: (payload) => ipcRenderer.invoke('localWhisper:transcribe', payload),
+    stop: () => ipcRenderer.invoke('localWhisper:stop'),
+  },
+  scriptFile: {
+    read: (payload) => ipcRenderer.invoke('scriptFile:read', payload),
+  },
   customVoice: {
     request: (payload) => ipcRenderer.invoke('customVoice:request', payload),
   },

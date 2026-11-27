@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  DEFAULT_BACKUP, fallbackQuestion, healthIsStale, isEdgeOutage, nextHealth, resolveBackupSettings, runVoiceBatch, voiceLanguage,
+  BACKUP_ENGINES, DEFAULT_BACKUP, backupIsPaid, backupKeepsVoice, fallbackQuestion, healthIsStale, isEdgeOutage, localBackupProblem, localBackupVoice, nextHealth, resolveBackupSettings, runVoiceBatch, voiceLanguage,
   type BackupSettings, type PrimarySettings,
 } from './voiceFallback.ts';
 
@@ -132,4 +132,36 @@ test('health record keeps when the outage started and rechecks sooner while fail
   assert.ok(healthIsStale(null));
   assert.ok(!healthIsStale({ ok: true, checkedAt: now }, now + 60_000));
   assert.ok(healthIsStale({ ok: false, checkedAt: now }, now + 31 * 60_000));
+});
+
+test('a local voice id names its language like an Edge voice name does', () => {
+  assert.equal(voiceLanguage('af_heart'), 'en');
+  assert.equal(voiceLanguage('bm_george'), 'en');
+  assert.equal(voiceLanguage('hf_alpha'), 'hi');
+  assert.equal(voiceLanguage('hm_psi'), 'hi');
+  assert.equal(voiceLanguage('hi-IN-SwaraNeural'), 'hi');
+  assert.equal(voiceLanguage('Kore'), '');
+  assert.equal(voiceLanguage('Microsoft Zira Desktop'), '');
+});
+
+test('the offline voices are a free backup that speaks the language of the batch, English or Hindi', () => {
+  assert.ok(BACKUP_ENGINES.includes('local'));
+  assert.equal(backupIsPaid('local'), false);
+  assert.equal(backupKeepsVoice('local'), false, 'a different voice: the whole batch is made again');
+  const settings = (voice: string) => ({ engine: 'edge', voice, rate: 10, pitch: 0, volume: 0 });
+  const local = { ...DEFAULT_BACKUP, engine: 'local' as const };
+  assert.deepEqual(resolveBackupSettings(settings('hi-IN-SwaraNeural'), local), { engine: 'local', voice: 'hf_alpha', rate: 10, pitch: 0, volume: 0 });
+  assert.equal(resolveBackupSettings(settings('en-GB-RyanNeural'), local).voice, 'af_heart');
+  assert.equal(resolveBackupSettings(settings('Microsoft Zira Desktop'), local).voice, 'af_heart', 'a voice of no known language is taken as English');
+  assert.equal(resolveBackupSettings(settings('gu-IN-DhwaniNeural'), local).voice, '', 'Gujarati has no offline voice');
+  assert.match(localBackupProblem('gu-IN-DhwaniNeural'), /English and Hindi only.*speaks Gujarati/);
+  assert.match(localBackupProblem('Kore'), /another language/);
+  // the voice chosen for a language is used when it speaks that language
+  const chosen = { ...local, voices: { hi: 'hm_omega', en: 'hm_omega', '*': 'bm_george' } };
+  assert.equal(resolveBackupSettings(settings('hi-IN-MadhurNeural'), chosen).voice, 'hm_omega');
+  assert.equal(resolveBackupSettings(settings('en-US-AriaNeural'), chosen).voice, 'af_heart', 'a Hindi voice chosen for English is not used for English');
+  assert.equal(localBackupVoice('en', 'bm_george'), 'bm_george');
+  assert.equal(localBackupVoice('hi', 'af_heart'), 'hf_alpha');
+  assert.equal(localBackupVoice('en', 'not-a-voice'), 'af_heart');
+  assert.equal(localBackupVoice('fr'), '');
 });

@@ -163,6 +163,7 @@ export const PROSODY_ENGINES: Record<string, Array<keyof Prosody>> = {
   edge: ['rate', 'pitch', 'volume'],
   azure: ['rate', 'pitch', 'volume'],
   windows: ['rate', 'volume'],
+  local: ['rate'],
   minimax: ['rate'],
   custom: ['rate'],
 };

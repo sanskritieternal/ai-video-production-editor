@@ -6,6 +6,7 @@ import { voiceServerIsMetered, voiceServerProblem } from './voiceServer';
 import { decodeMediaItem } from './voiceSampleDecode';
 import { transcribeClipWordTimings } from './voiceCaptions';
 import { getBase64FromUrl } from '../utils/helpers';
+import { knownLocalInstalled } from './localVoice';
 import { audioSampleRate, probeEngines, runSelfTest, type EngineEnv, type EngineProbe, type EngineTestResult, type PageVoice, type SelfTestDeps, type TestEngineId } from './voiceSelfTest';
 
 const hasKey = (name: string): boolean => {
@@ -20,7 +21,8 @@ const hasGeminiKey = (): boolean => {
 export const currentEngineEnv = (): EngineEnv => {
   const server = loadVoiceServer();
   return {
-    desktop: { edge: isDesktopEngineAvailable('edge'), azure: isDesktopEngineAvailable('azure'), windows: isDesktopEngineAvailable('windows') },
+    desktop: { edge: isDesktopEngineAvailable('edge'), azure: isDesktopEngineAvailable('azure'), windows: isDesktopEngineAvailable('windows'), local: isDesktopEngineAvailable('local') },
+    localInstalled: knownLocalInstalled(),
     azureCredentials: hasAzureCredentials(),
     serverProblem: voiceServerProblem(server),
     serverMetered: voiceServerIsMetered(server),
