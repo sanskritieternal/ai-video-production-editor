@@ -8,6 +8,7 @@ import { fillBriefWithAi, type AiMode } from '../../scriptgen/briefAi.ts';
 import type { Run } from '../../scriptgen/types.ts';
 import { useCurrentRunId } from './currentRun';
 import BibleStep from './BibleStep';
+import ScriptStep from './ScriptStep';
 import ResearchStep from './ResearchStep';
 import { getScriptGenStore, useLibrary } from './useLibrary';
 
@@ -38,7 +39,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns }) => {
 
   // Open the run when the Library has loaded it, and again when another run is chosen (not when this page saves its own run).
   useEffect(() => {
-    if (saved && (!draft || draft.id !== saved.id)) { setDraft(saved); setMessage(null); setViewStep(saved.approved.includes(2) ? Math.min(3, Math.max(1, saved.step)) : saved.approved.includes(1) ? Math.min(2, Math.max(1, saved.step)) : 1); }
+    if (saved && (!draft || draft.id !== saved.id)) { setDraft(saved); setMessage(null); setViewStep(saved.approved.includes(3) ? Math.min(4, Math.max(1, saved.step)) : saved.approved.includes(2) ? Math.min(3, Math.max(1, saved.step)) : saved.approved.includes(1) ? Math.min(2, Math.max(1, saved.step)) : 1); }
     if (!runId) setDraft(null);
   }, [saved, runId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -206,7 +207,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns }) => {
       <ol className="sg-steps" aria-label="Steps">
         {STEPS.map((name, index) => {
           const number = index + 1;
-          const open = number === 1 || (number === 2 && approved) || (number === 3 && draft.approved.includes(2));
+          const open = number === 1 || (number === 2 && approved) || (number === 3 && draft.approved.includes(2)) || (number === 4 && draft.approved.includes(3));
           const done = draft.approved.includes(number);
           const shown = number === viewStep && open;
           return (
@@ -220,7 +221,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns }) => {
         })}
       </ol>
       {viewStep === 1 && message && <p className={message.tone === 'error' ? 'sg-warning' : 'sg-notice'} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
-      {viewStep === 3 && draft.approved.includes(2) ? <BibleStep run={draft} library={library} commit={commit} /> : viewStep === 2 && approved ? <ResearchStep run={draft} library={library} commit={commit} /> : (
+      {viewStep === 4 && draft.approved.includes(3) ? <ScriptStep run={draft} library={library} commit={commit} /> : viewStep === 3 && draft.approved.includes(2) ? <BibleStep run={draft} library={library} commit={commit} /> : viewStep === 2 && approved ? <ResearchStep run={draft} library={library} commit={commit} /> : (
       <div className="sg-wizard">
         <div className="sg-wizard__form">
           <section className="sg-card">
@@ -244,7 +245,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns }) => {
             <div className="sg-actions">
               <button type="button" className="app-button app-primary" disabled={locked || errors.length > 0} title={errors.length ? 'Fix the errors first' : ''} onClick={approve}>{locked ? 'Approved' : 'Approve the brief'}</button>
             </div>
-            <p className="sg-hint">Step 2 (research) opens once the brief is approved. Steps 4 to 6 (script and shots, check, extras) come in the next releases.</p>
+            <p className="sg-hint">Each step opens once the one before it is approved. Steps 5 and 6 (check, extras) come in the next releases.</p>
           </section>
           <section className="sg-card">
             <div className="sg-editor__head"><h3>1_Brief.md</h3>

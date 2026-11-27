@@ -238,6 +238,48 @@ export type Bible = {
   dna: Record<string, string>;
 };
 
+/** A chapter of the film: one beat of the structure, or one of several when the structure lets a beat grow. */
+export type ScriptChapter = {
+  /** About the content, not the beat's name ("The Rope, the Nest and the Wait"). */
+  title: string;
+  /** The structure beat this chapter belongs to (empty when the run has no structure). */
+  beat: string;
+  summary: string;
+  /** One short sentence for the spoken chapter banner (when the cards are spoken). */
+  preview: string;
+};
+
+export type ScriptLine = { speaker: string; text: string };
+
+/** One scene of 4_Script.txt. A scene is one narrated shot unless it needs more (two speakers, one action in two framings). */
+export type ScriptScene = {
+  /** Index into `chapters`. */
+  chapter: number;
+  /** INT. / EXT. / INT./EXT. / I/E., then LOCATION - TIME, 90 characters at most. */
+  slugline: string;
+  action: string;
+  /** The ENV- code of the place (a place in the bible). */
+  environment: string;
+  /** Codes of the characters and props in frame. */
+  characters: string[];
+  /** The ids of the research facts the narration rests on (F1, C2 ...). */
+  facts: string[];
+  /** How many narrated shots this scene takes (1 to 3). */
+  shots: number;
+  lines: ScriptLine[];
+};
+
+/** Step 4, first part: the chapter plan and the script, written as 4_Script.txt. */
+export type Script = {
+  chapters: ScriptChapter[];
+  /** One short sentence that follows the title on a spoken title card. */
+  titlePreview: string;
+  /** How many chapters the structure's growing (1+) beat has. */
+  growingChapters: number;
+  scenes: ScriptScene[];
+  approved: boolean;
+};
+
 /** One generator job: a brief and, in later releases, the research, bible, script and shots made from it. */
 export type Run = Stamped & {
   topic: string;
@@ -259,6 +301,8 @@ export type Run = Stamped & {
   research?: Research | null;
   /** Step 3. Runs made before step 3 existed have none. */
   bible?: Bible | null;
+  /** Step 4, first part. Runs made before it existed have none. */
+  script?: Script | null;
 };
 
 // ---- settings and the import record -----------------------------------------------------------------------------------

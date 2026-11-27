@@ -237,6 +237,7 @@ export const reopenBrief = (run: Run, library: RunLibrary, now: string = new Dat
   ...run,
   // Reopening the brief means every step after it must be approved again.
   approved: [],
+  script: run.script ? { ...run.script, approved: false } : run.script,
   frozen: false,
   snapshots: takeSnapshots(run.brief, run.styleId, library, now),
   updatedAt: now,

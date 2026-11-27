@@ -65,8 +65,8 @@ export const bibleOf = (run: Run): Bible => run.bible ?? defaultBible(run);
 export type BibleTextExtras = {
   /** The research sources that have a link and that you opened (bible section 14 lists these). */
   sources: ResearchSource[];
-  /** The structure's beats, for the chapter plan. */
-  beats: string[];
+  /** The chapters of bible section 13: from the script when it has scenes, otherwise a plan from the structure's beats (no scene ranges yet). */
+  chapters: Array<{ name: string; from?: number; to?: number }>;
 };
 
 export const sourcesForBible = (research: Research): ResearchSource[] => research.sources.filter((source) => source.url.trim() && source.checked);
@@ -98,7 +98,10 @@ export const bibleToText = (bible: Bible, extras: BibleTextExtras): string => {
   out.push('## 9. Project-wide look', '', fence(LOOK_FIELDS.map((f) => [f.key, bible.look[f.key] ?? ''])), '');
   out.push('## 10. Director / Creative DNA', '', fence(DNA_FIELDS.map((f) => [f.key, bible.dna[f.key] ?? ''])), '');
   out.push('## 13. Chapters / Batches', '', '| `name` | `sceneRange` | `sceneCode` prefix convention (UI only) |', '|---|---|---|');
-  extras.beats.forEach((beat, index) => out.push(`| Chapter ${index + 1}: ${cell(beat)} | | ${codePrefix}_001_${String((index + 1) * 10).padStart(4, '0')} |`));
+  extras.chapters.forEach((chapter, index) => {
+    const range = chapter.from && chapter.to ? `${chapter.from}–${chapter.to}` : '';
+    out.push(`| ${cell(chapter.name)} | ${range ? `${range} |` : '|'} ${codePrefix}_001_${String((index + 1) * 10).padStart(4, '0')} |`);
+  });
   out.push('');
   out.push('## 14. Research sources', '', '| `url` | `title` | `tags` |', '|---|---|---|');
   for (const source of extras.sources) out.push(`| ${cell(source.url)} | ${cell(source.title)} | ${cell(source.tags)} |`);
@@ -120,7 +123,20 @@ export type BibleIssue = { level: 'error' | 'warning'; text: string };
 const normName = (name: string): string => name.trim().toLowerCase();
 
 /** The extras the text needs, from the run. */
-export const extrasOf = (run: Run): BibleTextExtras => ({ sources: sourcesForBible(researchOf(run)), beats: beatNames(run.snapshots.structure) });
+export const extrasOf = (run: Run): BibleTextExtras => {
+  const script = run.script;
+  const planned = beatNames(run.snapshots.structure);
+  let chapters: BibleTextExtras['chapters'];
+  if (script && script.scenes.length && script.chapters.length) {
+    chapters = script.chapters.map((chapter, index) => {
+      const at = script.scenes.map((scene, i) => (scene.chapter === index ? i + 1 : 0)).filter(Boolean);
+      return { name: `Chapter ${index + 1}: ${chapter.title.trim() || chapter.beat || 'Untitled'}`, from: at.length ? Math.min(...at) : undefined, to: at.length ? Math.max(...at) : undefined };
+    });
+  } else {
+    chapters = planned.map((beat, index) => ({ name: `Chapter ${index + 1}: ${beat}` }));
+  }
+  return { sources: sourcesForBible(researchOf(run)), chapters };
+};
 
 /**
  * What the screen tells you about the bible: the generator's checker on the rendered text (every line about 3_Production_Bible.md),
@@ -130,8 +146,11 @@ export const bibleIssues = (run: Run, ctx: CheckContext): BibleIssue[] => {
   const bible = bibleOf(run);
   const issues: BibleIssue[] = [];
   const result = checkProject({ brief: briefToText(run.brief, run.defaulted), research: researchToText(researchOf(run), run.name), bible: bibleToText(bible, extrasOf(run)) }, ctx);
-  for (const text of result.errors) if (text.startsWith('3_Production_Bible.md')) issues.push({ level: 'error', text });
-  for (const text of result.warnings) if (text.startsWith('3_Production_Bible.md')) issues.push({ level: 'warning', text });
+  // The chapter ranges (section 13) need the scenes, so until the script has some they are filled in later, not reported.
+  const rangesPending = !(run.script && run.script.scenes.length);
+  const reported = (text: string) => text.startsWith('3_Production_Bible.md') && !(rangesPending && text.startsWith('3_Production_Bible.md §13:'));
+  for (const text of result.errors) if (reported(text)) issues.push({ level: 'error', text });
+  for (const text of result.warnings) if (reported(text)) issues.push({ level: 'warning', text });
   const voice = (run.brief.narratorVoice || '').toLowerCase();
   const narrator = bible.characters.find((c) => c.id === 'CH-NARRATOR');
   if (run.brief.narratorSetup !== 'characters only') {
@@ -368,6 +387,6 @@ export const approveBible = (run: Run, now: string = new Date().toISOString()): 
   return { ...run, approved: [...new Set([...run.approved, 3])].sort((a, b) => a - b), step: Math.max(run.step, 3), updatedAt: now };
 };
 
-export const reopenBible = (run: Run, now: string = new Date().toISOString()): Run => ({ ...run, approved: run.approved.filter((step) => step < 3), updatedAt: now });
+export const reopenBible = (run: Run, now: string = new Date().toISOString()): Run => ({ ...run, approved: run.approved.filter((step) => step < 3), script: run.script ? { ...run.script, approved: false } : run.script, updatedAt: now });
 
 export { PRODUCTION_FORMATS };

@@ -9,7 +9,7 @@ import { LinesBox, downloadText } from './ui';
 import type { Library } from './useLibrary';
 
 /** A list of ids ("S1, S3") that is parsed when you leave the box, so a comma typed in the middle is not eaten. */
-const IdsInput: React.FC<{ label: string; value: string[]; disabled: boolean; onChange: (ids: string[]) => void }> = ({ label, value, disabled, onChange }) => {
+export const IdsInput: React.FC<{ label: string; value: string[]; disabled: boolean; onChange: (ids: string[]) => void }> = ({ label, value, disabled, onChange }) => {
   const [text, setText] = useState(value.join(', '));
   useEffect(() => { setText(value.join(', ')); }, [value.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
   return (

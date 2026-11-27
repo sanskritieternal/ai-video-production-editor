@@ -7,7 +7,8 @@ import { getScriptGenStore, notifyLibraryChanged, useLibrary } from './useLibrar
 type Props = { onOpenWizard: () => void };
 
 const stepLabel = (approved: number[]): string => {
-  if (approved.includes(3)) return 'Bible approved';
+  if (approved.includes(4)) return 'Script and shots approved';
+  if (approved.includes(3)) return 'Bible approved, script next';
   if (approved.includes(2)) return 'Research approved';
   if (approved.includes(1)) return 'Brief approved, research next';
   return 'Brief (draft)';

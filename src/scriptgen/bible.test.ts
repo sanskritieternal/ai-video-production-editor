@@ -208,3 +208,24 @@ test('the bible is approved only after the brief and the research, and reopening
   assert.equal(emptyBible().characters.length, 0);
   assert.equal(defaultBible(fresh).characters[0].id, 'CH-NARRATOR', 'a run with no bible reads as the default one, with its narrator');
 });
+
+test('a film long enough for a frame can still approve its bible before the script exists; the chapter table is filled from the script once it has scenes', () => {
+  let run = completeRun();
+  run = { ...run, brief: { ...run.brief, lengthSeconds: '128' } };
+  assert.ok(run.snapshots.structure && run.snapshots.structure.beats.length === 2);
+  const issues = bibleIssues(run, ctx);
+  assert.deepEqual(issues.filter((i) => i.level === 'error'), [], 'no chapter-range error while the script has no scenes');
+  const planned = bibleToText(bibleOf(run), extrasOf(run));
+  assert.match(planned, /\| Chapter 1: Hook \| \| WHY_001_0010 \|/);
+  assert.match(planned, /\| Chapter 2: Close \| \| WHY_001_0020 \|/);
+
+  const script = { chapters: [{ title: 'A Quiet Question', beat: 'Hook', summary: '', preview: '' }, { title: 'Good Morning', beat: 'Close', summary: '', preview: '' }], titlePreview: '', growingChapters: 0, approved: false,
+    scenes: [0, 0, 1].map((chapter) => ({ chapter, slugline: 'EXT. A - DAY', action: '', environment: 'ENV-ROOFTOP-DAWN', characters: [], facts: [], shots: 1, lines: [] })) };
+  const withScript = { ...run, script };
+  const filled = bibleToText(bibleOf(withScript), extrasOf(withScript));
+  assert.match(filled, /\| Chapter 1: A Quiet Question \| 1–2 \| WHY_001_0010 \|/);
+  assert.match(filled, /\| Chapter 2: Good Morning \| 3–3 \| WHY_001_0020 \|/);
+  assert.deepEqual(bibleIssues(withScript, ctx).filter((i) => i.level === 'error'), [], 'with ranges the generator\'s own chapter check passes');
+  const bad = { ...withScript, script: { ...script, scenes: script.scenes.map((s) => ({ ...s, chapter: 0 })) } };
+  assert.ok(bibleIssues(bad, ctx).some((i) => /§13: structure 'Story_Arc' has 2 beats, so it needs 2 chapters; found 1/.test(i.text)), 'a chapter with no scene is reported once there is a script');
+});

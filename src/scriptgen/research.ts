@@ -273,4 +273,4 @@ export const approveResearch = (run: Run, now: string = new Date().toISOString()
 };
 
 /** Opens the research again; the steps after it need approving again. */
-export const reopenResearch = (run: Run, now: string = new Date().toISOString()): Run => ({ ...run, approved: run.approved.filter((step) => step < 2), updatedAt: now });
+export const reopenResearch = (run: Run, now: string = new Date().toISOString()): Run => ({ ...run, approved: run.approved.filter((step) => step < 2), script: run.script ? { ...run.script, approved: false } : run.script, updatedAt: now });
