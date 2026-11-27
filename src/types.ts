@@ -1273,6 +1273,8 @@ export type StoryBible = {
   scriptRevisions?: ScriptRevision[];
   productionGuidelines: string;
   selectedStyle?: string;
+  /** The film look (colour, tone, texture, air and lens) added to every picture and video prompt, next to the art style. */
+  filmLook?: import('./services/filmLook').FilmLookSettings;
   /** The brand kit (logos stamped on the finished video) this project uses. Kits live in the app, not in the project. */
   brandKitId?: string;
   /** Who speaks the shots' lines when filming: 'auto' (default), 'model', 'provider' or 'none'. A shot can override it. */

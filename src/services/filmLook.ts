@@ -1,0 +1,163 @@
+/**
+ * The film look of a project (APP-121, plan 32): an optional layer next to the art style.
+ * The art style says what medium the picture is (anime, oil paint, photograph); the film look says how it is
+ * rendered (colour, tone, texture, atmosphere, optics). It is stored in the project (`storyBible.filmLook`) and
+ * added to every picture and video prompt; a locked film look cannot be changed until it is unlocked.
+ */
+import { FILM_LOOK_BY_ID, FILM_LOOK_CLASHES, type FilmLookEntry, type FilmLookType } from '../data/filmLookData.ts';
+
+export type FilmLookSettings = {
+  /** The complete look that sets the identity. */
+  primaryId?: string;
+  /** An optional second complete look, blended in lightly. */
+  secondaryId?: string;
+  /** Layers of the other types, at most one per type. */
+  layerIds?: string[];
+  /** 0 (off) to 100. Defaults to 50 (balanced). */
+  intensity?: number;
+  /** When on, the film look cannot be edited until it is unlocked. Applies to the film look only, not the art style. */
+  locked?: boolean;
+};
+
+export const DEFAULT_FILM_LOOK_INTENSITY = 50;
+export const MAX_FILM_LOOK_LAYERS = 5;
+
+export const FILM_LOOK_BANDS: ReadonlyArray<{ max: number; label: string; phrase: string }> = [
+  { max: 0, label: 'Off', phrase: '' },
+  { max: 20, label: 'Subtle', phrase: 'a subtle hint of' },
+  { max: 40, label: 'Light', phrase: 'a light, restrained' },
+  { max: 60, label: 'Balanced', phrase: 'a clearly visible' },
+  { max: 80, label: 'Strong', phrase: 'a strong, dominant' },
+  { max: 100, label: 'Extreme', phrase: 'a highly stylised, extreme' },
+];
+
+const clampIntensity = (value: unknown): number => {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return DEFAULT_FILM_LOOK_INTENSITY;
+  return Math.min(100, Math.max(0, Math.round(number)));
+};
+
+export const filmLookIntensity = (settings: FilmLookSettings | null | undefined): number =>
+  settings && settings.intensity !== undefined ? clampIntensity(settings.intensity) : DEFAULT_FILM_LOOK_INTENSITY;
+
+export const filmLookBand = (intensity: number) => FILM_LOOK_BANDS.find((band) => intensity <= band.max) || FILM_LOOK_BANDS[FILM_LOOK_BANDS.length - 1];
+
+const entryOf = (id: string | undefined, type?: FilmLookType): FilmLookEntry | undefined => {
+  const found = id ? FILM_LOOK_BY_ID.get(id) : undefined;
+  return found && (!type || found.type === type) ? found : undefined;
+};
+
+/** What the settings really hold: unknown ids dropped, one layer per type, a secondary that is not the primary. */
+export const normalizeFilmLook = (settings: FilmLookSettings | null | undefined): FilmLookSettings => {
+  const primary = entryOf(settings?.primaryId, 'complete');
+  const secondary = entryOf(settings?.secondaryId, 'complete');
+  const seenTypes = new Set<FilmLookType>();
+  const layers: string[] = [];
+  for (const id of settings?.layerIds || []) {
+    const layer = entryOf(id);
+    if (!layer || layer.type === 'complete' || seenTypes.has(layer.type)) continue;
+    seenTypes.add(layer.type);
+    layers.push(layer.id);
+  }
+  return {
+    ...(primary ? { primaryId: primary.id } : {}),
+    ...(secondary && secondary.id !== primary?.id && primary ? { secondaryId: secondary.id } : {}),
+    ...(layers.length ? { layerIds: layers.slice(0, MAX_FILM_LOOK_LAYERS) } : {}),
+    intensity: filmLookIntensity(settings),
+    ...(settings?.locked ? { locked: true } : {}),
+  };
+};
+
+/** True when there is nothing to add to a prompt. */
+export const isFilmLookEmpty = (settings: FilmLookSettings | null | undefined): boolean => {
+  const clean = normalizeFilmLook(settings);
+  return filmLookIntensity(clean) === 0 || (!clean.primaryId && !(clean.layerIds && clean.layerIds.length));
+};
+
+/**
+ * The film look as one block of prompt text: the primary look at the chosen strength, a lighter secondary, the
+ * layers, the rule that scene facts win, and what to avoid. An empty string when there is no film look or it is off.
+ */
+export const buildFilmLookPrompt = (settings: FilmLookSettings | null | undefined): string => {
+  const clean = normalizeFilmLook(settings);
+  if (isFilmLookEmpty(clean)) return '';
+  const band = filmLookBand(filmLookIntensity(clean));
+  const primary = entryOf(clean.primaryId);
+  const secondary = entryOf(clean.secondaryId);
+  const layers = (clean.layerIds || []).map((id) => entryOf(id)).filter((entry): entry is FilmLookEntry => Boolean(entry));
+  const parts: string[] = [];
+  if (primary) parts.push(`film look, ${band.phrase} ${primary.prompt}`);
+  else parts.push(`film look layers at ${band.label.toLowerCase()} strength`);
+  if (secondary) parts.push(`with a lighter secondary touch of ${secondary.prompt}`);
+  for (const layer of layers) parts.push(layer.prompt);
+  parts.push('the same palette, tonal response, texture and grain across every shot, stable and without flicker, scene facts, subjects, period and action unchanged');
+  const avoid = Array.from(new Set([primary, secondary, ...layers].flatMap((entry) => (entry ? entry.avoid.split(',').map((item) => item.trim()).filter(Boolean) : []))));
+  if (avoid.length) parts.push(`avoid ${avoid.join(', ')}`);
+  return parts.join(', ');
+};
+
+export type FilmLookChoice = { settings: FilmLookSettings; changed: boolean };
+
+/** Click on a tile: a complete look becomes the primary, any other type becomes (or leaves) its layer. */
+export const chooseFilmLook = (settings: FilmLookSettings | null | undefined, id: string): FilmLookChoice => {
+  const current = normalizeFilmLook(settings);
+  if (current.locked) return { settings: current, changed: false };
+  const picked = entryOf(id);
+  if (!picked) return { settings: current, changed: false };
+  if (picked.type === 'complete') {
+    if (current.primaryId === picked.id) return { settings: normalizeFilmLook({ ...current, primaryId: undefined, secondaryId: undefined }), changed: true };
+    const secondaryId = current.secondaryId === picked.id ? undefined : current.secondaryId;
+    return { settings: normalizeFilmLook({ ...current, primaryId: picked.id, secondaryId }), changed: true };
+  }
+  const layers = (current.layerIds || []).filter((layerId) => entryOf(layerId)?.type !== picked.type);
+  if ((current.layerIds || []).includes(picked.id)) return { settings: normalizeFilmLook({ ...current, layerIds: layers }), changed: true };
+  return { settings: normalizeFilmLook({ ...current, layerIds: [...layers, picked.id] }), changed: true };
+};
+
+/** Make a complete look the lighter secondary (or clear it). A primary is needed first. */
+export const chooseSecondaryFilmLook = (settings: FilmLookSettings | null | undefined, id: string | null): FilmLookChoice => {
+  const current = normalizeFilmLook(settings);
+  if (current.locked) return { settings: current, changed: false };
+  if (id === null || current.secondaryId === id) return { settings: normalizeFilmLook({ ...current, secondaryId: undefined }), changed: Boolean(current.secondaryId) };
+  const picked = entryOf(id, 'complete');
+  if (!picked || !current.primaryId || picked.id === current.primaryId) return { settings: current, changed: false };
+  return { settings: normalizeFilmLook({ ...current, secondaryId: picked.id }), changed: true };
+};
+
+export const setFilmLookIntensity = (settings: FilmLookSettings | null | undefined, intensity: number): FilmLookSettings => {
+  const current = normalizeFilmLook(settings);
+  return current.locked ? current : normalizeFilmLook({ ...current, intensity: clampIntensity(intensity) });
+};
+
+export const setFilmLookLocked = (settings: FilmLookSettings | null | undefined, locked: boolean): FilmLookSettings =>
+  normalizeFilmLook({ ...normalizeFilmLook(settings), locked });
+
+export const clearFilmLook = (settings: FilmLookSettings | null | undefined): FilmLookSettings => {
+  const current = normalizeFilmLook(settings);
+  return current.locked ? current : { intensity: DEFAULT_FILM_LOOK_INTENSITY };
+};
+
+/** Advisory warnings for the combination (never a block): known clashes and a look picked twice. */
+export const filmLookWarnings = (settings: FilmLookSettings | null | undefined, options: { artStyleIsNotPhotographic?: boolean } = {}): string[] => {
+  const clean = normalizeFilmLook(settings);
+  const ids = new Set([clean.primaryId, clean.secondaryId, ...(clean.layerIds || [])].filter((id): id is string => Boolean(id)));
+  const warnings: string[] = [];
+  for (const clash of FILM_LOOK_CLASHES) {
+    if (ids.has(clash.a) && ids.has(clash.b)) {
+      warnings.push(`${FILM_LOOK_BY_ID.get(clash.a)?.label} with ${FILM_LOOK_BY_ID.get(clash.b)?.label}: ${clash.why}`);
+    }
+  }
+  if (filmLookIntensity(clean) >= 81 && !isFilmLookEmpty(clean)) warnings.push('Extreme strength can distort the scene or add artefacts. Strong or lower keeps the scene readable.');
+  if (options.artStyleIsNotPhotographic && (clean.layerIds || []).some((id) => ['film', 'optical'].includes(FILM_LOOK_BY_ID.get(id)?.type || ''))) {
+    warnings.push('Film stock and lens effects are photographic. With a painted, drawn or animated art style they may look odd or be ignored.');
+  }
+  return warnings;
+};
+
+/** A short line for a summary: "Amber (Balanced) + Mist, Fine Grain Cinema". */
+export const describeFilmLook = (settings: FilmLookSettings | null | undefined): string => {
+  const clean = normalizeFilmLook(settings);
+  if (isFilmLookEmpty(clean)) return clean.intensity === 0 && (clean.primaryId || clean.layerIds?.length) ? 'Film look off' : 'No film look';
+  const labels = [clean.primaryId, clean.secondaryId, ...(clean.layerIds || [])].map((id) => entryOf(id)?.label).filter(Boolean) as string[];
+  return `${labels.join(' + ')} (${filmLookBand(filmLookIntensity(clean)).label}${clean.locked ? ', locked' : ''})`;
+};
