@@ -54,7 +54,7 @@ Related: [Multi-language voice](multi-language-voice-proposal.md) (track 24), [V
 
 Counted from the 43 features of section 5 (A to F), the build notes above and the code on `main` (3.2.97 and later). **Built** means it does what the feature says, inside the editor. **Partly** means some of it, with the gap named. **Not built** means nothing yet. The sorting is a judgement, written down so it can be argued with.
 
-Of the 43: **25 built, 14 partly, 4 not built** (B4, D8, E2, F4). A3 and A5 changed on 2026-11-27 (3.2.112).
+Of the 43: **26 built, 15 partly, 2 not built** (E2, F4). A3 and A5 changed on 2026-11-27 (3.2.112), B4 and D8 the same day (3.2.113).
 
 | ID | Feature | Status | Where, or what is missing |
 | --- | --- | --- | --- |
@@ -67,7 +67,7 @@ Of the 43: **25 built, 14 partly, 4 not built** (B4, D8, E2, F4). A3 and A5 chan
 | B1 | Voice profile from 1 to 5 clips | Built | 3.2.48 |
 | B2 | Reference clip intake and clean-up | Partly | Checks, tidy and join (3.2.48); no Demucs separation |
 | B3 | Lock the voice from a chosen take | Partly | Locked as engine, voice and settings (3.2.48, 3.2.84); not a locked take with a seed |
-| B4 | Voice-drift check | **Not built** | Needs a speaker-embedding model |
+| B4 | Voice-drift check | Partly | 3.2.113: Check voices on the Voice page and `voice_check_drift` (WeSpeaker CAM++ fingerprints, offline); compares clips of one speaker with each other or with a chosen clip. Not done: a locked reference stored on the character, and a pause with "needs you" in an autonomous run |
 | B5 | Consent and provenance | Partly | The consent question (3.2.48) and the record that goes with a clone (3.2.64, 3.2.84); no live consent read (open question 3) |
 | B6 | Voice from a text description | Built | 3.2.63 (ElevenLabs route) |
 | B7 | Voice export and import | Built | 3.2.64 |
@@ -88,7 +88,7 @@ Of the 43: **25 built, 14 partly, 4 not built** (B4, D8, E2, F4). A3 and A5 chan
 | D5 | Fitting a line into its slot | Built | 3.2.69, 3.2.81; the "re-film" strategy is not built |
 | D6 | Re-dub only what changed | Built | 3.2.86, 3.2.87 |
 | D7 | Exports | Partly | SRT, WebVTT, ASS, Remotion captions and word times; no MP4 with several audio tracks, no per-speaker stems |
-| D8 | Speaker diarization on the CPU | **Not built** | Scribe gives speakers in the cloud; a local one needs a model |
+| D8 | Speaker diarization on the CPU | Built | 3.2.113: pyannote segmentation 3.0 and WeSpeaker CAM++ through sherpa-onnx; `voice_diarize`, `voice_dub_lines` with `speakers: "local"` and "Tell the speakers apart on this computer" in Dub a clip. Turn edges are found well; the automatic speaker count merges voices that sound alike, so the count should be given (see the results under section 10) |
 | E1 | Edge word boundaries | Built | 3.2.46 |
 | E2 | Local Whisper word timestamps | **Not built** | Needs a local model |
 | E3 | Align a known script to audio | Built | 3.2.46 |
@@ -109,7 +109,7 @@ The rest of the file:
 - **I.** Clean voice is partly built (3.2.73: high-pass, hum notches, loudness; no declick, denoise, gate or compressor). The self-test (3.2.71) covers part of the objective audio checks. Procedural sound effects and the music extras are not built.
 - **J.** A separate voice app is outside the editor.
 - **Section 9 (to check before building).** Mostly not done: the measurements of local engines on this PC, the Gujarati comparison and the licence checks. Edge word boundaries have been in use since 3.2.46.
-- **Section 10 (open questions).** Answered on 2026-11-27 (see the answers under section 10): the first local engine is Kokoro through sherpa-onnx, English and Hindi first, models on D:, and only script import from F4. The other questions are still open. The four features marked **Not built** above no longer wait on an answer; D8, B4 and E2 need a small model download that you approve first.
+- **Section 10 (open questions).** Answered on 2026-11-27 (see the answers under section 10): the first local engine is Kokoro through sherpa-onnx, English and Hindi first, models on D:, and only script import from F4. The other questions are still open. The two features marked **Not built** above no longer wait on an answer; E2 needs a model download that you approve first (Whisper base, 197 MB).
 
 **Checked live, and not.** The whole dub (transcribe with speakers, translate, voice, fit, place, original sound lowered, subtitles) was run in the packaged app on 3.2.96 and on the QA copy 3.2.101, with stand-ins for the paid services and the real free Edge voices. Not checked by anyone: real ElevenLabs, Gemini or MiniMax accounts, and listening to real output.
 
@@ -930,6 +930,7 @@ Each stage is usable on its own.
 - **Version pin:** sherpa-onnx 2.x removed espeak-ng, so Hindi gave silence or an error; 1.12.40 works. Pinned in `package.json`.
 - **Electron:** the library's default of handing back samples as an external buffer fails inside Electron ("External buffers are not allowed"); the worker asks for a copy (`enableExternalBuffer: false`).
 - **Speed on this PC (CPU only, 2 threads best, GPU not used):** Kokoro English about 2.2 seconds of work for each second of speech, Kokoro Hindi about 2.0 to 2.5, Piper Hindi about 0.5 to 0.6. Memory about 300 to 450 MB for one Kokoro language. So local voices suit short lines, samples and drafts, not a long batch.
+- **B4 and D8 (3.2.113):** two files from the official releases, 36 MB (pyannote segmentation 3.0, MIT; WeSpeaker CAM++ trained on VoxCeleb, CC-BY-4.0, so it asks for credit). The fingerprint has 512 numbers. Measured with 6 Kokoro voices, 3 lines each: 17 of 18 pairs of one voice scored 0.90 or more (lowest 0.86); of 135 pairs of different voices 88 scored under 0.80, 46 between 0.80 and 0.90 (the same kind of voice, two men or two women) and 1 scored 0.91. Hildegard's 0.75 for "the same speaker" would call most of these different voices the same, so the bands here are 0.90 and 0.80. Under 1.5 s of speech the same voice scored as low as 0.57, so shorter clips are not judged. Diarization runs at about a fifth of the recording's length on this PC (a 27 s recording in 3 to 5 s); the turn edges matched the truth within about 0.1 s; with the speaker count given, a woman and a man and also two similar men were separated perfectly, but the automatic count at the default threshold (0.5) found one speaker in both (threshold 0.2 found them, and kept one voice as one; 0.15 split a voice in three). The test voices are synthetic and from one model, which sound more alike than people do, so the default was kept and real recordings are still to be tried. The int8 segmentation model did worse than the full one (one speaker where the full one found turns), so the full one is used.
 - Still open: 2 (where voices live), 3 (consent strength), 4 (personal tier), 5 (separate app), 6 (GPU).
 
 ## Appendix: notes per source

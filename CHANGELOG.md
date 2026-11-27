@@ -24,6 +24,27 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.113] - 2026-11-27
+
+Built and checked from source; not packaged or tagged yet.
+
+### Added
+
+- **Speaker tools (offline): "does this voice still sound like itself?" and "who speaks when?" on this computer.** A new **Speaker tools (offline)** box on the Voice page installs two small models on your word (two files, 36 MB in all, from the official sherpa-onnx releases, each checked against its pinned SHA-256; they go into the same folder as the voice model, and nothing is downloaded until you press Install). They need no key, no credits and no graphics card, and nothing leaves the computer.
+- **Check voices** (a button above the clips): every finished line is turned into a fingerprint of its voice and compared with the others of the same speaker (or the same voice). Each clip gets a badge: *same voice* from a score of 0.90, *check* from 0.80, *different voice* under 0.80, *too short* when there is under 1.5 s of speech. The same check is the agent tool `voice_check_drift` (give it a reference clip, such as the original recording, or let it use the most typical clip of each speaker).
+- **Tell the speakers apart on this computer** (in *Dub a clip*, and `voice_dub_lines` with `speakers: "local"` or `"auto"`): who speaks when is found from the sound alone and put on the transcript, for a transcription that does not say who speaks (Gemini) or to replace its guess. Say how many people speak when you know. `voice_diarize` gives the turns of a clip directly.
+- A model install is now one shared piece (`electron/local-models.js`) used by the voice model and the speaker models: a pack of one or more files, each checked, put together and moved into place, with the marker written last.
+
+### Fixed
+
+- Pressing **Install** twice quickly could start two installs (the lock was taken after a wait). The lock is now taken first.
+
+### Checked and not checked
+
+- Checked: the type check and the full test suite (2316 tests, none failed; 32 of them new for this release). Live, in the app run from source in an isolated window: the real install of the speaker tools (16 seconds, both checksums matched), fingerprints of real clips through `voice_check_drift` (three lines of one voice scored 0.91; a different man scored 0.71 and another 0.80), and `voice_diarize` on recordings with known turns: the turn edges came out within about 0.1 s of the truth, and with the number of speakers given, a woman and a man and also two similar men were separated perfectly.
+- Measured, not a flaw to hide: with the **count left to the tool**, the test voices (made by one model, so they sound alike) were merged into one speaker at the default setting; a lower threshold (0.2) found them without splitting one voice in two, but real people were not tried. So the tools say to give the count, and a recording where only one speaker is found says so.
+- Not checked: diarization on a real recording of people speaking (only synthetic voices were available), the drift check on real cloned voices, the packaged app, and macOS. A score is a measurement, not a judgement: the middle band (0.80 to 0.90) is where two voices of the same kind (two men, two women) also fall, so it says "check", and a person listens.
+
 ## [3.2.112] - 2026-11-27
 
 Built and checked from source; not packaged or tagged yet.

@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { notify } from '../services/appDialogs';
 import {
-  gigabytes, installBlocker, lastLocalSpeed, megabytes, progressText, rememberLocalInstalled, type LocalVoiceInfo, type LocalVoiceProgress, type LocalVoiceStatus,
+  gigabytes, lastLocalSpeed, megabytes, progressText, rememberLocalInstalled, type LocalVoiceInfo, type LocalVoiceProgress, type LocalVoiceStatus,
 } from '../services/localVoice';
 import { PlayIcon } from './icons';
+import ModelInstallCard from './ModelInstallCard';
 
 type Props = {
   status: LocalVoiceStatus | null;
@@ -30,13 +31,13 @@ const LocalVoicePanel: React.FC<Props> = ({ status, onStatus, voice, onPick, onS
   const [progress, setProgress] = useState<LocalVoiceProgress | null>(null);
   const [working, setWorking] = useState(false);
 
+  const modelId = status?.model.id;
   useEffect(() => {
     const bridge = typeof window !== 'undefined' ? window.electron?.localVoice : undefined;
-    if (!bridge) return undefined;
-    return bridge.onProgress((value) => setProgress(value));
-  }, []);
-
-  const blocker = useMemo(() => (status ? installBlocker({ freeBytes: status.freeBytes, model: status.model, installing: working || status.installing }) : null), [status, working]);
+    if (!bridge || !modelId) return undefined;
+    // The speaker tools install through the same channel; their progress is not this card's.
+    return bridge.onProgress((value) => { if (value.modelId === modelId) setProgress(value); });
+  }, [modelId]);
 
   if (!desktop) return <p className="p-2 text-xs text-warn">The offline voices need the desktop app.</p>;
   if (!status) return <p className="p-2 text-xs text-fg-muted">Checking the offline voice…</p>;
@@ -77,32 +78,20 @@ const LocalVoicePanel: React.FC<Props> = ({ status, onStatus, voice, onPick, onS
   );
 
   if (!status.installed) {
-    const installing = working || status.installing;
-    const percent = progress && progress.phase === 'download' && progress.total ? Math.min(100, Math.floor(((progress.received || 0) / progress.total) * 100)) : null;
     return (
-      <div className="flex min-h-0 flex-col gap-2 overflow-y-auto rounded-lg border border-fg/10 bg-fg/5 p-3 text-xs" data-testid="local-setup">
-        <div className="font-medium">Install the offline voice</div>
-        <p className="text-fg-muted">
-          {status.model.label}: {status.voices.filter((entry) => entry.language === 'en').length} English and {status.voices.filter((entry) => entry.language === 'hi').length} Hindi voices that run on this computer, with no internet and no key. Nothing is downloaded until you press Install.
-        </p>
-        <ul className="list-disc pl-4 text-[11px] text-fg-subtle">
-          <li>One download of {megabytes(status.model.bytes)} from the official sherpa-onnx release on github.com (k2-fsa), checked against its published SHA-256 before it is unpacked.</li>
-          <li>Licence {status.model.licence}. After the install nothing leaves this computer.</li>
-          <li>On a computer without a strong graphics card it is slower than real time (a few seconds of waiting for each second of speech).</li>
-        </ul>
-        {folderLine}
-        {blocker && !installing && <p className="text-warn" role="alert">{blocker}</p>}
-        {installing ? (
-          <div className="flex flex-col gap-1" role="status">
-            <div className="h-1.5 overflow-hidden rounded bg-fg/10"><div className="h-full bg-accent transition-all" style={{ width: `${percent ?? (progress?.phase === 'download' ? 0 : 100)}%` }} /></div>
-            <div className="text-fg-muted" data-testid="local-progress">{progressText(progress)}</div>
-            <button type="button" className="app-button text-xs self-start" onClick={() => void bridge.cancelInstall()}>Cancel</button>
-          </div>
-        ) : (
-          <button type="button" className="app-button app-primary text-xs self-start" disabled={Boolean(blocker)} onClick={() => void install()} data-testid="local-install">Install ({megabytes(status.model.bytes)})</button>
-        )}
-        {progress?.phase === 'error' && !installing && !progress.canceled && <p className="text-danger" role="alert">{progress.error}</p>}
-      </div>
+      <ModelInstallCard
+        title="Install the offline voice"
+        intro={`${status.model.label}: ${status.voices.filter((entry) => entry.language === 'en').length} English and ${status.voices.filter((entry) => entry.language === 'hi').length} Hindi voices that run on this computer, with no internet and no key. Nothing is downloaded until you press Install.`}
+        points={[
+          `One download of ${megabytes(status.model.bytes)} from the official sherpa-onnx release on github.com (k2-fsa), checked against its published SHA-256 before it is unpacked.`,
+          `Licence ${status.model.licence}. After the install nothing leaves this computer.`,
+          'On a computer without a strong graphics card it is slower than real time (a few seconds of waiting for each second of speech).',
+        ]}
+        bytes={status.model.bytes} needBytes={status.model.needBytes} modelsDir={status.modelsDir} folderChosen={status.folderChosen} freeBytes={status.freeBytes}
+        installing={working || status.installing} progress={progress}
+        onInstall={() => void install()} onCancel={() => void bridge.cancelInstall()} onChooseFolder={() => void chooseFolder()}
+        testId="local-setup" installTestId="local-install"
+      />
     );
   }
 

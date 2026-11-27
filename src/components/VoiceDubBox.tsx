@@ -2,7 +2,7 @@
 // provider can tell), the transcript becomes a script of "Name: line" lines that remember their time slots, and the script goes
 // into the text box. From there the Translate box, the voices and the speaker settings work as for any script; "Place the dub"
 // puts the voiced lines on the Timeline at the times of the originals, one track per speaker. The rules live in services/voiceDub.ts.
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { MediaItem, TimelineClip } from '../types';
 import { confirmAction, notify } from '../services/appDialogs';
 import { transcribeForDubbing, transcriptionKeyTermsNote, transcriptionProviderLabel } from '../services/voiceCaptions';
@@ -12,6 +12,8 @@ import { findLanguage } from '../services/voiceTranslate';
 import { ORIGINAL_SOUND_LABELS, type OriginalSoundMode } from '../services/voiceDuck';
 import { DUB_FIT, DUB_FIT_LABELS, type DubFitMode } from '../services/voiceDub';
 import type { CaptionFormat } from '../services/voiceTiming';
+import { diarizeClip, fetchLocalSpeakerStatus, isSpeakerBridgeAvailable } from '../services/localSpeaker';
+import { labelWordsWithTurns } from '../services/speakerTurns';
 
 /** What the page remembers about the clip being dubbed. */
 export type DubState = {
@@ -66,7 +68,16 @@ const VoiceDubBox: React.FC<Props> = ({ mediaItems, timelineClips, names, dub, o
   const [error, setError] = useState<string | null>(null);
   const [lines, setLines] = useState<DubLine[]>([]);
   const [speakerNames, setSpeakerNames] = useState<Record<string, string>>({});
+  // Telling the speakers apart on this computer (the offline speaker tools), for a transcription that does not say who speaks.
+  const [localSpeakers, setLocalSpeakers] = useState(false);
+  const [speakerCount, setSpeakerCount] = useState('');
+  const [toolsInstalled, setToolsInstalled] = useState<boolean | null>(null);
   const [found, setFound] = useState<{ mediaId: string; mediaName: string; origin: number; onTimeline: boolean; language?: string; provider: string; sourceIn?: number; speed?: number; mediaSeconds?: number } | null>(null);
+
+  useEffect(() => {
+    if (!open || !isSpeakerBridgeAvailable()) return;
+    fetchLocalSpeakerStatus().then((status) => setToolsInstalled(Boolean(status?.installed))).catch(() => setToolsInstalled(false));
+  }, [open]);
 
   const sources = useMemo(() => mediaItems.filter((item) => (item.type === 'audio' || item.type === 'video') && item.url), [mediaItems]);
   const labels = useMemo(() => speakerLabels(lines), [lines]);
@@ -83,14 +94,24 @@ const VoiceDubBox: React.FC<Props> = ({ mediaItems, timelineClips, names, dub, o
     setWorking('Transcribing…');
     try {
       const result = await transcribeForDubbing(item, { keyTerms });
+      let words = result.words;
+      let speakerNote = '';
+      if (localSpeakers && toolsInstalled) {
+        // The turns come from the sound alone, on this computer; they replace the speakers the transcription gave (or did not give).
+        setWorking('Finding speakers…');
+        const count = Number.parseInt(speakerCount, 10);
+        const turns = await diarizeClip(item, count > 0 ? { speakers: count } : {});
+        words = labelWordsWithTurns(result.words, turns.turns).words;
+        speakerNote = ` ${turns.speakers} speaker${turns.speakers === 1 ? '' : 's'} found on this computer${count > 0 ? '' : turns.speakers === 1 ? ' (only one: if more people speak, say how many above and transcribe again)' : ' (the count is a guess: say how many people speak if you know)'}.`;
+      }
       const clip = timelineClips.find((entry) => entry.mediaId === item.id);
-      const scoped = scopeToClip(result.words, clip ? { start: clip.start, sourceIn: clip.sourceIn, sourceOut: clip.sourceOut, speed: clip.speed } : null);
+      const scoped = scopeToClip(words, clip ? { start: clip.start, sourceIn: clip.sourceIn, sourceOut: clip.sourceOut, speed: clip.speed } : null);
       const segmented = segmentTranscript(scoped.words);
       if (!segmented.length) { setError('No speech was found in the part of the clip that plays.'); return; }
       setLines(segmented);
       setSpeakerNames({});
       setFound({ mediaId: item.id, mediaName: item.name, origin: scoped.origin, onTimeline: scoped.onTimeline, language: languageFromCode(result.languageCode), provider: result.provider, sourceIn: clip?.sourceIn, speed: clip?.speed, mediaSeconds: item.duration });
-      notify(`${segmented.length} line${segmented.length === 1 ? '' : 's'} found${result.languageCode ? ` (${findLanguage(languageFromCode(result.languageCode))?.name || result.languageCode})` : ''}. Check the text and the speaker names, then press "Use these lines".`, { tone: 'success' });
+      notify(`${segmented.length} line${segmented.length === 1 ? '' : 's'} found${result.languageCode ? ` (${findLanguage(languageFromCode(result.languageCode))?.name || result.languageCode})` : ''}.${speakerNote} Check the text and the speaker names, then press "Use these lines".`, { tone: 'success' });
     } catch (failure) {
       setError(errorText(failure));
     } finally {
@@ -128,6 +149,17 @@ const VoiceDubBox: React.FC<Props> = ({ mediaItems, timelineClips, names, dub, o
             <button type="button" className="app-button app-primary text-xs" disabled={!mediaId || Boolean(working)} onClick={() => void transcribe()} data-testid="voice-dub-transcribe">{working || 'Transcribe'}</button>
           </div>
           <p className="text-[11px] text-fg-subtle">Uses {transcriptionProviderLabel()} (Settings → transcription). Only the part of the clip that plays on the Timeline is dubbed, when it is on the Timeline.</p>
+          <div className="flex flex-wrap items-center gap-2 text-[11px] text-fg-muted" data-testid="voice-dub-local-speakers-row">
+            <label className="flex items-center gap-1" title="Finds who speaks when from the sound alone, with the offline speaker tools: free, nothing is sent out. Use it when the transcription does not say who speaks (Gemini), or to replace its guess. Two voices that sound alike can be mixed up; say how many people speak and it separates them far better.">
+              <input type="checkbox" checked={localSpeakers} disabled={!toolsInstalled} onChange={(event) => setLocalSpeakers(event.target.checked)} data-testid="voice-dub-local-speakers" /> Tell the speakers apart on this computer
+            </label>
+            {localSpeakers && toolsInstalled && (
+              <label className="flex items-center gap-1">How many people speak
+                <input type="number" min={1} max={20} className="app-input app-input--compact w-16 text-[11px]" placeholder="find it" value={speakerCount} onChange={(event) => setSpeakerCount(event.target.value)} aria-label="How many people speak" data-testid="voice-dub-speaker-count" />
+              </label>
+            )}
+            {!toolsInstalled && <span className="text-fg-subtle">{isSpeakerBridgeAvailable() ? '(install the Speaker tools first)' : '(needs the desktop app)'}</span>}
+          </div>
           {error && <p className="rounded-lg bg-danger/10 p-2 text-xs text-danger" role="alert">{error}</p>}
           {lines.length > 0 && found && (
             <>

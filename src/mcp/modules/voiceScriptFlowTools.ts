@@ -26,6 +26,8 @@ import { VOICE_PROFILE_ENGINES, describeProfile, findCharacterForSpeaker, lockVo
 import { getExtra, setExtra } from '../projectExtras.ts';
 import { DEFAULT_VOICES } from '../../services/voiceDefaults.ts';
 import type { ReferenceItem } from '../../types.ts';
+import { DRIFT_NOTE } from '../../services/voiceDrift.ts';
+import { DIARIZE_NOTE, describeTurns, labelWordsWithTurns, speakerIdOf, speakerName, summarizeTurns, type Turn } from '../../services/speakerTurns.ts';
 import { describePipelineTextSelection, getPipelineTextAvailability, getResolvedPipelineTextSelection } from '../../services/pipelineTextService.ts';
 import {
   COMMERCIAL_LABELS, CORE_LANGUAGE_LABELS, VOICE_MODELS, VOICE_MODELS_CHECKED, VOICE_MODEL_TASK_LABELS, filterVoiceModels,
@@ -93,6 +95,33 @@ type VoiceConverter = (
 let voiceConverter: VoiceConverter | null = null;
 /** Replaces the call to the ElevenLabs voice changer (for tests, which have no account). */
 export const setVoiceConverter = (converter: VoiceConverter | null) => { voiceConverter = converter; };
+
+/** The offline speaker tools (who speaks, does a voice stay the same): in the app they run in the desktop app's worker; tests replace them. */
+type SpeakerRunner = {
+  status: () => Promise<{ available: boolean; installed: boolean }>;
+  check: (clips: Array<{ id: string; name: string; group?: string | null; item: unknown }>, options: { referenceId?: string }) => Promise<{ rows: Array<Record<string, unknown>>; groups: Array<Record<string, unknown>>; summary: string; referenceMissing?: string }>;
+  diarize: (item: unknown, options: { speakers?: number; threshold?: number; from?: number; to?: number }) => Promise<{ turns: Turn[]; speakers: number; seconds: number; workMs: number }>;
+};
+let speakerRunner: SpeakerRunner | null = null;
+/** Replaces the speaker tools (for tests, which have no desktop app and no models). */
+export const setSpeakerRunner = (runner: SpeakerRunner | null) => { speakerRunner = runner; };
+const realSpeakerRunner = (): SpeakerRunner => ({
+  status: async () => {
+    const status = await (await import('../../services/localSpeaker')).fetchLocalSpeakerStatus();
+    return { available: Boolean(status), installed: Boolean(status?.installed) };
+  },
+  check: async (clips, options) => (await import('../../services/localSpeaker')).checkClipsForDrift(clips as Parameters<typeof import('../../services/localSpeaker').checkClipsForDrift>[0], options),
+  diarize: async (item, options) => (await import('../../services/localSpeaker')).diarizeClip(item as Parameters<typeof import('../../services/localSpeaker').diarizeClip>[0], options),
+});
+const SPEAKER_TOOLS_NOT_INSTALLED = 'The speaker tools are not installed yet. Ask the user to open the Voice page, find "Speaker tools (offline)" and press Install (two files, about 36 MB, from the official sherpa-onnx release); an agent cannot install them.';
+/** Throws a sentence that says what to do when the speaker tools cannot run; returns the runner when they can. */
+const requireSpeakerTools = async (): Promise<SpeakerRunner> => {
+  const runner = speakerRunner || realSpeakerRunner();
+  const status = await runner.status();
+  if (!status.available) throw new Error('The speaker tools run in the desktop app.');
+  if (!status.installed) throw new Error(SPEAKER_TOOLS_NOT_INSTALLED);
+  return runner;
+};
 
 /**
  * What voice_speak reads: the text with the Voice page's pronunciation list applied, unless turned off. The voice (its id) decides which
@@ -449,6 +478,8 @@ const tools: StudioTool[] = [
       properties: {
         mediaId: { type: 'string', description: 'Media Bin id of the audio or video clip' },
         names: { type: 'object', description: 'Names for the speakers by speaker id (the ids are in the answer of a first call), so the script reads "Ravi: …" instead of "Speaker 1: …"' },
+        speakers: { type: 'string', enum: ['provider', 'local', 'auto'], description: 'Who says each word. provider (default): the speakers the transcription gave (Scribe does, Gemini usually does not). local: find the turns on this computer with the offline speaker tools (free, needs them installed) and use them instead. auto: the provider\'s when it gave any, else local when the tools are installed.' },
+        speakerCount: { type: 'integer', minimum: 1, maximum: 20, description: 'With speakers local or auto: how many people speak, when you know. It makes the local finding far better; without it the count is a guess and similar voices can be merged.' },
         ...CONFIRM_PROP,
       },
       required: ['mediaId'],
@@ -460,8 +491,27 @@ const tools: StudioTool[] = [
       if (!item) throw new Error(`No media item "${mediaId}" in the Media Bin.`);
       if (item.type !== 'audio' && item.type !== 'video') throw new Error(`"${item.name}" is not an audio or video clip.`);
       requireConfirm(args, `Transcribing "${item.name}"`);
+      const speakersMode = args.speakers === 'local' || args.speakers === 'auto' ? args.speakers : 'provider';
+      // A local finding that cannot run is refused before anything is sent to the provider (the transcription costs credits).
+      let localRunner: SpeakerRunner | null = null;
+      let speakersNote: string | undefined;
+      if (speakersMode === 'local') localRunner = await requireSpeakerTools();
+      else if (speakersMode === 'auto') {
+        const status = await (speakerRunner || realSpeakerRunner()).status().catch(() => ({ available: false, installed: false }));
+        if (status.available && status.installed) localRunner = speakerRunner || realSpeakerRunner();
+        else speakersNote = status.available ? 'The offline speaker tools are not installed, so speakers are as the transcription gave them.' : undefined;
+      }
       const transcribe = dubTranscriber || (await import('../../services/voiceCaptions')).transcribeForDubbing;
       const result = await transcribe(item);
+      let speakersFrom: 'provider' | 'local' | 'none' = result.words.some((word) => word.speakerId) ? 'provider' : 'none';
+      let localTurns: Turn[] | null = null;
+      if (localRunner && (speakersMode === 'local' || speakersFrom === 'none')) {
+        const speakerCount = typeof args.speakerCount === 'number' && Number.isInteger(args.speakerCount) && args.speakerCount > 0 ? args.speakerCount : undefined;
+        localTurns = (await localRunner.diarize(item, { speakers: speakerCount })).turns;
+        result.words = labelWordsWithTurns(result.words, localTurns).words;
+        speakersFrom = 'local';
+        speakersNote = DIARIZE_NOTE;
+      }
       const clip = state.timelineClips.find((entry) => entry.mediaId === item.id);
       const scoped = scopeToClip(result.words, clip ? { start: clip.start, sourceIn: clip.sourceIn, sourceOut: clip.sourceOut, speed: clip.speed } : null);
       const lines = segmentTranscript(scoped.words);
@@ -471,10 +521,85 @@ const tools: StudioTool[] = [
       const labels = speakerLabels(lines);
       return {
         language: languageFromCode(result.languageCode) ?? null, provider: result.provider,
+        speakersFrom, ...(speakersNote ? { speakersNote } : {}),
         origin: scoped.origin, onTimeline: scoped.onTimeline,
         speakers: [...labels.entries()].map(([id, label]) => ({ id, label })),
         lines: lines.map((line, index) => ({ line: index + 1, speakerId: line.speakerId, speaker: script.slots[index].speaker, start: line.start, end: line.end, seconds: Math.round((line.end - line.start) * 10) / 10, startOnTimeline: Math.round((scoped.origin + line.start) * 1000) / 1000, text: line.text })),
         script: script.text,
+      };
+    },
+  },
+  {
+    name: 'voice_check_drift',
+    description: 'Checks whether voice clips from the Media Bin still sound like the same voice (read-only, free and offline; needs the speaker tools installed on the Voice page, which an agent cannot do). Each clip is turned into a fingerprint of the speaker (from the part where it speaks, at most 20 s) and compared with a reference: referenceMediaId when given, else the clip that is most like the others of its group. A group is the voice or speaker the clips should share: pass groups as { mediaId: "Ravi", … }; clips without a group are one group. Returns for each clip the similarity to the reference (0 to 1), a verdict (same voice from 0.9, check between 0.8 and 0.9, different voice under 0.8, too short under 1.5 s of speech, nothing to compare when a voice has one clip), and notes, plus a summary. ' + DRIFT_NOTE,
+    parameters: {
+      type: 'object',
+      properties: {
+        mediaIds: { type: 'array', items: { type: 'string' }, description: 'Media Bin ids of the voice clips to check (2 to 40)' },
+        groups: { type: 'object', description: 'Whose voice each clip should have, by media id: { "clip-1": "Ravi", "clip-2": "Ravi", "clip-3": "Maya" }. Clips of one group are compared with each other.' },
+        referenceMediaId: { type: 'string', description: 'A clip every other clip is compared with (for example the character\'s locked sample or the original recording), instead of the group\'s own most typical clip. It need not be among mediaIds' },
+      },
+      required: ['mediaIds'],
+    },
+    handler: async (args, ctx) => {
+      const ids = Array.isArray(args.mediaIds) ? args.mediaIds.map((id) => String(id)) : [];
+      const referenceId = typeof args.referenceMediaId === 'string' && args.referenceMediaId.trim() ? args.referenceMediaId.trim() : undefined;
+      // A reference that is not among the clips to check is fingerprinted too, and only compared with.
+      const extraReference = referenceId !== undefined && !ids.includes(referenceId);
+      if (ids.length + (extraReference ? 1 : 0) < 2) throw new Error('Pass mediaIds: at least two voice clips to compare (or one clip and a referenceMediaId).');
+      if (ids.length > 40) throw new Error('At most 40 clips at a time.');
+      const items = ctx.getState().mediaItems;
+      const groups = (args.groups && typeof args.groups === 'object' ? args.groups : {}) as Record<string, unknown>;
+      const clips = (extraReference ? [...ids, referenceId as string] : ids).map((id) => {
+        const item = items.find((entry) => entry.id === id);
+        if (!item) throw new Error(`No media item "${id}" in the Media Bin.`);
+        if (item.type !== 'audio' && item.type !== 'video') throw new Error(`"${item.name}" is not an audio or video clip.`);
+        return { id, name: item.name, group: typeof groups[id] === 'string' ? String(groups[id]) : null, item };
+      });
+      const runner = await requireSpeakerTools();
+      const result = await runner.check(clips, { referenceId });
+      return {
+        summary: result.summary, ...(result.referenceMissing ? { referenceProblem: result.referenceMissing } : {}),
+        rows: result.rows.filter((row) => !(extraReference && row.id === referenceId)).map((row) => ({ mediaId: row.id, name: row.name, group: row.group || null, seconds: row.seconds, similarity: row.similarity, verdict: row.verdict, isReference: row.isReference, ...(row.note ? { note: row.note } : {}) })),
+        groups: result.groups, note: DRIFT_NOTE,
+      };
+    },
+  },
+  {
+    name: 'voice_diarize',
+    description: 'Finds who speaks when in a voice or video clip from the Media Bin, on this computer (read-only, free and offline; needs the speaker tools installed on the Voice page, which an agent cannot do). Returns the turns: each has start and end in seconds of the clip and a speaker number, with how long each speaker speaks. It finds the turns from the sound alone, so it works for any language and needs no transcription. ' + DIARIZE_NOTE + ' A recording of up to 20 minutes is analysed at once, in about a fifth of its length on a computer like a laptop. Use speakers to say how many people speak when you know. For a dub, voice_dub_lines with speakers: "local" does this and puts the result on the transcript.',
+    parameters: {
+      type: 'object',
+      properties: {
+        mediaId: { type: 'string', description: 'Media Bin id of the audio or video clip' },
+        speakers: { type: 'integer', minimum: 1, maximum: 20, description: 'How many people speak, when you know (strongly recommended)' },
+        threshold: { type: 'number', minimum: 0.1, maximum: 0.9, description: 'Without speakers: how alike two voices may sound and still be one person (default 0.5; higher merges more)' },
+        from: { type: 'number', minimum: 0, description: 'Only analyse from this second of the clip' },
+        to: { type: 'number', minimum: 0, description: 'Only analyse up to this second of the clip' },
+      },
+      required: ['mediaId'],
+    },
+    handler: async (args, ctx) => {
+      const mediaId = str(args, 'mediaId');
+      const item = ctx.getState().mediaItems.find((entry) => entry.id === mediaId);
+      if (!item) throw new Error(`No media item "${mediaId}" in the Media Bin.`);
+      if (item.type !== 'audio' && item.type !== 'video') throw new Error(`"${item.name}" is not an audio or video clip.`);
+      const runner = await requireSpeakerTools();
+      const options = {
+        ...(typeof args.speakers === 'number' && Number.isInteger(args.speakers) && args.speakers > 0 ? { speakers: args.speakers } : {}),
+        ...(typeof args.threshold === 'number' && Number.isFinite(args.threshold) ? { threshold: args.threshold } : {}),
+        ...(typeof args.from === 'number' && Number.isFinite(args.from) && args.from >= 0 ? { from: args.from } : {}),
+        ...(typeof args.to === 'number' && Number.isFinite(args.to) && args.to > 0 ? { to: args.to } : {}),
+      };
+      const found = await runner.diarize(item, options);
+      const summary = summarizeTurns(found.turns);
+      return {
+        speakers: found.speakers, seconds: Math.round(found.seconds * 10) / 10, workSeconds: Math.round(found.workMs / 100) / 10,
+        summary: describeTurns(found.turns),
+        ...(found.speakers === 1 && found.seconds >= 20 && !options.speakers ? { hint: 'Only one speaker was found. If more people speak, pass speakers with how many (best), or a lower threshold such as 0.25: voices that sound alike are merged at the default.' } : {}),
+        perSpeaker: summary.map((entry) => ({ speaker: entry.label, speakerId: speakerIdOf(entry.speaker), seconds: entry.seconds, turns: entry.turns, firstAt: Math.round(entry.first * 10) / 10 })),
+        turns: found.turns.map((turn) => ({ start: Math.round(turn.start * 100) / 100, end: Math.round(turn.end * 100) / 100, speaker: speakerName(turn.speaker), speakerId: speakerIdOf(turn.speaker) })),
+        note: DIARIZE_NOTE,
       };
     },
   },

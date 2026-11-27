@@ -61,6 +61,9 @@ import { voiceServerProblem } from '../services/voiceServer';
 import VoiceServerBox from '../components/VoiceServerBox';
 import VoiceModelsPanel from '../components/VoiceModelsPanel';
 import LocalVoicePanel from '../components/LocalVoicePanel';
+import SpeakerToolsBox from '../components/SpeakerToolsBox';
+import { checkClipsForDrift, fetchLocalSpeakerStatus, isSpeakerBridgeAvailable, type LocalSpeakerStatus } from '../services/localSpeaker';
+import { VERDICT_LABELS, type DriftRow } from '../services/voiceDrift';
 import { fetchLocalVoiceStatus, localVoiceLocale, type LocalVoiceStatus } from '../services/localVoice';
 import CharacterVoicesDialog from '../components/CharacterVoicesDialog';
 import { describeProfile, profileSettings, voiceForShot, voiceForSpeaker, type CharacterVoiceMatch } from '../services/characterVoice';
@@ -108,7 +111,7 @@ type Clip = {
 /** Several speakers: the voice of each clip and who says it (null = lines before any name, main voice). */
 type SpeakerBatch = { voices: string[]; speakers: Array<string | null> };
 
-const ENGINE_SHORT: Record<string, string> = { edge: 'Edge', azure: 'Azure', windows: 'Windows', gemini: 'Gemini', elevenlabs: 'ElevenLabs', minimax: 'MiniMax', custom: 'Server' };
+const ENGINE_SHORT: Record<string, string> = { edge: 'Edge', azure: 'Azure', windows: 'Windows', local: 'Local', gemini: 'Gemini', elevenlabs: 'ElevenLabs', minimax: 'MiniMax', custom: 'Server' };
 const formatDay = (ms: number) => new Date(ms).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 type ElevenVoice = { voice_id: string; name: string; labels?: Record<string, string>; preview_url?: string };
@@ -166,6 +169,10 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const [azureStatus, setAzureStatus] = useState<string | null>(null);
   const [windowsVoices, setWindowsVoices] = useState<WindowsVoice[]>([]);
   const [localStatus, setLocalStatus] = useState<LocalVoiceStatus | null>(null);
+  // The offline speaker tools, and what the last "Check voices" found: a row for each clip, by the id of its audio.
+  const [speakerStatus, setSpeakerStatus] = useState<LocalSpeakerStatus | null>(null);
+  const [drift, setDrift] = useState<Record<string, DriftRow>>({});
+  const [driftNote, setDriftNote] = useState<string | null>(null);
   const [showBackup, setShowBackup] = useState(false);
   const [readNames, setReadNames] = useState(false);
   const [speakerChoices, setSpeakerChoices] = useState<Record<string, Record<string, string>>>(() => loadSpeakerVoices());
@@ -234,6 +241,10 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     if ((settings.engine !== 'windows' && backup.engine !== 'windows') || windowsVoices.length || !isDesktopEngineAvailable('windows')) return;
     fetchWindowsVoices().then(setWindowsVoices).catch(() => undefined);
   }, [settings.engine, backup.engine, windowsVoices.length]);
+  useEffect(() => {
+    if (!isSpeakerBridgeAvailable()) return;
+    fetchLocalSpeakerStatus().then(setSpeakerStatus).catch(() => undefined);
+  }, []);
   // The offline voice: what the desktop app says about it, read when its tab is shown (and kept for the speaker lists).
   useEffect(() => {
     if (settings.engine !== 'local' || !isDesktopEngineAvailable('local')) return;
@@ -766,6 +777,27 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
    * Hears each clip again: it is transcribed once and what was heard is compared with what was meant to be said (the line with the pronunciation
    * list applied). A clip is flagged, never changed. The transcription also gives a clip without word times its word times.
    */
+  /** Does each clip still sound like the others of its speaker? Fingerprints every clip on this computer and compares them (free, nothing is sent out). */
+  const checkVoices = async (list: Clip[]) => {
+    const targets = list.filter((clip) => clip.item && !clip.silent);
+    if (targets.length < 2 || busy || timingBusy) return;
+    if (!speakerStatus?.installed) { notify('Install the speaker tools first: open "Speaker tools (offline)" under the voice settings and press Install. They are free and run on this computer.', { tone: 'info' }); return; }
+    setBusy(`Checking voices 0 of ${targets.length}…`);
+    try {
+      // Clips of one speaker (or, with no names, of one voice) are compared with each other.
+      const result = await checkClipsForDrift(
+        targets.map((clip) => ({ id: clip.item!.id, name: clip.text.slice(0, 40), group: clip.speaker || clip.voice?.voice || settings.voice, item: clip.item! })),
+        { onProgress: (done, total) => setBusy(`Checking voices ${done} of ${total}…`) },
+      );
+      setDrift(Object.fromEntries(result.rows.map((row) => [row.id, row])));
+      setDriftNote(result.summary);
+    } catch (error) {
+      notify(errorText(error), { tone: 'warning' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const checkSpeech = async (list: Clip[]) => {
     const targets = list.filter((clip) => clip.item && !clip.silent && clip.raw);
     if (!targets.length || timingBusy || busy) return;
@@ -1437,6 +1469,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
             </div>
           )}
           <VoiceSelfTestBox page={{ engine: settings.engine, voice: settings.voice }} />
+          <SpeakerToolsBox status={speakerStatus} onStatus={setSpeakerStatus} desktop={isSpeakerBridgeAvailable()} />
           <div className="rounded-lg border border-fg/10 p-2" data-testid="voice-pronunciations">
             <button type="button" className="flex w-full items-center justify-between text-left text-xs" onClick={() => setShowPronunciations((value) => !value)} aria-expanded={showPronunciations}>
               <span><strong>Pronunciation:</strong> {pronunciations.filter((entry) => entry.write.trim()).length ? `${pronunciations.filter((entry) => entry.write.trim()).length} words` : 'none'}{pronunciations.some((entry) => entry.language || entry.voice) ? ' (some for one voice or language)' : ''}{keyTermsOn ? ', key terms on' : ''}</span>
@@ -1625,8 +1658,15 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
             <button type="button" className="app-button app-secondary text-[11px]" disabled={!conversionPlan.items.length || Boolean(busy)} onClick={() => { const byId = new Map(clips.map((clip) => [clip.id, clip])); void changeVoices(inReadingOrder(conversionPlan.items.map((item) => byId.get(item.clipId)!)).map((clip) => ({ clip, target: conversionPlan.items.find((item) => item.clipId === clip.id)!.target })), false); }} title={conversionPlan.items.length ? `Change the voice of ${conversionPlan.items.length} clip${conversionPlan.items.length === 1 ? '' : 's'} into their character's locked ElevenLabs voice (ElevenLabs voice changer, uses credits)` : 'Needs a clip whose speaker is a character with a locked ElevenLabs voice (Character voices), spoken in another voice: turn off "Use character voices" before Speak to hear a free Edge voice (or another engine) instead of the locked one'} data-testid="convert-characters">Change to character voices{conversionPlan.items.length ? ` (${conversionPlan.items.length})` : ''}</button>
             <button type="button" className="app-button app-secondary text-[11px]" disabled={!finished.length || Boolean(busy)} onClick={() => void checkSpeech(inReadingOrder(finished))} title="Hear every clip again (one transcription each) and flag the ones that are not said as written" data-testid="check-all">Check all</button>
             <button type="button" className="app-button app-secondary text-[11px]" disabled={!finished.length} onClick={() => void addAllToTimeline()} title="One after another. A script with several speakers is placed as a dialogue: a track per speaker with natural gaps (see the Speakers box)." data-testid="all-to-timeline">All to Timeline</button>
-            <button type="button" className="app-button app-secondary text-[11px]" disabled={!clips.length || Boolean(busy)} onClick={() => setClips([])}>Clear</button>
+            <button type="button" className="app-button app-secondary text-[11px]" disabled={finished.length < 2 || Boolean(busy) || Boolean(timingBusy)} onClick={() => void checkVoices(inReadingOrder(finished))} title="Does each line still sound like the same voice as the others of its speaker? Runs on this computer: free, nothing is sent out. Needs the speaker tools." data-testid="check-voices">Check voices</button>
+            <button type="button" className="app-button app-secondary text-[11px]" disabled={!clips.length || Boolean(busy)} onClick={() => { setClips([]); setDrift({}); setDriftNote(null); }}>Clear</button>
           </div>
+          {driftNote && (
+            <p className="text-[11px] text-fg-subtle" role="status" data-testid="drift-summary">
+              {driftNote} A score is a measurement, not a judgement: listen to the ones marked.{' '}
+              <button type="button" className="underline" onClick={() => { setDrift({}); setDriftNote(null); }}>Hide</button>
+            </p>
+          )}
           <ul className="min-h-0 flex-1 overflow-y-auto pr-1">
             {!clips.length && <li className="p-2 text-xs text-fg-muted">Clips you make appear here. Play them, then add them to Media or the Timeline.</li>}
             {clips.map((clip) => (
@@ -1642,7 +1682,11 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                   <>
                     <audio controls src={clip.item.url} className="h-8 w-full" preload="metadata" />
                     <div className="mt-1 flex flex-wrap gap-1">
-                      <span className="mr-auto self-center text-[10px] text-fg-subtle">{clip.engine && <span className={`mr-1 rounded px-1 ${clip.engine === settings.engine ? 'bg-fg/5' : 'bg-warn/15 text-warn'}`} data-testid="clip-engine">{ENGINE_SHORT[clip.engine] || clip.engine}</span>}{clip.item.duration ? `${clip.item.duration.toFixed(1)} s` : ''}{clip.addedToMedia ? ' · in Media' : ''}{clip.item.wordTimings?.length ? <span className="ml-1 rounded bg-success/15 px-1 text-success" data-testid="clip-timing" title={describeTimingSource(clip.item.wordTimingSource || 'edge')}>word times</span> : null}</span>
+                      <span className="mr-auto self-center text-[10px] text-fg-subtle">{clip.engine && <span className={`mr-1 rounded px-1 ${clip.engine === settings.engine ? 'bg-fg/5' : 'bg-warn/15 text-warn'}`} data-testid="clip-engine">{ENGINE_SHORT[clip.engine] || clip.engine}</span>}{clip.item.duration ? `${clip.item.duration.toFixed(1)} s` : ''}{clip.addedToMedia ? ' · in Media' : ''}{clip.item.id in drift && (() => {
+                    const row = drift[clip.item.id];
+                    const tone = row.verdict === 'same' || row.verdict === 'reference' ? 'bg-success/15 text-success' : row.verdict === 'check' ? 'bg-warn/15 text-warn' : row.verdict === 'different' ? 'bg-danger/15 text-danger' : 'bg-fg/5 text-fg-subtle';
+                    return <span className={`ml-1 rounded px-1 ${tone}`} data-testid="clip-drift" title={row.note || 'How much this clip sounds like the reference clip of its speaker (0 to 1; 0.9 or more is the same voice, under 0.8 a different one).'}>{VERDICT_LABELS[row.verdict]}{row.similarity !== null ? ` ${row.similarity.toFixed(2)}` : ''}</span>;
+                  })()}{clip.item.wordTimings?.length ? <span className="ml-1 rounded bg-success/15 px-1 text-success" data-testid="clip-timing" title={describeTimingSource(clip.item.wordTimingSource || 'edge')}>word times</span> : null}</span>
                       {!clip.item.wordTimings?.length && !clip.silent && (
                         <button type="button" className="app-button text-[11px]" disabled={Boolean(timingBusy)} onClick={() => void getWordTimings(clip)} title={`Transcribe this clip once with ${transcriptionProviderLabel()} to time every word. Without it, captions are estimated from the text.`} data-testid="clip-get-timings">{timingBusy === clip.id ? 'Timing…' : 'Word times'}</button>
                       )}

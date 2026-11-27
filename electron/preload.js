@@ -90,6 +90,14 @@ contextBridge.exposeInMainWorld('electron', {
       return () => ipcRenderer.removeListener('localVoice:progress', handler);
     },
   },
+  localSpeaker: {
+    status: () => ipcRenderer.invoke('localSpeaker:status'),
+    install: () => ipcRenderer.invoke('localSpeaker:install'),
+    cancelInstall: () => ipcRenderer.invoke('localSpeaker:cancelInstall'),
+    embed: (payload) => ipcRenderer.invoke('localSpeaker:embed', payload),
+    diarize: (payload) => ipcRenderer.invoke('localSpeaker:diarize', payload),
+    stop: () => ipcRenderer.invoke('localSpeaker:stop'),
+  },
   customVoice: {
     request: (payload) => ipcRenderer.invoke('customVoice:request', payload),
   },

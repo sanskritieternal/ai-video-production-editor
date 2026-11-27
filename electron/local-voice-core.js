@@ -21,6 +21,34 @@ const KOKORO = Object.freeze({
   needBytes: 700 * 1024 * 1024,
 });
 
+/**
+ * The models for "who speaks" (research D8) and "does a voice stay the same" (B4): pyannote segmentation 3.0 (MIT) cuts a recording into
+ * speaker turns, WeSpeaker CAM++ trained on VoxCeleb (CC-BY-4.0) turns a stretch of speech into a 192-number fingerprint. Two files from
+ * the official sherpa-onnx releases. GitHub lists no digest for the older segmentation file, so its checksum is the one measured when it
+ * was first downloaded (2026-11-27); the embedding file's is the one GitHub publishes.
+ */
+const SPEAKER = Object.freeze({
+  id: 'speaker-models-v1',
+  label: 'Speaker tools (offline): who speaks, and whether a voice stays the same',
+  bytes: 6958444 + 29281636,
+  items: Object.freeze([
+    Object.freeze({
+      name: 'sherpa-onnx-pyannote-segmentation-3-0.tar.bz2', kind: 'tar', strip: false, bytes: 6958444,
+      url: 'https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-segmentation-models/sherpa-onnx-pyannote-segmentation-3-0.tar.bz2',
+      sha256: '24615ee884c897d9d2ba09bb4d30da6bb1b15e685065962db5b02e76e4996488',
+    }),
+    Object.freeze({
+      name: 'wespeaker_en_voxceleb_CAM++.onnx', kind: 'file', bytes: 29281636,
+      url: 'https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/wespeaker_en_voxceleb_CAM%2B%2B.onnx',
+      sha256: '7acd352a0372de23ce49379b02864833b7f3f501b4ea25248fc977389f08e5fc',
+    }),
+  ]),
+  licence: 'MIT (segmentation) and CC-BY-4.0 (speaker embedding, trained on VoxCeleb)',
+  files: ['sherpa-onnx-pyannote-segmentation-3-0/model.onnx', 'wespeaker_en_voxceleb_CAM++.onnx'],
+  dirs: [],
+  needBytes: 200 * 1024 * 1024,
+});
+
 // The ids are the model's own table (id2speaker, read from the model file). English and Hindi only: the other languages of the model are
 // not offered because nobody has listened to them here.
 const ENGLISH = [
@@ -133,21 +161,26 @@ const joinWav16 = (wavs, sampleRate, gapMs = 120) => {
 const MARKER = '.installed.json';
 const modelDirOf = (modelsDir) => path.join(modelsDir, KOKORO.id);
 
-/** Whether the model is in the folder, with everything it needs; what is missing otherwise. */
-const readModelState = (modelsDir, fsApi = fs) => {
+/** What a pack downloads: its items, or, for the voice model's flat description, the one archive it names. */
+const packItems = (pack) => pack.items || [{ name: pack.archive, url: pack.url, bytes: pack.bytes, sha256: pack.sha256, kind: 'tar', strip: true }];
+const packDirOf = (modelsDir, pack) => path.join(modelsDir, pack.id);
+
+/** Whether a model pack is in the folder, with everything it needs; what is missing otherwise. */
+const readPackState = (modelsDir, pack, fsApi = fs) => {
   if (typeof modelsDir !== 'string' || !modelsDir.trim()) return { installed: false, missing: ['a models folder'] };
-  const dir = modelDirOf(modelsDir);
+  const dir = packDirOf(modelsDir, pack);
   const missing = [];
-  for (const file of KOKORO.files) {
+  for (const file of pack.files) {
     try { if (!fsApi.statSync(path.join(dir, file)).isFile()) missing.push(file); } catch { missing.push(file); }
   }
-  for (const sub of KOKORO.dirs) {
+  for (const sub of pack.dirs) {
     try { if (!fsApi.statSync(path.join(dir, sub)).isDirectory()) missing.push(`${sub}/`); } catch { missing.push(`${sub}/`); }
   }
   // The marker is written last, so a folder that was cut short is not mistaken for an installed model.
   try { fsApi.statSync(path.join(dir, MARKER)); } catch { missing.push(MARKER); }
   return { installed: missing.length === 0, missing, dir };
 };
+const readModelState = (modelsDir, fsApi = fs) => readPackState(modelsDir, KOKORO, fsApi);
 
 const sha256File = (file) => new Promise((resolve, reject) => {
   const hash = crypto.createHash('sha256');
@@ -161,6 +194,6 @@ const sha256File = (file) => new Promise((resolve, reject) => {
 const langOf = (voice) => (voice.language === 'hi' ? 'hi' : 'en');
 
 module.exports = {
-  KOKORO, VOICES, DEFAULT_VOICE, DEFAULT_HINDI_VOICE, MAX_TEXT_CHARS, MAX_REQUEST_CHARS, PIECE_CHARS, MARKER,
-  voiceById, speedFromRate, checkSpeakRequest, encodeWav16, splitForSpeech, joinWav16, modelDirOf, readModelState, sha256File, langOf,
+  KOKORO, SPEAKER, VOICES, DEFAULT_VOICE, DEFAULT_HINDI_VOICE, MAX_TEXT_CHARS, MAX_REQUEST_CHARS, PIECE_CHARS, MARKER,
+  voiceById, speedFromRate, checkSpeakRequest, encodeWav16, splitForSpeech, joinWav16, modelDirOf, readModelState, readPackState, packItems, packDirOf, sha256File, langOf,
 };

@@ -1220,3 +1220,162 @@ test('voice_speak can speak as a character, and only as one that has a voice tha
     mcp.dispose();
   }
 });
+
+// ---- the offline speaker tools (research B4 and D8) ----------------------------------------------------------------------------
+
+const speakerRunner = (over: Record<string, unknown> = {}) => ({
+  status: async () => ({ available: true, installed: true }),
+  check: async () => { throw new Error('unused'); },
+  diarize: async () => { throw new Error('unused'); },
+  ...over,
+}) as any;
+
+test('voice_check_drift compares clips with their voice, and says how to install the tools when they are not there', async () => {
+  const items = ['c1', 'c2', 'c3'].map((id) => ({ id, type: 'audio', name: `${id}.wav`, url: 'data:audio', source: 'generated' })) as any[];
+  const { ctx } = createTestContext({ mediaItems: [...items, { id: 'pic', type: 'image', name: 'pic', url: 'x', source: 'upload' } as any] });
+  const mcp = await createMcpHarness(ctx);
+  const { setSpeakerRunner } = await import('./voiceScriptFlowTools.ts');
+  const seen: any[] = [];
+  setSpeakerRunner(speakerRunner({
+    check: async (clips: any[], options: any) => {
+      seen.push({ clips: clips.map((clip) => [clip.id, clip.group]), options });
+      return {
+        summary: '2 clips compared, 1 sounds like a different voice.', groups: [{ group: 'Ravi', referenceId: 'c1', clips: 3 }],
+        rows: [{ id: 'c1', name: 'c1.wav', group: 'Ravi', seconds: 4, similarity: null, verdict: 'reference', isReference: true }, { id: 'c2', name: 'c2.wav', group: 'Ravi', seconds: 4, similarity: 0.95, verdict: 'same', isReference: false }, { id: 'c3', name: 'c3.wav', group: 'Ravi', seconds: 3.2, similarity: 0.61, verdict: 'different', isReference: false, note: 'Only 3.2 s of speech: the score is less sure.' }],
+      };
+    },
+  }));
+  try {
+    const result = await mcp.call('voice_check_drift', { mediaIds: ['c1', 'c2', 'c3'], groups: { c1: 'Ravi', c2: 'Ravi', c3: 'Ravi', zz: 'ignored' }, referenceMediaId: ' c1 ' });
+    assert.equal(result.summary, '2 clips compared, 1 sounds like a different voice.');
+    assert.deepEqual(seen[0], { clips: [['c1', 'Ravi'], ['c2', 'Ravi'], ['c3', 'Ravi']], options: { referenceId: 'c1' } });
+    const rows = result.rows as Array<{ mediaId: string; similarity: number | null; verdict: string; note?: string }>;
+    assert.deepEqual(rows.map((row) => [row.mediaId, row.similarity, row.verdict]), [['c1', null, 'reference'], ['c2', 0.95, 'same'], ['c3', 0.61, 'different']]);
+    assert.match(rows[2].note || '', /less sure/);
+    assert.match(String(result.note), /not a judgement/);
+
+    const bad = async (args: Record<string, unknown>, pattern: RegExp) => { const answer = await mcp.call('voice_check_drift', args); assert.equal(answer.ok, false); assert.match(String(answer.message), pattern); };
+    await bad({ mediaIds: ['c1'] }, /at least two/);
+    await bad({ mediaIds: ['c1', 'nope'] }, /No media item "nope"/);
+    await bad({ mediaIds: ['c1', 'pic'] }, /not an audio or video clip/);
+    await bad({ mediaIds: Array.from({ length: 41 }, (_v, i) => `c${i}`) }, /At most 40/);
+    setSpeakerRunner(speakerRunner({ status: async () => ({ available: true, installed: false }) }));
+    await bad({ mediaIds: ['c1', 'c2'] }, /Speaker tools \(offline\).*an agent cannot install them/);
+    setSpeakerRunner(speakerRunner({ status: async () => ({ available: false, installed: false }) }));
+    await bad({ mediaIds: ['c1', 'c2'] }, /desktop app/);
+  } finally {
+    setSpeakerRunner(null);
+    mcp.dispose();
+  }
+});
+
+test('voice_diarize returns who speaks when, with the number of speakers passed on', async () => {
+  const { ctx } = createTestContext({ mediaItems: [{ id: 'orig', type: 'video', name: 'scene.mp4', url: 'data:video', source: 'upload', duration: 30 } as any] });
+  const mcp = await createMcpHarness(ctx);
+  const { setSpeakerRunner } = await import('./voiceScriptFlowTools.ts');
+  const asked: any[] = [];
+  setSpeakerRunner(speakerRunner({
+    diarize: async (item: any, options: any) => {
+      asked.push([item.id, options]);
+      return { turns: [{ start: 0.5, end: 4.123, speaker: 0 }, { start: 4.6, end: 9, speaker: 1 }, { start: 9.2, end: 12, speaker: 0 }], speakers: 2, seconds: 30, workMs: 6400 };
+    },
+  }));
+  try {
+    const result = await mcp.call('voice_diarize', { mediaId: 'orig', speakers: 2, threshold: 0.4, from: 1, to: 20 });
+    assert.deepEqual(asked[0], ['orig', { speakers: 2, threshold: 0.4, from: 1, to: 20 }]);
+    assert.equal(result.speakers, 2);
+    assert.equal(result.workSeconds, 6.4);
+    assert.equal(result.summary, '2 speakers: Speaker 1 6 s in 2 turns, Speaker 2 4 s in 1 turn.');
+    assert.deepEqual((result.turns as any[])[0], { start: 0.5, end: 4.12, speaker: 'Speaker 1', speakerId: 'speaker_0' });
+    assert.match(String(result.note), /Check the result by ear/);
+    await mcp.call('voice_diarize', { mediaId: 'orig' });
+    assert.deepEqual(asked[1], ['orig', {}], 'nothing is passed that was not asked');
+    const missing = await mcp.call('voice_diarize', { mediaId: 'nope' });
+    assert.equal(missing.ok, false);
+    setSpeakerRunner(speakerRunner({ status: async () => ({ available: true, installed: false }) }));
+    const notInstalled = await mcp.call('voice_diarize', { mediaId: 'orig' });
+    assert.match(String(notInstalled.message), /press Install/);
+  } finally {
+    setSpeakerRunner(null);
+    mcp.dispose();
+  }
+});
+
+test('voice_dub_lines with speakers local puts the turns found on this computer on the transcript, before anything is sent when the tools are missing', async () => {
+  const media = { id: 'orig', type: 'audio', name: 'talk.wav', url: 'data:audio', source: 'upload', duration: 20 } as any;
+  const { ctx } = createTestContext({ mediaItems: [media] });
+  const mcp = await createMcpHarness(ctx);
+  const { setDubTranscriber, setSpeakerRunner } = await import('./voiceScriptFlowTools.ts');
+  let transcribed = 0;
+  const bare = (text: string, start: number, end: number) => ({ text, start, end });
+  setDubTranscriber(async () => { transcribed += 1; return { provider: 'gemini', languageCode: 'eng', words: [bare('Hello', 1, 1.4), bare('there.', 1.5, 2), bare('Hi', 6, 6.3), bare('back.', 6.4, 7)] }; });
+  const asked: any[] = [];
+  setSpeakerRunner(speakerRunner({ diarize: async (_item: any, options: any) => { asked.push(options); return { turns: [{ start: 0.8, end: 2.2, speaker: 0 }, { start: 5.8, end: 7.2, speaker: 1 }], speakers: 2, seconds: 20, workMs: 500 }; } }));
+  try {
+    const plain = await mcp.call('voice_dub_lines', { mediaId: 'orig', confirm: true });
+    assert.equal(plain.speakersFrom, 'none');
+    assert.deepEqual((plain.lines as any[]).map((line) => line.speakerId), [null, null], 'the provider gave no speakers');
+    assert.equal(asked.length, 0, 'the default never runs the local tools');
+
+    const local = await mcp.call('voice_dub_lines', { mediaId: 'orig', confirm: true, speakers: 'local', speakerCount: 2 });
+    assert.equal(local.speakersFrom, 'local');
+    assert.deepEqual(asked[0], { speakers: 2 });
+    assert.deepEqual((local.lines as any[]).map((line) => [line.speakerId, line.text]), [['speaker_0', 'Hello there.'], ['speaker_1', 'Hi back.']]);
+    assert.match(String(local.speakersNote), /by ear/);
+
+    // Auto: the transcription's own speakers win when it gave any.
+    setDubTranscriber(async () => ({ provider: 'elevenlabs', languageCode: 'eng', words: [{ ...bare('Hello', 1, 1.4), speakerId: 'a' }, { ...bare('there.', 1.5, 2), speakerId: 'a' }] }));
+    const given = await mcp.call('voice_dub_lines', { mediaId: 'orig', confirm: true, speakers: 'auto' });
+    assert.equal(given.speakersFrom, 'provider');
+    assert.equal(asked.length, 1);
+
+    // Local without the tools: refused before the transcription is paid for. Auto falls back and says so.
+    setSpeakerRunner(speakerRunner({ status: async () => ({ available: true, installed: false }) }));
+    const before = transcribed;
+    const refused = await mcp.call('voice_dub_lines', { mediaId: 'orig', confirm: true, speakers: 'local' });
+    assert.equal(refused.ok, false);
+    assert.match(String(refused.message), /press Install/);
+    assert.equal(transcribed, before, 'nothing was transcribed');
+    const fallback = await mcp.call('voice_dub_lines', { mediaId: 'orig', confirm: true, speakers: 'auto' });
+    assert.equal(fallback.speakersFrom, 'provider');
+    setDubTranscriber(async () => ({ provider: 'gemini', languageCode: 'eng', words: [bare('Hello', 1, 1.4)] }));
+    const noTools = await mcp.call('voice_dub_lines', { mediaId: 'orig', confirm: true, speakers: 'auto' });
+    assert.equal(noTools.speakersFrom, 'none');
+    assert.match(String(noTools.speakersNote), /not installed/);
+  } finally {
+    setDubTranscriber(null);
+    setSpeakerRunner(null);
+    mcp.dispose();
+  }
+});
+
+test('voice_check_drift takes a reference clip that is not among the clips to check, and voice_diarize hints when it found only one speaker', async () => {
+  const items = ['ref', 'x1'].map((id) => ({ id, type: 'audio', name: `${id}.wav`, url: 'data:audio', source: 'generated' })) as any[];
+  const { ctx } = createTestContext({ mediaItems: [...items, { id: 'long', type: 'audio', name: 'long.wav', url: 'data:audio', source: 'upload', duration: 60 } as any] });
+  const mcp = await createMcpHarness(ctx);
+  const { setSpeakerRunner } = await import('./voiceScriptFlowTools.ts');
+  const seen: any[] = [];
+  setSpeakerRunner(speakerRunner({
+    check: async (clips: any[], options: any) => {
+      seen.push({ ids: clips.map((clip) => clip.id), options });
+      return { summary: 'ok', groups: [], rows: clips.map((clip) => ({ id: clip.id, name: clip.name, group: '', seconds: 4, similarity: clip.id === 'ref' ? null : 0.93, verdict: clip.id === 'ref' ? 'reference' : 'same', isReference: clip.id === 'ref' })) };
+    },
+    diarize: async () => ({ turns: [{ start: 0, end: 50, speaker: 0 }], speakers: 1, seconds: 60, workMs: 9000 }),
+  }));
+  try {
+    const result = await mcp.call('voice_check_drift', { mediaIds: ['x1'], referenceMediaId: 'ref' });
+    assert.deepEqual(seen[0], { ids: ['x1', 'ref'], options: { referenceId: 'ref' } });
+    assert.deepEqual((result.rows as any[]).map((row) => row.mediaId), ['x1'], 'the reference is compared with, not reported');
+    const alone = await mcp.call('voice_check_drift', { mediaIds: ['x1'] });
+    assert.equal(alone.ok, false);
+    assert.match(String(alone.message), /one clip and a referenceMediaId/);
+
+    const one = await mcp.call('voice_diarize', { mediaId: 'long' });
+    assert.match(String(one.hint), /Only one speaker was found/);
+    const told = await mcp.call('voice_diarize', { mediaId: 'long', speakers: 1 });
+    assert.equal(told.hint, undefined, 'no hint when the count was given');
+  } finally {
+    setSpeakerRunner(null);
+    mcp.dispose();
+  }
+});

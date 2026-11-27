@@ -46,6 +46,17 @@ declare global {
                 stop: () => Promise<{ ok: boolean }>;
                 onProgress: (callback: (progress: import('./services/localVoice').LocalVoiceProgress) => void) => () => void;
             };
+            localSpeaker?: {
+                /** The offline speaker tools (who speaks, and whether a voice stays the same): where their models are and whether they are installed. */
+                status: () => Promise<import('./services/localSpeaker').LocalSpeakerStatus>;
+                install: () => Promise<{ ok: boolean; error?: string; canceled?: boolean; status?: import('./services/localSpeaker').LocalSpeakerStatus }>;
+                cancelInstall: () => Promise<{ ok: boolean; error?: string }>;
+                /** A fingerprint of each clip (null for a clip too short to have one). */
+                embed: (payload: { clips: Array<{ samples: Float32Array; rate: number }> }) => Promise<{ ok: boolean; embeddings?: Array<Float32Array | null>; dim?: number; workMs?: number; needsInstall?: boolean; error?: string }>;
+                /** Who speaks when in a recording. numSpeakers 0 or left out finds the number. */
+                diarize: (payload: { samples: Float32Array; rate: number; numSpeakers?: number; threshold?: number }) => Promise<{ ok: boolean; segments?: Array<{ start: number; end: number; speaker: number }>; speakers?: number; seconds?: number; workMs?: number; needsInstall?: boolean; error?: string }>;
+                stop: () => Promise<{ ok: boolean }>;
+            };
             customVoice?: {
                 /** Sends one request to the user's own voice server from the main process (no page rules, no redirects followed). */
                 request: (payload: { url: string; method?: 'GET' | 'POST'; headers?: Record<string, string>; body?: string; timeoutMs?: number; maxBytes?: number }) => Promise<import('./services/voiceServer').ServerResponse>;

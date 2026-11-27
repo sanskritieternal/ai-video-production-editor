@@ -48,7 +48,7 @@ export const progressText = (progress: LocalVoiceProgress | null): string => {
 };
 
 /** A sentence for each thing that stops the install button, or null when it can be pressed. */
-export const installBlocker = (status: Pick<LocalVoiceStatus, 'freeBytes' | 'model' | 'installing'>): string | null => {
+export const installBlocker = (status: { freeBytes: number | null; model: { needBytes: number }; installing: boolean }): string | null => {
   if (status.installing) return 'The install is running.';
   if (status.freeBytes !== null && status.freeBytes < status.model.needBytes) {
     return `That drive has ${gigabytes(status.freeBytes)} free and the model needs about ${megabytes(status.model.needBytes)}. Choose another folder.`;

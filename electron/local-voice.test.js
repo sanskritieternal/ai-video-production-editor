@@ -115,7 +115,8 @@ test('the install downloads, checks, unpacks and marks the model, telling the pa
     assert.equal(result.status.installed, true);
     assert.ok(fs.existsSync(path.join(modelsDir, MODEL.id, core.MARKER)));
     const marker = JSON.parse(fs.readFileSync(path.join(modelsDir, MODEL.id, core.MARKER), 'utf8'));
-    assert.equal(marker.sha256, MODEL.sha256);
+    assert.equal(marker.id, MODEL.id);
+    assert.equal(marker.files[0].sha256, MODEL.sha256);
     assert.deepEqual(fs.readdirSync(modelsDir), [MODEL.id], 'the work folder and the archive are gone');
     const phases = events.map((event) => event.phase);
     assert.deepEqual([...new Set(phases)], ['download', 'verify', 'unpack', 'done']);
@@ -292,7 +293,7 @@ test('what the worker says went wrong reaches the page as a sentence', async () 
     assert.equal(result.ok, false);
     assert.match(result.error, /library is missing/);
   } finally { cleanup(); }
-  assert.match(_test.friendlyWorkerError('boom'), /^Local voice failed: boom/);
+  assert.match(_test.friendlyWorkerError('boom'), /^Local model failed: boom/);
 });
 
 test('a worker that does not answer is stopped and the next request starts a new one', async () => {

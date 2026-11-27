@@ -702,15 +702,24 @@ require('./edge-tts').registerEdgeTtsIpc(ipcMain);
 require('./azure-tts').registerAzureTtsIpc(ipcMain);
 require('./windows-tts').registerWindowsTtsIpc(ipcMain);
 // Local voice (Kokoro through sherpa-onnx, English and Hindi): installed on the user's word, speaks from a worker process.
+// The speaker tools (who speaks, does a voice stay the same) install into the same folder, through the same checked install.
+const sendLocalModelProgress = (payload) => { if (studioWindow && !studioWindow.isDestroyed()) studioWindow.webContents.send('localVoice:progress', payload); };
+const localModelStore = require('./local-models').createModelStore({ userDataPath: app.getPath('userData'), sendProgress: sendLocalModelProgress });
+const localWorkerFile = path.join(__dirname, 'local-voice-worker.js');
 const localVoice = require('./local-voice').registerLocalVoiceIpc(ipcMain, {
   getUserDataPath: () => app.getPath('userData'),
+  store: localModelStore,
   dialog,
   getWindow: () => studioWindow,
-  workerFile: path.join(__dirname, 'local-voice-worker.js'),
+  workerFile: localWorkerFile,
   forkWorker: (file) => utilityProcess.fork(file, [], { serviceName: 'Local voice' }),
-  sendProgress: (payload) => { if (studioWindow && !studioWindow.isDestroyed()) studioWindow.webContents.send('localVoice:progress', payload); },
 });
-app.on('will-quit', () => localVoice.stopWorker());
+const localSpeaker = require('./local-speaker').registerLocalSpeakerIpc(ipcMain, {
+  store: localModelStore,
+  workerFile: localWorkerFile,
+  forkWorker: (file) => utilityProcess.fork(file, [], { serviceName: 'Local speaker tools' }),
+});
+app.on('will-quit', () => { localVoice.stopWorker(); localSpeaker.stopWorker(); });
 require('./custom-voice-server').registerCustomVoiceIpc(ipcMain);
 // Native OpenFX host sidecar (native/ofx-host): scan, proxy renders and bakes.
 const ofxIpc = registerOfxIpc(ipcMain, { getFfmpegPath: () => ffmpegBinaryPath });
