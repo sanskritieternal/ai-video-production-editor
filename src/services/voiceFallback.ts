@@ -3,11 +3,12 @@
 // clips that failed. A backup with a different voice redoes the whole batch, so one narration never
 // mixes two voices. Pure logic; the engines are passed in.
 
-export type BackupEngine = 'azure' | 'windows' | 'gemini' | 'elevenlabs' | 'minimax';
-export const BACKUP_ENGINES: BackupEngine[] = ['azure', 'windows', 'gemini', 'elevenlabs', 'minimax'];
+export type BackupEngine = 'azure' | 'windows' | 'local' | 'gemini' | 'elevenlabs' | 'minimax';
+export const BACKUP_ENGINES: BackupEngine[] = ['azure', 'windows', 'local', 'gemini', 'elevenlabs', 'minimax'];
 export const BACKUP_ENGINE_LABELS: Record<BackupEngine, string> = {
   azure: 'Azure neural voices (same voices)',
   windows: 'Windows built-in voices (free, offline)',
+  local: 'Local voices (free, offline; English and Hindi; slow)',
   gemini: 'Gemini voices',
   elevenlabs: 'ElevenLabs',
   minimax: 'MiniMax',
@@ -28,20 +29,47 @@ export type BackupSettings = {
 };
 
 export const DEFAULT_BACKUP: BackupSettings = { policy: 'ask', engine: 'azure', voices: {} };
-export const BACKUP_DEFAULT_VOICE: Record<BackupEngine, string> = { azure: '', windows: '', gemini: 'Kore', elevenlabs: '', minimax: '' };
+export const BACKUP_DEFAULT_VOICE: Record<BackupEngine, string> = { azure: '', windows: '', local: '', gemini: 'Kore', elevenlabs: '', minimax: '' };
 
 export const backupKeepsVoice = (engine: BackupEngine) => engine === 'azure';
-export const backupIsPaid = (engine: BackupEngine) => engine !== 'windows';
+export const backupIsPaid = (engine: BackupEngine) => engine !== 'windows' && engine !== 'local';
 
 export type PrimarySettings = { engine: string; voice: string; rate: number; pitch: number; volume: number };
 
 /** Language code of an Edge/Azure voice name: "hi-IN-SwaraNeural" → "hi". */
-export const voiceLanguage = (voice: string) => (String(voice || '').match(/^([a-z]{2,3})-/i)?.[1] || '').toLowerCase();
+export const voiceLanguage = (voice: string) => {
+  const text = String(voice || '');
+  // A local (Kokoro) voice is named by the model, not by a locale: "af_heart" and "bm_george" speak English, "hf_alpha" Hindi.
+  const local = /^([abh])[fm]_[a-z]+$/.exec(text);
+  if (local) return local[1] === 'h' ? 'hi' : 'en';
+  return (text.match(/^([a-z]{2,3})-/i)?.[1] || '').toLowerCase();
+};
+
+/**
+ * The local (offline) voice a backup uses for a language: the one chosen, when it speaks that language, else the default for English or Hindi.
+ * Empty when the offline voices do not speak the language. A voice whose language is not known (a Windows voice name, say) is taken as English.
+ */
+export const localBackupVoice = (language: string, chosen = ''): string => {
+  const wanted = language === 'hi' ? 'hi' : language === 'en' || language === '' ? 'en' : '';
+  if (!wanted) return '';
+  if (chosen && voiceLanguage(chosen) === wanted && /^[abh][fm]_[a-z]+$/.test(chosen)) return chosen;
+  return wanted === 'hi' ? 'hf_alpha' : 'af_heart';
+};
+
+/** The sentence for why the local backup cannot speak a batch whose voice is in another language. */
+export const localBackupProblem = (primaryVoice: string): string => {
+  const code = voiceLanguage(primaryVoice);
+  // "gu" is written "Gujarati" where the platform knows the name.
+  let name = code;
+  try { name = (code && new Intl.DisplayNames(['en'], { type: 'language' }).of(code)) || code; } catch { name = code; }
+  return `the offline voices speak English and Hindi only, and this voice speaks ${name || 'another language'}`;
+};
 
 /** The settings a clip is redone with. Azure keeps the same voice; the others use the voice set for the language. */
 export const resolveBackupSettings = (primary: PrimarySettings, backup: BackupSettings, installedWindowsVoices: Array<{ name: string; locale: string }> = []): PrimarySettings => {
   if (backup.engine === 'azure') return { ...primary, engine: 'azure' };
   const lang = voiceLanguage(primary.voice);
+  if (backup.engine === 'local') return { ...primary, engine: 'local', voice: localBackupVoice(lang, backup.voices[lang] || backup.voices['*'] || '') };
   let voice = backup.voices[lang] || backup.voices['*'] || BACKUP_DEFAULT_VOICE[backup.engine];
   if (backup.engine === 'windows' && !voice) {
     voice = (installedWindowsVoices.find((entry) => entry.locale.toLowerCase().startsWith(`${lang}-`)) || installedWindowsVoices[0])?.name || '';

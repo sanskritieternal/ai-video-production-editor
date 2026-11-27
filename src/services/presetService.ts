@@ -5,6 +5,8 @@ export interface Preset {
     label: string;
     prompt: string;
     image: string;
+    group?: string;
+    note?: string;
     isCustom?: boolean;
 }
 

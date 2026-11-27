@@ -155,7 +155,7 @@ export type MediaItem = {
   /** Time of every word in a voice clip, in seconds from the start of the audio, as the voice or a transcription gave them. */
   wordTimings?: SubtitleWordTiming[];
   /** Where wordTimings came from: the Edge voice itself, or a transcription of the clip. */
-  wordTimingSource?: 'edge' | 'transcript';
+  wordTimingSource?: 'edge' | 'transcript' | 'sound';
   /** Where someone speaks in a voice clip that came without word times, in seconds from its start (found from its sound; captions follow them). */
   speechRuns?: Array<{ start: number; end: number }>;
 };

@@ -80,7 +80,7 @@ import { PublishPanel } from '../components/PublishPanel';
 import { PackageImportButton } from '../components/PackageImportButton';
 import { ShotReviewButton } from '../components/ShotReviewGrid';
 import { clipVersionsOf, savedClipFileUrl, stripClipAudio } from '../services/stripClipAudio';
-import { buildExpressionPrompt, buildScaleReferencePrompt, buildSwatchPrompt, buildTurnaroundPrompt, EXPRESSION_CHOICES, materialsFromText, TURNAROUND_VIEWS } from '../services/characterSheetPrompts';
+import { buildExpressionPrompt, buildScaleReferencePrompt, buildSwatchPrompt, buildTurnaroundPrompt, EXPRESSION_CHOICES, EXPRESSION_CHOICES_MORE, materialsFromText, TURNAROUND_VIEWS } from '../services/characterSheetPrompts';
 import type { TurnaroundView } from '../services/characterSheetPrompts';
 import { CARD_PLATE_CLEAN_PROMPT, cardTextOf, framePromptForShot, usesAppTextCard } from '../services/textCard';
 import { filmingGeminiWarning, geminiStepAnnouncer } from '../services/filmingRefine';
@@ -3049,20 +3049,25 @@ const CharacterSheetModal: React.FC<{
                                                 </button>
                                             </div>
                                             <div className="flex flex-wrap items-center gap-2">
-                                                {EXPRESSION_CHOICES.map((label) => {
-                                                    const picked = pickedExpressions.includes(label);
-                                                    return (
-                                                        <button
-                                                            key={label}
-                                                            type="button"
-                                                            aria-pressed={picked}
-                                                            onClick={() => setPickedExpressions((prev) => (prev.includes(label) ? prev.filter((item) => item !== label) : [...prev, label]))}
-                                                            className={`px-2 py-1 rounded text-[10px] font-semibold border ${picked ? 'bg-action text-white border-accent' : 'bg-card text-fg-muted border-line hover:border-accent'}`}
-                                                        >
-                                                            {label}
-                                                        </button>
-                                                    );
-                                                })}
+                                                {[{ title: 'Core', labels: EXPRESSION_CHOICES as readonly string[] }, { title: 'More', labels: EXPRESSION_CHOICES_MORE as readonly string[] }].map((rowOfChips) => (
+                                                    <div key={rowOfChips.title} className="flex w-full flex-wrap items-center gap-2">
+                                                        <span className="w-12 text-[10px] uppercase tracking-wide text-fg-subtle">{rowOfChips.title}</span>
+                                                        {rowOfChips.labels.map((label) => {
+                                                            const picked = pickedExpressions.includes(label);
+                                                            return (
+                                                                <button
+                                                                    key={label}
+                                                                    type="button"
+                                                                    aria-pressed={picked}
+                                                                    onClick={() => setPickedExpressions((prev) => (prev.includes(label) ? prev.filter((item) => item !== label) : [...prev, label]))}
+                                                                    className={`px-2 py-1 rounded text-[10px] font-semibold border ${picked ? 'bg-action text-white border-accent' : 'bg-card text-fg-muted border-line hover:border-accent'}`}
+                                                                >
+                                                                    {label}
+                                                                </button>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                ))}
                                                 <button
                                                     type="button"
                                                     onClick={() => { void makeExpressions(); }}
@@ -21098,8 +21103,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                 }}
                                                                                 className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                                                             >
-                                                                                {CAMERA_MOVEMENT_PRESETS.map(preset => (
-                                                                                    <option key={preset.id} value={preset.id}>{preset.label}</option>
+                                                                                {[...new Set(CAMERA_MOVEMENT_PRESETS.map(preset => preset.group || 'Other'))].map(groupName => (
+                                                                                    <optgroup key={groupName} label={groupName}>
+                                                                                        {CAMERA_MOVEMENT_PRESETS.filter(preset => (preset.group || 'Other') === groupName).map(preset => (
+                                                                                            <option key={preset.id} value={preset.id} title={preset.note}>{preset.note ? `${preset.label} (may not work)` : preset.label}</option>
+                                                                                        ))}
+                                                                                    </optgroup>
                                                                                 ))}
                                                                             </select>
                                                                         </div>

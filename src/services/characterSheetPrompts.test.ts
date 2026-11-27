@@ -7,7 +7,10 @@ import {
   buildScaleReferencePrompt,
   buildSwatchPrompt,
   buildTurnaroundPrompt,
+  ALL_EXPRESSION_CHOICES,
   EXPRESSION_CHOICES,
+  EXPRESSION_CHOICES_MORE,
+  EXPRESSION_DETAIL,
   materialsFromText,
   TURNAROUND_VIEWS,
 } from './characterSheetPrompts.ts';
@@ -50,7 +53,7 @@ test('turnaround and expression prompts ask for one figure, not a model sheet of
 });
 
 test('an expression prompt is a face close-up with the chosen expression', () => {
-  assert.equal(EXPRESSION_CHOICES.length, 8);
+  assert.equal(EXPRESSION_CHOICES.length, 18);
   const prompt = buildExpressionPrompt({ ...hero, expression: 'Surprised' });
   assert.match(prompt, /clearly surprised expression/);
   assert.match(prompt, /the head fills the frame from forehead to chin, with only a sliver of the shoulders/);
@@ -76,4 +79,18 @@ test('materials are found as whole words, once each, at most six', () => {
   assert.deepEqual(materialsFromText('A green leather coat with brass buttons', 'linen shirt, leather boots'), ['leather', 'linen', 'brass']);
   assert.deepEqual(materialsFromText('a woodland guide'), []);
   assert.equal(materialsFromText('leather linen cotton silk wool denim velvet lace').length, 6);
+});
+
+test('there are 32 expressions in two rows, with no duplicates, and the new ones describe the face', () => {
+  assert.equal(EXPRESSION_CHOICES_MORE.length, 14);
+  assert.equal(ALL_EXPRESSION_CHOICES.length, 32);
+  assert.equal(new Set(ALL_EXPRESSION_CHOICES.map((label) => label.toLowerCase())).size, 32);
+  for (const label of ['Neutral', 'Happy', 'Sad', 'Angry', 'Surprised', 'Afraid', 'Thinking', 'Laughing']) {
+    assert.ok(EXPRESSION_CHOICES.includes(label), label);
+  }
+  const awe = buildExpressionPrompt({ ...hero, expression: 'Awe' });
+  assert.match(awe, /clearly awe expression: /);
+  assert.ok(EXPRESSION_DETAIL['awe']);
+  // The original labels keep their old wording (no detail added).
+  assert.match(buildExpressionPrompt({ ...hero, expression: 'Happy' }), /clearly happy expression/);
 });

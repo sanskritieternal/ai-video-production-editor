@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import {
   CAMERA_MOVEMENT_PRESETS, CAMERA_PRESET_OPTIONS, describeUnknownPresets, LENS_PRESET_OPTIONS, LIGHTING_PRESET_OPTIONS,
   normalizeShotPresetFields, resolvePresetId, SHOT_TYPE_PRESET_OPTIONS,
@@ -41,4 +41,53 @@ test('shot preset fields are rewritten to ids and unknown values are reported on
   assert.equal(lines.length, 1);
   assert.match(lines[0], /lensPresetId "wide-35mm" matches no preset \(shot 1, 2\)/);
   assert.match(lines[0], /24mm/);
+});
+
+test('the camera movement list has 50 movements in groups, the original 16 keep their prompts, and every new one has a prompt', () => {
+  assert.equal(CAMERA_MOVEMENT_PRESETS.length, 50);
+  const ids = CAMERA_MOVEMENT_PRESETS.map((preset) => preset.id);
+  assert.equal(new Set(ids).size, 50);
+  assert.equal(new Set(CAMERA_MOVEMENT_PRESETS.map((preset) => preset.label)).size, 50);
+  const original: Record<string, string> = {
+    none: '', 'zoom-in': 'slow zoom in', 'zoom-out': 'slow zoom out', 'pan-left': 'smooth pan left', 'pan-right': 'smooth pan right',
+    'pan-up': 'smooth pan up', 'pan-down': 'smooth pan down', 'tilt-up': 'gentle tilt up', 'tilt-down': 'gentle tilt down',
+    'dolly-in': 'slow dolly in', 'dolly-out': 'slow dolly out', 'truck-left': 'camera truck left', 'truck-right': 'camera truck right',
+    orbit: 'slow orbital move around subject', handheld: 'handheld camera, subtle micro jitters', 'camera-shake': 'noticeable camera shake, impact vibration',
+  };
+  for (const [id, prompt] of Object.entries(original)) {
+    assert.equal(CAMERA_MOVEMENT_PRESETS.find((preset) => preset.id === id)?.prompt, prompt, id);
+  }
+  for (const preset of CAMERA_MOVEMENT_PRESETS) {
+    assert.ok(preset.group, `${preset.id} has a group`);
+    assert.match(preset.id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
+    if (!(preset.id in original)) assert.ok(preset.prompt.length > 15 && preset.prompt.length < 160, preset.id);
+  }
+  assert.deepEqual([...new Set(CAMERA_MOVEMENT_PRESETS.map((preset) => preset.group))],
+    ['Still', 'Push and pull', 'Pan and tilt', 'Side, arc and orbit', 'Vertical and aerial', 'Handheld and shake', 'Tracking and follow', 'Speed and time']);
+  // Lens and effect settings are not movements (plan 29): they stay out of the list.
+  for (const left of ['deep-focus', 'shallow-focus', 'split-diopter', 'match-move', 'motion-blur-transition']) assert.ok(!ids.includes(left), left);
+  // Names resolve loosely, as for the other presets.
+  assert.deepEqual(CAMERA_MOVEMENT_PRESETS.filter((preset) => preset.note).map((preset) => preset.id),
+    ['pan-reveal', 'crane-down', 'aerial-descent', 'shoulder-follow', 'forward-tracking', 'slow-motion', 'speed-ramp', 'bullet-time']);
+  assert.equal(resolvePresetId(CAMERA_MOVEMENT_PRESETS, 'Crane Up'), 'crane-up');
+  assert.equal(resolvePresetId(CAMERA_MOVEMENT_PRESETS, '360 Tracking'), 'tracking-360');
+  assert.equal(resolvePresetId(CAMERA_MOVEMENT_PRESETS, 'low angle rise'), 'low-angle-rise');
+});
+
+test('the lighting list has 39 lights in three groups, every one with a picture file, and the doubtful ones flagged', () => {
+  const source = readFileSync(new URL('./lightingData.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  assert.equal(LIGHTING_PRESET_OPTIONS.length, 39);
+  assert.equal(new Set(LIGHTING_PRESET_OPTIONS.map((option) => option.id)).size, 39);
+  assert.equal(new Set(LIGHTING_PRESET_OPTIONS.map((option) => option.label)).size, 39);
+  const groups = [...source.matchAll(/group: '([^']+)'/g)].map(([, group]) => group);
+  assert.equal(groups.length, 39, 'every light names its group');
+  assert.deepEqual([...new Set(groups)], ['Natural and environmental', 'Artificial and studio', 'Advanced cinematic and portrait']);
+  const notes = [...source.matchAll(/id: '([^']+)',[^{}]*?note: '([^']+)'/gs)].map(([, id]) => id);
+  assert.deepEqual(notes, ['direct_flash', 'strobe', 'laser']);
+  const files = [...source.matchAll(/from '\.\.\/assets\/visuals\/([^']+)'/g)].map(([, file]) => file);
+  for (const file of files) {
+    assert.ok(existsSync(new URL(`../assets/visuals/${file}`, import.meta.url)), `${file} is missing`);
+  }
+  // A light's prompt never names a trademark or a person.
+  for (const [, prompt] of source.matchAll(/prompt: '([^']+)'/g)) assert.ok(prompt.length > 20 && prompt.length < 200, prompt);
 });

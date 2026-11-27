@@ -23,13 +23,13 @@ const norm = (value: string) => value.trim().toLowerCase();
 
 test('chip lists have the planned sizes', () => {
   const count = (id: WorldChipRowId) => WORLD_CHIP_ROWS[id].groups.reduce((sum, entry) => sum + entry.items.length, 0);
-  assert.equal(count('genre'), 93);
-  assert.equal(WORLD_CHIP_ROWS.genre.groups.length, 10);
+  assert.equal(count('genre'), 120);
+  assert.equal(WORLD_CHIP_ROWS.genre.groups.length, 12);
   assert.equal(count('blend'), 20);
   assert.equal(count('tone'), 61);
   assert.equal(WORLD_CHIP_ROWS.tone.groups.length, 5);
-  assert.equal(count('era'), 47);
-  assert.equal(WORLD_CHIP_ROWS.era.groups.length, 6);
+  assert.equal(count('era'), 60);
+  assert.equal(WORLD_CHIP_ROWS.era.groups.length, 7);
   assert.equal(count('technology'), 40);
   assert.equal(WORLD_CHIP_ROWS.technology.groups.length, 5);
 });
@@ -108,5 +108,5 @@ test('a saved store with junk is cleaned and old or empty data gives empty lists
   const store = cleanCustomChipStore({ genre: ['A', 'a', ' ', 5, 'B,C'], tone: 'nope', unknown: ['x'] });
   assert.deepEqual(store.genre, ['A', 'B C']);
   assert.deepEqual(store.tone, []);
-  assert.equal(allBuiltInChips(WORLD_CHIP_ROWS.genre).length, 93);
+  assert.equal(allBuiltInChips(WORLD_CHIP_ROWS.genre).length, 120);
 });
