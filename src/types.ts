@@ -33,6 +33,8 @@ export type Workspace =
   | 'BRAND_KIT'
   | 'PLUGINS'
   | 'LOCAL_AI'
+  | 'SCRIPT_GEN_RUNS'
+  | 'SCRIPT_GEN_WIZARD'
   | 'SCRIPT_GEN_LIBRARY'
   | 'SCRIPT_GEN_SETTINGS'
   | 'TEAM'

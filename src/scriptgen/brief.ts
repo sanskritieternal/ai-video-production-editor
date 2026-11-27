@@ -1,0 +1,242 @@
+// Step 1 of a run, the brief: its fields, defaults, the text of 1_Brief.md, and the warnings the form shows. Plain functions only
+// (they run under node's test runner). The fields and defaults are those of workflow/1_Brief.md in the generator folder.
+
+import { kvDict } from './checker/text.ts';
+import { combineLookLine } from './beatChecks.ts';
+import type { FrameRules, Niche, Run, Structure, VisualStyle, StyleVariation } from './types.ts';
+import { DEFAULT_FRAME_RULES } from './types.ts';
+
+export const PRODUCTION_FORMATS = ['feature', 'short', 'microdrama', 'commercial', 'music-video', 'documentary', 'social', 'explainer', 'audiobook', 'animated-series', 'podcast', 'corporate', 'game-trailer'];
+export const ASPECT_RATIOS = ['16:9', '9:16', '1:1', '4:5'];
+export const NARRATOR_VOICES = ['man', 'woman', 'boy', 'girl'];
+
+export type BriefFieldKind = 'text' | 'long' | 'number' | 'select' | 'niche' | 'structure' | 'style';
+
+export type BriefField = {
+  key: string;
+  label: string;
+  kind: BriefFieldKind;
+  options?: string[];
+  required?: boolean;
+  help: string;
+};
+
+/** The brief's fields in the order of 1_Brief.md. */
+export const BRIEF_FIELDS: BriefField[] = [
+  { key: 'topic', label: 'Topic', kind: 'long', required: true, help: 'What the film is about, in a sentence.' },
+  { key: 'niche', label: 'Niche', kind: 'niche', required: true, help: 'The kind of content; its rules come from the Library. General when there is no niche for it.' },
+  { key: 'promise', label: 'Promise', kind: 'long', required: true, help: 'One sentence: what the viewer knows or feels at the end.' },
+  { key: 'audience', label: 'Audience', kind: 'long', required: true, help: 'Who it is for, and what they already know.' },
+  { key: 'lengthSeconds', label: 'Length (seconds)', kind: 'number', required: true, help: 'Total running time. 600 for a main video, 60 for a short.' },
+  { key: 'secondsPerShot', label: 'Seconds per shot', kind: 'number', required: true, help: 'Planned length of one shot (normally 8).' },
+  { key: 'productionFormat', label: 'Format', kind: 'select', options: PRODUCTION_FORMATS, required: true, help: 'One of the app\'s thirteen production formats.' },
+  { key: 'aspectRatio', label: 'Aspect ratio', kind: 'select', options: ASPECT_RATIOS, required: true, help: '9:16 for a short or social film.' },
+  { key: 'narrationLanguage', label: 'Narration language', kind: 'text', required: true, help: 'Language and script, for example Hindi in Devanagari.' },
+  { key: 'onScreenText', label: 'On-screen text', kind: 'select', options: ['none', 'key terms', 'full quotes'], help: 'How much text appears in the picture.' },
+  { key: 'narratorSetup', label: 'Narrator setup', kind: 'select', options: ['one narrator', 'narrator plus speaking characters', 'characters only'], help: 'Who speaks.' },
+  { key: 'narratorVoice', label: 'Narrator voice', kind: 'select', options: NARRATOR_VOICES, help: 'man, woman, boy or girl.' },
+  { key: 'visualStyle', label: 'Look', kind: 'style', required: true, help: 'One named look, plus a few words on palette and light. Pick a style from the Library or write your own.' },
+  { key: 'tone', label: 'Tone', kind: 'text', required: true, help: 'Three words at most.' },
+  { key: 'mustInclude', label: 'Must include', kind: 'long', help: 'Things the film has to contain.' },
+  { key: 'mustAvoid', label: 'Must avoid', kind: 'long', help: 'Things the film must not contain.' },
+  { key: 'preferredSources', label: 'Preferred sources', kind: 'long', help: 'Books, sites or traditions to use first.' },
+  { key: 'structure', label: 'Structure', kind: 'structure', help: 'The order of beats. Left to the niche\'s default when empty.' },
+  { key: 'titleCardSeconds', label: 'Title card seconds', kind: 'number', help: 'Optional. One shot when empty.' },
+  { key: 'bannerSeconds', label: 'Chapter banner seconds', kind: 'number', help: 'Optional. One shot when empty.' },
+  { key: 'endCardSeconds', label: 'End card seconds', kind: 'number', help: 'Optional, 5 to 20. One shot when empty.' },
+  { key: 'cardNarration', label: 'Spoken cards', kind: 'select', options: ['on', 'off'], help: 'Whether the title card and chapter banners are spoken. The end card is always silent.' },
+  { key: 'approvalMode', label: 'Approval', kind: 'select', options: ['step-by-step', 'run-all'], help: 'Stop after each step, or run all the steps without stopping.' },
+  { key: 'extras', label: 'Extras', kind: 'select', options: ['none', 'youtube'], help: 'Optional step 6 (YouTube metadata).' },
+];
+
+export const REQUIRED_KEYS = BRIEF_FIELDS.filter((field) => field.required).map((field) => field.key);
+export const BRIEF_KEYS = BRIEF_FIELDS.map((field) => field.key);
+
+export type Brief = Record<string, string>;
+
+export const emptyBrief = (): Brief => Object.fromEntries(BRIEF_KEYS.map((key) => [key, '']));
+
+/** The brief of a new run: the topic you gave, the defaults of workflow/1_Brief.md, and the niche's own default structure. */
+export const defaultBrief = (topic: string, niche: Pick<Niche, 'id' | 'defaultStructureId'> | null): { brief: Brief; defaulted: string[] } => {
+  const brief = emptyBrief();
+  const defaulted: string[] = [];
+  const set = (key: string, value: string, isDefault = true) => { brief[key] = value; if (isDefault) defaulted.push(key); };
+  brief.topic = topic.trim();
+  set('niche', niche?.id ?? 'General', false);
+  set('lengthSeconds', '600');
+  set('secondsPerShot', '8');
+  set('productionFormat', niche?.id === 'Cartoon' ? 'animated-series' : 'explainer');
+  set('aspectRatio', '16:9');
+  set('narrationLanguage', 'English');
+  set('onScreenText', 'key terms');
+  set('narratorSetup', 'one narrator');
+  set('narratorVoice', 'man');
+  if (niche?.defaultStructureId) set('structure', niche.defaultStructureId);
+  set('cardNarration', 'on');
+  set('approvalMode', 'step-by-step');
+  set('extras', 'none');
+  return { brief, defaulted };
+};
+
+const oneLine = (value: string): string => value.replace(/\s*\n\s*/g, ' ').trim();
+
+/** The text of 1_Brief.md: one "key: value" per line, the defaults marked "(default)". */
+export const briefToText = (brief: Brief, defaulted: string[] = []): string => {
+  const title = oneLine(brief.topic || 'Untitled').slice(0, 70);
+  const lines = BRIEF_FIELDS.map((field) => {
+    const value = oneLine(brief[field.key] ?? '');
+    const mark = value && defaulted.includes(field.key) ? ' (default)' : '';
+    return value ? `${field.key}: ${value}${mark}` : `${field.key}:`;
+  });
+  return `# Brief — ${title}\n\n${lines.join('\n')}\n`;
+};
+
+/** Reads a 1_Brief.md back (used to start a run from an existing brief). Unknown keys are ignored. */
+export const parseBriefText = (text: string): { brief: Brief; defaulted: string[] } => {
+  const brief = emptyBrief();
+  const defaulted: string[] = [];
+  for (const [key, raw] of kvDict(text.replace(/\r\n?/g, '\n'))) {
+    if (!(key in brief)) continue;
+    const marked = raw.match(/^(.*?)\s*\(default[^)]*\)\s*$/);
+    if (marked) defaulted.push(key);
+    brief[key] = (marked ? marked[1] : raw).trim();
+  }
+  return { brief, defaulted };
+};
+
+export const parseNumber = (text: string): number | null => (/^\s*\d+(\.\d+)?\s*$/.test(text) ? Number(text) : null);
+
+/** Planned shot count: length divided by seconds per shot, rounded (0 when either is not a number). */
+export const plannedShots = (brief: Brief): number => {
+  const length = parseNumber(brief.lengthSeconds ?? '');
+  const per = parseNumber(brief.secondsPerShot ?? '');
+  return length && per ? Math.round(length / per) : 0;
+};
+
+export type BriefLibrary = { niches: Pick<Niche, 'id' | 'name'>[]; structures: Array<Pick<Structure, 'id' | 'name' | 'beats'>>; frameRules: FrameRules };
+
+export type BriefIssue = { level: 'error' | 'warning'; field?: string; text: string };
+
+/** The structures that can carry `shots` shots with the YouTube extra: every beat is a chapter and needs two shots. */
+export const structuresThatFit = (structures: Array<Pick<Structure, 'id' | 'name' | 'beats'>>, shots: number): Array<Pick<Structure, 'id' | 'name' | 'beats'>> =>
+  structures.filter((structure) => structure.beats.length * 2 <= shots);
+
+/** What the form tells you about the brief as it stands. Errors stop the approval; warnings do not. */
+export const briefIssues = (brief: Brief, library: BriefLibrary): BriefIssue[] => {
+  const issues: BriefIssue[] = [];
+  const err = (field: string, text: string) => issues.push({ level: 'error', field, text });
+  const warn = (field: string | undefined, text: string) => issues.push({ level: 'warning', field, text });
+  for (const field of BRIEF_FIELDS) if (field.required && !(brief[field.key] ?? '').trim()) err(field.key, `${field.label} is empty.`);
+  if (brief.productionFormat && !PRODUCTION_FORMATS.includes(brief.productionFormat)) err('productionFormat', `${brief.productionFormat} is not one of the app's thirteen formats.`);
+  if (brief.aspectRatio && !ASPECT_RATIOS.includes(brief.aspectRatio)) err('aspectRatio', `${brief.aspectRatio} is not one of ${ASPECT_RATIOS.join(', ')}.`);
+  if (brief.narratorVoice && !NARRATOR_VOICES.includes(brief.narratorVoice)) err('narratorVoice', 'The narrator voice must be man, woman, boy or girl.');
+  const length = parseNumber(brief.lengthSeconds ?? '');
+  const per = parseNumber(brief.secondsPerShot ?? '');
+  if (brief.lengthSeconds && (length === null || length <= 0)) err('lengthSeconds', 'Length must be a number of seconds above 0.');
+  if (brief.secondsPerShot && (per === null || per <= 0)) err('secondsPerShot', 'Seconds per shot must be a number above 0.');
+  for (const key of ['titleCardSeconds', 'bannerSeconds', 'endCardSeconds']) {
+    if (brief[key] && parseNumber(brief[key]) === null) err(key, `${BRIEF_FIELDS.find((f) => f.key === key)?.label} must be a number of seconds.`);
+  }
+  const end = parseNumber(brief.endCardSeconds ?? '');
+  if (end !== null && (end < 5 || end > 20)) err('endCardSeconds', 'The end card must be 5 to 20 seconds.');
+  const niche = (brief.niche ?? '').trim();
+  if (niche && niche.toLowerCase() !== 'general' && !library.niches.some((n) => n.id.toLowerCase() === niche.toLowerCase())) {
+    warn('niche', `Niche "${niche}" is not in the Library, so no niche rules will be used. Write General, or add the niche in the Library.`);
+  }
+  const structureId = (brief.structure ?? '').trim();
+  const structure = structureId ? library.structures.find((s) => s.id.toLowerCase() === structureId.toLowerCase()) : undefined;
+  if (structureId && !structure) err('structure', `Structure "${structureId}" is not in the Library.`);
+  const shots = plannedShots(brief);
+  if (shots) {
+    issues.push({ level: 'warning', text: `Planned: ${shots} shot${shots === 1 ? '' : 's'} of ${brief.secondsPerShot} s.` });
+    if (structure && (brief.extras ?? '').toLowerCase().includes('youtube') && per !== null && per > 0 && per < 10 && shots < structure.beats.length * 2) {
+      const need = structure.beats.length * 2;
+      warn('lengthSeconds', `${shots} shots is too few: ${structure.name} has ${structure.beats.length} beats and each beat is one chapter. YouTube needs every chapter to be at least 10 seconds, so plan at least ${need} shots (${Math.trunc(need * per)} seconds), or drop the YouTube extra.`);
+    }
+    if (structure && length !== null && length > 0 && length < library.frameRules.minSeconds) {
+      warn(undefined, `Films under ${library.frameRules.minSeconds} seconds have no title card, chapter banners or end card.`);
+    }
+  }
+  return issues;
+};
+
+/** The look line written into the brief: the style's line with the chosen variation's words added. */
+export const lookLineFor = (style: Pick<VisualStyle, 'line'> | null, variation: Pick<StyleVariation, 'words'> | null): string =>
+  style ? combineLookLine(style.line, variation?.words ?? '') : '';
+
+export type RunLibrary = { niches: Niche[]; structures: Structure[]; styles: VisualStyle[]; frameRules: FrameRules };
+
+/** The Library items a brief points at, as they are now. */
+export const takeSnapshots = (brief: Brief, styleId: string, library: RunLibrary, now: string = new Date().toISOString()): Run['snapshots'] => {
+  const niche = library.niches.find((n) => n.id.toLowerCase() === (brief.niche ?? '').trim().toLowerCase()) ?? null;
+  const wanted = (brief.structure ?? '').trim() || niche?.defaultStructureId || '';
+  const structure = wanted ? library.structures.find((s) => s.id.toLowerCase() === wanted.toLowerCase()) ?? null : null;
+  const style = styleId ? library.styles.find((s) => s.id === styleId) ?? null : null;
+  return { niche, structure, style, frameRules: library.frameRules ?? DEFAULT_FRAME_RULES, takenAt: now };
+};
+
+const newId = (now: Date): string => `run-${now.getTime().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+
+/** A new run for a topic. The snapshots are taken now and follow the brief until it is approved. */
+export const createRun = (topic: string, nicheId: string, approvalMode: Run['approvalMode'], library: RunLibrary, now: Date = new Date()): Run => {
+  const niche = library.niches.find((n) => n.id === nicheId) ?? null;
+  const { brief, defaulted } = defaultBrief(topic, niche);
+  brief.approvalMode = approvalMode;
+  const stamp = now.toISOString();
+  return {
+    id: newId(now),
+    name: topic.trim().slice(0, 60) || 'Untitled run',
+    origin: 'user',
+    edited: false,
+    createdAt: stamp,
+    updatedAt: stamp,
+    topic: topic.trim(),
+    brief,
+    defaulted,
+    approvalMode,
+    approved: [],
+    step: 1,
+    styleId: '',
+    variationId: '',
+    snapshots: takeSnapshots(brief, '', library, stamp),
+    frozen: false,
+  };
+};
+
+/** Approving the brief freezes the snapshots at what the Library holds now (a later Library edit no longer changes the run). */
+export const approveBrief = (run: Run, library: RunLibrary, now: string = new Date().toISOString()): Run => ({
+  ...run,
+  approved: [...new Set([...run.approved, 1])].sort((a, b) => a - b),
+  frozen: true,
+  step: Math.max(run.step, 1),
+  snapshots: takeSnapshots(run.brief, run.styleId, library, now),
+  updatedAt: now,
+});
+
+/** Edits a run's brief: while the brief is open the snapshots follow the new niche, structure and style. */
+export const withBrief = (run: Run, change: { brief?: Brief; defaulted?: string[]; styleId?: string; variationId?: string }, library: RunLibrary, now: string = new Date().toISOString()): Run => {
+  const brief = change.brief ?? run.brief;
+  const styleId = change.styleId ?? run.styleId;
+  const next: Run = {
+    ...run,
+    brief,
+    defaulted: change.defaulted ?? run.defaulted.filter((key) => brief[key] === run.brief[key]),
+    styleId,
+    variationId: change.variationId ?? run.variationId,
+    topic: brief.topic ?? run.topic,
+    name: (brief.topic ?? run.topic).trim().slice(0, 60) || run.name,
+    approvalMode: brief.approvalMode === 'run-all' ? 'run-all' : 'step-by-step',
+    updatedAt: now,
+  };
+  if (!run.frozen) next.snapshots = takeSnapshots(brief, styleId, library, now);
+  return next;
+};
+
+/** Opens an approved brief again for changes. The snapshots follow the Library again until it is approved again. */
+export const reopenBrief = (run: Run, library: RunLibrary, now: string = new Date().toISOString()): Run => ({
+  ...run,
+  approved: run.approved.filter((step) => step !== 1),
+  frozen: false,
+  snapshots: takeSnapshots(run.brief, run.styleId, library, now),
+  updatedAt: now,
+});

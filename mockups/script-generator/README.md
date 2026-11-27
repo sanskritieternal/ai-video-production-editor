@@ -55,6 +55,15 @@ Each phase is its own branch and version, with a tracker row and a QA report, as
 | Shot presets (camera, lens, movement, shot type, lighting) | Shown from the app's code; changed as app changes |
 | Music style | New editable list; per-shot dropdown fills the music cue |
 
+## Decisions for the wizard (2026-11-27)
+
+| Question | Answer |
+|---|---|
+| Which AI | The app's existing text-model choice (Gemini API, local server, Codex, Gemini CLI or Claude Code agent) |
+| Format of each step's answer | Structured JSON |
+| Sidebar | Runs and Wizard as items in the group |
+| First release | Runs list, run storage and step 1 (brief) |
+
 ## Open points
 
 - Whether a shot stores the music style id or only the filled-in text.

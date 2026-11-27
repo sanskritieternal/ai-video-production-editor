@@ -2,8 +2,9 @@
 import type { Collection, StoreBackend } from './store.ts';
 
 const DATABASE = 'ai-video-script-generator';
-const VERSION = 1;
-const STORES: Collection[] = ['niches', 'structures', 'styles', 'extras', 'settings'];
+// Version 1 held the Library; version 2 adds the runs.
+const VERSION = 2;
+const STORES: Collection[] = ['niches', 'structures', 'styles', 'extras', 'runs', 'settings'];
 
 const asRequest = <T>(request: IDBRequest<T>): Promise<T> => new Promise((resolve, reject) => {
   request.onsuccess = () => resolve(request.result);

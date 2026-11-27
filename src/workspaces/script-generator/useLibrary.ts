@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createIdbBackend } from '../../scriptgen/idbBackend.ts';
 import { createMemoryBackend, createScriptGenStore, type ScriptGenStore } from '../../scriptgen/store.ts';
-import { EMPTY_SETTINGS, type ExtraDefinition, type Niche, type ScriptGenSettings, type Structure, type VisualStyle } from '../../scriptgen/types.ts';
+import { EMPTY_SETTINGS, type ExtraDefinition, type Niche, type Run, type ScriptGenSettings, type Structure, type VisualStyle } from '../../scriptgen/types.ts';
 
 let store: ScriptGenStore | null = null;
 
@@ -26,17 +26,18 @@ export type Library = {
   structures: Structure[];
   styles: VisualStyle[];
   extras: ExtraDefinition[];
+  runs: Run[];
   settings: ScriptGenSettings;
   reload: () => void;
 };
 
 export const useLibrary = (): Library => {
-  const [state, setState] = useState<Omit<Library, 'reload'>>({ loaded: false, error: '', niches: [], structures: [], styles: [], extras: [], settings: EMPTY_SETTINGS() });
+  const [state, setState] = useState<Omit<Library, 'reload'>>({ loaded: false, error: '', niches: [], structures: [], styles: [], extras: [], runs: [], settings: EMPTY_SETTINGS() });
   const load = useCallback(async () => {
     try {
       const current = getScriptGenStore();
-      const [niches, structures, styles, extras, settings] = await Promise.all([current.niches.list(), current.structures.list(), current.styles.list(), current.extras.list(), current.getSettings()]);
-      setState({ loaded: true, error: '', niches, structures, styles, extras, settings });
+      const [niches, structures, styles, extras, runs, settings] = await Promise.all([current.niches.list(), current.structures.list(), current.styles.list(), current.extras.list(), current.runs.list(), current.getSettings()]);
+      setState({ loaded: true, error: '', niches, structures, styles, extras, runs, settings });
     } catch (error) {
       setState((previous) => ({ ...previous, loaded: true, error: error instanceof Error ? error.message : String(error) }));
     }

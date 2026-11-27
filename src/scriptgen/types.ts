@@ -144,6 +144,36 @@ export type ExtraDefinition = Stamped & {
   checkNotes: string;
 };
 
+// ---- runs --------------------------------------------------------------------------------------------------------------
+
+/** The Library items a run started from, kept as they were so that editing the Library later never changes a run. */
+export type RunSnapshots = {
+  niche: Niche | null;
+  structure: Structure | null;
+  style: VisualStyle | null;
+  frameRules: FrameRules;
+  takenAt: string;
+};
+
+/** One generator job: a brief and, in later releases, the research, bible, script and shots made from it. */
+export type Run = Stamped & {
+  topic: string;
+  /** The brief, one text value per key (the keys of 1_Brief.md). */
+  brief: Record<string, string>;
+  /** Brief keys the app filled with a default; they are written with "(default)" in the brief text. */
+  defaulted: string[];
+  approvalMode: 'step-by-step' | 'run-all';
+  /** Steps the user has approved (1 is the brief). */
+  approved: number[];
+  /** The step the wizard opens on. */
+  step: number;
+  styleId: string;
+  variationId: string;
+  snapshots: RunSnapshots;
+  /** True once the brief is approved: the snapshots stop following the Library. */
+  frozen: boolean;
+};
+
 // ---- settings and the import record -----------------------------------------------------------------------------------
 
 export type ImportCounts = { niches: number; structures: number; styles: number; variations: number; extras: number };

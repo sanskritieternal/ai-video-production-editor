@@ -143,6 +143,8 @@ import MicrodramaWorkspace from './workspaces/MicrodramaWorkspace';
 import PluginsWorkspace from './workspaces/PluginsWorkspace';
 import LocalAiWorkspace from './workspaces/LocalAiWorkspace';
 import ScriptGeneratorLibraryWorkspace from './workspaces/script-generator/LibraryWorkspace';
+import ScriptGeneratorRunsWorkspace from './workspaces/script-generator/RunsWorkspace';
+import ScriptGeneratorWizardWorkspace from './workspaces/script-generator/WizardWorkspace';
 import ScriptGeneratorSettingsWorkspace from './workspaces/script-generator/SettingsWorkspace';
 import PostPageBar, { POST_PAGES, isPostPage } from './components/PostPageBar';
 import PricingScreen from './components/PricingScreen';
@@ -9932,6 +9934,8 @@ Or add the new clips after the last one?`,
                 />
             );
             case 'LOCAL_AI': return <LocalAiWorkspace />;
+            case 'SCRIPT_GEN_RUNS': return <ScriptGeneratorRunsWorkspace onOpenWizard={() => setActiveWorkspace('SCRIPT_GEN_WIZARD')} />;
+            case 'SCRIPT_GEN_WIZARD': return <ScriptGeneratorWizardWorkspace onOpenRuns={() => setActiveWorkspace('SCRIPT_GEN_RUNS')} />;
             case 'SCRIPT_GEN_LIBRARY': return <ScriptGeneratorLibraryWorkspace />;
             case 'SCRIPT_GEN_SETTINGS': return <ScriptGeneratorSettingsWorkspace />;
             case 'PLUGINS': return (
