@@ -14,7 +14,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
-- Nothing recorded yet.
+- **A Filming batch now says that it uses Gemini, and shows when a Gemini step fails.** With a Gemini key set, "Continuity & context memory" is on by default: the app ranks the references of each shot and reviews every finished clip with Gemini, also when another provider (for example VEO Studio) makes the clips. The batch dialog now says so ("This batch also uses Gemini ... whichever provider makes the clips") and how to turn it off. When the Gemini review or the reference ranking fails (for example the daily free limit is used up), one notice now says why and that the clips are still filmed without it; before, the failure was only in the log and 38 clips could be filmed without a word. One notice per kind every 30 minutes. Checked live with VEO Studio: the dialog text and, with Gemini's limit used up, the notice after the clip.
 
 ### Removed
 
