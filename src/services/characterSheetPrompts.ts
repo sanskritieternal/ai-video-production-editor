@@ -47,7 +47,7 @@ export const buildExpressionPrompt = (input: { name: string; description?: strin
   subjectLine(input.name, input.description),
   'One single picture of exactly one face on a plain light background, no other faces, no expression chart',
   'use the base reference image as strict identity anchor',
-  `tight close-up portrait of the face, head and shoulders only, showing a clearly ${input.expression.trim().toLowerCase() || 'neutral'} expression`,
+  `tight close-up portrait: the head fills the frame from forehead to chin, with only a sliver of the shoulders, showing a clearly ${input.expression.trim().toLowerCase() || 'neutral'} expression`,
   'keep facial structure, hair, skin and outfit exactly as in the input image, same lighting',
   'single still image, no text',
 ]);

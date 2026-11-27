@@ -53,7 +53,9 @@ test('an expression prompt is a face close-up with the chosen expression', () =>
   assert.equal(EXPRESSION_CHOICES.length, 8);
   const prompt = buildExpressionPrompt({ ...hero, expression: 'Surprised' });
   assert.match(prompt, /clearly surprised expression/);
-  assert.match(prompt, /head and shoulders only/);
+  assert.match(prompt, /the head fills the frame from forehead to chin, with only a sliver of the shoulders/);
+  // Neutral came out framed small (head and shoulders in a small area, APP-100): every expression now asks for the same tight crop.
+  assert.ok(!/head and shoulders only/.test(prompt));
   assert.match(buildExpressionPrompt({ ...hero, expression: ' ' }), /clearly neutral expression/);
 });
 
