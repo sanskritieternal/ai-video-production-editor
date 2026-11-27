@@ -60,6 +60,8 @@ import { downloadTextFile } from '../utils/fcpxmlExport';
 import { voiceServerProblem } from '../services/voiceServer';
 import VoiceServerBox from '../components/VoiceServerBox';
 import VoiceModelsPanel from '../components/VoiceModelsPanel';
+import LocalVoicePanel from '../components/LocalVoicePanel';
+import { fetchLocalVoiceStatus, localVoiceLocale, type LocalVoiceStatus } from '../services/localVoice';
 import CharacterVoicesDialog from '../components/CharacterVoicesDialog';
 import { describeProfile, profileSettings, voiceForShot, voiceForSpeaker, type CharacterVoiceMatch } from '../services/characterVoice';
 import { AudioIcon, DownloadIcon, PlayIcon, SearchIcon, TrashIcon } from '../components/icons';
@@ -163,6 +165,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const [azure, setAzure] = useState<AzureCredentials>(() => loadAzureCredentials());
   const [azureStatus, setAzureStatus] = useState<string | null>(null);
   const [windowsVoices, setWindowsVoices] = useState<WindowsVoice[]>([]);
+  const [localStatus, setLocalStatus] = useState<LocalVoiceStatus | null>(null);
   const [showBackup, setShowBackup] = useState(false);
   const [readNames, setReadNames] = useState(false);
   const [speakerChoices, setSpeakerChoices] = useState<Record<string, Record<string, string>>>(() => loadSpeakerVoices());
@@ -231,6 +234,11 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     if ((settings.engine !== 'windows' && backup.engine !== 'windows') || windowsVoices.length || !isDesktopEngineAvailable('windows')) return;
     fetchWindowsVoices().then(setWindowsVoices).catch(() => undefined);
   }, [settings.engine, backup.engine, windowsVoices.length]);
+  // The offline voice: what the desktop app says about it, read when its tab is shown (and kept for the speaker lists).
+  useEffect(() => {
+    if (settings.engine !== 'local' || !isDesktopEngineAvailable('local')) return;
+    fetchLocalVoiceStatus().then(setLocalStatus).catch(() => undefined);
+  }, [settings.engine]);
   useEffect(() => {
     if (initialText && initialText.trim()) {
       setText(initialText);
@@ -299,10 +307,11 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const speakerOptions = useMemo((): VoiceOption[] => {
     if (usesNeuralVoiceList(settings.engine)) return edgeVoices.map((voice) => ({ id: voice.name, label: `${edgeVoiceShortLabel(voice.name)} · ${voice.gender === 'Female' ? '♀' : voice.gender === 'Male' ? '♂' : '•'} · ${localeLabel(voice.locale)}`, locale: voice.locale, gender: voice.gender }));
     if (settings.engine === 'windows') return windowsVoices.map((voice) => ({ id: voice.name, label: `${voice.name.replace(/^Microsoft\s+/, '')} · ${voice.locale}`, locale: voice.locale, gender: voice.gender }));
+    if (settings.engine === 'local') return (localStatus?.voices || []).map((voice) => ({ id: voice.id, label: voice.label, locale: voice.locale, gender: voice.gender }));
     if (settings.engine === 'gemini') return GEMINI_ALL_VOICES.map((voice) => ({ id: voice, label: voice }));
     if (settings.engine === 'elevenlabs') return elevenVoices.map((voice) => ({ id: voice.voice_id, label: voice.name, gender: voice.labels?.gender }));
     return [];
-  }, [settings.engine, edgeVoices, windowsVoices, elevenVoices]);
+  }, [settings.engine, edgeVoices, windowsVoices, localStatus, elevenVoices]);
   const speakerGroup = speakerVoiceGroup(settings.engine);
   const speakerVoices = useMemo(
     () => assignSpeakerVoices(speakers, settings.voice, speakerOptions, speakerChoices[speakerGroup] || {}),
@@ -336,7 +345,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
 
   /** The sample a voice reads: the standard sentence in its language (a Windows voice by its locale), or the first line of my text. */
   const sampleFor = (voice: string, engine: VoiceEngine = settings.engine): string =>
-    sampleTextFor({ voice, locale: engine === 'windows' ? windowsVoices.find((entry) => entry.name === voice)?.locale : undefined, text, mode: sampleMode });
+    sampleTextFor({ voice, locale: engine === 'windows' ? windowsVoices.find((entry) => entry.name === voice)?.locale : engine === 'local' ? localVoiceLocale(voice) || undefined : undefined, text, mode: sampleMode });
   /** The recording of a line in a voice. The same engine, voice, settings and words are made once, so hearing it again is free. */
   const hear = async (voice: string, line: string, engine: VoiceEngine = settings.engine): Promise<MediaItem> => {
     const chosen = { ...settings, engine, voice };
@@ -412,7 +421,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
         setHeard({ ...results });
       }
     };
-    await Promise.all(Array.from({ length: Math.min(settings.engine === 'edge' || settings.engine === 'windows' ? 3 : 2, tray.length) }, worker));
+    await Promise.all(Array.from({ length: Math.min(settings.engine === 'local' ? 1 : settings.engine === 'edge' || settings.engine === 'windows' ? 3 : 2, tray.length) }, worker));
     setHearBusy(false);
     await playInOrder(tray, results);
   };
@@ -444,6 +453,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     if (!isDesktopEngineAvailable(engine)) return `${VOICE_ENGINE_LABELS[engine]} need the desktop app. Choose another engine here in the browser.`;
     if (engine === 'azure' && !hasAzureCredentials(azure)) return 'Add your Azure Speech key and region first.';
     if (engine === 'windows' && !voice) return 'Choose a Windows voice.';
+    if (engine === 'local' && localStatus && !localStatus.installed) return 'Install the offline voice first: open the Local voices tab and press Install.';
     if (engine === 'custom') return voiceServerProblem(loadVoiceServer());
     return null;
   };
@@ -510,7 +520,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
       backupFor,
       synth: (value, chosen) => speakLine(value, chosen as VoiceSettings),
       ask: (message, confirmLabel) => confirmAction(message, { title: 'The free Edge voices are down', confirmLabel }),
-      concurrency: settings.engine === 'edge' || settings.engine === 'windows' ? 3 : 2,
+      concurrency: settings.engine === 'local' ? 1 : settings.engine === 'edge' || settings.engine === 'windows' ? 3 : 2,
       isCancelled: () => cancelRef.current,
       onProgress: (done, total, phase) => setBusy(`${phase === 'backup' ? `Backup: ${ENGINE_SHORT[backup.engine]}` : label} ${done} of ${total}…`),
     });
@@ -1274,6 +1284,11 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                 <li className="p-2 text-[11px] text-fg-subtle">More languages: Windows Settings → Time &amp; language → Speech → Add voices.</li>
               )}
             </ul>
+          )}
+
+          {settings.engine === 'local' && (
+            <LocalVoicePanel status={localStatus} onStatus={setLocalStatus} voice={settings.voice} onPick={(voice) => update({ voice })} onSample={(voice) => void playSample(voice)} sampling={sampling}
+              trayToggle={trayToggle} desktop={isDesktopEngineAvailable('local')} />
           )}
 
           {settings.engine === 'gemini' && (

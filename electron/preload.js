@@ -76,6 +76,20 @@ contextBridge.exposeInMainWorld('electron', {
     listVoices: () => ipcRenderer.invoke('windowsTts:listVoices'),
     synthesize: (payload) => ipcRenderer.invoke('windowsTts:synthesize', payload),
   },
+  localVoice: {
+    status: () => ipcRenderer.invoke('localVoice:status'),
+    setFolder: (payload) => ipcRenderer.invoke('localVoice:setFolder', payload),
+    chooseFolder: () => ipcRenderer.invoke('localVoice:chooseFolder'),
+    install: () => ipcRenderer.invoke('localVoice:install'),
+    cancelInstall: () => ipcRenderer.invoke('localVoice:cancelInstall'),
+    synthesize: (payload) => ipcRenderer.invoke('localVoice:synthesize', payload),
+    stop: () => ipcRenderer.invoke('localVoice:stop'),
+    onProgress: (callback) => {
+      const handler = (_event, value) => callback(value);
+      ipcRenderer.on('localVoice:progress', handler);
+      return () => ipcRenderer.removeListener('localVoice:progress', handler);
+    },
+  },
   customVoice: {
     request: (payload) => ipcRenderer.invoke('customVoice:request', payload),
   },

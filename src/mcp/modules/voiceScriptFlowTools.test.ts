@@ -85,6 +85,19 @@ test('paid voice engines need confirm', async () => {
   assert.match(String(refused.message), /confirm: true/);
 });
 
+test('the offline local engine is a free engine: the tool knows it and asks for no confirm', async () => {
+  const { ctx } = createTestContext();
+  const mcp = await createMcpHarness(ctx);
+  const speak = mcp.list().find((tool) => tool.name === 'voice_speak');
+  const engine = (speak?.inputSchema as { properties?: Record<string, { enum?: string[] }> }).properties?.engine;
+  assert.ok(engine?.enum?.includes('local'));
+  // The test harness has no app to speak with, so the call fails; what matters is that it is not refused for credits.
+  const result = await mcp.call('voice_speak', { text: 'Hello', engine: 'local', voice: 'af_heart' });
+  assert.equal(result.ok, false);
+  assert.doesNotMatch(String(result.message), /confirm: true/);
+  mcp.dispose();
+});
+
 const edgeClip = (extra: Record<string, unknown> = {}): any => ({
   id: 'clip-1', name: 'Aria_Hello_there.mp3', type: 'audio', url: 'data:audio/mpeg;base64,AAAA', source: 'generated', prompt: 'Hello there. This is timed.', duration: 4,
   wordTimings: [

@@ -54,15 +54,15 @@ Related: [Multi-language voice](multi-language-voice-proposal.md) (track 24), [V
 
 Counted from the 43 features of section 5 (A to F), the build notes above and the code on `main` (3.2.97 and later). **Built** means it does what the feature says, inside the editor. **Partly** means some of it, with the gap named. **Not built** means nothing yet. The sorting is a judgement, written down so it can be argued with.
 
-Of the 43: **24 built, 13 partly, 6 not built.**
+Of the 43: **25 built, 14 partly, 4 not built** (B4, D8, E2, F4). A3 and A5 changed on 2026-11-27 (3.2.112).
 
 | ID | Feature | Status | Where, or what is missing |
 | --- | --- | --- | --- |
 | A1 | One engine slot with a capability manifest | Partly | Engines sit in one list with notes for what each takes (moods, ElevenLabs settings, sound cues); there is no formal manifest and not every engine refuses a language it does not list |
 | A2 | Custom voice server | Built | 3.2.47 |
-| A3 | Local voice engine sidecar | **Not built** | Needs a local model; open question 1 |
+| A3 | Local voice engine sidecar | Built | 3.2.112: Kokoro through sherpa-onnx-node in a worker process, English and Hindi, no cloning; installed by a button into a folder you choose. No Chatterbox or OmniVoice yet |
 | A4 | Model catalogue with licence and "verified" | Partly | Model list with licence labels (3.2.47) and the self-test (3.2.71); no "fits my GPU" check, no licence acceptance |
-| A5 | Setup: "on this computer" or "elsewhere" | **Not built** | Depends on A3 |
+| A5 | Setup: "on this computer" or "elsewhere" | Partly | 3.2.112: the Local voices tab is the install card (size, source, licence, folder, free space). There is no first-run question that suggests "here" or "elsewhere" by the hardware |
 | A6 | Errors with a plain hint | Built | 3.2.47, 3.2.71 |
 | B1 | Voice profile from 1 to 5 clips | Built | 3.2.48 |
 | B2 | Reference clip intake and clean-up | Partly | Checks, tidy and join (3.2.48); no Demucs separation |
@@ -109,7 +109,7 @@ The rest of the file:
 - **I.** Clean voice is partly built (3.2.73: high-pass, hum notches, loudness; no declick, denoise, gate or compressor). The self-test (3.2.71) covers part of the objective audio checks. Procedural sound effects and the music extras are not built.
 - **J.** A separate voice app is outside the editor.
 - **Section 9 (to check before building).** Mostly not done: the measurements of local engines on this PC, the Gujarati comparison and the licence checks. Edge word boundaries have been in use since 3.2.46.
-- **Section 10 (open questions).** All six are still unanswered. The six features marked **Not built** above wait on them.
+- **Section 10 (open questions).** Answered on 2026-11-27 (see the answers under section 10): the first local engine is Kokoro through sherpa-onnx, English and Hindi first, models on D:, and only script import from F4. The other questions are still open. The four features marked **Not built** above no longer wait on an answer; D8, B4 and E2 need a small model download that you approve first.
 
 **Checked live, and not.** The whole dub (transcribe with speakers, translate, voice, fit, place, original sound lowered, subtitles) was run in the packaged app on 3.2.96 and on the QA copy 3.2.101, with stand-ins for the paid services and the real free Edge voices. Not checked by anyone: real ElevenLabs, Gemini or MiniMax accounts, and listening to real output.
 
@@ -920,6 +920,17 @@ Each stage is usable on its own.
 4. **Personal tier mechanics:** a per-model label and warning only, or a separate build or app setting that unlocks non-commercial models?
 5. **Separate app:** build it later on the shared engine service (recommended), fork voxwell, or not at all?
 6. **Self-hosted GPU:** is there a machine or a rented GPU in mind, so stage 1 can be tested against it?
+
+**Answers and results (2026-11-27).**
+
+- **Route (1):** a native engine inside the editor, the `sherpa-onnx-node` package (Apache-2.0), with no Python and nothing cloned. Kokoro first, English and Hindi. Built as A3 in 3.2.112.
+- **Where the models live:** a folder you choose, suggested as `D:\ai-video-voice-models` (D: has about 66 GB free, C: about 4 GB).
+- **F4:** only the script import (DOCX, PDF, EPUB) into ScriptFlow and the Voice page. The audiobook tools stay out.
+- **Hindi voice:** after hearing samples you chose Kokoro's Hindi voices (slower, two female and two male) over Piper's (faster, three voices).
+- **Version pin:** sherpa-onnx 2.x removed espeak-ng, so Hindi gave silence or an error; 1.12.40 works. Pinned in `package.json`.
+- **Electron:** the library's default of handing back samples as an external buffer fails inside Electron ("External buffers are not allowed"); the worker asks for a copy (`enableExternalBuffer: false`).
+- **Speed on this PC (CPU only, 2 threads best, GPU not used):** Kokoro English about 2.2 seconds of work for each second of speech, Kokoro Hindi about 2.0 to 2.5, Piper Hindi about 0.5 to 0.6. Memory about 300 to 450 MB for one Kokoro language. So local voices suit short lines, samples and drafts, not a long batch.
+- Still open: 2 (where voices live), 3 (consent strength), 4 (personal tier), 5 (separate app), 6 (GPU).
 
 ## Appendix: notes per source
 

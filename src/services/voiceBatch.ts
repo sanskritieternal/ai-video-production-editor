@@ -11,6 +11,7 @@ import type { CharacterLike } from './characterVoice';
 import { planCast, type CastPlan } from './voiceCast';
 import { assignBackupSpeakerVoices, type VoiceOption } from './voiceSpeakers';
 import { loadPronunciations } from './voicePronunciation';
+import { fetchLocalVoiceStatus } from './localVoice';
 import { speakScripted } from './voiceScripted';
 
 /** "Edge neural voices (free) · Swara" for the current Voice page choice. */
@@ -32,6 +33,7 @@ export const loadCastOptions = async (engine: VoiceEngine): Promise<VoiceOption[
   try {
     if (usesNeuralVoiceList(engine)) return (await fetchEdgeVoices()).map((voice) => ({ id: voice.name, locale: voice.locale, gender: voice.gender }));
     if (engine === 'windows') return (await fetchWindowsVoices()).map((voice) => ({ id: voice.name, locale: voice.locale, gender: voice.gender }));
+    if (engine === 'local') return ((await fetchLocalVoiceStatus())?.voices || []).map((voice) => ({ id: voice.id, locale: voice.locale, gender: voice.gender }));
     if (engine === 'gemini') return GEMINI_ALL_VOICES.map((voice) => ({ id: voice }));
   } catch { /* no list: names share the page's voice, except the ones the Voice page saved a voice for */ }
   return [];
@@ -111,7 +113,7 @@ export const makeNarration = async (
       backupFor,
       synth,
       ask: (message, confirmLabel) => confirmAction(message, { title: 'The free Edge voices are down', confirmLabel }),
-      concurrency: settings.engine === 'edge' || settings.engine === 'windows' ? 3 : 2,
+      concurrency: settings.engine === 'local' ? 1 : settings.engine === 'edge' || settings.engine === 'windows' ? 3 : 2,
       isCancelled,
       onProgress: (done, _total, phase) => onProgress?.(made + done, texts.length, phase),
     });

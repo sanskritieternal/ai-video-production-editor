@@ -35,6 +35,17 @@ declare global {
                 listVoices: () => Promise<{ ok: boolean; voices?: Array<{ name: string; locale: string; gender: 'Female' | 'Male' | 'Neutral' }>; error?: string }>;
                 synthesize: (payload: { text: string; voice: string; rate?: number; volume?: number }) => Promise<{ ok: boolean; bytes?: Uint8Array; mimeType?: string; error?: string }>;
             };
+            localVoice?: {
+                /** The offline voice engine: where its model is, whether it is installed, which voices it has. */
+                status: () => Promise<import('./services/localVoice').LocalVoiceStatus>;
+                setFolder: (payload: { dir: string }) => Promise<import('./services/localVoice').LocalVoiceStatus | { ok: false; error: string }>;
+                chooseFolder: () => Promise<(import('./services/localVoice').LocalVoiceStatus & { canceled?: undefined }) | { ok: true; canceled: true } | { ok: false; error: string }>;
+                install: () => Promise<{ ok: boolean; error?: string; canceled?: boolean; status?: import('./services/localVoice').LocalVoiceStatus }>;
+                cancelInstall: () => Promise<{ ok: boolean; error?: string }>;
+                synthesize: (payload: { text: string; voice?: string; rate?: number }) => Promise<{ ok: boolean; bytes?: Uint8Array; mimeType?: string; seconds?: number; sampleRate?: number; workMs?: number; voice?: string; needsInstall?: boolean; error?: string }>;
+                stop: () => Promise<{ ok: boolean }>;
+                onProgress: (callback: (progress: import('./services/localVoice').LocalVoiceProgress) => void) => () => void;
+            };
             customVoice?: {
                 /** Sends one request to the user's own voice server from the main process (no page rules, no redirects followed). */
                 request: (payload: { url: string; method?: 'GET' | 'POST'; headers?: Record<string, string>; body?: string; timeoutMs?: number; maxBytes?: number }) => Promise<import('./services/voiceServer').ServerResponse>;

@@ -293,7 +293,7 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
     if (assemble.voice && assemble.makeMissingVoice && missingNarration.length) {
       const voice = describeCurrentVoice();
       const plan = missingNarration.some((scene) => scene.speaker) ? await planNarrationCast(missingNarration.map((scene) => scene.speaker ?? null), characters) : null;
-      const free = ['edge', 'windows'];
+      const free = ['edge', 'windows', 'local'];
       const paid = !free.includes(voice.settings.engine) || Boolean(plan?.fixed.some((fixed) => fixed && !free.includes(fixed.engine)));
       const who = plan?.entries.length ? `, each speaker in their own voice (${plan.entries.filter((entry) => entry.source === 'character').length} in a character's locked voice)` : '';
       if (paid && !(await confirmAction(`${missingNarration.length} narration line${missingNarration.length === 1 ? '' : 's'} will be made with ${voice.label}${who}. This uses provider credits.`, { title: 'Make the narration?', confirmLabel: `Make ${missingNarration.length}` }))) return;

@@ -14,7 +14,8 @@ const external = [
 
 esbuild.build({
     // studio-mcp-stdio.js ships next to main.js: agent-connect copies it out for Claude Code, Codex and Claude Desktop.
-    entryPoints: ['electron/main.js', 'electron/preload.js', 'electron/studio-mcp-stdio.js'],
+    // local-voice-worker.js is the process that holds the offline voice model; main.js starts it by file name.
+    entryPoints: ['electron/main.js', 'electron/preload.js', 'electron/studio-mcp-stdio.js', 'electron/local-voice-worker.js'],
     bundle: true,
     platform: 'node',
     target: 'node18',

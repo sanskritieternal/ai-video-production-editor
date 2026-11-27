@@ -20,6 +20,26 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.112] - 2026-11-27
+
+Built and checked from source; not packaged or tagged yet.
+
+### Added
+
+- **Local voices (offline): a free voice engine that runs inside the editor, in English and Hindi.** A new "Local voices (offline)" tab on the Voice page. It uses the Kokoro model through sherpa-onnx, so once it is installed there is no internet, no key and no credits, and nothing leaves the computer. It has 28 English voices (American and British) and 4 Hindi voices. Pick one and play a sample like any other engine. The speed slider, the compare tray, speaker voices, ScriptFlow narration, character voices, the agent tools (`voice_speak` with `engine: "local"`) and the voice self-test all work with it, and a line made once is reused from the stored line instead of being made again.
+- **The install is a button, on your word.** The tab says what will be downloaded (one file of 126 MB from the official sherpa-onnx release on GitHub), the licence (Apache-2.0), the models folder and the free space. The folder is suggested as a second drive when there is one (`D:\ai-video-voice-models`), because the system drive is often short of room; **Change…** picks another. Nothing is downloaded until you press **Install**. The file is checked against its published SHA-256 before it is unpacked; a wrong checksum, a wrong size, a redirect away from GitHub or too little room stops the install and leaves nothing behind. **Cancel** works during the download.
+- **A worker process holds the model**, so a long clip does not freeze the window and a crash of the native library takes down only the worker. It starts when a clip is wanted and stops after two idle minutes (the model takes 300 to 450 MB of memory). A long text is read in parts of at most 400 characters, cut at sentence ends (the Hindi danda too) and joined with a short pause.
+- A mood or a speed note in a script line changes the speed of a local voice (it has no pitch or volume control).
+
+### Changed
+
+- The app now ships the `sherpa-onnx-node` library, pinned to 1.12.40 and unpacked from the app archive. It is not the 2.x line: 2.x removed the phonemiser that Hindi needs.
+
+### Checked and not checked
+
+- Checked: the type check and the full test suite (2261 tests, none failed; 40 of them new for this release). Live, in the app run from source in an isolated window: the install into `D:\ai-video-voice-models` (95 seconds, checksum matched, unpacked, marker written), a real download canceled at 45% (nothing left behind), English and Hindi voices through the Voice page, `voice_speak` with the local engine (the second call reused the stored line), and the voice self-test in Hindi (working, no clipping). Speed on this PC (a GTX 1050 Ti that is not used): about 2 seconds of work for each second of speech, so a 10-second Hindi line takes about 25 seconds.
+- Not checked: the packaged app (the worker file and the library have to be unpacked from the app archive; the settings are in `package.json`), a macOS build (a universal build has to keep the native files of the two chips apart), listening by someone who knows Hindi (the Hindi voices were only judged by ear on samples), a script with several speakers all in local voices, and the offline voice as the backup for the free Edge voices (it is not offered there yet).
+
 ## [3.2.111] - 2026-11-27
 
 Packaged and tagged v3.2.111.

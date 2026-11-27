@@ -2,9 +2,9 @@
 // "Locking" a voice pins the engine, the voice and the speed, pitch and volume it was chosen with; a cloned voice also
 // remembers where it came from and who agreed to it. Pure code (no browser), so it runs under node's test runner.
 
-export const VOICE_PROFILE_ENGINES = ['edge', 'azure', 'windows', 'gemini', 'elevenlabs', 'minimax', 'custom'] as const;
+export const VOICE_PROFILE_ENGINES = ['edge', 'azure', 'windows', 'local', 'gemini', 'elevenlabs', 'minimax', 'custom'] as const;
 export const ENGINE_NAMES: Record<string, string> = {
-  edge: 'Edge', azure: 'Azure', windows: 'Windows', gemini: 'Gemini', elevenlabs: 'ElevenLabs', minimax: 'MiniMax', custom: 'Server',
+  edge: 'Edge', azure: 'Azure', windows: 'Windows', local: 'Local', gemini: 'Gemini', elevenlabs: 'ElevenLabs', minimax: 'MiniMax', custom: 'Server',
 };
 
 // ---------------------------------------------------------------- consent

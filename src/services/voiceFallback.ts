@@ -36,7 +36,13 @@ export const backupIsPaid = (engine: BackupEngine) => engine !== 'windows';
 export type PrimarySettings = { engine: string; voice: string; rate: number; pitch: number; volume: number };
 
 /** Language code of an Edge/Azure voice name: "hi-IN-SwaraNeural" → "hi". */
-export const voiceLanguage = (voice: string) => (String(voice || '').match(/^([a-z]{2,3})-/i)?.[1] || '').toLowerCase();
+export const voiceLanguage = (voice: string) => {
+  const text = String(voice || '');
+  // A local (Kokoro) voice is named by the model, not by a locale: "af_heart" and "bm_george" speak English, "hf_alpha" Hindi.
+  const local = /^([abh])[fm]_[a-z]+$/.exec(text);
+  if (local) return local[1] === 'h' ? 'hi' : 'en';
+  return (text.match(/^([a-z]{2,3})-/i)?.[1] || '').toLowerCase();
+};
 
 /** The settings a clip is redone with. Azure keeps the same voice; the others use the voice set for the language. */
 export const resolveBackupSettings = (primary: PrimarySettings, backup: BackupSettings, installedWindowsVoices: Array<{ name: string; locale: string }> = []): PrimarySettings => {

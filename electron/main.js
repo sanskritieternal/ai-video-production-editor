@@ -1,5 +1,5 @@
 
-const { app, BrowserWindow, shell, ipcMain, dialog, powerSaveBlocker } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, dialog, powerSaveBlocker, utilityProcess } = require('electron');
 // Windows' native window-occlusion tracking has a known Chromium/Electron bug
 // where it can wrongly decide this window is occluded (e.g. after a
 // minimize/restore or GPU process hiccup) and the renderer stops submitting
@@ -701,6 +701,16 @@ registerFxBakeIpc(ipcMain, { getFfmpegPath: () => ffmpegBinaryPath, resolveSourc
 require('./edge-tts').registerEdgeTtsIpc(ipcMain);
 require('./azure-tts').registerAzureTtsIpc(ipcMain);
 require('./windows-tts').registerWindowsTtsIpc(ipcMain);
+// Local voice (Kokoro through sherpa-onnx, English and Hindi): installed on the user's word, speaks from a worker process.
+const localVoice = require('./local-voice').registerLocalVoiceIpc(ipcMain, {
+  getUserDataPath: () => app.getPath('userData'),
+  dialog,
+  getWindow: () => studioWindow,
+  workerFile: path.join(__dirname, 'local-voice-worker.js'),
+  forkWorker: (file) => utilityProcess.fork(file, [], { serviceName: 'Local voice' }),
+  sendProgress: (payload) => { if (studioWindow && !studioWindow.isDestroyed()) studioWindow.webContents.send('localVoice:progress', payload); },
+});
+app.on('will-quit', () => localVoice.stopWorker());
 require('./custom-voice-server').registerCustomVoiceIpc(ipcMain);
 // Native OpenFX host sidecar (native/ofx-host): scan, proxy renders and bakes.
 const ofxIpc = registerOfxIpc(ipcMain, { getFfmpegPath: () => ffmpegBinaryPath });

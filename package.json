@@ -1,7 +1,7 @@
 {
   "name": "ai-video-production-editor",
   "private": true,
-  "version": "3.2.111",
+  "version": "3.2.112",
   "description": "Local-first open-source AI video production editor for multi-model media workflows.",
   "author": "Eternal",
   "license": "GPL-3.0-or-later",
@@ -119,6 +119,7 @@
     "react-dom": "^18.2.0",
     "react-markdown": "^9.0.1",
     "reactflow": "^11.11.4",
+    "sherpa-onnx-node": "1.12.40",
     "stripe": "^14.25.0",
     "three": "^0.166.1",
     "undici": "^7.30.1",
@@ -154,6 +155,9 @@
       "dist/**/*",
       "dist-electron/**/*",
       "electron/entitlements.mac.plist"
+    ],
+    "asarUnpack": [
+      "node_modules/sherpa-onnx-*/**"
     ],
     "mac": {
       "category": "public.app-category.video",

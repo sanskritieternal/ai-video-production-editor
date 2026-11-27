@@ -1,0 +1,166 @@
+// The local voice engine's pure parts (research A3): the voices of the Kokoro model, what a request may hold, how a speed is
+// worked out, how the sound is written as a WAV file, and whether the model is on disk. No Electron, no model, so it runs under node's test
+// runner; the process that holds the model is local-voice-worker.js and the part that talks to the app is local-voice.js.
+const fs = require('node:fs');
+const crypto = require('node:crypto');
+const path = require('node:path');
+
+/** The one model this engine installs. Apache-2.0 (the model) with the espeak-ng data it needs for Hindi (GPL-3.0, like the editor). */
+const KOKORO = Object.freeze({
+  id: 'kokoro-int8-multi-lang-v1_0',
+  label: 'Kokoro, English and Hindi (offline)',
+  url: 'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2',
+  archive: 'kokoro-int8-multi-lang-v1_0.tar.bz2',
+  bytes: 132353410,
+  // The digest GitHub lists for the file, checked against the file when it is downloaded.
+  sha256: '72c347230107ef8a31098ec4d468a605244beef5f1ed00db97efa13518800653',
+  licence: 'Apache-2.0',
+  files: ['model.int8.onnx', 'voices.bin', 'tokens.txt', 'lexicon-us-en.txt', 'lexicon-zh.txt'],
+  dirs: ['dict', 'espeak-ng-data'],
+  /** Space wanted on the drive before installing: the download, the unpacked model and some room. */
+  needBytes: 700 * 1024 * 1024,
+});
+
+// The ids are the model's own table (id2speaker, read from the model file). English and Hindi only: the other languages of the model are
+// not offered because nobody has listened to them here.
+const ENGLISH = [
+  ['af_alloy', 0], ['af_aoede', 1], ['af_bella', 2], ['af_heart', 3], ['af_jessica', 4], ['af_kore', 5], ['af_nicole', 6], ['af_nova', 7], ['af_river', 8], ['af_sarah', 9], ['af_sky', 10],
+  ['am_adam', 11], ['am_echo', 12], ['am_eric', 13], ['am_fenrir', 14], ['am_liam', 15], ['am_michael', 16], ['am_onyx', 17], ['am_puck', 18], ['am_santa', 19],
+  ['bf_alice', 20], ['bf_emma', 21], ['bf_isabella', 22], ['bf_lily', 23], ['bm_daniel', 24], ['bm_fable', 25], ['bm_george', 26], ['bm_lewis', 27],
+];
+const HINDI = [['hf_alpha', 31], ['hf_beta', 32], ['hm_omega', 33], ['hm_psi', 34]];
+
+const titleCase = (word) => word.charAt(0).toUpperCase() + word.slice(1);
+const ACCENTS = { a: 'American English', b: 'British English', h: 'Hindi' };
+
+const makeVoice = ([name, sid], language) => ({
+  id: name,
+  sid,
+  language,
+  locale: language === 'hi' ? 'hi-IN' : name.startsWith('b') ? 'en-GB' : 'en-US',
+  gender: name.charAt(1) === 'f' ? 'Female' : 'Male',
+  label: `${titleCase(name.slice(3))} · ${ACCENTS[name.charAt(0)]} · ${name.charAt(1) === 'f' ? 'Female' : 'Male'}`,
+});
+
+const VOICES = Object.freeze([...ENGLISH.map((entry) => makeVoice(entry, 'en')), ...HINDI.map((entry) => makeVoice(entry, 'hi'))].map((voice) => Object.freeze(voice)));
+const DEFAULT_VOICE = 'af_heart';
+const DEFAULT_HINDI_VOICE = 'hf_alpha';
+
+const voiceById = (id) => VOICES.find((voice) => voice.id === id) || null;
+
+/** The most text one worker call takes (see splitForSpeech, which cuts a longer request into pieces). */
+const MAX_TEXT_CHARS = 600;
+
+/** Percent (the Voice page's speed slider, -50 to 100) to the model's speed (0.5 to 2). */
+const speedFromRate = (rate) => {
+  const value = Number(rate);
+  if (!Number.isFinite(value)) return 1;
+  return Math.round(Math.max(0.5, Math.min(2, 1 + value / 100)) * 100) / 100;
+};
+
+/** A request as the worker needs it, or the sentence that says what is wrong. */
+const checkSpeakRequest = (request) => {
+  const input = request && typeof request === 'object' ? request : {};
+  const text = String(input.text ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!text) return { ok: false, error: 'There is no text to speak.' };
+  if ([...text].length > MAX_REQUEST_CHARS) return { ok: false, error: `Text is too long for one local clip (${[...text].length} characters, at most ${MAX_REQUEST_CHARS}).` };
+  const voice = voiceById(typeof input.voice === 'string' && input.voice.trim() ? input.voice.trim() : DEFAULT_VOICE);
+  if (!voice) return { ok: false, error: `"${String(input.voice).slice(0, 40)}" is not one of the local voices.` };
+  return { ok: true, text, voice, speed: speedFromRate(input.rate) };
+};
+
+/** Mono 16-bit PCM WAV of float samples (-1 to 1). */
+const encodeWav16 = (samples, sampleRate) => {
+  const count = samples.length;
+  const buffer = Buffer.alloc(44 + count * 2);
+  buffer.write('RIFF', 0); buffer.writeUInt32LE(36 + count * 2, 4); buffer.write('WAVE', 8); buffer.write('fmt ', 12);
+  buffer.writeUInt32LE(16, 16); buffer.writeUInt16LE(1, 20); buffer.writeUInt16LE(1, 22); buffer.writeUInt32LE(sampleRate, 24);
+  buffer.writeUInt32LE(sampleRate * 2, 28); buffer.writeUInt16LE(2, 32); buffer.writeUInt16LE(16, 34); buffer.write('data', 36); buffer.writeUInt32LE(count * 2, 40);
+  for (let i = 0; i < count; i += 1) {
+    const value = Number.isFinite(samples[i]) ? Math.max(-1, Math.min(1, samples[i])) : 0;
+    buffer.writeInt16LE(Math.round(value < 0 ? value * 32768 : value * 32767), 44 + i * 2);
+  }
+  return buffer;
+};
+
+/** The most text one request may hold in all; it is spoken in pieces of at most PIECE_CHARS (the model is slower than real time on a weak PC). */
+const MAX_REQUEST_CHARS = 8000;
+const PIECE_CHARS = 400;
+
+/** Text cut into pieces at the ends of sentences (. ! ? and the Hindi danda), each at most `limit` characters; a longer sentence is cut at a space. */
+const splitForSpeech = (text, limit = PIECE_CHARS) => {
+  const sentences = String(text).split(/(?<=[.!?।॥…]["')\]]*)\s+/u).map((part) => part.trim()).filter(Boolean);
+  const pieces = [];
+  let current = '';
+  const flush = () => { if (current) { pieces.push(current); current = ''; } };
+  for (const sentence of sentences) {
+    if ([...sentence].length > limit) {
+      flush();
+      let rest = sentence;
+      while ([...rest].length > limit) {
+        const chars = [...rest];
+        const head = chars.slice(0, limit).join('');
+        const cut = Math.max(head.lastIndexOf(' '), head.lastIndexOf(','));
+        const take = cut > limit * 0.4 ? head.slice(0, cut) : head;
+        pieces.push(take.trim());
+        rest = rest.slice(take.length).trim();
+      }
+      if (rest) pieces.push(rest);
+    } else if (current && [...current].length + 1 + [...sentence].length > limit) {
+      flush();
+      current = sentence;
+    } else {
+      current = current ? `${current} ${sentence}` : sentence;
+    }
+  }
+  flush();
+  return pieces.filter(Boolean);
+};
+
+/** One WAV file out of several that encodeWav16 made (all mono 16-bit at the same rate), with a short silence between them. */
+const joinWav16 = (wavs, sampleRate, gapMs = 120) => {
+  const bodies = wavs.map((wav) => Buffer.from(wav.buffer, wav.byteOffset, wav.byteLength).subarray(44));
+  const gap = Buffer.alloc(Math.round((sampleRate * gapMs) / 1000) * 2);
+  const parts = [];
+  bodies.forEach((body, index) => { if (index > 0) parts.push(gap); parts.push(body); });
+  const data = Buffer.concat(parts);
+  const header = encodeWav16(new Float32Array(0), sampleRate);
+  header.writeUInt32LE(36 + data.length, 4);
+  header.writeUInt32LE(data.length, 40);
+  return Buffer.concat([header, data]);
+};
+
+const MARKER = '.installed.json';
+const modelDirOf = (modelsDir) => path.join(modelsDir, KOKORO.id);
+
+/** Whether the model is in the folder, with everything it needs; what is missing otherwise. */
+const readModelState = (modelsDir, fsApi = fs) => {
+  if (typeof modelsDir !== 'string' || !modelsDir.trim()) return { installed: false, missing: ['a models folder'] };
+  const dir = modelDirOf(modelsDir);
+  const missing = [];
+  for (const file of KOKORO.files) {
+    try { if (!fsApi.statSync(path.join(dir, file)).isFile()) missing.push(file); } catch { missing.push(file); }
+  }
+  for (const sub of KOKORO.dirs) {
+    try { if (!fsApi.statSync(path.join(dir, sub)).isDirectory()) missing.push(`${sub}/`); } catch { missing.push(`${sub}/`); }
+  }
+  // The marker is written last, so a folder that was cut short is not mistaken for an installed model.
+  try { fsApi.statSync(path.join(dir, MARKER)); } catch { missing.push(MARKER); }
+  return { installed: missing.length === 0, missing, dir };
+};
+
+const sha256File = (file) => new Promise((resolve, reject) => {
+  const hash = crypto.createHash('sha256');
+  const stream = fs.createReadStream(file);
+  stream.on('data', (chunk) => hash.update(chunk));
+  stream.on('error', reject);
+  stream.on('end', () => resolve(hash.digest('hex')));
+});
+
+/** How the language of a voice reaches the model: Hindi needs its own phonemes, English the default. */
+const langOf = (voice) => (voice.language === 'hi' ? 'hi' : 'en');
+
+module.exports = {
+  KOKORO, VOICES, DEFAULT_VOICE, DEFAULT_HINDI_VOICE, MAX_TEXT_CHARS, MAX_REQUEST_CHARS, PIECE_CHARS, MARKER,
+  voiceById, speedFromRate, checkSpeakRequest, encodeWav16, splitForSpeech, joinWav16, modelDirOf, readModelState, sha256File, langOf,
+};

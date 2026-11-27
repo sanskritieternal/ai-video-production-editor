@@ -133,3 +133,13 @@ test('health record keeps when the outage started and rechecks sooner while fail
   assert.ok(!healthIsStale({ ok: true, checkedAt: now }, now + 60_000));
   assert.ok(healthIsStale({ ok: false, checkedAt: now }, now + 31 * 60_000));
 });
+
+test('a local voice id names its language like an Edge voice name does', () => {
+  assert.equal(voiceLanguage('af_heart'), 'en');
+  assert.equal(voiceLanguage('bm_george'), 'en');
+  assert.equal(voiceLanguage('hf_alpha'), 'hi');
+  assert.equal(voiceLanguage('hm_psi'), 'hi');
+  assert.equal(voiceLanguage('hi-IN-SwaraNeural'), 'hi');
+  assert.equal(voiceLanguage('Kore'), '');
+  assert.equal(voiceLanguage('Microsoft Zira Desktop'), '');
+});
