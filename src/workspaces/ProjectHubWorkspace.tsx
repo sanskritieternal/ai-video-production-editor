@@ -83,6 +83,7 @@ import { clipVersionsOf, savedClipFileUrl, stripClipAudio } from '../services/st
 import { buildExpressionPrompt, buildScaleReferencePrompt, buildSwatchPrompt, buildTurnaroundPrompt, EXPRESSION_CHOICES, materialsFromText, TURNAROUND_VIEWS } from '../services/characterSheetPrompts';
 import type { TurnaroundView } from '../services/characterSheetPrompts';
 import { CARD_PLATE_CLEAN_PROMPT, cardTextOf, framePromptForShot, usesAppTextCard } from '../services/textCard';
+import { selfRefineBatchWarning } from '../services/filmingRefine';
 import { continuityAnchorSentence, stripContinuityAnchors } from '../services/filmingAnchors';
 import { clearAudioFlags } from '../services/shotChecks';
 import type { StudioToolContext } from '../mcp/toolModules';
@@ -14236,8 +14237,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             notify(`Shot ${shotNumber}: sound removed. The original is kept next to the clip as .with-audio.`, { tone: 'success' });
         } else notify(`Shot ${shotNumber}: ${result.error}`, { tone: 'warning' });
     };
-    const batchLiveRef = useRef({ references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible });
-    batchLiveRef.current = { references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible };
+    const selfRefineOn = useFilmingContinuityAutoRefine && useGeminiContextMemory && isGeminiEmbedding2Configured();
+    const batchLiveRef = useRef({ references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible, selfRefineOn });
+    batchLiveRef.current = { references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible, selfRefineOn };
     const batchProjectKey = projectPath || '';
     // The per-item handlers report a failure on the page (setError) and return false. The batch
     // keeps that message with the item, so the list of failures says why each one failed.
@@ -14313,6 +14315,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             if (record) notify('Clips will be filmed silent. When they are done, use "Record narrator" on this page to add the one voice.', { tone: 'info' });
             return true;
         },
+        // Self-refine can film a clip up to three times and also calls Gemini: say so before the batch starts.
+        beforeStart: (queue: unknown[]) => selfRefineBatchWarning(batchLiveRef.current.selfRefineOn, queue.length),
         workspaceId: 'project.filming', open: () => setActivePhase('filming'),
         runItem: async (id) => { lastErrorRef.current = null; return batchOutcome(await batchLiveRef.current.handleGenerateShotVideo(Number(id))); },
     });
@@ -20875,11 +20879,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     disabled={!isGeminiEmbedding2Configured() || !useGeminiContextMemory}
                                                     className="h-3.5 w-3.5 rounded border-line-strong bg-panel"
                                                 />
-                                                Self-refine filmed continuity
+                                                Self-refine filmed continuity (up to 2 extra films per shot)
                                             </label>
                                             <span className="text-[10px] text-fg-muted">
                                                 {isGeminiEmbedding2Configured()
-                                                    ? 'Ranks start frame, prior shots, motion refs, research and moodboard before render. Optional self-refine retries drifted renders up to two extra passes and keeps the best take.'
+                                                    ? 'Ranks start frame, prior shots, motion refs, research and moodboard before render. Optional self-refine retries drifted renders up to two extra passes and keeps the best take; each extra pass spends video credits and a Gemini review.'
                                                     : 'Add a Gemini API key in Settings to enable multimodal filming context.'}
                                             </span>
                                         </div>
