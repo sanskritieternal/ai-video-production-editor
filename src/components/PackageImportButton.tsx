@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import type { ReferenceItem, SceneWallState, ShotPrompt, StoryBible } from '../types';
 import { applyProjectPackage, parseProjectPackage, summarizeProjectPackage, type ParsedProjectPackage, type ProjectPackageSummary } from '../services/projectPackage';
 import { notify } from '../services/appDialogs';
+import { requestSaveSoon } from '../services/saveSoon';
 
 type Props = {
   storyBible: StoryBible;
@@ -82,6 +83,8 @@ export const PackageImportButton: React.FC<Props> = ({ storyBible, setStoryBible
     const r = result.report as unknown as Record<string, unknown>;
     notify(`Imported ${preview.summary.shots} shots, ${preview.summary.newReferences + preview.summary.updatedReferences} references${preview.summary.chapters ? `, ${preview.summary.chapters} chapters` : ''}${r && Array.isArray(r.skipped) && r.skipped.length ? `. ${r.skipped.length} item(s) were skipped.` : '.'}`, { tone: 'success' });
     setPreview(null);
+    // The import is a bulk action: write the project now instead of waiting for the next autosave.
+    requestSaveSoon();
   };
 
   const s = preview?.summary;
@@ -102,6 +105,7 @@ export const PackageImportButton: React.FC<Props> = ({ storyBible, setStoryBible
               <li>{s.shots} shots in {s.scenes} scenes ({s.newShots} new, {s.updatedShots} updated), {s.narratedShots} with narration</li>
               <li>{s.characters} characters, {s.environments} places, {s.props} props ({s.newReferences} new, {s.updatedReferences} updated)</li>
               {s.chapters > 0 && <li>{s.chapters} chapters</li>}
+              {s.extraAssets > 0 && <li>{s.extraAssets} extra asset{s.extraAssets === 1 ? '' : 's'} (thumbnails, posters; the pictures are made later)</li>}
               {s.sources > 0 && <li>{s.sources} research sources, {s.glossaryTerms} glossary terms</li>}
               {preview.pkg.story.publishDetails ? <li>YouTube publish details (title options, description, tags, settings)</li> : null}
               {preview.pkg.story.moodboardNotes ? <li>{Object.keys(preview.pkg.story.moodboardNotes as Record<string, string>).length} moodboard notes</li> : null}

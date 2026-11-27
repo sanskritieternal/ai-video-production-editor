@@ -1,4 +1,5 @@
 
+import { SAVE_SOON_EVENT } from './services/saveSoon';
 import { waitUntil } from './utils/waitUntil';
 import { FAL_VIDEO_CATALOG } from './services/falVideoCatalog';
 import { isCustomVideoAdapterReady } from './services/customVideoAdapter';
@@ -8048,6 +8049,18 @@ It may have been moved or deleted.`);
     saveProjectAtRef.current = saveProjectAt;
     const projectPathRef = useRef(projectPath);
     projectPathRef.current = projectPath;
+    // A bulk action (a package import) asks for a save at once. Wait for the render that holds its new state, then save with that
+    // render's function, so the imported data is what is written (see handleCreateNewProject for why the ref is needed).
+    useEffect(() => {
+        const onSaveSoon = async () => {
+            await nextPaint();
+            await nextPaint();
+            if (!projectPathRef.current) return;
+            await saveProjectAtRef.current(undefined, { throwOnError: false });
+        };
+        window.addEventListener(SAVE_SOON_EVENT, onSaveSoon);
+        return () => window.removeEventListener(SAVE_SOON_EVENT, onSaveSoon);
+    }, []);
     useEffect(() => {
         // A stale duplicate services/projectService.ts outside src/ declares its own narrower
         // Window.electron global, which this repo's tsconfig (no "include") compiles alongside
