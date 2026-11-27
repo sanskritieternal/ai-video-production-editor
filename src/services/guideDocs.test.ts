@@ -33,6 +33,13 @@ test('tables are split out of the markdown, with escaped bars kept', () => {
   assert.ok(blocks[2].kind === 'markdown' && blocks[2].text.includes('| not | a table |'));
 });
 
+test('a diagram line becomes its own block and tutorials are a section', () => {
+  const blocks = splitMarkdownBlocks('Intro\n\n<!-- diagram: import-flow -->\n\nAfter');
+  assert.deepEqual(blocks.map((b) => b.kind), ['markdown', 'diagram', 'markdown']);
+  assert.deepEqual(blocks[1], { kind: 'diagram', name: 'import-flow' });
+  assert.equal(parseGuideMarker('<!-- guide: tutorials | order: 1 -->\n# T', 'T.md')?.meta.section, 'tutorials');
+});
+
 test('the changelog is read newest first and the placeholder is dropped', () => {
   const entries = parseChangelog('# Changelog\n\n## [Unreleased]\n\n### Fixed\n\n- Nothing recorded yet.\n\n## [3.2.5] - 2026-01-02\n\n### Added\n\n- **One.** First line\n  continued.\n\n### Fixed\n\n- Two\n\n## [3.2.4] - 2026-01-01\n\n### Fixed\n\n- Old\n');
   assert.deepEqual(entries.map((e) => e.version), ['3.2.5', '3.2.4']);

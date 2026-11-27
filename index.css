@@ -8267,3 +8267,6 @@ body[data-theme="light"] :is(
 .guide-hit { display: grid; gap: 0.15rem; width: 100%; text-align: left; margin: 0.4rem 0; padding: 0.55rem 0.7rem; border: 1px solid var(--shell-hairline); border-radius: 0.6rem; background: transparent; color: inherit; cursor: pointer; }
 .guide-hit:hover { border-color: rgb(var(--app-accent-rgb) / 0.4); }
 .guide-hit__text { color: var(--app-muted); font-size: 0.74rem; }
+.guide-figure { margin: 0.8rem 0; padding: 0.6rem; border: 1px solid var(--shell-hairline); border-radius: 0.7rem; }
+.guide-figure figcaption { margin-top: 0.3rem; }
+.guide-update { padding: 0.55rem 0.8rem; border: 1px solid rgb(var(--app-accent-rgb) / 0.35); border-radius: 0.6rem; background: rgb(var(--app-accent-rgb) / 0.08); font-size: 0.78rem; }

@@ -32,6 +32,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -p tsconfig.build.json && vite build && node scripts/build-main.js",
+    "guide:bundle": "node scripts/build-guide-bundle.mjs",
     "build:web": "tsc -p tsconfig.build.json && vite build",
     "preview": "vite preview",
     "electron:dev": "node scripts/build-main.js && concurrently \"npm run dev\" \"wait-on tcp:5173 && electron .\"",

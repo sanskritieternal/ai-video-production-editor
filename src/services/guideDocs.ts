@@ -9,7 +9,7 @@
  * HTML comment so GitHub shows the file as before.
  */
 
-export type GuideSection = 'writers' | 'users';
+export type GuideSection = 'writers' | 'users' | 'tutorials';
 
 export type GuideDocMeta = {
   section: GuideSection;
@@ -33,7 +33,7 @@ export function parseGuideMarker(raw: string, file: string): { meta: GuideDocMet
   const m = MARKER.exec(head);
   if (!m) return null;
   const parts = m[1].split('|').map((p) => p.trim()).filter(Boolean);
-  const section = parts[0] === 'users' ? 'users' : parts[0] === 'writers' ? 'writers' : null;
+  const section = (['writers', 'users', 'tutorials'] as const).find((name) => name === parts[0]) ?? null;
   if (!section) return null;
   const fields: Record<string, string> = {};
   for (const part of parts.slice(1)) {
@@ -70,7 +70,9 @@ export function buildGuideDocs(files: Record<string, string>): GuideDoc[] {
 
 export type MarkdownBlock =
   | { kind: 'markdown'; text: string }
-  | { kind: 'table'; header: string[]; rows: string[][] };
+  | { kind: 'table'; header: string[]; rows: string[][] }
+  /** A line "<!-- diagram: name -->" asks the page to draw a built-in diagram here. */
+  | { kind: 'diagram'; name: string };
 
 function splitRow(line: string): string[] {
   let s = line.trim();
@@ -103,6 +105,8 @@ export function splitMarkdownBlocks(markdown: string): MarkdownBlock[] {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     if (/^\s*```/.test(line)) fence = !fence;
+    const diagram = !fence && /^\s*<!--\s*diagram:\s*([a-z0-9-]+)\s*-->\s*$/i.exec(line);
+    if (diagram) { flush(); blocks.push({ kind: 'diagram', name: diagram[1].toLowerCase() }); continue; }
     if (!fence && line.includes('|') && i + 1 < lines.length && SEPARATOR.test(lines[i + 1]) && lines[i + 1].includes('-')) {
       flush();
       const header = splitRow(line);

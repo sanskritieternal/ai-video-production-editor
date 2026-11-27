@@ -1,7 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { GUIDE_CHANGELOG, GUIDE_DOCS } from '../data/guideRegistry';
-import { entriesSince, searchGuide, slugify, splitMarkdownBlocks, stripMarkdown, type GuideDoc, type GuideSection } from '../services/guideDocs';
+import { GUIDE_BUILT_IN, GUIDE_CHANGELOG, GUIDE_DOCS } from '../data/guideRegistry';
+import { GUIDE_BUNDLE_URL } from '../config/guideSource';
+import { guideFromBundle, isNewerGuide, parseGuideBundle, type GuideBundle } from '../services/guideBundle';
+import { entriesSince, type ChangelogEntry, searchGuide, slugify, splitMarkdownBlocks, stripMarkdown, type GuideDoc, type GuideSection } from '../services/guideDocs';
+import { GUIDE_DIAGRAMS } from '../components/GuideDiagrams';
 import { guidePresetTables, presetTableMarkdown } from '../services/guidePresets';
 
 const LAST_SEEN_KEY = 'guide_last_seen_version_v1';
@@ -16,7 +19,13 @@ const writeLastSeen = (version: string) => {
 const SECTIONS: Array<{ id: GuideSection; title: string; blurb: string }> = [
   { id: 'writers', title: 'Writing a package', blurb: 'For whoever writes the script, bible and shots: what to write and how the app reads it.' },
   { id: 'users', title: 'Using the app', blurb: 'For whoever runs the editor: how a package becomes pictures and clips.' },
+  { id: 'tutorials', title: 'Tutorials', blurb: 'Step by step, with what you should see at the end.' },
 ];
+
+/** The address of the published bundle. A browser-storage value overrides it so a test can point at a local file; empty means off. */
+const guideBundleUrl = (): string => {
+  try { return localStorage.getItem('guide_bundle_url_override') || GUIDE_BUNDLE_URL; } catch { return GUIDE_BUNDLE_URL; }
+};
 
 const copyText = async (text: string) => {
   try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
@@ -47,7 +56,9 @@ const DocBody: React.FC<{ doc: GuideDoc }> = ({ doc }) => {
   };
   return (
     <div className="guide-doc">
-      {blocks.map((block, i) => block.kind === 'table' ? (
+      {blocks.map((block, i) => block.kind === 'diagram' ? (
+        (() => { const Diagram = GUIDE_DIAGRAMS[block.name]; return Diagram ? <Diagram key={i} /> : null; })()
+      ) : block.kind === 'table' ? (
         <div className="guide-table-wrap" key={i}>
           <table className="guide-table">
             <thead><tr>{block.header.map((h, k) => <th key={k}><Inline text={h} /></th>)}</tr></thead>
@@ -84,13 +95,13 @@ const PresetTables: React.FC = () => {
   );
 };
 
-const WhatsNew: React.FC<{ fresh: Set<string> }> = ({ fresh }) => {
+const WhatsNew: React.FC<{ fresh: Set<string>; entries: ChangelogEntry[] }> = ({ fresh, entries }) => {
   const [shown, setShown] = useState(8);
   return (
     <div className="guide-doc">
       <h2>What is new</h2>
       <p className="guide-note">Taken from the release notes of this build. Newest first.</p>
-      {GUIDE_CHANGELOG.slice(0, shown).map((entry) => (
+      {entries.slice(0, shown).map((entry) => (
         <section key={entry.version} className="guide-release">
           <h3>
             {entry.version} <span className="guide-note">{entry.date}</span>
@@ -104,7 +115,7 @@ const WhatsNew: React.FC<{ fresh: Set<string> }> = ({ fresh }) => {
           ))}
         </section>
       ))}
-      {shown < GUIDE_CHANGELOG.length && <button type="button" className="guide-copy" onClick={() => setShown(shown + 8)}>Show older releases</button>}
+      {shown < entries.length && <button type="button" className="guide-copy" onClick={() => setShown(shown + 8)}>Show older releases</button>}
     </div>
   );
 };
@@ -112,17 +123,40 @@ const WhatsNew: React.FC<{ fresh: Set<string> }> = ({ fresh }) => {
 type View = { kind: 'doc'; id: string } | { kind: 'presets' } | { kind: 'new' } | { kind: 'search' };
 
 const GuideWorkspace: React.FC = () => {
+  const [live, setLive] = useState<GuideBundle | null>(null);
+  const [useLive, setUseLive] = useState(false);
+  const [checkState, setCheckState] = useState<'off' | 'checking' | 'current' | 'offline'>(guideBundleUrl() ? 'checking' : 'off');
+  const shownGuide = useMemo(() => (useLive && live ? guideFromBundle(live) : { docs: GUIDE_DOCS, changelog: GUIDE_CHANGELOG }), [useLive, live]);
+  const docs = shownGuide.docs;
+  const changelog = shownGuide.changelog;
   const latest = GUIDE_CHANGELOG[0]?.version ?? null;
   const [lastSeen] = useState<string | null>(readLastSeen);
-  const fresh = useMemo(() => new Set(entriesSince(GUIDE_CHANGELOG, lastSeen).map((e) => e.version)), [lastSeen]);
+  const fresh = useMemo(() => new Set(entriesSince(changelog, lastSeen).map((e) => e.version)), [changelog, lastSeen]);
   const [view, setView] = useState<View>(() => (GUIDE_DOCS[0] ? { kind: 'doc', id: GUIDE_DOCS[0].id } : { kind: 'new' }));
   const [query, setQuery] = useState('');
-  const hits = useMemo(() => searchGuide(GUIDE_DOCS, query), [query]);
+  const hits = useMemo(() => searchGuide(docs, query), [docs, query]);
+
+  // Live check: one request when the page opens, only when a bundle address is set. Any failure leaves the built-in guide.
+  useEffect(() => {
+    const url = guideBundleUrl();
+    if (!url) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 8000);
+    fetch(url, { signal: controller.signal, cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((json) => {
+        const bundle = parseGuideBundle(json);
+        if (bundle && isNewerGuide(bundle, GUIDE_BUILT_IN)) { setLive(bundle); setCheckState('current'); } else setCheckState('current');
+      })
+      .catch(() => setCheckState('offline'))
+      .finally(() => window.clearTimeout(timer));
+    return () => { controller.abort(); window.clearTimeout(timer); };
+  }, []);
 
   // The badge is shown for this visit; the next visit starts from the version that was current now.
   useEffect(() => { if (latest) writeLastSeen(latest); }, [latest]);
 
-  const doc = view.kind === 'doc' ? GUIDE_DOCS.find((d) => d.id === view.id) : undefined;
+  const doc = view.kind === 'doc' ? docs.find((d) => d.id === view.id) : undefined;
   const open = (v: View) => { setView(v); setQuery(''); };
   const jump = (docId: string, heading: string) => {
     open({ kind: 'doc', id: docId });
@@ -145,10 +179,18 @@ const GuideWorkspace: React.FC = () => {
           aria-label="Search the guide"
         />
       </header>
+      {live && (
+        <div className="guide-update" role="status">
+          {useLive
+            ? <>Showing the guide published {live.generatedAt.slice(0, 10)} (version {live.version}). <button type="button" className="guide-copy" onClick={() => setUseLive(false)}>Show the guide built into this version</button></>
+            : <>A newer guide was published {live.generatedAt.slice(0, 10)} (version {live.version}). <button type="button" className="guide-copy" onClick={() => setUseLive(true)}>Show the newer guide</button></>}
+        </div>
+      )}
+      {checkState === 'offline' && <p className="guide-note">Could not reach the published guide. Showing the guide built into this version.</p>}
       <div className="guide-layout">
         <nav className="guide-nav" aria-label="Guide pages">
           {SECTIONS.map((s) => {
-            const docs = GUIDE_DOCS.filter((d) => d.section === s.id);
+            const docs = shownGuide.docs.filter((d) => d.section === s.id);
             return (
               <div key={s.id} className="guide-nav__group">
                 <h3>{s.title}</h3>
@@ -159,7 +201,7 @@ const GuideWorkspace: React.FC = () => {
                 {s.id === 'writers' && (
                   <button type="button" className={`guide-nav__item${view.kind === 'presets' && !query ? ' is-active' : ''}`} onClick={() => open({ kind: 'presets' })}>Preset ids for shots</button>
                 )}
-                {docs.length === 0 && s.id === 'users' && <p className="guide-note">Coming in the next update.</p>}
+                {docs.length === 0 && <p className="guide-note">Coming in the next update.</p>}
               </div>
             );
           })}
@@ -182,7 +224,7 @@ const GuideWorkspace: React.FC = () => {
                 </button>
               ))}
             </div>
-          ) : view.kind === 'new' ? <WhatsNew fresh={fresh} />
+          ) : view.kind === 'new' ? <WhatsNew fresh={fresh} entries={changelog} />
             : view.kind === 'presets' ? <PresetTables />
             : doc ? <DocBody doc={doc} />
             : <p className="guide-note">This page is not in this version of the guide.</p>}
