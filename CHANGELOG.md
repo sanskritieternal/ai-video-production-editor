@@ -10,11 +10,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
-- Nothing recorded yet.
+- **The sound check flags a clip only when its loudest point reaches 0 dB.** The level was -0.5 dB, and a normal clip from a video model peaks at -1 to 0 dB, so 16 of the 38 clips of one film were flagged with the same message. The new level is -0.1 dB (on the measured Agni clips, 5 would be flagged instead of 16). The export's "Limit peaks" is on by default and keeps a clip that is close to 0 dB from clipping.
 
 ### Fixed
 
-- Nothing recorded yet.
+- **The AI Tools button no longer covers the last buttons of a page.** The floating button at the bottom right sat over the last row of a project page (for example Assemble rough cut on Filming) with nothing to scroll it clear. Project pages now end with 5.5 rem of space. Checked live: at the end of the Filming page the last content is above the button (697 px against 714 px; before it was below its top edge).
 
 ### Removed
 
