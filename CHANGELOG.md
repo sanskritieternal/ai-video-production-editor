@@ -15,6 +15,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
+- **A reference picture is saved once, not once per shot.** Every shot saved its own copy of each reference picture it was made with (`shot_01_context_1_name.jpg`, ...): a 38-shot project with 11 reference pictures held 252 copies, 201 MB. Pictures are now saved once under a name made from their content (`context_<hash>.jpg`) and every shot that used one points at it; a changed picture gets another name, so older shots keep the picture they were made with. On the real Agni data the new save writes 46 files, 38 MB. Projects saved earlier keep their per-shot copies as they are (nothing is moved or deleted) and open and save as before; checked live on the Agni project.
 - **A package import is written to disk at once.** The header said "Saved" while an imported package of 38 shots was still only in memory, because the autosave waits at least 60 seconds after the previous save. The import now asks for a save right after it is applied. Checked live: the 38 shots were in `project.json` about a second after clicking Import.
 
 ### Removed
