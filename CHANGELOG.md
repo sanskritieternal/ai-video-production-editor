@@ -20,6 +20,18 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.120] - 2026-11-27
+
+Built and checked from source; not packaged or tagged yet.
+
+### Added
+
+- **The local voices can be the backup when the free Edge voices are down.** On the Voice page, "If the free Edge voices fail" offers a new engine, "Local voices (free, offline; English and Hindi; slow)", next to Azure, Windows, Gemini, ElevenLabs and MiniMax. It costs nothing and sends nothing out. A Hindi batch is redone with a Hindi voice (hf_alpha), an English batch, or one whose voice has no known language, with an English voice (af_heart), or with the voice chosen for that language when it speaks it. A batch in a language the offline voices do not speak (Gujarati, for one) is not redone with a wrong voice: the page says why ("the offline voices speak English and Hindi only, and this voice speaks Gujarati"), and with the offline voice not installed it says that. The whole batch is redone, so one narration never mixes two voices, and with several speakers each keeps a different local voice (the storyboard narration follows the same rule). Checked live from source in an isolated window with the Edge voice service refused: English and Hindi lines were made with the local voice and the page said so, and Gujarati stopped with the sentence above. A real Edge outage has not been seen; this one was simulated by refusing the connection.
+
+### Changed
+
+- The backup list on the Voice page says the local voices are free (no "paid" warning is shown for them).
+
 ## [3.2.119] - 2026-11-27
 
 Packaged and tagged v3.2.119.

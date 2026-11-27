@@ -2,7 +2,7 @@
 // page and follows the same backup rule when the free Edge voices are down.
 import type { MediaItem } from '../types';
 import { confirmAction } from './appDialogs';
-import { BACKUP_ENGINE_LABELS, resolveBackupSettings, runVoiceBatch, type BatchOutcome, type ClipResult, type PrimarySettings } from './voiceFallback';
+import { BACKUP_ENGINE_LABELS, localBackupProblem, resolveBackupSettings, runVoiceBatch, type BatchOutcome, type ClipResult, type PrimarySettings } from './voiceFallback';
 import {
   GEMINI_ALL_VOICES, VOICE_ENGINE_LABELS, edgeVoiceShortLabel, fetchEdgeVoices, fetchWindowsVoices, hasAzureCredentials, isDesktopEngineAvailable, loadAzureCredentials,
   loadBackupSettings, loadSpeakerVoices, loadVoiceSettings, recordEdgeHealth, speakerVoiceGroup, usesNeuralVoiceList, type VoiceEngine, type VoiceSettings,
@@ -63,7 +63,11 @@ export const makeNarration = async (
   let target: VoiceSettings | { unavailable: string };
   if (!isDesktopEngineAvailable(engine)) target = { unavailable: `${BACKUP_ENGINE_LABELS[backup.engine]} need the desktop app` };
   else if (engine === 'azure' && !hasAzureCredentials(loadAzureCredentials())) target = { unavailable: 'no Azure Speech key and region are set' };
-  else {
+  else if (engine === 'local') {
+    const status = await fetchLocalVoiceStatus().catch(() => null);
+    const resolved = resolveBackupSettings(settings, backup) as VoiceSettings;
+    target = status && !status.installed ? { unavailable: 'the offline voice is not installed yet (Voice page, Local voices tab)' } : !resolved.voice ? { unavailable: localBackupProblem(settings.voice) } : resolved;
+  } else {
     const installed = engine === 'windows' ? await fetchWindowsVoices().catch(() => []) : [];
     const resolved = resolveBackupSettings(settings, backup, installed) as VoiceSettings;
     target = engine === 'windows' && !resolved.voice ? { unavailable: 'no Windows voice is installed' } : resolved;
@@ -97,9 +101,11 @@ export const makeNarration = async (
     if (cast && !('unavailable' in target)) {
       const named = [...new Set(speakers.filter((name): name is string => Boolean(name)))];
       const installed = backup.engine === 'windows' ? await fetchWindowsVoices().catch(() => []) : [];
+      const localVoices = backup.engine === 'local' ? ((await fetchLocalVoiceStatus().catch(() => null))?.voices || []) : [];
       const candidates: VoiceOption[] = backup.engine === 'gemini'
         ? GEMINI_ALL_VOICES.map((voice) => ({ id: voice }))
-        : backup.engine === 'windows' ? installed.map((voice) => ({ id: voice.name, locale: voice.locale, gender: voice.gender })) : [];
+        : backup.engine === 'windows' ? installed.map((voice) => ({ id: voice.name, locale: voice.locale, gender: voice.gender }))
+          : backup.engine === 'local' ? localVoices.map((voice) => ({ id: voice.id, locale: voice.locale, gender: voice.gender })) : [];
       const primaryVoices = Object.fromEntries(named.map((name) => [name, voices[speakers.indexOf(name)]]));
       const backupVoices = assignBackupSpeakerVoices(backup.engine, named, primaryVoices, target.voice, candidates);
       backupFor = (index, resolved) => ({ ...resolved, voice: (speakers[index] && backupVoices[speakers[index]!]) || resolved.voice });

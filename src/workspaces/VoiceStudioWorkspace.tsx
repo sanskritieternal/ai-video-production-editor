@@ -5,7 +5,7 @@ import { confirmAction, notify } from '../services/appDialogs';
 import { placeDialogue, placeSounds, shotSpans } from '../services/cueTimeline';
 import { estimateNarrationSeconds, wordCount } from '../services/scriptFlow';
 import {
-  BACKUP_ENGINES, BACKUP_ENGINE_LABELS, FAILURE_POLICY_LABELS, backupKeepsVoice, resolveBackupSettings, runVoiceBatch, voiceLanguage,
+  BACKUP_ENGINES, BACKUP_ENGINE_LABELS, FAILURE_POLICY_LABELS, backupKeepsVoice, localBackupProblem, resolveBackupSettings, runVoiceBatch, voiceLanguage,
   type BackupEngine, type BackupSettings, type BatchOutcome, type ClipResult, type EdgeHealth, type FailurePolicy, type PrimarySettings,
 } from '../services/voiceFallback';
 import {
@@ -260,9 +260,10 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   }, []);
   // The offline voice: what the desktop app says about it, read when its tab is shown (and kept for the speaker lists).
   useEffect(() => {
-    if (settings.engine !== 'local' || !isDesktopEngineAvailable('local')) return;
+    // The status is also wanted when the offline voices are only the backup (their list and whether they are installed).
+    if ((settings.engine !== 'local' && backup.engine !== 'local') || !isDesktopEngineAvailable('local')) return;
     fetchLocalVoiceStatus().then(setLocalStatus).catch(() => undefined);
-  }, [settings.engine]);
+  }, [settings.engine, backup.engine]);
   useEffect(() => {
     if (initialText && initialText.trim()) {
       setText(initialText);
@@ -497,6 +498,12 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     const engine = backup.engine as VoiceEngine;
     if (!isDesktopEngineAvailable(engine)) return { unavailable: `${BACKUP_ENGINE_LABELS[backup.engine]} need the desktop app` };
     if (engine === 'azure' && !hasAzureCredentials(azure)) return { unavailable: 'no Azure Speech key and region are set' };
+    if (engine === 'local') {
+      const status = localStatus || await fetchLocalVoiceStatus().catch(() => null);
+      if (status && !status.installed) return { unavailable: 'the offline voice is not installed yet (Local voices tab, Install)' };
+      const chosen = resolveBackupSettings(settings, backup) as VoiceSettings;
+      return chosen.voice ? chosen : { unavailable: localBackupProblem(settings.voice) };
+    }
     // The Windows list may still be loading when Speak is pressed right after choosing the backup.
     const installed = engine === 'windows' && !windowsVoices.length ? await fetchWindowsVoices().catch(() => []) : windowsVoices;
     const resolved = resolveBackupSettings(settings, backup, installed) as VoiceSettings;
@@ -527,7 +534,8 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
       const installed = backup.engine === 'windows' && !windowsVoices.length ? await fetchWindowsVoices().catch(() => [] as WindowsVoice[]) : windowsVoices;
       const candidates: VoiceOption[] = backup.engine === 'gemini'
         ? GEMINI_ALL_VOICES.map((voice) => ({ id: voice }))
-        : backup.engine === 'windows' ? installed.map((voice) => ({ id: voice.name, locale: voice.locale, gender: voice.gender })) : [];
+        : backup.engine === 'windows' ? installed.map((voice) => ({ id: voice.name, locale: voice.locale, gender: voice.gender }))
+          : backup.engine === 'local' ? (localStatus?.voices || []).map((voice) => ({ id: voice.id, locale: voice.locale, gender: voice.gender })) : [];
       const primaryVoices = Object.fromEntries(named.map((name) => [name, speakerBatch.voices[speakerBatch.speakers.indexOf(name)]]));
       const backupVoices = assignBackupSpeakerVoices(backup.engine, named, primaryVoices, target.voice, candidates);
       backupFor = (index, resolved) => {
@@ -1647,6 +1655,11 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                         <select className="app-select app-select--compact" value={backupVoice} onChange={(event) => setBackupVoice(event.target.value)} aria-label="Backup voice">
                           <option value="">Automatic (matching language)</option>
                           {windowsVoices.map((voice) => <option key={voice.name} value={voice.name}>{voice.name.replace(/^Microsoft\s+/, '')} · {voice.locale}</option>)}
+                        </select>
+                      ) : backup.engine === 'local' ? (
+                        <select className="app-select app-select--compact" value={backupVoice} onChange={(event) => setBackupVoice(event.target.value)} aria-label="Backup voice" data-testid="backup-local-voice">
+                          <option value="">Automatic (English or Hindi, matching the batch)</option>
+                          {(localStatus?.voices || []).map((voice) => <option key={voice.id} value={voice.id}>{voice.label}</option>)}
                         </select>
                       ) : (
                         <input className="app-input app-input--compact text-xs" placeholder={backup.engine === 'elevenlabs' ? 'ElevenLabs voice ID' : 'MiniMax voice ID (empty = default)'} value={backupVoice} onChange={(event) => setBackupVoice(event.target.value)} aria-label="Backup voice" />
