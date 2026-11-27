@@ -10,6 +10,22 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
+- Nothing recorded yet.
+
+### Fixed
+
+- Nothing recorded yet.
+
+### Removed
+
+- Nothing recorded yet.
+
+## [3.2.118] - 2026-11-27
+
+Packaged and tagged v3.2.118. (3.2.114 to 3.2.117 are used by another unmerged branch, so this build skips them.)
+
+### Changed
+
 - **The package import preview lists the extra assets** (the thumbnail or poster entries of a package), as "1 extra asset (thumbnails, posters; the pictures are made later)". They were imported but not shown.
 - **The format document says that `drawn: video` leaves the typeface of title and chapter cards to the video model** (cards of one film came out in different typefaces) and that `drawn: app` gives one typeface.
 
