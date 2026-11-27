@@ -329,7 +329,7 @@ const TitlesPanel: React.FC<TitlesPanelProps> = ({
 }) => {
   const transcriptionProvider = getTranscriptionProvider();
   const transcriptionReady = isTranscriptionProviderConfigured(apiKeyReady);
-  const transcriptionLabel = transcriptionProvider === 'elevenlabs-scribe-v3' ? 'ElevenLabs Scribe v3' : 'Gemini Flash';
+  const transcriptionLabel = transcriptionProvider === 'elevenlabs-scribe-v3' ? 'ElevenLabs Scribe v3' : transcriptionProvider === 'local-whisper' ? 'Whisper on this computer' : 'Gemini Flash';
   const transcriptionKeyLabel = transcriptionProvider === 'elevenlabs-scribe-v3' ? 'ElevenLabs' : 'Gemini';
   const reviewFindings = useMemo(() => buildTitleReview(timelineClips, mediaItems), [mediaItems, timelineClips]);
   const selectedClipHasText = Boolean(selectedClip?.textConfig);
@@ -525,7 +525,7 @@ const TitlesPanel: React.FC<TitlesPanelProps> = ({
               <button type="button" className="edit-text-btn edit-text-btn--primary w-full justify-center" onClick={() => void handleGenerateSubtitles()} disabled={!canTranscribe || subtitleStatus.state === 'running'}>
                 {subtitleStatus.state === 'running' ? 'Transcribing…' : 'Generate subtitles'}
               </button>
-              {!transcriptionReady && <p className="pk-hint" style={{ color: 'var(--app-warm)' }}>Add a {transcriptionKeyLabel} API key in Settings first.</p>}
+              {!transcriptionReady && <p className="pk-hint" style={{ color: 'var(--app-warm)' }}>{transcriptionProvider === 'local-whisper' ? 'The offline transcription needs the desktop app and its model (Voice page, Offline transcription).' : `Add a ${transcriptionKeyLabel} API key in Settings first.`}</p>}
               {transcriptionReady && !canTranscribe && <p className="pk-hint">Select a video or audio clip on the timeline.</p>}
               {subtitleStatus.message && (
                 <div className={`pk-alert ${subtitleStatus.state === 'done' ? 'pk-alert--ok' : subtitleStatus.state === 'error' ? 'pk-alert--danger' : 'pk-alert--info'}`}>{subtitleStatus.message}</div>

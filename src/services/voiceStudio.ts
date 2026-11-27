@@ -8,18 +8,20 @@ import { audioTagsText, geminiSpeechText, usesAudioTags } from './voiceMood';
 import { effectiveTuning } from './elevenLabsSettings';
 import { DEFAULT_VOICES } from './voiceDefaults';
 import { registerBlobUrl } from '../utils/blobRegistry';
+import { noteLocalSpeed } from './localVoice';
 import { DEFAULT_BACKUP, healthIsStale, nextHealth, type BackupSettings, type EdgeHealth } from './voiceFallback';
 import {
   DEFAULT_VOICE_SERVER, bindKeyToServer, buildDownloadRequest, buildSpeechRequest, buildVoicesRequest, keyForServer, parseSpeechResponse, parseVoiceList, sanitizeVoiceServer,
   serverHostLabel, voiceServerFailureMessage, voiceServerIsMetered, type ServerVoice, type StoredServerKey, type VoiceServerSettings,
 } from './voiceServer';
 
-export type VoiceEngine = 'edge' | 'azure' | 'windows' | 'gemini' | 'elevenlabs' | 'minimax' | 'custom';
-export const VOICE_ENGINES: VoiceEngine[] = ['edge', 'azure', 'windows', 'gemini', 'elevenlabs', 'minimax', 'custom'];
+export type VoiceEngine = 'edge' | 'azure' | 'windows' | 'local' | 'gemini' | 'elevenlabs' | 'minimax' | 'custom';
+export const VOICE_ENGINES: VoiceEngine[] = ['edge', 'azure', 'windows', 'local', 'gemini', 'elevenlabs', 'minimax', 'custom'];
 export const VOICE_ENGINE_LABELS: Record<VoiceEngine, string> = {
   edge: 'Edge neural voices (free)',
   azure: 'Azure neural voices',
   windows: 'Windows voices',
+  local: 'Local voices (offline)',
   gemini: 'Gemini voices',
   elevenlabs: 'ElevenLabs',
   minimax: 'MiniMax',
@@ -29,6 +31,7 @@ export const VOICE_ENGINE_NOTES: Record<VoiceEngine, string> = {
   edge: 'Free Microsoft neural voices in 140+ languages. No key needed; desktop app only. Uses an unofficial Microsoft service that can change without notice.',
   azure: 'The same Microsoft neural voices through the official Azure AI Speech API. Needs your Azure Speech key and region; free tier about 500,000 characters a month, then paid.',
   windows: "Voices built into Windows: free, offline and always available, but plainer. Other languages need that language's Windows speech pack.",
+  local: 'Free neural voices that run on this computer with no internet and no key (Kokoro, English and Hindi). Installed once, about 126 MB, on your word. Slower than real time on a computer without a strong graphics card.',
   gemini: 'Uses your Gemini key. 30 expressive voices that read most languages.',
   elevenlabs: 'Uses your ElevenLabs key and credits. Your own and library voices.',
   minimax: 'Uses your Replicate key (MiniMax Speech 02 HD).',
@@ -127,7 +130,7 @@ export { splitIntoClips, type ClipSplit } from './voiceClipSplit';
 
 export const isEdgeAvailable = () => typeof window !== 'undefined' && Boolean(window.electron?.edgeTts);
 export const isDesktopEngineAvailable = (engine: VoiceEngine) => typeof window !== 'undefined' && Boolean(
-  engine === 'edge' ? window.electron?.edgeTts : engine === 'azure' ? window.electron?.azureTts : engine === 'windows' ? window.electron?.windowsTts : true);
+  engine === 'edge' ? window.electron?.edgeTts : engine === 'azure' ? window.electron?.azureTts : engine === 'windows' ? window.electron?.windowsTts : engine === 'local' ? window.electron?.localVoice : true);
 
 const AZURE_KEY = 'azure_speech_key';
 const AZURE_REGION = 'azure_speech_region';
@@ -260,7 +263,7 @@ export const bytesToUrl = (bytes: Uint8Array, mimeType: string): string => {
 
 const slug = (text: string) => text.replace(/[^\p{L}\p{M}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '').slice(0, 24) || 'voice';
 
-const BRIDGE_LABEL: Record<'edge' | 'azure' | 'windows', string> = { edge: 'Edge voice', azure: 'Azure voice', windows: 'Windows voice' };
+const BRIDGE_LABEL: Record<'edge' | 'azure' | 'windows' | 'local', string> = { edge: 'Edge voice', azure: 'Azure voice', windows: 'Windows voice', local: 'Local voice' };
 
 type BridgeResult = {
   ok: boolean; bytes?: Uint8Array; mimeType?: string; error?: string;
@@ -273,16 +276,18 @@ const wordTimingsFrom = (result: BridgeResult): Pick<MediaItem, 'wordTimings' | 
   return words.length ? { wordTimings: words.map(({ text, start, end }) => ({ text, start, end })), wordTimingSource: 'edge' } : {};
 };
 
-/** Edge, Azure and Windows voices run in the desktop app's main process. */
-const synthesizeDesktop = async (engine: 'edge' | 'azure' | 'windows', text: string, settings: VoiceSettings): Promise<MediaItem> => {
+/** Edge, Azure, Windows and local voices run in the desktop app's main process (the local one in a worker process of its own). */
+const synthesizeDesktop = async (engine: 'edge' | 'azure' | 'windows' | 'local', text: string, settings: VoiceSettings): Promise<MediaItem> => {
   const desktop = typeof window !== 'undefined' ? window.electron : undefined;
   const payload = { text, voice: settings.voice, rate: settings.rate, pitch: settings.pitch, volume: settings.volume };
   let result: BridgeResult;
   if (engine === 'edge' && desktop?.edgeTts) result = await desktop.edgeTts.synthesize(payload);
   else if (engine === 'azure' && desktop?.azureTts) result = await desktop.azureTts.synthesize({ ...payload, ...loadAzureCredentials() });
   else if (engine === 'windows' && desktop?.windowsTts) result = await desktop.windowsTts.synthesize(payload);
+  else if (engine === 'local' && desktop?.localVoice) result = await desktop.localVoice.synthesize({ text, voice: settings.voice, rate: settings.rate });
   else throw new Error(`${VOICE_ENGINE_LABELS[engine]} need the desktop app.`);
   if (!result.ok || !result.bytes) throw new Error(result.error || `${BRIDGE_LABEL[engine]} generation failed.`);
+  if (engine === 'local') noteLocalSpeed((result as { seconds?: number }).seconds, (result as { workMs?: number }).workMs);
   const bytes = result.bytes instanceof Uint8Array ? result.bytes : new Uint8Array(result.bytes as ArrayLike<number>);
   const mimeType = result.mimeType || 'audio/mpeg';
   const url = bytesToUrl(bytes, mimeType);
@@ -370,7 +375,7 @@ export const synthesizeVoice = async (text: string, settings: VoiceSettings): Pr
   const clean = String(text || '').trim();
   if (!clean) throw new Error('There is no text to speak.');
   if (settings.engine === 'custom') return synthesizeWithServer(clean, settings);
-  if (settings.engine === 'edge' || settings.engine === 'azure' || settings.engine === 'windows') return synthesizeDesktop(settings.engine, clean, settings);
+  if (settings.engine === 'edge' || settings.engine === 'azure' || settings.engine === 'windows' || settings.engine === 'local') return synthesizeDesktop(settings.engine, clean, settings);
   const voice = settings.voice?.trim() || undefined;
   let item: MediaItem;
   if (settings.engine === 'gemini') item = await (await import('./geminiService')).generateSpeechWithTTS(geminiSpeechText(clean, settings.style), undefined, voice || 'Kore');
@@ -379,8 +384,8 @@ export const synthesizeVoice = async (text: string, settings: VoiceSettings): Pr
   return { ...item, name: `${settings.engine}_${slug(clean)}.${item.name?.split('.').pop() || 'mp3'}`, prompt: clean, generatedBy: `${VOICE_ENGINE_LABELS[settings.engine]} ${voice || 'default'}` };
 };
 
-/** Paid engines spend credits; Edge and Windows voices are free, and so is a custom server on your own side. */
-export const engineIsPaid = (engine: VoiceEngine) => (engine === 'custom' ? voiceServerIsMetered(loadVoiceServer()) : engine !== 'edge' && engine !== 'windows');
+/** Paid engines spend credits; Edge, Windows and local voices are free, and so is a custom server on your own side. */
+export const engineIsPaid = (engine: VoiceEngine) => (engine === 'custom' ? voiceServerIsMetered(loadVoiceServer()) : engine !== 'edge' && engine !== 'windows' && engine !== 'local');
 
 /** Engines whose voices are Microsoft neural voice names (the Edge voice list applies to both). */
 export const usesNeuralVoiceList = (engine: VoiceEngine) => engine === 'edge' || engine === 'azure';

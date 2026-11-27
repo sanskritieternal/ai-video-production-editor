@@ -7,8 +7,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { MediaItem, ReferenceItem } from '../types';
 import { confirmAction, notify } from '../services/appDialogs';
 import {
-  checkConsent, describeConsent, describeProfile, lockVoice, profileSettings, profileUnusableReason, type CharacterVoiceProfile, type ConsentAnswer,
+  checkConsent, describeConsent, describeProfile, keepReference, lockVoice, profileSettings, profileUnusableReason, withReference, type CharacterVoiceProfile, type ConsentAnswer,
 } from '../services/characterVoice';
+import { REFERENCE_MIN_SECONDS, describeReference } from '../services/voiceReference';
 import {
   SAMPLE_RATE, SAMPLE_RULES, analyzeSample, encodeWav16, prepareReference, resampleLinear, totalAdvice, type SampleAnalysis, type SampleInput,
 } from '../services/voiceSample';
@@ -65,6 +66,8 @@ const CharacterVoicesDialog: React.FC<Props> = ({ references, setReferences, set
   const [cleanSamples, setCleanSamples] = useState(true);
   const [design, setDesign] = useState<Record<string, DesignState>>({});
   // Voices read from a file: who each one is for (the character with the same name unless changed), before anything is applied.
+  // The Media Bin clip chosen to be kept as the reference voice of the selected character.
+  const [referenceClip, setReferenceClip] = useState('');
   const [importRows, setImportRows] = useState<ImportRow[] | null>(null);
   const [importChoices, setImportChoices] = useState<Record<number, string | null>>({});
   const [importSkipped, setImportSkipped] = useState<string[]>([]);
@@ -75,7 +78,7 @@ const CharacterVoicesDialog: React.FC<Props> = ({ references, setReferences, set
   const keyReady = hasElevenLabsKey();
   const mediaChoices = useMemo(() => mediaItems.filter((item) => item.type === 'audio' || item.type === 'video').slice(0, 80), [mediaItems]);
 
-  useEffect(() => { setAnswer(''); setPerson(''); setTestClip(null); }, [selectedId]);
+  useEffect(() => { setAnswer(''); setPerson(''); setTestClip(null); setReferenceClip(''); }, [selectedId]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && !busy) onClose(); };
     window.addEventListener('keydown', onKey);
@@ -92,7 +95,7 @@ const CharacterVoicesDialog: React.FC<Props> = ({ references, setReferences, set
     if (character.voiceProfile && !(await confirmAction(`${character.name} speaks with ${describeProfile(character.voiceProfile)}. Replace it with ${describeProfile(profile)}?`, { title: 'Replace the locked voice?', confirmLabel: 'Replace' }))) return;
     patchCharacter(character.id, (reference) => ({
       ...reference,
-      voiceProfile: profile,
+      voiceProfile: keepReference(reference.voiceProfile, profile),
       // The existing ElevenLabs voiceover flows read this field.
       ...(profile.engine === 'elevenlabs' && profile.voice.trim() ? { elevenLabsVoiceId: profile.voice.trim() } : {}),
     }));
@@ -103,6 +106,32 @@ const CharacterVoicesDialog: React.FC<Props> = ({ references, setReferences, set
     if (!(await confirmAction(`Remove the locked voice of ${character.name}? Lines will use the voice chosen on the Voice page again. A voice made at ElevenLabs stays in your ElevenLabs account.`, { title: 'Remove the locked voice?', confirmLabel: 'Remove', danger: true }))) return;
     patchCharacter(character.id, ({ voiceProfile: _removed, ...reference }) => reference as ReferenceItem);
     setTestClip(null);
+  };
+  /** Keeps the voice of a Media Bin clip as the character's reference: the fingerprint is made on this computer and only it is kept. */
+  const keepReferenceFrom = async (character: ReferenceItem) => {
+    const profile = character.voiceProfile;
+    const item = mediaItems.find((entry) => entry.id === referenceClip);
+    if (!profile || !item) return;
+    setBusy('reference');
+    try {
+      const { fetchLocalSpeakerStatus, referenceFromClip } = await import('../services/localSpeaker');
+      const status = await fetchLocalSpeakerStatus();
+      if (!status) { notify('The reference voice needs the desktop app.', { tone: 'info' }); return; }
+      if (!status.installed) { notify('Install the speaker tools first: on the Voice page open "Speaker tools (offline)" and press Install (two small files, free, they run on this computer).', { tone: 'info' }); return; }
+      const made = await referenceFromClip(item, item.name);
+      if (!('reference' in made)) { notify(made.message, { tone: 'warning' }); return; }
+      patchCharacter(character.id, (entry) => (entry.voiceProfile ? { ...entry, voiceProfile: withReference(entry.voiceProfile, made.reference) } : entry));
+      setReferenceClip('');
+      notify(`The voice of "${item.name}" is kept as the reference of ${character.name}. New lines are checked against it.`, { tone: 'success' });
+    } catch (error) {
+      notify(errorText(error), { tone: 'warning' });
+    } finally {
+      setBusy(null);
+    }
+  };
+  const removeReference = (character: ReferenceItem) => {
+    if (!character.voiceProfile?.reference) return;
+    patchCharacter(character.id, (entry) => (entry.voiceProfile ? { ...entry, voiceProfile: withReference(entry.voiceProfile, null) } : entry));
   };
   const playTest = async (character: ReferenceItem) => {
     const profile = character.voiceProfile;
@@ -190,7 +219,7 @@ const CharacterVoicesDialog: React.FC<Props> = ({ references, setReferences, set
       const description = checkDescription(state.description);
       const voiceId = await createDesignedVoice({ name: character.name, description, generatedVoiceId: preview.generatedVoiceId });
       const profile = lockVoice({ engine: 'elevenlabs', voice: voiceId, rate: 0, pitch: 0, volume: 0 }, { design: { provider: 'elevenlabs', voiceId, description }, consent: consent.consent });
-      patchCharacter(character.id, (reference) => ({ ...reference, voiceProfile: profile, elevenLabsVoiceId: voiceId }));
+      patchCharacter(character.id, (reference) => ({ ...reference, voiceProfile: keepReference(reference.voiceProfile, profile), elevenLabsVoiceId: voiceId }));
       patchDesign(character, { previews: [] });
       notify(`${character.name} now speaks with a voice designed from the description.`, { tone: 'success' });
     } catch (error) {
@@ -263,7 +292,7 @@ This replaces the voice ${character.name} has now (${describeProfile(character.v
         { engine: 'elevenlabs', voice: result.voiceId, rate: 0, pitch: 0, volume: 0 },
         { clone: { provider: 'elevenlabs', voiceId: result.voiceId, sampleCount: used.length, sampleSeconds: prepared.seconds, requiresVerification: result.requiresVerification, libraryMatch: result.libraryMatch }, consent: consent.consent },
       );
-      patchCharacter(character.id, (reference) => ({ ...reference, voiceProfile: profile, elevenLabsVoiceId: result.voiceId }));
+      patchCharacter(character.id, (reference) => ({ ...reference, voiceProfile: keepReference(reference.voiceProfile, profile), elevenLabsVoiceId: result.voiceId }));
       // The joined sample stays with the project, for any engine that can use it later.
       onAddMedia({ id: `voice-sample-${Date.now().toString(36)}`, name: `${character.name} voice sample.wav`, type: 'audio', url: bytesToUrl(prepared.wav, 'audio/wav'), source: 'generated', generatedBy: 'Voice sample (tidied and joined)', duration: prepared.seconds });
       notify(
@@ -390,6 +419,21 @@ This replaces the voice ${character.name} has now (${describeProfile(character.v
                           <button type="button" className="app-button text-[11px]" disabled={Boolean(busy)} onClick={() => void clearVoice(selected)}>Remove</button>
                         </div>
                         {testClip?.id === selected.id && <audio controls src={testClip.url} className="h-8 w-full" preload="metadata" data-testid="character-test-audio" />}
+                        <div className="flex flex-col gap-1 border-t border-fg/10 pt-2" data-testid="character-reference">
+                          <div><strong>Reference voice</strong>{' '}<span className="text-fg-muted" data-testid="character-reference-state">{selected.voiceProfile.reference ? describeReference(selected.voiceProfile.reference) : 'none kept'}</span></div>
+                          <p className="text-[11px] text-fg-subtle">
+                            Keep a clip of {selected.name} sounding the way they should (at least {REFERENCE_MIN_SECONDS} s of speech). New lines are compared with it on this computer, free and offline, and the tools stop a line that sounds like a different voice before it goes on the Timeline.
+                            Only the fingerprint of the voice is kept with the character, never the clip. It needs the speaker tools (Voice page).
+                          </p>
+                          <div className="flex flex-wrap gap-1">
+                            <select className="app-select app-select--compact min-w-[160px] flex-1 text-[11px]" value={referenceClip} onChange={(event) => setReferenceClip(event.target.value)} aria-label="Clip to keep as the reference voice" data-testid="reference-clip">
+                              <option value="">Choose a clip from the Media Bin…</option>
+                              {mediaChoices.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                            </select>
+                            <button type="button" className="app-button app-secondary text-[11px]" disabled={!referenceClip || Boolean(busy)} onClick={() => void keepReferenceFrom(selected)} data-testid="reference-keep">{busy === 'reference' ? 'Working…' : selected.voiceProfile.reference ? 'Replace the reference' : 'Keep as the reference'}</button>
+                            {selected.voiceProfile.reference && <button type="button" className="app-button text-[11px]" disabled={Boolean(busy)} onClick={() => removeReference(selected)} data-testid="reference-remove">Remove the reference</button>}
+                          </div>
+                        </div>
                       </div>
                     ) : (
                       <div className="flex flex-col gap-2 rounded-lg border border-dashed border-fg/15 p-2 text-xs">

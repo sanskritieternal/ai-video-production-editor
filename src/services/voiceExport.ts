@@ -35,7 +35,7 @@ export const buildVoiceExport = (characters: Array<{ name: string; voiceProfile?
     format: VOICE_EXPORT_FORMAT,
     version: VOICE_EXPORT_VERSION,
     exportedAt: now,
-    note: 'Character voices. No audio and no keys are in this file. An ElevenLabs voice works only in the account that made it.',
+    note: 'Character voices. No audio and no keys are in this file; a reference voice is only the fingerprint of a voice (numbers), never a recording. An ElevenLabs voice works only in the account that made it.',
     voices,
   }, null, 2);
 };
