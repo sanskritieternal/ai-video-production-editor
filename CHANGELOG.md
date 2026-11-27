@@ -40,6 +40,27 @@ Packaged and tagged v3.2.112.
 
 - Nothing recorded yet.
 
+## [3.2.115] - 2026-11-27
+
+Built and checked from source; not packaged or tagged yet.
+
+### Added
+
+- **Offline transcription: Whisper on this computer, free and with nothing sent out.** A new **Offline transcription** box on the Voice page installs Whisper base on your word (one download of 208 MB from the official sherpa-onnx release, checked against its pinned SHA-256; about 160 MB stay on disk, in the same folder as the other offline models). Tick *Use it for transcription*, or choose **Whisper on this computer (offline, free)** under Settings → Subtitle transcription, and every place that transcribes (word times on a clip, Dub a clip, `voice_dub_lines`, `voice_captions`, `voice_check_speech`, subtitles from a clip) runs it. It is free, so those places no longer ask the "this can use credits" question and the tools need no `confirm`.
+- A recording is cut at its pauses into stretches of up to 28 seconds (Whisper reads 30 at a time), each stretch is read, and the words are placed on the speech in the sound. The Activity panel shows the progress, and it can be canceled between two stretches. A stretch that reads like the filler Whisper invents on noise is left out.
+- With **Tell the speakers apart on this computer** (3.2.114) it is a fully offline dub: words from Whisper, who speaks from the speaker tools.
+
+### Fixed
+
+- A transcribed clip whose word times were only placed on the speech is now marked "sound" (not "transcript"), so captions say they are placed and trimming does not trust them as measured.
+
+### Checked and not checked
+
+- Checked: the type check and the full test suite (2333 tests, none failed; 15 of them new for this release; one unrelated network test failed once while the computer was busy and passed on its own and on a second full run). Live, in the app run from source in an isolated window: the real install (74 s, checksum matched, only the three int8 files kept), English dub lines read exactly ("The morning train leaves the station at 6 and nobody ever seems to be late."), an 85-second recording in three stretches, no credits question, the Voice page box and the Settings choice, and the speed: about 0.2 to 0.3 seconds of work for each second of speech on this PC.
+- **Word times are placed, not measured.** Against a 19-second Edge clip whose real word times were known (60 words): the start of a word was within 0.1 s for 24, within 0.25 s for 51 and within 0.41 s for all 60 (mean error 0.15 s). A word can land further off where Whisper leaves a sentence out. Good for captions, not for editing to the frame.
+- **Hindi is poor at this size.** Whisper base wrote a Hindi sentence in Latin letters with wrong words ("Subhah ki ghar, iksha hap bhajhe station se nikalti hai…"). English is the language it suits; the box says so. A larger model (small is 609 MB, turbo 537 MB) would do better and needs your OK to download.
+- Not checked: real recordings of people (only synthetic voices and one Edge voice were used), noisy audio and music, languages other than English and Hindi, the packaged app and macOS.
+
 ## [3.2.114] - 2026-11-27
 
 Built and checked from source; not packaged or tagged yet.

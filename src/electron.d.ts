@@ -57,6 +57,15 @@ declare global {
                 diarize: (payload: { samples: Float32Array; rate: number; numSpeakers?: number; threshold?: number }) => Promise<{ ok: boolean; segments?: Array<{ start: number; end: number; speaker: number }>; speakers?: number; seconds?: number; workMs?: number; needsInstall?: boolean; error?: string }>;
                 stop: () => Promise<{ ok: boolean }>;
             };
+            localWhisper?: {
+                /** The offline transcription (Whisper base): where its model is and whether it is installed. */
+                status: () => Promise<import('./services/localWhisper').LocalWhisperStatus>;
+                install: () => Promise<{ ok: boolean; error?: string; canceled?: boolean; status?: import('./services/localWhisper').LocalWhisperStatus }>;
+                cancelInstall: () => Promise<{ ok: boolean; error?: string }>;
+                /** What Whisper hears in one stretch of speech of up to 30 seconds (no time for each word). */
+                transcribe: (payload: { samples: Float32Array; rate: number; language?: string }) => Promise<{ ok: boolean; text?: string; lang?: string; seconds?: number; workMs?: number; needsInstall?: boolean; error?: string }>;
+                stop: () => Promise<{ ok: boolean }>;
+            };
             customVoice?: {
                 /** Sends one request to the user's own voice server from the main process (no page rules, no redirects followed). */
                 request: (payload: { url: string; method?: 'GET' | 'POST'; headers?: Record<string, string>; body?: string; timeoutMs?: number; maxBytes?: number }) => Promise<import('./services/voiceServer').ServerResponse>;

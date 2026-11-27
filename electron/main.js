@@ -719,7 +719,12 @@ const localSpeaker = require('./local-speaker').registerLocalSpeakerIpc(ipcMain,
   workerFile: localWorkerFile,
   forkWorker: (file) => utilityProcess.fork(file, [], { serviceName: 'Local speaker tools' }),
 });
-app.on('will-quit', () => { localVoice.stopWorker(); localSpeaker.stopWorker(); });
+const localWhisper = require('./local-whisper').registerLocalWhisperIpc(ipcMain, {
+  store: localModelStore,
+  workerFile: localWorkerFile,
+  forkWorker: (file) => utilityProcess.fork(file, [], { serviceName: 'Local transcription' }),
+});
+app.on('will-quit', () => { localVoice.stopWorker(); localSpeaker.stopWorker(); localWhisper.stopWorker(); });
 require('./custom-voice-server').registerCustomVoiceIpc(ipcMain);
 // Native OpenFX host sidecar (native/ofx-host): scan, proxy renders and bakes.
 const ofxIpc = registerOfxIpc(ipcMain, { getFfmpegPath: () => ffmpegBinaryPath });

@@ -62,9 +62,12 @@ import VoiceServerBox from '../components/VoiceServerBox';
 import VoiceModelsPanel from '../components/VoiceModelsPanel';
 import LocalVoicePanel from '../components/LocalVoicePanel';
 import SpeakerToolsBox from '../components/SpeakerToolsBox';
+import LocalWhisperBox from '../components/LocalWhisperBox';
+import { fetchLocalWhisperStatus, isLocalWhisperBridgeAvailable, type LocalWhisperStatus } from '../services/localWhisper';
 import { checkClipsForDrift, fetchLocalSpeakerStatus, isSpeakerBridgeAvailable, type LocalSpeakerStatus } from '../services/localSpeaker';
 import { VERDICT_LABELS, type DriftRow } from '../services/voiceDrift';
 import { fetchLocalVoiceStatus, localVoiceLocale, type LocalVoiceStatus } from '../services/localVoice';
+import { transcriptionIsFree } from '../services/transcriptionService';
 import CharacterVoicesDialog from '../components/CharacterVoicesDialog';
 import { describeProfile, profileSettings, voiceForShot, voiceForSpeaker, type CharacterVoiceMatch } from '../services/characterVoice';
 import { AudioIcon, DownloadIcon, PlayIcon, SearchIcon, TrashIcon } from '../components/icons';
@@ -171,6 +174,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const [localStatus, setLocalStatus] = useState<LocalVoiceStatus | null>(null);
   // The offline speaker tools, and what the last "Check voices" found: a row for each clip, by the id of its audio.
   const [speakerStatus, setSpeakerStatus] = useState<LocalSpeakerStatus | null>(null);
+  const [whisperStatus, setWhisperStatus] = useState<LocalWhisperStatus | null>(null);
   const [drift, setDrift] = useState<Record<string, DriftRow>>({});
   const [driftNote, setDriftNote] = useState<string | null>(null);
   const [showBackup, setShowBackup] = useState(false);
@@ -244,6 +248,10 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   useEffect(() => {
     if (!isSpeakerBridgeAvailable()) return;
     fetchLocalSpeakerStatus().then(setSpeakerStatus).catch(() => undefined);
+  }, []);
+  useEffect(() => {
+    if (!isLocalWhisperBridgeAvailable()) return;
+    fetchLocalWhisperStatus().then(setWhisperStatus).catch(() => undefined);
   }, []);
   // The offline voice: what the desktop app says about it, read when its tab is shown (and kept for the speaker lists).
   useEffect(() => {
@@ -754,7 +762,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const getWordTimings = async (clip: Clip) => {
     if (!clip.item || timingBusy) return;
     const provider = transcriptionProviderLabel();
-    if (!(await confirmAction(`The audio of this clip is sent to ${provider} once, to get the time of every word. This can use ${provider} credits.${transcriptionKeyTermsNote(termsForTranscription.length)}`, { title: 'Get word timings?', confirmLabel: 'Get word timings' }))) return;
+    if (!transcriptionIsFree() && !(await confirmAction(`The audio of this clip is sent to ${provider} once, to get the time of every word. This can use ${provider} credits.${transcriptionKeyTermsNote(termsForTranscription.length)}`, { title: 'Get word timings?', confirmLabel: 'Get word timings' }))) return;
     setTimingBusy(clip.id);
     try {
       const { provider: used, ...timed } = await transcribeClipWordTimings(clip.item, { keyTerms: termsForTranscription });
@@ -803,7 +811,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     if (!targets.length || timingBusy || busy) return;
     const provider = transcriptionProviderLabel();
     const subject = targets.length === 1 ? 'The sound of this clip is' : `The sound of ${targets.length} clips is`;
-    if (!(await confirmAction(`${subject} sent to ${provider}, one request for each, to hear what was said and compare it with the text. This can use ${provider} credits.${transcriptionKeyTermsNote(termsForTranscription.length)}`, { title: 'Check what was said?', confirmLabel: targets.length === 1 ? 'Check' : `Check ${targets.length}` }))) return;
+    if (!transcriptionIsFree() && !(await confirmAction(`${subject} sent to ${provider}, one request for each, to hear what was said and compare it with the text. This can use ${provider} credits.${transcriptionKeyTermsNote(termsForTranscription.length)}`, { title: 'Check what was said?', confirmLabel: targets.length === 1 ? 'Check' : `Check ${targets.length}` }))) return;
     cancelRef.current = false;
     const results: SpeechCheck[] = [];
     let failure = '';
@@ -1470,6 +1478,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
           )}
           <VoiceSelfTestBox page={{ engine: settings.engine, voice: settings.voice }} />
           <SpeakerToolsBox status={speakerStatus} onStatus={setSpeakerStatus} desktop={isSpeakerBridgeAvailable()} />
+          <LocalWhisperBox status={whisperStatus} onStatus={setWhisperStatus} desktop={isLocalWhisperBridgeAvailable()} />
           <div className="rounded-lg border border-fg/10 p-2" data-testid="voice-pronunciations">
             <button type="button" className="flex w-full items-center justify-between text-left text-xs" onClick={() => setShowPronunciations((value) => !value)} aria-expanded={showPronunciations}>
               <span><strong>Pronunciation:</strong> {pronunciations.filter((entry) => entry.write.trim()).length ? `${pronunciations.filter((entry) => entry.write.trim()).length} words` : 'none'}{pronunciations.some((entry) => entry.language || entry.voice) ? ' (some for one voice or language)' : ''}{keyTermsOn ? ', key terms on' : ''}</span>

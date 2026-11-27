@@ -98,6 +98,13 @@ contextBridge.exposeInMainWorld('electron', {
     diarize: (payload) => ipcRenderer.invoke('localSpeaker:diarize', payload),
     stop: () => ipcRenderer.invoke('localSpeaker:stop'),
   },
+  localWhisper: {
+    status: () => ipcRenderer.invoke('localWhisper:status'),
+    install: () => ipcRenderer.invoke('localWhisper:install'),
+    cancelInstall: () => ipcRenderer.invoke('localWhisper:cancelInstall'),
+    transcribe: (payload) => ipcRenderer.invoke('localWhisper:transcribe', payload),
+    stop: () => ipcRenderer.invoke('localWhisper:stop'),
+  },
   customVoice: {
     request: (payload) => ipcRenderer.invoke('customVoice:request', payload),
   },

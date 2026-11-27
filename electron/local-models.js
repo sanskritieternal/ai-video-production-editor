@@ -33,10 +33,10 @@ const suggestFolder = ({ userDataPath, platform = process.platform, existsSync =
 };
 
 /** bsdtar unpacks .tar.bz2. On Windows the one that ships with the system is used by its full path: a GNU tar earlier on the PATH reads "D:" as a host name. */
-function defaultRunTar(archive, dest, signal) {
+function defaultRunTar(archive, dest, signal, members = []) {
   const exe = process.platform === 'win32' ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
   return new Promise((resolve, reject) => {
-    const child = execFile(exe, ['-xjf', archive, '-C', dest], { windowsHide: true, timeout: 10 * 60 * 1000, maxBuffer: 1024 * 1024, signal }, (error, _stdout, stderr) => {
+    const child = execFile(exe, ['-xjf', archive, '-C', dest, ...members], { windowsHide: true, timeout: 10 * 60 * 1000, maxBuffer: 1024 * 1024, signal }, (error, _stdout, stderr) => {
       if (error) reject(new Error(`Unpacking failed: ${String(stderr || error.message).trim().slice(0, 300)}`));
       else resolve();
     });
@@ -165,7 +165,7 @@ const createModelStore = (deps) => {
         if (item.kind === 'tar') {
           const unpacked = path.join(work, `unpacked-${index}`);
           await fsp.mkdir(unpacked, { recursive: true });
-          await runTar(file, unpacked, controller.signal);
+          await runTar(file, unpacked, controller.signal, item.members || []);
           const top = item.strip ? await singleChildDir(unpacked) : null;
           const from = top || unpacked;
           for (const name of await fsp.readdir(from)) await fsp.rename(path.join(from, name), path.join(assembled, name));

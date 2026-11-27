@@ -49,6 +49,30 @@ const SPEAKER = Object.freeze({
   needBytes: 200 * 1024 * 1024,
 });
 
+/**
+ * Whisper base (multilingual) for the offline transcription (research E2). One 208 MB archive from the official sherpa-onnx ASR release; only the
+ * int8 files (about 160 MB) are kept. GitHub lists no digest for it, so the checksum is the one measured when it was first downloaded (2026-11-27).
+ * English is read well; Hindi is poor at this size (see the results in the research file), and the model gives no time for each word.
+ */
+const WHISPER = Object.freeze({
+  id: 'whisper-base-int8-v1',
+  label: 'Offline transcription: Whisper base',
+  bytes: 207557382,
+  items: Object.freeze([
+    Object.freeze({
+      name: 'sherpa-onnx-whisper-base.tar.bz2', kind: 'tar', strip: true, bytes: 207557382,
+      url: 'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-base.tar.bz2',
+      sha256: '911b2083efd7c0dca2ac3b358b75222660dc09fb716d64fbfc417ba6c99ff3de',
+      // Only these are unpacked: the archive also holds the full-size files, which are three times the size.
+      members: Object.freeze(['sherpa-onnx-whisper-base/base-encoder.int8.onnx', 'sherpa-onnx-whisper-base/base-decoder.int8.onnx', 'sherpa-onnx-whisper-base/base-tokens.txt']),
+    }),
+  ]),
+  licence: 'MIT (OpenAI Whisper)',
+  files: ['base-encoder.int8.onnx', 'base-decoder.int8.onnx', 'base-tokens.txt'],
+  dirs: [],
+  needBytes: 600 * 1024 * 1024,
+});
+
 // The ids are the model's own table (id2speaker, read from the model file). English and Hindi only: the other languages of the model are
 // not offered because nobody has listened to them here.
 const ENGLISH = [
@@ -194,6 +218,6 @@ const sha256File = (file) => new Promise((resolve, reject) => {
 const langOf = (voice) => (voice.language === 'hi' ? 'hi' : 'en');
 
 module.exports = {
-  KOKORO, SPEAKER, VOICES, DEFAULT_VOICE, DEFAULT_HINDI_VOICE, MAX_TEXT_CHARS, MAX_REQUEST_CHARS, PIECE_CHARS, MARKER,
+  KOKORO, SPEAKER, WHISPER, VOICES, DEFAULT_VOICE, DEFAULT_HINDI_VOICE, MAX_TEXT_CHARS, MAX_REQUEST_CHARS, PIECE_CHARS, MARKER,
   voiceById, speedFromRate, checkSpeakRequest, encodeWav16, splitForSpeech, joinWav16, modelDirOf, readModelState, readPackState, packItems, packDirOf, sha256File, langOf,
 };

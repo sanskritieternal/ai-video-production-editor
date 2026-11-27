@@ -1379,3 +1379,28 @@ test('voice_check_drift takes a reference clip that is not among the clips to ch
     mcp.dispose();
   }
 });
+
+test('with the offline transcription chosen, the tools that transcribe ask for no confirm', async () => {
+  const restore = withMemoryStorage();
+  const media = { id: 'orig', type: 'audio', name: 'talk.wav', url: 'data:audio', source: 'upload', duration: 20 } as any;
+  const { ctx } = createTestContext({ mediaItems: [media] });
+  const mcp = await createMcpHarness(ctx);
+  const { setDubTranscriber } = await import('./voiceScriptFlowTools.ts');
+  let transcribed = 0;
+  setDubTranscriber(async () => { transcribed += 1; return { provider: 'local-whisper', languageCode: 'en', words: [{ text: 'Hello', start: 1, end: 1.4 }, { text: 'there.', start: 1.5, end: 2 }] }; });
+  try {
+    const gated = await mcp.call('voice_dub_lines', { mediaId: 'orig' });
+    assert.equal(gated.ok, false);
+    assert.match(String(gated.message), /confirm: true/, 'a paid provider still asks');
+    assert.equal(transcribed, 0);
+    (globalThis as unknown as { window: { localStorage: Storage } }).window.localStorage.setItem('transcription_provider_v1', 'local-whisper');
+    const free = await mcp.call('voice_dub_lines', { mediaId: 'orig' });
+    assert.equal(free.provider, 'local-whisper');
+    assert.equal((free.lines as unknown[]).length, 1);
+    assert.equal(transcribed, 1);
+  } finally {
+    setDubTranscriber(null);
+    mcp.dispose();
+    restore();
+  }
+});

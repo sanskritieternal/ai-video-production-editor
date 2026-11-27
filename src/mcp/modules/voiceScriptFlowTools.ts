@@ -96,6 +96,11 @@ let voiceConverter: VoiceConverter | null = null;
 /** Replaces the call to the ElevenLabs voice changer (for tests, which have no account). */
 export const setVoiceConverter = (converter: VoiceConverter | null) => { voiceConverter = converter; };
 
+/** Whether the transcription provider chosen in Settings is the offline one (Whisper on this computer): free, so the tools that transcribe ask for no confirm. */
+const transcriptionFree = async (): Promise<boolean> => {
+  try { return (await import('../../services/transcriptionService.ts')).transcriptionIsFree(); } catch { return false; }
+};
+
 /** The offline speaker tools (who speaks, does a voice stay the same): in the app they run in the desktop app's worker; tests replace them. */
 type SpeakerRunner = {
   status: () => Promise<{ available: boolean; installed: boolean }>;
@@ -472,7 +477,7 @@ const tools: StudioTool[] = [
   },
   {
     name: 'voice_dub_lines',
-    description: 'Transcribes a voice or video clip from the Media Bin with the transcription provider chosen in Settings (ElevenLabs Scribe tells who speaks, Gemini usually does not; spends credits, needs confirm: true) and cuts the transcript into dub lines: each has the speaker, the start and end in seconds, the length and the words. If the clip is on the Timeline, only the part that plays is used and the times are Timeline times. Returns the lines, a script of "Name: words" lines ready for voice_translate_script (pass its lineSeconds from the lines\' seconds and from the language), and where the clip starts. Then voice_speak each translated line with placeOnTimeline: false and place them with voice_dialogue_place, giving every line its start from here, so each is said where the original was. If the user turned on key terms (Voice page, Pronunciation), the written words of the pronunciation list go with the request (the Voice page also adds the names of the project characters; this tool does not), and ElevenLabs Scribe charges 20% more for a request with key terms.',
+    description: 'Transcribes a voice or video clip from the Media Bin with the transcription provider chosen in Settings (ElevenLabs Scribe tells who speaks, Gemini usually does not; both spend credits and need confirm: true. Whisper on this computer is free and needs no confirm, but tells nobody apart, reads English well and Hindi poorly, and places the word times on the speech instead of measuring them: use speakers "local" with it) and cuts the transcript into dub lines: each has the speaker, the start and end in seconds, the length and the words. If the clip is on the Timeline, only the part that plays is used and the times are Timeline times. Returns the lines, a script of "Name: words" lines ready for voice_translate_script (pass its lineSeconds from the lines\' seconds and from the language), and where the clip starts. Then voice_speak each translated line with placeOnTimeline: false and place them with voice_dialogue_place, giving every line its start from here, so each is said where the original was. If the user turned on key terms (Voice page, Pronunciation), the written words of the pronunciation list go with the request (the Voice page also adds the names of the project characters; this tool does not), and ElevenLabs Scribe charges 20% more for a request with key terms.',
     parameters: {
       type: 'object',
       properties: {
@@ -490,7 +495,7 @@ const tools: StudioTool[] = [
       const item = state.mediaItems.find((entry) => entry.id === mediaId);
       if (!item) throw new Error(`No media item "${mediaId}" in the Media Bin.`);
       if (item.type !== 'audio' && item.type !== 'video') throw new Error(`"${item.name}" is not an audio or video clip.`);
-      requireConfirm(args, `Transcribing "${item.name}"`);
+      if (!(await transcriptionFree())) requireConfirm(args, `Transcribing "${item.name}"`);
       const speakersMode = args.speakers === 'local' || args.speakers === 'auto' ? args.speakers : 'provider';
       // A local finding that cannot run is refused before anything is sent to the provider (the transcription costs credits).
       let localRunner: SpeakerRunner | null = null;
@@ -999,7 +1004,7 @@ const tools: StudioTool[] = [
       if (item.type !== 'audio') throw new Error(`"${item.name}" is not an audio clip.`);
       const meant = typeof args.text === 'string' && args.text.trim() ? args.text : String(item.prompt || '');
       if (!meant.trim()) throw new Error('This clip has no saved text. Pass what it was meant to say in "text".');
-      requireConfirm(args, `Checking "${item.name}" with a transcription`);
+      if (!(await transcriptionFree())) requireConfirm(args, `Checking "${item.name}" with a transcription`);
       const transcribe = dubTranscriber || (await import('../../services/voiceCaptions')).transcribeForDubbing;
       const result = await transcribe(item);
       const spoken = parseDirectives(meant).spoken || meant;
@@ -1083,7 +1088,7 @@ const tools: StudioTool[] = [
       const format = (CAPTION_FORMATS.some((entry) => entry.id === args.format) ? args.format : 'srt') as CaptionFormat;
       let clip = item;
       if (args.transcribe === true) {
-        requireConfirm(args, 'Transcribing this clip');
+        if (!(await transcriptionFree())) requireConfirm(args, 'Transcribing this clip');
         const { provider: _provider, ...timed } = await (await import('../../services/voiceCaptions')).transcribeClipWordTimings(item);
         clip = { ...item, ...timed };
       }

@@ -117,3 +117,22 @@ test('Scribe sends each key term as its own field, only the ones it accepts, and
   await transcribeWithScribe({ base64: 'UklGRg==', mimeType: 'audio/wav', keyTerms: [] }, fetchStub);
   assert.equal(forms[2].has('keyterms'), false);
 });
+
+test('the offline provider can be chosen, is free, and needs the desktop app and a model that is not known to be missing', async () => {
+  const { isTranscriptionProviderConfigured, rememberLocalWhisperInstalled, transcriptionIsFree } = await import('./transcriptionService.ts');
+  setTranscriptionProvider('local-whisper');
+  assert.equal(getTranscriptionProvider(), 'local-whisper');
+  assert.equal(transcriptionIsFree(), true);
+  const w = globalThis as unknown as { window: Record<string, unknown> };
+  assert.equal(isTranscriptionProviderConfigured(true), false, 'a browser has no offline model');
+  w.window.electron = { localWhisper: {} };
+  rememberLocalWhisperInstalled(true);
+  assert.equal(isTranscriptionProviderConfigured(false), true, 'no key is needed');
+  rememberLocalWhisperInstalled(false);
+  assert.equal(isTranscriptionProviderConfigured(true), false, 'a model known to be missing is not ready');
+  delete w.window.electron;
+  setTranscriptionProvider('elevenlabs-scribe-v3');
+  assert.equal(transcriptionIsFree(), false);
+  values.set('transcription_provider_v1', 'something-else');
+  assert.equal(getTranscriptionProvider(), 'gemini', 'an unknown value falls back to Gemini');
+});

@@ -5,7 +5,8 @@
 //   { id, type: 'ping' }                                                             ->  { id, ok: true, engine: 'sherpa-onnx-node' } or { id, ok: false, error }
 //   { id, type: 'embed', modelDir, clips: [{ samples, rate }], threads }               ->  { id, ok: true, embeddings: [Float32Array | null] }   (a fingerprint of each voice)
 //   { id, type: 'diarize', modelDir, samples, rate, numSpeakers, threshold, threads }  ->  { id, ok: true, segments: [{ start, end, speaker }], sampleRate }
-// The voice model and the speaker models are asked of different worker processes (the app starts one each); this file serves both.
+//   { id, type: 'transcribe', modelDir, samples, rate, language, threads }             ->  { id, ok: true, text, lang }   (what Whisper hears in up to 30 s; no per-word times)
+// The voice model, the speaker models and the transcription model are asked of different worker processes (the app starts one each); this file serves both.
 const path = require('node:path');
 const { encodeWav16 } = require('./local-voice-core');
 
@@ -82,6 +83,26 @@ const diarizerFor = (modelDir, threads, clustering) => {
   return diarizer;
 };
 
+/** What Whisper wrote, without the marker it puts on silence and with the spaces made single. */
+const cleanTranscript = (text) => String(text || '').replace(/\[BLANK_AUDIO\]/g, ' ').replace(/\s+/g, ' ').trim();
+
+let recognizer = null;
+let recognizerKey = '';
+const recognizerFor = (modelDir, language, threads) => {
+  const key = `${modelDir}|${language}|${threads}`;
+  if (recognizer && recognizerKey === key) return recognizer;
+  recognizer = null; // the old one is released before the new one loads, so two are never held at once
+  recognizer = new (loadLibrary().OfflineRecognizer)({
+    featConfig: { sampleRate: 16000, featureDim: 80 },
+    modelConfig: {
+      whisper: { encoder: path.join(modelDir, 'base-encoder.int8.onnx'), decoder: path.join(modelDir, 'base-decoder.int8.onnx'), language, task: 'transcribe', tailPaddings: -1 },
+      tokens: path.join(modelDir, 'base-tokens.txt'), numThreads: threads, debug: false, provider: 'cpu',
+    },
+  });
+  recognizerKey = key;
+  return recognizer;
+};
+
 /** Linear resampling, enough for speech that is only going to be analysed. */
 const resample = (samples, from, to) => {
   if (from === to) return samples;
@@ -133,6 +154,15 @@ const handle = (message) => {
       const segments = model.process(samples).map((segment) => ({ start: segment.start, end: segment.end, speaker: segment.speaker }));
       return { id, ok: true, segments, sampleRate: model.sampleRate };
     }
+    if (type === 'transcribe') {
+      const threads = Number.isInteger(message.threads) && message.threads > 0 && message.threads <= 12 ? message.threads : 2;
+      const model = recognizerFor(String(message.modelDir), typeof message.language === 'string' ? message.language : '', threads);
+      const stream = model.createStream();
+      stream.acceptWaveform({ samples: message.samples, sampleRate: message.rate });
+      model.decode(stream);
+      const result = model.getResult(stream);
+      return { id, ok: true, text: cleanTranscript(result.text), lang: String(result.lang || '') };
+    }
     return { id, ok: false, error: `Unknown request "${String(type)}".` };
   } catch (error) {
     return { id, ok: false, error: error instanceof Error ? error.message : String(error) };
@@ -146,4 +176,4 @@ if (process.parentPort) {
   });
 }
 
-module.exports = { handle };
+module.exports = { handle, cleanTranscript };
