@@ -1,3 +1,5 @@
+<!-- guide: writers | title: Shot (scene) template | order: 2 | summary: One shot written out: every field, where it shows in the app. -->
+
 # Scene Template (fill once per scene/shot — repeat for every shot)
 
 This is built from **the app's own schema** — the real fields on

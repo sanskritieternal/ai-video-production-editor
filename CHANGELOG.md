@@ -6,6 +6,24 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
+- Nothing recorded yet.
+
+### Changed
+
+- Nothing recorded yet.
+
+### Fixed
+
+- Nothing recorded yet.
+
+### Removed
+
+- Nothing recorded yet.
+
+## [3.2.114] - 2026-11-27
+
+### Added
+
 - Script Generator group in the sidebar (Advanced and Pro modes) with a Library and Generator settings. The Library keeps niches, structures (with their beats and the card frame rules), visual styles with their variations, shot presets and extras in the app, with forms to add, edit, duplicate and delete them. Shot presets are shown read-only from the app's own lists. Generator settings imports the old generator folder (Niches, Structures, Visual_Styles, Extras) once, with a preview first; an item you edited in the app is left alone by a later import. Runs and Wizard items in the same group: a Runs list (new run, open, delete) and the Wizard with step 1, the brief. The brief form has the generator's 24 fields with its defaults, errors and warnings (including the YouTube shot-count rule), a live 1_Brief.md you can copy or download, and Fill empty fields with AI / Redo all with AI, which use the text model chosen in Settings and ask for JSON. Approving the brief fixes the run's niche, structure and look; a run keeps its own copy of what the Library held. Step 2, the research: sources with links and the facts that rest on them, in the generator's 2_Research.md tables. The model drafts them, but every source with a link starts unchecked and a fact may rest only on a source you opened and ticked; links that do not look real are dropped, and ids are given by the app. The step shows its checks, a live 2_Research.md to copy or download, and approve and reopen. Step 3, the production bible: world and direction, places, characters and props in the app's own sections, written as 3_Production_Bible.md in the generator's layout. The model drafts each part; reference codes come from the names, values that must come from a list are checked, the narrator is made from the brief with its voice word, and the checks are the generator's own checker run on the bible. Approve and reopen, copy and download. Step 4, first half, the script: a chapter plan from the structure (titles about the content, banner sentences), the scenes of each chapter with their sluglines, places, who is in frame, narrated shots and spoken lines, the shot budget with the title, banner and end cards, and 4_Script.txt with the spoken cards. The model drafts the plan and each chapter; sluglines are put into the generator's form, places and codes must be in the bible, and the bible's chapter table is filled from the script's scenes. Approve and reopen, copy and download. Step 4, second half, the shots: the shot list comes from the script (each scene's narrated shots, the title card, chapter banners and end card the structure asks for, spoken cards when the brief has `cardNarration: on`), and 5_Shots.md is written in the generator's layout with its 28 fields, the preset ids from the app's own lists, the sound lines, the sources of each narration and the voice fields. The model drafts each chapter's shots (prompt with the characters' locked looks, camera, lens, lighting, movement, music, sounds, transition); every id is checked against the app's lists, values are clamped, and answers for shots outside the chapter are left out. The checks are the generator's own checker run on the whole package. The bible's registry (first appearance of each code) and the thumbnail row are filled from the script and the shots. Step 4 is approved with the shots; reopening the script, bible, research or brief reopens them. The checker now follows the generator's spoken-card rules (the end card silent, a spoken card needs the narrator's voice, starts with the title, no "Chapter N"). Steps 5 and 6 are not part of this change.
 - Check a project folder, on Generator settings: runs the generator's checks (brief, research, bible, shots, planned length, chapters, script, cards, structure and the YouTube extra) on a project folder and lists the errors and warnings. It is a TypeScript port of the generator's check_project.py, checked against that script on seven real projects and 819 deliberate breakages; the niche and structure rules come from the Library.
 
@@ -20,6 +38,31 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Removed
 
 - Nothing recorded yet.
+
+## [3.2.113] - 2026-11-27
+
+Packaged and tagged v3.2.113.
+
+### Fixed
+
+- **Creating a new project while another one is open no longer renames and overwrites the open project.** The new project was saved by the render in which the old project was still open, so the open project's file was written again under the new name, the new project got no folder and its folder stayed empty, and later the editor could load the old project under the new name. The new project is now saved after the old one has closed, with the render that holds the empty state. Reproduced and checked live (Project A open, Project B created in another folder): before, A's file was renamed to "Project B" and B's folder was empty; now A keeps its name and B is created with its own folder.
+- **A Filming batch now says that it uses Gemini, and shows when a Gemini step fails.** With a Gemini key set, "Continuity & context memory" is on by default: the app ranks the references of each shot and reviews every finished clip with Gemini, also when another provider (for example VEO Studio) makes the clips. The batch dialog now says so ("This batch also uses Gemini ... whichever provider makes the clips") and how to turn it off. When the Gemini review or the reference ranking fails (for example the daily free limit is used up), one notice now says why and that the clips are still filmed without it; before, the failure was only in the log and 38 clips could be filmed without a word. One notice per kind every 30 minutes. Checked live with VEO Studio: the dialog text and, with Gemini's limit used up, the notice after the clip.
+
+## [3.2.112] - 2026-11-27
+
+Packaged and tagged v3.2.112.
+
+### Added
+
+- **A Guide page in the sidebar (Project group, all modes).** "Writing a package" shows the four format documents (Production Bible format, Shot template, Bible template, Script format rules) with their tables, a search box over all of them, the preset id tables for camera, lens, movement, shot type and lighting (built from the app's own lists, with a Copy table button), and "What is new" from these release notes with a "New since your last visit" badge. A document joins the Guide by starting with the line `<!-- guide: writers | title: ... | order: N | summary: ... -->`, so new documents appear in the next build without editing the page. A test fails when the importer reads a table column that no Guide document names. "Using the app" has two pages (How an import works, with a diagram; From package to film) and "Tutorials" has three (write and import a package; make a picture and fix a bad one; Check frames and the review). `npm run guide:bundle` writes one file for the public site; when `GUIDE_BUNDLE_URL` (src/config/guideSource.ts) is set, the Guide offers a newer published guide, after checking its hash and that it is not older. The address is empty for now, so no request is made.
+
+### Fixed
+
+- **Prop and product pictures no longer take a room, plants, a lamp or other objects from the film's look line.** The look line put on a prop picture said things like "steady lamp glow", "pre-modern domestic and botanical settings" and "clay, brass, cotton and palm-leaf textures", and the image model drew them: a room and flowers behind a brass lamp, a lit lamp next to a palm-leaf manuscript, a cloth and a palm-leaf plate beside a meal plate. For an object the look now keeps the style name and palette and leaves out clauses that name a place, a light source, plants or materials (the object's own description is not filtered, so a lamp prop is still a lamp). Checked live with VEO Studio on the Agni project: the lamp, the manuscript and the meal plate each came out as one object on a plain backdrop.
+- **A voice-only narrator is no longer listed as "in frame" for the continuity review.** A shot that lists no character got its characters by matching names in its text, and a line such as "AUDIO: Narrator speaks the line" matched the Narrator reference, so the review marked the shot down for a missing narrator (shot S07-01 scored 65%). A character marked voice-only now never matches a shot's text. On the Agni project this removes the Narrator from 22 shots; the review itself was not re-run (the Gemini daily limit was used up).
+- **The Filming batch dialog now says when self-refine is on.** Self-refine films a clip again when the Gemini review marks it as drifted, up to three films per shot, and it is on by default whenever a Gemini key is set, also when another provider makes the clips. In a live test two shots took 13 and 10 minutes instead of 3 with no warning. The dialog now says "up to 3 films per shot (up to N films for these M)" and that each extra film spends video credits, and the checkbox says "up to 2 extra films per shot".
+- **Assemble rough cut works on a reopened project.** After a project was closed and opened again, Filming > Assemble rough cut said "No shot has a filmed clip or a recording yet" although every shot had its clip, because it found clips only through library items that a session creates while filming. It now makes the library item for a filmed clip that is missing from the library, as Review > Export to Timeline does. The hint on "Build soundtrack from cues" now says where to put the clips on the Timeline. Checked live on a copy of the Agni project with an empty library and Timeline: 38 clips placed, 298.3 s.
+- **A clip no longer shows garbled caption text from the continuity sentence.** The motion prompt carried "Continuity anchors: preserve Shot 29, Manuscript Study — Day, Five Elements Studio — Day, ..." and the video model drew those words onto the clip (a chapter card showed "Shot 29 / Manuscipp Studiio – Day"). The sentence now names nothing ("Keep the same people, place and objects as in the reference images."), title and chapter cards get none, and an old sentence stored in a shot's motion prompt is removed before filming. Checked live on VEO Studio: the re-filmed chapter card shows only its title.
 
 ## [3.2.111] - 2026-11-27
 

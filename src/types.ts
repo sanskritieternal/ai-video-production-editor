@@ -37,6 +37,7 @@ export type Workspace =
   | 'SCRIPT_GEN_WIZARD'
   | 'SCRIPT_GEN_LIBRARY'
   | 'SCRIPT_GEN_SETTINGS'
+  | 'GUIDE'
   | 'TEAM'
   | 'NOTEBOOKLM'
   | 'SCRIPTFLOW'

@@ -62,3 +62,5 @@ docs/ui-audit/
 
 # Claude Code runtime lock (per session, not project configuration)
 .claude/scheduled_tasks.lock
+# Built by npm run guide:bundle for the public site
+guide-bundle/

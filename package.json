@@ -1,7 +1,7 @@
 {
   "name": "ai-video-production-editor",
   "private": true,
-  "version": "3.2.111",
+  "version": "3.2.114",
   "description": "Local-first open-source AI video production editor for multi-model media workflows.",
   "author": "Eternal",
   "license": "GPL-3.0-or-later",
@@ -32,6 +32,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -p tsconfig.build.json && vite build && node scripts/build-main.js",
+    "guide:bundle": "node scripts/build-guide-bundle.mjs",
     "build:web": "tsc -p tsconfig.build.json && vite build",
     "preview": "vite preview",
     "electron:dev": "node scripts/build-main.js && concurrently \"npm run dev\" \"wait-on tcp:5173 && electron .\"",

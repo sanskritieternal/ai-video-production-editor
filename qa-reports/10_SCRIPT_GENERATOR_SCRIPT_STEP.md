@@ -1,6 +1,6 @@
 # Script Generator, phase 2, fourth part: step 4, first half, the script (2026-11-27)
 
-Branch `feat/script-generator-library`, on top of the bible step. Not released, no version bump, no tag. Tracker row APP-123.
+Branch `feat/script-generator-library`, on top of the bible step. Not released, no version bump, no tag. Tracker row APP-141.
 Step 4 is cut into three parts as proposed: the script (this one), then the shots, then the chapter ranges, marketing rows and registry fill-in. Still no real model has been tried on any step.
 
 ## What was built

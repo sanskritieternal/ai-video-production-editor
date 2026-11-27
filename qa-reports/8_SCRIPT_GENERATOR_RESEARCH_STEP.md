@@ -1,6 +1,6 @@
 # Script Generator, phase 2, second part: step 2, the research (2026-11-27)
 
-Branch `feat/script-generator-library`, on top of Runs and the brief. Not released, no version bump, no tag. Tracker row APP-123.
+Branch `feat/script-generator-library`, on top of Runs and the brief. Not released, no version bump, no tag. Tracker row APP-141.
 Decisions taken with you before building: the AI drafts, and every source is flagged "unchecked" until you open it and tick it; one step per
 release (research, then bible, then script and shots, then the MCP route); you try the brief with a real model when you can.
 

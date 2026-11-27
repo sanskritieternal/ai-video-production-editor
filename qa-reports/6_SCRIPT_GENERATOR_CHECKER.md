@@ -1,6 +1,6 @@
 # Script Generator, phase 3: the checker in TypeScript (2026-11-27)
 
-Branch `feat/script-generator-library`, on top of phase 1. Not released, no version bump, no tag. Tracker row APP-123.
+Branch `feat/script-generator-library`, on top of phase 1. Not released, no version bump, no tag. Tracker row APP-141.
 The Python checker (`tools/check_project.py`, 990 lines, in the generator folder) was read in full, run on real projects and used as the
 reference. It is not changed or deleted; the app no longer needs it.
 
