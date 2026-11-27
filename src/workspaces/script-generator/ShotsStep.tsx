@@ -1,0 +1,188 @@
+import React, { useMemo, useState } from 'react';
+import { confirmAction, notify } from '../../services/appDialogs';
+import { describePipelineTextSelection, getPipelineTextAvailability } from '../../services/pipelineTextService';
+import { contextFromLibrary } from '../../scriptgen/checker/index.ts';
+import { CAMERA_MOVEMENT_PRESETS, CAMERA_PRESET_OPTIONS, LENS_PRESET_OPTIONS, LIGHTING_PRESET_OPTIONS, SHOT_TYPE_PRESET_OPTIONS, type PresetOption } from '../../data/shotPresetIds';
+import { frameApplies, scriptOf } from '../../scriptgen/script.ts';
+import {
+  TRANSITION_IDS, approveShots, bibleTextOf, chapterShots, draftShotsWithAi, emptyDraft, isWritten, packageOf, reopenShots, shotPlan, shotsApproved, shotsIssues, shotsOf, shotsToText, thumbnailShotOf, withShots,
+} from '../../scriptgen/shots.ts';
+import type { Run, ShotDraft, Shots } from '../../scriptgen/types.ts';
+import { downloadText } from './ui';
+import type { Library } from './useLibrary';
+
+type Props = { run: Run; library: Library; commit: (next: Run, immediate?: boolean) => void };
+
+const Choose: React.FC<{ label: string; value: string; options: PresetOption[]; disabled: boolean; blank?: string; onChange: (value: string) => void }> = ({ label, value, options, disabled, blank = 'No hint', onChange }) => (
+  <label className="sg-field"><span className="sg-field__label">{label}</span>
+    <select className="sg-input" aria-label={label} disabled={disabled} value={value} onChange={(event) => onChange(event.target.value)}>
+      <option value="">{blank}</option>
+      {options.filter((o) => o.id !== 'auto').map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+    </select></label>
+);
+
+const promptWords = (text: string): number => text.split(/\s+/).filter(Boolean).length;
+
+export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
+  const script = scriptOf(run);
+  const shots = shotsOf(run);
+  const locked = shotsApproved(run);
+  const [busy, setBusy] = useState('');
+  const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
+  const availability = getPipelineTextAvailability();
+  const ctx = useMemo(() => contextFromLibrary(library), [library]);
+  const plan = useMemo(() => shotPlan(run), [run]);
+  const issues = useMemo(() => shotsIssues(run, ctx), [run, ctx]);
+  const errors = issues.filter((issue) => issue.level === 'error');
+  const warnings = issues.filter((issue) => issue.level === 'warning');
+  const text = useMemo(() => shotsToText(run), [run]);
+  const framed = frameApplies(run);
+  const niche = run.snapshots.niche ?? library.niches.find((entry) => entry.id.toLowerCase() === run.brief.niche.trim().toLowerCase()) ?? null;
+  const written = plan.filter((s) => s.kind === 'narrated' && isWritten(run, s.key)).length;
+  const narrated = plan.filter((s) => s.kind === 'narrated').length;
+  const thumb = thumbnailShotOf(run);
+
+  const update = (next: Shots) => commit(withShots(run, next));
+  const setDraft = (key: string, patch: Partial<ShotDraft>) => update({ ...shots, drafts: { ...shots.drafts, [key]: { ...(shots.drafts[key] ?? emptyDraft()), ...patch } } });
+
+  const ask = async (chapter: number) => {
+    const has = chapterShots(run, chapter).some((s) => isWritten(run, s.key));
+    if (has && !await confirmAction(`Draft the shots of chapter ${chapter + 1} again? What is written for its shots is replaced by the model's answer.`, { title: 'Draft with AI', confirmLabel: 'Replace it' })) return;
+    setBusy(String(chapter)); setMessage(null);
+    try {
+      const { askStructuredJson } = await import('../../services/geminiService');
+      const result = await draftShotsWithAi(askStructuredJson, run, chapter, { niche });
+      commit(withShots(run, result.shots), true);
+      setMessage({ tone: 'info', text: `Drafted the shots of chapter ${chapter + 1}. Read them before you approve.${result.ignored.length ? ` Left out or changed: ${result.ignored.join('; ')}.` : ''}` });
+    } catch (error) {
+      setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) });
+    } finally { setBusy(''); }
+  };
+
+  const approve = () => {
+    try { commit(approveShots(run, ctx), true); setMessage({ tone: 'info', text: 'Step 4 is approved: the script and the shots. The check, the extras and the import come in the next releases.' }); } catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); }
+  };
+  const reopen = () => { commit(reopenShots(run), true); setMessage(null); };
+  const copy = async (what: string) => { try { await navigator.clipboard.writeText(what); notify('Copied.', { tone: 'info' }); } catch { notify('Could not copy to the clipboard.', { tone: 'error' }); } };
+  const aiDisabled = locked || Boolean(busy) || !availability.available;
+  const pkg = () => packageOf(run);
+
+  return (
+    <>
+      {message && <p className={message.tone === 'error' ? 'sg-warning' : 'sg-notice'} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
+      <div className="sg-wizard">
+        <div className="sg-wizard__form">
+          <section className="sg-card" aria-label="Shots">
+            <div className="sg-editor__head"><h2>Step 4: Shots</h2></div>
+            <p className="sg-hint">AI: {describePipelineTextSelection()}{availability.available ? '' : ` (not ready: ${availability.reason})`}. The shot list comes from the script: <strong>{plan.length} shots</strong>, {narrated} narrated and {plan.length - narrated} card{plan.length - narrated === 1 ? '' : 's'}. {written} of {narrated} narrated shots are written.</p>
+            {locked && <p className="sg-notice" role="status">Step 4 is approved. <button type="button" className="sg-link" onClick={reopen}>Reopen the shots</button> to change them.</p>}
+            <div className="sg-grid">
+              {framed && (
+                <label className="sg-field"><span className="sg-field__label">Who draws the words of a title card or banner</span>
+                  <select className="sg-input" aria-label="Who draws the card words" disabled={locked} value={shots.cardDrawn} onChange={(event) => update({ ...shots, cardDrawn: event.target.value === 'app' ? 'app' : 'video' })}>
+                    <option value="video">The video model (the words are in the picture)</option>
+                    <option value="app">The app (the words are placed on top)</option>
+                  </select></label>
+              )}
+              <label className="sg-field"><span className="sg-field__label">Thumbnail picture (the bible's marketing row)</span>
+                <select className="sg-input" aria-label="Thumbnail shot" disabled={locked} value={shots.thumbnailShot} onChange={(event) => update({ ...shots, thumbnailShot: Number(event.target.value) })}>
+                  <option value={0}>Automatic{thumb ? ` (shot ${thumb.number}, ${thumb.label})` : ''}</option>
+                  {plan.filter((s) => s.kind === 'narrated').map((s) => <option key={s.key} value={s.number}>Shot {s.number} ({s.label})</option>)}
+                </select></label>
+            </div>
+          </section>
+
+          {script.chapters.map((chapter, chapterIndex) => {
+            const list = plan.filter((s) => s.chapter === chapterIndex);
+            if (!list.length) return null;
+            return (
+              <section key={chapterIndex} className="sg-card" aria-label={`Chapter ${chapterIndex + 1} shots`}>
+                <div className="sg-editor__head"><h3>Chapter {chapterIndex + 1}: {chapter.title || '(untitled)'}</h3>
+                  <button type="button" className="app-button app-secondary" disabled={aiDisabled} title={availability.available ? '' : availability.reason} onClick={() => { void ask(chapterIndex); }}>{busy === String(chapterIndex) ? 'Asking…' : 'Draft these shots with AI'}</button></div>
+                {list.map((s) => {
+                  const d = shots.drafts[s.key] ?? emptyDraft();
+                  const words = promptWords(d.prompt);
+                  if (s.kind !== 'narrated') {
+                    return (
+                      <div key={s.key} className="sg-card sg-scene">
+                        <strong>{s.label}: {s.kind === 'title' ? 'title card' : s.kind === 'chapter' ? 'chapter banner' : 'end card'}{s.cardText ? ` "${s.cardText}"` : ''}</strong>
+                        <p className="sg-hint">Made by the app: still camera, {s.seconds} seconds{s.text ? `; spoken: "${s.text}"` : s.kind === 'end' ? '; silent' : '; silent (cards are not narrated)'}.</p>
+                        {s.text && (
+                          <label className="sg-field sg-field--wide"><span className="sg-field__label">Sources for the spoken line (one per line: url | title | tags), or "No factual claim"</span>
+                            <textarea className="sg-input sg-textarea" rows={2} aria-label={`${s.label} sources`} disabled={locked} value={d.sources} onChange={(event) => setDraft(s.key, { sources: event.target.value })} /></label>
+                        )}
+                      </div>
+                    );
+                  }
+                  return (
+                    <div key={s.key} className="sg-card sg-scene">
+                      <strong>{s.label} (shot {s.number}, {s.seconds} s)</strong>
+                      <p className="sg-hint">{s.text ? <>Spoken by {s.speaker}: “{s.text}”</> : 'Silent shot.'}</p>
+                      <label className="sg-field sg-field--wide"><span className="sg-field__label">Picture prompt ({words} of 40 words; repeat the locked look of everyone in frame)</span>
+                        <textarea className="sg-input sg-textarea" rows={3} aria-label={`${s.label} prompt`} disabled={locked} value={d.prompt} onChange={(event) => setDraft(s.key, { prompt: event.target.value })} /></label>
+                      <label className="sg-field sg-field--wide"><span className="sg-field__label">Action (what is seen in this shot)</span>
+                        <textarea className="sg-input sg-textarea" rows={2} aria-label={`${s.label} action`} disabled={locked} value={d.action} onChange={(event) => setDraft(s.key, { action: event.target.value })} /></label>
+                      <div className="sg-grid">
+                        <label className="sg-field"><span className="sg-field__label">Key message</span>
+                          <input className="sg-input" aria-label={`${s.label} key message`} disabled={locked} value={d.keyMessage} onChange={(event) => setDraft(s.key, { keyMessage: event.target.value })} /></label>
+                        <label className="sg-field"><span className="sg-field__label">Camera angle (words)</span>
+                          <input className="sg-input" aria-label={`${s.label} camera angle`} disabled={locked} value={d.cameraAngle} onChange={(event) => setDraft(s.key, { cameraAngle: event.target.value })} /></label>
+                        <Choose label={`${s.label} shot type`} value={d.shotType} options={SHOT_TYPE_PRESET_OPTIONS} disabled={locked} onChange={(value) => setDraft(s.key, { shotType: value })} />
+                        <Choose label={`${s.label} lighting`} value={d.lighting} options={LIGHTING_PRESET_OPTIONS} disabled={locked} onChange={(value) => setDraft(s.key, { lighting: value })} />
+                        <Choose label={`${s.label} camera`} value={d.camera} options={CAMERA_PRESET_OPTIONS} disabled={locked} onChange={(value) => setDraft(s.key, { camera: value })} />
+                        <Choose label={`${s.label} lens`} value={d.lens} options={LENS_PRESET_OPTIONS} disabled={locked} onChange={(value) => setDraft(s.key, { lens: value })} />
+                        <label className="sg-field"><span className="sg-field__label">Yaw (−180 to 180)</span>
+                          <input className="sg-input sg-num" type="number" min={-180} max={180} aria-label={`${s.label} yaw`} disabled={locked} value={d.yaw} onChange={(event) => setDraft(s.key, { yaw: Number(event.target.value) || 0 })} /></label>
+                        <label className="sg-field"><span className="sg-field__label">Pitch (−60 to 60)</span>
+                          <input className="sg-input sg-num" type="number" min={-60} max={60} aria-label={`${s.label} pitch`} disabled={locked} value={d.pitch} onChange={(event) => setDraft(s.key, { pitch: Number(event.target.value) || 0 })} /></label>
+                        <Choose label={`${s.label} camera movement`} value={d.movement} options={CAMERA_MOVEMENT_PRESETS} disabled={locked} blank="none" onChange={(value) => setDraft(s.key, { movement: value || 'none' })} />
+                        <label className="sg-field"><span className="sg-field__label">Motion (speed and feel)</span>
+                          <input className="sg-input" aria-label={`${s.label} motion`} disabled={locked} value={d.motionPrompt} onChange={(event) => setDraft(s.key, { motionPrompt: event.target.value })} /></label>
+                        {s.key.endsWith('.1') && (
+                          <label className="sg-field sg-field--wide"><span className="sg-field__label">Music cue for the scene</span>
+                            <input className="sg-input" aria-label={`${s.label} music`} disabled={locked} value={d.music} onChange={(event) => setDraft(s.key, { music: event.target.value })} /></label>
+                        )}
+                        <label className="sg-field sg-field--wide"><span className="sg-field__label">Sounds and ambience</span>
+                          <input className="sg-input" aria-label={`${s.label} sounds`} disabled={locked} value={d.sfx} onChange={(event) => setDraft(s.key, { sfx: event.target.value })} /></label>
+                        <label className="sg-field"><span className="sg-field__label">Transition out</span>
+                          <select className="sg-input" aria-label={`${s.label} transition`} disabled={locked} value={d.transition} onChange={(event) => setDraft(s.key, { transition: event.target.value })}>
+                            <option value="">None</option>
+                            {TRANSITION_IDS.map((id) => <option key={id} value={id}>{id.toLowerCase().replace(/_/g, ' ')}</option>)}
+                          </select></label>
+                      </div>
+                    </div>
+                  );
+                })}
+              </section>
+            );
+          })}
+        </div>
+        <aside className="sg-wizard__side">
+          <section className="sg-card">
+            <h3>Check</h3>
+            {errors.length === 0 ? <p className="sg-hint">No errors.</p> : <ul className="sg-warnings sg-errors">{errors.slice(0, 30).map((issue, index) => <li key={index}>{issue.text}</li>)}</ul>}
+            {errors.length > 30 && <p className="sg-hint">… and {errors.length - 30} more.</p>}
+            {warnings.length > 0 && <ul className="sg-warnings">{warnings.slice(0, 25).map((issue, index) => <li key={index}>{issue.text}</li>)}</ul>}
+            {warnings.length > 25 && <p className="sg-hint">… and {warnings.length - 25} more.</p>}
+            <div className="sg-actions"><button type="button" className="app-button app-primary" disabled={locked || errors.length > 0} title={errors.length ? 'Fix the errors first' : ''} onClick={approve}>{locked ? 'Step 4 approved' : 'Approve the shots'}</button></div>
+            <p className="sg-hint">Approving the shots approves step 4. The bible's registry and thumbnail row are filled from the script and the shots.</p>
+          </section>
+          <section className="sg-card">
+            <div className="sg-editor__head"><h3>5_Shots.md</h3><div className="sg-actions">
+              <button type="button" className="app-button app-secondary" onClick={() => { void copy(text); }}>Copy</button>
+              <button type="button" className="app-button app-secondary" onClick={() => downloadText('5_Shots.md', text)}>Download</button></div></div>
+            <pre className="sg-pre" aria-label="Shots text">{text.slice(0, 6000)}{text.length > 6000 ? '\n…' : ''}</pre>
+          </section>
+          <section className="sg-card">
+            <div className="sg-editor__head"><h3>3_Production_Bible.md</h3><div className="sg-actions">
+              <button type="button" className="app-button app-secondary" onClick={() => downloadText('3_Production_Bible.md', bibleTextOf(run))}>Download</button>
+              <button type="button" className="app-button app-secondary" onClick={() => downloadText('4_Script.txt', pkg().script ?? '')}>Download 4_Script.txt</button></div></div>
+            <p className="sg-hint">With the registry's first-appearance column and the thumbnail row filled in.</p>
+          </section>
+        </aside>
+      </div>
+    </>
+  );
+};
+
+export default ShotsStep;

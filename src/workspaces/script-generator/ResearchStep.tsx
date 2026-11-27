@@ -1,0 +1,233 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { confirmAction, notify } from '../../services/appDialogs';
+import { describePipelineTextSelection, getPipelineTextAvailability } from '../../services/pipelineTextService';
+import {
+  CONFIDENCE_LEVELS, SHOW_KINDS, SOURCE_TYPES, approveResearch, draftResearchWithAi, nextId, reopenResearch, researchIssues, researchOf, researchToText, withResearch,
+} from '../../scriptgen/research.ts';
+import type { Research, ResearchFact, ResearchShowItem, ResearchSource, ResearchTerm, Run } from '../../scriptgen/types.ts';
+import { LinesBox, downloadText } from './ui';
+import type { Library } from './useLibrary';
+
+/** A list of ids ("S1, S3") that is parsed when you leave the box, so a comma typed in the middle is not eaten. */
+export const IdsInput: React.FC<{ label: string; value: string[]; disabled: boolean; onChange: (ids: string[]) => void }> = ({ label, value, disabled, onChange }) => {
+  const [text, setText] = useState(value.join(', '));
+  useEffect(() => { setText(value.join(', ')); }, [value.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <input
+      className="sg-input" aria-label={label} disabled={disabled} value={text}
+      onChange={(event) => setText(event.target.value)}
+      onBlur={() => onChange([...new Set(text.split(/[,\s]+/).map((id) => id.trim().toUpperCase()).filter(Boolean))])}
+    />
+  );
+};
+
+type Props = {
+  run: Run;
+  library: Library;
+  commit: (next: Run, immediate?: boolean) => void;
+};
+
+export const ResearchStep: React.FC<Props> = ({ run, library, commit }) => {
+  const research = researchOf(run);
+  const locked = run.approved.includes(2);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
+  const availability = getPipelineTextAvailability();
+  const issues = useMemo(() => researchIssues(research, run.brief), [research, run.brief]);
+  const errors = issues.filter((issue) => issue.level === 'error');
+  const warnings = issues.filter((issue) => issue.level === 'warning');
+  const text = researchToText(research, run.name);
+
+  const update = (patch: Partial<Research>) => commit(withResearch(run, { ...research, ...patch }));
+  const setSource = (index: number, patch: Partial<ResearchSource>) => update({ sources: research.sources.map((source, i) => (i === index ? { ...source, ...patch } : source)) });
+  const setFact = (index: number, patch: Partial<ResearchFact>) => update({ facts: research.facts.map((fact, i) => (i === index ? { ...fact, ...patch } : fact)) });
+  const setTerm = (index: number, patch: Partial<ResearchTerm>) => update({ terms: research.terms.map((term, i) => (i === index ? { ...term, ...patch } : term)) });
+  const setShow = (index: number, patch: Partial<ResearchShowItem>) => update({ show: research.show.map((item, i) => (i === index ? { ...item, ...patch } : item)) });
+  const allIds = [...research.sources.map((s) => s.id), ...research.facts.map((f) => f.id)];
+
+  const draft = async () => {
+    const hasWork = research.sources.length + research.facts.length > 0;
+    if (hasWork && !await confirmAction('Draft the research again? Everything in this step is replaced, and every source starts unchecked.', { title: 'Draft the research with AI', confirmLabel: 'Replace it' })) return;
+    setBusy(true); setMessage(null);
+    try {
+      const { askStructuredJson } = await import('../../services/geminiService');
+      const niche = run.snapshots.niche ?? library.niches.find((entry) => entry.id.toLowerCase() === run.brief.niche.trim().toLowerCase()) ?? null;
+      const result = await draftResearchWithAi(askStructuredJson, run.brief, niche);
+      commit(withResearch(run, result.research), true);
+      const linked = result.research.sources.filter((source) => source.url).length;
+      setMessage({ tone: 'info', text: `Drafted ${result.research.sources.length} sources (${linked} with a link) and ${result.research.facts.length} facts. Every link is unchecked: open each one and tick it before you approve. A model can invent links.${result.ignored.length ? ` Left out or changed: ${result.ignored.join('; ')}.` : ''}` });
+    } catch (error) {
+      setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const approve = () => { if (!errors.length) { commit(approveResearch(run), true); setMessage({ tone: 'info', text: 'The research is approved.' }); } };
+  const reopen = () => { commit(reopenResearch(run), true); setMessage(null); };
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(text); notify('Copied the research text.', { tone: 'info' }); } catch { notify('Could not copy to the clipboard.', { tone: 'error' }); }
+  };
+
+  return (
+    <>
+      {message && <p className={message.tone === 'error' ? 'sg-warning' : 'sg-notice'} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
+      <div className="sg-wizard">
+        <div className="sg-wizard__form">
+          <section className="sg-card">
+            <div className="sg-editor__head">
+              <h2>Step 2: Research</h2>
+              <button type="button" className="app-button app-secondary" disabled={locked || busy || !availability.available} title={availability.available ? 'Draft sources and facts' : availability.reason} onClick={() => { void draft(); }}>{busy ? 'Asking…' : 'Draft research with AI'}</button>
+            </div>
+            <p className="sg-hint">AI: {describePipelineTextSelection()}{availability.available ? '' : ` (not ready: ${availability.reason})`}. A model cannot browse the web here, so every link it gives is unchecked until you open it and tick it. A fact can rest only on a source you checked.</p>
+            {locked && <p className="sg-notice" role="status">The research is approved. <button type="button" className="sg-link" onClick={reopen}>Reopen it</button> to change it.</p>}
+            <label className="sg-field sg-field--wide"><span className="sg-field__label">Research question</span>
+              <textarea className="sg-input sg-textarea" rows={2} disabled={locked} value={research.question} onChange={(event) => update({ question: event.target.value })} />
+              <span className="sg-hint">One or two sentences made from the topic and the promise.</span>
+            </label>
+          </section>
+
+          <section className="sg-card">
+            <div className="sg-editor__head"><h3>Sources</h3>
+              <button type="button" className="app-button app-secondary" disabled={locked} onClick={() => update({ sources: [...research.sources, { id: nextId('S', allIds), url: '', title: '', type: 'reference', why: '', tags: '', checked: false }] })}>Add source</button>
+            </div>
+            {research.sources.length === 0 && <p className="sg-hint">No sources yet.</p>}
+            <div className="sg-table-wrap">
+              <table className="sg-table sg-research">
+                <thead><tr><th>Id</th><th>Link</th><th>Title</th><th>Type</th><th>Why it is trusted</th><th>Opened</th><th aria-label="Remove" /></tr></thead>
+                <tbody>
+                  {research.sources.map((source, index) => (
+                    <tr key={`${source.id}-${index}`}>
+                      <td>{source.id}</td>
+                      <td>
+                        <input className="sg-input" aria-label={`${source.id} link`} disabled={locked} value={source.url} onChange={(event) => setSource(index, { url: event.target.value, checked: false })} />
+                        {source.url && <a className="sg-link" href={source.url} target="_blank" rel="noopener noreferrer">Open</a>}
+                      </td>
+                      <td><input className="sg-input" aria-label={`${source.id} title`} disabled={locked} value={source.title} onChange={(event) => setSource(index, { title: event.target.value })} /></td>
+                      <td>
+                        <select className="sg-input" aria-label={`${source.id} type`} disabled={locked} value={source.type} onChange={(event) => setSource(index, { type: event.target.value })}>
+                          {SOURCE_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+                        </select>
+                      </td>
+                      <td><input className="sg-input" aria-label={`${source.id} why`} disabled={locked} value={source.why} onChange={(event) => setSource(index, { why: event.target.value })} /></td>
+                      <td><label className="sg-chip"><input type="checkbox" aria-label={`I opened ${source.id}`} disabled={locked || !source.url} checked={source.checked} onChange={(event) => setSource(index, { checked: event.target.checked })} /> I opened it</label></td>
+                      <td><button type="button" className="app-button app-secondary" aria-label={`Remove ${source.id}`} disabled={locked} onClick={() => update({ sources: research.sources.filter((_, i) => i !== index) })}>✕</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section className="sg-card">
+            <div className="sg-editor__head"><h3>Verified facts</h3>
+              <div className="sg-actions">
+                <button type="button" className="app-button app-secondary" disabled={locked} onClick={() => update({ facts: [...research.facts, { id: nextId('F', allIds), fact: '', sources: [], confidence: 'medium', notes: '' }] })}>Add fact</button>
+                <button type="button" className="app-button app-secondary" disabled={locked} title="A fact the story itself invents" onClick={() => update({ facts: [...research.facts, { id: nextId('C', allIds), fact: '', sources: ['S0'], confidence: 'canon', notes: 'Invented.' }] })}>Add canon fact</button>
+              </div>
+            </div>
+            {research.facts.length === 0 && <p className="sg-hint">No facts yet. Each fact is one statement in your own words, tied to the sources that support it. A made-up story's own facts are canon (source S0).</p>}
+            <div className="sg-table-wrap">
+              <table className="sg-table sg-research">
+                <thead><tr><th>Id</th><th>Fact</th><th>Sources</th><th>Confidence</th><th>Notes</th><th aria-label="Remove" /></tr></thead>
+                <tbody>
+                  {research.facts.map((fact, index) => (
+                    <tr key={`${fact.id}-${index}`}>
+                      <td>{fact.id}</td>
+                      <td><textarea className="sg-input sg-textarea" rows={2} aria-label={`${fact.id} text`} disabled={locked} value={fact.fact} onChange={(event) => setFact(index, { fact: event.target.value })} /></td>
+                      <td><IdsInput label={`${fact.id} sources`} disabled={locked} value={fact.sources} onChange={(ids) => setFact(index, { sources: ids })} /></td>
+                      <td>
+                        <select className="sg-input" aria-label={`${fact.id} confidence`} disabled={locked} value={fact.confidence} onChange={(event) => setFact(index, { confidence: event.target.value })}>
+                          {CONFIDENCE_LEVELS.map((level) => <option key={level} value={level}>{level}</option>)}
+                        </select>
+                      </td>
+                      <td><input className="sg-input" aria-label={`${fact.id} notes`} disabled={locked} value={fact.notes} onChange={(event) => setFact(index, { notes: event.target.value })} /></td>
+                      <td><button type="button" className="app-button app-secondary" aria-label={`Remove ${fact.id}`} disabled={locked} onClick={() => update({ facts: research.facts.filter((_, i) => i !== index) })}>✕</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section className="sg-card">
+            <LinesBox key={`d-${run.id}`} label="Disputed or uncertain" hint="Where traditions or experts disagree: each view with its source. One per line." value={research.disputed} onChange={(disputed) => update({ disputed })} />
+            <LinesBox key={`n-${run.id}`} label="Do not claim" hint="Statements the script must avoid, and why. One per line." value={research.doNotClaim} onChange={(doNotClaim) => update({ doNotClaim })} />
+            <LinesBox key={`o-${run.id}`} label="Open items for you" hint="Anything not confirmed, or a source you must supply. One per line." value={research.openItems} onChange={(openItems) => update({ openItems })} />
+          </section>
+
+          <section className="sg-card">
+            <div className="sg-editor__head"><h3>Names, terms and pronunciation</h3>
+              <button type="button" className="app-button app-secondary" disabled={locked} onClick={() => update({ terms: [...research.terms, { term: '', meaning: '', note: '', source: '' }] })}>Add term</button>
+            </div>
+            <div className="sg-table-wrap">
+              <table className="sg-table sg-research">
+                <thead><tr><th>Term</th><th>Meaning</th><th>Pronunciation or spelling</th><th>Source</th><th aria-label="Remove" /></tr></thead>
+                <tbody>
+                  {research.terms.map((term, index) => (
+                    <tr key={index}>
+                      <td><input className="sg-input" aria-label={`Term ${index + 1}`} disabled={locked} value={term.term} onChange={(event) => setTerm(index, { term: event.target.value })} /></td>
+                      <td><input className="sg-input" aria-label={`Term ${index + 1} meaning`} disabled={locked} value={term.meaning} onChange={(event) => setTerm(index, { meaning: event.target.value })} /></td>
+                      <td><input className="sg-input" aria-label={`Term ${index + 1} note`} disabled={locked} value={term.note} onChange={(event) => setTerm(index, { note: event.target.value })} /></td>
+                      <td><input className="sg-input sg-num" aria-label={`Term ${index + 1} source`} disabled={locked} value={term.source} onChange={(event) => setTerm(index, { source: event.target.value.toUpperCase() })} /></td>
+                      <td><button type="button" className="app-button app-secondary" aria-label={`Remove term ${index + 1}`} disabled={locked} onClick={() => update({ terms: research.terms.filter((_, i) => i !== index) })}>✕</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section className="sg-card">
+            <div className="sg-editor__head"><h3>People, places and things to show</h3>
+              <button type="button" className="app-button app-secondary" disabled={locked} onClick={() => update({ show: [...research.show, { what: '', kind: 'character', why: '', facts: [] }] })}>Add item</button>
+            </div>
+            <p className="sg-hint">These become the bible's characters, environments and props.</p>
+            <div className="sg-table-wrap">
+              <table className="sg-table sg-research">
+                <thead><tr><th>What</th><th>Kind</th><th>Why it matters</th><th>Facts it rests on</th><th aria-label="Remove" /></tr></thead>
+                <tbody>
+                  {research.show.map((item, index) => (
+                    <tr key={index}>
+                      <td><input className="sg-input" aria-label={`Item ${index + 1}`} disabled={locked} value={item.what} onChange={(event) => setShow(index, { what: event.target.value })} /></td>
+                      <td>
+                        <select className="sg-input" aria-label={`Item ${index + 1} kind`} disabled={locked} value={item.kind} onChange={(event) => setShow(index, { kind: event.target.value as ResearchShowItem['kind'] })}>
+                          {SHOW_KINDS.map((kind) => <option key={kind} value={kind}>{kind}</option>)}
+                        </select>
+                      </td>
+                      <td><input className="sg-input" aria-label={`Item ${index + 1} why`} disabled={locked} value={item.why} onChange={(event) => setShow(index, { why: event.target.value })} /></td>
+                      <td><IdsInput label={`Item ${index + 1} facts`} disabled={locked} value={item.facts} onChange={(ids) => setShow(index, { facts: ids })} /></td>
+                      <td><button type="button" className="app-button app-secondary" aria-label={`Remove item ${index + 1}`} disabled={locked} onClick={() => update({ show: research.show.filter((_, i) => i !== index) })}>✕</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+        <aside className="sg-wizard__side">
+          <section className="sg-card">
+            <h3>Check</h3>
+            {errors.length === 0 ? <p className="sg-hint">No errors.</p> : <ul className="sg-warnings sg-errors">{errors.map((issue, index) => <li key={index}>{issue.text}</li>)}</ul>}
+            {warnings.length > 0 && <ul className="sg-warnings">{warnings.map((issue, index) => <li key={index}>{issue.text}</li>)}</ul>}
+            <div className="sg-actions">
+              <button type="button" className="app-button app-primary" disabled={locked || errors.length > 0} title={errors.length ? 'Fix the errors first' : ''} onClick={approve}>{locked ? 'Approved' : 'Approve the research'}</button>
+            </div>
+            <p className="sg-hint">Step 3 (the bible) opens once the research is approved. Steps 4 to 6 come in the next releases.</p>
+          </section>
+          <section className="sg-card">
+            <div className="sg-editor__head"><h3>2_Research.md</h3>
+              <div className="sg-actions">
+                <button type="button" className="app-button app-secondary" onClick={() => { void copy(); }}>Copy</button>
+                <button type="button" className="app-button app-secondary" onClick={() => downloadText('2_Research.md', text)}>Download</button>
+              </div>
+            </div>
+            <pre className="sg-pre" aria-label="Research text">{text}</pre>
+          </section>
+        </aside>
+      </div>
+    </>
+  );
+};
+
+export default ResearchStep;

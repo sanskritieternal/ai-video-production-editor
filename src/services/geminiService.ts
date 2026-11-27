@@ -2271,6 +2271,23 @@ export const askVoiceTranslation = async (prompt: string, shape: 'lines' | 'line
     return response.text || '';
 };
 
+/**
+ * One structured answer from the text provider chosen in Settings (Gemini, a local model or a signed-in agent) for the Script Generator:
+ * JSON that fits `schema`, a plain schema with the type names Gemini uses (OBJECT, STRING ...). Returns the answer text.
+ */
+export const askStructuredJson = async (prompt: string, schema: Record<string, unknown>): Promise<string> => {
+    if (shouldUseReplicateForGoogleModels()) {
+        return generateTextWithGemini3ProReplicate(prompt, { systemPrompt: 'Return only valid JSON that fits the schema. No markdown, no commentary.' });
+    }
+    const ai = getAiClient();
+    const response: GenerateContentResponse = await withRetry(() => ai.models.generateContent({
+        model: GEMINI_TEXT_MODEL_PRO,
+        contents: prompt,
+        config: { responseMimeType: 'application/json', responseSchema: schema as any },
+    }));
+    return response.text || '';
+};
+
 export const suggestNextPlotPoints = async (script: string): Promise<string[]> => {
     const content = `Based on the following script, suggest 3 divergent plot progressions or "next beats" for the story.
 

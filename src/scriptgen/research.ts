@@ -1,0 +1,276 @@
+// Step 2 of a run, the research: sources and the facts that rest on them, written as 2_Research.md, the checks the screen shows, the
+// prompt for the model and the strict reading of its answer. Plain functions only (they run under node's test runner).
+
+import { plannedShots, type Brief } from './brief.ts';
+import type { Niche, Research, ResearchFact, ResearchShowItem, ResearchSource, ResearchTerm, Run } from './types.ts';
+
+export const SOURCE_TYPES = ['primary', 'reference', 'journalism', 'official', 'original'];
+export const CONFIDENCE_LEVELS = ['high', 'medium', 'canon'];
+export const SHOW_KINDS: ResearchShowItem['kind'][] = ['character', 'environment', 'prop'];
+
+export const emptyResearch = (): Research => ({ question: '', sources: [], facts: [], disputed: [], doNotClaim: [], terms: [], show: [], openItems: [] });
+
+/** The source that stands for a story's own invented facts. */
+export const CANON_SOURCE: ResearchSource = { id: 'S0', url: '', title: 'Invented for this story', type: 'original', why: '—', tags: 'canon', checked: true };
+
+const numberOf = (id: string): number => parseInt(id.replace(/\D/g, ''), 10) || 0;
+
+/** The next free id with the prefix: S1, S2 ... (S0 is the canon source) or F1, F2 ... or C1, C2 ... */
+export const nextId = (prefix: 'S' | 'F' | 'C', ids: string[]): string => `${prefix}${Math.max(0, ...ids.filter((id) => id.startsWith(prefix)).map(numberOf)) + 1}`;
+
+const cell = (text: string): string => text.replace(/\|/g, '/').replace(/\s*\n\s*/g, ' ').trim();
+const bullets = (items: string[], none: string): string => (items.filter((item) => item.trim()).length ? items.filter((item) => item.trim()).map((item) => `- ${cell(item)}`).join('\n') : `- ${none}`);
+
+/** The text of 2_Research.md, in the tables the checker and the later steps read. */
+export const researchToText = (research: Research, title: string): string => {
+  const usesCanon = research.facts.some((fact) => fact.sources.includes('S0'));
+  const sources = research.sources.some((source) => source.id === 'S0') || !usesCanon ? research.sources : [CANON_SOURCE, ...research.sources];
+  // An empty cell is written as in the generator's own files: `| |`, not `|  |`.
+  const line = (row: string[]): string => {
+    let out = `| ${row.join(' | ')} |`;
+    while (/\|\s{2,}\|/.test(out)) out = out.replace(/\|\s{2,}\|/g, '| |');
+    return out;
+  };
+  const rows = (items: string[][]): string => items.map(line).join('\n');
+  return [
+    `# Research — ${cell(title) || 'Untitled'}`,
+    '',
+    '## Question',
+    research.question.trim() || '(not written yet)',
+    '',
+    '## Sources',
+    '',
+    '| id | url | title | type | why it is trusted | tags |',
+    '|---|---|---|---|---|---|',
+    rows(sources.map((s) => [s.id, cell(s.url), cell(s.title), cell(s.type), cell(s.why), cell(s.tags)])),
+    '',
+    '## Verified facts',
+    '',
+    '| id | fact | sources | confidence | notes |',
+    '|---|---|---|---|---|',
+    rows(research.facts.map((f) => [f.id, cell(f.fact), f.sources.join(', '), cell(f.confidence), cell(f.notes)])),
+    '',
+    '## Disputed or uncertain',
+    bullets(research.disputed, 'None.'),
+    '',
+    '## Do not claim',
+    bullets(research.doNotClaim, 'Nothing beyond the facts above.'),
+    '',
+    '## Names, terms and pronunciation',
+    '',
+    '| term | meaning | pronunciation or spelling note | source |',
+    '|---|---|---|---|',
+    rows(research.terms.map((t) => [cell(t.term), cell(t.meaning), cell(t.note), cell(t.source)])),
+    '',
+    '## People, places and things to show',
+    '',
+    '| what | kind (character / environment / prop) | why it matters | facts it rests on |',
+    '|---|---|---|---|',
+    rows(research.show.map((s) => [cell(s.what), s.kind, cell(s.why), s.facts.join(', ')])),
+    '',
+    '## Open items for the user',
+    bullets(research.openItems, 'None.'),
+    '',
+  ].filter((line, index, all) => !(line === '' && all[index - 1] === '' )).join('\n').replace(/\|\n\n\n/g, '|\n\n');
+};
+
+const validUrl = (url: string): boolean => {
+  try {
+    const parsed = new URL(url);
+    return /^https?:$/.test(parsed.protocol) && parsed.hostname.includes('.') && !/(^|\.)example\.(com|org|net)$/i.test(parsed.hostname) && !/\s/.test(url);
+  } catch { return false; }
+};
+export const isRealLookingUrl = validUrl;
+
+export type ResearchIssue = { level: 'error' | 'warning'; text: string };
+
+/** What the screen tells you about the research. Errors stop the approval (an unopened source among them); warnings do not. */
+export const researchIssues = (research: Research, brief: Brief): ResearchIssue[] => {
+  const issues: ResearchIssue[] = [];
+  const err = (text: string) => issues.push({ level: 'error', text });
+  const warn = (text: string) => issues.push({ level: 'warning', text });
+  if (!research.question.trim()) err('Write the research question.');
+  const ids = new Set(research.sources.map((source) => source.id));
+  ids.add('S0');
+  const used = new Map<string, string[]>();
+  for (const fact of research.facts) for (const id of fact.sources) used.set(id, [...(used.get(id) || []), fact.id]);
+  const seen = new Set<string>();
+  for (const source of research.sources) {
+    if (seen.has(source.id)) err(`Two sources are called ${source.id}.`);
+    seen.add(source.id);
+    if (!source.title.trim()) err(`${source.id} has no title.`);
+    if (source.url.trim() && !validUrl(source.url.trim())) err(`${source.id}: "${source.url.trim().slice(0, 50)}" is not a real web address (it must start with http:// or https:// and name a site).`);
+    if (!source.url.trim() && source.id !== 'S0') warn(`${source.id} has no link. Find one, or remove the source (the bible only accepts sources with a link).`);
+    if (source.url.trim() && !source.checked) {
+      if (used.has(source.id)) err(`Open ${source.id} and tick "I opened it": ${(used.get(source.id) || []).join(', ')} rest${used.get(source.id)!.length === 1 ? 's' : ''} on it.`);
+      else warn(`${source.id} is not used by any fact and is not checked. Remove it or use it.`);
+    }
+    if (source.url.trim() && source.checked && !used.has(source.id)) warn(`${source.id} is not used by any fact.`);
+  }
+  const factIds = new Set<string>();
+  for (const fact of research.facts) {
+    if (factIds.has(fact.id)) err(`Two facts are called ${fact.id}.`);
+    factIds.add(fact.id);
+    if (!fact.fact.trim()) err(`${fact.id} has no text.`);
+    if (!fact.sources.length) err(`${fact.id} cites no source.`);
+    for (const id of fact.sources) if (!ids.has(id)) err(`${fact.id} cites ${id}, which is not in the sources.`);
+    const cited = research.sources.filter((source) => fact.sources.includes(source.id));
+    if (fact.confidence === 'high' && fact.sources.length < 2 && !cited.some((source) => source.type === 'primary')) warn(`${fact.id} is rated high but rests on one source that is not primary; "medium" is the honest rating.`);
+  }
+  if (!research.facts.some((fact) => /^F\d+$/.test(fact.id))) err('There is no verified fact yet. Add at least one real fact (F1, F2 ...); the story\'s own canon (C1 ...) does not count.');
+  const shots = plannedShots(brief);
+  const real = research.facts.filter((fact) => fact.confidence !== 'canon').length;
+  if (shots && real < Math.floor(shots / 4)) warn(`${real} facts for about ${shots} shots. One fact for every two shots is the guide; the script may run short of things to say.`);
+  if (!research.doNotClaim.some((line) => line.trim())) warn('Write at least one thing the script must not claim.');
+  return issues;
+};
+
+// ---- asking the model ----------------------------------------------------------------------------------------------------
+
+export const targetFactCount = (brief: Brief): number => Math.min(40, Math.max(4, Math.round(plannedShots(brief) / 2) || 6));
+
+const bulletList = (title: string, items: string[]): string => (items.length ? `${title}:\n${items.map((item) => `- ${item}`).join('\n')}\n` : '');
+
+export const buildResearchPrompt = (brief: Brief, niche: Pick<Niche, 'name' | 'sections'> | null): string => {
+  const facts = targetFactCount(brief);
+  return [
+    'You are researching a video before its script is written. Everything the script will state as fact must come from this research.',
+    'Return only the JSON asked for. Never invent or guess a web address: give a link only when you are sure the page exists, otherwise leave the link empty.',
+    'The user will open every link and check it, so a made-up source costs them time. Prefer a few sound sources to many doubtful ones.',
+    '',
+    `Topic: ${brief.topic}`,
+    brief.promise ? `Promise to the viewer: ${brief.promise}` : '',
+    brief.audience ? `Audience: ${brief.audience}` : '',
+    `Narration language: ${brief.narrationLanguage || 'English'}`,
+    brief.mustInclude ? `Must include: ${brief.mustInclude}` : '',
+    brief.mustAvoid ? `Must avoid: ${brief.mustAvoid}` : '',
+    brief.preferredSources ? `Preferred sources: ${brief.preferredSources}` : '',
+    niche ? `Niche: ${niche.name}.` : 'Niche: General.',
+    niche ? bulletList('Research rules for this niche (follow them, including the order of sources)', niche.sections.research) : '',
+    niche ? bulletList('The content must', niche.sections.must) : '',
+    niche ? bulletList('The content never', niche.sections.never) : '',
+    '',
+    'Write:',
+    '- question: one or two sentences, the research question made from the topic and the promise.',
+    `- sources: the sources you rely on. type is one of ${SOURCE_TYPES.join(', ')}. why: one line on why it is trusted. tags: a few lowercase words.`,
+    `- facts: about ${facts} facts, each in your own words (no long quotations), each tied to the sources that support it by their number in your sources list (1 is the first source). confidence: "high" needs two independent sources or one primary source; "medium" is one secondary source. Weaker facts do not go in.`,
+    '- If the film is a made-up story, also give the story\'s own invented facts as facts with canon true and no source numbers; the real things it touches (a craft, an animal, a festival) still need real sources.',
+    '- disputed: points where traditions or experts disagree, with each view and its source. doNotClaim: statements the script must avoid, and why.',
+    '- terms: names, terms and pronunciations that will need spelling out (sourceNumber 0 when from no source). show: the people, places and things worth showing, each with kind character, environment or prop, why it matters, and the numbers of the facts it rests on (1 is the first fact).',
+    '- openItems: anything you could not confirm, or a source the user must supply.',
+  ].filter((line) => line !== '').join('\n');
+};
+
+export const researchJsonSchema = (): Record<string, unknown> => ({
+  type: 'OBJECT',
+  properties: {
+    question: { type: 'STRING' },
+    sources: { type: 'ARRAY', items: { type: 'OBJECT', properties: { url: { type: 'STRING' }, title: { type: 'STRING' }, type: { type: 'STRING' }, why: { type: 'STRING' }, tags: { type: 'STRING' } }, required: ['url', 'title', 'type', 'why'] } },
+    facts: { type: 'ARRAY', items: { type: 'OBJECT', properties: { fact: { type: 'STRING' }, sourceNumbers: { type: 'ARRAY', items: { type: 'NUMBER' } }, confidence: { type: 'STRING' }, notes: { type: 'STRING' }, canon: { type: 'BOOLEAN' } }, required: ['fact', 'sourceNumbers', 'confidence', 'canon'] } },
+    disputed: { type: 'ARRAY', items: { type: 'STRING' } },
+    doNotClaim: { type: 'ARRAY', items: { type: 'STRING' } },
+    terms: { type: 'ARRAY', items: { type: 'OBJECT', properties: { term: { type: 'STRING' }, meaning: { type: 'STRING' }, note: { type: 'STRING' }, sourceNumber: { type: 'NUMBER' } }, required: ['term', 'meaning'] } },
+    show: { type: 'ARRAY', items: { type: 'OBJECT', properties: { what: { type: 'STRING' }, kind: { type: 'STRING' }, why: { type: 'STRING' }, factNumbers: { type: 'ARRAY', items: { type: 'NUMBER' } } }, required: ['what', 'kind', 'why'] } },
+    openItems: { type: 'ARRAY', items: { type: 'STRING' } },
+  },
+  required: ['question', 'sources', 'facts'],
+});
+
+const text = (value: unknown, max = 500): string => (typeof value === 'string' ? value.replace(/\s*\n\s*/g, ' ').trim().slice(0, max) : '');
+const list = (value: unknown, max = 600, limit = 30): string[] => (Array.isArray(value) ? value.map((item) => text(item, max)).filter(Boolean).slice(0, limit) : []);
+const numbers = (value: unknown): number[] => (Array.isArray(value) ? value.map((n) => Math.round(Number(n))).filter((n) => Number.isFinite(n)) : []);
+
+export type ResearchMerge = { research: Research; ignored: string[] };
+
+/**
+ * Reads the model's answer. The app gives out the ids itself (S1 ... for sources, F1 ... for facts, C1 ... for the story's own canon),
+ * every source with a link starts unchecked, a link that does not look real is dropped, and a fact with no valid source is left out.
+ */
+export const mergeAiResearch = (answer: unknown): ResearchMerge => {
+  const data = (answer && typeof answer === 'object' ? answer : {}) as Record<string, unknown>;
+  const ignored: string[] = [];
+  const research = emptyResearch();
+  research.question = text(data.question, 400);
+
+  const rawSources = Array.isArray(data.sources) ? (data.sources as Array<Record<string, unknown>>).slice(0, 25) : [];
+  const idOfNumber = new Map<number, string>();
+  rawSources.forEach((raw, index) => {
+    const title = text(raw?.title, 200);
+    if (!title) { ignored.push(`source ${index + 1}: no title`); return; }
+    let url = text(raw?.url, 400);
+    if (url && !validUrl(url)) { ignored.push(`source ${index + 1} (${title}): "${url.slice(0, 40)}" does not look like a real link, so the link was left empty`); url = ''; }
+    const type = SOURCE_TYPES.find((entry) => entry === text(raw?.type, 40).toLowerCase()) ?? 'reference';
+    const id = nextId('S', research.sources.map((s) => s.id));
+    idOfNumber.set(index + 1, id);
+    research.sources.push({ id, url, title, type, why: text(raw?.why, 300), tags: text(raw?.tags, 100).toLowerCase(), checked: false });
+  });
+
+  const rawFacts = Array.isArray(data.facts) ? (data.facts as Array<Record<string, unknown>>).slice(0, 60) : [];
+  const idOfFactNumber = new Map<number, string>();
+  rawFacts.forEach((raw, index) => {
+    const factText = text(raw?.fact, 600);
+    if (!factText) return;
+    if (raw?.canon === true) {
+      const id = nextId('C', research.facts.map((f) => f.id));
+      idOfFactNumber.set(index + 1, id);
+      research.facts.push({ id, fact: factText, sources: ['S0'], confidence: 'canon', notes: text(raw?.notes, 200) || 'Invented.' });
+      return;
+    }
+    const sources = [...new Set(numbers(raw?.sourceNumbers).map((n) => idOfNumber.get(n)).filter((id): id is string => Boolean(id)))];
+    if (!sources.length) { ignored.push(`fact ${index + 1}: no valid source, so it was left out ("${factText.slice(0, 50)}")`); return; }
+    const id = nextId('F', research.facts.map((f) => f.id));
+    idOfFactNumber.set(index + 1, id);
+    const confidence = text(raw?.confidence, 20).toLowerCase() === 'high' ? 'high' : 'medium';
+    research.facts.push({ id, fact: factText, sources, confidence, notes: text(raw?.notes, 200) });
+  });
+
+  research.disputed = list(data.disputed);
+  research.doNotClaim = list(data.doNotClaim);
+  research.openItems = list(data.openItems);
+  research.terms = (Array.isArray(data.terms) ? (data.terms as Array<Record<string, unknown>>) : []).slice(0, 60).map((raw): ResearchTerm | null => {
+    const term = text(raw?.term, 100);
+    if (!term) return null;
+    const source = idOfNumber.get(Math.round(Number(raw?.sourceNumber))) ?? '';
+    return { term, meaning: text(raw?.meaning, 300), note: text(raw?.note, 200), source };
+  }).filter((entry): entry is ResearchTerm => entry !== null);
+  research.show = (Array.isArray(data.show) ? (data.show as Array<Record<string, unknown>>) : []).slice(0, 60).map((raw): ResearchShowItem | null => {
+    const what = text(raw?.what, 120);
+    const kind = SHOW_KINDS.find((entry) => entry === text(raw?.kind, 30).toLowerCase());
+    if (!what || !kind) { if (what) ignored.push(`show "${what}": kind must be character, environment or prop`); return null; }
+    const facts = [...new Set(numbers(raw?.factNumbers).map((n) => idOfFactNumber.get(n)).filter((id): id is string => Boolean(id)))];
+    return { what, kind, why: text(raw?.why, 300), facts };
+  }).filter((entry): entry is ResearchShowItem => entry !== null);
+  return { research, ignored };
+};
+
+export type AskStructured = (prompt: string, schema: Record<string, unknown>) => Promise<string>;
+
+const parseJson = (reply: string): unknown => {
+  const cleaned = reply.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+  try { return JSON.parse(cleaned); } catch { return null; }
+};
+
+/** One round trip: ask, read, merge. Throws a readable message when nothing usable came back. */
+export const draftResearchWithAi = async (ask: AskStructured, brief: Brief, niche: Pick<Niche, 'name' | 'sections'> | null): Promise<ResearchMerge> => {
+  if (!brief.topic?.trim()) throw new Error('The brief has no topic.');
+  const answer = parseJson(await ask(buildResearchPrompt(brief, niche), researchJsonSchema()));
+  if (!answer || typeof answer !== 'object') throw new Error('The model did not return JSON, so the research was not changed. Try again, or choose another text model in Settings.');
+  const result = mergeAiResearch(answer);
+  if (!result.research.facts.length) throw new Error(`The model's answer had no fact with a usable source, so the research was not changed.${result.ignored.length ? ` Left out: ${result.ignored.slice(0, 4).join('; ')}.` : ''}`);
+  return result;
+};
+
+// ---- the run ---------------------------------------------------------------------------------------------------------------
+
+export const researchOf = (run: Run): Research => run.research ?? emptyResearch();
+
+export const withResearch = (run: Run, research: Research, now: string = new Date().toISOString()): Run => ({ ...run, research, updatedAt: now });
+
+/** Approving step 2 needs the brief approved first, and fixes the research. */
+export const approveResearch = (run: Run, now: string = new Date().toISOString()): Run => {
+  if (!run.approved.includes(1)) throw new Error('Approve the brief first.');
+  return { ...run, approved: [...new Set([...run.approved, 2])].sort((a, b) => a - b), step: Math.max(run.step, 2), updatedAt: now };
+};
+
+/** Opens the research again; the steps after it need approving again. */
+export const reopenResearch = (run: Run, now: string = new Date().toISOString()): Run => ({ ...run, approved: run.approved.filter((step) => step < 2), script: run.script ? { ...run.script, approved: false } : run.script, updatedAt: now });
