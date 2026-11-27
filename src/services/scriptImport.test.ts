@@ -229,3 +229,18 @@ test('an EPUB whose sections carry no headings gets a chapter for each section, 
   await assert.rejects(readEpub(makeZip([{ name: 'a.txt', content: 'x' }])), /missing "META-INF\/container.xml"/);
   await assert.rejects(readEpub(makeZip([{ name: 'META-INF/container.xml', content: '<container/>' }])), /no package file/);
 });
+
+test('a page that starts a new sentence starts a new paragraph in any script, and only a lowercase Latin letter goes on with the sentence before', () => {
+  const page = (...texts: string[]) => texts.map((text, index) => ({ text, x: 72, y: 700 - index * 16, size: 11 }));
+  const blocks = (first: string, second: string) => pdfPagesToBlocks([page(first), page(second)]).map((block) => (block.kind === 'paragraph' ? block.text : `# ${block.text}`));
+  assert.deepEqual(blocks('The river was calm.', 'आज सुबह मौसम बहुत सुंदर है।'), ['The river was calm.', 'आज सुबह मौसम बहुत सुंदर है।'], 'a Hindi page after a finished sentence is a new paragraph');
+  assert.deepEqual(blocks('આજે સવારે હવામાન ખૂબ સરસ છે.', 'અમે બધા બજારમાં ગયા.'), ['આજે સવારે હવામાન ખૂબ સરસ છે.', 'અમે બધા બજારમાં ગયા.']);
+  assert.deepEqual(blocks('He walked to the', 'harbour and sat down.'), ['He walked to the harbour and sat down.'], 'a sentence that was not finished goes on');
+  assert.deepEqual(blocks('He said so.', 'and then left.'), ['He said so. and then left.'], 'a lowercase Latin letter goes on with the sentence before');
+  assert.deepEqual(blocks('It was late.', 'The next day was bright.'), ['It was late.', 'The next day was bright.']);
+});
+
+test('chapter lines in Gujarati are found like the Hindi ones', () => {
+  for (const line of ['પ્રકરણ 3', 'પ્રકરણ ૩', 'અધ્યાય 2: શરૂઆત', 'ભાગ ૧', 'प्रकरण 5']) assert.equal(isChapterLine(line), true, line);
+  assert.equal(isChapterLine('પ્રકરણ ખૂબ મોટું છે અને બધાને ગમ્યું.'), false);
+});

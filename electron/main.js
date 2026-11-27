@@ -726,7 +726,13 @@ const localWhisper = require('./local-whisper').registerLocalWhisperIpc(ipcMain,
   workerFile: localWorkerFile,
   forkWorker: (file) => utilityProcess.fork(file, [], { serviceName: 'Local transcription' }),
 });
-app.on('will-quit', () => { localVoice.stopWorker(); localSpeaker.stopWorker(); localWhisper.stopWorker(); });
+// The offline OCR of scanned PDFs (Tesseract through tesseract.js): its own worker process, the same models folder and checked install.
+const localOcr = require('./local-ocr').registerLocalOcrIpc(ipcMain, {
+  store: localModelStore,
+  workerFile: path.join(__dirname, 'local-ocr-worker.js'),
+  forkWorker: (file) => utilityProcess.fork(file, [], { serviceName: 'Local OCR' }),
+});
+app.on('will-quit', () => { localVoice.stopWorker(); localSpeaker.stopWorker(); localWhisper.stopWorker(); localOcr.stopWorker(); });
 require('./custom-voice-server').registerCustomVoiceIpc(ipcMain);
 // Native OpenFX host sidecar (native/ofx-host): scan, proxy renders and bakes.
 const ofxIpc = registerOfxIpc(ipcMain, { getFfmpegPath: () => ffmpegBinaryPath });

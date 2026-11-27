@@ -20,6 +20,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.123] - 2026-11-27
+
+Built and checked from source; not packaged or tagged yet.
+
+### Added
+
+- **A scanned PDF is read with OCR on this computer.** A PDF whose pages are pictures (no text layer) was refused with a sentence. Now ScriptFlow's and the Voice page's Import offer to read it with Tesseract (through tesseract.js, in a worker process of the desktop app): free, nothing is sent out, English, Hindi and Gujarati read together. The first time it asks to install three language files (6.6 MB from github.com/tesseract-ocr/tessdata_fast, Apache-2.0, pinned to a commit and checked against SHA-256s) into the same models folder as the other offline models; nothing is downloaded until you say yes. The pages are drawn at 200 dpi, read one by one with the progress (and Stop) in the Activity list, and the lines are cut into paragraphs and chapters by the same rules as a PDF that has text, so a scanned book asks which chapters to load like any other. The imported text carries a note that it came from OCR, how sure the OCR was on average, and which pages were read with little certainty. At most 600 pages are read. The `script_import_file` tool takes `ocr: true` for a scan (the languages must already be installed: an agent cannot install them). Checked live from source in an isolated window: an image-only three-page PDF (an English, a Hindi and a Gujarati page) was imported with the Voice page's Import button; the app asked, installed the three files from GitHub in a few seconds, and read the pages in about 10 s into three chapters whose text matched exactly (the tool read the same file with `ocr: true`). A degraded copy (1.2 degrees of skew, speckle, faint grey ink, smaller type) read with tesseract.js gave error rates of 0.11 for English, 0.76 for Hindi (33% sure) and 0.22 for Gujarati: a poor scan is read poorly, and the note says how sure the OCR was. The picture is not cleaned before it is read.
+
+### Changed
+
+- A PDF with no text now says "its pages are pictures (a scan)" and that the desktop app can read it with OCR; in a browser, where there is no OCR, that is still the answer.
+- The packaged app unpacks `tesseract.js` and the packages it loads beside the archive (a worker thread and a WebAssembly file cannot be read from inside it).
+
 ## [3.2.122] - 2026-11-27
 
 Built and checked from source; not packaged or tagged yet.

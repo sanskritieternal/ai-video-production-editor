@@ -64,7 +64,8 @@ import LocalVoicePanel from '../components/LocalVoicePanel';
 import SpeakerToolsBox from '../components/SpeakerToolsBox';
 import LocalWhisperBox from '../components/LocalWhisperBox';
 import ScriptImportDialog from '../components/ScriptImportDialog';
-import { SCRIPT_IMPORT_ACCEPT, isBookFileName, readScriptFile } from '../services/scriptFileImport';
+import { SCRIPT_IMPORT_ACCEPT, isBookFileName } from '../services/scriptFileImport';
+import { readScriptFileOffering } from '../services/scriptOcrFlow';
 import { ASK_ABOVE_WORDS, chaptersToText, describeImport, limitScriptText, type ImportedScript } from '../services/scriptImport';
 import { fetchLocalWhisperStatus, isLocalWhisperBridgeAvailable, type LocalWhisperStatus } from '../services/localWhisper';
 import { checkClipsForDrift, fetchLocalSpeakerStatus, isSpeakerBridgeAvailable, type LocalSpeakerStatus } from '../services/localSpeaker';
@@ -1437,7 +1438,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
               const file = event.target.files?.[0];
               event.target.value = '';
               if (file && isBookFileName(file.name)) {
-                void readScriptFile(file).then((book) => {
+                void readScriptFileOffering(file).then((book) => {
                   if (book.chapters.length > 1 && book.words > ASK_ABOVE_WORDS) { setPendingImport(book); return; }
                   const { text: loaded, cut } = limitScriptText(chaptersToText(book.chapters));
                   setText(loaded);

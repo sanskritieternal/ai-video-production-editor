@@ -4,7 +4,8 @@ import type { StudioToolContext } from '../mcp/toolModules';
 import { appendClipsInOrder } from '../services/cueTimeline';
 import { confirmAction, notify } from '../services/appDialogs';
 import ScriptImportDialog from '../components/ScriptImportDialog';
-import { SCRIPT_IMPORT_ACCEPT, isBookFileName, readScriptFile } from '../services/scriptFileImport';
+import { SCRIPT_IMPORT_ACCEPT, isBookFileName } from '../services/scriptFileImport';
+import { readScriptFileOffering } from '../services/scriptOcrFlow';
 import { ASK_ABOVE_WORDS, chaptersToText, describeImport, limitScriptText, type ImportedScript } from '../services/scriptImport';
 import { upsertShots } from '../services/projectAgentTools';
 import { addBulkPrompts } from '../services/bulkQueue';
@@ -143,7 +144,7 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
     if (!file) return;
     if (isBookFileName(file.name)) {
       try {
-        const book = await readScriptFile(file);
+        const book = await readScriptFileOffering(file);
         if (book.chapters.length > 1 && book.words > ASK_ABOVE_WORDS) { setPendingImport(book); return; }
         const { text, cut } = limitScriptText(chaptersToText(book.chapters));
         setScript(text);

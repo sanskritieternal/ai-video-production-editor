@@ -86,6 +86,35 @@ const WHISPER_MODELS = Object.freeze({
 /** The first model, kept under its old name. */
 const WHISPER = WHISPER_MODELS.base;
 
+/**
+ * Tesseract's small language files (tessdata_fast) for the offline OCR of scanned PDFs (3.2.123): English, Hindi and Gujarati, 6.6 MB in all, Apache-2.0.
+ * They are pinned to a commit of github.com/tesseract-ocr/tessdata_fast (2024-08-01), so the bytes cannot change under the checksum; GitHub lists no digest, so
+ * each checksum is the one measured when the file was first downloaded (2026-11-27). All three are read together: on a clean scan of each language the
+ * three together read as well as each alone.
+ */
+const TESSDATA_COMMIT = '87416418657359cb625c412a48b6e1d6d41c29bd';
+const tessdata = (code, bytes, sha256) => Object.freeze({
+  name: `${code}.traineddata`, kind: 'file', bytes,
+  url: `https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/${TESSDATA_COMMIT}/${code}.traineddata`,
+  sha256,
+});
+const OCR = Object.freeze({
+  id: 'ocr-tessdata-fast-v1',
+  label: 'Offline OCR for scanned PDFs (English, Hindi, Gujarati)',
+  bytes: 4113088 + 1122751 + 1418394,
+  items: Object.freeze([
+    tessdata('eng', 4113088, '7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2'),
+    tessdata('hin', 1122751, '4c73ffc59d497c186b19d1e90f5d721d678ea6b2e277b719bee4e2af12271825'),
+    tessdata('guj', 1418394, 'fa69658614b4946a9afae8853d67e0689838803dfa3d12c2e35ec53ee6f8df34'),
+  ]),
+  licence: 'Apache-2.0 (Tesseract and its language data)',
+  files: Object.freeze(['eng.traineddata', 'hin.traineddata', 'guj.traineddata']),
+  dirs: Object.freeze([]),
+  needBytes: 100 * 1024 * 1024,
+});
+/** The languages the OCR reads together. */
+const OCR_LANGUAGES = 'eng+hin+guj';
+
 // The ids are the model's own table (id2speaker, read from the model file). English and Hindi only: the other languages of the model are
 // not offered because nobody has listened to them here.
 const ENGLISH = [
@@ -231,6 +260,6 @@ const sha256File = (file) => new Promise((resolve, reject) => {
 const langOf = (voice) => (voice.language === 'hi' ? 'hi' : 'en');
 
 module.exports = {
-  KOKORO, SPEAKER, WHISPER, WHISPER_MODELS, VOICES, DEFAULT_VOICE, DEFAULT_HINDI_VOICE, MAX_TEXT_CHARS, MAX_REQUEST_CHARS, PIECE_CHARS, MARKER,
+  KOKORO, SPEAKER, WHISPER, WHISPER_MODELS, OCR, OCR_LANGUAGES, VOICES, DEFAULT_VOICE, DEFAULT_HINDI_VOICE, MAX_TEXT_CHARS, MAX_REQUEST_CHARS, PIECE_CHARS, MARKER,
   voiceById, speedFromRate, checkSpeakRequest, encodeWav16, splitForSpeech, joinWav16, modelDirOf, readModelState, readPackState, packItems, packDirOf, sha256File, langOf,
 };

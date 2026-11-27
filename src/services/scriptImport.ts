@@ -86,7 +86,7 @@ const KEYWORDS = new Set(['chapter', 'part', 'book', 'act', 'scene', 'section', 
 const NUMBER_WORDS = new Set('one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty first second third fourth fifth sixth seventh eighth ninth tenth'.split(' '));
 const ROMAN = /^M{0,3}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})$/;
 const CHAPTER_NAME = /^(prologue|epilogue|preface|foreword|introduction|afterword|interlude|acknowledg(?:e)?ments|dedication)\b[\s.:–—-]*(.{0,60})$/iu;
-const CHAPTER_HINDI = /^(अध्याय|भाग|खंड|खण्ड|प्रस्तावना|प्रकरण)\s*[०-९0-9]*[\s.:–—-]*(.{0,60})$/u;
+const CHAPTER_HINDI = /^(अध्याय|भाग|खंड|खण्ड|प्रस्तावना|प्रकरण|પ્રકરણ|અધ્યાય|ભાગ|ખંડ|પ્રસ્તાવના)\s*[०-९૦-૯0-9]*[\s.:–—-]*(.{0,60})$/u;
 
 /**
  * A line that opens a chapter ("Chapter 3", "CHAPTER XII: The Harbour", "Part One", "Prologue", "अध्याय 2"): short and on its own. A Roman numeral
@@ -254,7 +254,7 @@ export const pdfPagesToBlocks = (pages: PdfLine[][]): ScriptBlock[] => {
         return;
       }
       // At a page start the paragraph goes on when the last one did not end a sentence; otherwise a gap or an indent starts a new one.
-      if (startsPage ? (paragraph && SENTENCE_END.test(paragraph.trim()) && /^[A-Z“"‘']/.test(line.text)) : (bigGap || indented)) push();
+      if (startsPage ? (paragraph && SENTENCE_END.test(paragraph.trim()) && !/^[a-z]/.test(line.text)) : (bigGap || indented)) push();
       paragraph = paragraph ? join(paragraph, line.text) : line.text;
     });
   }

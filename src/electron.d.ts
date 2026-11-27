@@ -57,6 +57,15 @@ declare global {
                 diarize: (payload: { samples: Float32Array; rate: number; numSpeakers?: number; threshold?: number }) => Promise<{ ok: boolean; segments?: Array<{ start: number; end: number; speaker: number }>; speakers?: number; asked?: number; seconds?: number; workMs?: number; needsInstall?: boolean; error?: string }>;
                 stop: () => Promise<{ ok: boolean }>;
             };
+            localOcr?: {
+                /** The offline OCR of scanned PDFs (Tesseract): where its language files are and whether they are installed. */
+                status: () => Promise<import('./services/localOcr').LocalOcrStatus>;
+                install: () => Promise<{ ok: boolean; error?: string; canceled?: boolean; status?: import('./services/localOcr').LocalOcrStatus }>;
+                cancelInstall: () => Promise<{ ok: boolean; error?: string }>;
+                /** The lines of one page picture (a PNG), with where each sits in it (pixels from the top left). */
+                recognize: (payload: { png: Uint8Array; languages?: string }) => Promise<{ ok: boolean; lines?: Array<{ text: string; x0: number; y0: number; x1: number; y1: number; confidence: number }>; confidence?: number; workMs?: number; needsInstall?: boolean; error?: string }>;
+                stop: () => Promise<{ ok: boolean }>;
+            };
             localWhisper?: {
                 /** The offline transcription (Whisper base): where its model is and whether it is installed. */
                 status: () => Promise<import('./services/localWhisper').LocalWhisperStatus>;

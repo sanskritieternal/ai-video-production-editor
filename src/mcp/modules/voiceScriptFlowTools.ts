@@ -98,16 +98,18 @@ let voiceConverter: VoiceConverter | null = null;
 export const setVoiceConverter = (converter: VoiceConverter | null) => { voiceConverter = converter; };
 
 /** Reads a script file at a path into chapters (the desktop app reads the bytes; the page's reader cuts them). Tests replace it. */
-type ScriptFileReader = (path: string) => Promise<import('../../services/scriptImport.ts').ImportedScript>;
+type ScriptFileReader = (path: string, options?: { ocr?: boolean }) => Promise<import('../../services/scriptImport.ts').ImportedScript>;
 let scriptFileReader: ScriptFileReader | null = null;
 export const setScriptFileReader = (reader: ScriptFileReader | null) => { scriptFileReader = reader; };
-const readScriptFileAtPath: ScriptFileReader = async (filePath) => {
+const readScriptFileAtPath: ScriptFileReader = async (filePath, options = {}) => {
   const bridge = typeof window !== 'undefined' ? (window as { electron?: { scriptFile?: { read: (payload: { path: string }) => Promise<{ ok: boolean; name?: string; bytes?: Uint8Array; error?: string }> } } }).electron?.scriptFile : undefined;
   if (!bridge) throw new Error('Reading a script file by path needs the desktop app.');
   const result = await bridge.read({ path: filePath });
   if (!result.ok || !result.bytes) throw new Error(result.error || 'The file could not be read.');
   const { readScriptFile } = await import('../../services/scriptFileImport');
-  return readScriptFile(new File([result.bytes as BlobPart], result.name || 'script.txt'));
+  // The OCR is only asked for when the PDF turns out to be a scan, so ocr: true does no harm on a PDF that has text.
+  const ocr = options.ocr ? { readPage: async (png: Uint8Array) => (await (await import('../../services/scriptOcrFlow')).installedOcrEngine()).readPage(png) } : undefined;
+  return readScriptFile(new File([result.bytes as BlobPart], result.name || 'script.txt'), ocr ? { ocr } : {});
 };
 
 /** Whether the transcription provider chosen in Settings is the offline one (Whisper on this computer): free, so the tools that transcribe ask for no confirm. */
@@ -577,13 +579,14 @@ const tools: StudioTool[] = [
         path: { type: 'string', description: 'Full path of the file on this computer, for example D:\\books\\story.epub' },
         chapters: { type: 'array', items: { type: 'integer', minimum: 1 }, description: 'Which chapters to return the text of, by number (from a first call without it)' },
         maxChars: { type: 'integer', minimum: 1000, maximum: 400000, description: 'The most text to return (default 60000)' },
+        ocr: { type: 'boolean', description: 'A PDF that is a scan (its pages are pictures, so it has no text) is read with the offline OCR on this computer: English, Hindi and Gujarati, about 1 to 3 seconds a page. The OCR languages must be installed: an agent cannot install them, so ask the user to import such a PDF once with the Import button of ScriptFlow or the Voice page, which offers to install them. Default false.' },
       },
       required: ['path'],
     },
     handler: async (args) => {
       const filePath = str(args, 'path');
       const { chaptersToText, countWords, limitScriptText } = await import('../../services/scriptImport.ts');
-      const script = await (scriptFileReader || readScriptFileAtPath)(filePath);
+      const script = await (scriptFileReader || readScriptFileAtPath)(filePath, { ocr: args.ocr === true });
       const wanted = Array.isArray(args.chapters) ? args.chapters.filter((n): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= script.chapters.length).map((n) => n - 1) : [];
       if (Array.isArray(args.chapters) && args.chapters.length && !wanted.length) throw new Error(`There are ${script.chapters.length} chapters; pass numbers from 1 to ${script.chapters.length}.`);
       const whole = !wanted.length && script.words <= 8000;
