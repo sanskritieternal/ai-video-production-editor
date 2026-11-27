@@ -6,7 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- Nothing recorded yet.
+- **32 face expressions instead of 8** for the character sheet. The Expressions row now has a Core row (18) and a More row (14: Sarcastic, Mischievous, Suspicious, Exhausted, Determined, Devotional, Peaceful, Compassionate, Nostalgic, Shocked, Guilty, Relieved, Awe, Melancholy). The new ones add a short face description to the picture prompt; the original eight keep their wording (APP-120).
 
 ### Changed
 
