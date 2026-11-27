@@ -1,3 +1,5 @@
+<!-- guide: writers | title: Production Bible format | order: 1 | summary: Every field the importer reads, section by section, with what each one does in the app. -->
+
 # Production Bible — Full Reference
 
 `SCRIPT_FORMAT_RULES.md` covers only the script text layer (sluglines,

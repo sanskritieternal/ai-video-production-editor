@@ -142,6 +142,7 @@ import BulkQueueWorkspace from './workspaces/BulkQueueWorkspace';
 import MicrodramaWorkspace from './workspaces/MicrodramaWorkspace';
 import PluginsWorkspace from './workspaces/PluginsWorkspace';
 import LocalAiWorkspace from './workspaces/LocalAiWorkspace';
+import GuideWorkspace from './workspaces/GuideWorkspace';
 import PostPageBar, { POST_PAGES, isPostPage } from './components/PostPageBar';
 import PricingScreen from './components/PricingScreen';
 import OptionsModal, { EstimateResult, OptionsModalConfig, PricingResult } from './components/OptionsModal';
@@ -9930,6 +9931,7 @@ Or add the new clips after the last one?`,
                 />
             );
             case 'LOCAL_AI': return <LocalAiWorkspace />;
+            case 'GUIDE': return <GuideWorkspace />;
             case 'PLUGINS': return (
                 <PluginsWorkspace onOpenGrading={() => setActiveWorkspace('POST')} />
             );

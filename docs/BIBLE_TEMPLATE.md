@@ -1,3 +1,5 @@
+<!-- guide: writers | title: Bible template | order: 3 | summary: The empty bible to fill in: universe, characters, places, props. -->
+
 # Production Bible Template (fill once per project)
 
 This is built from **the app's own schema** — the real fields on
