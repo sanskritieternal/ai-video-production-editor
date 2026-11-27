@@ -66,6 +66,10 @@ declare global {
                 transcribe: (payload: { samples: Float32Array; rate: number; language?: string }) => Promise<{ ok: boolean; text?: string; lang?: string; seconds?: number; workMs?: number; needsInstall?: boolean; error?: string }>;
                 stop: () => Promise<{ ok: boolean }>;
             };
+            scriptFile?: {
+                /** The bytes of a DOCX, PDF, EPUB, TXT, MD or Fountain file at a full path (40 MB at most). */
+                read: (payload: { path: string }) => Promise<{ ok: boolean; name?: string; size?: number; bytes?: Uint8Array; error?: string }>;
+            };
             customVoice?: {
                 /** Sends one request to the user's own voice server from the main process (no page rules, no redirects followed). */
                 request: (payload: { url: string; method?: 'GET' | 'POST'; headers?: Record<string, string>; body?: string; timeoutMs?: number; maxBytes?: number }) => Promise<import('./services/voiceServer').ServerResponse>;

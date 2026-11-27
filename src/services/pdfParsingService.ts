@@ -5,7 +5,7 @@ let pdfJsConfigured = false;
 
 const SCENE_HEADING_REGEX = /^\s*(?:\d{1,4}[A-Z]?(?:[.)-])?\s+)?(INT\.?|EXT\.?|INT\/EXT\.?|EXT\/INT\.?|I\/E\.?|E\/I\.?)\b/i;
 
-const getPdfJsLib = async (): Promise<any> => {
+export const getPdfJsLib = async (): Promise<any> => {
     if (!pdfJsConfigured) {
         pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
         pdfJsConfigured = true;

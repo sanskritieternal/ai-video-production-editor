@@ -3,6 +3,9 @@ import type { MediaItem, ReferenceItem, ShotPrompt } from '../types';
 import type { StudioToolContext } from '../mcp/toolModules';
 import { appendClipsInOrder } from '../services/cueTimeline';
 import { confirmAction, notify } from '../services/appDialogs';
+import ScriptImportDialog from '../components/ScriptImportDialog';
+import { SCRIPT_IMPORT_ACCEPT, isBookFileName, readScriptFile } from '../services/scriptFileImport';
+import { ASK_ABOVE_WORDS, chaptersToText, describeImport, limitScriptText, type ImportedScript } from '../services/scriptImport';
 import { upsertShots } from '../services/projectAgentTools';
 import { addBulkPrompts } from '../services/bulkQueue';
 import { applyRoughCut, describeResult, makeTransparentTextMedia, planRoughCut, timelineEnd, withMeasuredDurations } from '../services/roughCut';
@@ -80,6 +83,8 @@ const statusChip: Record<string, string> = {
 const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onAddGeneratedMedia, studioContext, onOpenProject, onOpenVoice, references, onOpenBulkQueue, onOpenSettings }) => {
   const draft = useMemo(() => loadJson<{ script?: string; scenes?: ScriptFlowScene[]; settings?: Partial<Settings> }>(DRAFT_KEY, {}), []);
   const [script, setScript] = useState(draft.script || '');
+  // A book or script file (DOCX, PDF, EPUB) with several chapters asks which to load.
+  const [pendingImport, setPendingImport] = useState<ImportedScript | null>(null);
   const [scenes, setScenes] = useState<ScriptFlowScene[]>(() => (draft.scenes || []).map((scene) => ({
     ...scene, status: scene.status === 'writing' ? 'idle' : scene.status, videoStatus: scene.videoStatus === 'filming' ? 'idle' : scene.videoStatus,
   })));
@@ -136,6 +141,18 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
 
   const importScript = async (file: File | undefined) => {
     if (!file) return;
+    if (isBookFileName(file.name)) {
+      try {
+        const book = await readScriptFile(file);
+        if (book.chapters.length > 1 && book.words > ASK_ABOVE_WORDS) { setPendingImport(book); return; }
+        const { text, cut } = limitScriptText(chaptersToText(book.chapters));
+        setScript(text);
+        notify(`${describeImport(book)}${cut ? ` The last ${cut.toLocaleString('en-US')} characters were left out because the text is too long.` : ''}`, { tone: 'success' });
+      } catch (error) {
+        notify(errorText(error), { tone: 'warning' });
+      }
+      return;
+    }
     if (file.size > 2_000_000) { notify('That file is larger than 2 MB. Import a plain text script.', { tone: 'warning' }); return; }
     setScript(await file.text());
   };
@@ -407,8 +424,8 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
         <section className="app-panel flex min-h-[320px] flex-col gap-2 rounded-xl border border-fg/10 bg-panel p-3 lg:min-h-0" aria-label="Script">
           <div className="flex items-center justify-between">
             <span className={labelClass}>1 · Script</span>
-            <button type="button" className="app-button app-secondary text-xs" onClick={() => fileRef.current?.click()}><UploadIcon className="h-3.5 w-3.5" /> Import .txt</button>
-            <input ref={fileRef} type="file" accept=".txt,.md,.fountain,text/plain" hidden onChange={(event) => { void importScript(event.target.files?.[0]); event.target.value = ''; }} />
+            <button type="button" className="app-button app-secondary text-xs" onClick={() => fileRef.current?.click()}><UploadIcon className="h-3.5 w-3.5" /> Import file</button>
+            <input ref={fileRef} type="file" accept={SCRIPT_IMPORT_ACCEPT} hidden data-testid="scriptflow-import-input" onChange={(event) => { void importScript(event.target.files?.[0]); event.target.value = ''; }} />
           </div>
           <textarea
             className="app-input min-h-[200px] flex-1 resize-none font-mono text-xs leading-relaxed"
@@ -611,6 +628,11 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
           </div>
         </section>
       </div>
+      {pendingImport && (
+        <ScriptImportDialog script={pendingImport} purpose="splitting into scenes"
+          onUse={(loaded, summary) => { setScript(loaded); setPendingImport(null); notify(summary, { tone: 'success' }); }}
+          onCancel={() => setPendingImport(null)} />
+      )}
     </div>
   );
 };

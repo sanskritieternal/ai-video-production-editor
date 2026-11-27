@@ -105,6 +105,9 @@ contextBridge.exposeInMainWorld('electron', {
     transcribe: (payload) => ipcRenderer.invoke('localWhisper:transcribe', payload),
     stop: () => ipcRenderer.invoke('localWhisper:stop'),
   },
+  scriptFile: {
+    read: (payload) => ipcRenderer.invoke('scriptFile:read', payload),
+  },
   customVoice: {
     request: (payload) => ipcRenderer.invoke('customVoice:request', payload),
   },

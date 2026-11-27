@@ -96,6 +96,19 @@ let voiceConverter: VoiceConverter | null = null;
 /** Replaces the call to the ElevenLabs voice changer (for tests, which have no account). */
 export const setVoiceConverter = (converter: VoiceConverter | null) => { voiceConverter = converter; };
 
+/** Reads a script file at a path into chapters (the desktop app reads the bytes; the page's reader cuts them). Tests replace it. */
+type ScriptFileReader = (path: string) => Promise<import('../../services/scriptImport.ts').ImportedScript>;
+let scriptFileReader: ScriptFileReader | null = null;
+export const setScriptFileReader = (reader: ScriptFileReader | null) => { scriptFileReader = reader; };
+const readScriptFileAtPath: ScriptFileReader = async (filePath) => {
+  const bridge = typeof window !== 'undefined' ? (window as { electron?: { scriptFile?: { read: (payload: { path: string }) => Promise<{ ok: boolean; name?: string; bytes?: Uint8Array; error?: string }> } } }).electron?.scriptFile : undefined;
+  if (!bridge) throw new Error('Reading a script file by path needs the desktop app.');
+  const result = await bridge.read({ path: filePath });
+  if (!result.ok || !result.bytes) throw new Error(result.error || 'The file could not be read.');
+  const { readScriptFile } = await import('../../services/scriptFileImport');
+  return readScriptFile(new File([result.bytes as BlobPart], result.name || 'script.txt'));
+};
+
 /** Whether the transcription provider chosen in Settings is the offline one (Whisper on this computer): free, so the tools that transcribe ask for no confirm. */
 const transcriptionFree = async (): Promise<boolean> => {
   try { return (await import('../../services/transcriptionService.ts')).transcriptionIsFree(); } catch { return false; }
@@ -532,6 +545,37 @@ const tools: StudioTool[] = [
         lines: lines.map((line, index) => ({ line: index + 1, speakerId: line.speakerId, speaker: script.slots[index].speaker, start: line.start, end: line.end, seconds: Math.round((line.end - line.start) * 10) / 10, startOnTimeline: Math.round((scoped.origin + line.start) * 1000) / 1000, text: line.text })),
         script: script.text,
       };
+    },
+  },
+  {
+    name: 'script_import_file',
+    description: 'Reads a script, story or book file from disk (the desktop app; a Word .docx, a .pdf, an .epub, or a .txt, .md or .fountain file; at most 40 MB) and returns its chapters, and the text of the chapters asked for (read-only and free). Chapters are found from the headings of a Word file or an EPUB, and from lines like "Chapter 3", "Part One", "Prologue" or "अध्याय 2". Without chapters, a file of up to 8000 words comes back whole and a longer one comes back as the list of chapters only: choose some and call again with chapters (1-based numbers). The text keeps paragraphs as blank-line separated blocks, and a chapter starts with its title. Pass it to scriptflow_split, voice_script_check or voice_speak. A PDF is read as prose (lines joined, page numbers and running headers dropped); a scan with no text is refused. Returns name, kind, title, author, words, chapters [{ n, title, words }], notes, and text with textChars and truncated (the text is cut at a paragraph at maxChars, default 60000).',
+    parameters: {
+      type: 'object',
+      properties: {
+        path: { type: 'string', description: 'Full path of the file on this computer, for example D:\\books\\story.epub' },
+        chapters: { type: 'array', items: { type: 'integer', minimum: 1 }, description: 'Which chapters to return the text of, by number (from a first call without it)' },
+        maxChars: { type: 'integer', minimum: 1000, maximum: 400000, description: 'The most text to return (default 60000)' },
+      },
+      required: ['path'],
+    },
+    handler: async (args) => {
+      const filePath = str(args, 'path');
+      const { chaptersToText, countWords, limitScriptText } = await import('../../services/scriptImport.ts');
+      const script = await (scriptFileReader || readScriptFileAtPath)(filePath);
+      const wanted = Array.isArray(args.chapters) ? args.chapters.filter((n): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= script.chapters.length).map((n) => n - 1) : [];
+      if (Array.isArray(args.chapters) && args.chapters.length && !wanted.length) throw new Error(`There are ${script.chapters.length} chapters; pass numbers from 1 to ${script.chapters.length}.`);
+      const whole = !wanted.length && script.words <= 8000;
+      const base = {
+        name: script.name, kind: script.kind, ...(script.title ? { title: script.title } : {}), ...(script.author ? { author: script.author } : {}), words: script.words,
+        chapters: script.chapters.map((chapter, index) => ({ n: index + 1, title: chapter.title, words: chapter.words })), notes: script.notes,
+      };
+      if (!wanted.length && !whole) {
+        return { ...base, message: `This is ${script.words} words in ${script.chapters.length} chapters. Call again with chapters, for example [1, 2], to get the text of some of them.` };
+      }
+      const maxChars = typeof args.maxChars === 'number' && Number.isFinite(args.maxChars) ? Math.max(1000, Math.min(400000, Math.round(args.maxChars))) : 60000;
+      const limited = limitScriptText(chaptersToText(script.chapters, wanted.length ? wanted : null), maxChars);
+      return { ...base, text: limited.text, textChars: limited.text.length, textWords: countWords(limited.text), truncated: limited.cut > 0, ...(limited.cut ? { cutChars: limited.cut } : {}) };
     },
   },
   {

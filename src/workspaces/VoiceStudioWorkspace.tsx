@@ -63,6 +63,9 @@ import VoiceModelsPanel from '../components/VoiceModelsPanel';
 import LocalVoicePanel from '../components/LocalVoicePanel';
 import SpeakerToolsBox from '../components/SpeakerToolsBox';
 import LocalWhisperBox from '../components/LocalWhisperBox';
+import ScriptImportDialog from '../components/ScriptImportDialog';
+import { SCRIPT_IMPORT_ACCEPT, isBookFileName, readScriptFile } from '../services/scriptFileImport';
+import { ASK_ABOVE_WORDS, chaptersToText, describeImport, limitScriptText, type ImportedScript } from '../services/scriptImport';
 import { fetchLocalWhisperStatus, isLocalWhisperBridgeAvailable, type LocalWhisperStatus } from '../services/localWhisper';
 import { checkClipsForDrift, fetchLocalSpeakerStatus, isSpeakerBridgeAvailable, type LocalSpeakerStatus } from '../services/localSpeaker';
 import { VERDICT_LABELS, type DriftRow } from '../services/voiceDrift';
@@ -172,6 +175,8 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const [azureStatus, setAzureStatus] = useState<string | null>(null);
   const [windowsVoices, setWindowsVoices] = useState<WindowsVoice[]>([]);
   const [localStatus, setLocalStatus] = useState<LocalVoiceStatus | null>(null);
+  // A book or script file (DOCX, PDF, EPUB) with several chapters asks which to load.
+  const [pendingImport, setPendingImport] = useState<ImportedScript | null>(null);
   // The offline speaker tools, and what the last "Check voices" found: a row for each clip, by the id of its audio.
   const [speakerStatus, setSpeakerStatus] = useState<LocalSpeakerStatus | null>(null);
   const [whisperStatus, setWhisperStatus] = useState<LocalWhisperStatus | null>(null);
@@ -1397,10 +1402,19 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                 <option value="single">One clip</option><option value="paragraphs">One clip per paragraph</option><option value="lines">One clip per line</option>
               </select>
             </label>
-            <button type="button" className="app-button app-secondary text-xs" onClick={() => scriptFileRef.current?.click()} title="Load a .txt or .md script (Name: line) or a .fountain screenplay" data-testid="voice-import-script">Import script file</button>
-            <input ref={scriptFileRef} type="file" accept=".txt,.md,.fountain,text/plain" hidden data-testid="voice-import-script-input" onChange={(event) => {
+            <button type="button" className="app-button app-secondary text-xs" onClick={() => scriptFileRef.current?.click()} title="Load a .txt or .md script (Name: line), a .fountain screenplay, or a Word, PDF or EPUB file (a book asks which chapters)" data-testid="voice-import-script">Import script file</button>
+            <input ref={scriptFileRef} type="file" accept={SCRIPT_IMPORT_ACCEPT} hidden data-testid="voice-import-script-input" onChange={(event) => {
               const file = event.target.files?.[0];
               event.target.value = '';
+              if (file && isBookFileName(file.name)) {
+                void readScriptFile(file).then((book) => {
+                  if (book.chapters.length > 1 && book.words > ASK_ABOVE_WORDS) { setPendingImport(book); return; }
+                  const { text: loaded, cut } = limitScriptText(chaptersToText(book.chapters));
+                  setText(loaded);
+                  notify(`${describeImport(book)}${cut ? ` The last ${cut.toLocaleString('en-US')} characters were left out because the text is too long.` : ''}`, { tone: 'success' });
+                }).catch((error) => notify(errorText(error), { tone: 'warning' }));
+                return;
+              }
               if (file) void file.text().then((content) => setText(scriptFileToText(file.name, content))).catch(() => notify('Could not read that file.', { tone: 'error' }));
             }} />
             {narratedShots.length > 0 && <button type="button" className="app-button app-secondary text-xs" onClick={() => setText(narratedShots.map((shot) => String(shot.voiceoverText).trim()).join('\n\n'))}>Load storyboard narration ({narratedShots.length})</button>}
@@ -1786,6 +1800,11 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
           </div>
         </section>
       </div>
+      {pendingImport && (
+        <ScriptImportDialog script={pendingImport} purpose="one batch of voice clips"
+          onUse={(loaded, summary) => { setText(loaded); setPendingImport(null); notify(summary, { tone: 'success' }); }}
+          onCancel={() => setPendingImport(null)} />
+      )}
       {characterDialog && (
         <CharacterVoicesDialog
           references={references}

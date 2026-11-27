@@ -1404,3 +1404,51 @@ test('with the offline transcription chosen, the tools that transcribe ask for n
     restore();
   }
 });
+
+test('script_import_file lists the chapters of a long book, returns the ones asked for, and a short file whole', async () => {
+  const { ctx } = createTestContext();
+  const mcp = await createMcpHarness(ctx);
+  const { setScriptFileReader } = await import('./voiceScriptFlowTools.ts');
+  const words = (n: number) => Array.from({ length: n }, () => 'word').join(' ');
+  const chapter = (title: string, n: number) => ({ title, text: `${title}\n\n${words(n)}`, words: n });
+  const book = { name: 'book.epub', kind: 'epub', title: 'The Harbour', author: 'A. Writer', chapters: [chapter('One', 5000), chapter('Two', 4000), chapter('Three', 30)], words: 9030, notes: [] } as any;
+  const asked: string[] = [];
+  setScriptFileReader(async (path) => { asked.push(path); return path.endsWith('short.txt') ? { name: 'short.txt', kind: 'text', chapters: [chapter('Text', 20)], words: 20, notes: [] } as any : book; });
+  try {
+    const listing = await mcp.call('script_import_file', { path: 'D:\\books\\book.epub' });
+    assert.deepEqual(asked, ['D:\\books\\book.epub']);
+    assert.equal(listing.words, 9030);
+    assert.deepEqual((listing.chapters as any[]).map((c) => [c.n, c.title, c.words]), [[1, 'One', 5000], [2, 'Two', 4000], [3, 'Three', 30]]);
+    assert.equal(listing.text, undefined, 'a long book comes back as a list');
+    assert.match(String(listing.message), /Call again with chapters/);
+    assert.equal(listing.title, 'The Harbour');
+
+    const some = await mcp.call('script_import_file', { path: 'D:\\books\\book.epub', chapters: [3, 1, 99, 'x'] });
+    assert.equal(some.truncated, false);
+    assert.ok(String(some.text).startsWith('One\n\nword'), 'the chapters come in the book\'s order');
+    assert.ok(String(some.text).includes('\n\n\nThree\n\nword'));
+    assert.ok(!String(some.text).includes('Two\n\n'));
+
+    const cut = await mcp.call('script_import_file', { path: 'D:\\books\\book.epub', chapters: [1], maxChars: 1000 });
+    assert.equal(cut.truncated, true);
+    assert.ok((cut.textChars as number) <= 1000);
+    assert.ok((cut.cutChars as number) > 20000);
+
+    const whole = await mcp.call('script_import_file', { path: 'D:\\notes\\short.txt' });
+    assert.equal(whole.textWords, 21, 'the title and 20 words');
+    assert.match(String(whole.text), /^Text\n\nword/);
+
+    const badChapters = await mcp.call('script_import_file', { path: 'D:\\books\\book.epub', chapters: [7, 8] });
+    assert.equal(badChapters.ok, false);
+    assert.match(String(badChapters.message), /numbers from 1 to 3/);
+
+    setScriptFileReader(async () => { throw new Error('There is no file at that path.'); });
+    const missing = await mcp.call('script_import_file', { path: 'D:\\nowhere.docx' });
+    assert.equal(missing.ok, false);
+    assert.match(String(missing.message), /no file at that path/);
+    assert.equal((await mcp.call('script_import_file', {})).ok, false);
+  } finally {
+    setScriptFileReader(null);
+    mcp.dispose();
+  }
+});

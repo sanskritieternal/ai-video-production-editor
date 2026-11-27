@@ -701,6 +701,8 @@ registerFxBakeIpc(ipcMain, { getFfmpegPath: () => ffmpegBinaryPath, resolveSourc
 require('./edge-tts').registerEdgeTtsIpc(ipcMain);
 require('./azure-tts').registerAzureTtsIpc(ipcMain);
 require('./windows-tts').registerWindowsTtsIpc(ipcMain);
+// Script files (DOCX, PDF, EPUB, TXT) read by path for the script_import_file tool.
+require('./script-file').registerScriptFileIpc(ipcMain);
 // Local voice (Kokoro through sherpa-onnx, English and Hindi): installed on the user's word, speaks from a worker process.
 // The speaker tools (who speaks, does a voice stay the same) install into the same folder, through the same checked install.
 const sendLocalModelProgress = (payload) => { if (studioWindow && !studioWindow.isDestroyed()) studioWindow.webContents.send('localVoice:progress', payload); };
