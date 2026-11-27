@@ -6,7 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- Nothing recorded yet.
+- **A Guide page in the sidebar (Project group, all modes).** "Writing a package" shows the four format documents (Production Bible format, Shot template, Bible template, Script format rules) with their tables, a search box over all of them, the preset id tables for camera, lens, movement, shot type and lighting (built from the app's own lists, with a Copy table button), and "What is new" from these release notes with a "New since your last visit" badge. A document joins the Guide by starting with the line `<!-- guide: writers | title: ... | order: N | summary: ... -->`, so new documents appear in the next build without editing the page. A test fails when the importer reads a table column that no Guide document names. "Using the app" and tutorials come in later updates.
 
 ### Changed
 

@@ -33,6 +33,7 @@ export type Workspace =
   | 'BRAND_KIT'
   | 'PLUGINS'
   | 'LOCAL_AI'
+  | 'GUIDE'
   | 'TEAM'
   | 'NOTEBOOKLM'
   | 'SCRIPTFLOW'
