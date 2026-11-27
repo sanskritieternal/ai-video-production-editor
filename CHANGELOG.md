@@ -6,6 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
+- **A film look next to the art style.** Script step, Visual Style now has two tabs: Art style (as before) and Film look. The film look says how the picture is rendered (colour, tone, texture, air, lens) and is added to every picture and video prompt of the project. 79 entries in six types (30 complete looks, 12 palettes, 6 atmospheres, 18 film and medium looks, 5 tonal, 8 optical) with a type filter and search; pick one complete look as the primary and one lighter secondary, and one layer per other type. A strength slider (Off, Subtle, Light, Balanced, Strong, Extreme) sets how far it goes, "Lock film look" freezes the film look for the whole production (the art style is not affected), and advice-only warnings flag clashes such as High Key with Obsidian. Names of film stocks and processes are labels only ("Portra-inspired"): the picture prompt carries a generic description, never the brand. Checked with VEO Studio on one character: no film look, Amber, Noir, and Pastel with a Super 8 layer (APP-121).
 - Nothing recorded yet.
 
 ### Changed

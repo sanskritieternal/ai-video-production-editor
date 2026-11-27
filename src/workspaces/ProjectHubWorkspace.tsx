@@ -152,6 +152,8 @@ import { STYLE_PRESETS } from '../constants';
 import { STYLE_PRESETS as RICH_STYLE_PRESETS } from '../data/styleData';
 import { SHOT_TYPE_PRESETS } from '../data/shotTypeData';
 import { LIGHTING_PRESETS } from '../data/lightingData';
+import { FilmLookPanel } from '../components/FilmLookPanel';
+import { buildFilmLookPrompt, describeFilmLook, isFilmLookEmpty } from '../services/filmLook';
 import SketchCanvas from '../components/SketchCanvas';
 import LiveConversation from '../components/LiveConversation';
 import { STORY_PROJECT_FEATURES, type StoryProjectFeature } from '../sdk/storyProjectDefaults';
@@ -5061,8 +5063,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         if (mood.direction.length === 0 && mood.never.length === 0) return base;
         return { style: joinStyleParts(base.style, mood.direction.join(', ')), never: Array.from(new Set([...base.never, ...mood.never])) };
     }, [storyBible.worldbuilding, storyBible.categorizedMoodboard]);
-    const projectStyle = joinStyleParts(buildStylePrompt(visualStyle), worldLook.style);
+    // The film look sits between the art style and the world look: how the picture is rendered, never what it shows.
+    const filmLookPrompt = useMemo(() => buildFilmLookPrompt(storyBible.filmLook), [storyBible.filmLook]);
+    const projectStyle = joinStyleParts(buildStylePrompt(visualStyle), filmLookPrompt, worldLook.style);
     const styleLock = useMemo(() => resolveStyleLock(visualStyle, worldLook.style), [visualStyle, worldLook.style]);
+    const [styleTab, setStyleTab] = useState<'art' | 'film'>('art');
     const stylePrompt = [projectStyle, directorPersonaPrompt].filter(Boolean).join(', ');
     /**
      * The style sentence for a picture of one character or one object: the look and the palette, without the Moodboard's
@@ -5074,7 +5079,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         if (type === 'environment') return forObjectPicture(stylePrompt) || stylePrompt;
         const lookOnly = moodboardLook(storyBible.categorizedMoodboard, MOODBOARD_LOOK_ONLY_CATEGORIES).direction;
         const world = buildWorldLook(storyBible.worldbuilding, RICH_STYLE_PRESETS);
-        const style = joinStyleParts(buildStylePrompt(visualStyle), lookOnly.length ? joinStyleParts(world.style, lookOnly.join(', ')) : world.style);
+        const style = joinStyleParts(buildStylePrompt(visualStyle), filmLookPrompt, lookOnly.length ? joinStyleParts(world.style, lookOnly.join(', ')) : world.style);
         // A picture of an object also leaves out the parts of the style line that talk about characters.
         return [type === 'character' ? withoutTextCues(style) : forObjectLook(style), directorPersonaPrompt].filter(Boolean).join(', ');
     };
@@ -15859,7 +15864,19 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     </div>
                                                 </details>
                                             </div>
-                                            <div>
+                                            <div className="flex items-center gap-2" role="tablist" aria-label="Visual style">
+                                                <button type="button" role="tab" aria-selected={styleTab === 'art'} onClick={() => setStyleTab('art')} className={`px-3 py-1 rounded text-xs font-semibold border ${styleTab === 'art' ? 'bg-action text-white border-accent' : 'bg-card text-fg-muted border-line hover:border-accent'}`}>Art style</button>
+                                                <button type="button" role="tab" aria-selected={styleTab === 'film'} onClick={() => setStyleTab('film')} className={`px-3 py-1 rounded text-xs font-semibold border ${styleTab === 'film' ? 'bg-action text-white border-accent' : 'bg-card text-fg-muted border-line hover:border-accent'}`}>Film look{!isFilmLookEmpty(storyBible.filmLook) ? ' ●' : ''}</button>
+                                                {styleTab === 'art' && !isFilmLookEmpty(storyBible.filmLook) && <span className="text-[11px] text-fg-subtle truncate">Film look: {describeFilmLook(storyBible.filmLook)}</span>}
+                                            </div>
+                                            {styleTab === 'film' && (
+                                                <FilmLookPanel
+                                                    settings={storyBible.filmLook}
+                                                    onChange={(next) => updateBible({ filmLook: next })}
+                                                    artStyleIsNotPhotographic={Boolean(styleLock)}
+                                                />
+                                            )}
+                                            <div className={styleTab === 'art' ? '' : 'hidden'}>
                                                 <div className="flex justify-between items-center mb-1">
                                                     <label className="block text-xs font-bold text-fg-muted uppercase tracking-wider">Visual Style</label>
                                                     <button onClick={() => setShowPresets(!showPresets)} className="text-xs text-accent hover:text-fg flex items-center gap-1">
@@ -15917,7 +15934,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     </p>
                                                 )}
                                             </div>
-                                            {styleSuggestions.length > 0 && (
+                                            {styleTab === 'art' && styleSuggestions.length > 0 && (
                                                 <div>
                                                     <span className="text-xs font-bold text-accent block mb-2">AI Suggested Styles:</span>
                                                     <div className="flex flex-wrap gap-2">
