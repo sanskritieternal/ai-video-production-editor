@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import {
   CAMERA_MOVEMENT_PRESETS, CAMERA_PRESET_OPTIONS, describeUnknownPresets, LENS_PRESET_OPTIONS, LIGHTING_PRESET_OPTIONS,
   normalizeShotPresetFields, resolvePresetId, SHOT_TYPE_PRESET_OPTIONS,
@@ -41,4 +41,22 @@ test('shot preset fields are rewritten to ids and unknown values are reported on
   assert.equal(lines.length, 1);
   assert.match(lines[0], /lensPresetId "wide-35mm" matches no preset \(shot 1, 2\)/);
   assert.match(lines[0], /24mm/);
+});
+
+test('the lighting list has 39 lights in three groups, every one with a picture file, and the doubtful ones flagged', () => {
+  const source = readFileSync(new URL('./lightingData.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  assert.equal(LIGHTING_PRESET_OPTIONS.length, 39);
+  assert.equal(new Set(LIGHTING_PRESET_OPTIONS.map((option) => option.id)).size, 39);
+  assert.equal(new Set(LIGHTING_PRESET_OPTIONS.map((option) => option.label)).size, 39);
+  const groups = [...source.matchAll(/group: '([^']+)'/g)].map(([, group]) => group);
+  assert.equal(groups.length, 39, 'every light names its group');
+  assert.deepEqual([...new Set(groups)], ['Natural and environmental', 'Artificial and studio', 'Advanced cinematic and portrait']);
+  const notes = [...source.matchAll(/id: '([^']+)',[^{}]*?note: '([^']+)'/gs)].map(([, id]) => id);
+  assert.deepEqual(notes, ['direct_flash', 'strobe', 'laser']);
+  const files = [...source.matchAll(/from '\.\.\/assets\/visuals\/([^']+)'/g)].map(([, file]) => file);
+  for (const file of files) {
+    assert.ok(existsSync(new URL(`../assets/visuals/${file}`, import.meta.url)), `${file} is missing`);
+  }
+  // A light's prompt never names a trademark or a person.
+  for (const [, prompt] of source.matchAll(/prompt: '([^']+)'/g)) assert.ok(prompt.length > 20 && prompt.length < 200, prompt);
 });

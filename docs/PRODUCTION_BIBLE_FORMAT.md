@@ -980,6 +980,26 @@ Lighting (`lightingPresetId`, id only):
 | `hard` | Hard Light |
 | `blue_hour` | Blue Hour |
 | `chiaroscuro` | Chiaroscuro |
+| `soft_mist` | Soft Mist |
+| `even_daylight` | Even Daylight |
+| `overcast` | Overcast Light |
+| `sunrise` | Sunrise / Dawn |
+| `sunset` | Sunset / Dusk |
+| `moonlight` | Moonlight |
+| `tungsten` | Tungsten Light |
+| `fluorescent` | Fluorescent Light |
+| `spotlight` | Spotlight |
+| `high_key` | High-Key Lighting |
+| `firelight` | Firelight |
+| `color_gel` | Colored Gel Lighting |
+| `loop` | Loop Lighting |
+| `top` | Top Lighting |
+| `underlight` | Underlighting |
+| `bounce` | Bounce Lighting |
+| `diffused` | Diffused Light |
+| `direct_flash` | Direct Flash |
+| `strobe` | Strobe Lighting |
+| `laser` | Laser Lighting |
 
 - **cameraYaw / cameraPitch** — numeric degrees only.
 

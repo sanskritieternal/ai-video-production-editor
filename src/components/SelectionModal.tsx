@@ -31,7 +31,16 @@ export const SelectionModal: React.FC<SelectionModalProps> = ({
     const [newImage, setNewImage] = useState('');
 
     const filteredPresets = useMemo(() => {
-        if (!search) return presets;
+        if (!search) {
+            // Presets that carry a group are shown section by section, in the order the groups first appear.
+            if (!presets.some((p) => p.group)) return presets;
+            const names: string[] = [];
+            for (const p of presets) {
+                const name = p.group || (p.isCustom ? 'Custom' : 'Other');
+                if (!names.includes(name)) names.push(name);
+            }
+            return [...presets].sort((a, b) => names.indexOf(a.group || (a.isCustom ? 'Custom' : 'Other')) - names.indexOf(b.group || (b.isCustom ? 'Custom' : 'Other')));
+        }
         const lower = search.toLowerCase();
         return presets.filter(p =>
             p.label.toLowerCase().includes(lower) ||
@@ -115,9 +124,16 @@ export const SelectionModal: React.FC<SelectionModalProps> = ({
                         )}
 
                         {/* Preset Cards */}
-                        {filteredPresets.map((preset) => (
+                        {filteredPresets.map((preset, presetIndex) => {
+                            const sectionOf = (p: Preset) => p.group || (p.isCustom ? 'Custom' : 'Other');
+                            const showSection = !search && filteredPresets.some((p) => p.group)
+                                && (presetIndex === 0 || sectionOf(filteredPresets[presetIndex - 1]) !== sectionOf(preset));
+                            return (
+                            <React.Fragment key={preset.id}>
+                            {showSection && (
+                                <div className="col-span-full pt-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-fg-muted">{sectionOf(preset)}</div>
+                            )}
                             <div
-                                key={preset.id}
                                 onClick={() => onSelect(preset.id)}
                                 className={`
                   relative group cursor-pointer rounded-xl overflow-hidden aspect-square
@@ -154,6 +170,12 @@ export const SelectionModal: React.FC<SelectionModalProps> = ({
                   `} />
                                 </div>
 
+                                {preset.note && (
+                                    <div className="absolute top-2 left-2 whitespace-nowrap rounded bg-black/70 px-1.5 py-0.5 text-[9px] font-semibold text-warning" title={preset.note}>
+                                        May not work
+                                    </div>
+                                )}
+
                                 {/* Label */}
                                 <div className="absolute bottom-0 left-0 right-0 p-3">
                                     <span className={`
@@ -187,7 +209,9 @@ export const SelectionModal: React.FC<SelectionModalProps> = ({
                                     </button>
                                 )}
                             </div>
-                        ))}
+                            </React.Fragment>
+                            );
+                        })}
                     </div>
                 </div>
 
