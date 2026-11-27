@@ -155,6 +155,45 @@ export type RunSnapshots = {
   takenAt: string;
 };
 
+/** A source of the research. A source with a link starts unchecked: you open it and tick it before a fact may rest on it. */
+export type ResearchSource = {
+  id: string;
+  /** The real link, or empty when the source is known but could not be opened (and for the story's own canon, S0). */
+  url: string;
+  title: string;
+  /** primary, reference, journalism, official or original. */
+  type: string;
+  why: string;
+  tags: string;
+  /** True once you have opened the link and seen that it says what is claimed. */
+  checked: boolean;
+};
+
+export type ResearchFact = {
+  id: string;
+  fact: string;
+  /** Ids of the sources it rests on (S1, S2 ...). */
+  sources: string[];
+  /** high, medium, or canon for a fact the story itself invents. */
+  confidence: string;
+  notes: string;
+};
+
+export type ResearchTerm = { term: string; meaning: string; note: string; source: string };
+export type ResearchShowItem = { what: string; kind: 'character' | 'environment' | 'prop'; why: string; facts: string[] };
+
+/** Step 2 of a run: what the script may state as fact, each tied to a source. Written as 2_Research.md. */
+export type Research = {
+  question: string;
+  sources: ResearchSource[];
+  facts: ResearchFact[];
+  disputed: string[];
+  doNotClaim: string[];
+  terms: ResearchTerm[];
+  show: ResearchShowItem[];
+  openItems: string[];
+};
+
 /** One generator job: a brief and, in later releases, the research, bible, script and shots made from it. */
 export type Run = Stamped & {
   topic: string;
@@ -172,6 +211,8 @@ export type Run = Stamped & {
   snapshots: RunSnapshots;
   /** True once the brief is approved: the snapshots stop following the Library. */
   frozen: boolean;
+  /** Step 2. Runs made before step 2 existed have none. */
+  research?: Research | null;
 };
 
 // ---- settings and the import record -----------------------------------------------------------------------------------

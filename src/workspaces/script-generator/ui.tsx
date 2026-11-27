@@ -104,3 +104,12 @@ export const useDraft = <T extends { id: string; updatedAt: string }>(item: T | 
     () => { setDraft(item); setDirty(false); },
   ];
 };
+
+/** Offers a text as a file download (works in the browser and in the desktop app's window). */
+export const downloadText = (name: string, text: string): void => {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url; link.download = name;
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};

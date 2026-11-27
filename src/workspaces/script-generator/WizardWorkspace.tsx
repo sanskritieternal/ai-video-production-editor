@@ -7,6 +7,7 @@ import {
 import { fillBriefWithAi, type AiMode } from '../../scriptgen/briefAi.ts';
 import type { Run } from '../../scriptgen/types.ts';
 import { useCurrentRunId } from './currentRun';
+import ResearchStep from './ResearchStep';
 import { getScriptGenStore, useLibrary } from './useLibrary';
 
 type Props = { onOpenRuns: () => void };
@@ -26,6 +27,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns }) => {
   const runId = useCurrentRunId();
   const saved = library.runs.find((entry) => entry.id === runId) ?? null;
   const [draft, setDraft] = useState<Run | null>(null);
+  const [viewStep, setViewStep] = useState(1);
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -35,7 +37,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns }) => {
 
   // Open the run when the Library has loaded it, and again when another run is chosen (not when this page saves its own run).
   useEffect(() => {
-    if (saved && (!draft || draft.id !== saved.id)) { setDraft(saved); setMessage(null); }
+    if (saved && (!draft || draft.id !== saved.id)) { setDraft(saved); setMessage(null); setViewStep(saved.approved.includes(1) ? Math.min(2, Math.max(1, saved.step)) : 1); }
     if (!runId) setDraft(null);
   }, [saved, runId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -201,13 +203,23 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns }) => {
         <button type="button" className="app-button app-secondary" onClick={() => { void flush().then(onOpenRuns); }}>Back to Runs</button>
       </header>
       <ol className="sg-steps" aria-label="Steps">
-        {STEPS.map((name, index) => (
-          <li key={name} className={`sg-step ${index === 0 ? 'is-active' : ''} ${index === 0 && approved ? 'is-done' : ''}`} aria-current={index === 0 ? 'step' : undefined} title={index === 0 ? '' : 'Comes in a later release'}>
-            <span>{index + 1}</span> {name}{index === 0 && approved ? ' ✓' : ''}
-          </li>
-        ))}
+        {STEPS.map((name, index) => {
+          const number = index + 1;
+          const open = number === 1 || (number === 2 && approved);
+          const done = draft.approved.includes(number);
+          const shown = number === viewStep && open;
+          return (
+            <li key={name} className={`sg-step ${shown ? 'is-active' : ''} ${done ? 'is-done' : ''} ${open ? '' : 'is-off'}`} aria-current={shown ? 'step' : undefined}>
+              <button type="button" className="sg-step__button" disabled={!open} onClick={() => setViewStep(number)}
+                title={open ? '' : number === 2 ? 'Approve the brief first' : 'Comes in a later release'}>
+                <span>{number}</span> {name}{done ? ' ✓' : ''}
+              </button>
+            </li>
+          );
+        })}
       </ol>
-      {message && <p className={message.tone === 'error' ? 'sg-warning' : 'sg-notice'} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
+      {viewStep === 1 && message && <p className={message.tone === 'error' ? 'sg-warning' : 'sg-notice'} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
+      {viewStep === 2 && approved ? <ResearchStep run={draft} library={library} commit={commit} /> : (
       <div className="sg-wizard">
         <div className="sg-wizard__form">
           <section className="sg-card">
@@ -244,6 +256,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns }) => {
           </section>
         </aside>
       </div>
+      )}
     </div>
   );
 };

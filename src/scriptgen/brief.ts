@@ -235,7 +235,8 @@ export const withBrief = (run: Run, change: { brief?: Brief; defaulted?: string[
 /** Opens an approved brief again for changes. The snapshots follow the Library again until it is approved again. */
 export const reopenBrief = (run: Run, library: RunLibrary, now: string = new Date().toISOString()): Run => ({
   ...run,
-  approved: run.approved.filter((step) => step !== 1),
+  // Reopening the brief means every step after it must be approved again.
+  approved: [],
   frozen: false,
   snapshots: takeSnapshots(run.brief, run.styleId, library, now),
   updatedAt: now,
