@@ -106,6 +106,11 @@ panel (top of the panel, above World/Concept/Style sections).
 
 ## §1 — Universe (`storyBible.worldbuilding`, type `WorldbuildingState`)
 
+**Writing tip: the look notes, genre, tone and rules can reach every picture.** The app adds the look notes and short genre, tone and era
+labels to the picture prompts, and reads "no ..." sentences as things to keep out. So keep text rules ("no text except the title card") out of
+`lookNotes`, and avoid the word "family" in `genre` and `lookNotes` (the model draws families; "gentle adventure" works). `rules` say how
+the world works; a rule about what shots show ("No shot shows danger to the birds") does not belong there and is dropped from picture prompts.
+
 **Where**: Project tab → **World** phase → **Universe** sub-tab.
 **Fill via**: `project_update_world` (see field notes below for what
 it does and doesn't cover).
@@ -282,9 +287,13 @@ area (products live under Branding, props under Props).
 **Fill via**: `project_upsert_reference` (`type: 'prop'` or
 `'product'`) — covers every field below.
 
-| `id` (`PR-...`) | `name` | `description` | `prompt` | `propStatePrompt` | `brandingColorNotes` | `brandingApplicationPrompt` |
-|---|---|---|---|---|---|---|
-| | | | | | | |
+| `id` (`PR-...`) | `name` | `description` | `prompt` (the object only, 12–30 words) | `propStatePrompt` | `leaveOut` (optional) | `brandingColorNotes` | `brandingApplicationPrompt` |
+|---|---|---|---|---|---|---|---|
+| | | | | | | | |
+
+A prop's `prompt` describes the object only: what it is, material, colour, a detail or two. No style line (the app adds the look), no
+people, no place, no words about text and no "no ..." rules; those made the image model draw families, birds and made-up titles around
+the object. `leaveOut` lists things the picture must not show (`chains, a bird`); the app adds it as "Do not include: ...".
 
 ## §6 — Project-wide branding/look (`storyBible` top level)
 

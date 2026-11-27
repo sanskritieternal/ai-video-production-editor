@@ -95,13 +95,17 @@ lives (not per-scene — see §9 for the per-scene override).
 ## 5. Props & Products (`storyBible.references[]`, `type: 'prop' | 'product'`)
 
 ```
-name, description, prompt, imageUrl, propStatePrompt,
+name, description, prompt, imageUrl, propStatePrompt, leaveOut,
 brandingColorNotes, brandingApplicationPrompt
 ```
 
 `propStatePrompt` covers a prop's condition/state across the story;
 `brandingColorNotes` / `brandingApplicationPrompt` cover **branding** —
 logo/color/material rules for a product or branded prop.
+
+`leaveOut` (optional) is what a picture of this prop or product must not show, written as things: `chains, a bird`. The app adds it to
+the picture prompt as "Do not include: ...". A prop's `prompt` describes the object only (see §16, §5): the picture is built from the
+object, the project's look, a plain background and "Only this one object is in the picture".
 
 ## 5a. Project basics (Script page, top of Story Bible panel)
 
@@ -207,6 +211,7 @@ prompt (image-gen prompt), description, characters[], environment,
 products[], shotTypePresetId, lightingPresetId, cameraAngle,
 imageUrl, videoUrl,
 voiceoverText, voiceCharacterId, voiceChangerEnabled, voiceoverUrl,
+textCardMode ('app' | 'model'), musicCue, sfxCue, plannedTransition,
 creativeDNAOverride (per-shot override of §7's profile)
 ```
 
@@ -543,8 +548,14 @@ the open project, instead of filling each section through its own tool.
   of what would be created or updated, and warnings. Nothing changes.
   Call it again with `apply: true` to write.
 - Existing references are matched by name and shots by number, so
-  generated images survive a re-import. `replaceShots: true` drops shots
-  the package does not list.
+  generated images survive a re-import. `replaceShots: true` drops the
+  shots the package does not list; the shots it does list are merged as
+  in any re-import, so they keep their pictures and clips. Chapters in
+  the package update by name on a re-import and are not added again.
+- A file named `6_Push_Report.md` (the generator's own report of its
+  checks) is left out of an import without a warning. Any other file
+  that is not a brief, research, bible, script or shots file is
+  reported in `warnings` as skipped.
 - Parsing is exact, not AI: anything it cannot place is reported in
   `warnings`, never guessed.
 
@@ -753,6 +764,17 @@ just the handful of flagship fields.
 - **brandingColorNotes** — exact color names/hexes + where they apply.
 - **brandingApplicationPrompt** — clause list, same style as any other
   image prompt, describing how the brand mark sits on the object.
+- **prompt** (a prop or product) — the object only, 12 to 30 words: what
+  it is, material, colour, size or shape, and one or two details that
+  identify it. `✅ "small bright brass handbell, wooden handle, slightly
+  worn"`. Leave out the project's style line (the app adds the look),
+  words about people ("family", "held", "worn by"), places and scenes
+  ("in the tower"), words about text ("title", "reads", "logo"), "no ..."
+  rules and what happens to the object in the story. An app test drew
+  families, birds and made-up titles around a bell, a nest and a handbell
+  when the prompt ended with the style line or named a place.
+- **leaveOut** — optional. Things, not rules: `chains, a bird`, never
+  `no chains`.
 
 ### §6 — Project-wide branding/look
 
@@ -791,6 +813,22 @@ just the handful of flagship fields.
 - **description** — the dense multi-line block pattern (see the
   example after §8): location, scene budget, ACTION line, AUDIO line,
   target format, STATUS, continuity notes — not a one-line caption.
+- **A card line** in `description` for a title, chapter or end card:
+  `CARD: title | "The words" | drawn: video`. The kind is `title`,
+  `chapter` or `end`; the words are in quotes. `drawn: video` means the
+  picture has the words (keep them in the prompt); `drawn: app` means
+  the app draws them over a plain picture (**Place text cards**) and the
+  prompt must not contain them. The importer reads `drawn:` into
+  `textCardMode` (`app` or `model`).
+- **musicCue / sfxCue / plannedTransition** — notes, not tracks. In a
+  package, the shot lines `Sound — Music cue` and `Sound — SFX / ambience`
+  fill `musicCue` and `sfxCue`; `transitionOut.type` (for example
+  `CROSS_FADE`) with `transitionOut.duration`, or a "Planned transition
+  out" line, fills `plannedTransition`. The Filming page counts them and
+  offers "Build soundtrack from cues" and "Apply planned transitions".
+- **STATUS** — a line `STATUS: Planned, unrendered.` in a shot's
+  description is dropped on import (the app tracks the real status);
+  other `STATUS:` lines are kept.
 - **characters[] / products[]** — reference IDs only (§4/§5's
   `PREFIX-NAME` convention), never character/prop names spelled out.
 - **environment** — a single reference ID, never a free-text location

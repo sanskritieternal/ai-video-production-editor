@@ -49,6 +49,8 @@ app fills in itself during generation and aren't listed here).
 | `voiceChangerEnabled` | boolean | Filming → shot panel → Voice Changer checkbox | ✅ | |
 | `speakerType` | `'narrator' \| 'character'` | Filming → shot panel → Speaker Type dropdown | ✅ | Lowercase, no other values |
 | `voiceoverDurationSeconds` | number | Filming → shot panel → Voiceover Duration box | ✅ | Planning value only — `TimelineClip.duration` takes over once timelined |
+| `textCardMode` | `'app' \| 'model'` | Set from the `CARD:` line's `drawn:` value on import | ✅ | `app`: the app draws the card's words (Place text cards); `model`: the picture has them |
+| `musicCue` / `sfxCue` / `plannedTransition` | string | Filming → counts and buttons (Build soundtrack from cues, Apply planned transitions) | ✅ | Notes, not tracks. In a package: `Sound — Music cue`, `Sound — SFX / ambience`, `transitionOut.type` and `.duration` |
 | `keyMessage` | string | Storyboard → shot card → expand → Key Message box | ✅ | One sentence; a planning note, never rendered into a prompt |
 | `directorPersonaOverride` | string | Shot panel's Director Persona override area | ✅ | Director persona id for this shot only |
 | `creativeDNAOverride` | object | Reachable from the shot panel's Director Persona override area | ✅ | Merged (not replaced) into any existing override — only pass the sub-fields that differ from the Bible's project-wide Director DNA |
@@ -105,6 +107,10 @@ voiceCharacterId:
 speakerType: 
 voiceoverDurationSeconds: 
 keyMessage: 
+CARD: (title/chapter/end cards only, a line inside description: CARD: title | "The words" | drawn: video or app)
+Sound — Music cue: 
+Sound — SFX / ambience: 
+transitionOut.type / .duration: 
 creativeDNAOverride: 
 analysisNotes: 
 ---
@@ -158,7 +164,9 @@ Scene Map (blocking): (floor plan / character & camera placement —
 Set Design (3D previs): (only for a recurring physical set shot from
   many angles across scenes)
 Sound — Music cue: (style, tempo, mood, instruments — if different
-  from a reusable project-level cue)
+  from a reusable project-level cue). In a package, the shot lines
+  `Sound — Music cue` and `Sound — SFX / ambience` are read into the
+  shot's `musicCue` and `sfxCue` notes.
 Avatar (on-camera presenter): (only if this scene uses an on-screen AI
   presenter rather than a voiced-only narrator)
 ```
