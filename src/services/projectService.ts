@@ -533,10 +533,28 @@ const buildStoryboardVoicePath = (shotNumber: number, ext: string) => {
   return `media/audio/storyboards/shot_${id}_voice.${ext}`;
 };
 
-const buildStoryboardContextPath = (shotNumber: number, index: number, ext: string, label?: string) => {
-  const id = String(shotNumber).padStart(2, '0');
-  const safeLabel = sanitizeName(label || `context_${index + 1}`) || `context_${index + 1}`;
-  return `media/images/storyboards/shot_${id}_context_${index + 1}_${safeLabel}.${ext}`;
+// Each shot used to save its own copy of every reference picture it was made with (shot_01_context_1_name.jpg, ...): the
+// Agni project (38 shots, 11 reference pictures) held 252 such copies, 225 MB. A picture is now saved once, under a name made
+// from its content, and every shot that used it points at that file. A shot still keeps the picture it was made with when the
+// reference picture is changed later, because changed content gets another name.
+export const buildSharedContextPath = (hash: string, ext: string) => `media/images/storyboards/context_${hash}.${ext}`;
+
+/** A context picture this project saved earlier (per shot or by content): its path stays as it is, nothing is copied again. */
+export const isSavedContextPath = (relativePath: string): boolean =>
+  /^media\/images\/storyboards\/(?:shot_\d+_context_|context_[0-9a-f]{16}\.)/.test(relativePath);
+
+/** The first 16 hex characters of the SHA-256 of the picture's bytes. */
+export const contextPictureHash = async (buffer: ArrayBuffer): Promise<string> => {
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', buffer);
+  return Array.from(new Uint8Array(digest)).slice(0, 8).map((byte) => byte.toString(16).padStart(2, '0')).join('');
+};
+
+/** The path of a file:// URL inside the project folder, relative to it, or null for any other URL. */
+export const relativePathInsideProject = (folderPath: string, url: string): string | null => {
+  if (!url.startsWith('file://')) return null;
+  const path = fileUrlToPath(url).replace(/\\/g, '/');
+  const root = folderPath.replace(/\\/g, '/').replace(/\/+$/, '');
+  return path.toLowerCase().startsWith(`${root.toLowerCase()}/`) ? path.slice(root.length + 1) : null;
 };
 
 const buildAnnotationPath = (shotNumber: number, assetType: string, annotationId: string, ext: string) => {
@@ -770,6 +788,26 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
   const baseTokens: NamingTokens = {
     project: projectName,
     date: savedAt,
+  };
+  // Context pictures: one resolution per distinct picture in this save, and each file is sent only once.
+  const contextPictures = new Map<string, Promise<{ buffer: ArrayBuffer | null; path: string }>>();
+  const pushedContextPaths = new Set<string>();
+  const storeContextPicture = (url: string, name: string) => {
+    let known = contextPictures.get(url);
+    if (!known) {
+      known = (async () => {
+        const saved = relativePathInsideProject(folderPath, url);
+        if (saved && isSavedContextPath(saved)) return { buffer: null, path: saved };
+        const { buffer, mime } = await fetchAsset(url, api);
+        const hash = await contextPictureHash(buffer);
+        const path = buildSharedContextPath(hash, resolveExtension(name, mime, 'png'));
+        if (toFileUrl(folderPath, path) === url) return { buffer: null, path };
+        ledger.note(path, url);
+        return { buffer: ledger.isWritten(path, url) ? null : buffer, path };
+      })();
+      contextPictures.set(url, known);
+    }
+    return known;
   };
 
   const ensureUniquePath = (path: string) => {
@@ -1357,20 +1395,12 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
           const { imageUrl: ctxImageUrl, ...ctxRest } = ctx;
           const ctxRecord: ProjectShotContextReferenceRecord = { ...ctxRest, imagePath: null };
           if (ctxImageUrl) {
-            const { buffer, path } = await fetchAssetUnlessUnchanged(ctxImageUrl, api, folderPath, ledger, (mime) => {
-              const ext = resolveExtension(ctx.name || `context_${i + 1}`, mime, 'png');
-              const fallbackPath = buildStoryboardContextPath(shot.shot, i, ext, ctx.name);
-              return applyNamingTemplate(fallbackPath, {
-                ...baseTokens,
-                type: 'storyboard_context',
-                shot: shot.shot,
-                scene: shot.shot,
-                name: ctx.name || `context_${i + 1}`,
-                version: i + 1,
-              });
-            });
-            if (buffer) assets.push({ relativePath: path, data: buffer });
-            ctxRecord.imagePath = path;
+            const stored = await storeContextPicture(ctxImageUrl, ctx.name || `context_${i + 1}`);
+            if (stored.buffer && !pushedContextPaths.has(stored.path)) {
+              pushedContextPaths.add(stored.path);
+              assets.push({ relativePath: stored.path, data: stored.buffer });
+            }
+            ctxRecord.imagePath = stored.path;
           }
           record.contextReferences.push(ctxRecord);
         }

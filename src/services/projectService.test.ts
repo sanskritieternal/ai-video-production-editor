@@ -256,3 +256,70 @@ test('a character sheet\'s Look tab pictures are saved as files, not inline in p
     else delete (globalThis as { window?: unknown }).window;
   }
 });
+
+const withProjectApi = async (run: (api: { saved: any[] }) => Promise<void>) => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const saved: any[] = [];
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: { electron: { project: { saveProject: async (call: any) => { saved.push(call); return { ok: true }; }, readFile: async () => new Uint8Array([1, 2, 3]) } } },
+  });
+  try { await run({ saved }); } finally {
+    if (original) Object.defineProperty(globalThis, 'window', original);
+    else delete (globalThis as { window?: unknown }).window;
+  }
+};
+
+const picture = (bytes: number[]) => `data:image/jpeg;base64,${Buffer.from(bytes).toString('base64')}`;
+const snapshotWith = (shots: Array<{ shot: number; urls: string[] }>) => ({
+  storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' } as any,
+  references: [], avatars: [], mediaItems: [], timelineClips: [], timelineTracks: [], waveformCache: {},
+  projectHub: {
+    shotPrompts: shots.map(({ shot, urls }) => ({
+      shot, prompt: 'p', description: 'd', characters: [], environment: null,
+      contextReferences: urls.map((imageUrl, i) => ({ id: `ctx-${shot}-${i}`, name: `ref${i}`, tag: 'other', purpose: 'x', imageUrl })),
+    }) as any),
+  },
+}) as any;
+
+test('shots that used the same reference picture share one saved copy of it', async () => {
+  const lamp = picture([1, 2, 3, 4]);
+  const kitchen = picture([9, 8, 7, 6]);
+  await withProjectApi(async ({ saved }) => {
+    await saveProjectToFolder('/tmp/shared-context', snapshotWith([
+      { shot: 1, urls: [lamp, kitchen] },
+      { shot: 2, urls: [lamp, kitchen] },
+      { shot: 3, urls: [lamp] },
+    ]), 'Test project');
+    const call = saved[0];
+    const paths = call.project.projectHub.shotPrompts.flatMap((shot: any) => shot.contextReferences.map((ctx: any) => ctx.imagePath));
+    assert.equal(paths.length, 5);
+    assert.equal(new Set(paths).size, 2, `expected 2 distinct files, got ${[...new Set(paths)].join(', ')}`);
+    assert.ok(paths.every((path: string) => /^media\/images\/storyboards\/context_[0-9a-f]{16}\.jpg$/.test(path)), paths.join(', '));
+    const written = call.assets.map((asset: any) => asset.relativePath).filter((path: string) => path.includes('/context_'));
+    assert.equal(written.length, 2, 'each distinct picture is sent once, not once per shot');
+  });
+});
+
+test('a changed reference picture gets its own file, so older shots keep the picture they were made with', async () => {
+  await withProjectApi(async ({ saved }) => {
+    await saveProjectToFolder('/tmp/changed-context', snapshotWith([
+      { shot: 1, urls: [picture([1, 1, 1])] },
+      { shot: 2, urls: [picture([2, 2, 2])] },
+    ]), 'Test project');
+    const [first, second] = saved[0].project.projectHub.shotPrompts.map((shot: any) => shot.contextReferences[0].imagePath);
+    assert.notEqual(first, second);
+  });
+});
+
+test('a context picture the project already holds keeps its path and is not copied again', async () => {
+  const folder = '/tmp/legacy-context';
+  const legacy = 'media/images/storyboards/shot_04_context_2_the_hearth_keeper.jpg';
+  const shared = 'media/images/storyboards/context_0123456789abcdef.jpg';
+  await withProjectApi(async ({ saved }) => {
+    await saveProjectToFolder(folder, snapshotWith([{ shot: 4, urls: [toFileUrl(folder, legacy), toFileUrl(folder, shared)] }]), 'Test project');
+    const paths = saved[0].project.projectHub.shotPrompts[0].contextReferences.map((ctx: any) => ctx.imagePath);
+    assert.deepEqual(paths, [legacy, shared]);
+    assert.equal(saved[0].assets.filter((asset: any) => asset.relativePath.includes('context')).length, 0);
+  });
+});
