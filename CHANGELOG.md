@@ -23,7 +23,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [3.2.126] - 2026-11-28
 
-Built and checked from source; not packaged or tagged yet.
+Packaged and tagged v3.2.126 (the tag is on 3685c7a and is pushed). Checked in the packaged exe in an isolated profile: the Kokoro English and Hindi voices, the speaker tools (0.91 same voice, 0.71 different), Whisper small in Hindi, OCR of an image-only PDF, and the Whisper model and language warning. Not checked: macOS, the installer, the voice changer.
 
 ### Added
 
