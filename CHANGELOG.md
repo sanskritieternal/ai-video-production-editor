@@ -6,6 +6,26 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
+- Nothing recorded yet.
+
+### Changed
+
+- Nothing recorded yet.
+
+### Fixed
+
+- Nothing recorded yet.
+
+### Removed
+
+- Nothing recorded yet.
+
+## [3.2.127] - 2026-11-28
+
+Packaged and tagged v3.2.127 from main after PRs #89 to #96: the four parts of APP-149 (pose sheet, relationships, lock states with a recognition signature, change history) and the follow-ups to 3.2.125 (the film look agent tools, the Photoreal check without a Gemini key, camera movement caveats).
+
+### Added
+
 - **A change history on the character sheet.** The Versions tab has a Change history: what changed, why, how long it holds (Permanent, Story arc, Episode, Scene, Temporary) and from which scene. Add entries by hand; the editor also writes one by itself when a consistency lock is added, removed or changes state, and when another picture version is chosen as the primary. Entries can be removed, are kept oldest first and capped at 200. The agent tool `project_upsert_reference` takes `changeNote` ("what | why | scope | scene"), writes lock changes to the history by itself and shows the last 20 entries on a full read (APP-149, part 4 of 4).
 - **Lock states and a recognition signature on the character sheet.** Each consistency lock on the Look tab now has a state: Locked (the default, so every old lock reads as Locked), Flexible, Scene-dependent or Not applicable; quick-add chips offer the framework's nine groups (Face, Hair, Eyes, Body, Skin, Costume, Signature colours, Accessories, Species features). Picture prompts say Locked locks as "must keep consistent" and Scene-dependent ones as "keep the same within one scene"; Flexible and Not applicable locks are left out. A new Recognition signature line (what makes the character recognisable at a glance) goes first among the identity details of every picture prompt. The agent tool `project_upsert_reference` takes `lockStates` and `recognitionSignature`. In the script generator's bible, each character block can have optional `lockStates` and `recognitionSignature` lines: the importer and the wizard read and write them, both checkers warn about a malformed lock state, and neither expects a Flexible or Not applicable lock to be repeated in a shot prompt (APP-149, part 3 of 4).
 - **Relationships between characters.** The character sheet's Bio tab has a Relationships list: who this character is to another character of the project, the kind (a mentor, a rival, a best friend; the framework's 18 kinds are suggested, any word works) and a short note. When two related characters share a shot, the continuity review and the video prompt writer are told how they should behave toward each other. The agent tool `project_upsert_reference` takes `relationships` ("Bolt: best friend (note); Ana: student"). The script generator's production bible has a new optional `relationships` line in each character block: the importer reads it (a bad entry or an unknown name is a warning, not a lost character), the wizard writes it, and both checkers warn about it (APP-149, part 2 of 4).
