@@ -19,3 +19,27 @@ Third-party code
 electron/edge-tts-token.js is a JavaScript port of the Sec-MS-GEC v2 token code
 in edge-tts (https://github.com/rany2/edge-tts, src/edge_tts/drm.py), licensed
 under the GNU Lesser General Public License v3.0.
+
+Offline voice, speech and OCR components
+----------------------------------------
+The offline tools of the Voice page and the Import buttons use the components
+below. The libraries ship with the app. Each model or language file is
+downloaded from its official release only when the user presses Install, is
+checked against a pinned SHA-256, and keeps its own licence (its archive holds
+the licence files).
+
+- sherpa-onnx (https://github.com/k2-fsa/sherpa-onnx), Apache-2.0: speech
+  synthesis, the speaker tools and the reading of Whisper models. Two builds
+  are shipped: sherpa-onnx-node 1.12.40, and 2.0.3 installed as
+  @whisper/sherpa-onnx-node.
+- Kokoro, the offline voices (English and Hindi), Apache-2.0, from the
+  sherpa-onnx release "kokoro-int8-multi-lang-v1_0"; the Hindi voices use the
+  eSpeak NG data in that archive.
+- pyannote segmentation 3.0 (who speaks when), MIT, and the WeSpeaker CAM++
+  speaker embedding (does a voice stay the same), CC-BY-4.0, trained on
+  VoxCeleb: credit to the WeSpeaker authors and to VoxCeleb.
+- OpenAI Whisper (offline transcription; the base, small and turbo models as
+  exported by sherpa-onnx), MIT.
+- Tesseract OCR through tesseract.js 7.0.0 and tesseract.js-core (Apache-2.0),
+  with the tessdata_fast language files of English, Hindi and Gujarati
+  (https://github.com/tesseract-ocr/tessdata_fast), Apache-2.0.

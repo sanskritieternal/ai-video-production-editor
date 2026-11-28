@@ -67,7 +67,7 @@ Of the 43: **26 built, 17 partly, none left unbuilt.** A3 and A5 changed on 2026
 | B1 | Voice profile from 1 to 5 clips | Built | 3.2.48 |
 | B2 | Reference clip intake and clean-up | Partly | Checks, tidy and join (3.2.48); no Demucs separation |
 | B3 | Lock the voice from a chosen take | Partly | Locked as engine, voice and settings (3.2.48, 3.2.84); not a locked take with a seed |
-| B4 | Voice-drift check | Partly | 3.2.115: Check voices on the Voice page and `voice_check_drift` (WeSpeaker CAM++ fingerprints, offline); compares clips of one speaker with each other or with a chosen clip. 3.2.122: a reference voice (the fingerprint) kept on the character; `voice_speak` with a character compares each new line with it and a line under 0.80 is not placed and the result says `needsYou`; the Voice page badges drifted lines of a batch. Not done: lines made one by one on the Voice page are not compared automatically |
+| B4 | Voice-drift check | Partly | 3.2.115: Check voices on the Voice page and `voice_check_drift` (WeSpeaker CAM++ fingerprints, offline); compares clips of one speaker with each other or with a chosen clip. 3.2.122: a reference voice (the fingerprint) kept on the character; `voice_speak` with a character compares each new line with it and a line under 0.80 is not placed and the result says `needsYou`; the Voice page badges drifted lines of a batch. 3.2.126: a new take and a changed voice are compared with the reference too |
 | B5 | Consent and provenance | Partly | The consent question (3.2.48) and the record that goes with a clone (3.2.64, 3.2.84); no live consent read (open question 3) |
 | B6 | Voice from a text description | Built | 3.2.63 (ElevenLabs route) |
 | B7 | Voice export and import | Built | 3.2.64 |
