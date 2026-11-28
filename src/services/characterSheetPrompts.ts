@@ -59,6 +59,28 @@ const subjectLine = (name: string, description?: string) => {
   return `Subject: ${name || 'the character'}${appearance ? `. Appearance: ${appearance}` : ''}.`;
 };
 
+// The pose library of the Character Sheet Master Framework (section 12.1), without "Other". Each is a whole-body pose.
+export const POSE_CHOICES = [
+  'Neutral Standing', 'Sitting', 'Walking', 'Running', 'Resting', 'Working',
+  'Thinking', 'Listening', 'Speaking', 'Greeting', 'Praying', 'Dancing',
+] as const;
+
+// What the body does in each pose, in a few words an image model can draw.
+export const POSE_DETAIL: Record<string, string> = {
+  'neutral standing': 'standing upright and relaxed, weight even on both feet, arms hanging naturally at the sides, looking ahead',
+  'sitting': 'sitting on a plain stool, back straight, hands resting on the knees, feet on the floor',
+  'walking': 'mid-stride walking toward the viewer, one foot forward, arms swinging naturally, relaxed posture',
+  'running': 'running at speed, body leaning forward, one knee lifted, arms bent and pumping, hair and clothes moving with the motion',
+  'resting': 'resting at ease, leaning back against a plain wall or sitting slumped with relaxed shoulders and loose hands',
+  'working': 'at work, bending slightly forward with both hands busy in front of the body as if handling something, focused',
+  'thinking': 'standing in thought, one hand raised to the chin, head tilted a little, eyes looking to the side',
+  'listening': 'standing attentively, head tilted toward the speaker, arms relaxed or folded loosely, calm open face',
+  'speaking': 'speaking to someone, one hand lifted in an explaining gesture, mouth slightly open, facing forward',
+  'greeting': 'greeting with a warm welcome, one hand raised in a wave or both palms together at the chest, friendly face',
+  'praying': 'standing in prayer, palms pressed together at the chest, head slightly bowed, eyes closed, still and calm',
+  'dancing': 'dancing, body turning in a graceful step, one arm extended, weight on one foot, clothes flowing with the movement',
+};
+
 const join = (parts: Array<string | undefined>) => parts.filter((part) => part && part.trim()).join('. ');
 
 export const buildTurnaroundPrompt = (input: { name: string; description?: string; style?: string; view: TurnaroundView }): string => {
@@ -81,6 +103,16 @@ export const buildExpressionPrompt = (input: { name: string; description?: strin
   'use the base reference image as strict identity anchor',
   `tight close-up portrait: the head fills the frame from forehead to chin, with only a sliver of the shoulders, showing a clearly ${input.expression.trim().toLowerCase() || 'neutral'} expression${EXPRESSION_DETAIL[input.expression.trim().toLowerCase()] ? `: ${EXPRESSION_DETAIL[input.expression.trim().toLowerCase()]}` : ''}`,
   'keep facial structure, hair, skin and outfit exactly as in the input image, same lighting',
+  'single still image, no text',
+]);
+
+export const buildPosePrompt = (input: { name: string; description?: string; style?: string; pose: string }): string => join([
+  input.style,
+  subjectLine(input.name, input.description),
+  'One single picture of exactly one figure on a plain light background, no other figures, no pose chart or model sheet, no story action',
+  'use the base reference image as strict identity anchor',
+  `full body, the whole figure visible from head to feet: ${POSE_DETAIL[input.pose.trim().toLowerCase()] || `in a ${input.pose.trim().toLowerCase() || 'neutral standing'} pose`}`,
+  'keep face, hair, outfit, colours, proportions and materials exactly as in the input image, same lighting',
   'single still image, no text',
 ]);
 
