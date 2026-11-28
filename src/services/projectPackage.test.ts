@@ -436,3 +436,25 @@ test('the push report of the generator is left out quietly, other unknown files 
   assert.ok(!pkg.warnings.some((warning) => warning.includes('6_Push_Report.md')), pkg.warnings.join(' | '));
   assert.ok(pkg.warnings.some((warning) => warning.includes('notes.md') && warning.includes('was skipped')), pkg.warnings.join(' | '));
 });
+
+test('relationships in a character block are imported, and a bad entry or an unknown name is warned about without losing the character', () => {
+  const withRelationships = FILES.map((file) => (/CH-DADI/.test(file.text)
+    ? { ...file, text: file.text.replace('tags: family\n', 'tags: family\nrelationships: Narrator: storyteller (tells her story); Ghost: rival; no colon here; Dadi: self\n') }
+    : file));
+  const pkg = parseProjectPackage(withRelationships);
+  const dadi = pkg.references.find((ref) => ref.name === 'Dadi')!;
+  assert.equal(dadi.relationships, 'Narrator: storyteller (tells her story); Ghost: rival; Dadi: self');
+  assert.ok(pkg.warnings.some((warning) => /Dadi: the relationship "no colon here" needs the form/.test(warning)));
+  assert.ok(pkg.warnings.some((warning) => /Dadi: the relationship to "Ghost" names no character of this bible/.test(warning)));
+  assert.ok(!pkg.warnings.some((warning) => /"Narrator"/.test(warning) && /names no character/.test(warning)), 'Narrator is a character of the bible');
+  const { state, report } = applyProjectPackage(emptyState(), pkg, { now: () => 1000 });
+  assert.deepEqual(report.skipped, []);
+  const imported = state.references.find((ref) => ref.name === 'Dadi')!;
+  assert.deepEqual(imported.relationships?.map(({ withName, kind, note }) => ({ withName, kind, note })), [
+    { withName: 'Narrator', kind: 'storyteller', note: 'tells her story' },
+    { withName: 'Ghost', kind: 'Rival', note: undefined },
+    { withName: 'Dadi', kind: 'self', note: undefined },
+  ]);
+  // A character without the field has none.
+  assert.equal(state.references.find((ref) => ref.name === 'Narrator')!.relationships, undefined);
+});

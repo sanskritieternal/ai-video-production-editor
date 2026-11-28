@@ -1401,6 +1401,8 @@ export type ReferenceItem = {
   backstory?: string;
   characterGoals?: string;
   characterArc?: string;
+  /** Who this character is to the other characters: the kind of relationship and a short note. Read when two related characters share a shot. */
+  relationships?: import('./services/characterRelationships').CharacterRelationship[];
   designNotes?: string;
   turnaroundUrls?: { front?: string; side?: string; back?: string };
   expressionSet?: Array<{ id: string; label: string; url: string }>;

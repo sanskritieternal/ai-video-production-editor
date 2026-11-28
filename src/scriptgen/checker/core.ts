@@ -336,6 +336,16 @@ export const checkProject = (files: ProjectFiles, ctx: CheckContext): CheckResul
       if (empty.length) E.push(`3_Production_Bible.md §7: ${cid} appears in ${n} shots but its sheet is missing: ${empty.join(', ')}`);
     }
   }
+  // Relationships name characters of this bible ("Bolt: best friend (note); Ana: student"); a name that is not one is a warning.
+  const castNames = new Set([...chars.values()].map((d) => get(d, 'name').trim().toLowerCase()).filter(Boolean));
+  for (const [cid, d] of chars) {
+    for (const entry of get(d, 'relationships').split(';').map((x) => x.trim()).filter(Boolean)) {
+      const colon = entry.indexOf(':');
+      if (colon <= 0 || !entry.slice(colon + 1).trim()) { W.push(`3_Production_Bible.md §7: ${cid} relationship '${entry}' needs the form 'Name: kind (note)'`); continue; }
+      const who = entry.slice(0, colon).trim();
+      if (!castNames.has(who.toLowerCase())) W.push(`3_Production_Bible.md §7: ${cid} has a relationship with '${who}', who is not a character of this bible`);
+    }
+  }
   const speakerIds = [...new Set([...speakersByScene.values()].flat())];
   for (const cid of speakerIds) {
     if (chars.has(cid) && !(get(chars.get(cid)!, 'voiceNotes') && get(chars.get(cid)!, 'speechStyle'))) E.push(`3_Production_Bible.md §7: ${cid} speaks but voiceNotes or speechStyle is empty`);
