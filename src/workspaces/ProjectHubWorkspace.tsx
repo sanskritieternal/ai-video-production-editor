@@ -80,7 +80,7 @@ import { PublishPanel } from '../components/PublishPanel';
 import { PackageImportButton } from '../components/PackageImportButton';
 import { ShotReviewButton } from '../components/ShotReviewGrid';
 import { clipVersionsOf, savedClipFileUrl, stripClipAudio } from '../services/stripClipAudio';
-import { buildExpressionPrompt, buildScaleReferencePrompt, buildSwatchPrompt, buildTurnaroundPrompt, EXPRESSION_CHOICES, EXPRESSION_CHOICES_MORE, materialsFromText, TURNAROUND_VIEWS } from '../services/characterSheetPrompts';
+import { buildExpressionPrompt, buildPosePrompt, buildScaleReferencePrompt, buildSwatchPrompt, buildTurnaroundPrompt, EXPRESSION_CHOICES, EXPRESSION_CHOICES_MORE, materialsFromText, POSE_CHOICES, TURNAROUND_VIEWS } from '../services/characterSheetPrompts';
 import type { TurnaroundView } from '../services/characterSheetPrompts';
 import { CARD_PLATE_CLEAN_PROMPT, cardTextOf, framePromptForShot, usesAppTextCard } from '../services/textCard';
 import { filmingGeminiWarning, geminiStepAnnouncer } from '../services/filmingRefine';
@@ -2434,6 +2434,7 @@ const NewProjectModal: React.FC<{
 type SheetPictureSpec =
     | { kind: 'turnaround'; view: TurnaroundView }
     | { kind: 'expression'; label: string }
+    | { kind: 'pose'; label: string }
     | { kind: 'swatch'; label: string }
     | { kind: 'scale' };
 
@@ -2494,6 +2495,7 @@ const CharacterSheetModal: React.FC<{
             back: character.turnaroundUrls?.back,
         };
         const expressionSet = character.expressionSet || [];
+        const poseSet = character.poseSet || [];
         const materialSwatches = character.materialSwatches || [];
         const imageVersions = (character.imageVersions || []).filter(Boolean);
         if (character.imageUrl && !imageVersions.includes(character.imageUrl)) {
@@ -2592,6 +2594,10 @@ const CharacterSheetModal: React.FC<{
             const next = expressionSet.map((item) => (item.id === id ? { ...item, ...updates } : item));
             update({ expressionSet: next });
         };
+        const updatePoseSet = (id: string, updates: Partial<{ label: string; url: string }>) => {
+            const next = poseSet.map((item) => (item.id === id ? { ...item, ...updates } : item));
+            update({ poseSet: next });
+        };
         const updateMaterialSwatches = (id: string, updates: Partial<{ label: string; url: string }>) => {
             const next = materialSwatches.map((item) => (item.id === id ? { ...item, ...updates } : item));
             update({ materialSwatches: next });
@@ -2600,6 +2606,7 @@ const CharacterSheetModal: React.FC<{
         const [sheetBusy, setSheetBusy] = useState<string | null>(null);
         const [sheetError, setSheetError] = useState('');
         const [pickedExpressions, setPickedExpressions] = useState<string[]>(['Neutral', 'Happy', 'Sad', 'Angry']);
+        const [pickedPoses, setPickedPoses] = useState<string[]>(['Neutral Standing', 'Sitting', 'Walking']);
         const [swatchInput, setSwatchInput] = useState('');
         const hasBasePicture = Boolean(character.imageUrl);
         const suggestedMaterials = materialsFromText(character.description, ...(character.outfits || []).map((outfit) => outfit.prompt));
@@ -2624,6 +2631,16 @@ const CharacterSheetModal: React.FC<{
                 if (existing >= 0) next[existing] = { ...next[existing], url };
                 else next.push({ id: buildSheetId(), label, url });
                 update({ expressionSet: [...next] });
+            }
+        });
+        const makePoses = () => runSheetJob('pose', async () => {
+            const next = [...poseSet];
+            for (const label of pickedPoses) {
+                const url = await onMakeSheetPicture(character.id, { kind: 'pose', label });
+                const existing = next.findIndex((item) => item.label.trim().toLowerCase() === label.toLowerCase());
+                if (existing >= 0) next[existing] = { ...next[existing], url };
+                else next.push({ id: buildSheetId(), label, url });
+                update({ poseSet: [...next] });
             }
         });
         const makeSwatches = () => runSheetJob('swatch', async () => {
@@ -3174,6 +3191,91 @@ const CharacterSheetModal: React.FC<{
                                                             >
                                                                 Remove
                                                             </button>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                        <div className="space-y-3">
+                                            <div className="flex items-center justify-between">
+                                                <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Pose Set</div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => update({ poseSet: [...poseSet, { id: buildSheetId(), label: '', url: '' }] })}
+                                                    className="text-[10px] px-2 py-1 rounded bg-card text-fg hover:bg-raised"
+                                                >
+                                                    Add Pose
+                                                </button>
+                                            </div>
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                {POSE_CHOICES.map((label) => {
+                                                    const picked = pickedPoses.includes(label);
+                                                    return (
+                                                        <button
+                                                            key={label}
+                                                            type="button"
+                                                            aria-pressed={picked}
+                                                            onClick={() => setPickedPoses((prev) => (prev.includes(label) ? prev.filter((item) => item !== label) : [...prev, label]))}
+                                                            className={`px-2 py-1 rounded text-[10px] font-semibold border ${picked ? 'bg-action text-white border-accent' : 'bg-card text-fg-muted border-line hover:border-accent'}`}
+                                                        >
+                                                            {label}
+                                                        </button>
+                                                    );
+                                                })}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => { void makePoses(); }}
+                                                    disabled={!hasBasePicture || pickedPoses.length === 0 || Boolean(sheetBusy)}
+                                                    title={hasBasePicture ? `Makes ${pickedPoses.length} whole-body pictures from the base picture` : 'Make the base picture first'}
+                                                    className="text-[10px] px-2 py-1 rounded bg-action text-white hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
+                                                >
+                                                    {sheetBusy === 'pose' ? 'Generating...' : `Generate ${pickedPoses.length} pose${pickedPoses.length === 1 ? '' : 's'}`}
+                                                </button>
+                                            </div>
+                                            {poseSet.length === 0 ? (
+                                                <div className="text-xs text-fg-subtle">No poses yet.{hasBasePicture ? '' : ' Make the base picture first to generate them.'}</div>
+                                            ) : (
+                                                <div className="space-y-2">
+                                                    {poseSet.map((item) => (
+                                                        <div key={item.id} className="flex flex-wrap items-center gap-3 bg-panel/70 border border-line rounded-lg p-3">
+                                                            <div className="w-16 h-20 bg-surface border border-line rounded-md overflow-hidden flex items-center justify-center text-[10px] text-fg-subtle">
+                                                                {item.url ? (
+                                                                    <img
+                                                                        src={item.url}
+                                                                        alt={item.label || 'Pose'}
+                                                                        className="w-full h-full object-cover"
+                                                                        onDoubleClick={() => onViewFull(item.url, item.label || 'Pose')}
+                                                                    />
+                                                                ) : (
+                                                                    <span>None</span>
+                                                                )}
+                                                            </div>
+                                                            <input
+                                                                value={item.label}
+                                                                onChange={(e) => updatePoseSet(item.id, { label: e.target.value })}
+                                                                placeholder="Pose label"
+                                                                className="flex-1 min-w-[160px] bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
+                                                            />
+                                                            <label className="text-[10px] bg-card text-fg px-2 py-1 rounded cursor-pointer">
+                                                                Upload
+                                                                <input
+                                                                    type="file"
+                                                                    accept="image/*"
+                                                                    className="hidden"
+                                                                    onChange={async (event) => {
+                                                                        const inputEl = event.currentTarget;
+                                                                        const file = event.target.files?.[0];
+                                                                        if (!file) return;
+                                                                        const dataUrl = await fileToDataUrl(file);
+                                                                        updatePoseSet(item.id, { url: dataUrl });
+                                                                        inputEl.value = '';
+                                                                    }}
+                                                                />
+                                                            </label>
+                                                            {item.url && (
+                                                                <button type="button" onClick={() => updatePoseSet(item.id, { url: '' })} className="text-[10px] text-fg-muted hover:text-fg">Clear</button>
+                                                            )}
+                                                            <button type="button" onClick={() => update({ poseSet: poseSet.filter((entry) => entry.id !== item.id) })} className="text-[10px] text-danger hover:text-danger">Remove</button>
                                                         </div>
                                                     ))}
                                                 </div>
@@ -10918,6 +11020,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const base = { name: character.name, description: character.description, style: stylePrompt };
         const prompt = spec.kind === 'turnaround' ? buildTurnaroundPrompt({ ...base, view: spec.view })
             : spec.kind === 'expression' ? buildExpressionPrompt({ ...base, expression: spec.label })
+                : spec.kind === 'pose' ? buildPosePrompt({ ...base, pose: spec.label })
                 : buildScaleReferencePrompt({ ...base, note: character.scaleReferenceNote });
         const baseImage = await getBase64FromUrl(character.imageUrl);
         const images = await editAngleImages(prompt, baseImage, { numOutputs: 1, aspectRatio: spec.kind === 'expression' ? '1:1' : '3:4' });
