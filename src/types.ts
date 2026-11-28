@@ -1362,6 +1362,8 @@ export type ReferenceItem = {
   consistencyLockStates?: Record<string, 'locked' | 'flexible' | 'scene' | 'na'>;
   /** What makes the character recognisable at a glance; put first among the identity details of every prompt. */
   recognitionSignature?: string;
+  /** What changed on the sheet, why and from which scene; some entries are written by the editor itself. Oldest first, capped. */
+  changeHistory?: import('./services/characterHistory').CharacterChange[];
   characterBackground?: 'auto' | 'white' | 'black' | 'green' | 'natural';
   /** What the base reference wears: neutral base layer for costume-driven humans, the first outfit for creatures, uniforms, armour. */
   baseReferenceMode?: 'auto' | 'neutral' | 'outfit';

@@ -723,6 +723,39 @@ test('upsertReference sets lock states and the recognition signature, drops stat
   assert.equal(full.recognitionSignature, 'a red scarf and a silver bun');
 });
 
+test('upsertReference writes lock changes to the change history by itself, adds a change note on request, and refuses a bad note', () => {
+  const nextId = ids();
+  const created = upsertReference([], { type: 'character', name: 'Juno', consistencyLocks: ['red scarf', 'face'], changeNote: 'Created from the script | first draft | permanent' }, nextId);
+  // A new reference has no lock changes to report, but a note is kept.
+  assert.deepEqual(created.reference.changeHistory?.map((entry) => entry.what), ['Created from the script']);
+  assert.equal(created.reference.changeHistory?.[0].reason, 'first draft');
+  assert.equal(created.reference.changeHistory?.[0].auto, undefined);
+  // A lock added, a lock removed and a state changed in one call: one automatic entry each, then the note.
+  const changed = upsertReference(created.references, {
+    name: 'Juno', type: 'character', consistencyLocks: ['red scarf', 'tattoo'], lockStates: 'red scarf = scene-dependent', changeNote: 'Scarf now varies | the story changes it | arc | Scene 4',
+  }, nextId);
+  const entries = changed.reference.changeHistory!.slice(1);
+  // Even when the id factory of a call returns one id for everything, every history entry has its own id.
+  const constantId = () => 'same-id';
+  const sameFactory = upsertReference(created.references, { name: 'Juno', type: 'character', consistencyLocks: ['a', 'b', 'c'], changeNote: 'Three locks' }, constantId);
+  const entryIds = sameFactory.reference.changeHistory!.map((entry) => entry.id);
+  assert.equal(new Set(entryIds).size, entryIds.length);
+  assert.deepEqual(entries.map((entry) => [entry.what, entry.auto === true]), [
+    ['Lock added: tattoo', true], ['Lock removed: face', true], ['Lock state: red scarf', true], ['Scarf now varies', false],
+  ]);
+  assert.equal(entries[3].scope, 'arc');
+  assert.equal(entries[3].scene, 'Scene 4');
+  // A call that changes nothing about locks adds no automatic entry.
+  const same = upsertReference(changed.references, { name: 'Juno', type: 'character', description: 'Small, brave' }, nextId);
+  assert.equal(same.reference.changeHistory?.length, changed.reference.changeHistory?.length);
+  assert.throws(() => upsertReference(same.references, { name: 'Juno', type: 'character', changeNote: 'x | y | someday' }, nextId), /not a scope/);
+  assert.throws(() => upsertReference(same.references, { name: 'Juno', type: 'character', changeNote: ' | only a reason' }, nextId), /needs at least what changed/);
+  assert.throws(() => upsertReference(same.references, { name: 'Juno', type: 'character', changeNote: 7 }, nextId), /must be text/);
+  const full = (summarizeReference(changed.reference as any, true) as any).changeHistory as string[];
+  assert.equal(full.length, 5);
+  assert.match(full[4], /^Scarf now varies — the story changes it \[Story arc, Scene 4\]$/);
+});
+
 test('upsertReference writes relationships from the text form or a list, replaces them whole, clears them, and refuses a malformed entry', () => {
   const nextId = ids();
   const created = upsertReference([], { type: 'character', name: 'Juno', relationships: 'Bolt: best-friend (rides on her shoulder); Ana: student' }, nextId);

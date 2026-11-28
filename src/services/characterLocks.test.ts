@@ -77,7 +77,8 @@ test('the editor builds the prompt from the lock states and puts the recognition
   const hub = readFileSync(new URL('../workspaces/ProjectHubWorkspace.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   assert.match(hub, /extras\.push\(\.\.\.lockPromptLines\(reference\.consistencyLocks, reference\.consistencyLockStates\)\);/);
   assert.match(hub, /extras\.push\(recognitionSignatureLine\(reference\.recognitionSignature\)\);\n\s+extras\.push\(peopleRuleFor\(reference\)\);/);
-  assert.match(hub, /update\(\{ consistencyLocks: nextLocks, consistencyLockStates: cleanLockStates\(nextLocks, character\.consistencyLockStates\) \}\)/);
+  assert.ok(hub.includes('const nextStates = cleanLockStates(nextLocks, character.consistencyLockStates);'));
+  assert.ok(hub.includes('consistencyLockStates: nextStates,'));
   assert.match(hub, /withLockState\(character\.consistencyLockStates, lock, e\.target\.value as LockState\)/);
   const embedding = readFileSync(new URL('./geminiEmbeddingService.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   assert.match(embedding, /lockPromptLines\(ref\.consistencyLocks, ref\.consistencyLockStates\)/);

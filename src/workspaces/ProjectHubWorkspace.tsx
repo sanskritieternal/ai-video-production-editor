@@ -153,6 +153,7 @@ import { STYLE_PRESETS as RICH_STYLE_PRESETS } from '../data/styleData';
 import { SHOT_TYPE_PRESETS } from '../data/shotTypeData';
 import { LIGHTING_PRESETS } from '../data/lightingData';
 import { FilmLookPanel } from '../components/FilmLookPanel';
+import { appendChanges, CHANGE_SCOPES, describeChange, lockChangeEntries, makeChange, pictureVersionEntry, type ChangeScope } from '../services/characterHistory';
 import { LOCK_GROUPS, LOCK_STATES, lockPromptLines, lockStateOf, recognitionSignatureLine, withLockState, cleanLockStates, type LockState } from '../services/characterLocks';
 import { normalizeRelationshipKind, RELATIONSHIP_KINDS, relationshipLinesForShot, unknownRelationshipNames } from '../services/characterRelationships';
 import { buildFilmLookPrompt, describeFilmLook, isFilmLookEmpty } from '../services/filmLook';
@@ -2484,6 +2485,9 @@ const CharacterSheetModal: React.FC<{
         const [activeTab, setActiveTab] = useState<'bio' | 'look' | 'wardrobe' | 'angles' | 'versions'>('bio');
         const [outfitCount, setOutfitCount] = useState(4);
         const [lockInput, setLockInput] = useState('');
+        const history = character.changeHistory || [];
+        const [changeDraft, setChangeDraft] = useState<{ what: string; reason: string; scope: ChangeScope; scene: string }>({ what: '', reason: '', scope: 'permanent', scene: '' });
+        const newChange = (input: Parameters<typeof makeChange>[0]) => makeChange(input, () => Date.now(), buildSheetId);
         const [selectedAngles, setSelectedAngles] = useState<AnglePreset[]>(
             CHARACTER_ANGLE_PRESETS.filter((preset) => DEFAULT_CHARACTER_ANGLE_IDS.has(preset.id))
         );
@@ -2576,8 +2580,13 @@ const CharacterSheetModal: React.FC<{
             updateOutfit(outfit.id, { clothingReferenceUrls: nextUrls });
         };
         const updateConsistencyLocks = (nextLocks: string[]) => {
-            // A lock that was removed leaves no state behind.
-            update({ consistencyLocks: nextLocks, consistencyLockStates: cleanLockStates(nextLocks, character.consistencyLockStates) });
+            // A lock that was removed leaves no state behind; adding or removing a lock is written to the change history.
+            const nextStates = cleanLockStates(nextLocks, character.consistencyLockStates);
+            update({
+                consistencyLocks: nextLocks,
+                consistencyLockStates: nextStates,
+                changeHistory: appendChanges(history, lockChangeEntries({ locks: character.consistencyLocks, states: character.consistencyLockStates }, { locks: nextLocks, states: nextStates }, newChange)),
+            });
         };
         const handleAddLock = () => {
             const value = lockInput.trim();
@@ -3029,7 +3038,13 @@ const CharacterSheetModal: React.FC<{
                                                             <select
                                                                 aria-label={`State of ${lock}`}
                                                                 value={lockStateOf(character.consistencyLockStates, lock)}
-                                                                onChange={(e) => update({ consistencyLockStates: withLockState(character.consistencyLockStates, lock, e.target.value as LockState) })}
+                                                                onChange={(e) => {
+                                                                    const nextStates = withLockState(character.consistencyLockStates, lock, e.target.value as LockState);
+                                                                    update({
+                                                                        consistencyLockStates: nextStates,
+                                                                        changeHistory: appendChanges(history, lockChangeEntries({ locks: character.consistencyLocks, states: character.consistencyLockStates }, { locks: character.consistencyLocks, states: nextStates }, newChange)),
+                                                                    });
+                                                                }}
                                                                 className="bg-transparent text-[10px] border-0 focus:ring-0 py-0"
                                                             >
                                                                 {LOCK_STATES.map((state) => <option key={state.id} value={state.id}>{state.label}</option>)}
@@ -3907,7 +3922,10 @@ const CharacterSheetModal: React.FC<{
                                                         <div key={`version-${index}`} className="bg-panel/70 border border-line rounded-xl p-3 space-y-2">
                                                             <button
                                                                 type="button"
-                                                                onClick={() => update({ selectedVersionIndex: index, imageUrl: url })}
+                                                                onClick={() => {
+                                                                    const entry = pictureVersionEntry(character.selectedVersionIndex ?? (imageVersions.length - 1), index, newChange);
+                                                                    update({ selectedVersionIndex: index, imageUrl: url, ...(entry ? { changeHistory: appendChanges(history, [entry]) } : {}) });
+                                                                }}
                                                                 className={`w-full aspect-[3/4] rounded-lg overflow-hidden border ${isSelected ? 'border-accent' : 'border-line'}`}
                                                                 title="Set as primary"
                                                             >
@@ -3930,6 +3948,73 @@ const CharacterSheetModal: React.FC<{
                                                 })}
                                             </div>
                                         )}
+                                        <div className="space-y-3 border-t border-line pt-4">
+                                            <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Change history</div>
+                                            <p className="text-[11px] text-fg-subtle">What changed on this sheet, why, and from which scene. Lock changes and a new primary picture are written here automatically; add your own entries too.</p>
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <input
+                                                    value={changeDraft.what}
+                                                    onChange={(e) => setChangeDraft((prev) => ({ ...prev, what: e.target.value }))}
+                                                    placeholder="What changed (cut her hair)"
+                                                    aria-label="What changed"
+                                                    className="flex-1 min-w-[180px] bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
+                                                />
+                                                <input
+                                                    value={changeDraft.reason}
+                                                    onChange={(e) => setChangeDraft((prev) => ({ ...prev, reason: e.target.value }))}
+                                                    placeholder="Why (after the fire)"
+                                                    aria-label="Why it changed"
+                                                    className="flex-1 min-w-[160px] bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
+                                                />
+                                                <select
+                                                    value={changeDraft.scope}
+                                                    onChange={(e) => setChangeDraft((prev) => ({ ...prev, scope: e.target.value as ChangeScope }))}
+                                                    aria-label="How long it holds"
+                                                    className="bg-panel text-fg text-xs p-2 rounded border border-line"
+                                                >
+                                                    {CHANGE_SCOPES.map((scope) => <option key={scope.id} value={scope.id}>{scope.label}</option>)}
+                                                </select>
+                                                <input
+                                                    value={changeDraft.scene}
+                                                    onChange={(e) => setChangeDraft((prev) => ({ ...prev, scene: e.target.value }))}
+                                                    placeholder="Scene (optional)"
+                                                    aria-label="From which scene"
+                                                    className="w-32 bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
+                                                />
+                                                <button
+                                                    type="button"
+                                                    disabled={!changeDraft.what.trim()}
+                                                    onClick={() => {
+                                                        update({ changeHistory: appendChanges(history, [newChange({ what: changeDraft.what, reason: changeDraft.reason, scope: changeDraft.scope, scene: changeDraft.scene })]) });
+                                                        setChangeDraft({ what: '', reason: '', scope: 'permanent', scene: '' });
+                                                    }}
+                                                    className="text-[10px] px-2 py-1 rounded bg-action text-white hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
+                                                >
+                                                    Add to history
+                                                </button>
+                                            </div>
+                                            {history.length === 0 ? (
+                                                <div className="text-xs text-fg-subtle">Nothing recorded yet.</div>
+                                            ) : (
+                                                <ul className="space-y-1" aria-label="Change history">
+                                                    {[...history].reverse().map((item) => (
+                                                        <li key={item.id} className="flex flex-wrap items-baseline gap-2 text-xs bg-panel/70 border border-line rounded-lg px-3 py-2">
+                                                            <span className="text-[10px] text-fg-subtle whitespace-nowrap">{new Date(item.at).toLocaleString()}</span>
+                                                            <span className="flex-1 min-w-[200px] text-fg">{describeChange(item)}</span>
+                                                            {item.auto && <span className="text-[10px] text-fg-subtle">automatic</span>}
+                                                            <button
+                                                                type="button"
+                                                                aria-label={`Remove history entry ${item.what}`}
+                                                                onClick={() => update({ changeHistory: history.filter((entry) => entry.id !== item.id) })}
+                                                                className="text-[10px] text-danger hover:text-danger"
+                                                            >
+                                                                Remove
+                                                            </button>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            )}
+                                        </div>
                                     </div>
                                 )}
                             </div>
