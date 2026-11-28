@@ -23,6 +23,7 @@ import {
 } from '../data/shotPresetIds.ts';
 import { applyProjectPackage, parseProjectPackage, summarizeProjectPackage, type PackageFile } from './projectPackage.ts';
 import { describeConsent, describeProfile } from './characterVoice.ts';
+import { formatRelationshipList, normalizeRelationshipKind, parseRelationshipList, type CharacterRelationship } from './characterRelationships.ts';
 import { buildFilmLookPrompt, describeFilmLook, filmLookLibrary, filmLookWarnings, isFilmLookEmpty, normalizeFilmLook, resolveFilmLookId, type FilmLookSettings } from './filmLook.ts';
 
 export type ProjectAgentPhase = 'script' | 'worldbuilding' | 'director' | 'concept' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing';
@@ -157,6 +158,28 @@ export const dropContextOfReference = (shots: ShotPrompt[], reference: Pick<Refe
   return changed ? next : shots;
 };
 
+/**
+ * The relationships a call writes: the text form ("Bolt: best friend (rides on her shoulder); Mother Sparrow: ally") or a list
+ * of { withName, kind, note }. It replaces the whole list; an empty string or list clears it. Undefined means "leave as it is".
+ */
+const relationshipsFromInput = (value: unknown, makeId: () => string): CharacterRelationship[] | undefined => {
+  if (value === undefined) return undefined;
+  if (Array.isArray(value)) {
+    return value.map((entry, index) => {
+      const row = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>;
+      const withName = asString(row.withName ?? row.with ?? row.name)?.trim();
+      const kind = asString(row.kind ?? row.type)?.trim();
+      if (!withName || !kind) throw new Error(`relationships[${index}] needs a character name (withName) and a kind.`);
+      const note = asString(row.note)?.trim();
+      return { id: makeId(), withName, kind: normalizeRelationshipKind(kind), ...(note ? { note } : {}) };
+    });
+  }
+  if (typeof value !== 'string') throw new Error('relationships must be text like "Bolt: best friend (note); Ana: teacher" or a list of { withName, kind, note }.');
+  const { relationships, skipped } = parseRelationshipList(value, makeId);
+  if (skipped.length) throw new Error(`These relationships need the form "Name: kind (optional note)": ${skipped.join(' | ')}`);
+  return relationships.map((entry) => ({ ...entry, kind: normalizeRelationshipKind(entry.kind) }));
+};
+
 /** Create or update one reference; matched by id, else by type + name. */
 export const upsertReference = (references: ReferenceItem[], input: Record<string, unknown>, makeId: () => string) => {
   const type = asString(input.type) as ReferenceItem['type'] | undefined;
@@ -176,6 +199,7 @@ export const upsertReference = (references: ReferenceItem[], input: Record<strin
     tags: asStringArray(input.tags),
     consistencyNotes: asString(input.consistencyNotes),
     consistencyLocks: asStringArray(input.consistencyLocks),
+    relationships: relationshipsFromInput(input.relationships, makeId),
     baseAge: asNumber(input.baseAge),
     baseReferenceMode: (['auto', 'neutral', 'outfit'] as const).find((mode) => mode === input.baseReferenceMode),
     characterPerspective: (['auto', 'close_up', 'full_body', 'side', 'profile_full', 'back'] as const).find((value) => value === input.perspective),
@@ -444,6 +468,7 @@ export const summarizeReference = (ref: ReferenceItem, full = false) => clean({
     doDontRules: ref.doDontRules,
     designNotes: ref.designNotes,
     consistencyLocks: ref.consistencyLocks?.length ? ref.consistencyLocks : undefined,
+    relationships: ref.relationships?.length ? formatRelationshipList(ref.relationships) : undefined,
     baseAge: ref.baseAge,
     characterPerspective: ref.characterPerspective,
     characterBackground: ref.characterBackground,
@@ -822,6 +847,7 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
         background: str('Characters only: backdrop of the reference image — auto (as the prompt says), white, black, green (screen) or natural (their environment, for cinematic portraits).'),
         voiceOnly: { type: 'boolean', description: 'Characters only: heard but never shown (a narrator). No reference image is generated for them and they are never attached to a shot as visual context; setting it also takes them out of the context already saved on shots.' },
         consistencyLocks: strList('Short traits that must never change (e.g. "red scarf", "scar over left eyebrow").'),
+        relationships: str('Characters only: who this character is to the others, as "Name: kind (optional note)" separated by semicolons, e.g. "Bolt: best friend (rides on her shoulder); Ana: student". Replaces the whole list; an empty string clears it. A list of { withName, kind, note } also works. Read when related characters share a shot.'),
         baseAge: num('Characters only: age in years of the base look.'),
         backstory: str('Characters: backstory.'),
         characterGoals: str('Characters: what they want.'),

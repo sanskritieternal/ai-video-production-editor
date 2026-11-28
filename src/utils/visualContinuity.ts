@@ -28,6 +28,8 @@ export type VisualContinuityInput = {
   previous?: { label: string; description: string; sameScene: boolean; shotType?: string; characters?: string[] } | null;
   next?: { label: string; description: string; sameScene: boolean } | null;
   sceneText?: string;
+  /** What the characters in the shot mean to each other ("Juno to Bolt: best friend"); only for related characters who share the shot. */
+  relationships?: string[];
   aspectRatio?: string;
   /** Attached images in order; the model sees "Image 1 (current frame)", "Image 2 (…)". */
   images: Array<{ role: ContinuityImageRole; label: string }>;
@@ -56,7 +58,7 @@ Shot ${shot.label}: ${shot.description}
 Intended framing: ${[shot.shotType, shot.cameraAngle].filter(Boolean).join(', ') || 'not specified'}${typeof shot.cameraYaw === 'number' ? ` · camera yaw ${shot.cameraYaw}°` : ''}
 In frame: ${shot.characters.join(', ') || 'no characters'}${shot.environment ? ` · location: ${shot.environment}` : ''}${shot.props?.length ? ` · props: ${shot.props.join(', ')}` : ''}
 Wardrobe: ${shot.wardrobe?.length ? shot.wardrobe.join('; ') : 'see references'}
-${previous ? `Previous shot on screen (${previous.sameScene ? 'same scene' : 'previous scene'}) ${previous.label}: ${previous.description}${previous.shotType ? ` [${previous.shotType}]` : ''}` : 'This is the first shot of the sequence.'}
+${input.relationships?.length ? `Relationships between the characters in this shot: ${input.relationships.join('; ')}. How they stand, look at and touch each other should fit this.\n` : ''}${previous ? `Previous shot on screen (${previous.sameScene ? 'same scene' : 'previous scene'}) ${previous.label}: ${previous.description}${previous.shotType ? ` [${previous.shotType}]` : ''}` : 'This is the first shot of the sequence.'}
 ${next ? `Next shot on screen (${next.sameScene ? 'same scene' : 'next scene'}) ${next.label}: ${next.description}` : ''}
 ${input.sceneText ? `\nScene (script excerpt):\n${input.sceneText.slice(0, 2400)}\n` : ''}
 Check, in this order:

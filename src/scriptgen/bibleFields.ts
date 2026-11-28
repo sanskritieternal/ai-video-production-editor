@@ -63,6 +63,7 @@ export const CHARACTER_FIELDS: BibleFieldDef[] = [
   { key: 'doDontRules', label: 'Do and don\'t rules', kind: 'long', help: 'What they say or never say; what a felt-but-unseen presence must not look like.' },
   { key: 'designNotes', label: 'Design notes', kind: 'long', help: 'Costume and look details.' },
   { key: 'consistencyNotes', label: 'Consistency notes', kind: 'long', help: '' },
+  { key: 'relationships', label: 'Relationships', kind: 'long', help: 'Who they are to the other characters, as "Name: kind (optional note)" separated by semicolons, for example "Bolt: best friend (rides on her shoulder); Ana: student". Use names of characters in this bible; leave empty when there is nothing to say.' },
   { key: 'consistencyLocks', label: 'Consistency locks', kind: 'long', help: 'Short, literal details that must not change, separated by semicolons. Step 4 repeats them in every shot.' },
   { key: 'baseReferenceMode', label: 'Base reference mode', kind: 'text', help: 'auto unless you know otherwise.' },
   { key: 'baseAge', label: 'Base age', kind: 'text', help: 'A number. Every age word in the description must agree with it.' },

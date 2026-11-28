@@ -6,6 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
+- **Relationships between characters.** The character sheet's Bio tab has a Relationships list: who this character is to another character of the project, the kind (a mentor, a rival, a best friend; the framework's 18 kinds are suggested, any word works) and a short note. When two related characters share a shot, the continuity review and the video prompt writer are told how they should behave toward each other. The agent tool `project_upsert_reference` takes `relationships` ("Bolt: best friend (note); Ana: student"). The script generator's production bible has a new optional `relationships` line in each character block: the importer reads it (a bad entry or an unknown name is a warning, not a lost character), the wizard writes it, and both checkers warn about it (APP-149, part 2 of 4).
 - **Two agent tools for the film look.** `project_get_film_look` reads the film look, the prompt text it adds, advice-only warnings and the library of looks by type; `project_update_film_look` sets the primary, secondary, layers, strength and lock by id or by the name shown in the editor (only the fields passed change). A locked film look refuses changes until a call passes `locked: false` (APP-121).
 
 ### Changed
