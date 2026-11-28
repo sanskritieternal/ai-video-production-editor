@@ -23,12 +23,12 @@ test('VEO text and image requests use their own endpoints and poll done/success 
         return { ok: true, base64: 'AQID', contentType: 'video/mp4' };
       },
     });
-    assert.equal(calls[0].url, `http://127.0.0.1:51008/v1/video/${image ? 'image' : 'text'}`);
+    assert.equal(calls[0].url, `http://127.0.0.1:38108/v1/video/${image ? 'image' : 'text'}`);
     assert.equal(calls[0].body.duration, 4);
     assert.equal(calls[0].body.quality, '1080');
     assert.equal(calls[0].body.num_videos, 1);
     assert.equal(calls[0].body.image, image ? 'data:image/png;base64,AQID' : undefined);
-    assert.equal(calls[1].url, 'http://127.0.0.1:51008/v1/jobs/job%2F1');
+    assert.equal(calls[1].url, 'http://127.0.0.1:38108/v1/jobs/job%2F1');
     assert.ok(calls.every((call) => call.headers['X-API-Key'] === 'test-only'));
     assert.equal(item.duration, 4);
     assert.match(item.url, /^data:video\/mp4;base64,/);
@@ -56,7 +56,7 @@ test('VEO failures, partial results, missing output and timeouts never download 
 test('resuming a VEO job only polls and downloads, without submitting another generation', async () => {
   const item = await generateVeoStudioVideo(config, { prompt: 'Original prompt', resumeJobId: 'job_existing' }, {
     http: async (url, init) => {
-      assert.equal(url, 'http://127.0.0.1:51008/v1/jobs/job_existing');
+      assert.equal(url, 'http://127.0.0.1:38108/v1/jobs/job_existing');
       assert.equal(init?.body, undefined);
       return { ok: true, status: 200, text: JSON.stringify({ done: true, success: true, results: [{ download_url: 'https://storage.googleapis.com/clip' }] }) };
     }, download: async () => ({ ok: true, base64: 'AQID', contentType: 'video/mp4' }),
