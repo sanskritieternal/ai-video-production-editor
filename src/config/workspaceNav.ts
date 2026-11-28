@@ -75,6 +75,18 @@ export const WORKSPACE_NAV_GROUPS: WorkspaceNavGroup[] = [
     ],
   },
   {
+    id: 'SCRIPT_GENERATOR',
+    name: 'Script Generator',
+    description: 'Niches, structures, styles and extras for generated scripts',
+    icon: ScriptIcon,
+    items: [
+      { id: 'SCRIPT_GEN_RUNS', name: 'Runs', description: 'Your generator runs, one film each', icon: ListIcon },
+      { id: 'SCRIPT_GEN_WIZARD', name: 'Wizard', description: 'Brief, research, bible, script and shots for the open run', icon: WandSparklesIcon },
+      { id: 'SCRIPT_GEN_LIBRARY', name: 'Library', description: 'Niches, structures, visual styles, shot presets and extras', icon: LayersIcon },
+      { id: 'SCRIPT_GEN_SETTINGS', name: 'Generator settings', description: 'Import from the old generator folder and storage', icon: ListIcon },
+    ],
+  },
+  {
     id: 'CREATE',
     name: 'Create',
     description: 'Generate and import media',

@@ -1,0 +1,267 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { confirmAction, notify } from '../../services/appDialogs';
+import { describePipelineTextSelection, getPipelineTextAvailability } from '../../services/pipelineTextService';
+import {
+  BRIEF_FIELDS, approveBrief, briefIssues, briefToText, lookLineFor, parseNumber, reopenBrief, withBrief, type BriefField, type BriefIssue, type RunLibrary,
+} from '../../scriptgen/brief.ts';
+import { fillBriefWithAi, type AiMode } from '../../scriptgen/briefAi.ts';
+import type { Run } from '../../scriptgen/types.ts';
+import { useCurrentRunId } from './currentRun';
+import BibleStep from './BibleStep';
+import ScriptStep from './ScriptStep';
+import ShotsStep from './ShotsStep';
+import ResearchStep from './ResearchStep';
+import { getScriptGenStore, useLibrary } from './useLibrary';
+
+type Props = { onOpenRuns: () => void };
+
+const STEPS = ['Brief', 'Research', 'Bible', 'Script + shots', 'Check', 'Extras'];
+
+const download = (name: string, text: string) => {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url; link.download = name;
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns }) => {
+  const library = useLibrary();
+  const runId = useCurrentRunId();
+  const saved = library.runs.find((entry) => entry.id === runId) ?? null;
+  const [draft, setDraft] = useState<Run | null>(null);
+  const [viewStep, setViewStep] = useState(1);
+  const [busy, setBusy] = useState('');
+  const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pending = useRef<Run | null>(null);
+
+  const runLibrary: RunLibrary = useMemo(() => ({ niches: library.niches, structures: library.structures, styles: library.styles, frameRules: library.settings.frameRules }), [library.niches, library.structures, library.styles, library.settings.frameRules]);
+
+  // Open the run when the Library has loaded it, and again when another run is chosen (not when this page saves its own run).
+  useEffect(() => {
+    if (saved && (!draft || draft.id !== saved.id)) { setDraft(saved); setMessage(null); setViewStep(saved.approved.includes(3) ? Math.min(4, Math.max(1, saved.step)) : saved.approved.includes(2) ? Math.min(3, Math.max(1, saved.step)) : saved.approved.includes(1) ? Math.min(2, Math.max(1, saved.step)) : 1); }
+    if (!runId) setDraft(null);
+  }, [saved, runId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const flush = async () => {
+    if (timer.current) { clearTimeout(timer.current); timer.current = null; }
+    const toSave = pending.current;
+    pending.current = null;
+    if (toSave) await getScriptGenStore().runs.put(toSave);
+  };
+  useEffect(() => () => { void flush(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const commit = (next: Run, immediate = false) => {
+    setDraft(next);
+    pending.current = next;
+    if (timer.current) clearTimeout(timer.current);
+    if (immediate) void flush(); else timer.current = setTimeout(() => { void flush(); }, 500);
+  };
+
+  const issues: BriefIssue[] = useMemo(() => (draft ? briefIssues(draft.brief, { niches: library.niches, structures: library.structures, frameRules: library.settings.frameRules }) : []), [draft, library.niches, library.structures, library.settings.frameRules]);
+  const errors = issues.filter((issue) => issue.level === 'error');
+  const text = draft ? briefToText(draft.brief, draft.defaulted) : '';
+  const approved = Boolean(draft?.approved.includes(1));
+
+  if (!runId || (library.loaded && !saved && !draft)) {
+    return (
+      <div className="sg-page">
+        <header className="sg-page__head"><div><h1>Script Generator wizard</h1><p className="sg-hint">Open a run to work on its brief.</p></div>
+          <button type="button" className="app-button app-primary" onClick={onOpenRuns}>Go to Runs</button></header>
+      </div>
+    );
+  }
+  if (!draft) return <div className="sg-page"><p className="sg-hint">Opening the run…</p></div>;
+
+  const setField = (key: string, value: string) => {
+    let brief = { ...draft.brief, [key]: value };
+    let defaulted = draft.defaulted.filter((entry) => entry !== key);
+    if (key === 'niche') {
+      const niche = library.niches.find((entry) => entry.id === value);
+      if (niche?.defaultStructureId && (draft.defaulted.includes('structure') || !brief.structure)) { brief = { ...brief, structure: niche.defaultStructureId }; defaulted = [...new Set([...defaulted, 'structure'])]; }
+    }
+    commit(withBrief(draft, { brief, defaulted }, runLibrary));
+  };
+  const setStyle = (styleId: string, variationId: string) => {
+    const style = library.styles.find((entry) => entry.id === styleId) ?? null;
+    const variation = style ? library.settings.variations.find((entry) => entry.id === variationId && style.variationIds.includes(entry.id)) ?? null : null;
+    const brief = style ? { ...draft.brief, visualStyle: lookLineFor(style, variation) } : draft.brief;
+    commit(withBrief(draft, { brief, defaulted: draft.defaulted.filter((entry) => entry !== 'visualStyle'), styleId, variationId: variation?.id ?? '' }, runLibrary));
+  };
+
+  const askAi = async (mode: AiMode) => {
+    if (mode === 'redo' && !await confirmAction('Ask the model to rewrite every field it may fill (promise, audience, length, format, voice, tone, lists and look)? Your own values will be replaced.', { title: 'Redo the brief with AI', confirmLabel: 'Redo all' })) return;
+    setBusy(mode); setMessage(null);
+    try {
+      const { askStructuredJson } = await import('../../services/geminiService');
+      const niche = library.niches.find((entry) => entry.id.toLowerCase() === draft.brief.niche.trim().toLowerCase()) ?? null;
+      const structure = library.structures.find((entry) => entry.id.toLowerCase() === (draft.brief.structure || niche?.defaultStructureId || '').toLowerCase()) ?? null;
+      const result = await fillBriefWithAi(askStructuredJson, draft.brief, draft.defaulted, draft.styleId, draft.variationId, mode,
+        { niche, structure, styles: library.styles, variations: library.settings.variations }, { styles: library.styles, variations: library.settings.variations });
+      commit(withBrief(draft, { brief: result.brief, defaulted: result.defaulted, styleId: result.styleId, variationId: result.variationId }, runLibrary), true);
+      setMessage({ tone: 'info', text: `Filled ${result.applied.length} field(s): ${result.applied.join(', ')}.${result.ignored.length ? ` Ignored: ${result.ignored.join('; ')}.` : ''}` });
+    } catch (error) {
+      setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) });
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const approve = () => {
+    if (errors.length) return;
+    commit(approveBrief(draft, runLibrary), true);
+    setMessage({ tone: 'info', text: 'The brief is approved. Its niche, structure and look are now fixed for this run.' });
+  };
+  const reopen = () => { commit(reopenBrief(draft, runLibrary), true); setMessage(null); };
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(text); notify('Copied the brief text.', { tone: 'info' }); } catch { notify('Could not copy to the clipboard.', { tone: 'error' }); }
+  };
+
+  const availability = getPipelineTextAvailability();
+  const locked = approved;
+  const fieldIssues = (key: string) => issues.filter((issue) => issue.field === key);
+  const selectedStyle = library.styles.find((entry) => entry.id === draft.styleId) ?? null;
+  const offered = selectedStyle ? library.settings.variations.filter((entry) => selectedStyle.variationIds.includes(entry.id)) : [];
+  const groups = [...new Set(library.styles.map((style) => style.group))].sort();
+
+  const renderField = (field: BriefField) => {
+    const value = draft.brief[field.key] ?? '';
+    const defaultMark = draft.defaulted.includes(field.key) && value ? <span className="sg-default"> (default)</span> : null;
+    let control: React.ReactNode;
+    if (field.kind === 'long') control = <textarea className="sg-input sg-textarea" rows={2} disabled={locked} value={value} onChange={(event) => setField(field.key, event.target.value)} />;
+    else if (field.kind === 'select') {
+      control = (
+        <select className="sg-input" disabled={locked} value={value} onChange={(event) => setField(field.key, event.target.value)}>
+          {value && !field.options!.includes(value) && <option value={value}>{value} (not allowed)</option>}
+          {!value && <option value="">Choose…</option>}
+          {field.options!.map((option) => <option key={option} value={option}>{option}</option>)}
+        </select>
+      );
+    } else if (field.kind === 'niche') {
+      control = (
+        <select className="sg-input" disabled={locked} value={value} onChange={(event) => setField('niche', event.target.value)}>
+          <option value="General">General (no niche rules)</option>
+          {value && value !== 'General' && !library.niches.some((entry) => entry.id === value) && <option value={value}>{value} (not in the Library)</option>}
+          {library.niches.map((niche) => <option key={niche.id} value={niche.id}>{niche.name}</option>)}
+        </select>
+      );
+    } else if (field.kind === 'structure') {
+      control = (
+        <select className="sg-input" disabled={locked} value={value} onChange={(event) => setField('structure', event.target.value)}>
+          <option value="">The niche's default</option>
+          {value && !library.structures.some((entry) => entry.id === value) && <option value={value}>{value} (not in the Library)</option>}
+          {library.structures.map((structure) => <option key={structure.id} value={structure.id}>{structure.name} ({structure.beats.length} beats)</option>)}
+        </select>
+      );
+    } else if (field.kind === 'style') {
+      control = (
+        <div className="sg-style-pick">
+          <div className="sg-grid">
+            <select className="sg-input" aria-label="Style from the Library" disabled={locked} value={draft.styleId} onChange={(event) => setStyle(event.target.value, '')}>
+              <option value="">Write my own look</option>
+              {groups.map((group) => (
+                <optgroup key={group} label={group}>
+                  {library.styles.filter((style) => style.group === group).sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true })).map((style) => <option key={style.id} value={style.id}>{style.id} {style.name}</option>)}
+                </optgroup>
+              ))}
+            </select>
+            <select className="sg-input" aria-label="Variation" disabled={locked || offered.length === 0} value={draft.variationId} onChange={(event) => setStyle(draft.styleId, event.target.value)}>
+              <option value="">{offered.length ? 'No variation' : 'No variations'}</option>
+              {offered.map((variation) => <option key={variation.id} value={variation.id}>{variation.name}</option>)}
+            </select>
+          </div>
+          <textarea className="sg-input sg-textarea" rows={3} aria-label="Look line" disabled={locked} value={value} onChange={(event) => setField('visualStyle', event.target.value)} />
+        </div>
+      );
+    } else control = <input className="sg-input" disabled={locked} inputMode={field.kind === 'number' ? 'decimal' : undefined} value={value} onChange={(event) => setField(field.key, event.target.value)} />;
+    return (
+      <div key={field.key} className={`sg-field ${['long', 'style'].includes(field.kind) ? 'sg-field--wide' : ''}`} data-field={field.key}>
+        <span className="sg-field__label">{field.label}{field.required ? ' *' : ''}{defaultMark}</span>
+        {control}
+        <span className="sg-hint">{field.help}</span>
+        {fieldIssues(field.key).map((issue, index) => <span key={index} className={issue.level === 'error' ? 'sg-issue-error' : 'sg-issue-warning'}>{issue.text}</span>)}
+        {field.key === 'lengthSeconds' && fieldIssues('lengthSeconds').some((issue) => issue.level === 'warning') && !locked && (
+          <span className="sg-actions">
+            <button type="button" className="app-button app-secondary" onClick={() => setField('extras', 'none')}>Drop the YouTube extra</button>
+            <button type="button" className="app-button app-secondary" onClick={() => {
+              const structure = library.structures.find((entry) => entry.id.toLowerCase() === (draft.brief.structure || '').toLowerCase());
+              const per = parseNumber(draft.brief.secondsPerShot) ?? 8;
+              if (structure) setField('lengthSeconds', String(Math.ceil(structure.beats.length * 2 * per)));
+            }}>Raise the length to fit</button>
+          </span>
+        )}
+      </div>
+    );
+  };
+
+  const general = issues.filter((issue) => !issue.field);
+  return (
+    <div className="sg-page">
+      <header className="sg-page__head">
+        <div>
+          <h1>{draft.name}</h1>
+          <p className="sg-hint">Script Generator wizard · run created {new Date(draft.createdAt).toLocaleDateString()}</p>
+        </div>
+        <button type="button" className="app-button app-secondary" onClick={() => { void flush().then(onOpenRuns); }}>Back to Runs</button>
+      </header>
+      <ol className="sg-steps" aria-label="Steps">
+        {STEPS.map((name, index) => {
+          const number = index + 1;
+          const open = number === 1 || (number === 2 && approved) || (number === 3 && draft.approved.includes(2)) || (number === 4 && draft.approved.includes(3));
+          const done = draft.approved.includes(number);
+          const shown = number === viewStep && open;
+          return (
+            <li key={name} className={`sg-step ${shown ? 'is-active' : ''} ${done ? 'is-done' : ''} ${open ? '' : 'is-off'}`} aria-current={shown ? 'step' : undefined}>
+              <button type="button" className="sg-step__button" disabled={!open} onClick={() => setViewStep(number)}
+                title={open ? '' : number === 2 ? 'Approve the brief first' : 'Comes in a later release'}>
+                <span>{number}</span> {name}{done ? ' ✓' : ''}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      {viewStep === 1 && message && <p className={message.tone === 'error' ? 'sg-warning' : 'sg-notice'} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
+      {viewStep === 4 && draft.approved.includes(3) ? <><ScriptStep run={draft} library={library} commit={commit} />{draft.script?.approved && <ShotsStep run={draft} library={library} commit={commit} />}</> : viewStep === 3 && draft.approved.includes(2) ? <BibleStep run={draft} library={library} commit={commit} /> : viewStep === 2 && approved ? <ResearchStep run={draft} library={library} commit={commit} /> : (
+      <div className="sg-wizard">
+        <div className="sg-wizard__form">
+          <section className="sg-card">
+            <div className="sg-editor__head">
+              <h2>Step 1: Brief</h2>
+              <div className="sg-actions">
+                <button type="button" className="app-button app-secondary" disabled={locked || Boolean(busy) || !availability.available} title={availability.available ? 'Fill the empty fields and the defaults' : availability.reason} onClick={() => { void askAi('fill'); }}>{busy === 'fill' ? 'Asking…' : 'Fill empty fields with AI'}</button>
+                <button type="button" className="app-button app-secondary" disabled={locked || Boolean(busy) || !availability.available} title={availability.available ? 'Rewrite every field the model may fill' : availability.reason} onClick={() => { void askAi('redo'); }}>{busy === 'redo' ? 'Asking…' : 'Redo all with AI'}</button>
+              </div>
+            </div>
+            <p className="sg-hint">AI: {describePipelineTextSelection()}{availability.available ? '' : ` (not ready: ${availability.reason})`}. Change it in Settings; the wizard uses the same text model as the rest of the app.</p>
+            {locked && <p className="sg-notice" role="status">The brief is approved. <button type="button" className="sg-link" onClick={reopen}>Reopen it</button> to change it.</p>}
+            <div className="sg-grid">{BRIEF_FIELDS.map(renderField)}</div>
+          </section>
+        </div>
+        <aside className="sg-wizard__side">
+          <section className="sg-card">
+            <h3>Check</h3>
+            {errors.length === 0 ? <p className="sg-hint">No errors.</p> : <ul className="sg-warnings sg-errors">{errors.map((issue, index) => <li key={index}>{issue.text}</li>)}</ul>}
+            {general.length > 0 && <ul className="sg-warnings">{general.map((issue, index) => <li key={index}>{issue.text}</li>)}</ul>}
+            <div className="sg-actions">
+              <button type="button" className="app-button app-primary" disabled={locked || errors.length > 0} title={errors.length ? 'Fix the errors first' : ''} onClick={approve}>{locked ? 'Approved' : 'Approve the brief'}</button>
+            </div>
+            <p className="sg-hint">Each step opens once the one before it is approved. Steps 5 and 6 (check, extras) come in the next releases.</p>
+          </section>
+          <section className="sg-card">
+            <div className="sg-editor__head"><h3>1_Brief.md</h3>
+              <div className="sg-actions">
+                <button type="button" className="app-button app-secondary" onClick={() => { void copy(); }}>Copy</button>
+                <button type="button" className="app-button app-secondary" onClick={() => download('1_Brief.md', text)}>Download</button>
+              </div>
+            </div>
+            <pre className="sg-pre" aria-label="Brief text">{text}</pre>
+          </section>
+        </aside>
+      </div>
+      )}
+    </div>
+  );
+};
+
+export default ScriptGeneratorWizardWorkspace;

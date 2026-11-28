@@ -1,0 +1,369 @@
+// What the Script Generator keeps in the app: the content that used to live as markdown files in the generator folder
+// (niches, structures, visual styles, extras), plus the frame rules and the list of style variations they share.
+// Plain types and constants only, so the tests run under node's test runner.
+
+/** Where an item came from. An imported item that the user then edits becomes `edited`, and a later import leaves it alone. */
+export type Origin = 'import' | 'user';
+
+export type Stamped = {
+  /** Short, stable name used in the brief and in links between items (a file name without .md for imported items). */
+  id: string;
+  name: string;
+  origin: Origin;
+  /** True once the user has changed an imported item in the app. */
+  edited: boolean;
+  /** The file the item was imported from, for the record. */
+  sourceName?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+// ---- niches ----------------------------------------------------------------------------------------------------------
+
+export type NicheSectionKey =
+  | 'useWhen' | 'must' | 'never' | 'research' | 'bible' | 'scriptAndShots' | 'disclaimers' | 'stopAndAsk' | 'checklist';
+
+export type NicheSectionInfo = {
+  key: NicheSectionKey;
+  /** The heading used in the old markdown file. */
+  heading: string;
+  label: string;
+  help: string;
+};
+
+export const NICHE_SECTIONS: NicheSectionInfo[] = [
+  { key: 'useWhen', heading: 'Use this file when', label: 'Use this when', help: 'What kind of topic belongs to this niche.' },
+  { key: 'must', heading: 'Must', label: 'Must', help: 'Rules the content always follows. One rule per line.' },
+  { key: 'never', heading: 'Never', label: 'Never', help: 'Things the content never does or shows. One rule per line.' },
+  { key: 'research', heading: 'Research', label: 'Research rules', help: 'Which sources come first, and what must be sourced more strictly.' },
+  { key: 'bible', heading: 'Bible', label: 'Bible rules', help: 'What each bible section must contain for this niche.' },
+  { key: 'scriptAndShots', heading: 'Script and shots', label: 'Script and shots', help: 'Tone, language, framing and camera rules.' },
+  { key: 'disclaimers', heading: 'Disclaimers', label: 'Disclaimers', help: 'Lines the film must close with, when they apply.' },
+  { key: 'stopAndAsk', heading: 'Stop and ask the user first', label: 'Stop and ask first', help: 'Cases where the generator must ask before going on.' },
+  { key: 'checklist', heading: 'Checklist before finishing', label: 'Checklist before finishing', help: 'What is checked before a run is handed over.' },
+];
+
+export type Niche = Stamped & {
+  /** The id of the structure this niche uses unless the brief names another. Set here, nowhere else. */
+  defaultStructureId: string;
+  /** Each section is a list of lines (rules). `useWhen` is normally one line. */
+  sections: Record<NicheSectionKey, string[]>;
+};
+
+// ---- structures ------------------------------------------------------------------------------------------------------
+
+export type CardKind = 'none' | 'title' | 'banner' | 'end';
+export const CARD_KINDS: CardKind[] = ['none', 'title', 'banner', 'end'];
+
+export type Beat = {
+  name: string;
+  /** Share of the running time, in percent, as a range (cards included). */
+  shareMin: number;
+  shareMax: number;
+  /** `1` is exactly one chapter; `1+` is one or more. A structure has at most one `1+` beat. */
+  chapters: '1' | '1+';
+  card: CardKind;
+  mustDo: string;
+};
+
+export type Structure = Stamped & {
+  description: string;
+  beats: Beat[];
+  /** Niche ids this structure is also suggested for (the default link is set on the niche, not here). */
+  alsoSuggestedFor: string[];
+};
+
+export type FrameRule = { card: CardKind; added: string; where: string };
+
+/** One set of card rules for every structure. The four card kinds are fixed (the importer and checker depend on them). */
+export type FrameRules = {
+  rules: FrameRule[];
+  /** Films this long (in seconds) or longer get the frame. */
+  minSeconds: number;
+  /** How many shots one card takes. */
+  shotsPerCard: number;
+};
+
+export const DEFAULT_FRAME_RULES: FrameRules = {
+  rules: [
+    { card: 'none', added: 'Nothing', where: '' },
+    { card: 'title', added: "Title card showing the film's title", where: "First shot of that beat's chapter, straight after the hook" },
+    { card: 'banner', added: "Chapter banner showing the chapter's title", where: 'First shot of each chapter in that beat' },
+    { card: 'end', added: 'End card with no text, calm, with clear space', where: 'Last shot of the film' },
+  ],
+  minSeconds: 90,
+  shotsPerCard: 1,
+};
+
+// ---- visual styles ---------------------------------------------------------------------------------------------------
+
+/** A named variation (Dawn Pastel, Golden Dusk ...). Each base style offers some of them. */
+export type StyleVariation = {
+  id: string;
+  name: string;
+  /** What it changes, in a few words ("Colours and light"). */
+  changes: string;
+  /** Words added to the base style's look line. */
+  words: string;
+};
+
+export type VisualStyle = Stamped & {
+  /** The group tab ("Indian traditional"). */
+  group: string;
+  /** One line about the style. */
+  summary: string;
+  /** The look line that goes into the brief, the bible and every shot prompt. */
+  line: string;
+  /** Things this look keeps out of the picture (comma separated), if any. */
+  avoid: string;
+  /** Rows of the style's notes table (Colours, Light, Characters ...). */
+  details: Record<string, string>;
+  suitsNiches: string[];
+  watchOut: string;
+  /** Ids of the variations this style offers. */
+  variationIds: string[];
+};
+
+// ---- extras ----------------------------------------------------------------------------------------------------------
+
+export type ExtraLimit = { item: string; limit: string; source: string };
+export type ExtraSection = { name: string; rules: string };
+
+/**
+ * An extra (YouTube metadata first). Phase 1 keeps what the generator wrote about it: the platform limits, the rules for
+ * each part, the form the AI fills and what the checker tests. The builder that turns these into editable sections and
+ * checks comes with the extras step.
+ */
+export type ExtraDefinition = Stamped & {
+  purpose: string;
+  /** Date the limits were last checked, as YYYY-MM-DD, or empty. */
+  checkedOn: string;
+  limits: ExtraLimit[];
+  sections: ExtraSection[];
+  form: string;
+  checkNotes: string;
+};
+
+// ---- runs --------------------------------------------------------------------------------------------------------------
+
+/** The Library items a run started from, kept as they were so that editing the Library later never changes a run. */
+export type RunSnapshots = {
+  niche: Niche | null;
+  structure: Structure | null;
+  style: VisualStyle | null;
+  frameRules: FrameRules;
+  takenAt: string;
+};
+
+/** A source of the research. A source with a link starts unchecked: you open it and tick it before a fact may rest on it. */
+export type ResearchSource = {
+  id: string;
+  /** The real link, or empty when the source is known but could not be opened (and for the story's own canon, S0). */
+  url: string;
+  title: string;
+  /** primary, reference, journalism, official or original. */
+  type: string;
+  why: string;
+  tags: string;
+  /** True once you have opened the link and seen that it says what is claimed. */
+  checked: boolean;
+};
+
+export type ResearchFact = {
+  id: string;
+  fact: string;
+  /** Ids of the sources it rests on (S1, S2 ...). */
+  sources: string[];
+  /** high, medium, or canon for a fact the story itself invents. */
+  confidence: string;
+  notes: string;
+};
+
+export type ResearchTerm = { term: string; meaning: string; note: string; source: string };
+export type ResearchShowItem = { what: string; kind: 'character' | 'environment' | 'prop'; why: string; facts: string[] };
+
+/** Step 2 of a run: what the script may state as fact, each tied to a source. Written as 2_Research.md. */
+export type Research = {
+  question: string;
+  sources: ResearchSource[];
+  facts: ResearchFact[];
+  disputed: string[];
+  doNotClaim: string[];
+  terms: ResearchTerm[];
+  show: ResearchShowItem[];
+  openItems: string[];
+};
+
+/** A place the shots use ("ENV-SQUARE-DAWN"): one row of the production-level table of bible section 6. */
+export type BibleEnvironment = { id: string; name: string; description: string; prompt: string; timeOfDay: string };
+
+/** A character, deity or voice. `fields` holds the 24 fields of a character block of bible section 7 (id included), as text. */
+export type BibleCharacter = { id: string; fields: Record<string, string> };
+
+export type BibleProp = {
+  id: string;
+  /** prop or product. */
+  type: string;
+  name: string;
+  description: string;
+  prompt: string;
+  propStatePrompt: string;
+  brandingColorNotes: string;
+  brandingApplicationPrompt: string;
+};
+
+export type BibleGlossaryEntry = { term: string; meaning: string };
+
+/** Step 3 of a run: the production bible, written as 3_Production_Bible.md in the app's own sections. */
+export type Bible = {
+  /** Section 3: title, logline, directorPersona, directorPersonaPrompt, selectedStyle, productionFormat. */
+  basics: Record<string, string>;
+  /** The moodboard fields of section 3 (UI only). */
+  moodboard: Record<string, string>;
+  /** Section 4. */
+  universe: Record<string, string>;
+  glossary: BibleGlossaryEntry[];
+  /** Section 5: why a map and factions are not needed ("N/A" text) or a note, and the one-line factions summary. */
+  mapNote: string;
+  factionsSummary: string;
+  /** Section 6, production level. */
+  places: BibleEnvironment[];
+  /** Section 7. */
+  characters: BibleCharacter[];
+  /** Section 8. */
+  props: BibleProp[];
+  /** Section 9. */
+  look: Record<string, string>;
+  /** Section 10: the seven Creative DNA values and `notes`. */
+  dna: Record<string, string>;
+};
+
+/** A chapter of the film: one beat of the structure, or one of several when the structure lets a beat grow. */
+export type ScriptChapter = {
+  /** About the content, not the beat's name ("The Rope, the Nest and the Wait"). */
+  title: string;
+  /** The structure beat this chapter belongs to (empty when the run has no structure). */
+  beat: string;
+  summary: string;
+  /** One short sentence for the spoken chapter banner (when the cards are spoken). */
+  preview: string;
+};
+
+export type ScriptLine = { speaker: string; text: string };
+
+/** One scene of 4_Script.txt. A scene is one narrated shot unless it needs more (two speakers, one action in two framings). */
+export type ScriptScene = {
+  /** Index into `chapters`. */
+  chapter: number;
+  /** INT. / EXT. / INT./EXT. / I/E., then LOCATION - TIME, 90 characters at most. */
+  slugline: string;
+  action: string;
+  /** The ENV- code of the place (a place in the bible). */
+  environment: string;
+  /** Codes of the characters and props in frame. */
+  characters: string[];
+  /** The ids of the research facts the narration rests on (F1, C2 ...). */
+  facts: string[];
+  /** How many narrated shots this scene takes (1 to 3). */
+  shots: number;
+  lines: ScriptLine[];
+};
+
+/** Step 4, first part: the chapter plan and the script, written as 4_Script.txt. */
+export type Script = {
+  chapters: ScriptChapter[];
+  /** One short sentence that follows the title on a spoken title card. */
+  titlePreview: string;
+  /** How many chapters the structure's growing (1+) beat has. */
+  growingChapters: number;
+  scenes: ScriptScene[];
+  approved: boolean;
+};
+
+/** What is written for one shot (a narrated one; the cards are made from the script). The key is `<scene index>.<n>` for the n-th narrated shot of a scene. */
+export type ShotDraft = {
+  /** The ACTION line of the description: what is seen. */
+  action: string;
+  /** The picture prompt, 40 words at most, with the locked description of every character in frame. */
+  prompt: string;
+  keyMessage: string;
+  /** Plain words about the angle ("wide, eye level"). */
+  cameraAngle: string;
+  /** Preset ids of the app (see the Presets page). Empty = no hint. */
+  shotType: string;
+  lighting: string;
+  camera: string;
+  lens: string;
+  yaw: number;
+  pitch: number;
+  motionPrompt: string;
+  /** One of the sixteen movement ids; `none` for none. */
+  movement: string;
+  /** The music cue; it is written on the first shot of the scene. */
+  music: string;
+  sfx: string;
+  /** A TransitionType name (CROSS_FADE ...), or empty. */
+  transition: string;
+  /** Extra source lines (url | title | tags) or the line No factual claim. */
+  sources: string;
+};
+
+/** Step 4, second part: the shots, written as 5_Shots.md. The shot list itself comes from the script; this keeps what is written for each shot. */
+export type Shots = {
+  drafts: Record<string, ShotDraft>;
+  /** Who draws the words of a title card or chapter banner: the video model (`video`) or the app (`app`). */
+  cardDrawn: 'video' | 'app';
+  /** The shot (its number in the film) whose picture the thumbnail row of the bible names; 0 = the first narrated shot with a character. */
+  thumbnailShot: number;
+};
+
+/** One generator job: a brief and, in later releases, the research, bible, script and shots made from it. */
+export type Run = Stamped & {
+  topic: string;
+  /** The brief, one text value per key (the keys of 1_Brief.md). */
+  brief: Record<string, string>;
+  /** Brief keys the app filled with a default; they are written with "(default)" in the brief text. */
+  defaulted: string[];
+  approvalMode: 'step-by-step' | 'run-all';
+  /** Steps the user has approved (1 is the brief). */
+  approved: number[];
+  /** The step the wizard opens on. */
+  step: number;
+  styleId: string;
+  variationId: string;
+  snapshots: RunSnapshots;
+  /** True once the brief is approved: the snapshots stop following the Library. */
+  frozen: boolean;
+  /** Step 2. Runs made before step 2 existed have none. */
+  research?: Research | null;
+  /** Step 3. Runs made before step 3 existed have none. */
+  bible?: Bible | null;
+  /** Step 4, first part. Runs made before it existed have none. */
+  script?: Script | null;
+  /** Step 4, second part. */
+  shots?: Shots | null;
+};
+
+// ---- settings and the import record -----------------------------------------------------------------------------------
+
+export type ImportCounts = { niches: number; structures: number; styles: number; variations: number; extras: number };
+
+export type ImportRecord = {
+  at: string;
+  folder: string;
+  counts: ImportCounts;
+  skipped: string[];
+  warnings: string[];
+};
+
+export type ScriptGenSettings = {
+  frameRules: FrameRules;
+  variations: StyleVariation[];
+  imports: ImportRecord[];
+};
+
+export const EMPTY_SETTINGS = (): ScriptGenSettings => ({ frameRules: DEFAULT_FRAME_RULES, variations: [], imports: [] });
+
+/** A short, filename-safe id made from a name ("Soft flute" gives "soft-flute"). */
+export const slugify = (name: string): string =>
+  name.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'item';

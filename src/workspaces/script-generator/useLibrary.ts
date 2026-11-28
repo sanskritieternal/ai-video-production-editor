@@ -1,0 +1,52 @@
+import { useCallback, useEffect, useState } from 'react';
+import { createIdbBackend } from '../../scriptgen/idbBackend.ts';
+import { createMemoryBackend, createScriptGenStore, type ScriptGenStore } from '../../scriptgen/store.ts';
+import { EMPTY_SETTINGS, type ExtraDefinition, type Niche, type Run, type ScriptGenSettings, type Structure, type VisualStyle } from '../../scriptgen/types.ts';
+
+let store: ScriptGenStore | null = null;
+
+/** The one Script Generator store for this window (the browser database, or memory when the browser has none). */
+export const getScriptGenStore = (): ScriptGenStore => {
+  if (!store) {
+    let backend;
+    try { backend = typeof indexedDB !== 'undefined' ? createIdbBackend() : createMemoryBackend(); } catch { backend = createMemoryBackend(); }
+    store = createScriptGenStore(backend);
+  }
+  return store;
+};
+
+const listeners = new Set<() => void>();
+/** Tells every open Library page that something was saved. */
+export const notifyLibraryChanged = (): void => { listeners.forEach((listener) => listener()); };
+
+export type Library = {
+  loaded: boolean;
+  error: string;
+  niches: Niche[];
+  structures: Structure[];
+  styles: VisualStyle[];
+  extras: ExtraDefinition[];
+  runs: Run[];
+  settings: ScriptGenSettings;
+  reload: () => void;
+};
+
+export const useLibrary = (): Library => {
+  const [state, setState] = useState<Omit<Library, 'reload'>>({ loaded: false, error: '', niches: [], structures: [], styles: [], extras: [], runs: [], settings: EMPTY_SETTINGS() });
+  const load = useCallback(async () => {
+    try {
+      const current = getScriptGenStore();
+      const [niches, structures, styles, extras, runs, settings] = await Promise.all([current.niches.list(), current.structures.list(), current.styles.list(), current.extras.list(), current.runs.list(), current.getSettings()]);
+      setState({ loaded: true, error: '', niches, structures, styles, extras, runs, settings });
+    } catch (error) {
+      setState((previous) => ({ ...previous, loaded: true, error: error instanceof Error ? error.message : String(error) }));
+    }
+  }, []);
+  useEffect(() => {
+    void load();
+    const listener = () => { void load(); };
+    listeners.add(listener);
+    return () => { listeners.delete(listener); };
+  }, [load]);
+  return { ...state, reload: () => { void load(); } };
+};

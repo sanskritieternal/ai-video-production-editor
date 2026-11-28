@@ -1,0 +1,103 @@
+// The fields of the production bible: their keys (the keys of 3_Production_Bible.md), labels and what they hold. Plain data only.
+
+export type BibleFieldKind = 'text' | 'long' | 'select';
+export type BibleFieldDef = { key: string; label: string; kind: BibleFieldKind; options?: string[]; help: string; required?: boolean };
+
+export const BASICS_FIELDS: BibleFieldDef[] = [
+  { key: 'title', label: 'Title', kind: 'text', required: true, help: 'Three to ten words.' },
+  { key: 'logline', label: 'Logline', kind: 'long', required: true, help: 'Two lines: what the film is and what happens.' },
+  { key: 'directorPersona', label: 'Director persona', kind: 'text', help: 'None unless you want one.' },
+  { key: 'directorPersonaPrompt', label: 'Director persona prompt', kind: 'long', help: 'Only when a persona is set.' },
+  { key: 'selectedStyle', label: 'Selected style', kind: 'long', required: true, help: 'The look, the aspect ratio, the palette and the light. Starts from the brief.' },
+  { key: 'productionFormat', label: 'Production format', kind: 'text', required: true, help: 'One of the app\'s thirteen formats. Starts from the brief.' },
+];
+
+export const MOODBOARD_KEYS = ['Color Palette', 'Lighting', 'Composition', 'Environment', 'Set Design', 'Architecture', 'Character Design', 'Costume', 'Hair & Makeup', 'Sound Design', 'Music', 'VFX', 'Editing', 'World Building', 'Uncategorized'];
+
+export const UNIVERSE_FIELDS: BibleFieldDef[] = [
+  { key: 'universeName', label: 'Universe name', kind: 'text', help: 'The world\'s name.' },
+  { key: 'genre', label: 'Genre', kind: 'text', help: 'A word for how the film feels. Not "family" or "kids".' },
+  { key: 'tone', label: 'Tone', kind: 'text', help: 'Three words at most.' },
+  { key: 'era', label: 'Era', kind: 'text', help: 'When and where.' },
+  { key: 'coreConflict', label: 'Core conflict', kind: 'long', help: 'What the story turns on.' },
+  { key: 'magicSystem', label: 'Magic system', kind: 'long', help: 'What is impossible and what is not.' },
+  { key: 'technologyLevel', label: 'Technology level', kind: 'text', help: 'What tools exist.' },
+  { key: 'rules', label: 'Rules', kind: 'long', help: 'How the world works: things a shot can obey or break. Not rules about what shots show.' },
+  { key: 'history', label: 'History', kind: 'long', help: 'The background a shot may lean on.' },
+  { key: 'mapLegend', label: 'Map legend', kind: 'text', help: 'Only if there is a map.' },
+  { key: 'lookStyleIds', label: 'Look style ids', kind: 'text', help: 'Leave empty unless you know the app\'s ids.' },
+  { key: 'lookNotes', label: 'Look notes', kind: 'long', help: 'Palette, light and what is never shown. Say how the film looks; keep text rules out.' },
+];
+
+export const LOOK_FIELDS: BibleFieldDef[] = [
+  { key: 'styleReferences', label: 'Style references', kind: 'text', help: 'Only if you gave them.' },
+  { key: 'styleWeight', label: 'Style weight', kind: 'text', help: 'Only if you gave it.' },
+  { key: 'midjourneyParams', label: 'Midjourney parameters', kind: 'text', help: 'Only if you gave them.' },
+];
+
+export const DNA_FIELDS: BibleFieldDef[] = [
+  { key: 'directorMode', label: 'Director mode', kind: 'select', options: ['intimate', 'prestige', 'kinetic', 'dreamlike', 'documentary', 'comic', 'product_hero'], required: true, help: 'The overall style of direction.' },
+  { key: 'emotionalVector', label: 'Emotional vector', kind: 'select', options: ['restrained', 'tender', 'charged', 'anxious', 'triumphant'], required: true, help: 'Where the feeling goes.' },
+  { key: 'pacingMode', label: 'Pacing', kind: 'select', options: ['slow_burn', 'measured', 'urgent', 'hyper_cut'], required: true, help: 'How fast it moves.' },
+  { key: 'characterEnergy', label: 'Character energy', kind: 'select', options: ['stoic', 'playful', 'authoritative', 'chaotic', 'vulnerable', 'magnetic'], required: true, help: 'How the characters carry themselves.' },
+  { key: 'cameraBehavior', label: 'Camera behaviour', kind: 'select', options: ['locked', 'gliding', 'handheld', 'aggressive'], required: true, help: 'How the camera moves.' },
+  { key: 'editRhythm', label: 'Edit rhythm', kind: 'select', options: ['invisible', 'motivated', 'music_led', 'trailer'], required: true, help: 'How the cuts feel.' },
+  { key: 'lightingIntent', label: 'Lighting intent', kind: 'select', options: ['natural', 'contrast', 'golden', 'neon', 'studio'], required: true, help: 'The light.' },
+  { key: 'notes', label: 'Notes', kind: 'long', help: 'The one or two rules that matter most. Rules about what shots show go here.' },
+];
+
+export const TIMES_OF_DAY = ['auto', 'day', 'night', 'sunset', 'sunrise'];
+
+export const CHARACTER_FIELDS: BibleFieldDef[] = [
+  { key: 'id', label: 'Code', kind: 'text', required: true, help: 'CH-NAME for a person or creature, DV-NAME for a deity. Given by the app.' },
+  { key: 'name', label: 'Name', kind: 'text', required: true, help: 'Unique across the bible.' },
+  { key: 'description', label: 'Description', kind: 'long', required: true, help: 'Who they are and how they look.' },
+  { key: 'prompt', label: 'Reference prompt', kind: 'long', required: true, help: 'One character alone on a plain background, no bystanders or creatures behind.' },
+  { key: 'backstory', label: 'Backstory', kind: 'long', help: 'Say whether the figure is traditional, historical or invented for this film.' },
+  { key: 'characterGoals', label: 'Goals', kind: 'long', help: 'What they want.' },
+  { key: 'characterArc', label: 'Arc', kind: 'long', help: 'How they change.' },
+  { key: 'personalityNotes', label: 'Personality', kind: 'long', help: '' },
+  { key: 'voiceNotes', label: 'Voice notes', kind: 'long', help: 'Start with Man, Woman, Boy or Girl, then the voice.' },
+  { key: 'speechStyle', label: 'Speech style', kind: 'text', help: 'Two to four short descriptors separated by commas.' },
+  { key: 'gestureNotes', label: 'Gestures', kind: 'long', help: '' },
+  { key: 'doDontRules', label: 'Do and don\'t rules', kind: 'long', help: 'What they say or never say; what a felt-but-unseen presence must not look like.' },
+  { key: 'designNotes', label: 'Design notes', kind: 'long', help: 'Costume and look details.' },
+  { key: 'consistencyNotes', label: 'Consistency notes', kind: 'long', help: '' },
+  { key: 'consistencyLocks', label: 'Consistency locks', kind: 'long', help: 'Short, literal details that must not change, separated by semicolons. Step 4 repeats them in every shot.' },
+  { key: 'baseReferenceMode', label: 'Base reference mode', kind: 'text', help: 'auto unless you know otherwise.' },
+  { key: 'baseAge', label: 'Base age', kind: 'text', help: 'A number. Every age word in the description must agree with it.' },
+  { key: 'ageVariants', label: 'Age variants', kind: 'text', help: '' },
+  { key: 'characterPerspective', label: 'Perspective', kind: 'text', help: 'auto or full_body.' },
+  { key: 'characterBackground', label: 'Background', kind: 'text', help: 'auto or white.' },
+  { key: 'tags', label: 'Tags', kind: 'text', help: 'Lowercase, hyphens, separated by commas.' },
+  { key: 'elevenLabsVoiceId', label: 'ElevenLabs voice id', kind: 'text', help: 'Leave empty; it is fetched in the app.' },
+  { key: 'elevenLabsModelId', label: 'ElevenLabs model id', kind: 'text', help: 'Leave empty.' },
+  { key: 'elevenLabsOutputFormat', label: 'ElevenLabs output format', kind: 'text', help: 'Leave empty.' },
+];
+export const CHARACTER_KEYS = CHARACTER_FIELDS.map((field) => field.key);
+/** The fields a person normally edits; the rest are shown under "More". */
+export const CHARACTER_MAIN_KEYS = ['name', 'description', 'prompt', 'backstory', 'voiceNotes', 'speechStyle', 'doDontRules', 'consistencyLocks', 'baseAge'];
+
+export const PROP_FIELDS: BibleFieldDef[] = [
+  { key: 'name', label: 'Name', kind: 'text', required: true, help: 'Unique across the bible.' },
+  { key: 'type', label: 'Type', kind: 'select', options: ['prop', 'product'], required: true, help: '' },
+  { key: 'description', label: 'Description', kind: 'long', required: true, help: '' },
+  { key: 'prompt', label: 'Image prompt', kind: 'long', required: true, help: 'The object only: what it is, material, colour, details, 12 to 30 words. No people, place, style, text or "no ..." rules.' },
+  { key: 'propStatePrompt', label: 'State prompt', kind: 'long', help: 'When the object changes state: "silent: ...; ringing: ...".' },
+  { key: 'brandingColorNotes', label: 'Branding colour notes', kind: 'long', help: 'Only for a product.' },
+  { key: 'brandingApplicationPrompt', label: 'Branding application', kind: 'long', help: 'Only for a product.' },
+];
+
+export const PRE_PUSH_CHECKLIST = [
+  'Every `environment`, `characters[]`, `products[]` and\n      `voiceCharacterId` value exists in the registry above.',
+  'Every `sceneSlugline` matches a script heading exactly.',
+  '`shot` numbers are sequential and unique across the project.',
+  'No enum field holds free text.',
+  'No invented preset ids, voice ids or URLs.',
+  '`cameraMovementPreset` is never blank; cards are `none` and "locked".',
+  'Every speaking character\'s `voiceNotes` starts with Man, Woman, Boy or Girl.',
+  'Every card says which side draws its text (`drawn: video` or `drawn: app`).',
+  'Bible-level data is not repeated inside shot blocks.',
+  'Narration is in `voiceoverText` with `speakerType` set, not only\n      inside `description`.',
+  'The script is loaded in the app (the Director tool will not open\n      without one).',
+];
