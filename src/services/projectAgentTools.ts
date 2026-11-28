@@ -24,6 +24,7 @@ import {
 import { applyProjectPackage, parseProjectPackage, summarizeProjectPackage, type PackageFile } from './projectPackage.ts';
 import { describeConsent, describeProfile } from './characterVoice.ts';
 import { cleanLockStates, formatLockStates, parseLockStates } from './characterLocks.ts';
+import { appendChanges, describeChange, lockChangeEntries, makeChange, parseChangeNote } from './characterHistory.ts';
 import { buildFilmLookPrompt, describeFilmLook, filmLookLibrary, filmLookWarnings, isFilmLookEmpty, normalizeFilmLook, resolveFilmLookId, type FilmLookSettings } from './filmLook.ts';
 
 export type ProjectAgentPhase = 'script' | 'worldbuilding' | 'director' | 'concept' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing';
@@ -198,6 +199,24 @@ export const upsertReference = (references: ReferenceItem[], input: Record<strin
   } else if (patch.consistencyLocks !== undefined) {
     (patch as Record<string, unknown>).consistencyLockStates = cleanLockStates(locksAfter, existing?.consistencyLockStates);
   }
+  // The change history: lock changes are written by themselves, and changeNote adds one entry by hand.
+  const newEntries = [] as ReturnType<typeof makeChange>[];
+  // Every entry gets its own id: the id factory of a call may hand out one id for the whole call.
+  const makeEntry = (entry: Parameters<typeof makeChange>[0]) => makeChange(entry, () => Date.now(), () => `chg-${Date.now().toString(36)}-${Math.random().toString(16).slice(2, 10)}`);
+  if (existing && ('consistencyLocks' in patch || 'consistencyLockStates' in patch)) {
+    newEntries.push(...lockChangeEntries(
+      { locks: existing.consistencyLocks, states: existing.consistencyLockStates },
+      { locks: (patch.consistencyLocks as string[] | undefined) ?? existing.consistencyLocks, states: 'consistencyLockStates' in patch ? (patch as Record<string, unknown>).consistencyLockStates as ReferenceItem['consistencyLockStates'] : existing.consistencyLockStates },
+      makeEntry,
+    ));
+  }
+  if (input.changeNote !== undefined) {
+    if (typeof input.changeNote !== 'string') throw new Error('changeNote must be text like "what | why | scope | scene".');
+    const note = parseChangeNote(input.changeNote);
+    if ('error' in note) throw new Error(note.error);
+    newEntries.push(makeEntry(note));
+  }
+  if (newEntries.length) (patch as Record<string, unknown>).changeHistory = appendChanges(existing?.changeHistory, newEntries);
   const image = mediaFrom(input, 'image');
   if (existing) {
     let next: ReferenceItem = { ...existing, ...patch };
@@ -457,6 +476,7 @@ export const summarizeReference = (ref: ReferenceItem, full = false) => clean({
     consistencyLocks: ref.consistencyLocks?.length ? ref.consistencyLocks : undefined,
     lockStates: formatLockStates(ref.consistencyLocks, ref.consistencyLockStates) || undefined,
     recognitionSignature: ref.recognitionSignature,
+    changeHistory: ref.changeHistory?.length ? ref.changeHistory.slice(-20).map(describeChange) : undefined,
     baseAge: ref.baseAge,
     characterPerspective: ref.characterPerspective,
     characterBackground: ref.characterBackground,
@@ -836,6 +856,7 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
         voiceOnly: { type: 'boolean', description: 'Characters only: heard but never shown (a narrator). No reference image is generated for them and they are never attached to a shot as visual context; setting it also takes them out of the context already saved on shots.' },
         consistencyLocks: strList('Short traits that must never change (e.g. "red scarf", "scar over left eyebrow").'),
         lockStates: str('Characters only: how strict each lock is, as "lock = state" separated by semicolons, state one of locked (the default), flexible, scene-dependent, not applicable, e.g. "red scarf = scene-dependent; face = flexible". Locks must be in consistencyLocks. Replaces all states; an empty string makes every lock Locked. Flexible and not applicable locks are left out of picture prompts.'),
+        changeNote: str('Characters only: adds one entry to the change history, written "what | why | scope | scene" (only the what is needed), scope one of permanent, arc, episode, scene, temporary, e.g. "Cut her hair | after the fire | arc | Scene 4". Changes to consistencyLocks and lockStates are written to the history automatically.'),
         recognitionSignature: str('Characters only: one short line, what makes the character recognisable at a glance (e.g. "a red scarf and a silver bun"). Put first among the identity details of every picture prompt.'),
         baseAge: num('Characters only: age in years of the base look.'),
         backstory: str('Characters: backstory.'),
