@@ -162,8 +162,10 @@ export const dropContextOfReference = (shots: ShotPrompt[], reference: Pick<Refe
  * The relationships a call writes: the text form ("Bolt: best friend (rides on her shoulder); Mother Sparrow: ally") or a list
  * of { withName, kind, note }. It replaces the whole list; an empty string or list clears it. Undefined means "leave as it is".
  */
-const relationshipsFromInput = (value: unknown, makeId: () => string): CharacterRelationship[] | undefined => {
+const relationshipsFromInput = (value: unknown, _makeId: () => string): CharacterRelationship[] | undefined => {
   if (value === undefined) return undefined;
+  // Every entry gets its own id: the id factory of a call may hand out one id for the whole call.
+  const makeId = () => `rel-${Date.now().toString(36)}-${Math.random().toString(16).slice(2, 10)}`;
   if (Array.isArray(value)) {
     return value.map((entry, index) => {
       const row = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>;

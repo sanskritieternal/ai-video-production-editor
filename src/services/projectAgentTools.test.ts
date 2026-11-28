@@ -710,6 +710,10 @@ test('upsertReference writes relationships from the text form or a list, replace
   const untouched = upsertReference(replaced.references, { name: 'Juno', type: 'character', description: 'Small, brave' }, nextId);
   assert.equal(untouched.reference.relationships?.length, 1);
   assert.equal(untouched.reference.description, 'Small, brave');
+  // Every relationship has its own id even when the id factory of a call returns one id for everything.
+  const sameId = upsertReference([], { type: 'character', name: 'Ana', relationships: 'Bolt: ally; Juno: student; Ravi: friend' }, () => 'same-id');
+  const relationshipIds = sameId.reference.relationships!.map((entry) => entry.id);
+  assert.equal(new Set(relationshipIds).size, 3);
   // An empty string clears them.
   const cleared = upsertReference(untouched.references, { name: 'Juno', type: 'character', relationships: '' }, nextId);
   assert.deepEqual(cleared.reference.relationships, []);
