@@ -634,3 +634,65 @@ test('project_update_world names look ids this editor does not have, and stays q
   const quiet = await make().project_update_world({ lookStyleIds: ['anything'] }) as any;
   assert.equal(quiet.warning, undefined);
 });
+
+test('the film look tools read the look, set it by id or name, refuse changes while locked, and report advice', async () => {
+  const state: ProjectAgentState = {
+    storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' },
+    references: [], shotPrompts: [], sceneWall: null, projectPath: null, projectName: 'Test', activePhase: 'script', activeWorkspace: 'PROJECT',
+  };
+  const executor = createProjectAgentExecutor({
+    getState: () => state,
+    setStoryBible: (update) => { state.storyBible = update(state.storyBible); },
+    setReferences: () => undefined,
+    setShotPrompts: () => undefined,
+    setSceneWall: (update) => { state.sceneWall = update(state.sceneWall); },
+    openPhase: async () => undefined,
+    automation: async () => { throw new Error('not used'); },
+    settle: async () => undefined,
+    saveProject: async () => ({ folderPath: '/tmp/x', savedAt: 'now', name: 'Test' }),
+    saveProjectAs: async () => ({ folderPath: '/tmp/y', savedAt: 'now', name: 'Test' }),
+    newProject: async () => undefined,
+    openProject: async () => undefined,
+    loadImage: async () => ({ base64: '', mimeType: 'image/jpeg' }),
+  });
+  const empty = await executor.project_get_film_look({}) as any;
+  assert.equal(empty.description, 'No film look');
+  assert.equal(empty.prompt, '');
+  assert.equal(empty.library.complete.length, 30);
+  assert.equal(empty.library.optical.length, 8);
+  await assert.rejects(() => executor.project_update_film_look({}), /at least one/);
+
+  const set = await executor.project_update_film_look({ primary: 'Divine Gold', secondary: 'charcoal', layers: ['Mist', 'Fine Grain Cinema', 'film-fine-grain'], intensity: 70 }) as any;
+  assert.deepEqual(state.storyBible.filmLook, { primaryId: 'divine-gold', secondaryId: 'charcoal', layerIds: ['atmosphere-mist', 'film-fine-grain'], intensity: 70 });
+  assert.match(set.prompt, /^film look, a strong, dominant sacred golden cinematic look/);
+  assert.equal(set.description, 'Divine Gold + Charcoal + Mist + Fine Grain Cinema (Strong)');
+
+  // Only the fields passed change, and a clash is reported but allowed.
+  const clash = await executor.project_update_film_look({ primary: 'amber', layers: ['Ice'] }) as any;
+  assert.equal(state.storyBible.filmLook?.primaryId, 'amber');
+  assert.equal(state.storyBible.filmLook?.secondaryId, 'charcoal');
+  assert.equal(state.storyBible.filmLook?.intensity, 70);
+  assert.equal(clash.warnings.length, 1);
+  assert.deepEqual(state.storyBible.filmLook?.layerIds, ['palette-ice']);
+
+  await assert.rejects(() => executor.project_update_film_look({ primary: 'Mist' }), /not a complete look/);
+  await assert.rejects(() => executor.project_update_film_look({ layers: ['Amber'] }), /not a layer/);
+  await assert.rejects(() => executor.project_update_film_look({ intensity: 150 }), /0 to 100/);
+  await assert.rejects(() => executor.project_update_film_look({ primary: 'none', secondary: 'natural' }), /needs a primary/);
+  assert.equal(state.storyBible.filmLook?.primaryId, 'amber', 'a refused call changes nothing');
+
+  // Locked: every change is refused until the call carries locked: false.
+  await executor.project_update_film_look({ locked: true });
+  assert.equal(state.storyBible.filmLook?.locked, true);
+  await assert.rejects(() => executor.project_update_film_look({ primary: 'noir' }), /locked/);
+  assert.equal(state.storyBible.filmLook?.primaryId, 'amber');
+  const read = await executor.project_get_film_look({}) as any;
+  assert.match(read.prompt, /warm amber/, 'a locked look still goes into the prompts');
+  await executor.project_update_film_look({ locked: false, primary: 'noir' });
+  assert.equal(state.storyBible.filmLook?.primaryId, 'noir');
+  assert.equal(state.storyBible.filmLook?.locked, undefined);
+
+  const cleared = await executor.project_update_film_look({ clear: true }) as any;
+  assert.equal(cleared.empty, true);
+  assert.equal(cleared.prompt, '');
+});

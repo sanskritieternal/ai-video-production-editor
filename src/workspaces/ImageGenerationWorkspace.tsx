@@ -74,6 +74,7 @@ import { adaptPromptForModel } from '../services/promptStyle';
 import PromptPreview from '../components/PromptPreview';
 
 import { StyleSelection } from '../components/StyleSelection';
+import { isPictureCheckViaClaude } from '../services/pictureCheckProvider';
 import { STYLE_PRESETS } from '../data/styleData';
 import { ShotTypeSelection } from '../components/ShotTypeSelection';
 import { SHOT_TYPE_PRESETS } from '../data/shotTypeData';
@@ -1720,8 +1721,8 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       setPhotorealStatus('Upload or select an image to analyze.');
       return;
     }
-    if (!hasGeminiKey()) {
-      setPhotorealStatus('Add a Gemini API key in Settings to run photorealism checks.');
+    if (!isPictureCheckViaClaude() && !hasGeminiKey()) {
+      setPhotorealStatus('Add a Gemini API key in Settings, or choose Claude Code under Settings, Local agents, Picture checks, to run photorealism checks.');
       return;
     }
     setIsPhotorealChecking(true);

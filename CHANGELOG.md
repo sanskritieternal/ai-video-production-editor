@@ -6,15 +6,15 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- Nothing recorded yet.
+- **Two agent tools for the film look.** `project_get_film_look` reads the film look, the prompt text it adds, advice-only warnings and the library of looks by type; `project_update_film_look` sets the primary, secondary, layers, strength and lock by id or by the name shown in the editor (only the fields passed change). A locked film look refuses changes until a call passes `locked: false` (APP-121).
 
 ### Changed
 
-- Nothing recorded yet.
+- **Two camera movements say what they need.** Crane Down and Aerial Descent do not move from a close-up portrait but do come down to street level from a high or wide frame, so the dropdown now shows them as "(needs a high or wide frame)" instead of "may not work". The test notes of Pan Reveal, Shoulder Follow, Forward Tracking, Slow Motion and Speed Ramp now name both tries (close-up and wide frame) (APP-118).
 
 ### Fixed
 
-- Nothing recorded yet.
+- **The Photoreal check no longer asks for a Gemini key when Claude Code is the chosen picture checker.** It refused to run without a key before it reached the picture provider (APP-115).
 
 ### Removed
 

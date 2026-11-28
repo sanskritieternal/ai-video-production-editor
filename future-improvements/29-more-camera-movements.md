@@ -68,3 +68,19 @@ Each new movement was filmed once with VEO Studio ("Custom self-hosted video", 8
 | 34 | Bullet Time | partly | camera orbits to profile, nothing freezes |
 
 One clip per movement from one frame is a small test: a movement that was weak here (for example Crane Down from a close-up) may work from a wide frame. The note says what happened in this test, not that the movement never works.
+
+### Retest from wide frames (2026-11-28)
+
+The seven movements that did not show from a close-up were filmed again from a wide frame (VEO Studio, one clip each, judged from six frames; pace measured as the mean change per frame).
+
+| Movement | Start frame | Result |
+|---|---|---|
+| Crane Down | high wide street, woman small in the frame | followed: comes down to a close view of her at street level |
+| Aerial Descent | same | followed: descends behind her to street level |
+| Pan Reveal | same | partly: the view turns and widens, the subject shrinks |
+| Forward Tracking | view from behind a walking woman | partly: the street drifts forward slowly |
+| Shoulder Follow | same | not shown: almost still, a slight sway |
+| Slow Motion | same | no pace change: mean change per frame 4.21, against 4.41 and 4.53 for the clips without it |
+| Speed Ramp | same | no pace change: 3.88, flat across the clip |
+
+Crane Down and Aerial Descent now carry the caveat "needs a high or wide frame" in the dropdown; the others keep their notes.

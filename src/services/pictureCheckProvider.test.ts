@@ -86,3 +86,12 @@ test('every picture check in the Gemini service asks which provider is chosen be
   const claudeBranch = review.slice(review.indexOf('isPictureCheckViaClaude()'), review.indexOf('if (shouldUseReplicateForGoogleModels())'));
   assert.ok(!/getAiClient|generateContent/.test(claudeBranch));
 });
+
+test('the Photoreal check does not demand a Gemini key when Claude Code is the chosen picture checker', () => {
+  const source = readFileSync(new URL('../workspaces/ImageGenerationWorkspace.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const start = source.indexOf('const handlePhotorealCheck = async () => {');
+  assert.ok(start >= 0);
+  const body = source.slice(start, source.indexOf('\n  };', start));
+  assert.match(body, /if \(!isPictureCheckViaClaude\(\) && !hasGeminiKey\(\)\) \{/);
+  assert.ok(!/if \(!hasGeminiKey\(\)\)/.test(body), 'no key gate that ignores the picture provider');
+});
