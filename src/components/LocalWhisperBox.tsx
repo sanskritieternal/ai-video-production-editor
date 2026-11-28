@@ -6,7 +6,7 @@ import {
   getLocalWhisperLanguage, getLocalWhisperModel, getTranscriptionProvider, rememberLocalWhisperInstalled, setLocalWhisperLanguage, setLocalWhisperModel,
   setTranscriptionProvider, type TranscriptionProvider,
 } from '../services/transcriptionService';
-import { WHISPER_LANGUAGES, isWhisperModelKey, type WhisperModelKey } from '../services/whisperChunks';
+import { WHISPER_LANGUAGES, isWhisperModelKey, whisperChoiceWarning, type WhisperModelKey } from '../services/whisperChunks';
 
 type Props = {
   /** The page keeps the status; the box hands every new one back. */
@@ -173,6 +173,7 @@ const LocalWhisperBox: React.FC<Props> = ({ status, onStatus, desktop }) => {
                 </select>
                 <span className="text-fg-subtle">Saying the language helps most for Hindi and other languages; detecting it can confuse them with English.</span>
               </label>
+              {whisperChoiceWarning(model, language) && <p className="rounded bg-warn/10 px-2 py-1 text-warn" role="status" data-testid="whisper-choice-warning">{whisperChoiceWarning(model, language)}</p>}
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={using} disabled={!chosen?.installed} onChange={(event) => choose(event.target.checked ? 'local-whisper' : 'gemini')} data-testid="local-whisper-use" />
                 Use it for transcription (word times, dubbing, subtitles); it replaces Gemini or Scribe while ticked, and is free

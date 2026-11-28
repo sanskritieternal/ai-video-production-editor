@@ -20,6 +20,20 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.126] - 2026-11-28
+
+Built and checked from source; not packaged or tagged yet.
+
+### Added
+
+- **A new take or a changed voice is compared with the character's reference voice.** On the Voice page, a line made again with New take (a paid engine) or changed into a character's voice with the voice changer is now compared with the reference voice of that character, like the lines of a batch: the clip is badged "same voice" or "different voice" with the score, and a notice says when it sounds like another voice. Before, only the lines of a Speak batch were compared. Checked live from source with an ElevenLabs stand-in over `window.fetch` that answered with real recordings (the reference voice first, another man's voice for the second take): the first line scored 0.91 (same voice), the new take scored 0.65 and was badged "different voice" with the notice. The voice changer path is the same call and was not run (it needs a real ElevenLabs account).
+- **The Offline transcription box warns about a choice that was measured to read badly:** Whisper base with Hindi or Gujarati ("cannot read this language: choose Whisper small"), turbo with Hindi ("repeats one syllable"), and small or turbo with Gujarati ("comes out in Devanagari letters"). Other languages were not measured, so nothing is said about them.
+
+### Changed
+
+- `NOTICE` credits the offline components: sherpa-onnx (Apache-2.0), Kokoro (Apache-2.0, with the eSpeak NG data of its archive), pyannote segmentation 3.0 (MIT), the WeSpeaker CAM++ speaker embedding (CC-BY-4.0, trained on VoxCeleb: the credit it asks for), OpenAI Whisper (MIT) and Tesseract with tesseract.js and the tessdata_fast language files (Apache-2.0).
+- The Import button's tooltip on the Voice page says that a scanned PDF is read with OCR.
+
 ## [3.2.125] - 2026-11-28
 
 Packaged and tagged v3.2.125 from main after PRs #80 to #85 (the six planned items: chips, expressions, lighting, camera movements, Claude picture checks, film look). 3.2.124 is used by another branch and skipped.
