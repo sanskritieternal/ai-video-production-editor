@@ -14,6 +14,7 @@ import {
 } from './projectAgentTools.ts';
 import { cardFromDescription } from './textCard.ts';
 import { formatLockStates, parseLockStates } from './characterLocks.ts';
+import { formatRelationshipList, parseRelationshipList, unknownRelationshipNames } from './characterRelationships.ts';
 import { describeUnknownPresets, normalizeShotPresetFields, type ShotPresetField } from '../data/shotPresetIds.ts';
 
 export type PackageFileKind = 'brief' | 'research' | 'bible' | 'script' | 'shots' | 'youtube';
@@ -313,7 +314,22 @@ const parseBible = (body: string, pkg: ParsedProjectPackage, registry: Registry)
       const written = formatLockStates(locksOfCharacter, parsedStates.states);
       if (written) reference.lockStates = written;
     }
+    // "Name: kind (note); ..." is read here so that one malformed entry is reported and skipped without losing the character.
+    const relationshipText = text(fields.relationships);
+    if (relationshipText) {
+      const parsed = parseRelationshipList(relationshipText, () => 'relationship');
+      for (const entry of parsed.skipped) pkg.warnings.push(`${name}: the relationship "${entry}" needs the form "Name: kind (optional note)" and was not imported.`);
+      if (parsed.relationships.length) reference.relationships = formatRelationshipList(parsed.relationships);
+    }
     pkg.references.push(reference);
+  }
+  // A relationship to someone who is not a character of this bible is kept (the character may be added later) but reported.
+  const castOfBible = pkg.references.filter((ref) => ref.type === 'character');
+  for (const ref of castOfBible) {
+    const entries = typeof ref.relationships === 'string' ? parseRelationshipList(ref.relationships, () => 'relationship').relationships : [];
+    for (const missing of unknownRelationshipNames(entries, castOfBible as Array<{ type: string; name: string }>)) {
+      pkg.warnings.push(`${ref.name}: the relationship to "${missing}" names no character of this bible.`);
+    }
   }
   if (readTables(section('7')).some((rows) => rows.length)) pkg.warnings.push('Outfits are not imported yet; add them in the Concept step.');
 
