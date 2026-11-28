@@ -6,6 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
+- **A pose sheet on the character sheet.** The Look tab has a new Pose Set under the Expression Set: 12 poses from the Character Sheet Master Framework (Neutral Standing, Sitting, Walking, Running, Resting, Working, Thinking, Listening, Speaking, Greeting, Praying, Dancing). Pick the poses and Generate makes one whole-body picture each from the base picture, keeping face, hair, outfit and proportions; you can also add a pose by hand, upload your own picture, clear or remove it. Poses are saved with the project as files and load back (APP-149, part 1 of 4).
 - **Two agent tools for the film look.** `project_get_film_look` reads the film look, the prompt text it adds, advice-only warnings and the library of looks by type; `project_update_film_look` sets the primary, secondary, layers, strength and lock by id or by the name shown in the editor (only the fields passed change). A locked film look refuses changes until a call passes `locked: false` (APP-121).
 
 ### Changed
