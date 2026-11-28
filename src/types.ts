@@ -1404,6 +1404,8 @@ export type ReferenceItem = {
   designNotes?: string;
   turnaroundUrls?: { front?: string; side?: string; back?: string };
   expressionSet?: Array<{ id: string; label: string; url: string }>;
+  /** Whole-body poses made from the base picture (neutral standing, sitting, walking, ...). */
+  poseSet?: Array<{ id: string; label: string; url: string }>;
   materialSwatches?: Array<{ id: string; label: string; url: string }>;
   scaleReferenceUrl?: string;
   scaleReferenceNote?: string;
