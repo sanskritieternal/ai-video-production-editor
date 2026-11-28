@@ -826,16 +826,17 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
 
   /**
    * The new lines of characters that have a reference voice are compared with it, free and offline (when the speaker tools are installed): a line that sounds
-   * like someone else is marked "different voice" and announced, before anyone uses it. The lines are made either way; this is a help.
+   * like someone else is marked "different voice" and announced, before anyone uses it. The lines are made either way; this is a help. `whose` says which
+   * character a line is for (the speaker of the script line unless told otherwise: a voice changed into a character is for that character).
    */
-  const checkNewLinesAgainstReferences = async (made: Clip[]) => {
+  const checkNewLinesAgainstReferences = async (made: Clip[], whose: (clip: Clip) => string | undefined = (clip) => clip.speaker) => {
     if (!speakerStatus?.installed) return;
-    const names = [...new Set(made.filter((clip) => clip.speaker).map((clip) => clip.speaker as string))];
+    const names = [...new Set(made.map(whose).filter((name): name is string => Boolean(name)))];
     const references = referenceVoicesForGroups(names, characters);
-    const targets = made.filter((clip) => clip.item && !clip.silent && clip.speaker && references[clip.speaker]);
+    const targets = made.filter((clip) => clip.item && !clip.silent && whose(clip) && references[whose(clip) as string]);
     if (!targets.length) return;
     try {
-      const result = await checkClipsForDrift(targets.map((clip) => ({ id: clip.item!.id, name: clip.text.slice(0, 40), group: clip.speaker, item: clip.item! })), { references });
+      const result = await checkClipsForDrift(targets.map((clip) => ({ id: clip.item!.id, name: clip.text.slice(0, 40), group: whose(clip), item: clip.item! })), { references });
       setDrift((previous) => ({ ...previous, ...Object.fromEntries(result.rows.map((row) => [row.id, row])) }));
       const off = result.rows.filter((row) => row.verdict === 'different').length;
       if (off) notify(`${off} new line${off === 1 ? '' : 's'} may not sound like the reference voice of the character. Listen to ${off === 1 ? 'it' : 'them'}: marked "different voice" in the clip list.`, { tone: 'warning' });
@@ -920,6 +921,8 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
           ? { ...entry, item: result.item, addedToMedia: false, takes: [...(entry.takes ?? (entry.item ? [entry.item] : [])), result.item], take: entry.takes?.length ?? 1, convertedTo: { itemId: result.item.id, voiceId: target.voiceId, label: target.label } }
           : entry)));
         made += 1;
+        // A voice changed into a character's is compared with that character's reference voice.
+        void checkNewLinesAgainstReferences([{ ...clip, item: result.item }], () => target.characterName);
       } catch (error) {
         failure = errorText(error);
         break;
@@ -1200,6 +1203,8 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
       const take = clip.takes?.length ?? 1;
       const item = await speakLine(clip.raw, voice, take);
       setClips((previous) => previous.map((entry) => (entry.id === clip.id ? { ...entry, status: 'done', item, error: undefined, addedToMedia: false, takes: [...(entry.takes ?? (entry.item ? [entry.item] : [])), item], take } : entry)));
+      // A new take of a line is compared with the reference voice of its character, like the lines of a batch.
+      void checkNewLinesAgainstReferences([{ ...clip, item }]);
     } catch (error) {
       notify(errorText(error), { tone: 'warning' });
     } finally {
@@ -1433,7 +1438,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
                 <option value="single">One clip</option><option value="paragraphs">One clip per paragraph</option><option value="lines">One clip per line</option>
               </select>
             </label>
-            <button type="button" className="app-button app-secondary text-xs" onClick={() => scriptFileRef.current?.click()} title="Load a .txt or .md script (Name: line), a .fountain screenplay, or a Word, PDF or EPUB file (a book asks which chapters)" data-testid="voice-import-script">Import script file</button>
+            <button type="button" className="app-button app-secondary text-xs" onClick={() => scriptFileRef.current?.click()} title="Load a .txt or .md script (Name: line), a .fountain screenplay, or a Word, PDF or EPUB file (a book asks which chapters; a scanned PDF is read with OCR on this computer)" data-testid="voice-import-script">Import script file</button>
             <input ref={scriptFileRef} type="file" accept={SCRIPT_IMPORT_ACCEPT} hidden data-testid="voice-import-script-input" onChange={(event) => {
               const file = event.target.files?.[0];
               event.target.value = '';

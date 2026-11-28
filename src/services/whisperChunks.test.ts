@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WHISPER_CHUNK, WHISPER_LANGUAGES, WHISPER_MODEL_KEYS, assembleTranscript, isWhisperLanguage, isWhisperModelKey, looksLikeNoise, placeChunkWords, planChunks } from './whisperChunks.ts';
+import { WHISPER_CHUNK, WHISPER_LANGUAGES, WHISPER_MODEL_KEYS, assembleTranscript, isWhisperLanguage, isWhisperModelKey, looksLikeNoise, placeChunkWords, planChunks, whisperChoiceWarning } from './whisperChunks.ts';
 
 test('speech is grouped into stretches of at most 28 s, each ending at a pause, with a little quiet kept round it', () => {
   const runs = [{ start: 1, end: 6 }, { start: 7, end: 14 }, { start: 15, end: 22 }, { start: 23, end: 30 }, { start: 31, end: 36 }];
@@ -75,4 +75,15 @@ test('the model sizes and languages the page offers are checked by name', () => 
   assert.equal(isWhisperLanguage('HI'), false);
   assert.equal(isWhisperLanguage(undefined), false);
   assert.equal(new Set(WHISPER_LANGUAGES.map((entry) => entry.code)).size, WHISPER_LANGUAGES.length, 'no language is listed twice');
+});
+
+test('a choice of model and language that was measured to read badly comes with a sentence, and the others with none', () => {
+  assert.match(whisperChoiceWarning('base', 'hi'), /base cannot read this language.*choose Whisper small/i);
+  assert.match(whisperChoiceWarning('base', 'gu'), /base cannot read/);
+  assert.match(whisperChoiceWarning('turbo', 'hi'), /repeats one syllable.*small for Hindi/);
+  assert.match(whisperChoiceWarning('small', 'gu'), /Devanagari letters/);
+  assert.match(whisperChoiceWarning('turbo', 'gu'), /Devanagari letters/);
+  for (const [model, language] of [['small', 'hi'], ['small', ''], ['small', 'en'], ['base', 'en'], ['base', ''], ['turbo', 'en'], ['base', 'fr'], ['small', 'mr'], ['small', 'ta']]) {
+    assert.equal(whisperChoiceWarning(model, language), '', `${model} with "${language}": nothing was measured to be wrong, so nothing is said`);
+  }
 });
