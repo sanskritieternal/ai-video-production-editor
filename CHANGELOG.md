@@ -8,6 +8,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - **A change history on the character sheet.** The Versions tab has a Change history: what changed, why, how long it holds (Permanent, Story arc, Episode, Scene, Temporary) and from which scene. Add entries by hand; the editor also writes one by itself when a consistency lock is added, removed or changes state, and when another picture version is chosen as the primary. Entries can be removed, are kept oldest first and capped at 200. The agent tool `project_upsert_reference` takes `changeNote` ("what | why | scope | scene"), writes lock changes to the history by itself and shows the last 20 entries on a full read (APP-149, part 4 of 4).
 - **Lock states and a recognition signature on the character sheet.** Each consistency lock on the Look tab now has a state: Locked (the default, so every old lock reads as Locked), Flexible, Scene-dependent or Not applicable; quick-add chips offer the framework's nine groups (Face, Hair, Eyes, Body, Skin, Costume, Signature colours, Accessories, Species features). Picture prompts say Locked locks as "must keep consistent" and Scene-dependent ones as "keep the same within one scene"; Flexible and Not applicable locks are left out. A new Recognition signature line (what makes the character recognisable at a glance) goes first among the identity details of every picture prompt. The agent tool `project_upsert_reference` takes `lockStates` and `recognitionSignature`. In the script generator's bible, each character block can have optional `lockStates` and `recognitionSignature` lines: the importer and the wizard read and write them, both checkers warn about a malformed lock state, and neither expects a Flexible or Not applicable lock to be repeated in a shot prompt (APP-149, part 3 of 4).
+- **A pose sheet on the character sheet.** The Look tab has a new Pose Set under the Expression Set: 12 poses from the Character Sheet Master Framework (Neutral Standing, Sitting, Walking, Running, Resting, Working, Thinking, Listening, Speaking, Greeting, Praying, Dancing). Pick the poses and Generate makes one whole-body picture each from the base picture, keeping face, hair, outfit and proportions; you can also add a pose by hand, upload your own picture, clear or remove it. Poses are saved with the project as files and load back (APP-149, part 1 of 4).
 - **Two agent tools for the film look.** `project_get_film_look` reads the film look, the prompt text it adds, advice-only warnings and the library of looks by type; `project_update_film_look` sets the primary, secondary, layers, strength and lock by id or by the name shown in the editor (only the fields passed change). A locked film look refuses changes until a call passes `locked: false` (APP-121).
 
 ### Changed
@@ -24,7 +25,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [3.2.126] - 2026-11-28
 
-Built and checked from source; not packaged or tagged yet.
+Packaged and tagged v3.2.126 (the tag is on 3685c7a and is pushed). Checked in the packaged exe in an isolated profile: the Kokoro English and Hindi voices, the speaker tools (0.91 same voice, 0.71 different), Whisper small in Hindi, OCR of an image-only PDF, and the Whisper model and language warning. Not checked: macOS, the installer, the voice changer.
 
 ### Added
 

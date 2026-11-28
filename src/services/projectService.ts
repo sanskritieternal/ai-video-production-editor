@@ -940,6 +940,13 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
         sheetExpressions.push({ ...item, url: (await persistSheetPicture(item.url, `expression_${item.id}`)) || '' });
       }
     }
+    let sheetPoses: ReferenceItem['poseSet'] = undefined;
+    if (reference.poseSet) {
+      sheetPoses = [];
+      for (const item of reference.poseSet) {
+        sheetPoses.push({ ...item, url: (await persistSheetPicture(item.url, `pose_${item.id}`)) || '' });
+      }
+    }
     let sheetSwatches: ReferenceItem['materialSwatches'] = undefined;
     if (reference.materialSwatches) {
       sheetSwatches = [];
@@ -1096,6 +1103,7 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
       outfits: savedOutfits,
       ...(sheetTurnarounds ? { turnaroundUrls: sheetTurnarounds } : {}),
       ...(sheetExpressions ? { expressionSet: sheetExpressions } : {}),
+      ...(sheetPoses ? { poseSet: sheetPoses } : {}),
       ...(sheetSwatches ? { materialSwatches: sheetSwatches } : {}),
       ...(sheetScaleReference !== undefined ? { scaleReferenceUrl: sheetScaleReference } : {}),
     });
@@ -1569,6 +1577,7 @@ export const loadProjectFromFolder = async (folderPath: string) => {
         ),
       } : {}),
       ...(ref.expressionSet ? { expressionSet: ref.expressionSet.map((item) => ({ ...item, url: resolveAssetUrl(item.url) || '' })) } : {}),
+      ...(ref.poseSet ? { poseSet: ref.poseSet.map((item) => ({ ...item, url: resolveAssetUrl(item.url) || '' })) } : {}),
       ...(ref.materialSwatches ? { materialSwatches: ref.materialSwatches.map((item) => ({ ...item, url: resolveAssetUrl(item.url) || '' })) } : {}),
       ...(ref.scaleReferenceUrl ? { scaleReferenceUrl: resolveAssetUrl(ref.scaleReferenceUrl) || undefined } : {}),
     };
