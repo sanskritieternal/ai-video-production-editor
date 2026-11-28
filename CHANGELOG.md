@@ -14,7 +14,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
-- Nothing recorded yet.
+- **The VEO Studio connection now defaults to port 38108, and the first-run check finds VEO Studio on 38108 or 51008.** VEO Studio v1.6 and later answer on port 38108, but the editor's default address was still the 51008 of v1.5.8, so a connection saved with the default could not reach VEO Studio and the first-run hint "VEO Studio is running on this computer" never showed. Picking the VEO Studio API type in Settings now fills in `http://127.0.0.1:38108/v1`; the first-run check tries 38108, then 51008, so an older VEO Studio is still found (APP-152). Checked from source in an isolated editor with VEO Studio running on 38108: the first-run screen shows the hint, the packaged 3.2.127 does not, and the Settings prefill reads 38108.
 
 ### Removed
 

@@ -385,7 +385,7 @@ test('a failed shot render is reported without leaving an unhandled rejection', 
       activePhase: 'script',
       activeWorkspace: 'PROJECT',
     };
-    const failing = async () => { throw new Error('connect ECONNREFUSED 127.0.0.1:51008'); };
+    const failing = async () => { throw new Error('connect ECONNREFUSED 127.0.0.1:38108'); };
     const executor = createProjectAgentExecutor({
       getState: () => state,
       setStoryBible: () => undefined,

@@ -86,7 +86,7 @@ try {
   await veo.dialog.getByText('Custom self-hosted video API', { exact: true }).click();
   const veoSettings = veo.dialog.locator('details').filter({ hasText: 'Custom self-hosted video API' });
   await veoSettings.locator('select:has(option[value="veo-studio"])').selectOption('veo-studio');
-  assert.equal(await veoSettings.locator('input[placeholder="http://127.0.0.1:8000"]').inputValue(), 'http://127.0.0.1:51008/v1');
+  assert.equal(await veoSettings.locator('input[placeholder="http://127.0.0.1:8000"]').inputValue(), 'http://127.0.0.1:38108/v1');
   await veoSettings.locator('input[type="password"]').fill('veo_test_only');
   await veoSettings.locator('select:has(option[value="1080"])').selectOption('1080');
   await saveSettings(veo.dialog);
