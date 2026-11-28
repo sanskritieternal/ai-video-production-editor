@@ -696,3 +696,94 @@ test('the film look tools read the look, set it by id or name, refuse changes wh
   assert.equal(cleared.empty, true);
   assert.equal(cleared.prompt, '');
 });
+
+test('upsertReference sets lock states and the recognition signature, drops states of locks that are gone, and refuses a bad state entry', () => {
+  const nextId = ids();
+  const created = upsertReference([], {
+    type: 'character', name: 'Juno', consistencyLocks: ['red scarf', 'face', 'gold crown'],
+    lockStates: 'red scarf = scene-dependent; face = flexible', recognitionSignature: 'a red scarf and a silver bun',
+  }, nextId);
+  assert.deepEqual(created.reference.consistencyLockStates, { 'red scarf': 'scene', face: 'flexible' });
+  assert.equal(created.reference.recognitionSignature, 'a red scarf and a silver bun');
+  // The text is read against the locks the reference will have; a lock that is not in the list is refused.
+  assert.throws(() => upsertReference(created.references, { name: 'Juno', type: 'character', lockStates: 'a crown = flexible' }, nextId), /need the form "lock = locked/);
+  assert.throws(() => upsertReference(created.references, { name: 'Juno', type: 'character', lockStates: 'face = maybe' }, nextId), /need the form "lock = locked/);
+  assert.throws(() => upsertReference(created.references, { name: 'Juno', type: 'character', lockStates: 5 }, nextId), /must be text/);
+  // Changing the locks drops the state of a lock that is no longer there; the others keep theirs.
+  const fewer = upsertReference(created.references, { name: 'Juno', type: 'character', consistencyLocks: ['face', 'gold crown'] }, nextId);
+  assert.deepEqual(fewer.reference.consistencyLockStates, { face: 'flexible' });
+  // New locks and new states can arrive together, and an empty string makes every lock Locked.
+  const together = upsertReference(fewer.references, { name: 'Juno', type: 'character', consistencyLocks: ['face', 'tattoo'], lockStates: 'tattoo = not applicable' }, nextId);
+  assert.deepEqual(together.reference.consistencyLockStates, { tattoo: 'na' });
+  const cleared = upsertReference(together.references, { name: 'Juno', type: 'character', lockStates: '' }, nextId);
+  assert.equal(cleared.reference.consistencyLockStates, undefined);
+  assert.equal(cleared.reference.recognitionSignature, 'a red scarf and a silver bun', 'other fields are left alone');
+  const full = summarizeReference({ ...created.reference } as any, true) as any;
+  assert.equal(full.lockStates, 'red scarf = scene-dependent; face = flexible');
+  assert.equal(full.recognitionSignature, 'a red scarf and a silver bun');
+});
+
+test('upsertReference writes lock changes to the change history by itself, adds a change note on request, and refuses a bad note', () => {
+  const nextId = ids();
+  const created = upsertReference([], { type: 'character', name: 'Juno', consistencyLocks: ['red scarf', 'face'], changeNote: 'Created from the script | first draft | permanent' }, nextId);
+  // A new reference has no lock changes to report, but a note is kept.
+  assert.deepEqual(created.reference.changeHistory?.map((entry) => entry.what), ['Created from the script']);
+  assert.equal(created.reference.changeHistory?.[0].reason, 'first draft');
+  assert.equal(created.reference.changeHistory?.[0].auto, undefined);
+  // A lock added, a lock removed and a state changed in one call: one automatic entry each, then the note.
+  const changed = upsertReference(created.references, {
+    name: 'Juno', type: 'character', consistencyLocks: ['red scarf', 'tattoo'], lockStates: 'red scarf = scene-dependent', changeNote: 'Scarf now varies | the story changes it | arc | Scene 4',
+  }, nextId);
+  const entries = changed.reference.changeHistory!.slice(1);
+  // Even when the id factory of a call returns one id for everything, every history entry has its own id.
+  const constantId = () => 'same-id';
+  const sameFactory = upsertReference(created.references, { name: 'Juno', type: 'character', consistencyLocks: ['a', 'b', 'c'], changeNote: 'Three locks' }, constantId);
+  const entryIds = sameFactory.reference.changeHistory!.map((entry) => entry.id);
+  assert.equal(new Set(entryIds).size, entryIds.length);
+  assert.deepEqual(entries.map((entry) => [entry.what, entry.auto === true]), [
+    ['Lock added: tattoo', true], ['Lock removed: face', true], ['Lock state: red scarf', true], ['Scarf now varies', false],
+  ]);
+  assert.equal(entries[3].scope, 'arc');
+  assert.equal(entries[3].scene, 'Scene 4');
+  // A call that changes nothing about locks adds no automatic entry.
+  const same = upsertReference(changed.references, { name: 'Juno', type: 'character', description: 'Small, brave' }, nextId);
+  assert.equal(same.reference.changeHistory?.length, changed.reference.changeHistory?.length);
+  assert.throws(() => upsertReference(same.references, { name: 'Juno', type: 'character', changeNote: 'x | y | someday' }, nextId), /not a scope/);
+  assert.throws(() => upsertReference(same.references, { name: 'Juno', type: 'character', changeNote: ' | only a reason' }, nextId), /needs at least what changed/);
+  assert.throws(() => upsertReference(same.references, { name: 'Juno', type: 'character', changeNote: 7 }, nextId), /must be text/);
+  const full = (summarizeReference(changed.reference as any, true) as any).changeHistory as string[];
+  assert.equal(full.length, 5);
+  assert.match(full[4], /^Scarf now varies — the story changes it \[Story arc, Scene 4\]$/);
+});
+
+test('upsertReference writes relationships from the text form or a list, replaces them whole, clears them, and refuses a malformed entry', () => {
+  const nextId = ids();
+  const created = upsertReference([], { type: 'character', name: 'Juno', relationships: 'Bolt: best-friend (rides on her shoulder); Ana: student' }, nextId);
+  assert.deepEqual(created.reference.relationships?.map(({ withName, kind, note }) => ({ withName, kind, note })), [
+    { withName: 'Bolt', kind: 'Best friend', note: 'rides on her shoulder' },
+    { withName: 'Ana', kind: 'Student', note: undefined },
+  ]);
+  // A list of objects works too and replaces the whole list; other fields are left alone.
+  const replaced = upsertReference(created.references, { name: 'Juno', type: 'character', relationships: [{ withName: 'Mother Sparrow', kind: 'ally' }] }, nextId);
+  assert.deepEqual(replaced.reference.relationships?.map((entry) => `${entry.withName}: ${entry.kind}`), ['Mother Sparrow: Ally']);
+  const untouched = upsertReference(replaced.references, { name: 'Juno', type: 'character', description: 'Small, brave' }, nextId);
+  assert.equal(untouched.reference.relationships?.length, 1);
+  assert.equal(untouched.reference.description, 'Small, brave');
+  // Every relationship has its own id even when the id factory of a call returns one id for everything.
+  const sameId = upsertReference([], { type: 'character', name: 'Ana', relationships: 'Bolt: ally; Juno: student; Ravi: friend' }, () => 'same-id');
+  const relationshipIds = sameId.reference.relationships!.map((entry) => entry.id);
+  assert.equal(new Set(relationshipIds).size, 3);
+  // An empty string clears them.
+  const cleared = upsertReference(untouched.references, { name: 'Juno', type: 'character', relationships: '' }, nextId);
+  assert.deepEqual(cleared.reference.relationships, []);
+  assert.throws(() => upsertReference([], { type: 'character', name: 'X', relationships: 'Bolt best friend' }, nextId), /need the form "Name: kind/);
+  assert.throws(() => upsertReference([], { type: 'character', name: 'X', relationships: [{ kind: 'ally' }] }, nextId), /needs a character name/);
+  assert.throws(() => upsertReference([], { type: 'character', name: 'X', relationships: 42 }, nextId), /must be text/);
+});
+
+test('summarizeReference shows relationships in the full form only, as text', () => {
+  const reference = { id: 'r1', type: 'character' as const, name: 'Juno', description: '', prompt: '', imageUrl: null, isGenerating: false,
+    relationships: [{ id: 'a', withName: 'Bolt', kind: 'Best friend', note: 'rides on her shoulder' }, { id: 'b', withName: 'Ana', kind: 'Student' }] };
+  assert.equal((summarizeReference(reference as any, true) as any).relationships, 'Bolt: Best friend (rides on her shoulder); Ana: Student');
+  assert.equal((summarizeReference(reference as any, false) as any).relationships, undefined);
+});

@@ -80,7 +80,7 @@ import { PublishPanel } from '../components/PublishPanel';
 import { PackageImportButton } from '../components/PackageImportButton';
 import { ShotReviewButton } from '../components/ShotReviewGrid';
 import { clipVersionsOf, savedClipFileUrl, stripClipAudio } from '../services/stripClipAudio';
-import { buildExpressionPrompt, buildScaleReferencePrompt, buildSwatchPrompt, buildTurnaroundPrompt, EXPRESSION_CHOICES, EXPRESSION_CHOICES_MORE, materialsFromText, TURNAROUND_VIEWS } from '../services/characterSheetPrompts';
+import { buildExpressionPrompt, buildPosePrompt, buildScaleReferencePrompt, buildSwatchPrompt, buildTurnaroundPrompt, EXPRESSION_CHOICES, EXPRESSION_CHOICES_MORE, materialsFromText, POSE_CHOICES, TURNAROUND_VIEWS } from '../services/characterSheetPrompts';
 import type { TurnaroundView } from '../services/characterSheetPrompts';
 import { CARD_PLATE_CLEAN_PROMPT, cardTextOf, framePromptForShot, usesAppTextCard } from '../services/textCard';
 import { filmingGeminiWarning, geminiStepAnnouncer } from '../services/filmingRefine';
@@ -153,6 +153,9 @@ import { STYLE_PRESETS as RICH_STYLE_PRESETS } from '../data/styleData';
 import { SHOT_TYPE_PRESETS } from '../data/shotTypeData';
 import { LIGHTING_PRESETS } from '../data/lightingData';
 import { FilmLookPanel } from '../components/FilmLookPanel';
+import { appendChanges, CHANGE_SCOPES, describeChange, lockChangeEntries, makeChange, pictureVersionEntry, type ChangeScope } from '../services/characterHistory';
+import { LOCK_GROUPS, LOCK_STATES, lockPromptLines, lockStateOf, recognitionSignatureLine, withLockState, cleanLockStates, type LockState } from '../services/characterLocks';
+import { normalizeRelationshipKind, RELATIONSHIP_KINDS, relationshipLinesForShot, unknownRelationshipNames } from '../services/characterRelationships';
 import { buildFilmLookPrompt, describeFilmLook, isFilmLookEmpty } from '../services/filmLook';
 import SketchCanvas from '../components/SketchCanvas';
 import LiveConversation from '../components/LiveConversation';
@@ -1642,13 +1645,12 @@ const composeReferencePrompt = (reference: ReferenceItem, opts?: { includeCamera
         if (reference.baseAge && !/\b\d{1,3}[- ]?(?:year|yr)s?[- ]?old\b|\bage[d]?\s*\d{1,3}\b/i.test(basePrompt)) {
             extras.push(`The person looks about ${reference.baseAge} years old, not older`);
         }
+        // What makes the character recognisable comes first among the identity details.
+        extras.push(recognitionSignatureLine(reference.recognitionSignature));
         extras.push(peopleRuleFor(reference));
         extras.push(getOptionPrompt(CHARACTER_BACKGROUND_OPTIONS, reference.characterBackground));
         extras.push(getOptionPrompt(CHARACTER_PERSPECTIVE_OPTIONS, reference.characterPerspective));
-        const locks = reference.consistencyLocks || [];
-        if (locks.length > 0) {
-            extras.push(`Must keep consistent: ${locks.join(', ')}`);
-        }
+        extras.push(...lockPromptLines(reference.consistencyLocks, reference.consistencyLockStates));
         if (reference.consistencyNotes) {
             extras.push(reference.consistencyNotes);
         }
@@ -2434,6 +2436,7 @@ const NewProjectModal: React.FC<{
 type SheetPictureSpec =
     | { kind: 'turnaround'; view: TurnaroundView }
     | { kind: 'expression'; label: string }
+    | { kind: 'pose'; label: string }
     | { kind: 'swatch'; label: string }
     | { kind: 'scale' };
 
@@ -2456,6 +2459,8 @@ const CharacterSheetModal: React.FC<{
     angleModel: AngleImageModel;
     onAngleModelChange: (model: AngleImageModel) => void;
     angleSameLabel: string;
+    /** Names of the other characters of the project, offered when writing a relationship. */
+    otherCharacterNames: string[];
 }> = ({
     character,
     onMakeSheetPicture,
@@ -2475,10 +2480,14 @@ const CharacterSheetModal: React.FC<{
     angleModel,
     onAngleModelChange,
     angleSameLabel,
+    otherCharacterNames,
 }) => {
         const [activeTab, setActiveTab] = useState<'bio' | 'look' | 'wardrobe' | 'angles' | 'versions'>('bio');
         const [outfitCount, setOutfitCount] = useState(4);
         const [lockInput, setLockInput] = useState('');
+        const history = character.changeHistory || [];
+        const [changeDraft, setChangeDraft] = useState<{ what: string; reason: string; scope: ChangeScope; scene: string }>({ what: '', reason: '', scope: 'permanent', scene: '' });
+        const newChange = (input: Parameters<typeof makeChange>[0]) => makeChange(input, () => Date.now(), buildSheetId);
         const [selectedAngles, setSelectedAngles] = useState<AnglePreset[]>(
             CHARACTER_ANGLE_PRESETS.filter((preset) => DEFAULT_CHARACTER_ANGLE_IDS.has(preset.id))
         );
@@ -2494,6 +2503,8 @@ const CharacterSheetModal: React.FC<{
             back: character.turnaroundUrls?.back,
         };
         const expressionSet = character.expressionSet || [];
+        const relationships = character.relationships || [];
+        const poseSet = character.poseSet || [];
         const materialSwatches = character.materialSwatches || [];
         const imageVersions = (character.imageVersions || []).filter(Boolean);
         if (character.imageUrl && !imageVersions.includes(character.imageUrl)) {
@@ -2569,7 +2580,13 @@ const CharacterSheetModal: React.FC<{
             updateOutfit(outfit.id, { clothingReferenceUrls: nextUrls });
         };
         const updateConsistencyLocks = (nextLocks: string[]) => {
-            update({ consistencyLocks: nextLocks });
+            // A lock that was removed leaves no state behind; adding or removing a lock is written to the change history.
+            const nextStates = cleanLockStates(nextLocks, character.consistencyLockStates);
+            update({
+                consistencyLocks: nextLocks,
+                consistencyLockStates: nextStates,
+                changeHistory: appendChanges(history, lockChangeEntries({ locks: character.consistencyLocks, states: character.consistencyLockStates }, { locks: nextLocks, states: nextStates }, newChange)),
+            });
         };
         const handleAddLock = () => {
             const value = lockInput.trim();
@@ -2591,6 +2608,13 @@ const CharacterSheetModal: React.FC<{
             const next = expressionSet.map((item) => (item.id === id ? { ...item, ...updates } : item));
             update({ expressionSet: next });
         };
+        const updateRelationship = (id: string, updates: Partial<{ withName: string; kind: string; note: string }>) => {
+            update({ relationships: relationships.map((item) => (item.id === id ? { ...item, ...updates } : item)) });
+        };
+        const updatePoseSet = (id: string, updates: Partial<{ label: string; url: string }>) => {
+            const next = poseSet.map((item) => (item.id === id ? { ...item, ...updates } : item));
+            update({ poseSet: next });
+        };
         const updateMaterialSwatches = (id: string, updates: Partial<{ label: string; url: string }>) => {
             const next = materialSwatches.map((item) => (item.id === id ? { ...item, ...updates } : item));
             update({ materialSwatches: next });
@@ -2599,6 +2623,7 @@ const CharacterSheetModal: React.FC<{
         const [sheetBusy, setSheetBusy] = useState<string | null>(null);
         const [sheetError, setSheetError] = useState('');
         const [pickedExpressions, setPickedExpressions] = useState<string[]>(['Neutral', 'Happy', 'Sad', 'Angry']);
+        const [pickedPoses, setPickedPoses] = useState<string[]>(['Neutral Standing', 'Sitting', 'Walking']);
         const [swatchInput, setSwatchInput] = useState('');
         const hasBasePicture = Boolean(character.imageUrl);
         const suggestedMaterials = materialsFromText(character.description, ...(character.outfits || []).map((outfit) => outfit.prompt));
@@ -2623,6 +2648,16 @@ const CharacterSheetModal: React.FC<{
                 if (existing >= 0) next[existing] = { ...next[existing], url };
                 else next.push({ id: buildSheetId(), label, url });
                 update({ expressionSet: [...next] });
+            }
+        });
+        const makePoses = () => runSheetJob('pose', async () => {
+            const next = [...poseSet];
+            for (const label of pickedPoses) {
+                const url = await onMakeSheetPicture(character.id, { kind: 'pose', label });
+                const existing = next.findIndex((item) => item.label.trim().toLowerCase() === label.toLowerCase());
+                if (existing >= 0) next[existing] = { ...next[existing], url };
+                else next.push({ id: buildSheetId(), label, url });
+                update({ poseSet: [...next] });
             }
         });
         const makeSwatches = () => runSheetJob('swatch', async () => {
@@ -2858,6 +2893,62 @@ const CharacterSheetModal: React.FC<{
                                             rows={3}
                                             className="w-full bg-panel text-fg text-xs p-3 rounded border border-line focus:border-accent"
                                         />
+                                        <div className="space-y-2 col-span-full">
+                                            <div className="flex items-center justify-between">
+                                                <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Relationships</div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => update({ relationships: [...relationships, { id: buildSheetId(), withName: '', kind: '' }] })}
+                                                    className="text-[10px] px-2 py-1 rounded bg-card text-fg hover:bg-raised"
+                                                >
+                                                    Add relationship
+                                                </button>
+                                            </div>
+                                            <datalist id={`relationship-names-${character.id}`}>
+                                                {otherCharacterNames.map((name) => <option key={name} value={name} />)}
+                                            </datalist>
+                                            <datalist id="relationship-kinds">
+                                                {RELATIONSHIP_KINDS.map((kind) => <option key={kind} value={kind} />)}
+                                            </datalist>
+                                            {relationships.length === 0 ? (
+                                                <div className="text-xs text-fg-subtle">None yet. Say who {character.name || 'this character'} is to the others (a mentor, a rival, a best friend). It is read when two related characters share a shot.</div>
+                                            ) : (
+                                                <div className="space-y-2">
+                                                    {relationships.map((item) => (
+                                                        <div key={item.id} className="flex flex-wrap items-center gap-2 bg-panel/70 border border-line rounded-lg p-2">
+                                                            <input
+                                                                value={item.withName}
+                                                                list={`relationship-names-${character.id}`}
+                                                                onChange={(e) => updateRelationship(item.id, { withName: e.target.value })}
+                                                                placeholder="Who"
+                                                                aria-label="Related character"
+                                                                className="w-36 bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
+                                                            />
+                                                            <input
+                                                                value={item.kind}
+                                                                list="relationship-kinds"
+                                                                onChange={(e) => updateRelationship(item.id, { kind: e.target.value })}
+                                                                onBlur={(e) => updateRelationship(item.id, { kind: normalizeRelationshipKind(e.target.value) })}
+                                                                placeholder="Kind (mentor, rival, ...)"
+                                                                aria-label="Kind of relationship"
+                                                                className="w-40 bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
+                                                            />
+                                                            <input
+                                                                value={item.note || ''}
+                                                                onChange={(e) => updateRelationship(item.id, { note: e.target.value })}
+                                                                placeholder="Short note (optional)"
+                                                                aria-label="Relationship note"
+                                                                className="flex-1 min-w-[140px] bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
+                                                            />
+                                                            <button type="button" onClick={() => update({ relationships: relationships.filter((entry) => entry.id !== item.id) })} className="text-[10px] text-danger hover:text-danger">Remove</button>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                            {unknownRelationshipNames(relationships, [...otherCharacterNames.map((name) => ({ type: 'character', name })), { type: 'character', name: character.name }]).map((name) => (
+                                                <div key={name} className="text-[11px] text-warning">There is no character named "{name}" in this project yet.</div>
+                                            ))}
+                                        </div>
                                     </div>
                                 )}
                                 {activeTab === 'look' && (
@@ -2902,6 +2993,17 @@ const CharacterSheetModal: React.FC<{
                                                 </select>
                                             </div>
                                         </div>
+                                        <div className="space-y-1">
+                                            <label className="text-[10px] uppercase tracking-wide text-fg-subtle" htmlFor={`signature-${character.id}`}>Recognition signature</label>
+                                            <input
+                                                id={`signature-${character.id}`}
+                                                value={character.recognitionSignature || ''}
+                                                onChange={(e) => update({ recognitionSignature: e.target.value })}
+                                                placeholder="What makes them recognisable at a glance (a red scarf, a silver bun, a limp)"
+                                                className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
+                                            />
+                                            <p className="text-[10px] text-fg-subtle">One short line. It goes first among the identity details of every picture prompt of this character.</p>
+                                        </div>
                                         <div className="space-y-2">
                                             <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Consistency Locks</label>
                                             <div className="flex gap-2">
@@ -2928,17 +3030,49 @@ const CharacterSheetModal: React.FC<{
                                             {(character.consistencyLocks || []).length > 0 && (
                                                 <div className="flex flex-wrap gap-2">
                                                     {(character.consistencyLocks || []).map((lock) => (
-                                                        <button
+                                                        <span
                                                             key={lock}
-                                                            type="button"
-                                                            onClick={() => updateConsistencyLocks((character.consistencyLocks || []).filter((item) => item !== lock))}
-                                                            className="px-2 py-1 text-[10px] rounded-full bg-accent/20 text-accent border border-accent/40"
+                                                            className={`inline-flex items-center gap-1 pl-2 pr-1 py-0.5 text-[10px] rounded-full border ${lockStateOf(character.consistencyLockStates, lock) === 'locked' ? 'bg-accent/20 text-accent border-accent/40' : 'bg-card text-fg-muted border-line'}`}
                                                         >
-                                                            {lock} ×
-                                                        </button>
+                                                            {lock}
+                                                            <select
+                                                                aria-label={`State of ${lock}`}
+                                                                value={lockStateOf(character.consistencyLockStates, lock)}
+                                                                onChange={(e) => {
+                                                                    const nextStates = withLockState(character.consistencyLockStates, lock, e.target.value as LockState);
+                                                                    update({
+                                                                        consistencyLockStates: nextStates,
+                                                                        changeHistory: appendChanges(history, lockChangeEntries({ locks: character.consistencyLocks, states: character.consistencyLockStates }, { locks: character.consistencyLocks, states: nextStates }, newChange)),
+                                                                    });
+                                                                }}
+                                                                className="bg-transparent text-[10px] border-0 focus:ring-0 py-0"
+                                                            >
+                                                                {LOCK_STATES.map((state) => <option key={state.id} value={state.id}>{state.label}</option>)}
+                                                            </select>
+                                                            <button
+                                                                type="button"
+                                                                aria-label={`Remove ${lock}`}
+                                                                onClick={() => updateConsistencyLocks((character.consistencyLocks || []).filter((item) => item !== lock))}
+                                                                className="px-1 hover:text-fg"
+                                                            >
+                                                                ×
+                                                            </button>
+                                                        </span>
                                                     ))}
                                                 </div>
                                             )}
+                                            <div className="flex flex-wrap gap-1" aria-label="Quick-add lock groups">
+                                                {LOCK_GROUPS.filter((group) => !(character.consistencyLocks || []).some((lock) => lock.trim().toLowerCase() === group.toLowerCase())).map((group) => (
+                                                    <button
+                                                        key={group}
+                                                        type="button"
+                                                        onClick={() => updateConsistencyLocks([...(character.consistencyLocks || []), group])}
+                                                        className="px-2 py-0.5 text-[10px] rounded-full border border-dashed border-line text-fg-subtle hover:text-fg hover:border-accent"
+                                                    >
+                                                        + {group}
+                                                    </button>
+                                                ))}
+                                            </div>
                                             <textarea
                                                 value={character.consistencyNotes || ''}
                                                 onChange={(e) => update({ consistencyNotes: e.target.value })}
@@ -3136,6 +3270,91 @@ const CharacterSheetModal: React.FC<{
                                                             >
                                                                 Remove
                                                             </button>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                        <div className="space-y-3">
+                                            <div className="flex items-center justify-between">
+                                                <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Pose Set</div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => update({ poseSet: [...poseSet, { id: buildSheetId(), label: '', url: '' }] })}
+                                                    className="text-[10px] px-2 py-1 rounded bg-card text-fg hover:bg-raised"
+                                                >
+                                                    Add Pose
+                                                </button>
+                                            </div>
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                {POSE_CHOICES.map((label) => {
+                                                    const picked = pickedPoses.includes(label);
+                                                    return (
+                                                        <button
+                                                            key={label}
+                                                            type="button"
+                                                            aria-pressed={picked}
+                                                            onClick={() => setPickedPoses((prev) => (prev.includes(label) ? prev.filter((item) => item !== label) : [...prev, label]))}
+                                                            className={`px-2 py-1 rounded text-[10px] font-semibold border ${picked ? 'bg-action text-white border-accent' : 'bg-card text-fg-muted border-line hover:border-accent'}`}
+                                                        >
+                                                            {label}
+                                                        </button>
+                                                    );
+                                                })}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => { void makePoses(); }}
+                                                    disabled={!hasBasePicture || pickedPoses.length === 0 || Boolean(sheetBusy)}
+                                                    title={hasBasePicture ? `Makes ${pickedPoses.length} whole-body pictures from the base picture` : 'Make the base picture first'}
+                                                    className="text-[10px] px-2 py-1 rounded bg-action text-white hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
+                                                >
+                                                    {sheetBusy === 'pose' ? 'Generating...' : `Generate ${pickedPoses.length} pose${pickedPoses.length === 1 ? '' : 's'}`}
+                                                </button>
+                                            </div>
+                                            {poseSet.length === 0 ? (
+                                                <div className="text-xs text-fg-subtle">No poses yet.{hasBasePicture ? '' : ' Make the base picture first to generate them.'}</div>
+                                            ) : (
+                                                <div className="space-y-2">
+                                                    {poseSet.map((item) => (
+                                                        <div key={item.id} className="flex flex-wrap items-center gap-3 bg-panel/70 border border-line rounded-lg p-3">
+                                                            <div className="w-16 h-20 bg-surface border border-line rounded-md overflow-hidden flex items-center justify-center text-[10px] text-fg-subtle">
+                                                                {item.url ? (
+                                                                    <img
+                                                                        src={item.url}
+                                                                        alt={item.label || 'Pose'}
+                                                                        className="w-full h-full object-cover"
+                                                                        onDoubleClick={() => onViewFull(item.url, item.label || 'Pose')}
+                                                                    />
+                                                                ) : (
+                                                                    <span>None</span>
+                                                                )}
+                                                            </div>
+                                                            <input
+                                                                value={item.label}
+                                                                onChange={(e) => updatePoseSet(item.id, { label: e.target.value })}
+                                                                placeholder="Pose label"
+                                                                className="flex-1 min-w-[160px] bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
+                                                            />
+                                                            <label className="text-[10px] bg-card text-fg px-2 py-1 rounded cursor-pointer">
+                                                                Upload
+                                                                <input
+                                                                    type="file"
+                                                                    accept="image/*"
+                                                                    className="hidden"
+                                                                    onChange={async (event) => {
+                                                                        const inputEl = event.currentTarget;
+                                                                        const file = event.target.files?.[0];
+                                                                        if (!file) return;
+                                                                        const dataUrl = await fileToDataUrl(file);
+                                                                        updatePoseSet(item.id, { url: dataUrl });
+                                                                        inputEl.value = '';
+                                                                    }}
+                                                                />
+                                                            </label>
+                                                            {item.url && (
+                                                                <button type="button" onClick={() => updatePoseSet(item.id, { url: '' })} className="text-[10px] text-fg-muted hover:text-fg">Clear</button>
+                                                            )}
+                                                            <button type="button" onClick={() => update({ poseSet: poseSet.filter((entry) => entry.id !== item.id) })} className="text-[10px] text-danger hover:text-danger">Remove</button>
                                                         </div>
                                                     ))}
                                                 </div>
@@ -3703,7 +3922,10 @@ const CharacterSheetModal: React.FC<{
                                                         <div key={`version-${index}`} className="bg-panel/70 border border-line rounded-xl p-3 space-y-2">
                                                             <button
                                                                 type="button"
-                                                                onClick={() => update({ selectedVersionIndex: index, imageUrl: url })}
+                                                                onClick={() => {
+                                                                    const entry = pictureVersionEntry(character.selectedVersionIndex ?? (imageVersions.length - 1), index, newChange);
+                                                                    update({ selectedVersionIndex: index, imageUrl: url, ...(entry ? { changeHistory: appendChanges(history, [entry]) } : {}) });
+                                                                }}
                                                                 className={`w-full aspect-[3/4] rounded-lg overflow-hidden border ${isSelected ? 'border-accent' : 'border-line'}`}
                                                                 title="Set as primary"
                                                             >
@@ -3726,6 +3948,73 @@ const CharacterSheetModal: React.FC<{
                                                 })}
                                             </div>
                                         )}
+                                        <div className="space-y-3 border-t border-line pt-4">
+                                            <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Change history</div>
+                                            <p className="text-[11px] text-fg-subtle">What changed on this sheet, why, and from which scene. Lock changes and a new primary picture are written here automatically; add your own entries too.</p>
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <input
+                                                    value={changeDraft.what}
+                                                    onChange={(e) => setChangeDraft((prev) => ({ ...prev, what: e.target.value }))}
+                                                    placeholder="What changed (cut her hair)"
+                                                    aria-label="What changed"
+                                                    className="flex-1 min-w-[180px] bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
+                                                />
+                                                <input
+                                                    value={changeDraft.reason}
+                                                    onChange={(e) => setChangeDraft((prev) => ({ ...prev, reason: e.target.value }))}
+                                                    placeholder="Why (after the fire)"
+                                                    aria-label="Why it changed"
+                                                    className="flex-1 min-w-[160px] bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
+                                                />
+                                                <select
+                                                    value={changeDraft.scope}
+                                                    onChange={(e) => setChangeDraft((prev) => ({ ...prev, scope: e.target.value as ChangeScope }))}
+                                                    aria-label="How long it holds"
+                                                    className="bg-panel text-fg text-xs p-2 rounded border border-line"
+                                                >
+                                                    {CHANGE_SCOPES.map((scope) => <option key={scope.id} value={scope.id}>{scope.label}</option>)}
+                                                </select>
+                                                <input
+                                                    value={changeDraft.scene}
+                                                    onChange={(e) => setChangeDraft((prev) => ({ ...prev, scene: e.target.value }))}
+                                                    placeholder="Scene (optional)"
+                                                    aria-label="From which scene"
+                                                    className="w-32 bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
+                                                />
+                                                <button
+                                                    type="button"
+                                                    disabled={!changeDraft.what.trim()}
+                                                    onClick={() => {
+                                                        update({ changeHistory: appendChanges(history, [newChange({ what: changeDraft.what, reason: changeDraft.reason, scope: changeDraft.scope, scene: changeDraft.scene })]) });
+                                                        setChangeDraft({ what: '', reason: '', scope: 'permanent', scene: '' });
+                                                    }}
+                                                    className="text-[10px] px-2 py-1 rounded bg-action text-white hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
+                                                >
+                                                    Add to history
+                                                </button>
+                                            </div>
+                                            {history.length === 0 ? (
+                                                <div className="text-xs text-fg-subtle">Nothing recorded yet.</div>
+                                            ) : (
+                                                <ul className="space-y-1" aria-label="Change history">
+                                                    {[...history].reverse().map((item) => (
+                                                        <li key={item.id} className="flex flex-wrap items-baseline gap-2 text-xs bg-panel/70 border border-line rounded-lg px-3 py-2">
+                                                            <span className="text-[10px] text-fg-subtle whitespace-nowrap">{new Date(item.at).toLocaleString()}</span>
+                                                            <span className="flex-1 min-w-[200px] text-fg">{describeChange(item)}</span>
+                                                            {item.auto && <span className="text-[10px] text-fg-subtle">automatic</span>}
+                                                            <button
+                                                                type="button"
+                                                                aria-label={`Remove history entry ${item.what}`}
+                                                                onClick={() => update({ changeHistory: history.filter((entry) => entry.id !== item.id) })}
+                                                                className="text-[10px] text-danger hover:text-danger"
+                                                            >
+                                                                Remove
+                                                            </button>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            )}
+                                        </div>
                                     </div>
                                 )}
                             </div>
@@ -7137,9 +7426,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     };
     const buildShotMotionPromptContext = (shot: ShotPrompt) => {
         const refinedPrompt = shot.continuityRefinedPrompt?.trim();
+        const relationshipLines = relationshipLinesForShot(shot.characters || [], references);
+        const relationshipText = relationshipLines.length ? `Relationships between the characters in this shot (let their movement and distance show it): ${relationshipLines.join('; ')}` : '';
         return refinedPrompt
-            ? [shot.description, `Refined storyboard continuity prompt: ${refinedPrompt}`].filter(Boolean).join('\n')
-            : shot.description;
+            ? [shot.description, `Refined storyboard continuity prompt: ${refinedPrompt}`, relationshipText].filter(Boolean).join('\n')
+            : [shot.description, relationshipText].filter(Boolean).join('\n');
     };
     const handleSavePersonaPreset = () => {
         const label = personaPresetName.trim();
@@ -10880,6 +11171,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const base = { name: character.name, description: character.description, style: stylePrompt };
         const prompt = spec.kind === 'turnaround' ? buildTurnaroundPrompt({ ...base, view: spec.view })
             : spec.kind === 'expression' ? buildExpressionPrompt({ ...base, expression: spec.label })
+                : spec.kind === 'pose' ? buildPosePrompt({ ...base, pose: spec.label })
                 : buildScaleReferencePrompt({ ...base, note: character.scaleReferenceNote });
         const baseImage = await getBase64FromUrl(character.imageUrl);
         const images = await editAngleImages(prompt, baseImage, { numOutputs: 1, aspectRatio: spec.kind === 'expression' ? '1:1' : '3:4' });
@@ -11629,6 +11921,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             previous: previous ? { label: label(previous), description: previous.description, sameScene: previous.sceneNumber === shot.sceneNumber, shotType: previous.shotTypePresetId, characters: previous.characters } : null,
             next: next ? { label: label(next), description: next.description, sameScene: true } : null,
             sceneText: scene?.text,
+            relationships: relationshipLinesForShot(aligned.characters || [], references),
             aspectRatio: referenceAspectRatio,
             images: loaded.map(({ role, label: imageLabel }) => ({ role, label: imageLabel })),
         });
@@ -22159,6 +22452,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     angleModel={angleImageModel}
                     onAngleModelChange={setAngleImageModel}
                     angleSameLabel={angleSameLabel}
+                    otherCharacterNames={references.filter((ref) => ref.type === 'character' && ref.id !== activeCharacter.id && ref.name.trim()).map((ref) => ref.name)}
                 />
             )}
             {fullResView && (

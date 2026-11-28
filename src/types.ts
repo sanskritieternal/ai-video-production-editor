@@ -1358,6 +1358,12 @@ export type ReferenceItem = {
   tags?: string[];
   consistencyLocks?: string[];
   consistencyNotes?: string;
+  /** How strict each lock is (Locked is the default and has no entry): flexible, scene-dependent or not applicable. Keyed by the lock's text. */
+  consistencyLockStates?: Record<string, 'locked' | 'flexible' | 'scene' | 'na'>;
+  /** What makes the character recognisable at a glance; put first among the identity details of every prompt. */
+  recognitionSignature?: string;
+  /** What changed on the sheet, why and from which scene; some entries are written by the editor itself. Oldest first, capped. */
+  changeHistory?: import('./services/characterHistory').CharacterChange[];
   characterBackground?: 'auto' | 'white' | 'black' | 'green' | 'natural';
   /** What the base reference wears: neutral base layer for costume-driven humans, the first outfit for creatures, uniforms, armour. */
   baseReferenceMode?: 'auto' | 'neutral' | 'outfit';
@@ -1401,9 +1407,13 @@ export type ReferenceItem = {
   backstory?: string;
   characterGoals?: string;
   characterArc?: string;
+  /** Who this character is to the other characters: the kind of relationship and a short note. Read when two related characters share a shot. */
+  relationships?: import('./services/characterRelationships').CharacterRelationship[];
   designNotes?: string;
   turnaroundUrls?: { front?: string; side?: string; back?: string };
   expressionSet?: Array<{ id: string; label: string; url: string }>;
+  /** Whole-body poses made from the base picture (neutral standing, sitting, walking, ...). */
+  poseSet?: Array<{ id: string; label: string; url: string }>;
   materialSwatches?: Array<{ id: string; label: string; url: string }>;
   scaleReferenceUrl?: string;
   scaleReferenceNote?: string;

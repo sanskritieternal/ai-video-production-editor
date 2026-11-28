@@ -23,6 +23,9 @@ import {
 } from '../data/shotPresetIds.ts';
 import { applyProjectPackage, parseProjectPackage, summarizeProjectPackage, type PackageFile } from './projectPackage.ts';
 import { describeConsent, describeProfile } from './characterVoice.ts';
+import { cleanLockStates, formatLockStates, parseLockStates } from './characterLocks.ts';
+import { appendChanges, describeChange, lockChangeEntries, makeChange, parseChangeNote } from './characterHistory.ts';
+import { formatRelationshipList, normalizeRelationshipKind, parseRelationshipList, type CharacterRelationship } from './characterRelationships.ts';
 import { buildFilmLookPrompt, describeFilmLook, filmLookLibrary, filmLookWarnings, isFilmLookEmpty, normalizeFilmLook, resolveFilmLookId, type FilmLookSettings } from './filmLook.ts';
 
 export type ProjectAgentPhase = 'script' | 'worldbuilding' | 'director' | 'concept' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing';
@@ -46,7 +49,7 @@ const ENVIRONMENT_TIMES_OF_DAY = ['auto', 'day', 'night', 'sunset', 'sunrise'] a
 const REFERENCE_TEXT_FIELDS = [
   'backstory', 'characterGoals', 'characterArc', 'personalityNotes', 'voiceNotes', 'speechStyle',
   'gestureNotes', 'doDontRules', 'designNotes', 'propStatePrompt', 'leaveOut', 'brandingColorNotes',
-  'brandingApplicationPrompt', 'elevenLabsVoiceId', 'elevenLabsModelId', 'elevenLabsOutputFormat',
+  'brandingApplicationPrompt', 'elevenLabsVoiceId', 'elevenLabsModelId', 'elevenLabsOutputFormat', 'recognitionSignature',
 ] as const;
 export const PRODUCTION_FORMAT_IDS: NonNullable<StoryBible['productionFormat']>[] = ['feature', 'short', 'commercial', 'microdrama', 'music-video', 'documentary', 'social', 'explainer', 'audiobook', 'animated-series', 'podcast', 'corporate', 'game-trailer'];
 const PROJECT_TYPES: NonNullable<StoryBible['projectType']>[] = ['teaser', 'trailer', 'short', 'feature', 'commercial', 'micro-drama', 'reelshort', 'explainer', 'documentary-treatment', 'audiobook', 'series-pilot', 'social-short'];
@@ -157,6 +160,30 @@ export const dropContextOfReference = (shots: ShotPrompt[], reference: Pick<Refe
   return changed ? next : shots;
 };
 
+/**
+ * The relationships a call writes: the text form ("Bolt: best friend (rides on her shoulder); Mother Sparrow: ally") or a list
+ * of { withName, kind, note }. It replaces the whole list; an empty string or list clears it. Undefined means "leave as it is".
+ */
+const relationshipsFromInput = (value: unknown, _makeId: () => string): CharacterRelationship[] | undefined => {
+  if (value === undefined) return undefined;
+  // Every entry gets its own id: the id factory of a call may hand out one id for the whole call.
+  const makeId = () => `rel-${Date.now().toString(36)}-${Math.random().toString(16).slice(2, 10)}`;
+  if (Array.isArray(value)) {
+    return value.map((entry, index) => {
+      const row = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>;
+      const withName = asString(row.withName ?? row.with ?? row.name)?.trim();
+      const kind = asString(row.kind ?? row.type)?.trim();
+      if (!withName || !kind) throw new Error(`relationships[${index}] needs a character name (withName) and a kind.`);
+      const note = asString(row.note)?.trim();
+      return { id: makeId(), withName, kind: normalizeRelationshipKind(kind), ...(note ? { note } : {}) };
+    });
+  }
+  if (typeof value !== 'string') throw new Error('relationships must be text like "Bolt: best friend (note); Ana: teacher" or a list of { withName, kind, note }.');
+  const { relationships, skipped } = parseRelationshipList(value, makeId);
+  if (skipped.length) throw new Error(`These relationships need the form "Name: kind (optional note)": ${skipped.join(' | ')}`);
+  return relationships.map((entry) => ({ ...entry, kind: normalizeRelationshipKind(entry.kind) }));
+};
+
 /** Create or update one reference; matched by id, else by type + name. */
 export const upsertReference = (references: ReferenceItem[], input: Record<string, unknown>, makeId: () => string) => {
   const type = asString(input.type) as ReferenceItem['type'] | undefined;
@@ -176,6 +203,7 @@ export const upsertReference = (references: ReferenceItem[], input: Record<strin
     tags: asStringArray(input.tags),
     consistencyNotes: asString(input.consistencyNotes),
     consistencyLocks: asStringArray(input.consistencyLocks),
+    relationships: relationshipsFromInput(input.relationships, makeId),
     baseAge: asNumber(input.baseAge),
     baseReferenceMode: (['auto', 'neutral', 'outfit'] as const).find((mode) => mode === input.baseReferenceMode),
     characterPerspective: (['auto', 'close_up', 'full_body', 'side', 'profile_full', 'back'] as const).find((value) => value === input.perspective),
@@ -187,6 +215,34 @@ export const upsertReference = (references: ReferenceItem[], input: Record<strin
     environmentCoverageZones: asStringArray(input.environmentCoverageZones),
     ...textPatch,
   });
+  // Lock states are read against the locks the reference will have; changing the locks drops the states of locks that are gone.
+  const locksAfter = (patch.consistencyLocks as string[] | undefined) ?? existing?.consistencyLocks ?? [];
+  if (input.lockStates !== undefined) {
+    if (typeof input.lockStates !== 'string') throw new Error('lockStates must be text like "red scarf = scene-dependent; face = flexible".');
+    const parsed = parseLockStates(input.lockStates, locksAfter);
+    if (parsed.skipped.length) throw new Error(`These lock states need the form "lock = locked | flexible | scene-dependent | not applicable" for a lock in consistencyLocks: ${parsed.skipped.join(' | ')}`);
+    (patch as Record<string, unknown>).consistencyLockStates = parsed.states;
+  } else if (patch.consistencyLocks !== undefined) {
+    (patch as Record<string, unknown>).consistencyLockStates = cleanLockStates(locksAfter, existing?.consistencyLockStates);
+  }
+  // The change history: lock changes are written by themselves, and changeNote adds one entry by hand.
+  const newEntries = [] as ReturnType<typeof makeChange>[];
+  // Every entry gets its own id: the id factory of a call may hand out one id for the whole call.
+  const makeEntry = (entry: Parameters<typeof makeChange>[0]) => makeChange(entry, () => Date.now(), () => `chg-${Date.now().toString(36)}-${Math.random().toString(16).slice(2, 10)}`);
+  if (existing && ('consistencyLocks' in patch || 'consistencyLockStates' in patch)) {
+    newEntries.push(...lockChangeEntries(
+      { locks: existing.consistencyLocks, states: existing.consistencyLockStates },
+      { locks: (patch.consistencyLocks as string[] | undefined) ?? existing.consistencyLocks, states: 'consistencyLockStates' in patch ? (patch as Record<string, unknown>).consistencyLockStates as ReferenceItem['consistencyLockStates'] : existing.consistencyLockStates },
+      makeEntry,
+    ));
+  }
+  if (input.changeNote !== undefined) {
+    if (typeof input.changeNote !== 'string') throw new Error('changeNote must be text like "what | why | scope | scene".');
+    const note = parseChangeNote(input.changeNote);
+    if ('error' in note) throw new Error(note.error);
+    newEntries.push(makeEntry(note));
+  }
+  if (newEntries.length) (patch as Record<string, unknown>).changeHistory = appendChanges(existing?.changeHistory, newEntries);
   const image = mediaFrom(input, 'image');
   if (existing) {
     let next: ReferenceItem = { ...existing, ...patch };
@@ -444,6 +500,10 @@ export const summarizeReference = (ref: ReferenceItem, full = false) => clean({
     doDontRules: ref.doDontRules,
     designNotes: ref.designNotes,
     consistencyLocks: ref.consistencyLocks?.length ? ref.consistencyLocks : undefined,
+    lockStates: formatLockStates(ref.consistencyLocks, ref.consistencyLockStates) || undefined,
+    recognitionSignature: ref.recognitionSignature,
+    changeHistory: ref.changeHistory?.length ? ref.changeHistory.slice(-20).map(describeChange) : undefined,
+    relationships: ref.relationships?.length ? formatRelationshipList(ref.relationships) : undefined,
     baseAge: ref.baseAge,
     characterPerspective: ref.characterPerspective,
     characterBackground: ref.characterBackground,
@@ -822,6 +882,10 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
         background: str('Characters only: backdrop of the reference image — auto (as the prompt says), white, black, green (screen) or natural (their environment, for cinematic portraits).'),
         voiceOnly: { type: 'boolean', description: 'Characters only: heard but never shown (a narrator). No reference image is generated for them and they are never attached to a shot as visual context; setting it also takes them out of the context already saved on shots.' },
         consistencyLocks: strList('Short traits that must never change (e.g. "red scarf", "scar over left eyebrow").'),
+        lockStates: str('Characters only: how strict each lock is, as "lock = state" separated by semicolons, state one of locked (the default), flexible, scene-dependent, not applicable, e.g. "red scarf = scene-dependent; face = flexible". Locks must be in consistencyLocks. Replaces all states; an empty string makes every lock Locked. Flexible and not applicable locks are left out of picture prompts.'),
+        changeNote: str('Characters only: adds one entry to the change history, written "what | why | scope | scene" (only the what is needed), scope one of permanent, arc, episode, scene, temporary, e.g. "Cut her hair | after the fire | arc | Scene 4". Changes to consistencyLocks and lockStates are written to the history automatically.'),
+        recognitionSignature: str('Characters only: one short line, what makes the character recognisable at a glance (e.g. "a red scarf and a silver bun"). Put first among the identity details of every picture prompt.'),
+        relationships: str('Characters only: who this character is to the others, as "Name: kind (optional note)" separated by semicolons, e.g. "Bolt: best friend (rides on her shoulder); Ana: student". Replaces the whole list; an empty string clears it. A list of { withName, kind, note } also works. Read when related characters share a shot.'),
         baseAge: num('Characters only: age in years of the base look.'),
         backstory: str('Characters: backstory.'),
         characterGoals: str('Characters: what they want.'),
