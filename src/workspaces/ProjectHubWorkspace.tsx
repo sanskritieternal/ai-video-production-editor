@@ -21123,7 +21123,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                 {[...new Set(CAMERA_MOVEMENT_PRESETS.map(preset => preset.group || 'Other'))].map(groupName => (
                                                                                     <optgroup key={groupName} label={groupName}>
                                                                                         {CAMERA_MOVEMENT_PRESETS.filter(preset => (preset.group || 'Other') === groupName).map(preset => (
-                                                                                            <option key={preset.id} value={preset.id} title={preset.note}>{preset.note ? `${preset.label} (may not work)` : preset.label}</option>
+                                                                                            <option key={preset.id} value={preset.id} title={preset.note}>{preset.caveat ? `${preset.label} (${preset.caveat})` : preset.note ? `${preset.label} (may not work)` : preset.label}</option>
                                                                                         ))}
                                                                                     </optgroup>
                                                                                 ))}

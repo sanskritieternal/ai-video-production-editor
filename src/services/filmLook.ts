@@ -4,7 +4,7 @@
  * rendered (colour, tone, texture, atmosphere, optics). It is stored in the project (`storyBible.filmLook`) and
  * added to every picture and video prompt; a locked film look cannot be changed until it is unlocked.
  */
-import { FILM_LOOK_BY_ID, FILM_LOOK_CLASHES, type FilmLookEntry, type FilmLookType } from '../data/filmLookData.ts';
+import { FILM_LOOK_BY_ID, FILM_LOOK_CLASHES, FILM_LOOK_TYPES, FILM_LOOKS, type FilmLookEntry, type FilmLookType } from '../data/filmLookData.ts';
 
 export type FilmLookSettings = {
   /** The complete look that sets the identity. */
@@ -161,3 +161,20 @@ export const describeFilmLook = (settings: FilmLookSettings | null | undefined):
   const labels = [clean.primaryId, clean.secondaryId, ...(clean.layerIds || [])].map((id) => entryOf(id)?.label).filter(Boolean) as string[];
   return `${labels.join(' + ')} (${filmLookBand(filmLookIntensity(clean)).label}${clean.locked ? ', locked' : ''})`;
 };
+
+const foldName = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, '');
+
+/** A film look id from what someone wrote: the id, or the name shown in the editor, with any case, spacing or punctuation. */
+export const resolveFilmLookId = (value: unknown, type?: FilmLookType | 'layer'): string | undefined => {
+  const written = typeof value === 'string' ? value.trim() : '';
+  const folded = foldName(written);
+  if (!folded) return undefined;
+  const found = FILM_LOOKS.find((look) => look.id === written || foldName(look.id) === folded || foldName(look.label) === folded);
+  if (!found) return undefined;
+  if (type === 'layer') return found.type === 'complete' ? undefined : found.id;
+  return !type || found.type === type ? found.id : undefined;
+};
+
+/** The library as id and name lists per type, for a tool or a prompt. */
+export const filmLookLibrary = (): Record<string, Array<{ id: string; label: string }>> =>
+  Object.fromEntries(FILM_LOOK_TYPES.map((type) => [type.id, FILM_LOOKS.filter((look) => look.type === type.id).map(({ id, label }) => ({ id, label }))]));

@@ -23,6 +23,7 @@ import {
 } from '../data/shotPresetIds.ts';
 import { applyProjectPackage, parseProjectPackage, summarizeProjectPackage, type PackageFile } from './projectPackage.ts';
 import { describeConsent, describeProfile } from './characterVoice.ts';
+import { buildFilmLookPrompt, describeFilmLook, filmLookLibrary, filmLookWarnings, isFilmLookEmpty, normalizeFilmLook, resolveFilmLookId, type FilmLookSettings } from './filmLook.ts';
 
 export type ProjectAgentPhase = 'script' | 'worldbuilding' | 'director' | 'concept' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing';
 export const PROJECT_AGENT_PHASES: ProjectAgentPhase[] = ['script', 'worldbuilding', 'director', 'concept', 'scene_wall', 'storyboard', 'filming', 'review', 'marketing'];
@@ -508,6 +509,8 @@ const AGENT_TOOL_LABELS: Record<string, string> = {
   project_update_story: 'Writing the story',
   project_update_world: 'Building the world',
   project_update_creative_dna: 'Setting the director DNA',
+  project_get_film_look: 'Reading the film look',
+  project_update_film_look: 'Setting the film look',
   project_upsert_research_sources: 'Saving research sources',
   project_list_research_sources: 'Reading research sources',
   project_upsert_extra_assets: 'Writing marketing deliverables',
@@ -691,6 +694,26 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
         editRhythm: str('invisible, motivated, music_led or trailer.'),
         lightingIntent: str('natural, contrast, golden, neon or studio.'),
         notes: str('Exceptions to the default, e.g. "treat flashback scenes differently".'),
+      },
+    },
+  },
+  {
+    name: 'project_get_film_look',
+    description: 'Read the project film look (how pictures are rendered: colour, tone, texture, air, lens), the prompt text it adds to every picture and video prompt, any advice-only warnings, and the library of looks by type with their ids.',
+    parameters: { type: 'object', properties: {} },
+  },
+  {
+    name: 'project_update_film_look',
+    description: 'Set the project film look, next to the art style. Only the fields you pass change. A complete look is the primary (and at most one lighter secondary); palettes, atmospheres, film and medium looks, tonal and optical looks are layers, one per type. A locked film look refuses changes until you pass locked: false.',
+    parameters: {
+      type: 'object',
+      properties: {
+        primary: str('The primary complete look: its id or name (e.g. "amber", "Divine Gold"). "none" clears it and the secondary.'),
+        secondary: str('An optional lighter second complete look, id or name. "none" clears it. Needs a primary.'),
+        layers: { type: 'array', items: { type: 'string' }, description: 'The layers to use, ids or names (e.g. ["Mist", "Fine Grain Cinema"]). Replaces the current layers; one per type is kept. Pass [] to clear them.' },
+        intensity: num('Strength 0 to 100: 0 off, 1-20 subtle, 21-40 light, 41-60 balanced (default 50), 61-80 strong, 81-100 extreme.'),
+        locked: { type: 'boolean', description: 'Lock the film look for the whole production (the art style is not affected).' },
+        clear: { type: 'boolean', description: 'Remove the primary, secondary and layers.' },
       },
     },
   },
@@ -1305,6 +1328,53 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       ctx.setStoryBible((latest) => ({ ...latest, creativeDNA: { ...DEFAULT_DNA, ...(latest.creativeDNA || {}), ...patch } }));
       settle();
       return { ok: true, creativeDNA: next };
+    },
+
+    project_get_film_look: async () => {
+      const settings = normalizeFilmLook(state().storyBible.filmLook);
+      return { ok: true, filmLook: settings, description: describeFilmLook(settings), prompt: buildFilmLookPrompt(settings), warnings: filmLookWarnings(settings), library: filmLookLibrary() };
+    },
+
+    project_update_film_look: async (args: Record<string, unknown>) => {
+      const known = ['primary', 'secondary', 'layers', 'intensity', 'locked', 'clear'];
+      if (!known.some((key) => args[key] !== undefined)) throw new Error(`Pass at least one of: ${known.join(', ')}.`);
+      const prev = state().storyBible;
+      const current = normalizeFilmLook(prev.filmLook);
+      if (current.locked && args.locked !== false) throw new Error('The film look is locked. Pass locked: false first to change it.');
+      const draft: FilmLookSettings = { ...current };
+      if (args.locked === false) draft.locked = false;
+      if (args.clear === true) { delete draft.primaryId; delete draft.secondaryId; delete draft.layerIds; }
+      const lookOf = (value: unknown, label: string, type: 'complete' | 'layer') => {
+        const id = resolveFilmLookId(value, type);
+        if (!id) throw new Error(`${label} "${String(value)}" is not ${type === 'complete' ? 'a complete look' : 'a layer (palette, atmosphere, film, tonal or optical look)'}. project_get_film_look lists them.`);
+        return id;
+      };
+      const isNone = (value: unknown) => typeof value === 'string' && ['', 'none', 'off'].includes(value.trim().toLowerCase());
+      if (args.primary !== undefined) {
+        if (isNone(args.primary)) { delete draft.primaryId; delete draft.secondaryId; } else draft.primaryId = lookOf(args.primary, 'primary', 'complete');
+      }
+      if (args.secondary !== undefined) {
+        if (isNone(args.secondary)) delete draft.secondaryId;
+        else {
+          draft.secondaryId = lookOf(args.secondary, 'secondary', 'complete');
+          if (!draft.primaryId) throw new Error('A secondary look needs a primary. Pass primary as well.');
+        }
+      }
+      if (args.layers !== undefined) {
+        if (!Array.isArray(args.layers)) throw new Error('layers must be a list of ids or names.');
+        draft.layerIds = args.layers.map((value) => lookOf(value, 'layer', 'layer'));
+      }
+      if (args.intensity !== undefined) {
+        const strength = Number(args.intensity);
+        if (!Number.isFinite(strength) || strength < 0 || strength > 100) throw new Error('intensity must be a number from 0 to 100.');
+        draft.intensity = strength;
+      }
+      if (args.locked === true) draft.locked = true;
+      const next = normalizeFilmLook(draft);
+      pending.storyBible = { ...prev, filmLook: next };
+      ctx.setStoryBible((latest) => ({ ...latest, filmLook: next }));
+      settle();
+      return { ok: true, filmLook: next, description: describeFilmLook(next), prompt: buildFilmLookPrompt(next), empty: isFilmLookEmpty(next), warnings: filmLookWarnings(next) };
     },
 
     project_upsert_research_sources: async (args: Record<string, unknown>) => {
