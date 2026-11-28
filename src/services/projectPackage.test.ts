@@ -436,3 +436,23 @@ test('the push report of the generator is left out quietly, other unknown files 
   assert.ok(!pkg.warnings.some((warning) => warning.includes('6_Push_Report.md')), pkg.warnings.join(' | '));
   assert.ok(pkg.warnings.some((warning) => warning.includes('notes.md') && warning.includes('was skipped')), pkg.warnings.join(' | '));
 });
+
+test('lock states and a recognition signature in a character block are imported, and a bad lock state is warned about without losing the character', () => {
+  const withStates = FILES.map((file) => (/CH-DADI/.test(file.text)
+    ? { ...file, text: file.text.replace('tags: family\n', 'tags: family\nlockStates: cream sari = scene-dependent; silver bun = flexible; bad entry; a crown = flexible\nrecognitionSignature: a silver bun and a cream sari\n') }
+    : file));
+  const pkg = parseProjectPackage(withStates);
+  const dadi = pkg.references.find((ref) => ref.name === 'Dadi')!;
+  assert.equal(dadi.lockStates, 'cream sari = scene-dependent; silver bun = flexible');
+  assert.equal(dadi.recognitionSignature, 'a silver bun and a cream sari');
+  assert.ok(pkg.warnings.some((warning) => /Dadi: the lock state "bad entry" needs the form/.test(warning)));
+  assert.ok(pkg.warnings.some((warning) => /Dadi: the lock state "a crown = flexible" needs the form/.test(warning)));
+  const { state, report } = applyProjectPackage(emptyState(), pkg, { now: () => 1000 });
+  assert.deepEqual(report.skipped, []);
+  const imported = state.references.find((ref) => ref.name === 'Dadi')!;
+  assert.deepEqual(imported.consistencyLocks, ['cream sari', 'silver bun']);
+  assert.deepEqual(imported.consistencyLockStates, { 'cream sari': 'scene', 'silver bun': 'flexible' });
+  assert.equal(imported.recognitionSignature, 'a silver bun and a cream sari');
+  // A character without the fields has none.
+  assert.equal(state.references.find((ref) => ref.name === 'Narrator')!.consistencyLockStates, undefined);
+});

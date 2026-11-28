@@ -13,6 +13,7 @@ import {
   cleanCreativeDNAFields, dropContextOfReference, findReference, mergeWorld, PRODUCTION_FORMAT_IDS, upsertReference, upsertShots,
 } from './projectAgentTools.ts';
 import { cardFromDescription } from './textCard.ts';
+import { formatLockStates, parseLockStates } from './characterLocks.ts';
 import { describeUnknownPresets, normalizeShotPresetFields, type ShotPresetField } from '../data/shotPresetIds.ts';
 
 export type PackageFileKind = 'brief' | 'research' | 'bible' | 'script' | 'shots' | 'youtube';
@@ -206,7 +207,7 @@ export const classifyPackageFile = (file: PackageFile): PackageFileKind | null =
 
 type Registry = Map<string, { name: string; type?: string }>;
 
-const CHARACTER_TEXT = ['backstory', 'characterGoals', 'characterArc', 'personalityNotes', 'voiceNotes', 'speechStyle', 'gestureNotes', 'doDontRules', 'designNotes', 'consistencyNotes', 'elevenLabsVoiceId', 'elevenLabsModelId', 'elevenLabsOutputFormat'] as const;
+const CHARACTER_TEXT = ['recognitionSignature', 'backstory', 'characterGoals', 'characterArc', 'personalityNotes', 'voiceNotes', 'speechStyle', 'gestureNotes', 'doDontRules', 'designNotes', 'consistencyNotes', 'elevenLabsVoiceId', 'elevenLabsModelId', 'elevenLabsOutputFormat'] as const;
 const VOICE_ONLY = /\b(voice only|no visual|never (appears|seen|shown) on screen|unseen)\b/i;
 
 /** The ids the Moodboard page uses, keyed by the label a bible gives them. */
@@ -303,6 +304,15 @@ const parseBible = (body: string, pkg: ParsedProjectPackage, registry: Registry)
     });
     for (const field of CHARACTER_TEXT) { const value = text(fields[field]); if (value) reference[field] = value; }
     if (text(fields.ageVariants)) pkg.warnings.push(`${name}: age variants are set in the app by hand and were not imported.`);
+    // "lock = state; ..." is read here so that one bad entry is reported and skipped without losing the character.
+    const lockStateText = text(fields.lockStates);
+    if (lockStateText) {
+      const locksOfCharacter = Array.isArray(reference.consistencyLocks) ? (reference.consistencyLocks as string[]) : [];
+      const parsedStates = parseLockStates(lockStateText, locksOfCharacter);
+      for (const entry of parsedStates.skipped) pkg.warnings.push(`${name}: the lock state "${entry}" needs the form "lock = locked | flexible | scene-dependent | not applicable" for a lock in consistencyLocks and was not imported.`);
+      const written = formatLockStates(locksOfCharacter, parsedStates.states);
+      if (written) reference.lockStates = written;
+    }
     pkg.references.push(reference);
   }
   if (readTables(section('7')).some((rows) => rows.length)) pkg.warnings.push('Outfits are not imported yet; add them in the Concept step.');

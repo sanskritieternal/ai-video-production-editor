@@ -1358,6 +1358,10 @@ export type ReferenceItem = {
   tags?: string[];
   consistencyLocks?: string[];
   consistencyNotes?: string;
+  /** How strict each lock is (Locked is the default and has no entry): flexible, scene-dependent or not applicable. Keyed by the lock's text. */
+  consistencyLockStates?: Record<string, 'locked' | 'flexible' | 'scene' | 'na'>;
+  /** What makes the character recognisable at a glance; put first among the identity details of every prompt. */
+  recognitionSignature?: string;
   characterBackground?: 'auto' | 'white' | 'black' | 'green' | 'natural';
   /** What the base reference wears: neutral base layer for costume-driven humans, the first outfit for creatures, uniforms, armour. */
   baseReferenceMode?: 'auto' | 'neutral' | 'outfit';

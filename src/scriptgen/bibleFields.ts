@@ -64,6 +64,8 @@ export const CHARACTER_FIELDS: BibleFieldDef[] = [
   { key: 'designNotes', label: 'Design notes', kind: 'long', help: 'Costume and look details.' },
   { key: 'consistencyNotes', label: 'Consistency notes', kind: 'long', help: '' },
   { key: 'consistencyLocks', label: 'Consistency locks', kind: 'long', help: 'Short, literal details that must not change, separated by semicolons. Step 4 repeats them in every shot.' },
+  { key: 'lockStates', label: 'Lock states', kind: 'long', help: 'Optional. How strict each lock is, as "lock = state" separated by semicolons; state is locked (the default), flexible, scene-dependent or not applicable, for example "red scarf = scene-dependent". Flexible and not applicable locks need not be repeated in shot prompts.' },
+  { key: 'recognitionSignature', label: 'Recognition signature', kind: 'text', help: 'Optional. One short line: what makes the character recognisable at a glance. It goes first among the identity details of every picture prompt.' },
   { key: 'baseReferenceMode', label: 'Base reference mode', kind: 'text', help: 'auto unless you know otherwise.' },
   { key: 'baseAge', label: 'Base age', kind: 'text', help: 'A number. Every age word in the description must agree with it.' },
   { key: 'ageVariants', label: 'Age variants', kind: 'text', help: '' },

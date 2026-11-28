@@ -696,3 +696,29 @@ test('the film look tools read the look, set it by id or name, refuse changes wh
   assert.equal(cleared.empty, true);
   assert.equal(cleared.prompt, '');
 });
+
+test('upsertReference sets lock states and the recognition signature, drops states of locks that are gone, and refuses a bad state entry', () => {
+  const nextId = ids();
+  const created = upsertReference([], {
+    type: 'character', name: 'Juno', consistencyLocks: ['red scarf', 'face', 'gold crown'],
+    lockStates: 'red scarf = scene-dependent; face = flexible', recognitionSignature: 'a red scarf and a silver bun',
+  }, nextId);
+  assert.deepEqual(created.reference.consistencyLockStates, { 'red scarf': 'scene', face: 'flexible' });
+  assert.equal(created.reference.recognitionSignature, 'a red scarf and a silver bun');
+  // The text is read against the locks the reference will have; a lock that is not in the list is refused.
+  assert.throws(() => upsertReference(created.references, { name: 'Juno', type: 'character', lockStates: 'a crown = flexible' }, nextId), /need the form "lock = locked/);
+  assert.throws(() => upsertReference(created.references, { name: 'Juno', type: 'character', lockStates: 'face = maybe' }, nextId), /need the form "lock = locked/);
+  assert.throws(() => upsertReference(created.references, { name: 'Juno', type: 'character', lockStates: 5 }, nextId), /must be text/);
+  // Changing the locks drops the state of a lock that is no longer there; the others keep theirs.
+  const fewer = upsertReference(created.references, { name: 'Juno', type: 'character', consistencyLocks: ['face', 'gold crown'] }, nextId);
+  assert.deepEqual(fewer.reference.consistencyLockStates, { face: 'flexible' });
+  // New locks and new states can arrive together, and an empty string makes every lock Locked.
+  const together = upsertReference(fewer.references, { name: 'Juno', type: 'character', consistencyLocks: ['face', 'tattoo'], lockStates: 'tattoo = not applicable' }, nextId);
+  assert.deepEqual(together.reference.consistencyLockStates, { tattoo: 'na' });
+  const cleared = upsertReference(together.references, { name: 'Juno', type: 'character', lockStates: '' }, nextId);
+  assert.equal(cleared.reference.consistencyLockStates, undefined);
+  assert.equal(cleared.reference.recognitionSignature, 'a red scarf and a silver bun', 'other fields are left alone');
+  const full = summarizeReference({ ...created.reference } as any, true) as any;
+  assert.equal(full.lockStates, 'red scarf = scene-dependent; face = flexible');
+  assert.equal(full.recognitionSignature, 'a red scarf and a silver bun');
+});

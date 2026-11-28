@@ -1,5 +1,6 @@
 // The checker for one project, ported from check_project.py (check()). Brief, research, bible, shots, planned length, chapters and script.
 // The parts that need the Library (niche names, structures) and the app's preset lists come in through the context.
+import { parseLockStates } from '../../services/characterLocks.ts';
 import {
   CAMERA_MOVEMENT_PRESETS, CAMERA_PRESET_OPTIONS, LENS_PRESET_OPTIONS, LIGHTING_PRESET_OPTIONS, SHOT_TYPE_PRESET_OPTIONS, type PresetOption,
 } from '../../data/shotPresetIds.ts';
@@ -334,6 +335,13 @@ export const checkProject = (files: ProjectFiles, ctx: CheckContext): CheckResul
     if (n >= 2 && chars.has(cid)) {
       const empty = SHEET_FIELDS.filter((k) => !get(chars.get(cid)!, k));
       if (empty.length) E.push(`3_Production_Bible.md §7: ${cid} appears in ${n} shots but its sheet is missing: ${empty.join(', ')}`);
+    }
+  }
+  // Lock states ("red scarf = scene-dependent; face = flexible") must name locks of the character and a real state.
+  for (const [cid, d] of chars) {
+    const lockList = get(d, 'consistencyLocks').split(/[;,\n]/).map((x) => x.trim()).filter(Boolean);
+    for (const entry of parseLockStates(get(d, 'lockStates'), lockList).skipped) {
+      W.push(`3_Production_Bible.md §7: ${cid} lock state '${entry}' needs the form 'lock = locked | flexible | scene-dependent | not applicable' for a lock in consistencyLocks`);
     }
   }
   const speakerIds = [...new Set([...speakersByScene.values()].flat())];
