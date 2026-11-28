@@ -9,6 +9,8 @@
 //  - With neither, times are estimated from the text and the clip length, and the export says so.
 import type { SubtitleWordTiming } from '../types.ts';
 import { tidyRuns, type SpeechRun } from './voiceSpeechMap.ts';
+import { renderStyledAss } from '../captionStyles/captionStylesAss.ts';
+import type { CaptionStyle } from '../captionStyles/captionStyleTypes.ts';
 
 export type TimedWord = SubtitleWordTiming;
 /** edge: the voice timed its words; transcript: a transcription did; sound: placed on the stretches where the clip's sound is speech; estimated: spread over the clip. */
@@ -389,6 +391,8 @@ export type AssLook = {
   karaoke?: boolean;
   font?: string;
   title?: string;
+  /** A look from the caption style library (src/captionStyles). Absent: the single look below, unchanged. */
+  style?: CaptionStyle;
 };
 
 // ASS colours are &HAABBGGRR. In karaoke the secondary colour is the word not yet said and the primary colour the word said.
@@ -408,6 +412,7 @@ const assField = (text: string) => String(text).replace(/[,\r\n]+/g, ' ').replac
  * decides the size of the text and, for a vertical picture, shorter cues placed higher up.
  */
 export const toAss = (groups: Array<{ cue: Cue; words: TimedWord[] }>, options: AssLook & { speakerLabels?: boolean } = {}): string => {
+  if (options.style && options.style.renderer === 'ass') return renderStyledAss(groups, options, options.style);
   const width = Math.max(240, Math.round(Number.isFinite(options.width) && options.width ? options.width : 1920));
   const height = Math.max(240, Math.round(Number.isFinite(options.height) && options.height ? options.height : 1080));
   const portrait = height > width;

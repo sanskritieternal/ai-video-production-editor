@@ -1,0 +1,81 @@
+import type { CaptionStyle, CaptionStyleOverrides } from './captionStyleTypes.ts';
+
+/**
+ * The first twenty looks, all drawable with ASS (ffmpeg's ass filter), so they burn into any clip with word times.
+ * Fonts are the ones every Windows computer has; bundled open-licence fonts come in a later change (plan 35, step 3 notes).
+ * Names and colours are ours.
+ */
+
+const base = {
+  italic: false,
+  uppercase: false,
+  outlineWidth: 6,
+  shadow: 0,
+  position: 'bottom',
+  wordsPerLine: 6,
+  animation: 'none',
+  highlightMode: 'word-colour',
+  renderer: 'ass',
+} as const;
+
+const looks: CaptionStyle[] = [
+  { ...base, id: 'clean-white', name: 'Clean White', bestFor: 'Any talking video', font: 'Segoe UI', size: 5.4, bold: true, primary: '#FFFFFF', highlight: '#FFE14D', outline: '#000000' },
+  { ...base, id: 'studio-plain', name: 'Studio Plain', bestFor: 'Interviews and lectures', font: 'Arial', size: 5, bold: false, primary: '#FFFFFF', highlight: '#FFFFFF', outline: '#000000', outlineWidth: 4, shadow: 6, animation: 'fade', highlightMode: 'none', wordsPerLine: 8 },
+  { ...base, id: 'yellow-pop', name: 'Yellow Pop', bestFor: 'Short vertical clips', font: 'Impact', size: 7, bold: false, uppercase: true, primary: '#FFFFFF', highlight: '#FFD400', outline: '#000000', outlineWidth: 9, animation: 'pop', highlightMode: 'word-pop', wordsPerLine: 3, position: 'middle' },
+  { ...base, id: 'big-stack', name: 'Big Stack', bestFor: 'Punchy hooks', font: 'Arial', size: 8, bold: true, uppercase: true, primary: '#FFFFFF', highlight: '#3DDC84', outline: '#000000', outlineWidth: 8, shadow: 5, animation: 'pop', highlightMode: 'word-colour', wordsPerLine: 2, position: 'middle' },
+  { ...base, id: 'dark-box', name: 'Dark Box', bestFor: 'Busy backgrounds', font: 'Segoe UI', size: 5, bold: true, primary: '#FFFFFF', highlight: '#7FD1FF', outline: '#000000', outlineWidth: 0, box: { colour: '#141414', padding: 22 }, animation: 'fade' },
+  { ...base, id: 'light-box', name: 'Light Box', bestFor: 'Dark footage, tutorials', font: 'Segoe UI', size: 5, bold: true, primary: '#111111', highlight: '#C2185B', outline: '#FFFFFF', outlineWidth: 0, box: { colour: '#FFFFFF', padding: 22 }, animation: 'fade' },
+  { ...base, id: 'marker-block', name: 'Marker Block', bestFor: 'Explainers and tips', font: 'Arial', size: 5.6, bold: true, primary: '#FFFFFF', highlight: '#FFD400', outline: '#000000', outlineWidth: 6, highlightMode: 'word-box', wordsPerLine: 5 },
+  { ...base, id: 'blue-block', name: 'Blue Block', bestFor: 'Business and tech', font: 'Segoe UI', size: 5.4, bold: true, primary: '#FFFFFF', highlight: '#2F6BFF', outline: '#0A1633', outlineWidth: 6, highlightMode: 'word-box', wordsPerLine: 5 },
+  { ...base, id: 'cyan-edge', name: 'Cyan Edge', bestFor: 'Night, gaming, sci-fi', font: 'Segoe UI', size: 5.4, bold: true, primary: '#FFFFFF', highlight: '#00F0FF', outline: '#0066CC', outlineWidth: 9, shadow: 4, highlightMode: 'word-colour' },
+  { ...base, id: 'ember', name: 'Ember', bestFor: 'Action and energy', font: 'Impact', size: 6.6, bold: false, uppercase: true, primary: '#FFF3E0', highlight: '#FF7A1A', outline: '#3A0A00', outlineWidth: 9, animation: 'pop', highlightMode: 'word-pop', wordsPerLine: 3, position: 'middle' },
+  { ...base, id: 'typed', name: 'Typed', bestFor: 'Stories and facts', font: 'Courier New', size: 5, bold: true, primary: '#FFFFFF', highlight: '#FFFFFF', outline: '#000000', outlineWidth: 6, animation: 'typewriter', highlightMode: 'none', wordsPerLine: 7 },
+  { ...base, id: 'rise', name: 'Rise', bestFor: 'Calm voice-overs', font: 'Segoe UI', size: 5.2, bold: true, primary: '#FFFFFF', highlight: '#FFB4C8', outline: '#000000', outlineWidth: 6, animation: 'slide-up' },
+  { ...base, id: 'soft-serif', name: 'Soft Serif', bestFor: 'Documentary and essays', font: 'Georgia', size: 5, bold: false, primary: '#F6F1E7', highlight: '#F6F1E7', outline: '#000000', outlineWidth: 5, shadow: 4, animation: 'fade', highlightMode: 'none', wordsPerLine: 8 },
+  { ...base, id: 'cinema-low', name: 'Cinema Low', bestFor: 'Film dialogue', font: 'Georgia', size: 4.4, bold: false, italic: true, primary: '#E8E8E8', highlight: '#E8E8E8', outline: '#000000', outlineWidth: 5, shadow: 3, animation: 'fade', highlightMode: 'none', wordsPerLine: 9, offset: 2 },
+  { ...base, id: 'terminal', name: 'Terminal', bestFor: 'Code and gadget videos', font: 'Consolas', size: 4.8, bold: true, primary: '#39FF14', highlight: '#39FF14', outline: '#000000', outlineWidth: 0, box: { colour: '#050A05', padding: 20 }, animation: 'typewriter', highlightMode: 'none', wordsPerLine: 7 },
+  { ...base, id: 'comic-shout', name: 'Comic Shout', bestFor: 'Fun, kids, memes', font: 'Comic Sans MS', size: 6.4, bold: true, uppercase: true, primary: '#FFFFFF', highlight: '#FF3B30', outline: '#1A1A1A', outlineWidth: 10, animation: 'pop', highlightMode: 'word-pop', wordsPerLine: 3, position: 'middle' },
+  { ...base, id: 'quiet-mono', name: 'Quiet Mono', bestFor: 'Minimal, art videos', font: 'Segoe UI', size: 4.6, bold: false, primary: '#FFFFFF', highlight: '#FFFFFF', outline: '#000000', outlineWidth: 0, shadow: 7, highlightMode: 'none', wordsPerLine: 8 },
+  { ...base, id: 'top-banner', name: 'Top Banner', bestFor: 'Keeping the lower third free', font: 'Arial', size: 5, bold: true, primary: '#FFFFFF', highlight: '#FFE14D', outline: '#000000', outlineWidth: 6, position: 'top', wordsPerLine: 6 },
+  { ...base, id: 'one-word', name: 'One Word', bestFor: 'Fast, loud reels', font: 'Impact', size: 11, bold: false, uppercase: true, primary: '#FFFFFF', highlight: '#FFFFFF', outline: '#000000', outlineWidth: 8, animation: 'pop', highlightMode: 'none', wordsPerLine: 1, position: 'middle' },
+  { ...base, id: 'karaoke-rose', name: 'Karaoke Rose', bestFor: 'Songs and lyrics', font: 'Segoe UI', size: 5.8, bold: true, primary: '#FFFFFF', highlight: '#FF5E9C', outline: '#2A0A1A', outlineWidth: 8, shadow: 4, wordsPerLine: 8 },
+];
+
+export const CAPTION_STYLES: readonly CaptionStyle[] = looks;
+
+/** The look picked first in the picker. (Without any style, toAss still writes the old single look unchanged.) */
+export const DEFAULT_CAPTION_STYLE_ID = 'clean-white';
+
+export const getCaptionStyle = (id: string | null | undefined): CaptionStyle =>
+  CAPTION_STYLES.find((style) => style.id === id) ?? CAPTION_STYLES.find((style) => style.id === DEFAULT_CAPTION_STYLE_ID)!;
+
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
+/** A look with the person's changes on top. Values that are not valid are ignored. */
+export const applyCaptionOverrides = (style: CaptionStyle, overrides: CaptionStyleOverrides | null | undefined): CaptionStyle => {
+  if (!overrides) return style;
+  const next = { ...style };
+  for (const key of ['primary', 'highlight', 'outline'] as const) {
+    const value = overrides[key];
+    if (typeof value === 'string' && HEX.test(value)) next[key] = value.toUpperCase();
+  }
+  if (typeof overrides.size === 'number' && Number.isFinite(overrides.size)) next.size = Math.min(14, Math.max(3, overrides.size));
+  if (overrides.position === 'top' || overrides.position === 'middle' || overrides.position === 'bottom') next.position = overrides.position;
+  if (typeof overrides.wordsPerLine === 'number' && Number.isFinite(overrides.wordsPerLine)) next.wordsPerLine = Math.min(12, Math.max(1, Math.round(overrides.wordsPerLine)));
+  if (typeof overrides.uppercase === 'boolean') next.uppercase = overrides.uppercase;
+  return next;
+};
+
+/** Problems with a look (empty when fine); used by the tests and by anyone adding one. */
+export const checkCaptionStyle = (style: CaptionStyle): string[] => {
+  const problems: string[] = [];
+  if (!/^[a-z][a-z0-9-]*$/.test(style.id)) problems.push('id must be lower-case words joined by dashes');
+  if (!style.name.trim() || !style.bestFor.trim() || !style.font.trim()) problems.push('name, bestFor and font are needed');
+  for (const key of ['primary', 'highlight', 'outline'] as const) if (!HEX.test(style[key])) problems.push(`${key} is not #RRGGBB`);
+  if (style.box && !HEX.test(style.box.colour)) problems.push('box colour is not #RRGGBB');
+  if (!(style.size >= 3 && style.size <= 14)) problems.push('size must be 3 to 14');
+  if (!(style.wordsPerLine >= 1 && style.wordsPerLine <= 12)) problems.push('wordsPerLine must be 1 to 12');
+  if (!(style.outlineWidth >= 0 && style.outlineWidth <= 20)) problems.push('outlineWidth must be 0 to 20');
+  if (!(style.shadow >= 0 && style.shadow <= 20)) problems.push('shadow must be 0 to 20');
+  return problems;
+};
