@@ -2,7 +2,7 @@
 
 Priority: Useful, build first of the Studio Tools
 Size: Medium. Data, a renderer extension, a picker, tests.
-Status: planned, not built. Written 2026-11-27. Tracker: APP-154. Master plan: [34](34-studio-tools-master-plan.md).
+Status: planned, not built. Written 2026-11-27. Tracker: APP-155. Master plan: [34](34-studio-tools-master-plan.md).
 
 ## What the reference has
 On the Whiteboard page the caption section offers on or off and about 30 named styles (Marker Ink, Highlighter, Handwritten Doodle, Chalk, Blueprint, Blue Marker, Classic, Minimalist, Neo Minimal, Vibrant, Hype, Line Focus, Word Focus, Explosive, Fast, Retro Gaming, Karaoke, Neon, Cinematic, Bold Impact, Shadow Pop, Fire, Dark Box, Pink Pop, Clean Outline and a creator-branded one). Each style shows a live sample and lists: animation (for example "Word highlight"), font (for example Kalam handwriting), "best for", and colour. A "Customize captions" part sets position. Captions are burned into the video and timed to the narration.

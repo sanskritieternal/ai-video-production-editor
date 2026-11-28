@@ -2,7 +2,7 @@
 
 Priority: Decided
 Size: Small if we only borrow patterns; very large if we replace our system.
-Status: DECIDED 2026-11-27 by the user: keep our design system and borrow patterns only (no Violet theme for now). Nothing changed in the app. Tracker: APP-158. Master plan: [34](34-studio-tools-master-plan.md).
+Status: DECIDED 2026-11-27 by the user: keep our design system and borrow patterns only (no Violet theme for now). Nothing changed in the app. Tracker: APP-159. Master plan: [34](34-studio-tools-master-plan.md).
 
 ## What their system is (read from the live page's CSS variables, 2026-11-27)
 - Font: Inter (300 to 700). Body 16 px.

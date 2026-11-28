@@ -344,6 +344,13 @@ export const checkProject = (files: ProjectFiles, ctx: CheckContext): CheckResul
       W.push(`3_Production_Bible.md §7: ${cid} lock state '${entry}' needs the form 'lock = locked | flexible | scene-dependent | not applicable' for a lock in consistencyLocks`);
     }
   }
+  // The app makes one lock for each semicolon. Commas and no semicolon read there as ONE long lock (GEN-039); the same line as the Python checker.
+  for (const [cid, d] of chars) {
+    const rawLocks = get(d, 'consistencyLocks');
+    if (rawLocks.includes(',') && !rawLocks.includes(';')) {
+      W.push(`3_Production_Bible.md §7: ${cid} consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)`);
+    }
+  }
   // Relationships name characters of this bible ("Bolt: best friend (note); Ana: student"); a name that is not one is a warning.
   const castNames = new Set([...chars.values()].map((d) => get(d, 'name').trim().toLowerCase()).filter(Boolean));
   for (const [cid, d] of chars) {
