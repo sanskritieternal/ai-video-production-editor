@@ -9,7 +9,7 @@ import { getLocalLlmConfig, listLocalModels, localHttp, LOCAL_LLM_DEFAULT_URLS, 
 import { setPipelineTextSelection } from '../services/pipelineTextService';
 import { getAiProviderDefaults, setAiProviderDefaults } from '../services/aiProviderDefaults';
 import { isCustomVideoAdapterReady } from '../services/customVideoAdapter';
-import { createVeoStudioConfig } from '../services/veoStudioVideo';
+import { detectVeoStudioBaseUrl } from '../services/veoStudioVideo';
 import { isLocalAgentConnected, listLocalAgents } from '../services/localAgentsService';
 
 type StartupPreferences = {
@@ -52,15 +52,8 @@ const hasStoredValue = (key: string) => {
 
 const isMac = () => typeof navigator !== 'undefined' && /mac/i.test(navigator.platform || navigator.userAgent || '');
 
-/** Any HTTP answer from VEO Studio's default port means its API engine is running. */
-const probeVeoStudioRunning = async (): Promise<boolean> => {
-  try {
-    await localHttp(createVeoStudioConfig().baseUrl, { method: 'GET', timeoutMs: 2500 });
-    return true;
-  } catch {
-    return false;
-  }
-};
+/** Any HTTP answer from VEO Studio's current port (38108) or the older one (51008) means its API engine is running. */
+const probeVeoStudioRunning = async (): Promise<boolean> => (await detectVeoStudioBaseUrl()) !== null;
 
 /** Everything first-run setup looks at, gathered in one pass. Probes are short and never throw. */
 const detectSetup = async (local: LocalServiceStatus[]): Promise<DetectedSetup> => {

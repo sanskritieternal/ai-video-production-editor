@@ -3,7 +3,24 @@ import type { CustomVideoAdapterConfig, CustomVideoInput } from './customVideoAd
 import { localAiBridge, localHttp } from './localLlmService.ts';
 import { resolveCustomVideoUrl } from './customVideoEndpoint.ts';
 
-export const createVeoStudioConfig = (baseUrl = 'http://127.0.0.1:51008/v1'): CustomVideoAdapterConfig => ({
+/** VEO Studio's API Engine answers on port 38108 since v1.6 (seen on 2026-11-13 and again on 2026-11-28); v1.5.8, which the integration was first built against, used 51008. */
+export const VEO_STUDIO_DEFAULT_BASE_URL = 'http://127.0.0.1:38108/v1';
+export const VEO_STUDIO_OLDER_BASE_URL = 'http://127.0.0.1:51008/v1';
+
+/**
+ * The base URL of the VEO Studio that answers on this computer: the current port first, then the older one, or null when neither answers.
+ * Any HTTP answer counts (a call without the key is refused, which still shows the engine is there); a refused connection or a timeout does not.
+ */
+export const detectVeoStudioBaseUrl = async (
+  probe: (url: string) => Promise<unknown> = (url) => localHttp(url, { method: 'GET', timeoutMs: 2500 }),
+): Promise<string | null> => {
+  for (const url of [VEO_STUDIO_DEFAULT_BASE_URL, VEO_STUDIO_OLDER_BASE_URL]) {
+    try { await probe(url); return url; } catch { /* nothing answers on this port */ }
+  }
+  return null;
+};
+
+export const createVeoStudioConfig = (baseUrl = VEO_STUDIO_DEFAULT_BASE_URL): CustomVideoAdapterConfig => ({
   protocol: 'veo-studio', baseUrl, submitPath: 'video/text', requestBody: '{"prompt":"{{prompt}}"}',
   authHeader: 'X-API-Key', durationOptions: [4, 6, 8], pollIntervalMs: 15000, maxPolls: 120, quality: '1080',
 });
