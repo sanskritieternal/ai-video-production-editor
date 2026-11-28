@@ -2,7 +2,7 @@
 
 Priority: Useful
 Size: Large. A template engine, six starter templates, a form editor, a live preview, export.
-Status: planned, not built. Written 2026-11-27. Tracker: APP-154. Master plan: [34](34-studio-tools-master-plan.md).
+Status: planned, not built. Written 2026-11-27. Tracker: APP-155. Master plan: [34](34-studio-tools-master-plan.md).
 
 ## What the reference has
 A gallery filtered by category (Agency and Portfolio, Business and Services, E-commerce, Mobile Apps, Personal Brand and YouTube, SaaS and Software), with Favourites and Recent. Cards show length and shape (14 to 44 s; 9:16 or 16:9) and a one-line scene list. Examples: Product Drop, 15 s: hero photo with price tag, three benefits, a customer quote, a shop-now button. Free Tool Launch, 44 s: pain, free alternative, logo reveal, social proof, three feature demos, big number, devices, comment-to-get-the-link call to action. "Use template" opens a form for brand and content, a live preview and MP4 export. Hover shows a preview.

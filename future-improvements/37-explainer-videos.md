@@ -2,7 +2,7 @@
 
 Priority: Useful, later
 Size: Large. Scene planning, picture generation in a fixed style, a draw-on animation, voice, captions.
-Status: planned, not built. Written 2026-11-27. Tracker: APP-155. Master plan: [34](34-studio-tools-master-plan.md). Needs plans 35 (captions) and the shared renderer from 33 first.
+Status: planned, not built. Written 2026-11-27. Tracker: APP-156. Master plan: [34](34-studio-tools-master-plan.md). Needs plans 35 (captions) and the shared renderer from 33 first.
 
 ## What the reference has
 **Whiteboard Video Gen.** "Hand-drawn whiteboard explainer videos: AI script, sketches drawn stroke by stroke, and voice narration." Six templates: Doodle Explainer, Notebook Sketch, Storybook History, Chalkboard, Blueprint, Classic Whiteboard. Inputs: from a topic, from my own script, or my own images; number of scenes; language (16); tone; format (16:9, 9:16, 1:1); drawing speed (slow, normal, fast); extras: show the marker pen drawing, marker labels, arrows, circles and highlights; photo cards (auto, always, never; up to 3 pictures per scene, each appearing when its words are spoken); real stock photos (Pexels, Pixabay) mixed in; captions with about 30 styles. Free plan: 5 videos per 24 hours.

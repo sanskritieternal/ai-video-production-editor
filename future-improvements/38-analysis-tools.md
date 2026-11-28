@@ -2,7 +2,7 @@
 
 Priority: Useful, small
 Size: Small to medium. Start by checking the Analysis workspace; build only the gaps.
-Status: planned, not built. Written 2026-11-27. Tracker: APP-156. Master plan: [34](34-studio-tools-master-plan.md).
+Status: planned, not built. Written 2026-11-27. Tracker: APP-157. Master plan: [34](34-studio-tools-master-plan.md).
 
 ## What the reference has
 - **Image to Prompt.** Single image or bulk images; an "image analyzer" model; result is a caption or generation prompt.
