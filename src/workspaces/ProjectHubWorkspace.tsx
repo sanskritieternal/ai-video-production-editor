@@ -154,6 +154,7 @@ import { SHOT_TYPE_PRESETS } from '../data/shotTypeData';
 import { LIGHTING_PRESETS } from '../data/lightingData';
 import { FilmLookPanel } from '../components/FilmLookPanel';
 import { LOCK_GROUPS, LOCK_STATES, lockPromptLines, lockStateOf, recognitionSignatureLine, withLockState, cleanLockStates, type LockState } from '../services/characterLocks';
+import { normalizeRelationshipKind, RELATIONSHIP_KINDS, relationshipLinesForShot, unknownRelationshipNames } from '../services/characterRelationships';
 import { buildFilmLookPrompt, describeFilmLook, isFilmLookEmpty } from '../services/filmLook';
 import SketchCanvas from '../components/SketchCanvas';
 import LiveConversation from '../components/LiveConversation';
@@ -2457,6 +2458,8 @@ const CharacterSheetModal: React.FC<{
     angleModel: AngleImageModel;
     onAngleModelChange: (model: AngleImageModel) => void;
     angleSameLabel: string;
+    /** Names of the other characters of the project, offered when writing a relationship. */
+    otherCharacterNames: string[];
 }> = ({
     character,
     onMakeSheetPicture,
@@ -2476,6 +2479,7 @@ const CharacterSheetModal: React.FC<{
     angleModel,
     onAngleModelChange,
     angleSameLabel,
+    otherCharacterNames,
 }) => {
         const [activeTab, setActiveTab] = useState<'bio' | 'look' | 'wardrobe' | 'angles' | 'versions'>('bio');
         const [outfitCount, setOutfitCount] = useState(4);
@@ -2495,6 +2499,7 @@ const CharacterSheetModal: React.FC<{
             back: character.turnaroundUrls?.back,
         };
         const expressionSet = character.expressionSet || [];
+        const relationships = character.relationships || [];
         const poseSet = character.poseSet || [];
         const materialSwatches = character.materialSwatches || [];
         const imageVersions = (character.imageVersions || []).filter(Boolean);
@@ -2593,6 +2598,9 @@ const CharacterSheetModal: React.FC<{
         const updateExpressionSet = (id: string, updates: Partial<{ label: string; url: string }>) => {
             const next = expressionSet.map((item) => (item.id === id ? { ...item, ...updates } : item));
             update({ expressionSet: next });
+        };
+        const updateRelationship = (id: string, updates: Partial<{ withName: string; kind: string; note: string }>) => {
+            update({ relationships: relationships.map((item) => (item.id === id ? { ...item, ...updates } : item)) });
         };
         const updatePoseSet = (id: string, updates: Partial<{ label: string; url: string }>) => {
             const next = poseSet.map((item) => (item.id === id ? { ...item, ...updates } : item));
@@ -2876,6 +2884,62 @@ const CharacterSheetModal: React.FC<{
                                             rows={3}
                                             className="w-full bg-panel text-fg text-xs p-3 rounded border border-line focus:border-accent"
                                         />
+                                        <div className="space-y-2 col-span-full">
+                                            <div className="flex items-center justify-between">
+                                                <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Relationships</div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => update({ relationships: [...relationships, { id: buildSheetId(), withName: '', kind: '' }] })}
+                                                    className="text-[10px] px-2 py-1 rounded bg-card text-fg hover:bg-raised"
+                                                >
+                                                    Add relationship
+                                                </button>
+                                            </div>
+                                            <datalist id={`relationship-names-${character.id}`}>
+                                                {otherCharacterNames.map((name) => <option key={name} value={name} />)}
+                                            </datalist>
+                                            <datalist id="relationship-kinds">
+                                                {RELATIONSHIP_KINDS.map((kind) => <option key={kind} value={kind} />)}
+                                            </datalist>
+                                            {relationships.length === 0 ? (
+                                                <div className="text-xs text-fg-subtle">None yet. Say who {character.name || 'this character'} is to the others (a mentor, a rival, a best friend). It is read when two related characters share a shot.</div>
+                                            ) : (
+                                                <div className="space-y-2">
+                                                    {relationships.map((item) => (
+                                                        <div key={item.id} className="flex flex-wrap items-center gap-2 bg-panel/70 border border-line rounded-lg p-2">
+                                                            <input
+                                                                value={item.withName}
+                                                                list={`relationship-names-${character.id}`}
+                                                                onChange={(e) => updateRelationship(item.id, { withName: e.target.value })}
+                                                                placeholder="Who"
+                                                                aria-label="Related character"
+                                                                className="w-36 bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
+                                                            />
+                                                            <input
+                                                                value={item.kind}
+                                                                list="relationship-kinds"
+                                                                onChange={(e) => updateRelationship(item.id, { kind: e.target.value })}
+                                                                onBlur={(e) => updateRelationship(item.id, { kind: normalizeRelationshipKind(e.target.value) })}
+                                                                placeholder="Kind (mentor, rival, ...)"
+                                                                aria-label="Kind of relationship"
+                                                                className="w-40 bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
+                                                            />
+                                                            <input
+                                                                value={item.note || ''}
+                                                                onChange={(e) => updateRelationship(item.id, { note: e.target.value })}
+                                                                placeholder="Short note (optional)"
+                                                                aria-label="Relationship note"
+                                                                className="flex-1 min-w-[140px] bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
+                                                            />
+                                                            <button type="button" onClick={() => update({ relationships: relationships.filter((entry) => entry.id !== item.id) })} className="text-[10px] text-danger hover:text-danger">Remove</button>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                            {unknownRelationshipNames(relationships, [...otherCharacterNames.map((name) => ({ type: 'character', name })), { type: 'character', name: character.name }]).map((name) => (
+                                                <div key={name} className="text-[11px] text-warning">There is no character named "{name}" in this project yet.</div>
+                                            ))}
+                                        </div>
                                     </div>
                                 )}
                                 {activeTab === 'look' && (
@@ -7277,9 +7341,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     };
     const buildShotMotionPromptContext = (shot: ShotPrompt) => {
         const refinedPrompt = shot.continuityRefinedPrompt?.trim();
+        const relationshipLines = relationshipLinesForShot(shot.characters || [], references);
+        const relationshipText = relationshipLines.length ? `Relationships between the characters in this shot (let their movement and distance show it): ${relationshipLines.join('; ')}` : '';
         return refinedPrompt
-            ? [shot.description, `Refined storyboard continuity prompt: ${refinedPrompt}`].filter(Boolean).join('\n')
-            : shot.description;
+            ? [shot.description, `Refined storyboard continuity prompt: ${refinedPrompt}`, relationshipText].filter(Boolean).join('\n')
+            : [shot.description, relationshipText].filter(Boolean).join('\n');
     };
     const handleSavePersonaPreset = () => {
         const label = personaPresetName.trim();
@@ -11770,6 +11836,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             previous: previous ? { label: label(previous), description: previous.description, sameScene: previous.sceneNumber === shot.sceneNumber, shotType: previous.shotTypePresetId, characters: previous.characters } : null,
             next: next ? { label: label(next), description: next.description, sameScene: true } : null,
             sceneText: scene?.text,
+            relationships: relationshipLinesForShot(aligned.characters || [], references),
             aspectRatio: referenceAspectRatio,
             images: loaded.map(({ role, label: imageLabel }) => ({ role, label: imageLabel })),
         });
@@ -22300,6 +22367,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     angleModel={angleImageModel}
                     onAngleModelChange={setAngleImageModel}
                     angleSameLabel={angleSameLabel}
+                    otherCharacterNames={references.filter((ref) => ref.type === 'character' && ref.id !== activeCharacter.id && ref.name.trim()).map((ref) => ref.name)}
                 />
             )}
             {fullResView && (
