@@ -1,5 +1,7 @@
 
 
+import type { StudioToolId } from './workspaces/studioToolsRegistry';
+
 export type Workspace =
   | 'DASHBOARD'
   | 'PROJECTS'
@@ -42,7 +44,9 @@ export type Workspace =
   | 'NOTEBOOKLM'
   | 'SCRIPTFLOW'
   | 'VOICE'
-  | 'BULK_QUEUE';
+  | 'BULK_QUEUE'
+  // Ids of the Studio Tools added in src/workspaces/studioToolsRegistry.ts (never edit this line).
+  | StudioToolId;
 
 export interface NeurocinematicsAnalysisResult {
   analysisProcess: string;

@@ -6,6 +6,7 @@
 import type { Workspace } from '../../types';
 import { getExtra } from '../projectExtras.ts';
 import { createServiceLoader } from '../serviceLoader.ts';
+import { findStudioTool } from '../../workspaces/studioToolsRegistry.ts';
 import { listStudioToolModules, registerStudioToolModule, str, type StudioToolModule } from '../toolModules.ts';
 
 type NavGroup = { id: string; name: string; description: string; items: Array<{ id: Workspace; name: string; description: string }> };
@@ -65,7 +66,7 @@ export const WORKSPACE_TOOL_MODULE: StudioToolModule = {
             id: group.id,
             name: group.name,
             pages: group.items.map((item) => {
-              const prefixes = WORKSPACE_TOOL_PREFIXES[item.id] ?? [];
+              const prefixes = WORKSPACE_TOOL_PREFIXES[item.id] ?? [...(findStudioTool(item.id)?.mcpPrefixes ?? [])];
               return {
                 id: item.id,
                 name: item.name,
