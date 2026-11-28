@@ -153,6 +153,7 @@ import { STYLE_PRESETS as RICH_STYLE_PRESETS } from '../data/styleData';
 import { SHOT_TYPE_PRESETS } from '../data/shotTypeData';
 import { LIGHTING_PRESETS } from '../data/lightingData';
 import { FilmLookPanel } from '../components/FilmLookPanel';
+import { LOCK_GROUPS, LOCK_STATES, lockPromptLines, lockStateOf, recognitionSignatureLine, withLockState, cleanLockStates, type LockState } from '../services/characterLocks';
 import { normalizeRelationshipKind, RELATIONSHIP_KINDS, relationshipLinesForShot, unknownRelationshipNames } from '../services/characterRelationships';
 import { buildFilmLookPrompt, describeFilmLook, isFilmLookEmpty } from '../services/filmLook';
 import SketchCanvas from '../components/SketchCanvas';
@@ -1643,13 +1644,12 @@ const composeReferencePrompt = (reference: ReferenceItem, opts?: { includeCamera
         if (reference.baseAge && !/\b\d{1,3}[- ]?(?:year|yr)s?[- ]?old\b|\bage[d]?\s*\d{1,3}\b/i.test(basePrompt)) {
             extras.push(`The person looks about ${reference.baseAge} years old, not older`);
         }
+        // What makes the character recognisable comes first among the identity details.
+        extras.push(recognitionSignatureLine(reference.recognitionSignature));
         extras.push(peopleRuleFor(reference));
         extras.push(getOptionPrompt(CHARACTER_BACKGROUND_OPTIONS, reference.characterBackground));
         extras.push(getOptionPrompt(CHARACTER_PERSPECTIVE_OPTIONS, reference.characterPerspective));
-        const locks = reference.consistencyLocks || [];
-        if (locks.length > 0) {
-            extras.push(`Must keep consistent: ${locks.join(', ')}`);
-        }
+        extras.push(...lockPromptLines(reference.consistencyLocks, reference.consistencyLockStates));
         if (reference.consistencyNotes) {
             extras.push(reference.consistencyNotes);
         }
@@ -2576,7 +2576,8 @@ const CharacterSheetModal: React.FC<{
             updateOutfit(outfit.id, { clothingReferenceUrls: nextUrls });
         };
         const updateConsistencyLocks = (nextLocks: string[]) => {
-            update({ consistencyLocks: nextLocks });
+            // A lock that was removed leaves no state behind.
+            update({ consistencyLocks: nextLocks, consistencyLockStates: cleanLockStates(nextLocks, character.consistencyLockStates) });
         };
         const handleAddLock = () => {
             const value = lockInput.trim();
@@ -2983,6 +2984,17 @@ const CharacterSheetModal: React.FC<{
                                                 </select>
                                             </div>
                                         </div>
+                                        <div className="space-y-1">
+                                            <label className="text-[10px] uppercase tracking-wide text-fg-subtle" htmlFor={`signature-${character.id}`}>Recognition signature</label>
+                                            <input
+                                                id={`signature-${character.id}`}
+                                                value={character.recognitionSignature || ''}
+                                                onChange={(e) => update({ recognitionSignature: e.target.value })}
+                                                placeholder="What makes them recognisable at a glance (a red scarf, a silver bun, a limp)"
+                                                className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
+                                            />
+                                            <p className="text-[10px] text-fg-subtle">One short line. It goes first among the identity details of every picture prompt of this character.</p>
+                                        </div>
                                         <div className="space-y-2">
                                             <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Consistency Locks</label>
                                             <div className="flex gap-2">
@@ -3009,17 +3021,43 @@ const CharacterSheetModal: React.FC<{
                                             {(character.consistencyLocks || []).length > 0 && (
                                                 <div className="flex flex-wrap gap-2">
                                                     {(character.consistencyLocks || []).map((lock) => (
-                                                        <button
+                                                        <span
                                                             key={lock}
-                                                            type="button"
-                                                            onClick={() => updateConsistencyLocks((character.consistencyLocks || []).filter((item) => item !== lock))}
-                                                            className="px-2 py-1 text-[10px] rounded-full bg-accent/20 text-accent border border-accent/40"
+                                                            className={`inline-flex items-center gap-1 pl-2 pr-1 py-0.5 text-[10px] rounded-full border ${lockStateOf(character.consistencyLockStates, lock) === 'locked' ? 'bg-accent/20 text-accent border-accent/40' : 'bg-card text-fg-muted border-line'}`}
                                                         >
-                                                            {lock} ×
-                                                        </button>
+                                                            {lock}
+                                                            <select
+                                                                aria-label={`State of ${lock}`}
+                                                                value={lockStateOf(character.consistencyLockStates, lock)}
+                                                                onChange={(e) => update({ consistencyLockStates: withLockState(character.consistencyLockStates, lock, e.target.value as LockState) })}
+                                                                className="bg-transparent text-[10px] border-0 focus:ring-0 py-0"
+                                                            >
+                                                                {LOCK_STATES.map((state) => <option key={state.id} value={state.id}>{state.label}</option>)}
+                                                            </select>
+                                                            <button
+                                                                type="button"
+                                                                aria-label={`Remove ${lock}`}
+                                                                onClick={() => updateConsistencyLocks((character.consistencyLocks || []).filter((item) => item !== lock))}
+                                                                className="px-1 hover:text-fg"
+                                                            >
+                                                                ×
+                                                            </button>
+                                                        </span>
                                                     ))}
                                                 </div>
                                             )}
+                                            <div className="flex flex-wrap gap-1" aria-label="Quick-add lock groups">
+                                                {LOCK_GROUPS.filter((group) => !(character.consistencyLocks || []).some((lock) => lock.trim().toLowerCase() === group.toLowerCase())).map((group) => (
+                                                    <button
+                                                        key={group}
+                                                        type="button"
+                                                        onClick={() => updateConsistencyLocks([...(character.consistencyLocks || []), group])}
+                                                        className="px-2 py-0.5 text-[10px] rounded-full border border-dashed border-line text-fg-subtle hover:text-fg hover:border-accent"
+                                                    >
+                                                        + {group}
+                                                    </button>
+                                                ))}
+                                            </div>
                                             <textarea
                                                 value={character.consistencyNotes || ''}
                                                 onChange={(e) => update({ consistencyNotes: e.target.value })}

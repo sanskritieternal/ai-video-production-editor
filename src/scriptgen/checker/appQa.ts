@@ -1,4 +1,5 @@
 // Warnings from the app QA report (check_app_qa in check_project.py). Warnings only, never errors.
+import { locksToRepeat, parseLockStates } from '../../services/characterLocks.ts';
 import { pyRe, sortedStrings } from './py.ts';
 import { codesIn, get, type Dict, type Shot } from './text.ts';
 
@@ -73,7 +74,9 @@ export const checkAppQa = (brief: Dict, chars: Map<string, Dict>, shots: Shot[],
     if (!mv) W.push(`${lab}: cameraMovementPreset is blank; write 'none' explicitly (blank is ambiguous in the app)`);
     // 3b. the locked description of each character in frame is repeated in the prompt
     for (const cid of sortedStrings(new Set(codesIn(get(f, 'characters'))))) {
-      const locks = get(chars.get(cid) ?? new Map(), 'consistencyLocks').split(/[;,\n]/).map((x) => x.trim()).filter(Boolean);
+      const lockList = get(chars.get(cid) ?? new Map(), 'consistencyLocks').split(/[;,\n]/).map((x) => x.trim()).filter(Boolean);
+      // A Flexible or Not applicable lock (field lockStates) need not be repeated in a shot prompt.
+      const locks = locksToRepeat(lockList, parseLockStates(get(chars.get(cid) ?? new Map(), 'lockStates'), lockList).states);
       if (!locks.length) continue;
       const low = pr.toLowerCase();
       const repeated = (lock: string): boolean => {

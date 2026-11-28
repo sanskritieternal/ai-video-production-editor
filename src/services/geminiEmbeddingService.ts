@@ -11,6 +11,7 @@ import { getBase64FromUrl } from '../utils/helpers';
 import { previousInScreenOrder, shotsBeforeInScreenOrder } from '../utils/shotOrder';
 import { recordUsage } from '../utils/usageTracker';
 import { prepareVideoFileDataForGemini } from './geminiService';
+import { lockPromptLines } from './characterLocks';
 
 export const GEMINI_EMBEDDING_2_MODEL = 'gemini-embedding-2-preview';
 const GEMINI_EMBEDDING_FALLBACK_MODEL = 'gemini-embedding-001';
@@ -235,7 +236,7 @@ const buildReferenceCandidates = (shot: ShotPrompt, references: ReferenceItem[])
       `Type: ${ref.type}`,
       ref.description ? truncate(normalizeText(ref.description), 260) : '',
       ref.tags?.length ? `Tags: ${ref.tags.join(', ')}` : '',
-      ref.consistencyLocks?.length ? `Consistency locks: ${ref.consistencyLocks.join(', ')}` : '',
+      ...lockPromptLines(ref.consistencyLocks, ref.consistencyLockStates).map((line) => line.replace(/^Must keep consistent:/, 'Consistency locks:')),
       ref.consistencyNotes ? `Consistency notes: ${truncate(normalizeText(ref.consistencyNotes), 180)}` : '',
     ]
       .filter(Boolean)

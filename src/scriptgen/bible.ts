@@ -255,7 +255,7 @@ export const buildBiblePrompt = (section: BibleSection, run: Run, context: Bible
       '- description (who they are and how they look; every age word must agree with baseAge), prompt (ONE character alone on a plain background, no bystanders or creatures behind), backstory (say whether the figure is traditional, historical or invented for this film), characterGoals, characterArc, personalityNotes.',
       '- voiceNotes: for anyone who speaks, start with exactly one of Man, Woman, Boy or Girl, then the voice. speechStyle: two to four short descriptors separated by commas. gestureNotes. doDontRules: what they say or never say; for a presence that is felt but never shown, what it must not look like.',
       '- relationships: who this character is to the other characters you write here, as "Name: kind (optional note)" separated by semicolons (kind such as mentor, student, best friend, rival, ally, family); only names of characters in this list; empty for a narrator or a character alone.',
-      '- designNotes, consistencyNotes, consistencyLocks (short, literal, semicolon-separated details that must never change, such as "seven-ray gold crown"), baseAge (a number), tags (lowercase, hyphens, comma-separated).',
+      '- designNotes, consistencyNotes, consistencyLocks (short, literal, semicolon-separated details that must never change, such as "seven-ray gold crown"), lockStates (leave empty unless a lock is not strict: "lock = flexible" or "lock = scene-dependent", semicolon-separated, only locks from consistencyLocks), recognitionSignature (one short line: what makes the character recognisable at a glance), baseAge (a number), tags (lowercase, hyphens, comma-separated).',
     ].join('\n');
   }
   return [...head,

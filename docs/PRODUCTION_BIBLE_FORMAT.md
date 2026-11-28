@@ -86,7 +86,7 @@ characterArc, personalityNotes, voiceNotes, speechStyle, gestureNotes,
 doDontRules, outfits[], baseAge, ageVariants[],
 elevenLabsVoiceId, elevenLabsModelId, elevenLabsOutputFormat,
 characterPerspective, characterBackground, consistencyLocks[],
-relationships, consistencyNotes, tags[]
+relationships, lockStates, recognitionSignature, consistencyNotes, tags[]
 ```
 
 This is the richest reference type — it covers exactly the
@@ -468,7 +468,7 @@ link to a region by name without knowing its generated id.
 ### `project_upsert_reference` — Characters/Environments/Props/Products (§4/§5)
 
 Covers: `id`, `type`, `name`, `description`, `prompt`, `tags[]`,
-`consistencyNotes`, `consistencyLocks[]`, `relationships`, `baseReferenceMode`,
+`consistencyNotes`, `consistencyLocks[]`, `relationships`, `lockStates`, `recognitionSignature`, `baseReferenceMode`,
 `perspective`, `background`, `backstory`, `characterGoals`,
 `characterArc`, `personalityNotes`, `voiceNotes`, `speechStyle`,
 `gestureNotes`, `doDontRules`, `designNotes`, `baseAge`,
