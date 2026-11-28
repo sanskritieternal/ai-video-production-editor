@@ -10,7 +10,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
-- Nothing recorded yet.
+- **The Script Generator checker warns about locks written with commas.** A character whose `consistencyLocks` has commas and no semicolon now gets a warning ("...so the app reads it as ONE lock; separate the locks with semicolons"). The app makes one lock for each semicolon, so a comma list became one long lock and a lock state could not name a single detail of it. The Python checker in the generator folder gives the same line, and the generator's step file, reference, workbook and example now say to use semicolons (GEN-039). It is a warning, never an error; a comma inside one of several locks is fine.
 
 ### Fixed
 
