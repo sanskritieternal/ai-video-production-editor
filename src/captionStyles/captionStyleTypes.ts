@@ -1,0 +1,55 @@
+/**
+ * A caption look is data, not code (plan 35, future-improvements/35-caption-style-library.md).
+ * Every look here is drawn again with our own name; none copies another product's style names.
+ */
+
+export type CaptionPosition = 'top' | 'middle' | 'bottom';
+
+/** How a cue arrives. `typewriter` shows each word when it is said. */
+export type CaptionAnimation = 'none' | 'fade' | 'pop' | 'slide-up' | 'typewriter';
+
+/**
+ * What the word being said looks like. `word-colour` sweeps the highlight colour through the word (ASS karaoke),
+ * `word-pop` makes it bigger and coloured, `word-box` puts a coloured block behind it.
+ */
+export type CaptionHighlightMode = 'none' | 'word-colour' | 'word-pop' | 'word-box';
+
+/** `ass` looks burn in through the ffmpeg ass filter. `canvas` looks (glow, rounded boxes, hand-drawn lines) need the canvas renderer. */
+export type CaptionRenderer = 'ass' | 'canvas';
+
+export type CaptionStyle = {
+  id: string;
+  name: string;
+  /** One short line: what it suits. */
+  bestFor: string;
+  /** Font family. Must exist on the computer that renders (see captionStyleFonts). */
+  font: string;
+  /** Text size as a percent of the shorter side of the picture (5.4 is the old single look). */
+  size: number;
+  bold: boolean;
+  italic?: boolean;
+  uppercase: boolean;
+  /** Text colour, #RRGGBB. */
+  primary: string;
+  /** Colour of the word being said, #RRGGBB. */
+  highlight: string;
+  /** Outline colour, #RRGGBB. */
+  outline: string;
+  /** Outline width as a percent of the text size (0 for none). */
+  outlineWidth: number;
+  /** Shadow distance as a percent of the text size (0 for none). */
+  shadow: number;
+  /** A solid block behind the line. Always opaque: libass draws one box per letter, so a see-through box shows dark stripes where they overlap. */
+  box?: { colour: string; padding: number };
+  position: CaptionPosition;
+  /** Extra distance from the edge, percent of the picture height (positive moves the text inwards). */
+  offset?: number;
+  /** Most words on screen at once. */
+  wordsPerLine: number;
+  animation: CaptionAnimation;
+  highlightMode: CaptionHighlightMode;
+  renderer: CaptionRenderer;
+};
+
+/** The few things a person changes on top of a look, saved as a per-project preset. */
+export type CaptionStyleOverrides = Partial<Pick<CaptionStyle, 'primary' | 'highlight' | 'outline' | 'size' | 'position' | 'wordsPerLine' | 'uppercase'>>;
