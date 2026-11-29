@@ -6,14 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- Script Generator, step 6, extras: the YouTube metadata as a form (three titles and the one you recommend, description, tags, hashtags, thumbnail brief, pinned comment, upload settings, what to decide by hand). The chapters are calculated from the shots and the links come from the opened sources in the bible; the model can draft the rest, and its answer is read strictly (three titles or none, only codes and shots that exist, yes or no and the disclosure from their lists). The generator's checker runs on the file. The file is part of the package of step 5 and can be downloaded. The extras are optional: skip them or write YouTube metadata even when the brief says none.
-- Script Generator, step 5, check and package: the generator's checker runs on the five files together (brief, research, bible, script, shots), errors and warnings are listed by file, and the screen shows what the app's own package importer reads back from them (title, shots and scenes, characters, places, props, words of script, chapters, sources). The five files can be downloaded one by one or all at once, and the package is approved when no error is left. Reopening any earlier step reopens it.
-- **A film look next to the art style.** Script step, Visual Style now has two tabs: Art style (as before) and Film look. The film look says how the picture is rendered (colour, tone, texture, air, lens) and is added to every picture and video prompt of the project. 79 entries in six types (30 complete looks, 12 palettes, 6 atmospheres, 18 film and medium looks, 5 tonal, 8 optical) with a type filter and search; pick one complete look as the primary and one lighter secondary, and one layer per other type. A strength slider (Off, Subtle, Light, Balanced, Strong, Extreme) sets how far it goes, "Lock film look" freezes the film look for the whole production (the art style is not affected), and advice-only warnings flag clashes such as High Key with Obsidian. Names of film stocks and processes are labels only ("Portra-inspired"): the picture prompt carries a generic description, never the brand. Checked with VEO Studio on one character: no film look, Amber, Noir, and Pastel with a Super 8 layer (APP-121).
-- **Picture checks can use Claude Code instead of Gemini.** Settings, Local agents has a new "Picture checks" choice (Gemini by default). With Claude Code chosen, Check frames, the continuity review, the photoreal check, burst analysis and the picture questions in QA and the Assistant send the picture to your own Claude Code sign-in (no Gemini key, no tools, no project files; large pictures are shrunk to 1568 px first). There is no automatic fallback: if the chosen one fails, the check says so (APP-115).
-- **34 more camera movements** (50 in all) in the Filming camera movement dropdown, grouped: Crash, Snap and Whip Zoom, Pull Back Reveal, Whip Pan, Pan and Tilt Reveal, Arc Left and Right, Orbit Reveal, Parallax, Crane, Jib and Pedestal Up and Down, Aerial Rise and Descent, Low-Angle Rise, FPV Drone, Shoulder Follow, Snorricam, Side, Backward, Forward and 360 Tracking, Lead and Follow Shot, Slow Motion, Speed Ramp, Time-lapse, Hyperlapse and Bullet Time. Each was filmed once with VEO Studio from one close-up frame: 16 followed, 11 partly, 7 did not show the movement (Pan Reveal, Crane Down, Aerial Descent, Shoulder Follow, Forward Tracking, Slow Motion, Speed Ramp). Those seven and Bullet Time (the camera orbits but nothing freezes) are marked "may not work" in the dropdown. The script generator's preset list and checker accept the new ids (APP-118).
-- **20 more lighting presets** (39 in all) from the 36 lighting styles list: Soft Mist, Even Daylight, Overcast Light, Sunrise / Dawn, Sunset / Dusk, Moonlight, Tungsten Light, Fluorescent Light, Spotlight, High-Key Lighting, Firelight, Colored Gel Lighting, Loop, Top, Underlighting, Bounce, Diffused, Direct Flash, Strobe and Laser. Each has a picture made with the VEO Studio image model. The lighting picker now shows three sections (natural and environmental, artificial and studio, advanced cinematic and portrait), and Direct Flash, Strobe and Laser carry a "May not work" badge because a still picture or short clip may not show them well. The script generator's preset list and checker accept the new ids (APP-117).
-- **32 face expressions instead of 8** for the character sheet. The Expressions row now has a Core row (18) and a More row (14: Sarcastic, Mischievous, Suspicious, Exhausted, Determined, Devotional, Peaceful, Compassionate, Nostalgic, Shocked, Guilty, Relieved, Awe, Melancholy). The new ones add a short face description to the picture prompt; the original eight keep their wording (APP-120).
-- **27 more genre chips and a Decades group of era chips on the World page.** Genres: two new groups, Artistic and experimental (Surrealism, Absurdist, Experimental, Avant-garde, Magical realism, Allegory, Existential drama, Abstract visual, Visual poetry, Art film) and Music and performance (Music video, Experimental music video, Dance film, Concert film, Performance film, Fashion film, Commercial and advertisement), and 10 more in the existing groups (Pastoral drama, Tragedy, Pulp fiction, Gothic, Spaghetti western, Colonial drama, Frontier drama, Social, Ethnographic and Science documentary). "Noir" was left out because "Noir crime" and "Neo-noir" exist. Eras: a Decades group (1920s to 2020s, Today, Timeless). 120 genre chips in 12 groups and 60 era chips in 7 groups now.
+- Nothing recorded yet.
 
 ### Changed
 
@@ -25,6 +18,78 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Removed
 
 - Nothing recorded yet.
+
+## [3.2.129] - 2026-11-29
+
+Script Generator steps 5 and 6: the whole-package check and the YouTube extras (APP-147).
+
+### Added
+
+- Script Generator, step 6, extras: the YouTube metadata as a form (three titles and the one you recommend, description, tags, hashtags, thumbnail brief, pinned comment, upload settings, what to decide by hand). The chapters are calculated from the shots and the links come from the opened sources in the bible; the model can draft the rest, and its answer is read strictly (three titles or none, only codes and shots that exist, yes or no and the disclosure from their lists). The generator's checker runs on the file. The file is part of the package of step 5 and can be downloaded. The extras are optional: skip them or write YouTube metadata even when the brief says none.
+- Script Generator, step 5, check and package: the generator's checker runs on the five files together (brief, research, bible, script, shots), errors and warnings are listed by file, and the screen shows what the app's own package importer reads back from them (title, shots and scenes, characters, places, props, words of script, chapters, sources). The five files can be downloaded one by one or all at once, and the package is approved when no error is left. Reopening any earlier step reopens it.
+
+## [3.2.128] - 2026-11-29
+
+Packaged and tagged v3.2.128 from main after PRs #99 and #101: a warning for comma-separated consistency locks in the Script Generator checker (GEN-039), and the VEO Studio default port (APP-152).
+
+### Changed
+
+- **The Script Generator checker warns about locks written with commas.** A character whose `consistencyLocks` has commas and no semicolon now gets a warning ("...so the app reads it as ONE lock; separate the locks with semicolons"). The app makes one lock for each semicolon, so a comma list became one long lock and a lock state could not name a single detail of it. The Python checker in the generator folder gives the same line, and the generator's step file, reference, workbook and example now say to use semicolons (GEN-039). It is a warning, never an error; a comma inside one of several locks is fine.
+
+### Fixed
+
+- **The VEO Studio connection now defaults to port 38108, and the first-run check finds VEO Studio on 38108 or 51008.** VEO Studio v1.6 and later answer on port 38108, but the editor's default address was still the 51008 of v1.5.8, so a connection saved with the default could not reach VEO Studio and the first-run hint "VEO Studio is running on this computer" never showed. Picking the VEO Studio API type in Settings now fills in `http://127.0.0.1:38108/v1`; the first-run check tries 38108, then 51008, so an older VEO Studio is still found (APP-152). Checked from source in an isolated editor with VEO Studio running on 38108: the first-run screen shows the hint, the packaged 3.2.127 does not, and the Settings prefill reads 38108.
+
+## [3.2.127] - 2026-11-28
+
+Packaged and tagged v3.2.127 from main after PRs #89 to #96: the four parts of APP-149 (pose sheet, relationships, lock states with a recognition signature, change history) and the follow-ups to 3.2.125 (the film look agent tools, the Photoreal check without a Gemini key, camera movement caveats).
+
+### Added
+
+- **A change history on the character sheet.** The Versions tab has a Change history: what changed, why, how long it holds (Permanent, Story arc, Episode, Scene, Temporary) and from which scene. Add entries by hand; the editor also writes one by itself when a consistency lock is added, removed or changes state, and when another picture version is chosen as the primary. Entries can be removed, are kept oldest first and capped at 200. The agent tool `project_upsert_reference` takes `changeNote` ("what | why | scope | scene"), writes lock changes to the history by itself and shows the last 20 entries on a full read (APP-149, part 4 of 4).
+- **Lock states and a recognition signature on the character sheet.** Each consistency lock on the Look tab now has a state: Locked (the default, so every old lock reads as Locked), Flexible, Scene-dependent or Not applicable; quick-add chips offer the framework's nine groups (Face, Hair, Eyes, Body, Skin, Costume, Signature colours, Accessories, Species features). Picture prompts say Locked locks as "must keep consistent" and Scene-dependent ones as "keep the same within one scene"; Flexible and Not applicable locks are left out. A new Recognition signature line (what makes the character recognisable at a glance) goes first among the identity details of every picture prompt. The agent tool `project_upsert_reference` takes `lockStates` and `recognitionSignature`. In the script generator's bible, each character block can have optional `lockStates` and `recognitionSignature` lines: the importer and the wizard read and write them, both checkers warn about a malformed lock state, and neither expects a Flexible or Not applicable lock to be repeated in a shot prompt (APP-149, part 3 of 4).
+- **Relationships between characters.** The character sheet's Bio tab has a Relationships list: who this character is to another character of the project, the kind (a mentor, a rival, a best friend; the framework's 18 kinds are suggested, any word works) and a short note. When two related characters share a shot, the continuity review and the video prompt writer are told how they should behave toward each other. The agent tool `project_upsert_reference` takes `relationships` ("Bolt: best friend (note); Ana: student"). The script generator's production bible has a new optional `relationships` line in each character block: the importer reads it (a bad entry or an unknown name is a warning, not a lost character), the wizard writes it, and both checkers warn about it (APP-149, part 2 of 4).
+- **A pose sheet on the character sheet.** The Look tab has a new Pose Set under the Expression Set: 12 poses from the Character Sheet Master Framework (Neutral Standing, Sitting, Walking, Running, Resting, Working, Thinking, Listening, Speaking, Greeting, Praying, Dancing). Pick the poses and Generate makes one whole-body picture each from the base picture, keeping face, hair, outfit and proportions; you can also add a pose by hand, upload your own picture, clear or remove it. Poses are saved with the project as files and load back (APP-149, part 1 of 4).
+- **Two agent tools for the film look.** `project_get_film_look` reads the film look, the prompt text it adds, advice-only warnings and the library of looks by type; `project_update_film_look` sets the primary, secondary, layers, strength and lock by id or by the name shown in the editor (only the fields passed change). A locked film look refuses changes until a call passes `locked: false` (APP-121).
+
+### Changed
+
+- **Two camera movements say what they need.** Crane Down and Aerial Descent do not move from a close-up portrait but do come down to street level from a high or wide frame, so the dropdown now shows them as "(needs a high or wide frame)" instead of "may not work". The test notes of Pan Reveal, Shoulder Follow, Forward Tracking, Slow Motion and Speed Ramp now name both tries (close-up and wide frame) (APP-118).
+
+### Fixed
+
+- **The Photoreal check no longer asks for a Gemini key when Claude Code is the chosen picture checker.** It refused to run without a key before it reached the picture provider (APP-115).
+
+### Removed
+
+- Nothing recorded yet.
+
+## [3.2.126] - 2026-11-28
+
+Packaged and tagged v3.2.126 (the tag is on 3685c7a and is pushed). Checked in the packaged exe in an isolated profile: the Kokoro English and Hindi voices, the speaker tools (0.91 same voice, 0.71 different), Whisper small in Hindi, OCR of an image-only PDF, and the Whisper model and language warning. Not checked: macOS, the installer, the voice changer.
+
+### Added
+
+- **A new take or a changed voice is compared with the character's reference voice.** On the Voice page, a line made again with New take (a paid engine) or changed into a character's voice with the voice changer is now compared with the reference voice of that character, like the lines of a batch: the clip is badged "same voice" or "different voice" with the score, and a notice says when it sounds like another voice. Before, only the lines of a Speak batch were compared. Checked live from source with an ElevenLabs stand-in over `window.fetch` that answered with real recordings (the reference voice first, another man's voice for the second take): the first line scored 0.91 (same voice), the new take scored 0.65 and was badged "different voice" with the notice. The voice changer path is the same call and was not run (it needs a real ElevenLabs account).
+- **The Offline transcription box warns about a choice that was measured to read badly:** Whisper base with Hindi or Gujarati ("cannot read this language: choose Whisper small"), turbo with Hindi ("repeats one syllable"), and small or turbo with Gujarati ("comes out in Devanagari letters"). Other languages were not measured, so nothing is said about them.
+
+### Changed
+
+- `NOTICE` credits the offline components: sherpa-onnx (Apache-2.0), Kokoro (Apache-2.0, with the eSpeak NG data of its archive), pyannote segmentation 3.0 (MIT), the WeSpeaker CAM++ speaker embedding (CC-BY-4.0, trained on VoxCeleb: the credit it asks for), OpenAI Whisper (MIT) and Tesseract with tesseract.js and the tessdata_fast language files (Apache-2.0).
+- The Import button's tooltip on the Voice page says that a scanned PDF is read with OCR.
+
+## [3.2.125] - 2026-11-28
+
+Packaged and tagged v3.2.125 from main after PRs #80 to #85 (the six planned items: chips, expressions, lighting, camera movements, Claude picture checks, film look). 3.2.124 is used by another branch and skipped.
+
+### Added
+
+- **A film look next to the art style.** Script step, Visual Style now has two tabs: Art style (as before) and Film look. The film look says how the picture is rendered (colour, tone, texture, air, lens) and is added to every picture and video prompt of the project. 79 entries in six types (30 complete looks, 12 palettes, 6 atmospheres, 18 film and medium looks, 5 tonal, 8 optical) with a type filter and search; pick one complete look as the primary and one lighter secondary, and one layer per other type. A strength slider (Off, Subtle, Light, Balanced, Strong, Extreme) sets how far it goes, "Lock film look" freezes the film look for the whole production (the art style is not affected), and advice-only warnings flag clashes such as High Key with Obsidian. Names of film stocks and processes are labels only ("Portra-inspired"): the picture prompt carries a generic description, never the brand. Checked with VEO Studio on one character: no film look, Amber, Noir, and Pastel with a Super 8 layer (APP-121).
+- **Picture checks can use Claude Code instead of Gemini.** Settings, Local agents has a new "Picture checks" choice (Gemini by default). With Claude Code chosen, Check frames, the continuity review, the photoreal check, burst analysis and the picture questions in QA and the Assistant send the picture to your own Claude Code sign-in (no Gemini key, no tools, no project files; large pictures are shrunk to 1568 px first). There is no automatic fallback: if the chosen one fails, the check says so (APP-115).
+- **34 more camera movements** (50 in all) in the Filming camera movement dropdown, grouped: Crash, Snap and Whip Zoom, Pull Back Reveal, Whip Pan, Pan and Tilt Reveal, Arc Left and Right, Orbit Reveal, Parallax, Crane, Jib and Pedestal Up and Down, Aerial Rise and Descent, Low-Angle Rise, FPV Drone, Shoulder Follow, Snorricam, Side, Backward, Forward and 360 Tracking, Lead and Follow Shot, Slow Motion, Speed Ramp, Time-lapse, Hyperlapse and Bullet Time. Each was filmed once with VEO Studio from one close-up frame: 16 followed, 11 partly, 7 did not show the movement (Pan Reveal, Crane Down, Aerial Descent, Shoulder Follow, Forward Tracking, Slow Motion, Speed Ramp). Those seven and Bullet Time (the camera orbits but nothing freezes) are marked "may not work" in the dropdown. The script generator's preset list and checker accept the new ids (APP-118).
+- **20 more lighting presets** (39 in all) from the 36 lighting styles list: Soft Mist, Even Daylight, Overcast Light, Sunrise / Dawn, Sunset / Dusk, Moonlight, Tungsten Light, Fluorescent Light, Spotlight, High-Key Lighting, Firelight, Colored Gel Lighting, Loop, Top, Underlighting, Bounce, Diffused, Direct Flash, Strobe and Laser. Each has a picture made with the VEO Studio image model. The lighting picker now shows three sections (natural and environmental, artificial and studio, advanced cinematic and portrait), and Direct Flash, Strobe and Laser carry a "May not work" badge because a still picture or short clip may not show them well. The script generator's preset list and checker accept the new ids (APP-117).
+- **32 face expressions instead of 8** for the character sheet. The Expressions row now has a Core row (18) and a More row (14: Sarcastic, Mischievous, Suspicious, Exhausted, Determined, Devotional, Peaceful, Compassionate, Nostalgic, Shocked, Guilty, Relieved, Awe, Melancholy). The new ones add a short face description to the picture prompt; the original eight keep their wording (APP-120).
+- **27 more genre chips and a Decades group of era chips on the World page.** Genres: two new groups, Artistic and experimental (Surrealism, Absurdist, Experimental, Avant-garde, Magical realism, Allegory, Existential drama, Abstract visual, Visual poetry, Art film) and Music and performance (Music video, Experimental music video, Dance film, Concert film, Performance film, Fashion film, Commercial and advertisement), and 10 more in the existing groups (Pastoral drama, Tragedy, Pulp fiction, Gothic, Spaghetti western, Colonial drama, Frontier drama, Social, Ethnographic and Science documentary). "Noir" was left out because "Noir crime" and "Neo-noir" exist. Eras: a Decades group (1920s to 2020s, Today, Timeless). 120 genre chips in 12 groups and 60 era chips in 7 groups now.
 
 ## [3.2.124] - 2026-11-28
 
@@ -44,6 +109,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Removed
 
 - Nothing recorded yet.
+
 ## [3.2.123] - 2026-11-27
 
 Packaged and tagged v3.2.123. This build also holds 3.2.114 to 3.2.122, which were built and checked from source only (the version numbers 3.2.114 to 3.2.117 were kept free for this branch).

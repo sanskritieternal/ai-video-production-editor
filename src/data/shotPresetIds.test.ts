@@ -91,3 +91,9 @@ test('the lighting list has 39 lights in three groups, every one with a picture 
   // A light's prompt never names a trademark or a person.
   for (const [, prompt] of source.matchAll(/prompt: '([^']+)'/g)) assert.ok(prompt.length > 20 && prompt.length < 200, prompt);
 });
+
+test('two movements work only from a high or wide start frame and say so; the others with a note may not work at all', () => {
+  const caveats = CAMERA_MOVEMENT_PRESETS.filter((preset) => preset.caveat).map((preset) => [preset.id, preset.caveat]);
+  assert.deepEqual(caveats, [['crane-down', 'needs a high or wide frame'], ['aerial-descent', 'needs a high or wide frame']]);
+  for (const preset of CAMERA_MOVEMENT_PRESETS.filter((entry) => entry.caveat)) assert.ok(preset.note, `${preset.id} keeps its test note`);
+});

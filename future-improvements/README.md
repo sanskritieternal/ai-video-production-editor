@@ -36,6 +36,13 @@ Ideas from the full QA of `03_Ayurveda_Beyond_Herbs` (2026-11-20). Nothing here 
 | 30 | [More Genre and Era chips (from the genre and era reference lists)](30-genre-era-chips-from-reference-lists.md) | Useful |
 | 31 | [Character sheet: more expressions, pose sheet, relationships, lock states](31-character-sheet-framework.md) | Useful |
 | 32 | [A film look layer next to the art style (large, needs a design talk)](32-film-look-layer.md) | Useful |
+| 33 | [Reel Maker: voiced vertical reel or product ad (large, 4 phases)](33-reel-maker.md) | Useful |
+| 34 | [Studio Tools master plan and conflict map](34-studio-tools-master-plan.md) | Useful |
+| 35 | [Caption style library (build first)](35-caption-style-library.md) | Useful |
+| 36 | [Promo templates (large)](36-promo-templates.md) | Useful |
+| 37 | [Explainer videos: whiteboard and stickman (large, later)](37-explainer-videos.md) | Useful |
+| 38 | [Analysis tools: image to prompt, master prompt, breakdown (small)](38-analysis-tools.md) | Useful |
+| 39 | [Design system decision (decided: keep ours)](39-design-system-decision.md) | Decided |
 
 Suggested order: 01, then 02, then 04.
 

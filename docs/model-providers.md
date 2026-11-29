@@ -46,7 +46,8 @@ project overrides in Image, Video, Project Hub, and Sound, and custom-video sele
 
 In the desktop editor, open **Settings → AI providers → Custom self-hosted video API**
 and select **API type → VEO Studio**. Copy the base URL from VEO Studio's API page,
-including `/v1` (for example `http://127.0.0.1:51008/v1`), and enter its API key locally.
+including `/v1` (for example `http://127.0.0.1:38108/v1`; VEO Studio v1.5.x used port 51008), and enter its API key locally.
+The editor fills in port 38108 when you pick the VEO Studio API type, and its first-run check looks for VEO Studio on both ports.
 Start VEO Studio's API Engine on the same computer. Select **Custom self-hosted video**
 as the default video provider or choose it manually in Video Generation or Project Hub.
 

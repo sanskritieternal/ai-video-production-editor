@@ -23,6 +23,10 @@ import {
 } from '../data/shotPresetIds.ts';
 import { applyProjectPackage, parseProjectPackage, summarizeProjectPackage, type PackageFile } from './projectPackage.ts';
 import { describeConsent, describeProfile } from './characterVoice.ts';
+import { cleanLockStates, formatLockStates, parseLockStates } from './characterLocks.ts';
+import { appendChanges, describeChange, lockChangeEntries, makeChange, parseChangeNote } from './characterHistory.ts';
+import { formatRelationshipList, normalizeRelationshipKind, parseRelationshipList, type CharacterRelationship } from './characterRelationships.ts';
+import { buildFilmLookPrompt, describeFilmLook, filmLookLibrary, filmLookWarnings, isFilmLookEmpty, normalizeFilmLook, resolveFilmLookId, type FilmLookSettings } from './filmLook.ts';
 
 export type ProjectAgentPhase = 'script' | 'worldbuilding' | 'director' | 'concept' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing';
 export const PROJECT_AGENT_PHASES: ProjectAgentPhase[] = ['script', 'worldbuilding', 'director', 'concept', 'scene_wall', 'storyboard', 'filming', 'review', 'marketing'];
@@ -45,7 +49,7 @@ const ENVIRONMENT_TIMES_OF_DAY = ['auto', 'day', 'night', 'sunset', 'sunrise'] a
 const REFERENCE_TEXT_FIELDS = [
   'backstory', 'characterGoals', 'characterArc', 'personalityNotes', 'voiceNotes', 'speechStyle',
   'gestureNotes', 'doDontRules', 'designNotes', 'propStatePrompt', 'leaveOut', 'brandingColorNotes',
-  'brandingApplicationPrompt', 'elevenLabsVoiceId', 'elevenLabsModelId', 'elevenLabsOutputFormat',
+  'brandingApplicationPrompt', 'elevenLabsVoiceId', 'elevenLabsModelId', 'elevenLabsOutputFormat', 'recognitionSignature',
 ] as const;
 export const PRODUCTION_FORMAT_IDS: NonNullable<StoryBible['productionFormat']>[] = ['feature', 'short', 'commercial', 'microdrama', 'music-video', 'documentary', 'social', 'explainer', 'audiobook', 'animated-series', 'podcast', 'corporate', 'game-trailer'];
 const PROJECT_TYPES: NonNullable<StoryBible['projectType']>[] = ['teaser', 'trailer', 'short', 'feature', 'commercial', 'micro-drama', 'reelshort', 'explainer', 'documentary-treatment', 'audiobook', 'series-pilot', 'social-short'];
@@ -156,6 +160,30 @@ export const dropContextOfReference = (shots: ShotPrompt[], reference: Pick<Refe
   return changed ? next : shots;
 };
 
+/**
+ * The relationships a call writes: the text form ("Bolt: best friend (rides on her shoulder); Mother Sparrow: ally") or a list
+ * of { withName, kind, note }. It replaces the whole list; an empty string or list clears it. Undefined means "leave as it is".
+ */
+const relationshipsFromInput = (value: unknown, _makeId: () => string): CharacterRelationship[] | undefined => {
+  if (value === undefined) return undefined;
+  // Every entry gets its own id: the id factory of a call may hand out one id for the whole call.
+  const makeId = () => `rel-${Date.now().toString(36)}-${Math.random().toString(16).slice(2, 10)}`;
+  if (Array.isArray(value)) {
+    return value.map((entry, index) => {
+      const row = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>;
+      const withName = asString(row.withName ?? row.with ?? row.name)?.trim();
+      const kind = asString(row.kind ?? row.type)?.trim();
+      if (!withName || !kind) throw new Error(`relationships[${index}] needs a character name (withName) and a kind.`);
+      const note = asString(row.note)?.trim();
+      return { id: makeId(), withName, kind: normalizeRelationshipKind(kind), ...(note ? { note } : {}) };
+    });
+  }
+  if (typeof value !== 'string') throw new Error('relationships must be text like "Bolt: best friend (note); Ana: teacher" or a list of { withName, kind, note }.');
+  const { relationships, skipped } = parseRelationshipList(value, makeId);
+  if (skipped.length) throw new Error(`These relationships need the form "Name: kind (optional note)": ${skipped.join(' | ')}`);
+  return relationships.map((entry) => ({ ...entry, kind: normalizeRelationshipKind(entry.kind) }));
+};
+
 /** Create or update one reference; matched by id, else by type + name. */
 export const upsertReference = (references: ReferenceItem[], input: Record<string, unknown>, makeId: () => string) => {
   const type = asString(input.type) as ReferenceItem['type'] | undefined;
@@ -175,6 +203,7 @@ export const upsertReference = (references: ReferenceItem[], input: Record<strin
     tags: asStringArray(input.tags),
     consistencyNotes: asString(input.consistencyNotes),
     consistencyLocks: asStringArray(input.consistencyLocks),
+    relationships: relationshipsFromInput(input.relationships, makeId),
     baseAge: asNumber(input.baseAge),
     baseReferenceMode: (['auto', 'neutral', 'outfit'] as const).find((mode) => mode === input.baseReferenceMode),
     characterPerspective: (['auto', 'close_up', 'full_body', 'side', 'profile_full', 'back'] as const).find((value) => value === input.perspective),
@@ -186,6 +215,34 @@ export const upsertReference = (references: ReferenceItem[], input: Record<strin
     environmentCoverageZones: asStringArray(input.environmentCoverageZones),
     ...textPatch,
   });
+  // Lock states are read against the locks the reference will have; changing the locks drops the states of locks that are gone.
+  const locksAfter = (patch.consistencyLocks as string[] | undefined) ?? existing?.consistencyLocks ?? [];
+  if (input.lockStates !== undefined) {
+    if (typeof input.lockStates !== 'string') throw new Error('lockStates must be text like "red scarf = scene-dependent; face = flexible".');
+    const parsed = parseLockStates(input.lockStates, locksAfter);
+    if (parsed.skipped.length) throw new Error(`These lock states need the form "lock = locked | flexible | scene-dependent | not applicable" for a lock in consistencyLocks: ${parsed.skipped.join(' | ')}`);
+    (patch as Record<string, unknown>).consistencyLockStates = parsed.states;
+  } else if (patch.consistencyLocks !== undefined) {
+    (patch as Record<string, unknown>).consistencyLockStates = cleanLockStates(locksAfter, existing?.consistencyLockStates);
+  }
+  // The change history: lock changes are written by themselves, and changeNote adds one entry by hand.
+  const newEntries = [] as ReturnType<typeof makeChange>[];
+  // Every entry gets its own id: the id factory of a call may hand out one id for the whole call.
+  const makeEntry = (entry: Parameters<typeof makeChange>[0]) => makeChange(entry, () => Date.now(), () => `chg-${Date.now().toString(36)}-${Math.random().toString(16).slice(2, 10)}`);
+  if (existing && ('consistencyLocks' in patch || 'consistencyLockStates' in patch)) {
+    newEntries.push(...lockChangeEntries(
+      { locks: existing.consistencyLocks, states: existing.consistencyLockStates },
+      { locks: (patch.consistencyLocks as string[] | undefined) ?? existing.consistencyLocks, states: 'consistencyLockStates' in patch ? (patch as Record<string, unknown>).consistencyLockStates as ReferenceItem['consistencyLockStates'] : existing.consistencyLockStates },
+      makeEntry,
+    ));
+  }
+  if (input.changeNote !== undefined) {
+    if (typeof input.changeNote !== 'string') throw new Error('changeNote must be text like "what | why | scope | scene".');
+    const note = parseChangeNote(input.changeNote);
+    if ('error' in note) throw new Error(note.error);
+    newEntries.push(makeEntry(note));
+  }
+  if (newEntries.length) (patch as Record<string, unknown>).changeHistory = appendChanges(existing?.changeHistory, newEntries);
   const image = mediaFrom(input, 'image');
   if (existing) {
     let next: ReferenceItem = { ...existing, ...patch };
@@ -443,6 +500,10 @@ export const summarizeReference = (ref: ReferenceItem, full = false) => clean({
     doDontRules: ref.doDontRules,
     designNotes: ref.designNotes,
     consistencyLocks: ref.consistencyLocks?.length ? ref.consistencyLocks : undefined,
+    lockStates: formatLockStates(ref.consistencyLocks, ref.consistencyLockStates) || undefined,
+    recognitionSignature: ref.recognitionSignature,
+    changeHistory: ref.changeHistory?.length ? ref.changeHistory.slice(-20).map(describeChange) : undefined,
+    relationships: ref.relationships?.length ? formatRelationshipList(ref.relationships) : undefined,
     baseAge: ref.baseAge,
     characterPerspective: ref.characterPerspective,
     characterBackground: ref.characterBackground,
@@ -508,6 +569,8 @@ const AGENT_TOOL_LABELS: Record<string, string> = {
   project_update_story: 'Writing the story',
   project_update_world: 'Building the world',
   project_update_creative_dna: 'Setting the director DNA',
+  project_get_film_look: 'Reading the film look',
+  project_update_film_look: 'Setting the film look',
   project_upsert_research_sources: 'Saving research sources',
   project_list_research_sources: 'Reading research sources',
   project_upsert_extra_assets: 'Writing marketing deliverables',
@@ -695,6 +758,26 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
     },
   },
   {
+    name: 'project_get_film_look',
+    description: 'Read the project film look (how pictures are rendered: colour, tone, texture, air, lens), the prompt text it adds to every picture and video prompt, any advice-only warnings, and the library of looks by type with their ids.',
+    parameters: { type: 'object', properties: {} },
+  },
+  {
+    name: 'project_update_film_look',
+    description: 'Set the project film look, next to the art style. Only the fields you pass change. A complete look is the primary (and at most one lighter secondary); palettes, atmospheres, film and medium looks, tonal and optical looks are layers, one per type. A locked film look refuses changes until you pass locked: false.',
+    parameters: {
+      type: 'object',
+      properties: {
+        primary: str('The primary complete look: its id or name (e.g. "amber", "Divine Gold"). "none" clears it and the secondary.'),
+        secondary: str('An optional lighter second complete look, id or name. "none" clears it. Needs a primary.'),
+        layers: { type: 'array', items: { type: 'string' }, description: 'The layers to use, ids or names (e.g. ["Mist", "Fine Grain Cinema"]). Replaces the current layers; one per type is kept. Pass [] to clear them.' },
+        intensity: num('Strength 0 to 100: 0 off, 1-20 subtle, 21-40 light, 41-60 balanced (default 50), 61-80 strong, 81-100 extreme.'),
+        locked: { type: 'boolean', description: 'Lock the film look for the whole production (the art style is not affected).' },
+        clear: { type: 'boolean', description: 'Remove the primary, secondary and layers.' },
+      },
+    },
+  },
+  {
     name: 'project_upsert_research_sources',
     description: 'Add or edit research source citations (matched by url) — the links a shot\'s notes or script cite as evidence.',
     parameters: {
@@ -799,6 +882,10 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
         background: str('Characters only: backdrop of the reference image — auto (as the prompt says), white, black, green (screen) or natural (their environment, for cinematic portraits).'),
         voiceOnly: { type: 'boolean', description: 'Characters only: heard but never shown (a narrator). No reference image is generated for them and they are never attached to a shot as visual context; setting it also takes them out of the context already saved on shots.' },
         consistencyLocks: strList('Short traits that must never change (e.g. "red scarf", "scar over left eyebrow").'),
+        lockStates: str('Characters only: how strict each lock is, as "lock = state" separated by semicolons, state one of locked (the default), flexible, scene-dependent, not applicable, e.g. "red scarf = scene-dependent; face = flexible". Locks must be in consistencyLocks. Replaces all states; an empty string makes every lock Locked. Flexible and not applicable locks are left out of picture prompts.'),
+        changeNote: str('Characters only: adds one entry to the change history, written "what | why | scope | scene" (only the what is needed), scope one of permanent, arc, episode, scene, temporary, e.g. "Cut her hair | after the fire | arc | Scene 4". Changes to consistencyLocks and lockStates are written to the history automatically.'),
+        recognitionSignature: str('Characters only: one short line, what makes the character recognisable at a glance (e.g. "a red scarf and a silver bun"). Put first among the identity details of every picture prompt.'),
+        relationships: str('Characters only: who this character is to the others, as "Name: kind (optional note)" separated by semicolons, e.g. "Bolt: best friend (rides on her shoulder); Ana: student". Replaces the whole list; an empty string clears it. A list of { withName, kind, note } also works. Read when related characters share a shot.'),
         baseAge: num('Characters only: age in years of the base look.'),
         backstory: str('Characters: backstory.'),
         characterGoals: str('Characters: what they want.'),
@@ -1305,6 +1392,53 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       ctx.setStoryBible((latest) => ({ ...latest, creativeDNA: { ...DEFAULT_DNA, ...(latest.creativeDNA || {}), ...patch } }));
       settle();
       return { ok: true, creativeDNA: next };
+    },
+
+    project_get_film_look: async () => {
+      const settings = normalizeFilmLook(state().storyBible.filmLook);
+      return { ok: true, filmLook: settings, description: describeFilmLook(settings), prompt: buildFilmLookPrompt(settings), warnings: filmLookWarnings(settings), library: filmLookLibrary() };
+    },
+
+    project_update_film_look: async (args: Record<string, unknown>) => {
+      const known = ['primary', 'secondary', 'layers', 'intensity', 'locked', 'clear'];
+      if (!known.some((key) => args[key] !== undefined)) throw new Error(`Pass at least one of: ${known.join(', ')}.`);
+      const prev = state().storyBible;
+      const current = normalizeFilmLook(prev.filmLook);
+      if (current.locked && args.locked !== false) throw new Error('The film look is locked. Pass locked: false first to change it.');
+      const draft: FilmLookSettings = { ...current };
+      if (args.locked === false) draft.locked = false;
+      if (args.clear === true) { delete draft.primaryId; delete draft.secondaryId; delete draft.layerIds; }
+      const lookOf = (value: unknown, label: string, type: 'complete' | 'layer') => {
+        const id = resolveFilmLookId(value, type);
+        if (!id) throw new Error(`${label} "${String(value)}" is not ${type === 'complete' ? 'a complete look' : 'a layer (palette, atmosphere, film, tonal or optical look)'}. project_get_film_look lists them.`);
+        return id;
+      };
+      const isNone = (value: unknown) => typeof value === 'string' && ['', 'none', 'off'].includes(value.trim().toLowerCase());
+      if (args.primary !== undefined) {
+        if (isNone(args.primary)) { delete draft.primaryId; delete draft.secondaryId; } else draft.primaryId = lookOf(args.primary, 'primary', 'complete');
+      }
+      if (args.secondary !== undefined) {
+        if (isNone(args.secondary)) delete draft.secondaryId;
+        else {
+          draft.secondaryId = lookOf(args.secondary, 'secondary', 'complete');
+          if (!draft.primaryId) throw new Error('A secondary look needs a primary. Pass primary as well.');
+        }
+      }
+      if (args.layers !== undefined) {
+        if (!Array.isArray(args.layers)) throw new Error('layers must be a list of ids or names.');
+        draft.layerIds = args.layers.map((value) => lookOf(value, 'layer', 'layer'));
+      }
+      if (args.intensity !== undefined) {
+        const strength = Number(args.intensity);
+        if (!Number.isFinite(strength) || strength < 0 || strength > 100) throw new Error('intensity must be a number from 0 to 100.');
+        draft.intensity = strength;
+      }
+      if (args.locked === true) draft.locked = true;
+      const next = normalizeFilmLook(draft);
+      pending.storyBible = { ...prev, filmLook: next };
+      ctx.setStoryBible((latest) => ({ ...latest, filmLook: next }));
+      settle();
+      return { ok: true, filmLook: next, description: describeFilmLook(next), prompt: buildFilmLookPrompt(next), empty: isFilmLookEmpty(next), warnings: filmLookWarnings(next) };
     },
 
     project_upsert_research_sources: async (args: Record<string, unknown>) => {

@@ -14,7 +14,7 @@ test('VEO images select text/reference endpoints, poll, and download without aut
       },
       download: async (...args) => { assert.deepEqual(args,['https://storage.googleapis.com/image.png']); return {ok:true,base64:'AQID',contentType:'image/png'}; },
     });
-    assert.equal(calls[0].url,`http://127.0.0.1:51008/v1/image/${images.length ? 'image':'text'}`);
+    assert.equal(calls[0].url,`http://127.0.0.1:38108/v1/image/${images.length ? 'image':'text'}`);
     assert.equal(calls[0].body.model,'Nano Banana Pro');
     if(images.length) assert.deepEqual(calls[0].body.images,['data:image/png;base64,AQID']);
     assert.equal(item.type,'image'); assert.match(item.url,/^data:image\/png;base64,/);

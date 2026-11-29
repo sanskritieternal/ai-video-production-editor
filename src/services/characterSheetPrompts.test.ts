@@ -8,6 +8,9 @@ import {
   buildSwatchPrompt,
   buildTurnaroundPrompt,
   ALL_EXPRESSION_CHOICES,
+  buildPosePrompt,
+  POSE_CHOICES,
+  POSE_DETAIL,
   EXPRESSION_CHOICES,
   EXPRESSION_CHOICES_MORE,
   EXPRESSION_DETAIL,
@@ -93,4 +96,34 @@ test('there are 32 expressions in two rows, with no duplicates, and the new ones
   assert.ok(EXPRESSION_DETAIL['awe']);
   // The original labels keep their old wording (no detail added).
   assert.match(buildExpressionPrompt({ ...hero, expression: 'Happy' }), /clearly happy expression/);
+});
+
+test('the pose library has the framework\'s 12 poses, each with a body description, and a pose prompt asks for one full-body figure', () => {
+  assert.equal(POSE_CHOICES.length, 12);
+  assert.equal(new Set(POSE_CHOICES.map((label) => label.toLowerCase())).size, 12);
+  for (const label of POSE_CHOICES) {
+    const detail = POSE_DETAIL[label.toLowerCase()];
+    assert.ok(detail && detail.length > 30, `${label} has a body description`);
+  }
+  const prompt = buildPosePrompt({ ...hero, pose: 'Running' });
+  assert.match(prompt, /exactly one figure/);
+  assert.match(prompt, /no pose chart or model sheet/);
+  assert.match(prompt, /strict identity anchor/);
+  assert.match(prompt, /full body, the whole figure visible from head to feet: running at speed/);
+  assert.match(prompt, /keep face, hair, outfit, colours, proportions and materials exactly as in the input image/);
+  assert.ok(!/expression chart|turnaround/i.test(prompt));
+  // Case and spacing of the label do not matter; an unknown label still gives a usable prompt; an empty one is neutral standing.
+  assert.match(buildPosePrompt({ ...hero, pose: ' sitting ' }), /sitting on a plain stool/);
+  assert.match(buildPosePrompt({ ...hero, pose: 'Juggling' }), /in a juggling pose/);
+  assert.match(buildPosePrompt({ ...hero, pose: ' ' }), /in a neutral standing pose/);
+});
+
+test('poses are saved with the project and loaded back, like expressions', async () => {
+  const { readFileSync } = await import('node:fs');
+  const service = readFileSync(new URL('./projectService.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(service, /persistSheetPicture\(item\.url, `pose_\$\{item\.id\}`\)/);
+  assert.match(service, /\.\.\.\(sheetPoses \? \{ poseSet: sheetPoses \} : \{\}\)/);
+  assert.match(service, /\.\.\.\(ref\.poseSet \? \{ poseSet: ref\.poseSet\.map\(/);
+  const hub = readFileSync(new URL('../workspaces/ProjectHubWorkspace.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(hub, /spec\.kind === 'pose' \? buildPosePrompt\(\{ \.\.\.base, pose: spec\.label \}\)/);
 });

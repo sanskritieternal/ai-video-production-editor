@@ -97,3 +97,15 @@ export const WHISPER_LANGUAGES: Array<{ code: string; label: string }> = [
   { code: 'fr', label: 'French' }, { code: 'de', label: 'German' }, { code: 'pt', label: 'Portuguese' }, { code: 'ar', label: 'Arabic' }, { code: 'ja', label: 'Japanese' }, { code: 'zh', label: 'Chinese' },
 ];
 export const isWhisperLanguage = (value: unknown): value is string => typeof value === 'string' && WHISPER_LANGUAGES.some((entry) => entry.code === value);
+
+/**
+ * A sentence for a choice of model and language that was measured to read badly (2026-11-27, synthetic voices), or '' when there is nothing to say.
+ * Base: Hindi and Gujarati came out in the wrong letters, about every character wrong. Turbo: Hindi repeated one syllable until it ran out.
+ * Small and turbo: Gujarati came out in Devanagari letters (the Hindi alphabet), with mistakes. Other languages were not measured, so nothing is said.
+ */
+export const whisperChoiceWarning = (model: string, language: string): string => {
+  if (model === 'base' && (language === 'hi' || language === 'gu')) return 'Whisper base cannot read this language: the words come out in the wrong letters. Install and choose Whisper small.';
+  if (model === 'turbo' && language === 'hi') return 'Whisper turbo repeats one syllable until it runs out on Hindi in the tests. Choose Whisper small for Hindi.';
+  if ((model === 'small' || model === 'turbo') && language === 'gu') return 'Gujarati comes out in Devanagari letters (the Hindi alphabet), not in Gujarati ones, and with mistakes.';
+  return '';
+};

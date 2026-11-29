@@ -141,6 +141,8 @@ import NotebookLMWorkspace from './workspaces/NotebookLMWorkspace';
 import ScriptFlowWorkspace from './workspaces/ScriptFlowWorkspace';
 import VoiceStudioWorkspace from './workspaces/VoiceStudioWorkspace';
 import BulkQueueWorkspace from './workspaces/BulkQueueWorkspace';
+import StudioToolHost from './workspaces/StudioToolHost';
+import { findStudioTool } from './workspaces/studioToolsRegistry';
 import MicrodramaWorkspace from './workspaces/MicrodramaWorkspace';
 import PluginsWorkspace from './workspaces/PluginsWorkspace';
 import LocalAiWorkspace from './workspaces/LocalAiWorkspace';
@@ -10011,7 +10013,21 @@ Or add the new clips after the last one?`,
                 />
             );
             case 'EXPORT': return <ExportWorkspace mediaItems={mediaItems} timelineClips={timelineClips} timelineTracks={timelineTracks} projectPath={projectPath} projectTitle={projectName || storyBible.title} soundMix={mcpExtras.soundMix} />;
-            default: return <ScriptWorkspace />;
+            default: {
+                // Studio Tools registered in src/workspaces/studioToolsRegistry.ts render here.
+                const studioTool = findStudioTool(activeWorkspace);
+                if (studioTool) {
+                    return (
+                        <StudioToolHost
+                            tool={studioTool}
+                            onAddGeneratedMedia={(item) => setMediaItems(prev => (prev.some(entry => entry.id === item.id) ? prev : [...prev, item]))}
+                            onOpenSettings={() => setShowSettings(true)}
+                            onNavigate={(workspace) => setActiveWorkspace(workspace as Workspace)}
+                        />
+                    );
+                }
+                return <ScriptWorkspace />;
+            }
         }
     };
 

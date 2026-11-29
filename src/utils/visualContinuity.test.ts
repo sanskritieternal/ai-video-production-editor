@@ -44,3 +44,17 @@ test('an empty or wrapped answer is not a score-0 verdict', () => {
   assert.equal(extractVerdictObject([{ score: 88, issues: [] }])?.score, 88);
   assert.equal(extractVerdictObject({ review: { score: 72 } })?.score, 72);
 });
+
+test('relationships between the characters in the shot are added to the prompt only when there are some', () => {
+  const base = {
+    shot: { label: '2.1', description: 'Juno shows Bolt the bell', prompt: '…', characters: ['Juno', 'Bolt'], wardrobe: ['Mustard coat'] },
+    images: [{ role: 'current' as const, label: 'current frame' }],
+  };
+  const plain = buildVisualContinuityPrompt(base);
+  assert.ok(!/Relationships between the characters/.test(plain));
+  const withRelationships = buildVisualContinuityPrompt({ ...base, relationships: ['Juno to Bolt: best friend (rides on her shoulder)', 'Bolt to Juno: companion'] });
+  assert.match(withRelationships, /Relationships between the characters in this shot: Juno to Bolt: best friend \(rides on her shoulder\); Bolt to Juno: companion\. How they stand, look at and touch each other should fit this\./);
+  // Everything else is the same: the extra line is the only difference.
+  assert.equal(withRelationships.replace(/Relationships between the characters in this shot:[^\n]*\n/, ''), plain);
+  assert.equal(buildVisualContinuityPrompt({ ...base, relationships: [] }), plain);
+});
