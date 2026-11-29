@@ -35,6 +35,7 @@ import {
   MessageIcon,
   AudioIcon,
 } from '../components/icons';
+import { STUDIO_TOOLS, studioToolsForGroup, type StudioToolEntry } from '../workspaces/studioToolsRegistry';
 
 export type WorkspaceNavIcon = React.FC<{ className?: string }>;
 
@@ -53,7 +54,7 @@ export type WorkspaceNavGroup = {
   items: WorkspaceNavItem[];
 };
 
-export const WORKSPACE_NAV_GROUPS: WorkspaceNavGroup[] = [
+const BASE_NAV_GROUPS: WorkspaceNavGroup[] = [
   {
     id: 'PROJECTS',
     name: 'Project',
@@ -141,6 +142,27 @@ export const WORKSPACE_NAV_GROUPS: WorkspaceNavGroup[] = [
     items: [{ id: 'EXPORT', name: 'Export', description: 'Choose format and render', icon: ExportIcon }],
   },
 ];
+
+/**
+ * Adds the registered Studio Tools (src/workspaces/studioToolsRegistry.ts) to the end of the
+ * sidebar group each one names. A tool naming a group that does not exist is skipped.
+ */
+export const withStudioTools = (
+  groups: WorkspaceNavGroup[],
+  tools: readonly StudioToolEntry[] = STUDIO_TOOLS,
+): WorkspaceNavGroup[] =>
+  groups.map((group) => {
+    const added = studioToolsForGroup(group.id, tools)
+      .map((tool): WorkspaceNavItem => ({
+        id: tool.id as Workspace,
+        name: tool.name,
+        description: tool.description,
+        icon: tool.icon,
+      }));
+    return added.length ? { ...group, items: [...group.items, ...added] } : group;
+  });
+
+export const WORKSPACE_NAV_GROUPS: WorkspaceNavGroup[] = withStudioTools(BASE_NAV_GROUPS);
 
 export type ResolveWorkspaceNavParams = {
   activeWorkspace: Workspace;
