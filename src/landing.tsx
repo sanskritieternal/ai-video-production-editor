@@ -5,6 +5,7 @@ import LandingLayout from './landing/LandingLayout';
 import LandingNav from './landing/LandingNav';
 import LandingFooter from './landing/LandingFooter';
 import { useTranslation } from './i18n';
+import { applyDocumentLanguage } from './i18n/documentLanguage';
 import {
   CaseStudiesGrid,
   ContactCard,
@@ -20,6 +21,8 @@ import {
 
 const Landing: React.FC = () => {
   const { t, lang, setLang } = useTranslation();
+  // The saved language is shown on load, so the page says so too (not only after the switch is used).
+  useEffect(() => { applyDocumentLanguage(lang); }, [lang]);
   const heroVideoId = '-6jo636vRSw';
   const heroVideoEmbed = `https://www.youtube-nocookie.com/embed/${heroVideoId}?rel=0&modestbranding=1`;
   const githubRepoUrl = 'https://github.com/LudwigKienle/ai-video-production-editor';
