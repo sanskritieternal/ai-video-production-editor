@@ -3,12 +3,13 @@ import type { StudioToolProps } from '../workspaces/studioToolsRegistry';
 import { CAPTION_STYLES } from '../captionStyles/captionStyles';
 import { fetchEdgeVoices, type EdgeVoice } from '../services/voiceStudio';
 import { drawReelFrame } from './looks/drawReelFrame';
+import { DATA_LOOKS } from './looks/dataLooks';
 import { DEFAULT_CAPTION_STYLE } from './reelExport';
 import { describeClaim, makeAdScript, readSite } from './adSession';
 import { factsForPrompt, type SiteFact, type SiteRead } from './siteFacts';
 import { unsupportedClaims } from './adScript';
 import { buildRenderPayload, estimatePreview, linesToText, makeScriptLines, reelMediaItem, reelTitle, textToLines, voiceLines } from './reelSession';
-import { REEL_LANGUAGES, REEL_LENGTHS, getReelLanguage, type ReelLanguageId, type ReelLookId, type ReelScriptLine } from './reelTypes';
+import { REEL_LANGUAGES, REEL_LENGTHS, getReelLanguage, REEL_FORMATS, type ReelFormatId, type ReelLanguageId, type ReelLookId, type ReelScriptLine } from './reelTypes';
 import type { ReelVoiceTrack } from './reelVoice';
 import type { MediaItem } from '../types';
 
@@ -20,16 +21,17 @@ import type { MediaItem } from '../types';
 const LOOKS: Array<{ id: ReelLookId; name: string; blurb: string }> = [
   { id: 'paper-notes', name: 'Sticky notes', blurb: 'Ruled paper, a taped note per line, a marker on the key words' },
   { id: 'bold-type', name: 'Big words', blurb: 'Dark picture, huge words that pop in as they are said' },
+  ...DATA_LOOKS.map((look) => ({ id: look.id as ReelLookId, name: look.name, blurb: look.blurb })),
 ];
 
 const SAMPLE_LINES = [{ index: 0, text: 'Small steps add up', role: 'hook' as const, keyWords: ['steps'], start: 0, end: 1.6 }];
 
-const FrameCanvas: React.FC<{ look: ReelLookId; lines: ReturnType<typeof estimatePreview>['lines']; t: number; rtl: boolean; width: number; height: number; label: string; className?: string }> = ({ look, lines, t, rtl, width, height, label, className = 'w-full' }) => {
+const FrameCanvas: React.FC<{ look: ReelLookId; lines: ReturnType<typeof estimatePreview>['lines']; t: number; rtl: boolean; width: number; height: number; label: string; brand?: string; className?: string }> = ({ look, lines, t, rtl, width, height, label, brand, className = 'w-full' }) => {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const ctx = ref.current?.getContext('2d');
-    if (ctx) drawReelFrame(ctx, { width, height, look, lines, t, rtl });
-  }, [look, lines, t, rtl, width, height]);
+    if (ctx) drawReelFrame(ctx, { width, height, look, lines, t, rtl, brand });
+  }, [look, lines, t, rtl, width, height, brand]);
   return <canvas ref={ref} width={width} height={height} className={`h-auto rounded-md ${className}`} role="img" aria-label={label} />;
 };
 
@@ -51,6 +53,8 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
   const [audience, setAudience] = useState('');
   const [offer, setOffer] = useState('');
   const [look, setLook] = useState<ReelLookId>('paper-notes');
+  const [format, setFormat] = useState<ReelFormatId>('9:16');
+  const [brand, setBrand] = useState('');
   const [lines, setLines] = useState<ReelScriptLine[]>([]);
   const [linesText, setLinesText] = useState('');
   const [voices, setVoices] = useState<EdgeVoice[]>([]);
@@ -139,7 +143,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
     const stop = bridge.onProgress((data) => { if (data.jobId === jobId) setProgress(data.fraction); });
     try {
       const payload = await buildRenderPayload({
-        jobId, track, look, rtl, captionStyleId: captionsOn ? captionStyleId : null, suggestedName: reelTitle(mode === 'site' ? productName : topic, lines),
+        jobId, track, look, rtl, captionStyleId: captionsOn ? captionStyleId : null, format, brand: brand || undefined, suggestedName: reelTitle(mode === 'site' ? productName : topic, lines),
         music: music ? { bytes: music.bytes, mime: music.mime, level: musicLevel } : null,
       }, readBytes);
       const done = await bridge.render(payload);
@@ -167,7 +171,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
       <div className="flex w-full min-w-0 flex-col gap-3 lg:w-[26rem] lg:shrink-0">
         <header>
           <h2 className="text-base font-semibold text-fg">Reel Maker</h2>
-          <p className="text-xs text-fg-muted">A voiced, captioned 1080×1920 reel from a topic or your own script. Check every fact before you post it: the writer is told not to invent numbers, prices or offers, but it can still be wrong.</p>
+          <p className="text-xs text-fg-muted">A voiced, captioned video (vertical, square or wide) from a topic, your own script or a website. Check every fact before you post it: the writer is told not to invent numbers, prices or offers, but it can still be wrong.</p>
         </header>
 
         <div className="flex gap-1" role="tablist" aria-label="Where the script comes from">
@@ -242,11 +246,11 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
 
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-xs text-fg-muted">Look</legend>
-          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Reel look">
+          <div className="grid max-h-[26rem] grid-cols-2 gap-2 overflow-y-auto pr-1" role="radiogroup" aria-label="Reel look">
             {LOOKS.map((entry) => (
               <button key={entry.id} type="button" role="radio" aria-checked={look === entry.id} onClick={() => { setLook(entry.id); setResult(null); }} title={entry.blurb}
                 className={`flex flex-col gap-1 rounded-lg border p-2 text-left ${look === entry.id ? 'border-accent bg-accent/10' : 'border-fg/10 bg-card hover:bg-fg/5'}`} data-testid={`reel-look-${entry.id}`}>
-                <FrameCanvas look={entry.id} lines={SAMPLE_LINES} t={1.2} rtl={false} width={108} height={192} label={`${entry.name} sample`} className="mx-auto w-full max-w-[96px]" />
+                <FrameCanvas look={entry.id} lines={SAMPLE_LINES} t={1.2} rtl={false} width={108} height={192} brand={brand || undefined} label={`${entry.name} sample`} className="mx-auto w-full max-w-[96px]" />
                 <span className="text-xs font-semibold text-fg">{entry.name}</span>
                 <span className="text-[10.5px] leading-tight text-fg-muted">{entry.blurb}</span>
               </button>
@@ -255,6 +259,19 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
         </fieldset>
 
         <div className="flex flex-col gap-2 text-xs text-fg-muted">
+          <label className="flex flex-col gap-1">Shape of the video
+            <select className="app-select" value={format} onChange={(e) => { setFormat(e.target.value as ReelFormatId); setResult(null); }} data-testid="reel-format">
+              {(Object.keys(REEL_FORMATS) as ReelFormatId[]).map((id) => <option key={id} value={id}>{REEL_FORMATS[id].label}</option>)}
+            </select>
+          </label>
+          <div className="flex flex-wrap items-center gap-2" data-testid="reel-brand">
+            <span>Brand colour</span>
+            <input type="color" value={brand || '#3366ff'} onChange={(e) => setBrand(e.target.value)} aria-label="Brand colour" />
+            {(site?.assets.colours ?? []).map((colour) => (
+              <button key={colour} type="button" className="h-5 w-5 rounded-full border border-fg/20" style={{ background: colour }} onClick={() => setBrand(colour)} title={`Use ${colour} from the website`} aria-label={`Use ${colour}`} />
+            ))}
+            {brand && <button type="button" className="underline" onClick={() => setBrand('')}>Clear</button>}
+          </div>
           <label className="flex flex-col gap-1">Voice (free Edge voices)
             <select className="app-select" value={voiceName} onChange={(e) => { setVoiceName(e.target.value); setTrack(null); }} disabled={!languageVoices.length} data-testid="reel-voice">
               {languageVoices.length === 0 && <option value="">{voiceNote || 'No voice for this language'}</option>}
@@ -302,8 +319,8 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
         </div>
 
         <section className="flex flex-col items-center gap-2" aria-label="Preview">
-          <div className="w-full max-w-[270px]">
-            <FrameCanvas look={look} lines={preview.lines} t={previewT} rtl={rtl} width={270} height={480} label="Reel preview" />
+          <div className={`w-full ${format === '16:9' ? 'max-w-[480px]' : format === '1:1' ? 'max-w-[360px]' : 'max-w-[270px]'}`}>
+            <FrameCanvas look={look} lines={preview.lines} t={previewT} rtl={rtl} width={format === '16:9' ? 480 : format === '1:1' ? 360 : 270} height={format === '16:9' ? 270 : format === '1:1' ? 360 : 480} brand={brand || undefined} label="Reel preview" />
           </div>
           <input type="range" className="w-full max-w-[270px]" min={0} max={Math.max(0.1, preview.totalSeconds)} step={0.05} value={previewT} onChange={(e) => setPreviewT(Number(e.target.value))} aria-label="Preview time" data-testid="reel-scrub" />
           <p className="text-[11px] text-fg-muted">Preview of the picture only; captions and sound are added when you make the video.</p>

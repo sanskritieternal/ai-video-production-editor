@@ -11,6 +11,18 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { renderReel } = require('./reel-render');
+const { DATA_LOOKS } = require('../src/reel/looks/dataLooks.ts');
+const { REEL_FORMATS } = require('../src/reel/reelTypes.ts');
+
+const LOOK_IDS = ['paper-notes', 'bold-type', ...DATA_LOOKS.map((look) => look.id)];
+const FORMATS = REEL_FORMATS;
+
+/** The picture choices of a render request, checked: a known look, a #RRGGBB brand colour, a known shape (size). Anything else falls back. */
+const pictureOptions = (payload) => ({
+  look: LOOK_IDS.includes(payload.look) ? payload.look : 'paper-notes',
+  brand: /^#[0-9a-f]{6}$/i.test(String(payload.brand || '')) ? payload.brand : undefined,
+  ...(Object.prototype.hasOwnProperty.call(FORMATS, payload.format) ? { width: FORMATS[payload.format].width, height: FORMATS[payload.format].height } : {}),
+});
 
 const MAX_JOB_BYTES = 400 * 1024 * 1024;
 const AUDIO_EXTENSIONS = { 'audio/mpeg': '.mp3', 'audio/mp3': '.mp3', 'audio/wav': '.wav', 'audio/x-wav': '.wav', 'audio/ogg': '.ogg', 'audio/mp4': '.m4a', 'audio/aac': '.aac' };
@@ -96,7 +108,7 @@ const registerReelIpc = ({ ipcMain, app, dialog, BrowserWindow }) => {
       const partial = `${save.filePath}.rendering.mp4`;
       const result = await renderReel({
         track: prepared.track,
-        look: payload.look === 'bold-type' ? 'bold-type' : 'paper-notes',
+        ...pictureOptions(payload),
         rtl: !!payload.rtl,
         music: prepared.music,
         captionStyleId: typeof payload.captionStyleId === 'string' ? payload.captionStyleId : null,
@@ -116,4 +128,4 @@ const registerReelIpc = ({ ipcMain, app, dialog, BrowserWindow }) => {
   });
 };
 
-module.exports = { registerReelIpc, prepareReelJob, safeName, chooseOutput };
+module.exports = { pictureOptions, registerReelIpc, prepareReelJob, safeName, chooseOutput };

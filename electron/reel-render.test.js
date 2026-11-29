@@ -32,6 +32,19 @@ test('a short reel renders with a voice clip, a bed and captions: right length, 
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
+test('a wide reel in a data look with a brand colour renders at the wide size', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reel-wide-test-'));
+  const tone = path.join(dir, 'voice.wav');
+  spawnSync(FFMPEG, ['-y', '-f', 'lavfi', '-i', 'sine=frequency=330:duration=2', tone]);
+  const lines = ownScriptToLines('Weeks feel too busy.', 6);
+  const track = layoutVoiceTrack(lines, [{ url: tone, duration: 2 }]);
+  const out = path.join(dir, 'wide.mp4');
+  await renderReel({ track, look: 'brand-bar', brand: '#cc3300', outPath: out, width: 320, height: 180, fps: 10 });
+  const info = spawnSync(FFMPEG, ['-i', out], { encoding: 'utf8' }).stderr;
+  assert.match(info, /Video: h264.*320x180/);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
 test('a reel with nothing to draw, or a relative output path, is refused', async () => {
   await assert.rejects(renderReel({ track: { lines: [] }, look: 'bold-type', outPath: path.join(os.tmpdir(), 'x.mp4') }), /no lines/);
   await assert.rejects(renderReel({ track: { lines: [{}] }, look: 'bold-type', outPath: 'x.mp4' }), /absolute/);

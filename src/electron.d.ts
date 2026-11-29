@@ -22,7 +22,7 @@ declare global {
             reel?: {
                 render: (payload: {
                     jobId: string; track: unknown; clipBytes: Uint8Array[]; music?: { bytes: Uint8Array; mime?: string; level?: number };
-                    look: string; rtl: boolean; captionStyleId: string | null; suggestedName: string;
+                    look: string; rtl: boolean; captionStyleId: string | null; suggestedName: string; format?: string; brand?: string;
                 }) => Promise<{ ok: boolean; path?: string; seconds?: number; captions?: boolean; canceled?: boolean; error?: string }>;
                 cancel: (payload: { jobId: string }) => Promise<{ ok: boolean }>;
                 onProgress: (callback: (data: { jobId: string; fraction: number }) => void) => () => void;

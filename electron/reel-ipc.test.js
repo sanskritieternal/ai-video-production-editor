@@ -65,6 +65,14 @@ test('a normal run asks with the save dialog; only a packaged test copy with a f
   }
 });
 
+test('picture choices are checked: known looks, a #RRGGBB brand colour and known shapes; anything else falls back', () => {
+  const { pictureOptions } = require('./reel-ipc');
+  assert.deepEqual(pictureOptions({ look: 'sunset', brand: '#FF8800', format: '16:9' }), { look: 'sunset', brand: '#FF8800', width: 1920, height: 1080 });
+  assert.deepEqual(pictureOptions({ look: 'bold-type', format: '1:1' }), { look: 'bold-type', brand: undefined, width: 1080, height: 1080 });
+  assert.deepEqual(pictureOptions({ look: '../evil', brand: 'red', format: '__proto__' }), { look: 'paper-notes', brand: undefined });
+  assert.deepEqual(pictureOptions({}), { look: 'paper-notes', brand: undefined });
+});
+
 test('a cancelled second render never replaces the good file, and leaves no partial file behind', async () => {
   const { spawnSync } = require('child_process');
   const { resolveFfmpegPath } = require('./studio-render');

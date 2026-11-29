@@ -5,7 +5,17 @@
 
 export type ReelMode = 'topic' | 'script';
 /** Paper notes: warm paper, hand-written notes, marker words. Bold typography: dark, big words that pop. Our own names. */
-export type ReelLookId = 'paper-notes' | 'bold-type';
+export type ReelLookId = 'paper-notes' | 'bold-type' | AdLookId;
+
+/** The data-driven looks (src/reel/looks/dataLooks.ts). */
+export type AdLookId = 'clean-light' | 'midnight' | 'sunset' | 'fresh-mint' | 'black-gold' | 'candy-pop' | 'ocean' | 'ink-cream' | 'blueprint' | 'spotlight' | 'brand-bar';
+
+export type ReelFormatId = '9:16' | '1:1' | '16:9';
+export const REEL_FORMATS: Record<ReelFormatId, { width: number; height: number; label: string }> = {
+  '9:16': { width: 1080, height: 1920, label: 'Vertical 9:16 (Reels, Shorts, TikTok)' },
+  '1:1': { width: 1080, height: 1080, label: 'Square 1:1 (feed posts)' },
+  '16:9': { width: 1920, height: 1080, label: 'Wide 16:9 (website, YouTube)' },
+};
 
 export type ReelLanguageId = 'en' | 'ur' | 'hi' | 'ar' | 'es' | 'fr' | 'de' | 'pt' | 'bn' | 'id' | 'tr' | 'ru' | 'it';
 
@@ -72,7 +82,7 @@ export type ReelProject = {
   captionStyleId: string | null;
   captionsOn: boolean;
   musicOn: boolean;
-  aspect: '9:16';
+  aspect: ReelFormatId;
   lines: ReelScriptLine[];
   status: 'draft' | 'scripted' | 'voiced' | 'rendering' | 'done' | 'failed';
 };

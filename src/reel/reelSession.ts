@@ -76,6 +76,10 @@ export type RenderPayloadInput = {
   rtl: boolean;
   captionStyleId: string | null;
   suggestedName: string;
+  /** '9:16' (default), '1:1' or '16:9'. */
+  format?: string;
+  /** Brand colour #RRGGBB for the looks that use one. */
+  brand?: string;
   music?: { bytes: Uint8Array; mime?: string; level?: number } | null;
 };
 
@@ -86,7 +90,7 @@ export const buildRenderPayload = async (input: RenderPayloadInput, fetchBytes: 
   const track = { ...input.track, clips: input.track.clips.map((clip) => ({ ...clip, url: '' })) };
   return {
     jobId: input.jobId, track, clipBytes, look: input.look, rtl: input.rtl, captionStyleId: input.captionStyleId,
-    suggestedName: input.suggestedName, ...(input.music ? { music: input.music } : {}),
+    suggestedName: input.suggestedName, ...(input.format ? { format: input.format } : {}), ...(input.brand ? { brand: input.brand } : {}), ...(input.music ? { music: input.music } : {}),
   };
 };
 

@@ -1,6 +1,7 @@
 import { getCaptionStyle } from '../captionStyles/captionStyles.ts';
 import { formatCaptions } from '../services/voiceTiming.ts';
 import { buildMixCommand, type ReelMixPlan } from './reelMix.ts';
+import { DATA_LOOKS } from './looks/dataLooks.ts';
 import type { ReelLookId } from './reelTypes.ts';
 import type { ReelVoiceTrack } from './reelVoice.ts';
 
@@ -12,10 +13,11 @@ import type { ReelVoiceTrack } from './reelVoice.ts';
 export const REEL_FORMAT = { width: 1080, height: 1920, fps: 30 } as const;
 
 /** The caption look each reel look starts with (plan 35 looks). The user can change it or turn captions off. */
-export const DEFAULT_CAPTION_STYLE: Record<ReelLookId, string> = {
+export const DEFAULT_CAPTION_STYLE = {
   'paper-notes': 'dark-box',
   'bold-type': 'clean-white',
-};
+  ...Object.fromEntries(DATA_LOOKS.map((look) => [look.id, look.captionStyle])),
+} as Record<ReelLookId, string>;
 
 export type ReelExportOptions = {
   outPath: string;
