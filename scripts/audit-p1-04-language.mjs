@@ -2,25 +2,71 @@
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { isLikelyFrench, isLikelyGerman } from './lib/language-detect.mjs';
 
 const BASE_URL = process.env.STUDIO_URL || 'http://127.0.0.1:5173/studio.html';
 const OUT_DIR = resolve(process.cwd(), process.env.P1_04_OUT || 'docs/ui-audit/results/p1-04-language');
 const SHOT_DIR = resolve(process.cwd(), process.env.P1_04_SHOTS || 'docs/ui-audit/screenshots/p1-04-language/before');
 const ROLE = process.env.P1_04_ROLE || 'artist';
 const CAPTURE_ALL = process.env.P1_04_CAPTURE_ALL === '1';
+// By default the audit also reads what is behind collapsed sections and unselected tabs. P1_04_DEEP=0 reads only the page as it opens.
+const DEEP = process.env.P1_04_DEEP !== '0';
+const MAX_TABS_PER_WORKSPACE = 16;
 const WORKSPACES = (process.env.P1_04_ONLY || [
   'project', 'microdrama', 'asset_library', 'moodboard', 'notebooklm', 'team', 'plugins', 'local_ai',
   'import', 'design', 'image_gen', 'video_gen', 'nodes', 'set_design', 'scene_map', 'world_gen', 'avatar', 'sound',
   'edit', 'photo', 'upscale', 'compositing', 'trim', 'post', 'analysis', 'review', 'requests', 'export',
 ].join(',')).split(',').map((value) => value.trim()).filter(Boolean);
 
-const german = /[ÄÖÜäöüß]|\b(?:Abbrechen|Alle|Anhängen|Ansicht|Auflösung|Ausblenden|Ausgabe|Auswahl|Bearbeiten|Bereich|Bilder|Brennweite|Breite|Datei|Dateien|Deckkraft|Drittel|Ebene|Effekte|Eigenschaften|Einblenden|Einfügen|Einstellungen|Entfernen|Erstellen|Exportieren|Farbe|Fertig|Fenster|Galerie|Gerät|Geschwindigkeit|Höhe|Hinzufügen|Importieren|Kamera|Keine|Klassisch|Klicken|Komposition|Laden|Leeren|Löschen|Medien|Nachher|Ordner|Pegel|Programm|Programmmonitor|Quelle|Quellmonitor|Rendere|Rollen|Rückgängig|Schnitt|Schließen|Schnelldurchsicht|Speichern|Spur|Spuren|Stumm|Übernehmen|Übergänge|Viertel|Voll|Vollbild|Vorher|Vorschau|Wählen|Werkzeuge|Wiedergabe|Wiederholen|Zurück|Zurücksetzen)\b/i;
-const french = /[ÀÂÇÉÈÊËÎÏÔÙÛŸŒÆàâçéèêëîïôùûÿœæ]|\b(?:Ajouter|Annuler|Aperçu|Couleur|Créer|Enregistrer|Exporter|Fermer|Fichier|Générer|Importer|Modifier|Ouvrir|Paramètres|Précédent|Rechercher|Sélectionner|Suivant|Supprimer|Télécharger)\b/i;
+// The visible text, titles, accessibility labels and placeholders of the page as it is right now.
+const readStrings = (page) => page.evaluate(() => {
+  const visible = (element) => {
+    const style = getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
+    return style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) > 0 && rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.right > 0 && rect.top < innerHeight && rect.left < innerWidth;
+  };
+  const values = [];
+  for (const element of document.querySelectorAll('body *')) {
+    if (!visible(element)) continue;
+    const ownText = [...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent || '').join(' ');
+    values.push(ownText, element.getAttribute('title'), element.getAttribute('aria-label'), element.getAttribute('placeholder'));
+  }
+  return [...new Set(values.map((value) => String(value || '').replace(/\s+/g, ' ').trim()).filter((value) => value && value.length <= 240))].sort();
+});
+
+// Reads the page, then (unless P1_04_DEEP=0) opens every collapsed <details> and clicks each unselected tab once,
+// reading again each time. Tabs only switch a view, so the audit stays read-only.
+const readWorkspace = async (page) => {
+  const found = new Set(await readStrings(page));
+  let tabsRead = 0;
+  if (!DEEP) return { strings: [...found].sort(), tabsRead };
+  const openDetails = () => page.evaluate(() => document.querySelectorAll('details:not([open])').forEach((element) => { element.open = true; }));
+  const addAll = async () => { for (const value of await readStrings(page)) found.add(value); };
+  await openDetails();
+  await addAll();
+  const tagged = await page.evaluate((max) => {
+    const tabs = [...document.querySelectorAll('[role="tab"]:not([aria-selected="true"])')]
+      .filter((element) => { const rect = element.getBoundingClientRect(); return rect.width > 0 && rect.height > 0; })
+      .slice(0, max);
+    tabs.forEach((element, index) => element.setAttribute('data-language-audit-tab', String(index)));
+    return tabs.length;
+  }, MAX_TABS_PER_WORKSPACE);
+  for (let index = 0; index < tagged; index += 1) {
+    const tab = page.locator(`[data-language-audit-tab="${index}"]`);
+    if (await tab.count() === 0) continue;
+    try { await tab.first().click({ timeout: 2000 }); } catch { continue; }
+    await page.waitForTimeout(200);
+    await openDetails();
+    await addAll();
+    tabsRead += 1;
+  }
+  return { strings: [...found].sort(), tabsRead };
+};
 
 mkdirSync(OUT_DIR, { recursive: true });
 mkdirSync(SHOT_DIR, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
-const report = { generatedAt: new Date().toISOString(), baseUrl: BASE_URL, role: ROLE, workspaces: [] };
+const report = { generatedAt: new Date().toISOString(), baseUrl: BASE_URL, role: ROLE, deep: DEEP, workspaces: [] };
 
 for (const theme of ['light', 'dark']) {
   const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, colorScheme: theme });
@@ -47,23 +93,10 @@ for (const theme of ['light', 'dark']) {
     }
     await action.evaluate((element) => element.click());
     await page.waitForTimeout(450);
-    const strings = await page.evaluate(() => {
-      const visible = (element) => {
-        const style = getComputedStyle(element);
-        const rect = element.getBoundingClientRect();
-        return style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) > 0 && rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.right > 0 && rect.top < innerHeight && rect.left < innerWidth;
-      };
-      const values = [];
-      for (const element of document.querySelectorAll('body *')) {
-        if (!visible(element)) continue;
-        const ownText = [...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent || '').join(' ');
-        values.push(ownText, element.getAttribute('title'), element.getAttribute('aria-label'), element.getAttribute('placeholder'));
-      }
-      return [...new Set(values.map((value) => String(value || '').replace(/\s+/g, ' ').trim()).filter((value) => value && value.length <= 240))].sort();
-    });
-    const germanHits = strings.filter((value) => german.test(value));
-    const frenchHits = strings.filter((value) => french.test(value));
-    const entry = { theme, workspace, available: true, german: germanHits, french: frenchHits };
+    const { strings, tabsRead } = await readWorkspace(page);
+    const germanHits = strings.filter((value) => isLikelyGerman(value));
+    const frenchHits = strings.filter((value) => isLikelyFrench(value));
+    const entry = { theme, workspace, available: true, tabsRead, german: germanHits, french: frenchHits };
     if (CAPTURE_ALL || germanHits.length || frenchHits.length) {
       const themeDir = resolve(SHOT_DIR, theme);
       mkdirSync(themeDir, { recursive: true });
@@ -72,7 +105,9 @@ for (const theme of ['light', 'dark']) {
       entry.screenshot = screenshot;
     }
     report.workspaces.push(entry);
-    console.log(`${theme}/${workspace}: ${germanHits.length} German, ${frenchHits.length} French`);
+    console.log(`${theme}/${workspace}: ${germanHits.length} German, ${frenchHits.length} French (${tabsRead} tabs read)`);
+    for (const hit of germanHits.slice(0, 12)) console.log(`    German: ${hit}`);
+    for (const hit of frenchHits.slice(0, 12)) console.log(`    French: ${hit}`);
   }
   await context.close();
 }
@@ -81,6 +116,7 @@ await browser.close();
 const available = report.workspaces.filter((entry) => entry.available);
 report.summary = {
   checks: available.length,
+  tabsRead: available.reduce((total, entry) => total + (entry.tabsRead || 0), 0),
   entriesWithGerman: available.filter((entry) => entry.german.length).length,
   entriesWithFrench: available.filter((entry) => entry.french.length).length,
   uniqueGermanStrings: [...new Set(available.flatMap((entry) => entry.german))].length,
