@@ -45,7 +45,7 @@ const ContactPage: React.FC = () => {
         <ContactCard />
       </section>
 
-      <LandingFooter />
+      <LandingFooter lang="en" />
     </LandingLayout>
   );
 };

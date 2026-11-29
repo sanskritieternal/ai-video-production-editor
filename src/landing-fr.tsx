@@ -191,7 +191,7 @@ const LandingFr: React.FC = () => {
         </div>
       </section>
 
-      <LandingFooter />
+      <LandingFooter lang="fr" />
     </LandingLayout>
   );
 };

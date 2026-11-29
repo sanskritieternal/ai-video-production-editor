@@ -48,7 +48,7 @@ const PricingPage: React.FC = () => {
         </div>
       </section>
 
-      <LandingFooter />
+      <LandingFooter lang="en" />
     </LandingLayout>
   );
 };

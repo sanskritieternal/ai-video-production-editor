@@ -1,11 +1,15 @@
 import React from 'react';
 import { useTranslation } from '../i18n';
+import { translate } from '../i18n/translate';
+import type { Language } from '../i18n/translate';
 
 interface LandingFooterProps {
   brandLabel?: string;
   platformHref?: string;
   platformLabel?: string;
   portalHref?: string | null;
+  /** The language of a page that is written in one language. The page with the language switch passes none and the footer follows the switch. */
+  lang?: Language;
 }
 
 const LandingFooter: React.FC<LandingFooterProps> = ({
@@ -13,8 +17,10 @@ const LandingFooter: React.FC<LandingFooterProps> = ({
   platformHref = './studio.html',
   platformLabel,
   portalHref = null,
+  lang,
 }) => {
-  const { t } = useTranslation();
+  const saved = useTranslation();
+  const t = lang ? (key: string) => translate(lang, key) : saved.t;
 
   return (
     <footer className="footer-section section">
@@ -27,7 +33,7 @@ const LandingFooter: React.FC<LandingFooterProps> = ({
           </p>
           <div className="footer-badges">
             <span>{t('contact_response_time')}: 24h</span>
-            <span>Remote-first Delivery</span>
+            <span>{t('footer_badge_remote')}</span>
           </div>
           <div className="footer-social-links">
             <a className="footer-social-badge" href="https://twitter.com/lukienle" target="_blank" rel="noopener noreferrer">
@@ -43,10 +49,10 @@ const LandingFooter: React.FC<LandingFooterProps> = ({
         </div>
 
         <div className="footer-col">
-          <h5>Platform</h5>
+          <h5>{t('footer_platform_title')}</h5>
           <div className="footer-links">
-            <a href={platformHref}>{platformLabel || t('hero_cta_primary')}</a>
-            {portalHref && <a href={portalHref}>Client Portal</a>}
+            <a href={platformHref}>{platformLabel || t('footer_platform_link')}</a>
+            {portalHref && <a href={portalHref}>{t('footer_portal_link')}</a>}
             <a href="./docs.html">{t('docs_title')}</a>
           </div>
         </div>
@@ -65,7 +71,7 @@ const LandingFooter: React.FC<LandingFooterProps> = ({
           <div className="footer-links">
             <a href="./datenschutz.html">{t('footer_legal_privacy')}</a>
             <a href="./agb.html">{t('footer_legal_terms')}</a>
-            <a href="./widerruf.html">Widerruf</a>
+            <a href="./widerruf.html">{t('footer_legal_withdrawal')}</a>
           </div>
         </div>
       </div>

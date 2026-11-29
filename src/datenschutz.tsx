@@ -40,7 +40,7 @@ const DatenschutzPage: React.FC = () => {
         </div>
       </section>
 
-      <LandingFooter />
+      <LandingFooter lang="de" />
     </LandingLayout>
   );
 };
