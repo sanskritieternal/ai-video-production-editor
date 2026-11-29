@@ -148,7 +148,7 @@ test('recent, favourites, bins and formatting', () => {
     assert.deepEqual(toggleFavorite(['/a'], '/b'), ['/a', '/b']);
     assert.deepEqual(toggleFavorite(['/a', '/b'], '/a'), ['/b']);
     assert.equal(cleanBinName('  Dreh   Tag 1 ', []), 'Dreh Tag 1');
-    assert.equal(cleanBinName('', ['Ablage 1']), 'Ablage 2');
+    assert.equal(cleanBinName('', ['Bin 1']), 'Bin 2');
     assert.deepEqual(assignToBin({ X: ['m1'] }, 'X', ['m1', 'm2']), { X: ['m1', 'm2'] });
     assert.equal(formatBytes(1536), '1,5 KB');
     assert.equal(formatBytes(0), '');

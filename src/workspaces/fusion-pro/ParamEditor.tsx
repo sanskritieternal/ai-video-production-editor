@@ -98,7 +98,7 @@ export const NumberRow: React.FC<{
       {unit && <span className="pe-unit">{unit}</span>}
       {keyState && keyState !== 'none' && (
         <span className="pe-keynav">
-          <button type="button" onClick={onPrevKey} title="Vorheriger Keyframe" data-automation-id={`${automationId}-prev`}>‹</button>
+          <button type="button" onClick={onPrevKey} title="Previous keyframe" data-automation-id={`${automationId}-prev`}>‹</button>
           <button type="button" onClick={onNextKey} title="Next keyframe" data-automation-id={`${automationId}-next`}>›</button>
         </span>
       )}
@@ -148,7 +148,7 @@ const FxStackEditor: React.FC<{ node: CompNode; onNodeChange: ParamEditorProps['
         return (
           <div key={instance.id} className="pe-fx__item">
             <div className="pe-fx__head">
-              <input type="checkbox" checked={instance.enabled} onChange={(event) => setStack(stack.map((entry) => (entry.id === instance.id ? { ...entry, enabled: event.target.checked } : entry)))} title="Effekt aktiv" data-automation-id={`${automationId}-fx-${index}-enabled`} />
+              <input type="checkbox" checked={instance.enabled} onChange={(event) => setStack(stack.map((entry) => (entry.id === instance.id ? { ...entry, enabled: event.target.checked } : entry)))} title="Effect enabled" data-automation-id={`${automationId}-fx-${index}-enabled`} />
               <select
                 className="pe-select"
                 value={instance.effectId}
@@ -212,7 +212,7 @@ const FxStackEditor: React.FC<{ node: CompNode; onNodeChange: ParamEditorProps['
 
 const CompSettings: React.FC<{ comp: Composition; onCompChange: ParamEditorProps['onCompChange']; automationId: string }> = ({ comp, onCompChange, automationId }) => (
   <div className="pe-group">
-    <div className="pe-group__title">Komposition</div>
+    <div className="pe-group__title">Composition</div>
     <label className="pe-row">
       <span className="pe-key pe-key--off" />
       <span className="pe-label">Name</span>
@@ -220,7 +220,7 @@ const CompSettings: React.FC<{ comp: Composition; onCompChange: ParamEditorProps
     </label>
     <NumberRow label="Width" value={comp.width} min={16} max={8192} step={2} unit="px" onChange={(width) => onCompChange({ ...comp, width: Math.round(width) }, 'comp:w')} automationId={`${automationId}-comp-width`} />
     <NumberRow label="Height" value={comp.height} min={16} max={8192} step={2} unit="px" onChange={(height) => onCompChange({ ...comp, height: Math.round(height) }, 'comp:h')} automationId={`${automationId}-comp-height`} />
-    <NumberRow label="Bildrate" value={comp.fps} min={1} max={120} step={1} unit="fps" onChange={(fps) => onCompChange({ ...comp, fps: Math.max(1, fps) }, 'comp:fps')} automationId={`${automationId}-comp-fps`} />
+    <NumberRow label="Frame rate" value={comp.fps} min={1} max={120} step={1} unit="fps" onChange={(fps) => onCompChange({ ...comp, fps: Math.max(1, fps) }, 'comp:fps')} automationId={`${automationId}-comp-fps`} />
     <NumberRow label="Duration" value={comp.durationSeconds} min={0.04} max={600} step={0.01} unit="s" onChange={(durationSeconds) => onCompChange({ ...comp, durationSeconds: Math.max(1 / comp.fps, durationSeconds) }, 'comp:dur')} automationId={`${automationId}-comp-duration`} />
     <label className="pe-row">
       <span className="pe-key pe-key--off" />

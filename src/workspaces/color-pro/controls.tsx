@@ -189,7 +189,7 @@ export const GradeWheel: React.FC<{
         style={{ width: size, height: size }}
         tabIndex={0}
         role="slider"
-        aria-label={`${label} Farbrad`}
+        aria-label={`${label} color wheel`}
         data-automation-id={`${automationId}.disc`}
         onPointerDown={(event) => {
           event.preventDefault();

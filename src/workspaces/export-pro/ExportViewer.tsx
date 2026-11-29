@@ -144,7 +144,7 @@ const ExportViewer: React.FC<ExportViewerProps> = (props) => {
                 </div>
                 <span className="xp-transport__tc xp-transport__tc--dim">{formatTimecode(duration, fps)}</span>
                 <button type="button" className="xp-btn xp-btn--sm" title="Set In point (I)" data-automation-id={`${automationPrefix}.markIn`} onClick={onMarkIn}>In</button>
-                <button type="button" className="xp-btn xp-btn--sm" title="Out-Punkt setzen (O)" data-automation-id={`${automationPrefix}.markOut`} onClick={onMarkOut}>Out</button>
+                <button type="button" className="xp-btn xp-btn--sm" title="Set Out point (O)" data-automation-id={`${automationPrefix}.markOut`} onClick={onMarkOut}>Out</button>
                 <button type="button" className="xp-btn xp-btn--sm" title="Clear In/Out" data-automation-id={`${automationPrefix}.clearMarks`} disabled={inPoint === null && outPoint === null} onClick={onClearMarks}>×</button>
             </div>
         </div>

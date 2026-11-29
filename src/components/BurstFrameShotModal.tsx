@@ -90,7 +90,7 @@ const BurstFrameShotModal: React.FC<Props> = ({ shots, shotNumber, references, v
                 <button type="button" className="app-button app-secondary text-xs" onClick={() => onSave(shotNumber, null)} data-automation-id="storyboard.burst-frame.clear">Remove Burst</button>
               </span>
             </div>
-            {check && !check.ok && <p className="mt-2 text-warn">Prompt-Check: {check.problems.join(' ')}</p>}
+            {check && !check.ok && <p className="mt-2 text-warn">Prompt check: {check.problems.join(' ')}</p>}
             <details className="mt-2">
               <summary className="cursor-pointer text-fg-muted">View prompt ({stored.length} characters)</summary>
               <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap text-[11px] text-fg-muted">{stored}</pre>

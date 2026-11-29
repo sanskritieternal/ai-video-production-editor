@@ -389,9 +389,9 @@ export const KeyPalette: React.FC<PaletteProps & { mix: number; onMix: (mix: num
   <div>
     <div className="cp-sliders">
       <SliderRow label="Key gain" value={num(values, 'keyGain', 1)} def={1} min={0} max={2} step={0.005} onChange={(v) => onPatch({ keyGain: v })} automationId="color.key.gain" />
-      <SliderRow label="Key-Offset" value={num(values, 'keyOffset', 0)} def={0} min={-1} max={1} step={0.005} onChange={(v) => onPatch({ keyOffset: v })} automationId="color.key.offset" />
-      <SliderRow label="Node-Mischung" value={mix} def={1} min={0} max={1} step={0.005} format={(v) => `${Math.round(v * 100)}%`} parse={(t) => parseFloat(t) / 100} onChange={onMix} automationId="color.key.mix" />
-      <Check label="Key invertieren" checked={flag(values, 'keyInvert')} onChange={(v) => onPatch({ keyInvert: v })} automationId="color.key.invert" />
+      <SliderRow label="Key offset" value={num(values, 'keyOffset', 0)} def={0} min={-1} max={1} step={0.005} onChange={(v) => onPatch({ keyOffset: v })} automationId="color.key.offset" />
+      <SliderRow label="Node mix" value={mix} def={1} min={0} max={1} step={0.005} format={(v) => `${Math.round(v * 100)}%`} parse={(t) => parseFloat(t) / 100} onChange={onMix} automationId="color.key.mix" />
+      <Check label="Invert key" checked={flag(values, 'keyInvert')} onChange={(v) => onPatch({ keyInvert: v })} automationId="color.key.invert" />
     </div>
     <p className="cp-note">The key combines the qualifier and window. Gain and offset shape it; node mix blends the entire node over its input.</p>
   </div>

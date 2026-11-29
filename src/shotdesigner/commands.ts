@@ -718,7 +718,7 @@ export const BLOCKING_COMMANDS: BlockingCommand[] = [
   },
   // Shots
   {
-    id: 'shot.add', label: 'Shot-Version anlegen', group: 'Shots', shortcut: 'S',
+    id: 'shot.add', label: 'Add shot version', group: 'Shots', shortcut: 'S',
     description: 'Create another version (1B, 1C…) of a camera for a time range in the scene.',
     params: { cameraId: text('Camera ID or name', true), startS: num('Start in s'), endS: num('End in s'), description: text('Description') },
     run: ({ host, timeS }, p) => {
@@ -896,7 +896,7 @@ export const runBlockingBatch = (
   let select: string[] | undefined;
   for (const [i, step] of (Array.isArray(commands) ? commands : []).slice(0, 200).entries()) {
     const out = runBlockingCommand(host, String(step?.command || ''), step?.params || {}, timeS);
-    if (!out.ok) return { ok: false, error: `Schritt ${i + 1} (${step?.command}): ${out.error}` };
+    if (!out.ok) return { ok: false, error: `Step ${i + 1} (${step?.command}): ${out.error}` };
     host = out.host as StageHost;
     results.push(out.result || {});
     select = out.select ?? select;

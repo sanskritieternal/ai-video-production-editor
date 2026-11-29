@@ -53,6 +53,7 @@
     "verify:p1-03:themes": "node scripts/verify-p1-03-themes.mjs",
     "verify:p1-03:parity": "node scripts/verify-p1-03-feature-parity.mjs",
     "audit:p1-04:language": "node scripts/audit-p1-04-language.mjs",
+    "audit:source-words": "node scripts/find-unknown-words.mjs",
     "audit:p1-05:responsive": "node scripts/audit-p1-05-responsive.mjs",
     "verify:p1-05:interactions": "node scripts/verify-p1-05-interactions.mjs",
     "verify:p1-05:keyboard-scroll": "node scripts/verify-p1-05-keyboard-scroll.mjs",

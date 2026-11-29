@@ -69,7 +69,7 @@ export type CompShellProps = {
   currentProjectPath?: string | null;
   onAddGeneratedMedia(item: MediaItem): void;
   onAddToTimeline?(item: MediaItem): void;
-  /** Media and length of the selected timeline clip ("Neue Komposition aus Clip"). */
+  /** Media and length of the selected timeline clip ("New composition from clip"). */
   clipMedia: MediaItem | null;
   clipDuration: number | null;
   onOpenTools(): void;

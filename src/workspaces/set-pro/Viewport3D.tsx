@@ -939,7 +939,7 @@ const Viewport3D = forwardRef<ViewportHandle, Props>(({ scene, ui, onToast, onCo
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
       if (modal.current) return;
-      if (walk.current) { walk.current.speed = Math.min(20, Math.max(0.2, walk.current.speed * (event.deltaY < 0 ? 1.2 : 1 / 1.2))); setModalText(`Gehen: ${walk.current.speed.toFixed(1).replace('.', ',')} m/s`); return; }
+      if (walk.current) { walk.current.speed = Math.min(20, Math.max(0.2, walk.current.speed * (event.deltaY < 0 ? 1.2 : 1 / 1.2))); setModalText(`Walk: ${walk.current.speed.toFixed(1)} m/s`); return; }
       const u = uiRef.current;
       const isMouseWheel = event.deltaMode !== 0 || (event.deltaX === 0 && Number.isInteger(event.deltaY) && Math.abs(event.deltaY) >= 40);
       const cameraNav = u.lookThroughCamera && u.lockCameraToView;

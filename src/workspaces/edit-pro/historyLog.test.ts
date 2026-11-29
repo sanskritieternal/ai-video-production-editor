@@ -13,10 +13,10 @@ const name = (id: string) => (id === 'm1' ? 'Shot 1' : id);
 
 test('detects split, add, remove and move', () => {
     const split: HistorySnapshot = { ...base, clips: [{ ...base.clips[0], end: 2 }, { id: 'c2', mediaId: 'm1', trackId: 'v1', start: 2, end: 4 }] };
-    assert.deepEqual(describeChange(base, split, name), ['Clip geteilt: Shot 1']);
-    assert.deepEqual(describeChange(split, base, name), ['Clip entfernt: Shot 1'], 'ripple side effects are folded into the removal');
+    assert.deepEqual(describeChange(base, split, name), ['Clip split: Shot 1']);
+    assert.deepEqual(describeChange(split, base, name), ['Clip removed: Shot 1'], 'ripple side effects are folded into the removal');
     const moved: HistorySnapshot = { ...base, clips: [{ ...base.clips[0], start: 1, end: 5 }] };
-    assert.deepEqual(describeChange(base, moved, name), ['Clip verschoben: Shot 1']);
+    assert.deepEqual(describeChange(base, moved, name), ['Clip moved: Shot 1']);
     const added: HistorySnapshot = { ...base, clips: [...base.clips, { id: 'c9', mediaId: 'm2', trackId: 'v1', start: 4, end: 6 }], mediaCount: 2 };
     assert.deepEqual(describeChange(base, added, name), ['Clip added: m2', 'Media imported']);
 });

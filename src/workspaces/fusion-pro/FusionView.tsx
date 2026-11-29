@@ -83,8 +83,8 @@ const fusionLook = (node: CompNode): GraphNodeLook => {
   if (node.type === 'merge') {
     inputs.push({ port: 'bg', x: -1, y: H / 2, dir: 'left', color: PORT_COLOR.bg, label: 'Background' });
     inputs.push({ port: 'fg', x: W / 2, y: -1, dir: 'top', color: PORT_COLOR.fg, label: 'Foreground' });
-    inputs.push({ port: 'mask', x: W / 2, y: H + 1, dir: 'bottom', color: PORT_COLOR.mask, label: 'Effektmaske' });
-  } else if (!isSourceType(node.type)) inputs.push({ port: 'input', x: -1, y: H / 2, dir: 'left', color: PORT_COLOR.input, label: 'Eingang' });
+    inputs.push({ port: 'mask', x: W / 2, y: H + 1, dir: 'bottom', color: PORT_COLOR.mask, label: 'Effect mask' });
+  } else if (!isSourceType(node.type)) inputs.push({ port: 'input', x: -1, y: H / 2, dir: 'left', color: PORT_COLOR.input, label: 'Input' });
   return {
     w: W,
     h: H,
@@ -417,11 +417,11 @@ const FusionView: React.FC<FusionViewProps> = (props) => {
       </div>
       <aside className="fxp-inspector" data-automation-id="fusion-inspector">
         <div className="fxp-inspector__head">
-          <span>Inspektor</span>
+          <span>Inspector</span>
           {active && (
-            <label className="fxp-inspector__bypass" title="Durchleiten (Ctrl/⌘+P)">
+            <label className="fxp-inspector__bypass" title="Bypass (Ctrl/⌘+P)">
               <input type="checkbox" checked={active.enabled} disabled={active.id === comp.outputNodeId} onChange={passthrough} data-automation-id="fusion-inspector-enabled" />
-              aktiv
+              active
             </label>
           )}
         </div>

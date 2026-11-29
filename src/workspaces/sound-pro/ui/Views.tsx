@@ -62,7 +62,7 @@ const HeaderButtons: React.FC<{ track: TimelineTrack; mix: SoundMix; run: RunCom
   const t = trackMixOf(mix, track.id);
   return (
     <div className="snd-tl__head-row">
-      <button type="button" className="snd-tog snd-tog--r" aria-pressed={t.recordArm} title="Aufnahmebereit" onClick={() => run('mixer.toggleRecordArm', { trackId: track.id })}>R</button>
+      <button type="button" className="snd-tog snd-tog--r" aria-pressed={t.recordArm} title="Record arm" onClick={() => run('mixer.toggleRecordArm', { trackId: track.id })}>R</button>
       <button type="button" className="snd-tog snd-tog--s" aria-pressed={Boolean(track.isSolo)} title="Solo" data-automation-id={`sound-head-solo-${track.id}`} onClick={() => run('mixer.toggleSolo', { trackId: track.id })}>S</button>
       <button type="button" className="snd-tog snd-tog--m" aria-pressed={track.isMuted} title="Mute" data-automation-id={`sound-head-mute-${track.id}`} onClick={() => run('mixer.toggleMute', { trackId: track.id })}>M</button>
       <button type="button" className="snd-tog snd-tog--l" aria-pressed={track.isLocked} title="Lock track" data-automation-id={`sound-head-lock-${track.id}`} onClick={() => run('mixer.toggleLock', { trackId: track.id })}>L</button>
@@ -150,7 +150,7 @@ export const ProToolsView: React.FC<ViewProps> = (p) => {
         </div>
         {ui.proToolsWindow === 'edit' && (
           <>
-            <div className="snd-seg" role="group" aria-label="Edit-Modus">
+            <div className="snd-seg" role="group" aria-label="Edit mode">
               {EDIT_MODES.map(([mode, label, key]) => (
                 <button key={mode} type="button" aria-pressed={ui.editMode === mode} title={`${label} (${key})`} data-automation-id={`sound-edit-mode-${mode}`} onClick={() => p.run('edit.setMode', { mode })}>{label}</button>
               ))}
@@ -315,7 +315,7 @@ export const StudioView: React.FC<ViewProps> = (p) => {
                 {(delivery.files as Array<{ name: string; integratedLufs: number | null; truePeakDbtp: number | null }>).map((f) => (
                   <div key={f.name}>{f.name}: {formatLufs(f.integratedLufs ?? -Infinity)} LUFS · TP {f.truePeakDbtp ?? '−∞'}</div>
                 ))}
-                <div>Im Medienpool abgelegt.</div>
+                <div>Placed in the media pool.</div>
               </div>
             )}
             {note && <div className="snd-error" style={{ whiteSpace: 'normal' }}>{note}</div>}

@@ -7,7 +7,7 @@
  * app-level actions used here: `renderFrame` (WebGL capture), `applyToShot`, `applyToReference`.
  *
  * Generators (3D blockout, World Labs) call the provider services directly. State that only
- * lives in the "Klassisch" page (camera move playback/recording, its render settings, the AI
+ * lives in the "Classic" page (camera move playback/recording, its render settings, the AI
  * Director chat) is reached through live commands that page registers while it is open.
  */
 import { registerStudioToolModule, type StudioTool, type StudioToolContext } from '../toolModules.ts';
@@ -224,7 +224,7 @@ const EXTRA_TOOLS: StudioTool[] = [
       const result = setDesignBus.run('object.add_model', {
         url,
         format: 'glb',
-        name: asString(args.name) || 'Sketchfab-Modell',
+        name: asString(args.name) || 'Sketchfab model',
         location: args.location,
         attribution: { author: asString(args.author) || 'Sketchfab', license: asString(args.license) || 'see Sketchfab', url: `https://sketchfab.com/3d-models/${uid}` },
       });

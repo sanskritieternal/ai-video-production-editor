@@ -39,7 +39,7 @@ const InsertSlots: React.FC<{ target: string; inserts: InsertSlot[]; run: RunCom
           >
             <option value="">{SLOT_LETTERS[i]} ·</option>
             <option value="eq">EQ</option>
-            <option value="compressor">Kompressor</option>
+            <option value="compressor">Compressor</option>
             <option value="gate">Gate</option>
             <option value="limiter">Limiter</option>
             <option value="delay">Delay</option>
@@ -106,7 +106,7 @@ export const TrackStrip: React.FC<{
             />
           </div>
           <div className="snd-strip__section">
-            <span className="snd-strip__label">Dynamik</span>
+            <span className="snd-strip__label">Dynamics</span>
             <button
               type="button"
               className={`snd-strip__slot ${comp ? '' : 'snd-strip__slot--empty'} ${comp && comp.bypass ? 'snd-strip__slot--bypass' : ''}`}
@@ -119,7 +119,7 @@ export const TrackStrip: React.FC<{
                 }
               }}
             >
-              {comp && comp.kind === 'compressor' ? `${comp.params.ratio}:1 @ ${comp.params.thresholdDb}` : 'Kompressor +'}
+              {comp && comp.kind === 'compressor' ? `${comp.params.ratio}:1 @ ${comp.params.thresholdDb}` : 'Compressor +'}
             </button>
             <div className="snd-strip__gr">{meter && meter.reductionDb < -0.2 ? `GR ${meter.reductionDb.toFixed(1)}` : ''}</div>
           </div>
@@ -187,7 +187,7 @@ export const TrackStrip: React.FC<{
 
       <PanControl pan={t.pan} id={`${id}-pan`} onChange={(pan) => run('mixer.setPan', { trackId: track.id, pan })} />
       <div className="snd-strip__toggles">
-        {variant !== 'studio' && <button type="button" className="snd-tog snd-tog--r" aria-pressed={t.recordArm} data-automation-id={`${id}-arm`} title="Aufnahmebereit" onClick={() => run('mixer.toggleRecordArm', { trackId: track.id })}>R</button>}
+        {variant !== 'studio' && <button type="button" className="snd-tog snd-tog--r" aria-pressed={t.recordArm} data-automation-id={`${id}-arm`} title="Record arm" onClick={() => run('mixer.toggleRecordArm', { trackId: track.id })}>R</button>}
         <button type="button" className="snd-tog snd-tog--s" aria-pressed={Boolean(track.isSolo)} data-automation-id={`${id}-solo`} title="Solo" onClick={() => run('mixer.toggleSolo', { trackId: track.id })}>S</button>
         <button type="button" className="snd-tog snd-tog--m" aria-pressed={track.isMuted} data-automation-id={`${id}-mute`} title="Mute" onClick={() => run('mixer.toggleMute', { trackId: track.id })}>M</button>
         {variant === 'fairlight' && <button type="button" className="snd-tog snd-tog--p" aria-pressed={t.phaseInvert} data-automation-id={`${id}-phase`} title="Toggle Phase" onClick={() => run('mixer.togglePhase', { trackId: track.id })}>Ø</button>}

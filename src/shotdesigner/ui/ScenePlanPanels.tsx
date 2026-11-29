@@ -48,7 +48,7 @@ const TextField: React.FC<{ value: string; onCommit: (v: string) => void; id: st
     : <input className="sp-input" value={text} placeholder={placeholder} data-automation-id={id} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />;
 };
 
-const ASPECTS: Array<[number, string]> = [[16 / 9, '16:9'], [2.39, '2,39:1 Scope'], [1.85, '1,85:1'], [4 / 3, '4:3'], [1, '1:1'], [9 / 16, '9:16 vertikal']];
+const ASPECTS: Array<[number, string]> = [[16 / 9, '16:9'], [2.39, '2.39:1 Scope'], [1.85, '1.85:1'], [4 / 3, '4:3'], [1, '1:1'], [9 / 16, '9:16 vertical']];
 
 // ── viewfinder ──
 const Viewfinder: React.FC<PanelProps> = ({ host, session, run, flash }) => {
@@ -78,7 +78,7 @@ const Viewfinder: React.FC<PanelProps> = ({ host, session, run, flash }) => {
       <div className="sp-finder__bar">
         <span>{Math.round(cam.focalLengthMm)} mm · {fmt(cameraFovDeg(cam, stage.aspectRatio || 16 / 9).horizontal, 1)}° · {fmt(cam.position.y, 2)} m</span>
         <span style={{ display: 'flex', gap: 3 }}>
-          {stage.activeCameraId !== cam.id && <button type="button" className="sp-btn sp-btn--small" data-automation-id="scene-plan-set-active" onClick={() => run('camera.setActive', { id: cam.id })}>Aktiv</button>}
+          {stage.activeCameraId !== cam.id && <button type="button" className="sp-btn sp-btn--small" data-automation-id="scene-plan-set-active" onClick={() => run('camera.setActive', { id: cam.id })}>Set active</button>}
           <button type="button" className="sp-btn sp-btn--small" disabled={!shot} data-automation-id="scene-plan-capture-frame" title="Save the viewfinder image as the shot’s storyboard frame" onClick={() => void capture()}><Camera className="sp-icon" />Frame</button>
         </span>
       </div>
@@ -190,7 +190,7 @@ export const ScenePlanInspector: React.FC<PanelProps & { references: ReferenceIt
           </div>
           <div style={{ display: 'flex', gap: 4, marginTop: 6, flexWrap: 'wrap' }}>
             <button type="button" className="sp-btn sp-btn--small" data-automation-id="scene-plan-cam-aim" onClick={() => { const t = chars[0]; if (t) run('camera.aimAt', { id: cam.id, targetId: t.id }); }}>Aim at figure (L)</button>
-            <button type="button" className="sp-btn sp-btn--small" data-automation-id="scene-plan-cam-add-shot" onClick={() => run('shot.add', { cameraId: cam.id, startS: session.timeS })}><Plus className="sp-icon" />Shot-Version (S)</button>
+            <button type="button" className="sp-btn sp-btn--small" data-automation-id="scene-plan-cam-add-shot" onClick={() => run('shot.add', { cameraId: cam.id, startS: session.timeS })}><Plus className="sp-icon" />Shot version (S)</button>
           </div>
         </div>
       )}
@@ -213,7 +213,7 @@ export const ScenePlanInspector: React.FC<PanelProps & { references: ReferenceIt
         <div className="sp-section">
           <div className="sp-h" style={{ marginTop: 0 }}>Scene</div>
           <div className="sp-row"><label>Duration</label><NumField id="scene-plan-duration" value={stage.animation.durationS} step={1} suffix="s" onCommit={(v) => run('anim.setDuration', { durationS: v })} /></div>
-          <div className="sp-row"><label>Bildformat</label>
+          <div className="sp-row"><label>Aspect ratio</label>
             <select className="sp-select" value={ASPECTS.find(([a]) => Math.abs(a - (stage.aspectRatio || 16 / 9)) < 0.01)?.[0] ?? ''} data-automation-id="scene-plan-aspect" onChange={(e) => run('scene.setAspect', { aspectRatio: Number(e.target.value) })}>
               {ASPECTS.map(([a, label]) => <option key={label} value={a}>{label}</option>)}
             </select>
@@ -232,7 +232,7 @@ export const ScenePlanInspector: React.FC<PanelProps & { references: ReferenceIt
               <button type="button" className="sp-btn sp-btn--small" data-automation-id={`scene-plan-restore-${snap.id}`} onClick={() => run('scene.restore', { id: snap.id })}>Restore</button>
             </div>
           ))}
-          <div className="sp-h">Tastatur</div>
+          <div className="sp-h">Keyboard</div>
           <div style={{ color: 'var(--sp-muted)', lineHeight: 1.6 }}>V Select · W Wall · F Character · C Camera · K Save Position · R Rotate · L Aim Camera · S Shot Version · Arrow keys nudge · , . Previous/next key · Space play · ⌘Z/⇧⌘Z · 0 Show all</div>
         </div>
       )}
@@ -246,7 +246,7 @@ export const ScenePlanBottom: React.FC<PanelProps> = (props) => {
   return (
     <div className="sp-bottom">
       <div className="sp-tabs" role="tablist">
-        <button type="button" role="tab" className="sp-tab" aria-selected={session.bottomTab === 'timeline'} data-automation-id="scene-plan-tab-timeline" onClick={() => updateSession({ bottomTab: 'timeline' })}>Blocking-Timeline</button>
+        <button type="button" role="tab" className="sp-tab" aria-selected={session.bottomTab === 'timeline'} data-automation-id="scene-plan-tab-timeline" onClick={() => updateSession({ bottomTab: 'timeline' })}>Blocking timeline</button>
         <button type="button" role="tab" className="sp-tab" aria-selected={session.bottomTab === 'shots'} data-automation-id="scene-plan-tab-shots" onClick={() => updateSession({ bottomTab: 'shots' })}>Shot List ({props.host.stage.shots.length})</button>
       </div>
       {session.bottomTab === 'timeline' ? <Timeline {...props} /> : <ShotList {...props} />}
@@ -306,7 +306,7 @@ const Timeline: React.FC<PanelProps> = ({ host, session, run }) => {
   return (
     <div style={{ display: 'grid', gridTemplateRows: 'auto 1fr', minHeight: 0 }}>
       <div className="sp-tabs" style={{ borderBottom: 0 }}>
-        <button type="button" className="sp-btn sp-btn--small" title="Vorige Marke (,)" data-automation-id="scene-plan-prev-key" onClick={() => jump(-1)}><SkipBack className="sp-icon" /></button>
+        <button type="button" className="sp-btn sp-btn--small" title="Previous key (,)" data-automation-id="scene-plan-prev-key" onClick={() => jump(-1)}><SkipBack className="sp-icon" /></button>
         <button type="button" className="sp-btn sp-btn--small" data-automation-id="scene-plan-timeline-play" onClick={() => updateSession({ playing: !session.playing })}>{session.playing ? <Pause className="sp-icon" /> : <Play className="sp-icon" />}</button>
         <button type="button" className="sp-btn sp-btn--small" title="Next key (.)" data-automation-id="scene-plan-next-key" onClick={() => jump(1)}><SkipForward className="sp-icon" /></button>
         <span style={{ fontVariantNumeric: 'tabular-nums', minWidth: 90 }}>{fmt(session.timeS, 2)} / {fmt(duration, 1)} s</span>

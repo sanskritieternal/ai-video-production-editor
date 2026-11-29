@@ -547,7 +547,7 @@ export const EffectsBrowserPanel: React.FC<{
         },
         {
             id: 'look-presets',
-            label: 'Look-Presets',
+            label: 'Look presets',
             items: EFFECT_STACK_PRESETS.map((preset) => ({
                 id: preset.id,
                 label: preset.name,
@@ -600,7 +600,7 @@ export const EffectsBrowserPanel: React.FC<{
         },
         {
             id: 'ai',
-            label: 'KI-Generatoren',
+            label: 'AI generators',
             items: EFFECTS.filter((effect) => effect.type === 'ai').map((effect) => ({
                 id: effect.id,
                 label: effect.name,
@@ -877,7 +877,7 @@ export const AudioMixerPanel: React.FC<{
                     );
                 })}
                 <div className="ppx-strip ppx-strip--master" data-automation-id="pp.mixer.master">
-                    <div className="ppx-strip__name">Summe</div>
+                    <div className="ppx-strip__name">Master</div>
                     <div className="ppx-strip__buttons" />
                     <div className="ppx-strip__body"><MeterBar level={master} /><MeterBar level={master} /></div>
                     <div className="ppx-strip__db">{linearToDb(master) <= -60 ? '-∞' : (Math.round(linearToDb(master) * 10) / 10 || 0).toFixed(1)} dB</div>
@@ -999,7 +999,7 @@ export const HistoryPanel: React.FC<{ entries: HistoryEntry[]; onClear: () => vo
                 <button type="button" className="ppx-link" onClick={onClear} data-automation-id="pp.history.clear">Clear list</button>
             </div>
             <div className="ppx-list" ref={listRef}>
-                <div className="ppx-list__row ppx-list__row--static"><span className="ppx-list__tc">—</span><span>Sitzungsbeginn</span></div>
+                <div className="ppx-list__row ppx-list__row--static"><span className="ppx-list__tc">—</span><span>Session start</span></div>
                 {entries.map((entry) => (
                     <div key={entry.id} className="ppx-list__row ppx-list__row--static" data-automation-id={`pp.history.entry.${entry.id}`}>
                         <span className="ppx-list__tc">{new Date(entry.at).toLocaleTimeString('de-DE')}</span>

@@ -129,9 +129,9 @@ const CHANNELS: Option[] = [{ value: '2', label: 'Stereo' }, { value: '1', label
 const AUDIO_CODEC_LABELS: Record<AudioCodec, string> = {
     aac: 'AAC',
     mp3: 'MP3',
-    pcm_s16le: 'Unkomprimiert (PCM 16-bit)',
-    pcm_s24le: 'Unkomprimiert (PCM 24-bit)',
-    flac: 'FLAC (verlustfrei)',
+    pcm_s16le: 'Uncompressed (PCM 16-bit)',
+    pcm_s24le: 'Uncompressed (PCM 24-bit)',
+    flac: 'FLAC (lossless)',
 };
 const isLossy = (codec: AudioCodec) => codec === 'aac' || codec === 'mp3';
 
@@ -143,8 +143,8 @@ export const FileFields: React.FC<FieldEnv & { fileName: string }> = ({ settings
             <TextInput aid="export.settings.filename" value={settings.filename} onChange={(value) => patch(dispatch, 'root', { filename: value })} />
         </Field>
         <Field label="Location" hint={hasElectron ? undefined : 'In the browser, files are saved to the Downloads folder.'}>
-            <span className="xp-unit" style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }} title={settings.outputDirectory || 'Projektordner/exports'}>
-                {settings.outputDirectory || 'Projektordner / exports'}
+            <span className="xp-unit" style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }} title={settings.outputDirectory || 'Project folder/exports'}>
+                {settings.outputDirectory || 'Project folder / exports'}
             </span>
             <button type="button" className="xp-btn xp-btn--sm" data-automation-id="export.settings.pickFolder" disabled={!hasElectron || !pickFolder} onClick={pickFolder}>
                 <FolderOpen size={12} /> Change…
@@ -238,7 +238,7 @@ export const VideoFields: React.FC<FieldEnv & { sourceLabel?: string }> = ({ set
             <Field label="Framerate">
                 <Select aid="export.settings.video.fps" value={String(video.fps)} options={FPS_OPTIONS.some((o) => o.value === String(video.fps)) ? FPS_OPTIONS : [...FPS_OPTIONS, { value: String(video.fps), label: `${video.fps} fps` }]} onChange={(value) => v({ fps: Number(value) })} />
             </Field>
-            <Field label="Halbbildreihenfolge">
+            <Field label="Field order">
                 <Select
                     aid="export.settings.video.fieldOrder"
                     value="progressive"
@@ -249,7 +249,7 @@ export const VideoFields: React.FC<FieldEnv & { sourceLabel?: string }> = ({ set
             </Field>
             {ff && !prores ? (
                 <>
-                    <Field label="Profil">
+                    <Field label="Profile">
                         <Select aid="export.settings.video.profile" value={video.profile} options={PROFILE_OPTIONS[video.codec].map((p) => ({ value: p, label: p }))} onChange={(value) => v({ profile: value, bitDepth: value === 'high10' || value === 'main10' ? 10 : value === 'main12' ? 12 : 8 })} />
                     </Field>
                     {video.codec === 'h264' ? (
@@ -260,7 +260,7 @@ export const VideoFields: React.FC<FieldEnv & { sourceLabel?: string }> = ({ set
                 </>
             ) : null}
             {ff ? (
-                <Field label="Farbtiefe">
+                <Field label="Color depth">
                     <Select
                         aid="export.settings.video.bitDepth"
                         value={String(video.bitDepth)}
@@ -293,7 +293,7 @@ export const VideoFields: React.FC<FieldEnv & { sourceLabel?: string }> = ({ set
             )}
             {ff ? (
                 <>
-                    <Field label="Farbtags">
+                    <Field label="Color tags">
                         <Select
                             aid="export.settings.video.colorProfile"
                             value={video.colorProfile}
@@ -301,7 +301,7 @@ export const VideoFields: React.FC<FieldEnv & { sourceLabel?: string }> = ({ set
                             onChange={(value) => v({ colorProfile: value })}
                         />
                     </Field>
-                    <Field label="Hardware-Encoder">
+                    <Field label="Hardware encoder">
                         <Select
                             aid="export.settings.video.gpu"
                             value={video.gpuAcceleration}
@@ -332,10 +332,10 @@ export const AudioFields: React.FC<FieldEnv> = ({ settings, dispatch }) => {
             <Check aid="export.settings.audio.enabled" label="Export audio" checked={audio.enabled && !browser} disabled={browser} reason={browser ? 'Browser capture records video only.' : undefined} onChange={(enabled) => a({ enabled })} />
             {audio.enabled && !browser ? (
                 <>
-                    <Field label="Audio-Codec">
+                    <Field label="Audio codec">
                         <Select aid="export.settings.audio.codec" value={codec} options={options} onChange={(value) => a({ codec: value })} />
                     </Field>
-                    <Field label="Abtastrate">
+                    <Field label="Sample rate">
                         <Select aid="export.settings.audio.sampleRate" value={String(audio.sampleRate)} options={SAMPLE_RATES} onChange={(value) => a({ sampleRate: Number(value) })} />
                     </Field>
                     <Field label="Channels">
@@ -370,10 +370,10 @@ export const AudioOnlyFields: React.FC<FieldEnv> = ({ settings, dispatch }) => {
     const a = (value: Record<string, unknown>) => patch(dispatch, 'audioOnly', value);
     return (
         <>
-            <Field label="Audio-Format">
+            <Field label="Audio format">
                 <Select aid="export.settings.audioOnly.codec" value={audio.codec} options={audioCodecOptions('', true)} onChange={(value) => a({ codec: value })} />
             </Field>
-            <Field label="Abtastrate">
+            <Field label="Sample rate">
                 <Select aid="export.settings.audioOnly.sampleRate" value={String(audio.sampleRate)} options={SAMPLE_RATES} onChange={(value) => a({ sampleRate: Number(value) })} />
             </Field>
             <Field label="Channels">
@@ -469,14 +469,14 @@ export const EffectsFields: React.FC<FieldEnv> = ({ settings, dispatch, hasElect
                     </Field>
                 </>
             ) : null}
-            <Check aid="export.settings.effects.timecode" label="Timecode-Einblendung" checked={fx.timecode.enabled} disabled={browser} reason={reason} onChange={(enabled) => e('timecode', { enabled })} />
+            <Check aid="export.settings.effects.timecode" label="Timecode overlay" checked={fx.timecode.enabled} disabled={browser} reason={reason} onChange={(enabled) => e('timecode', { enabled })} />
             {fx.timecode.enabled && !browser ? (
                 <Field label="Position / size">
                     {positionSelect('export.settings.effects.timecode.position', fx.timecode.position, 'timecode')}
                     <NumberInput aid="export.settings.effects.timecode.size" value={fx.timecode.sizePercent} min={1} max={20} step={0.5} unit="%" onChange={(sizePercent) => e('timecode', { sizePercent })} />
                 </Field>
             ) : null}
-            <Check aid="export.settings.effects.name" label="Namenseinblendung" checked={fx.name.enabled} disabled={browser} reason={reason} onChange={(enabled) => e('name', { enabled })} />
+            <Check aid="export.settings.effects.name" label="Name overlay" checked={fx.name.enabled} disabled={browser} reason={reason} onChange={(enabled) => e('name', { enabled })} />
             {fx.name.enabled && !browser ? (
                 <>
                     <Field label="Text">

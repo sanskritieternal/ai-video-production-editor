@@ -1,7 +1,7 @@
 /**
  * "Premiere" layout of the Export page (clean-room after an NLE export mode):
- * Ziele (left) | Einstellungen of the selected destination (centre) | Vorschau with range (right),
- * bottom bar with queue chips, "An Warteschlange senden" and "Exportieren".
+ * Destinations (left) | Settings of the selected destination (centre) | Preview with range (right),
+ * bottom bar with queue chips, "Add to queue" and "Export".
  */
 import React from 'react';
 import { ListPlus, Square, Upload } from 'lucide-react';

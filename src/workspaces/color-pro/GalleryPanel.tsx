@@ -39,7 +39,7 @@ const GalleryPanel: React.FC<Props> = ({ stills, canGrab, canApply, onGrab, onAp
                 onClick={() => setActive(still.id)}
                 onDoubleClick={() => canApply && onApply(still)}
                 onAuxClick={(event) => { if (event.button === 1 && canApply) onApply(still); }}
-                title={`${still.name}${still.sourceClipName ? ` · ${still.sourceClipName}` : ''} · ${still.grade.fxStack.length} Node(s) – Doppelklick wendet an`}
+                title={`${still.name}${still.sourceClipName ? ` · ${still.sourceClipName}` : ''} · ${still.grade.fxStack.length} node(s) – double-click to apply`}
                 data-automation-id={`color.gallery.still.${still.id}`}
               >
                 <span className="cp-still__thumb" style={still.thumbnail ? { backgroundImage: `url(${still.thumbnail})` } : undefined} />

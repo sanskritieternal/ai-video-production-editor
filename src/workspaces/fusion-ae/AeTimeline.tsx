@@ -328,7 +328,7 @@ export default function AeTimeline(props: Props) {
     if (d.kind === 'bar-move') props.gesture.end('Move layer in time');
     else if (d.kind === 'bar-in' || d.kind === 'bar-out') props.gesture.end('Trim layer');
     else if (d.kind === 'keys') {
-      props.gesture.end('Keyframes verschieben');
+      props.gesture.end('Move keyframes');
       const info = d.data as { selection: string[]; moved: number };
       if (Math.abs(info.moved) > 1e-9)
         props.onSelectKeys(
@@ -445,14 +445,14 @@ export default function AeTimeline(props: Props) {
               <button type="button" className={`aev-sw-btn${layer.solo ? ' is-on' : ''}`} title="Solo" data-automation-id={`${aid}.solo`} onClick={(e) => { e.stopPropagation(); props.commit(setLayerSwitch(props.comp, layer.sourceId, 'solo', !layer.solo), 'Solo'); }}>
                 {layer.solo ? <SoloIcon /> : null}
               </button>
-              <button type="button" className={`aev-sw-btn${layer.locked ? ' is-on' : ''}`} title="Sperren" data-automation-id={`${aid}.lock`} onClick={(e) => { e.stopPropagation(); props.commit(setLayerSwitch(props.comp, layer.sourceId, 'lock', !layer.locked), 'Sperren'); }}>
+              <button type="button" className={`aev-sw-btn${layer.locked ? ' is-on' : ''}`} title="Lock" data-automation-id={`${aid}.lock`} onClick={(e) => { e.stopPropagation(); props.commit(setLayerSwitch(props.comp, layer.sourceId, 'lock', !layer.locked), 'Lock'); }}>
                 {layer.locked ? <Lock size={11} /> : null}
               </button>
             </span>
             <button type="button" className="aev-twirl" data-automation-id={`${aid}.twirl`} onClick={(e) => { e.stopPropagation(); props.setUi({ expanded: { ...ui.expanded, [layer.sourceId]: !isOpen(layer.sourceId) }, reveal: { ...ui.reveal, [layer.sourceId]: [] } }); }}>
               {isOpen(layer.sourceId) ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
             </button>
-            <button type="button" className="aev-label" style={{ background: layerColor(layer) }} title="Beschriftung" data-automation-id={`${aid}.label`} onClick={(e) => labelMenu(e, layer)} />
+            <button type="button" className="aev-label" style={{ background: layerColor(layer) }} title="Label" data-automation-id={`${aid}.label`} onClick={(e) => labelMenu(e, layer)} />
             <span className="aev-col-nr">{layer.index}</span>
             <span
               className={`aev-col-name${sel ? ' is-sel' : ''}`}
@@ -502,7 +502,7 @@ export default function AeTimeline(props: Props) {
                 disabled={layer.locked}
                 data-automation-id={`${aid}.mode`}
                 onClick={(e) => e.stopPropagation()}
-                onChange={(e) => props.commit(setLayerBlend(props.comp, layer.sourceId, e.target.value as CompBlendMode), 'Ebenenmodus')}
+                onChange={(e) => props.commit(setLayerBlend(props.comp, layer.sourceId, e.target.value as CompBlendMode), 'Layer mode')}
               >
                 {(Object.keys(BLEND_LABELS) as CompBlendMode[]).map((b) => (
                   <option key={b} value={b}>
@@ -587,7 +587,7 @@ export default function AeTimeline(props: Props) {
               data-automation-id={`ae.tl.layer.${layer.index}.fx.${row.inst.id}.enabled`}
               onClick={() => {
                 const node = getNode(props.comp, row.node.id);
-                if (node) props.commit(replaceNode(props.comp, { ...node, fxStack: (node.fxStack ?? []).map((f) => (f.id === row.inst.id ? { ...f, enabled: !f.enabled } : f)) }), 'Effekt umschalten');
+                if (node) props.commit(replaceNode(props.comp, { ...node, fxStack: (node.fxStack ?? []).map((f) => (f.id === row.inst.id ? { ...f, enabled: !f.enabled } : f)) }), 'Toggle effect');
               }}
             >
               fx
@@ -633,8 +633,8 @@ export default function AeTimeline(props: Props) {
             </button>
             <span className="aev-mask-swatch" />
             <span className="aev-group-label">{row.node.name}</span>
-            <label className="aev-check" title="Umgekehrt">
-              <input type="checkbox" checked={p.invert === true} data-automation-id={`ae.tl.layer.${layer.index}.mask.${row.node.id}.invert`} onChange={(e) => setMaskParams(row.node, { invert: e.target.checked }, 'set')} /> Umgekehrt
+            <label className="aev-check" title="Inverted">
+              <input type="checkbox" checked={p.invert === true} data-automation-id={`ae.tl.layer.${layer.index}.mask.${row.node.id}.invert`} onChange={(e) => setMaskParams(row.node, { invert: e.target.checked }, 'set')} /> Inverted
             </label>
           </span>
         );
@@ -663,7 +663,7 @@ export default function AeTimeline(props: Props) {
         };
         return (
           <span className="aev-prop-left" style={indent(3)}>
-            <span className="aev-prop-label">Maskenpfad</span>
+            <span className="aev-prop-label">Mask path</span>
             <span className="aev-prop-values">
               {vals.map((v, i) => (
                 <ScrubNumber key={i} value={v} digits={0} title={['Center X', 'Center Y', 'Width', 'Height'][i]} automationId={`${aid}.${i}`} onChange={(nv, ph) => set(i, nv, ph)} />
@@ -728,7 +728,7 @@ export default function AeTimeline(props: Props) {
     <div className="aev-timeline" data-automation-id="ae.timeline">
       <div className="aev-panel-head">
         <span className="aev-panel-title">{comp.name}</span>
-        <span className="aev-dim">Zeitleiste</span>
+        <span className="aev-dim">Timeline</span>
       </div>
       <div className="aev-tl-top">
         <div className="aev-tl-tc" style={{ width: left }}>

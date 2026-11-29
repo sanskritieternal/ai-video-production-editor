@@ -141,7 +141,7 @@ export function EffectControlsPanel(props: { comp: Composition; layer: AeLayer |
           <div className="aev-ec-title">{src.type === 'solid' ? 'Solid' : 'Text'}</div>
           {src.type === 'text' && (
             <label className="aev-ec-row">
-              <span>Quelltext</span>
+              <span>Source text</span>
               <input className="aev-input" value={String(src.params.text ?? '')} data-automation-id="ae.ec.text" onKeyDown={(e) => e.stopPropagation()} onChange={(e) => props.commit(patchParams({ ...props.comp, nodes: props.comp.nodes.map((n) => (n.id === src.id ? { ...n, name: e.target.value || n.name } : n)) }, src.id, { text: e.target.value }), 'Change text')} />
             </label>
           )}
@@ -153,7 +153,7 @@ export function EffectControlsPanel(props: { comp: Composition; layer: AeLayer |
           )}
           {src.type === 'text' && (
             <label className="aev-ec-row">
-              <span>Schrift</span>
+              <span>Font</span>
               <select className="aev-select" value={String(src.params.font ?? 'Inter')} data-automation-id="ae.ec.font" onChange={(e) => setSource({ font: e.target.value })}>
                 {['Inter', 'Helvetica', 'Georgia', 'Courier New', 'system-ui'].map((f) => (
                   <option key={f}>{f}</option>
@@ -297,10 +297,10 @@ export function InfoPanel({ pixel, layer, comp, time }: { pixel: PixelInfo; laye
 export function PreviewPanel({ playing, run, loop, onLoop }: { playing: boolean; run(cmd: string): void; loop: boolean; onLoop(v: boolean): void }) {
   return (
     <div className="aev-preview" data-automation-id="ae.preview">
-      <button type="button" className="aev-icon-btn" title="Erstes Bild (Pos1)" data-automation-id="ae.preview.start" onClick={() => run('time.start')}>
+      <button type="button" className="aev-icon-btn" title="First frame (Home)" data-automation-id="ae.preview.start" onClick={() => run('time.start')}>
         <SkipBack size={13} />
       </button>
-      <button type="button" className="aev-icon-btn" title="Vorheriges Bild (Bild ↑)" data-automation-id="ae.preview.prev" onClick={() => run('time.prevFrame')}>
+      <button type="button" className="aev-icon-btn" title="Previous frame (Page Up)" data-automation-id="ae.preview.prev" onClick={() => run('time.prevFrame')}>
         <StepBack size={13} />
       </button>
       <button type="button" className="aev-icon-btn is-play" title="Play/Stop (Space)" data-automation-id="ae.preview.play" onClick={() => run('transport.playToggle')}>
@@ -309,11 +309,11 @@ export function PreviewPanel({ playing, run, loop, onLoop }: { playing: boolean;
       <button type="button" className="aev-icon-btn" title="Next frame (Page Down)" data-automation-id="ae.preview.next" onClick={() => run('time.nextFrame')}>
         <StepForward size={13} />
       </button>
-      <button type="button" className="aev-icon-btn" title="Letztes Bild (Ende)" data-automation-id="ae.preview.end" onClick={() => run('time.end')}>
+      <button type="button" className="aev-icon-btn" title="Last frame (End)" data-automation-id="ae.preview.end" onClick={() => run('time.end')}>
         <SkipForward size={13} />
       </button>
-      <label className="aev-check" title="Arbeitsbereich in Schleife wiedergeben">
-        <input type="checkbox" checked={loop} data-automation-id="ae.preview.loop" onChange={(e) => onLoop(e.target.checked)} /> Schleife
+      <label className="aev-check" title="Loop the work area">
+        <input type="checkbox" checked={loop} data-automation-id="ae.preview.loop" onChange={(e) => onLoop(e.target.checked)} /> Loop
       </label>
     </div>
   );

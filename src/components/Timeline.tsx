@@ -1331,7 +1331,7 @@ const Timeline: React.FC<TimelineProps> = (props) => {
       {/* Header: trim modes · timecode · tools */}
       <div className="tl-header">
         {isPro && (
-          <div className="tl-header__group tl-header__tc-pro" title="Abspielposition">
+          <div className="tl-header__group tl-header__tc-pro" title="Playhead position">
             <TimecodeField value={playheadPosition} onCommit={onPlayheadUpdate} automationId="pp.timeline.timecode" />
           </div>
         )}

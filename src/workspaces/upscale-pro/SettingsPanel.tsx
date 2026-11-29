@@ -235,12 +235,12 @@ const SettingsPanel: React.FC<Props> = ({
               </div>
               <div className="ups-row">
                 <label>Quality</label>
-                <Seg id="upscale-quality" value={settings.export.quality} onChange={(quality) => update((d) => { d.export.quality = quality; })} options={[{ value: 'low', label: 'Niedrig' }, { value: 'medium', label: 'Mittel' }, { value: 'high', label: 'Hoch' }]} />
+                <Seg id="upscale-quality" value={settings.export.quality} onChange={(quality) => update((d) => { d.export.quality = quality; })} options={[{ value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' }]} />
               </div>
               <div className="ups-row">
-                <label>Ton durchreichen</label>
+                <label>Pass audio through</label>
                 <span className="ups-spacer" />
-                <Switch id="upscale-audio" label="Ton durchreichen" checked={settings.export.audio} onChange={(v) => update((d) => { d.export.audio = v; })} />
+                <Switch id="upscale-audio" label="Pass audio through" checked={settings.export.audio} onChange={(v) => update((d) => { d.export.audio = v; })} />
               </div>
             </>
           ) : (
@@ -252,7 +252,7 @@ const SettingsPanel: React.FC<Props> = ({
               {settings.export.imageFormat !== 'png' && (
                 <div className="ups-row">
                   <label>Quality</label>
-                  <Seg id="upscale-quality" value={settings.export.quality} onChange={(quality) => update((d) => { d.export.quality = quality; })} options={[{ value: 'low', label: 'Niedrig' }, { value: 'medium', label: 'Mittel' }, { value: 'high', label: 'Hoch' }]} />
+                  <Seg id="upscale-quality" value={settings.export.quality} onChange={(quality) => update((d) => { d.export.quality = quality; })} options={[{ value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' }]} />
                 </div>
               )}
             </>
@@ -275,7 +275,7 @@ const SettingsPanel: React.FC<Props> = ({
           <dt>Output</dt><dd data-automation-id="upscale-summary-size">{target ? `${target.width}×${target.height}` : '–'}{isVideo && plan ? ` · ${formatFps(plan.outputFps)} fps` : ''}</dd>
           {isVideo && <><dt>Range</dt><dd>{rangeLabel ?? '–'}</dd></>}
           <dt>Estimated file size</dt><dd data-automation-id="upscale-summary-bytes">{sizeLabel ?? '–'}</dd>
-          <dt>Kosten ca.</dt><dd data-automation-id="upscale-summary-cost">{costLabel ?? '–'}</dd>
+          <dt>Cost (approx.)</dt><dd data-automation-id="upscale-summary-cost">{costLabel ?? '–'}</dd>
         </dl>
         {plan?.errors.map((message) => <div key={message} className="ups-msg is-err"><CircleAlert /> {message}</div>)}
         {plan?.warnings.map((message) => <div key={message} className="ups-msg is-warn"><TriangleAlert /> {message}</div>)}

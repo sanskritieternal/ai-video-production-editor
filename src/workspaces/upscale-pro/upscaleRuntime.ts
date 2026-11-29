@@ -517,7 +517,7 @@ export const runUpscaleJob = async (req: RunRequest): Promise<RunResult> => {
     outputSize ? `${outputSize.width}×${outputSize.height}` : null,
     steps.some((s) => s.id === 'interpolate') ? `${req.plan.outputFps} fps` : null,
     steps.some((s) => s.id === 'hdr') ? 'HDR' : null,
-    mock ? 'Testmodus' : null,
+    mock ? 'Test mode' : null,
   ].filter(Boolean).join(' • ');
   const item: MediaItem = {
     ...resultItem,

@@ -40,7 +40,7 @@ type Props = {
   onPixel(info: PixelInfo): void;
   onRenderTime(ms: number): void;
   onStatus(text: string): void;
-  /** Lets the view run "Ansicht vergrößern/verkleinern" with the current fit scale. */
+  /** Lets the view run "Zoom in/out" with the current fit scale. */
   registerZoom?(fn: (dir: 1 | -1) => void): void;
 };
 
@@ -344,7 +344,7 @@ export default function AeViewer(props: Props) {
     }
     if (d.kind === 'move') props.gesture.end('Move layer');
     if (d.kind === 'rotate') props.gesture.end('Rotate layer');
-    if (d.kind === 'anchor') props.gesture.end('Ankerpunkt verschieben');
+    if (d.kind === 'anchor') props.gesture.end('Move anchor point');
   };
 
   const onDrop = (e: React.DragEvent) => {
@@ -369,7 +369,7 @@ export default function AeViewer(props: Props) {
   return (
     <div className="aev-viewer" data-automation-id="ae.viewer">
       <div className="aev-panel-head">
-        <span className="aev-panel-title">Komposition: {comp.name}</span>
+        <span className="aev-panel-title">Composition: {comp.name}</span>
         {error && <span className="aev-error" data-automation-id="ae.viewer.error">Renderfehler: {error}</span>}
       </div>
       <div

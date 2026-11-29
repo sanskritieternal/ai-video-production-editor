@@ -71,7 +71,7 @@ export const blockingJson = (host: StageHost & { stage: StageState }, title = ''
   units: 'm, Y-up, yaw 0 = -Z',
   assets: host.assets,
   stage: { ...host.stage, snapshots: undefined },
-  shotList: shotRows(host.stage).map(({ subjects, ...row }) => ({ ...row, subjects: subjects.map((s) => s.name), frameUrl: row.frameUrl && row.frameUrl.startsWith('data:') ? '(eingebettet)' : row.frameUrl })),
+  shotList: shotRows(host.stage).map(({ subjects, ...row }) => ({ ...row, subjects: subjects.map((s) => s.name), frameUrl: row.frameUrl && row.frameUrl.startsWith('data:') ? '(embedded)' : row.frameUrl })),
 }, null, 2);
 
 export type PdfExportOptions = {
@@ -93,7 +93,7 @@ const MARGIN = 36;
 const header = (page: PdfPage, title: string, subtitle: string, pageNo: number, total: string) => {
   page.text(MARGIN, MARGIN - 8, fitText(title, 16, page.width - 2 * MARGIN - 160, true), { size: 16, bold: true, color: '#1d232a' });
   if (subtitle) page.text(MARGIN, MARGIN + 8, fitText(subtitle, 9, page.width - 2 * MARGIN), { size: 9, color: '#5f6b77' });
-  page.text(page.width - MARGIN, MARGIN - 8, `Seite ${pageNo}${total}`, { size: 9, color: '#5f6b77', anchor: 'end' });
+  page.text(page.width - MARGIN, MARGIN - 8, `Page ${pageNo}${total}`, { size: 9, color: '#5f6b77', anchor: 'end' });
 };
 
 const drawPlanPage = (doc: PdfDoc, host: StageHost & { stage: StageState }, o: PdfExportOptions, pageNo: number) => {

@@ -62,7 +62,7 @@ const TimecodeField: React.FC<Props> = ({ value, onCommit, fps = DEFAULT_TIMELIN
                     if (event.key === 'Enter') { event.preventDefault(); commit(); }
                     else if (event.key === 'Escape') { event.preventDefault(); setEditing(false); }
                 }}
-                aria-label="Timecode eingeben"
+                aria-label="Enter timecode"
                 data-automation-id={automationId ? `${automationId}.input` : undefined}
             />
         );

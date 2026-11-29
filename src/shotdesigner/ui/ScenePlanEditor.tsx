@@ -499,7 +499,7 @@ const ScenePlanLeft: React.FC<{ references: ReferenceItem[]; onPlace: (ref: Refe
   const placed = new Set(stage.characters.map((c) => c.referenceId).filter(Boolean));
   return (
     <div className="sp-left" data-automation-id="scene-plan-library">
-      <div className="sp-h">Set-Elemente</div>
+      <div className="sp-h">Set elements</div>
       <div className="sp-lib">
         {PLAN_LIBRARY.map((e) => (
           <button

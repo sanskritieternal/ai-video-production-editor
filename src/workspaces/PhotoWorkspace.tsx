@@ -1056,7 +1056,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
     paste('Layer via Copy');
   }, [copySelection, duplicateLayer, paste]);
 
-  const flipLayer = useCallback((horizontal: boolean) => editPixels(horizontal ? 'Horizontal spiegeln' : 'Vertikal spiegeln', (src) => flipCanvas(src, horizontal)), [editPixels]);
+  const flipLayer = useCallback((horizontal: boolean) => editPixels(horizontal ? 'Flip horizontal' : 'Flip vertical', (src) => flipCanvas(src, horizontal)), [editPixels]);
 
   const gaussianBlur = useCallback((radius: number) => editPixels('Gaussian blur', (src, layer, mask) => blurCanvas(src, radius, mask, { x: -layer.x, y: -layer.y })), [editPixels]);
 
@@ -1264,7 +1264,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
       }
       if (!look) { say('No corrections were generated.'); return; }
       const layer = { ...makeAdjustmentLayer(uid('A'), `Neural: ${preset.label}`, look), opacity: Math.max(0, Math.min(100, neuralIntensity)) / 100 };
-      dispatch({ type: 'add', layer }, `Neural-Filter: ${preset.label}`);
+      dispatch({ type: 'add', layer }, `Neural filter: ${preset.label}`);
       say(`${preset.label} created as an adjustment layer (opacity controls intensity).`);
     } catch (error) {
       say(`Neural filter failed: ${error instanceof Error ? error.message : String(error)}`);
@@ -1624,7 +1624,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
   const closePolygon = () => {
     const pts = polyRef.current;
     polyRef.current = null;
-    if (pts && pts.length >= 3) applyShape({ kind: 'poly', points: pts }, polyModeRef.current, 'Polygon-Lasso');
+    if (pts && pts.length >= 3) applyShape({ kind: 'poly', points: pts }, polyModeRef.current, 'Polygonal lasso');
     schedule({ overlay: true });
   };
   const polyModeRef = useRef<SelectionMode>('new');
@@ -1848,7 +1848,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
       { label: 'HD 1920 × 1080', values: { width: 1920, height: 1080 } },
       { label: 'UHD 3840 × 2160', values: { width: 3840, height: 2160 } },
       { label: 'Portrait 1080 × 1920', values: { width: 1080, height: 1920 } },
-      { label: 'Quadrat 2048', values: { width: 2048, height: 2048 } },
+      { label: 'Square 2048', values: { width: 2048, height: 2048 } },
     ],
     okLabel: 'Create',
     onOk: (vals) => newDocument(Number(vals.width), Number(vals.height), String(vals.background), String(vals.name || 'Untitled-1')),
@@ -1872,7 +1872,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
   const openCanvasSizeDialog = () => setDialog({
     id: 'canvas-size',
     title: 'Expand canvas',
-    fields: [{ kind: 'number', id: 'pad', label: 'Rand je Seite', value: expandPadding, min: 1, max: 4000, unit: 'px' }],
+    fields: [{ kind: 'number', id: 'pad', label: 'Padding per side', value: expandPadding, min: 1, max: 4000, unit: 'px' }],
     onOk: (vals) => { setExpandPadding(Number(vals.pad)); expandCanvas(Number(vals.pad)); },
   });
 
@@ -2160,7 +2160,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
         case 'rect':
         case 'ellipse': {
           const r = { x: Number(args.rect.x), y: Number(args.rect.y), width: Number(args.rect.width), height: Number(args.rect.height) };
-          if (![r.x, r.y, r.width, r.height].every(Number.isFinite) || r.width <= 0 || r.height <= 0) throw new Error('rect braucht x, y, width > 0, height > 0.');
+          if (![r.x, r.y, r.width, r.height].every(Number.isFinite) || r.width <= 0 || r.height <= 0) throw new Error('rect needs x, y, width > 0, height > 0.');
           applyShape({ kind: args.mode, rect: r }, combine, args.mode === 'rect' ? 'Rectangular selection' : 'Elliptical selection', Math.max(0, Number(args.feather ?? 0)));
           break;
         }
@@ -2434,7 +2434,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
   })();
 
   const rasterActive = activeLayer?.kind === 'raster' ? activeLayer : null;
-  const docTitle = doc && view ? `${doc.name} bei ${formatZoom(view.zoom)} (${activeLayer?.name ?? '–'}, RGB/8)${history && history.index > 0 ? '*' : ''}` : '';
+  const docTitle = doc && view ? `${doc.name} at ${formatZoom(view.zoom)} (${activeLayer?.name ?? '–'}, RGB/8)${history && history.index > 0 ? '*' : ''}` : '';
   const rasterCount = doc ? doc.layers.filter((l) => l.kind === 'raster').length : 0;
   const [zoomText, setZoomText] = useState('');
   useEffect(() => { setZoomText(view ? formatZoom(view.zoom) : ''); }, [view?.zoom]);
@@ -2458,7 +2458,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
 
   const showTaskbar = hasDoc && !busy && !textEdit && tool !== 'crop';
 
-  const flyTitle: Record<Exclude<FlyPanel, null>, string> = { history: 'Protokoll', fx: 'Lens & Film FX', generative: 'Generativ (KI)', neural: 'Neural Filters' };
+  const flyTitle: Record<Exclude<FlyPanel, null>, string> = { history: 'History', fx: 'Lens & Film FX', generative: 'Generative (AI)', neural: 'Neural Filters' };
 
   // ---------- Render ----------
   return (
@@ -2517,7 +2517,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
           onToggleQuickMask={() => setQuickMask((q) => !q)}
         />
         <div className="psx-docarea">
-          <div className="psx-tabs" role="tablist" aria-label="Dokumente">
+          <div className="psx-tabs" role="tablist" aria-label="Documents">
             {sessions.map((s) => {
               const d = currentState(s.history);
               const v = views[s.id];
@@ -2581,7 +2581,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
                 {hasSel ? (
                   <>
                     {tool === 'spot-heal' ? (
-                      <button type="button" className="psx-btn psx-btn--primary" onClick={() => void handleHeal()} data-automation-id="photo.taskbar.heal">Reparieren (KI)</button>
+                      <button type="button" className="psx-btn psx-btn--primary" onClick={() => void handleHeal()} data-automation-id="photo.taskbar.heal">Heal (AI)</button>
                     ) : (
                       <>
                         <input
@@ -2595,13 +2595,13 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
                         <button type="button" className="psx-btn psx-btn--primary" onClick={() => void runInpaint(taskPrompt || undefined)} data-automation-id="photo.taskbar.generate"><Sparkles size={12} /> Generate</button>
                       </>
                     )}
-                    <button type="button" className="psx-btn" onClick={inverseSelection} data-automation-id="photo.taskbar.inverse">Umkehren</button>
+                    <button type="button" className="psx-btn" onClick={inverseSelection} data-automation-id="photo.taskbar.inverse">Invert</button>
                     <button type="button" className="psx-btn" onClick={deselect} data-automation-id="photo.taskbar.deselect">Deselect</button>
                   </>
                 ) : (
                   <>
                     <button type="button" className="psx-btn" onClick={() => void selectSubject()} data-automation-id="photo.taskbar.subject"><WandSparkles size={12} /> Select subject</button>
-                    <button type="button" className="psx-btn" onClick={() => setDock((c) => ({ ...c, showProps: true, propsTab: 'adjustments' }))} data-automation-id="photo.taskbar.adjust"><SlidersHorizontal size={12} /> Korrektur</button>
+                    <button type="button" className="psx-btn" onClick={() => setDock((c) => ({ ...c, showProps: true, propsTab: 'adjustments' }))} data-automation-id="photo.taskbar.adjust"><SlidersHorizontal size={12} /> Adjust</button>
                     <button type="button" className="psx-btn" onClick={() => openFxPanel()} disabled={activeLayer?.kind !== 'raster'} data-automation-id="photo.taskbar.fx"><Sparkles size={12} /> Lens FX</button>
                   </>
                 )}
@@ -2663,7 +2663,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
               {dock.fly === 'generative' && (
                 <div className="psx-panel__body" data-automation-id="photo.generative-panel">
                   <div className="psx-section-title" id="photo-inpaint">Generative Fill (selection)</div>
-                  <textarea className="psx-textarea" rows={3} value={inpaintPrompt} onChange={(e) => setInpaintPrompt(e.target.value)} placeholder="Beschreiben, was entstehen soll …" data-automation-id="photo.gen.prompt" />
+                  <textarea className="psx-textarea" rows={3} value={inpaintPrompt} onChange={(e) => setInpaintPrompt(e.target.value)} placeholder="Describe what should be created …" data-automation-id="photo.gen.prompt" />
                   <div className="psx-row" style={{ marginTop: 6 }}>
                     <label>Modell</label>
                     <select className="psx-select" style={{ flex: 1 }} value={inpaintModel} onChange={(e) => setInpaintModel(e.target.value as InpaintModel)} data-automation-id="photo.gen.model">
@@ -2675,11 +2675,11 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
                   </div>
                   <div className="psx-row">
                     <label>Resolution</label>
-                    {inpaintModel === 'z-turbo-inpaint' ? <span>Automatisch</span> : (
+                    {inpaintModel === 'z-turbo-inpaint' ? <span>Automatic</span> : (
                       <select className="psx-select" style={{ flex: 1 }} value={resolution} onChange={(e) => setResolution(e.target.value as Resolution)} data-automation-id="photo.gen.resolution">
                         {inpaintModel === 'nano-banana-pro' || inpaintModel === 'nano-banana-2-fal'
                           ? ['1K', '2K', '4K'].map((r) => <option key={r} value={r}>{r}</option>)
-                          : [['match_input_image', 'Wie Eingabe'], ['0.5 MP', '0,5 MP'], ['1 MP', '1 MP'], ['2 MP', '2 MP'], ['4 MP', '4 MP']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                          : [['match_input_image', 'Same as input'], ['0.5 MP', '0,5 MP'], ['1 MP', '1 MP'], ['2 MP', '2 MP'], ['4 MP', '4 MP']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                       </select>
                     )}
                   </div>
@@ -2722,7 +2722,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
                   <div style={{ display: 'grid', gap: 4 }}>
                     {NEURAL_PRESETS.filter((preset) => preset.id !== 'custom_prompt').map((preset) => (
                       <button key={preset.id} type="button" className="psx-btn psx-btn--block" style={{ height: 'auto', padding: '5px 8px', justifyContent: 'flex-start', flexDirection: 'column', alignItems: 'flex-start' }} disabled={Boolean(busy)} onClick={() => void applyNeuralPreset(preset)} data-automation-id={`photo.neural.${preset.id}`}>
-                        <span style={{ fontWeight: 600 }}>{preset.label}{preset.requiresReference ? ' · Referenz' : ''}</span>
+                        <span style={{ fontWeight: 600 }}>{preset.label}{preset.requiresReference ? ' · Reference' : ''}</span>
                         <span className="psx-hint">{preset.description}</span>
                       </button>
                     ))}
@@ -2732,7 +2732,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
                     <button type="button" className="psx-btn" onClick={() => neuralRefInputRef.current?.click()} data-automation-id="photo.neural.reference">{neuralReference ? 'Change' : 'Load'}</button>
                     {neuralReference && (
                       <>
-                        <img src={neuralReference.url} alt="Referenz" style={{ width: 36, height: 36, objectFit: 'cover', border: '1px solid #444' }} />
+                        <img src={neuralReference.url} alt="Reference" style={{ width: 36, height: 36, objectFit: 'cover', border: '1px solid #444' }} />
                         <span className="psx-hint" style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis' }}>{neuralReference.file.name}</span>
                         <button type="button" className="psx-icon-btn" title="Remove" onClick={() => setNeuralReference(null)}><X size={12} /></button>
                       </>
@@ -2747,9 +2747,9 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
             </div>
           )}
           <div className="psx-dock__strip" role="toolbar" aria-label="Panels">
-            <button type="button" aria-pressed={dock.fly === 'history'} title="Protokoll" onClick={() => openFly('history')} data-automation-id="photo.dock.history"><HistoryIcon size={16} /></button>
+            <button type="button" aria-pressed={dock.fly === 'history'} title="History" onClick={() => openFly('history')} data-automation-id="photo.dock.history"><HistoryIcon size={16} /></button>
             <button type="button" aria-pressed={dock.fly === 'fx'} title="Lens & Film FX (Smart Filter)" onClick={() => openFly('fx')} data-automation-id="photo.dock.fx"><Sparkles size={16} /></button>
-            <button type="button" aria-pressed={dock.fly === 'generative'} title="Generativ (KI)" onClick={() => openFly('generative')} data-automation-id="photo.dock.generative"><WandSparkles size={16} /></button>
+            <button type="button" aria-pressed={dock.fly === 'generative'} title="Generative (AI)" onClick={() => openFly('generative')} data-automation-id="photo.dock.generative"><WandSparkles size={16} /></button>
             <button type="button" aria-pressed={dock.fly === 'neural'} title="Neural Filters" onClick={() => openFly('neural')} data-automation-id="photo.dock.neural"><Palette size={16} /></button>
           </div>
           <div className="psx-dock__col">
