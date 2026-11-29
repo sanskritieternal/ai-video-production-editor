@@ -91,17 +91,21 @@ const registerReelIpc = ({ ipcMain, app, dialog, BrowserWindow }) => {
       const save = await chooseOutput({ win, dialog, app, name: payload.suggestedName });
       if (save.canceled || !save.filePath) return { ok: false, canceled: true };
       running.set(jobId, controller);
+      // Render beside the target under another name and move it into place when it is whole, so a cancel or a failure
+      // never replaces a good file that was already there.
+      const partial = `${save.filePath}.rendering.mp4`;
       const result = await renderReel({
         track: prepared.track,
         look: payload.look === 'bold-type' ? 'bold-type' : 'paper-notes',
         rtl: !!payload.rtl,
         music: prepared.music,
         captionStyleId: typeof payload.captionStyleId === 'string' ? payload.captionStyleId : null,
-        outPath: save.filePath,
+        outPath: partial,
         signal: controller.signal,
         onProgress: (fraction) => { try { event.sender.send('reel:progress', { jobId, fraction }); } catch { /* window closed */ } },
       });
-      return { ok: true, path: result.path, seconds: result.seconds, captions: result.captions };
+      fs.renameSync(partial, save.filePath);
+      return { ok: true, path: save.filePath, seconds: result.seconds, captions: result.captions };
     } catch (error) {
       if (error && error.name === 'AbortError') return { ok: false, canceled: true };
       return { ok: false, error: error instanceof Error ? error.message : String(error) };

@@ -76,6 +76,8 @@ const renderStudioVideo = async ({ width, height, fps, totalSeconds, drawFrame, 
     await finished;
   } catch (error) {
     onAbort();
+    // Windows will not delete a file ffmpeg still holds open: wait for the process to end (at most 5 s) before removing the partial file.
+    await Promise.race([closed, new Promise((resolve) => setTimeout(resolve, 5000))]);
     try { fs.unlinkSync(outPath); } catch { /* nothing written */ }
     if (signal?.aborted) throw abortError();
     throw error;

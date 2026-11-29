@@ -64,3 +64,37 @@ test('a normal run asks with the save dialog; only a packaged test copy with a f
     for (const key of ['STUDIO_PACKAGED_TEST', 'STUDIO_TEST_REEL_DIR']) { if (saved[key] === undefined) delete process.env[key]; else process.env[key] = saved[key]; }
   }
 });
+
+test('a cancelled second render never replaces the good file, and leaves no partial file behind', async () => {
+  const { spawnSync } = require('child_process');
+  const { resolveFfmpegPath } = require('./studio-render');
+  const dir = tmp();
+  const tone = path.join(dir, 'tone.wav');
+  spawnSync(resolveFfmpegPath(), ['-y', '-f', 'lavfi', '-i', 'sine=frequency=300:duration=3', tone]);
+  const bytes = fs.readFileSync(tone);
+  const lineTrack = { totalSeconds: 4, words: [{ text: 'a', start: 0.35, end: 1 }], lines: [{ text: 'a', index: 0, start: 0.35, end: 1, role: 'hook', keyWords: [] }], clips: [{ index: 0, url: '', offset: 0.35, duration: 3, timing: 'estimated' }] };
+  const target = path.join(dir, 'reel.mp4');
+  const handlers = {};
+  registerReelIpc({
+    ipcMain: { handle: (name, fn) => { handlers[name] = fn; } },
+    app: { getPath: () => dir },
+    dialog: { showSaveDialog: async () => ({ canceled: false, filePath: target }) },
+    BrowserWindow: { fromWebContents: () => null },
+  });
+  const event = { sender: { send() {} } };
+  const payload = (jobId) => ({ jobId, track: lineTrack, clipBytes: [new Uint8Array(bytes)], look: 'bold-type', rtl: false, captionStyleId: null, suggestedName: 'reel' });
+  const first = await handlers['reel:render'](event, payload('one'));
+  assert.equal(first.ok, true);
+  assert.equal(first.path, target);
+  const goodSize = fs.statSync(target).size;
+  assert.ok(goodSize > 1000);
+  const second = handlers['reel:render'](event, payload('two'));
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  await handlers['reel:cancel'](event, { jobId: 'two' });
+  const outcome = await second;
+  assert.equal(outcome.ok, false);
+  assert.equal(outcome.canceled, true);
+  assert.equal(fs.statSync(target).size, goodSize, 'the earlier file is untouched');
+  assert.deepEqual(fs.readdirSync(dir).filter((name) => name.includes('.rendering')), [], 'no partial file left');
+  fs.rmSync(dir, { recursive: true, force: true });
+});
