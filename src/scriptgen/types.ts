@@ -317,6 +317,41 @@ export type Shots = {
   thumbnailShot: number;
 };
 
+/** The YouTube metadata extra: everything for the upload page. The chapters and the links are made from the script, the shots and the bible. */
+export type YoutubeExtra = {
+  /** Exactly three. */
+  titles: string[];
+  /** 1 to 3. */
+  recommended: number;
+  reason: string;
+  /** Two lines that say what the viewer will learn (they show before "more"). */
+  intro: string;
+  covers: string[];
+  /** A caution the script itself gives, in the script's words, or empty. */
+  caution: string;
+  /** One line that says the visuals were made with AI. */
+  aiLine: string;
+  /** Written with the #, no spaces. */
+  hashtags: string[];
+  tags: string[];
+  /** The shot number the thumbnail is based on. */
+  thumbnailShot: number;
+  thumbnailRefs: string[];
+  thumbnailText: string;
+  thumbnailPrompt: string;
+  pinnedComment: string;
+  videoLanguage: string;
+  category: string;
+  madeForKids: 'yes' | 'no';
+  madeForKidsReason: string;
+  aiDisclosure: 'required' | 'not required' | 'decide at upload';
+  aiDisclosureReason: string;
+  byHand: string[];
+};
+
+/** Step 6 of a run, the extras. Only YouTube so far. */
+export type Extras = { youtube: YoutubeExtra | null };
+
 /** One generator job: a brief and, in later releases, the research, bible, script and shots made from it. */
 export type Run = Stamped & {
   topic: string;
@@ -342,6 +377,8 @@ export type Run = Stamped & {
   script?: Script | null;
   /** Step 4, second part. */
   shots?: Shots | null;
+  /** Step 6. */
+  extras?: Extras | null;
 };
 
 // ---- settings and the import record -----------------------------------------------------------------------------------

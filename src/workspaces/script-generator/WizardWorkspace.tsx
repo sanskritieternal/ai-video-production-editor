@@ -10,6 +10,8 @@ import { useCurrentRunId } from './currentRun';
 import BibleStep from './BibleStep';
 import ScriptStep from './ScriptStep';
 import ShotsStep from './ShotsStep';
+import CheckStep from './CheckStep';
+import ExtrasStep from './ExtrasStep';
 import ResearchStep from './ResearchStep';
 import { getScriptGenStore, useLibrary } from './useLibrary';
 
@@ -208,7 +210,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns }) => {
       <ol className="sg-steps" aria-label="Steps">
         {STEPS.map((name, index) => {
           const number = index + 1;
-          const open = number === 1 || (number === 2 && approved) || (number === 3 && draft.approved.includes(2)) || (number === 4 && draft.approved.includes(3));
+          const open = number === 1 || (number === 2 && approved) || (number === 3 && draft.approved.includes(2)) || (number === 4 && draft.approved.includes(3)) || (number === 5 && draft.approved.includes(4)) || (number === 6 && draft.approved.includes(5));
           const done = draft.approved.includes(number);
           const shown = number === viewStep && open;
           return (
@@ -222,7 +224,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns }) => {
         })}
       </ol>
       {viewStep === 1 && message && <p className={message.tone === 'error' ? 'sg-warning' : 'sg-notice'} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
-      {viewStep === 4 && draft.approved.includes(3) ? <><ScriptStep run={draft} library={library} commit={commit} />{draft.script?.approved && <ShotsStep run={draft} library={library} commit={commit} />}</> : viewStep === 3 && draft.approved.includes(2) ? <BibleStep run={draft} library={library} commit={commit} /> : viewStep === 2 && approved ? <ResearchStep run={draft} library={library} commit={commit} /> : (
+      {viewStep === 6 && draft.approved.includes(5) ? <ExtrasStep run={draft} library={library} commit={commit} /> : viewStep === 5 && draft.approved.includes(4) ? <CheckStep run={draft} library={library} commit={commit} /> : viewStep === 4 && draft.approved.includes(3) ? <><ScriptStep run={draft} library={library} commit={commit} />{draft.script?.approved && <ShotsStep run={draft} library={library} commit={commit} />}</> : viewStep === 3 && draft.approved.includes(2) ? <BibleStep run={draft} library={library} commit={commit} /> : viewStep === 2 && approved ? <ResearchStep run={draft} library={library} commit={commit} /> : (
       <div className="sg-wizard">
         <div className="sg-wizard__form">
           <section className="sg-card">

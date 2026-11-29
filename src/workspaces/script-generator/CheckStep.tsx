@@ -1,0 +1,80 @@
+import React, { useMemo, useState } from 'react';
+import { notify } from '../../services/appDialogs';
+import { contextFromLibrary } from '../../scriptgen/checker/index.ts';
+import { approveCheck, packageFiles, packageReport, reopenCheck } from '../../scriptgen/package.ts';
+import type { Run } from '../../scriptgen/types.ts';
+import { downloadText } from './ui';
+import type { Library } from './useLibrary';
+
+type Props = { run: Run; library: Library; commit: (next: Run, immediate?: boolean) => void };
+
+export const CheckStep: React.FC<Props> = ({ run, library, commit }) => {
+  const ctx = useMemo(() => contextFromLibrary(library), [library]);
+  const report = useMemo(() => packageReport(run, ctx), [run, ctx]);
+  const files = useMemo(() => packageFiles(run), [run]);
+  const locked = run.approved.includes(5);
+  const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
+  const imported = report.imported;
+
+  const approve = () => {
+    try { commit(approveCheck(run, ctx), true); setMessage({ tone: 'info', text: 'The package is approved. Step 6, the extras, is next; the direct import into a project comes later (for now download the files and use the existing import in the project).' }); } catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); }
+  };
+  const downloadAll = () => { for (const file of files) downloadText(file.name, file.text); notify(`Downloading ${files.length} files.`, { tone: 'info' }); };
+
+  return (
+    <>
+      {message && <p className={message.tone === 'error' ? 'sg-warning' : 'sg-notice'} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
+      <div className="sg-wizard">
+        <div className="sg-wizard__form">
+          <section className="sg-card" aria-label="Check">
+            <div className="sg-editor__head"><h2>Step 5: Check and package</h2></div>
+            <p className="sg-hint" aria-label="Package summary">{report.summary}</p>
+            {locked && <p className="sg-notice" role="status">The package is approved. <button type="button" className="sg-link" onClick={() => { commit(reopenCheck(run), true); setMessage(null); }}>Reopen it</button> to change it.</p>}
+            <p className="sg-hint">This runs the generator's own checker on all five files together, then reads them the way the app's package importer does. Errors have to be fixed in the step they belong to.</p>
+          </section>
+          <section className="sg-card">
+            <h3>Errors ({report.errors.length})</h3>
+            {report.errors.length === 0 ? <p className="sg-hint">No errors.</p> : (
+              <ul className="sg-warnings sg-errors">{report.errors.slice(0, 60).map((issue, index) => <li key={index}><strong>{issue.file}</strong>: {issue.text}</li>)}</ul>
+            )}
+            {report.errors.length > 60 && <p className="sg-hint">… and {report.errors.length - 60} more.</p>}
+          </section>
+          <section className="sg-card">
+            <h3>Warnings ({report.warnings.length})</h3>
+            {report.warnings.length === 0 ? <p className="sg-hint">No warnings.</p> : (
+              <ul className="sg-warnings">{report.warnings.slice(0, 60).map((issue, index) => <li key={index}><strong>{issue.file}</strong>: {issue.text}</li>)}</ul>
+            )}
+            {report.warnings.length > 60 && <p className="sg-hint">… and {report.warnings.length - 60} more.</p>}
+          </section>
+        </div>
+        <aside className="sg-wizard__side">
+          <section className="sg-card" aria-label="What the importer reads">
+            <h3>What the app's importer reads</h3>
+            {!imported ? <p className="sg-warning">The importer recognised none of the files.</p> : (
+              <ul className="sg-hint">
+                <li>{imported.title ? `Title: ${imported.title}` : 'No title'}</li>
+                <li>{imported.shots} shots in {imported.scenes} scenes, {imported.narratedShots} with narration</li>
+                <li>{imported.characters} characters, {imported.environments} places, {imported.props} props</li>
+                <li>{imported.scriptWords} words of script{imported.chapters ? `, ${imported.chapters} chapters` : ''}{imported.sources ? `, ${imported.sources} research sources` : ''}</li>
+              </ul>
+            )}
+            {report.importWarnings.length > 0 && <ul className="sg-warnings">{report.importWarnings.slice(0, 10).map((text, index) => <li key={index}>{text}</li>)}</ul>}
+          </section>
+          <section className="sg-card">
+            <h3>Approve</h3>
+            <div className="sg-actions"><button type="button" className="app-button app-primary" disabled={locked || report.errors.length > 0} title={report.errors.length ? 'Fix the errors first' : ''} onClick={approve}>{locked ? 'Package approved' : 'Approve the package'}</button></div>
+          </section>
+          <section className="sg-card">
+            <div className="sg-editor__head"><h3>The files</h3><button type="button" className="app-button app-secondary" onClick={downloadAll}>Download all</button></div>
+            <ul className="sg-hint">
+              {files.map((file) => <li key={file.name}>{file.name} ({file.text.split('\n').length} lines) <button type="button" className="sg-link" onClick={() => downloadText(file.name.split('/').pop() ?? file.name, file.text)}>Download</button></li>)}
+            </ul>
+            <p className="sg-hint">Put the files in one folder (the YouTube file in an Extras folder inside it) and import it in a project (menu: Script package folder…).</p>
+          </section>
+        </aside>
+      </div>
+    </>
+  );
+};
+
+export default CheckStep;

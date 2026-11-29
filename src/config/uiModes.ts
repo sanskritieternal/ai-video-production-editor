@@ -1,4 +1,5 @@
 import type { Workspace } from '../types';
+import { studioToolIdsForMode } from '../workspaces/studioToolsRegistry.ts';
 
 export type UIMode = 'beginner' | 'advanced' | 'pro';
 
@@ -173,7 +174,7 @@ export const normalizeUIMode = (value: unknown): UIMode => {
 };
 
 export const getAllowedWorkspacesForMode = (mode: UIMode): Workspace[] => {
-    return MODE_WORKSPACES[mode];
+    return [...MODE_WORKSPACES[mode], ...(studioToolIdsForMode(mode) as Workspace[])];
 };
 
 export const filterWorkspacesForRole = (workspaces: Workspace[], isDirector: boolean): Workspace[] => {

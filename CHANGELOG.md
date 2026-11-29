@@ -10,9 +10,9 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
-- Filming: a Gemini limit (HTTP 429) no longer shows a red warning. Filming carries on, references are matched by name instead, and Gemini is skipped for the next hour (APP-161).
-- Filming: a timed-out or busy video server gets 5 more tries per shot; if it still fails the batch pauses right away with a suggested next step and two buttons, "Resume, skip failed" and "Retry only the N failed" (APP-161).
-- Custom video and VEO Studio: the request timeout is now a setting (Settings > Custom video > Request timeout), 300 s by default instead of a fixed 120 s (APP-161).
+- Filming: a Gemini limit (HTTP 429) no longer shows a red warning. Filming carries on, references are matched by name instead, and Gemini is skipped for the next hour (APP-164).
+- Filming: a timed-out or busy video server gets 5 more tries per shot; if it still fails the batch pauses right away with a suggested next step and two buttons, "Resume, skip failed" and "Retry only the N failed" (APP-164).
+- Custom video and VEO Studio: the request timeout is now a setting (Settings > Custom video > Request timeout), 300 s by default instead of a fixed 120 s (APP-164).
 
 ### Fixed
 
@@ -21,6 +21,15 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Removed
 
 - Nothing recorded yet.
+
+## [3.2.129] - 2026-11-29
+
+Script Generator steps 5 and 6: the whole-package check and the YouTube extras (APP-147).
+
+### Added
+
+- Script Generator, step 6, extras: the YouTube metadata as a form (three titles and the one you recommend, description, tags, hashtags, thumbnail brief, pinned comment, upload settings, what to decide by hand). The chapters are calculated from the shots and the links come from the opened sources in the bible; the model can draft the rest, and its answer is read strictly (three titles or none, only codes and shots that exist, yes or no and the disclosure from their lists). The generator's checker runs on the file. The file is part of the package of step 5 and can be downloaded. The extras are optional: skip them or write YouTube metadata even when the brief says none.
+- Script Generator, step 5, check and package: the generator's checker runs on the five files together (brief, research, bible, script, shots), errors and warnings are listed by file, and the screen shows what the app's own package importer reads back from them (title, shots and scenes, characters, places, props, words of script, chapters, sources). The five files can be downloaded one by one or all at once, and the package is approved when no error is left. Reopening any earlier step reopens it.
 
 ## [3.2.128] - 2026-11-29
 

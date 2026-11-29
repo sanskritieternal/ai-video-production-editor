@@ -26,6 +26,9 @@ import {
 } from '../services/voicePronunciation';
 import { KEY_TERM_LIMIT, buildKeyTerms, keyTermsEnabled, setKeyTermsEnabled } from '../services/voiceKeyTerms';
 import { CAPTION_FORMATS, CAPTION_SHAPES, captionsAtTimes, captionsForClip, captionsForClips, describeTimingSource, type CaptionFormat, type CaptionShape } from '../services/voiceTiming';
+import CaptionStylePicker from '../captionStyles/CaptionStylePicker';
+import { CAPTION_STYLES, applyCaptionOverrides } from '../captionStyles/captionStyles';
+import type { CaptionStyleOverrides } from '../captionStyles/captionStyleTypes';
 import { describeScriptTools, extraSentCharacters, parseDirectives, parseScriptText, shownTimings, type ScriptNote } from '../services/voiceScript';
 import { MAX_PIECE_CHOICES, forgetSpokenLines, lineStore, loadMaxPiece, loadRememberLines, measureSpeakerLevels, pendingVoiceCalls, planVoiceLine, saveMaxPiece, saveRememberLines, speakScripted, type SpeakStats } from '../services/voiceScripted';
 import VoiceLineMemoryRow from '../components/VoiceLineMemoryRow';
@@ -757,7 +760,17 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     try { const saved = window.localStorage.getItem('voice_caption_shape_v1'); return saved && saved in CAPTION_SHAPES ? saved as CaptionShape : '16:9'; } catch { return '16:9'; }
   });
   useEffect(() => { try { window.localStorage.setItem('voice_caption_shape_v1', captionShape); } catch { /* storage blocked */ } }, [captionShape]);
-  const assLook = { width: CAPTION_SHAPES[captionShape].width, height: CAPTION_SHAPES[captionShape].height };
+  // A look from the caption style library for ASS files; none keeps the original single look, so old exports do not change.
+  const [captionStyleId, setCaptionStyleId] = useState<string | null>(() => {
+    try { const saved = window.localStorage.getItem('voice_caption_style_v1'); return saved && CAPTION_STYLES.some((style) => style.id === saved) ? saved : null; } catch { return null; }
+  });
+  const [captionOverrides, setCaptionOverrides] = useState<CaptionStyleOverrides>(() => {
+    try { const saved = window.localStorage.getItem('voice_caption_overrides_v1'); const parsed = saved ? JSON.parse(saved) : {}; return parsed && typeof parsed === 'object' ? parsed : {}; } catch { return {}; }
+  });
+  useEffect(() => { try { if (captionStyleId) window.localStorage.setItem('voice_caption_style_v1', captionStyleId); else window.localStorage.removeItem('voice_caption_style_v1'); } catch { /* storage blocked */ } }, [captionStyleId]);
+  useEffect(() => { try { window.localStorage.setItem('voice_caption_overrides_v1', JSON.stringify(captionOverrides)); } catch { /* storage blocked */ } }, [captionOverrides]);
+  const captionStyle = (() => { const picked = CAPTION_STYLES.find((style) => style.id === captionStyleId); return picked ? applyCaptionOverrides(picked, captionOverrides) : undefined; })();
+  const assLook = { width: CAPTION_SHAPES[captionShape].width, height: CAPTION_SHAPES[captionShape].height, ...(captionStyle ? { style: captionStyle } : {}) };
   const saveCaptions = (clip: Clip, format: CaptionFormat) => {
     if (!clip.item) return;
     const file = captionsForClip({ text: clip.text, item: clip.item, speaker: clip.speaker }, format, assLook);
@@ -1725,6 +1738,12 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
             <button type="button" className="app-button app-secondary text-[11px]" disabled={finished.length < (finished.some((clip) => clip.speaker && referenceVoicesForGroups([clip.speaker], characters)[clip.speaker]) ? 1 : 2) || Boolean(busy) || Boolean(timingBusy)} onClick={() => void checkVoices(inReadingOrder(finished))} title="Does each line still sound like the same voice as the others of its speaker? Runs on this computer: free, nothing is sent out. Needs the speaker tools." data-testid="check-voices">Check voices</button>
             <button type="button" className="app-button app-secondary text-[11px]" disabled={!clips.length || Boolean(busy)} onClick={() => { setClips([]); setDrift({}); setDriftNote(null); }}>Clear</button>
           </div>
+          <details className="rounded-lg border border-fg/10 bg-card p-2 text-xs" data-testid="caption-look">
+            <summary className="cursor-pointer text-fg">Caption look for ASS files: {CAPTION_STYLES.find((style) => style.id === captionStyleId)?.name ?? 'Original'}</summary>
+            <div className="mt-2">
+              <CaptionStylePicker value={captionStyleId} onChange={setCaptionStyleId} overrides={captionOverrides} onOverridesChange={setCaptionOverrides} />
+            </div>
+          </details>
           {driftNote && (
             <p className="text-[11px] text-fg-subtle" role="status" data-testid="drift-summary">
               {driftNote} A score is a measurement, not a judgement: listen to the ones marked.{' '}
