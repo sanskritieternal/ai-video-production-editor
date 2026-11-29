@@ -11,7 +11,8 @@ const server = process.env.AVPE_UI_TEST_URL ? null : spawn(process.execPath, [
 ], { stdio: 'ignore' });
 
 const waitForServer = async () => {
-  for (let attempt = 0; attempt < 60; attempt += 1) {
+  // The first Vite start after a config or dependency change bundles dependencies and took about 80 seconds here, so wait up to 3 minutes.
+  for (let attempt = 0; attempt < 360; attempt += 1) {
     try {
       const response = await fetch(`${baseUrl}/studio.html`);
       if (response.ok) return;
@@ -24,14 +25,15 @@ const waitForServer = async () => {
 
 const openStudioSettings = async (browser) => {
   const page = await browser.newPage();
-  await page.goto(`${baseUrl}/studio.html`);
+  await page.goto(`${baseUrl}/studio.html`, { timeout: 120000 });
   await page.getByRole('button', { name: 'Skip' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByText('Default AI providers').waitFor();
   return { page, dialog };
 };
 
-const videoProviderSelect = (dialog) => dialog.locator('select:has(option[value="custom"])');
+// The "Video" row of Default AI providers. The App-wide preferred provider select also has a value="custom" option, so match on the row's label.
+const videoProviderSelect = (dialog) => dialog.locator('label.pk-field:has(> span:text-is("Video")) > select');
 const saveSettings = async (dialog) => dialog.getByRole('button', { name: 'Save', exact: true }).click();
 
 let browser;
@@ -125,7 +127,7 @@ try {
 
   await sound.page.locator('details.fl-form__advanced summary').click();
   await voiceModel.fill('project_voice_v1');
-  await sound.page.getByRole('tab', { name: 'Musik' }).click();
+  await sound.page.getByRole('tab', { name: 'Music', exact: true }).click();
   const musicProvider = sound.page.locator('.fl-gen select').first();
   assert.equal(await musicProvider.inputValue(), 'sonauto-v3');
   await musicProvider.selectOption('lyria2');
@@ -136,7 +138,7 @@ try {
   await sound.page.getByRole('button', { name: 'Make Video' }).click();
   await sound.page.getByRole('button', { name: 'Music' }).click();
   assert.equal(await sound.page.locator('details.fl-form__advanced input').nth(1).inputValue(), 'project_voice_v1');
-  await sound.page.getByRole('tab', { name: 'Musik' }).click();
+  await sound.page.getByRole('tab', { name: 'Music', exact: true }).click();
   assert.equal(await sound.page.locator('.fl-gen select').first().inputValue(), 'lyria2');
   await sound.page.close();
 
@@ -169,6 +171,8 @@ try {
   await videoProviderSelect(hub.dialog).selectOption('fal');
   await hub.dialog.locator('select:has(option[value="kling-v3-pro-t2v-fal"])').selectOption('kling-v3-pro-t2v-fal');
   await saveSettings(hub.dialog);
+  // The app now opens on the dashboard; the phase buttons only exist once the project hub is open.
+  await hub.page.getByRole('button', { name: 'My Project' }).first().click();
   await hub.page.getByRole('button', { name: /Filming/ }).click();
   const hubVideoEngine = hub.page.locator('.phase-bar__tools .app-input').first();
   assert.match(await hubVideoEngine.innerText(), /Kling v3 Pro/);
