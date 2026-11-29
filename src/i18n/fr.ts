@@ -32,6 +32,9 @@ export const fr = {
   pricing_title: "Prix et modèles",
   pricing_desc: "Comparaison claire pour la phase de test, l'auto-opération ou l'opération entièrement hébergée.",
   pricing_compare_head: "Comparaison rapide",
+  pricing_table_label: "Comparatif des offres",
+  pricing_featured_badge: "Recommandé",
+  trust_strip_label: "Technologies utilisées",
   pricing_cta: "Aller à la vue facturation",
 
   faq_title: "FAQ",

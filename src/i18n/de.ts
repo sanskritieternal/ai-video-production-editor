@@ -38,6 +38,9 @@ export const de = {
   pricing_title: "Open Core, klare Optionen",
   pricing_desc: "Starte kostenlos mit der lokalen App. Du zahlst nur externe Modell-Provider oder optionale Services, die du selbst auswählst.",
   pricing_compare_head: "Welches Setup passt?",
+  pricing_table_label: "Preisvergleich",
+  pricing_featured_badge: "Empfohlen",
+  trust_strip_label: "Technologien im Einsatz",
   pricing_cta: "Download newest version",
 
   faq_title: "FAQ",

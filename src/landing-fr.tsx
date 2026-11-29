@@ -102,7 +102,7 @@ const LandingFr: React.FC = () => {
           <h2>Stack de production fiable</h2>
           <p>Infrastructure et outillage concus pour une livraison stable.</p>
         </div>
-        <TrustStrip />
+        <TrustStrip label={'Technologies utilis\u00e9es'} />
       </section>
 
       <section className="section reveal">

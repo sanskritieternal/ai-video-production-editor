@@ -120,13 +120,17 @@ const TrustLogoItem: React.FC<{ item: TrustItem }> = ({ item }) => {
   );
 };
 
-export const TrustStrip: React.FC = () => (
-  <div className="trust-strip" aria-label="Technologien im Einsatz">
-    {trustItems.map((item) => (
-      <TrustLogoItem key={item.name} item={item} />
-    ))}
-  </div>
-);
+/** `label` is for the pages that are written in one language (landing-en, landing-fr); the others follow the language switch. */
+export const TrustStrip: React.FC<{ label?: string }> = ({ label }) => {
+  const { t } = useTranslation();
+  return (
+    <div className="trust-strip" aria-label={label ?? t('trust_strip_label')}>
+      {trustItems.map((item) => (
+        <TrustLogoItem key={item.name} item={item} />
+      ))}
+    </div>
+  );
+};
 
 export const ServicesGrid: React.FC = () => {
   const { t } = useTranslation();
@@ -366,7 +370,7 @@ export const PricingGrid: React.FC = () => {
   return (
     <div className="pricing-grid">
       {pricing.map((item, idx) => (
-        <article className={`pricing-card ${item.featured ? 'is-featured' : ''}`} key={idx}>
+        <article className={`pricing-card ${item.featured ? 'is-featured' : ''}`} data-badge={item.featured ? t('pricing_featured_badge') : undefined} key={idx}>
           <h3>{item.title}</h3>
           <p>{item.description}</p>
           <div className="pricing-meta">{item.meta}</div>
@@ -394,7 +398,7 @@ export const PricingComparisonTable: React.FC = () => {
 
   return (
     <div className="pricing-table-wrap">
-      <table className="pricing-table" aria-label="Pricing Vergleich">
+      <table className="pricing-table" aria-label={t('pricing_table_label')}>
         <thead>
           <tr>
             <th>{t('table_head_comp')}</th>

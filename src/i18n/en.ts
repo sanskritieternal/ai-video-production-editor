@@ -38,6 +38,9 @@ export const en = {
   pricing_title: "Open core, clear options",
   pricing_desc: "Start free with the local app. Pay only for the external model providers or hosted services you choose.",
   pricing_compare_head: "Which setup fits you?",
+  pricing_table_label: "Pricing comparison",
+  pricing_featured_badge: "Recommended",
+  trust_strip_label: "Technologies in use",
   pricing_cta: "Download newest version",
 
   faq_title: "FAQ",
