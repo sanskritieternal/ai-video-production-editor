@@ -8,10 +8,13 @@ import { getReelLanguage, type ReelScriptLine, type ReelTimedLine } from './reel
  * - planLines: gives each line a start and end, from word times when the voice supplied them, else from an estimate.
  */
 
-/** Words for a reel: the speaking pace, less a small share for the pauses between lines. */
+/**
+ * Words for a reel: the speaking pace, less a share for the pauses between lines, the lead-in and the tail.
+ * 0.8 comes from a real run (2026-11-29, Edge en-US-AriaNeural): 92 words in 17 lines took 47.7 s, 1.97 words a second against the nominal 2.5.
+ */
 export const targetWordCount = (lengthSec: number, languageId: string): number => {
   const pace = getReelLanguage(languageId).wordsPerSecond;
-  return Math.max(8, Math.round(Math.max(1, lengthSec) * pace * 0.92));
+  return Math.max(8, Math.round(Math.max(1, lengthSec) * pace * 0.8));
 };
 
 const SENTENCE_END = /([.!?؟۔।।…]+["')\]]*)(\s+|$)/;

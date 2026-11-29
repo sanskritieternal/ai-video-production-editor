@@ -67,20 +67,21 @@ export type MixCommand = {
 /**
  * The ffmpeg graph for a plan: every voice clip delayed to its place, the music looped, trimmed to the reel, faded and lowered under the voice,
  * everything summed without ffmpeg's automatic level change (amix normalize=0) and kept from clipping.
- * Returns null when the plan has no sound at all.
+ * Returns null when the plan has no sound at all. `inputOffset` is how many other inputs (the picture) come before the sound inputs.
  */
-export const buildMixCommand = (plan: ReelMixPlan): MixCommand | null => {
+export const buildMixCommand = (plan: ReelMixPlan, options: { inputOffset?: number } = {}): MixCommand | null => {
+  const base = options.inputOffset ?? 0;
   const inputs: string[] = [];
   const filters: string[] = [];
   const labels: string[] = [];
   plan.voice.forEach((clip, i) => {
     inputs.push(clip.url);
     const ms = Math.max(0, Math.round(clip.offset * 1000));
-    filters.push(`[${i}:a]aresample=48000,aformat=channel_layouts=stereo,adelay=${ms}|${ms}[v${i}]`);
+    filters.push(`[${base + i}:a]aresample=48000,aformat=channel_layouts=stereo,adelay=${ms}|${ms}[v${i}]`);
     labels.push(`[v${i}]`);
   });
   if (plan.music) {
-    const index = inputs.length;
+    const index = base + inputs.length;
     inputs.push(plan.music.url);
     const total = sec(plan.totalSeconds);
     const fadeOutAt = sec(Math.max(0, plan.totalSeconds - plan.music.fadeOut));
