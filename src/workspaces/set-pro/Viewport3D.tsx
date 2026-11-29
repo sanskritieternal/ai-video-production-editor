@@ -30,7 +30,7 @@ import {
 
 const DEG = Math.PI / 180;
 const OVERLAY_LAYER = 1;
-const VIEW_LABEL: Record<string, string> = { front: 'Vorne', back: 'Hinten', right: 'Rechts', left: 'Links', top: 'Oben', bottom: 'Unten' };
+const VIEW_LABEL: Record<string, string> = { front: 'Front', back: 'Back', right: 'Right', left: 'Left', top: 'Top', bottom: 'Bottom' };
 
 export type ViewportHandle = {
   startModal: (kind: ModalKind, duplicate?: boolean) => void;
@@ -470,7 +470,7 @@ const Viewport3D = forwardRef<ViewportHandle, Props>(({ scene, ui, onToast, onCo
     center.divideScalar(starts.size);
     const centerScreen = project(center);
     const startMouse = pointer.current ? pointer.current.clone() : centerScreen.clone().add(new THREE.Vector2(60, 0));
-    setDesignBus.beginInteraction(kind === 'grab' ? (duplicate ? 'Duplizieren' : 'Verschieben') : kind === 'rotate' ? 'Drehen' : 'Skalieren');
+    setDesignBus.beginInteraction(kind === 'grab' ? (duplicate ? 'Duplicate' : 'Move') : kind === 'rotate' ? 'Rotate' : 'Scale');
     const angle = -Math.atan2(startMouse.y - centerScreen.y, startMouse.x - centerScreen.x);
     modal.current = { kind, ids, starts, center, centerScreen, startMouse, lastAngle: angle, angle: 0, constraint: FREE, typed: '', snap: uiRef.current.snap };
     if (!pointer.current) pointer.current = startMouse.clone();
@@ -645,7 +645,7 @@ const Viewport3D = forwardRef<ViewportHandle, Props>(({ scene, ui, onToast, onCo
       if ((event as unknown as { value: boolean }).value) {
         const ids = setDesignBus.getUi().selectedIds.filter((id) => isEditable(id) && rootOf(id));
         gizmoDrag.current = { ids, starts: captureStarts(ids), pivot: { position: pivot.position.clone(), quaternion: pivot.quaternion.clone(), scale: pivot.scale.clone() } };
-        setDesignBus.beginInteraction(transform.mode === 'translate' ? 'Verschieben' : transform.mode === 'rotate' ? 'Drehen' : 'Skalieren');
+        setDesignBus.beginInteraction(transform.mode === 'translate' ? 'Move' : transform.mode === 'rotate' ? 'Rotate' : 'Scale');
       } else if (gizmoDrag.current) {
         const { ids } = gizmoDrag.current;
         gizmoDrag.current = null;
@@ -1029,9 +1029,9 @@ const Viewport3D = forwardRef<ViewportHandle, Props>(({ scene, ui, onToast, onCo
   const active = getActiveCamera(scene);
   const activeObject = ui.activeId ? findSceneObject(scene, ui.activeId) : null;
   const viewName = ui.lookThroughCamera
-    ? 'Kameraperspektive'
+    ? 'Camera perspective'
     : ui.viewPreset !== 'user'
-      ? `${VIEW_LABEL[ui.viewPreset]} ${ui.ortho ? 'Orthografisch' : 'Perspektive'}`
+      ? `${VIEW_LABEL[ui.viewPreset]} ${ui.ortho ? 'Orthographic' : 'Perspective'}`
       : ui.ortho ? 'User Orthographic' : 'User Perspective';
   const passepartout = ui.overlays.passepartout;
   const objectCount = scene.assets.length;
@@ -1075,7 +1075,7 @@ const Viewport3D = forwardRef<ViewportHandle, Props>(({ scene, ui, onToast, onCo
         <NavDragButton title="Zoom (drag)" mode="zoom" onDrag={navigate}><ZoomIn size={15} /></NavDragButton>
         <NavDragButton title="Pan (drag)" mode="pan" onDrag={navigate}><Hand size={15} /></NavDragButton>
         <button type="button" className={`sdx-navgizmo__btn${ui.lookThroughCamera ? ' is-on' : ''}`} title="Look through camera (Num0)" data-automation-id="setdesign-view-camera" onClick={() => setDesignBus.run('view.camera')}><Video size={15} /></button>
-        <button type="button" className={`sdx-navgizmo__btn${ui.ortho ? ' is-on' : ''}`} title="Perspektive/Orthografisch (Num5)" data-automation-id="setdesign-view-ortho" onClick={() => setDesignBus.run('view.toggle_ortho')}><Grid3x3 size={15} /></button>
+        <button type="button" className={`sdx-navgizmo__btn${ui.ortho ? ' is-on' : ''}`} title="Perspective/Orthographic (Num5)" data-automation-id="setdesign-view-ortho" onClick={() => setDesignBus.run('view.toggle_ortho')}><Grid3x3 size={15} /></button>
       </div>
       {children}
     </div>

@@ -609,7 +609,7 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
   },
   {
     id: 'object.duplicate',
-    label: 'Duplizieren',
+    label: 'Duplicate',
     menu: ['Object'],
     shortcut: 'Shift+D',
     description: 'Duplicate objects (default: the selection). The copies are offset by `offset` (Blender convention, default [0.5, 0.5, 0]) and become the selection.',
@@ -727,7 +727,7 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
   },
   {
     id: 'object.aim',
-    label: 'Ausrichten auf …',
+    label: 'Align to …',
     menu: ['Object'],
     description: 'Point a camera or light at a point or another object (no roll).',
     params: {
@@ -810,7 +810,7 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
   },
   {
     id: 'view.toggle_ortho',
-    label: 'Perspektive / Orthografisch',
+    label: 'Perspective / Orthographic',
     menu: ['View'],
     shortcut: 'Num5',
     description: 'Switch the viewport between perspective and orthographic.',
@@ -855,7 +855,7 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
   },
   {
     id: 'view.options',
-    label: 'Ansichtsoptionen',
+    label: 'View options',
     menu: ['View'],
     description: 'Viewport options: lockCameraToView (navigating in camera view moves the camera), emulateNumpad (digit row = numpad), orientation (global/local gizmo), snap (moves snap to the grid step).',
     params: {
@@ -917,7 +917,7 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
   },
   {
     id: 'scene.output',
-    label: 'Ausgabeformat',
+    label: 'Output format',
     menu: ['View', 'Output'],
     description: 'Size of the camera frame and reference frames in pixels, e.g. 1920×1080 (16:9), 2048×858 (2.39:1), 1080×1920 (9:16).',
     params: { width: { type: 'number', description: 'Width in px.' }, height: { type: 'number', description: 'Height in px.' } },
@@ -931,7 +931,7 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
   },
   {
     id: 'scene.world',
-    label: 'Welt / Umgebung',
+    label: 'World / Environment',
     menu: ['View', 'World'],
     description: 'World background colour and ambient strength.',
     params: { color: { type: 'string', description: 'Background colour.' }, strength: { type: 'number', description: 'Ambient strength 0..5.' } },
@@ -944,7 +944,7 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
   },
   {
     id: 'cameraPath.add_keyframe',
-    label: 'Kamerafahrt: Keyframe setzen',
+    label: 'Camera move: set keyframe',
     menu: ['View', 'Camera move'],
     shortcut: 'I',
     description: 'Add a keyframe to the camera move (viewport camera path). from=view (default) takes the free view, from=camera the active scene camera; or pass location/target/fov. time defaults to 2 s after the last keyframe.',
@@ -1107,7 +1107,7 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
   },
   {
     id: 'scene.hdri',
-    label: 'Umgebungs-HDRI',
+    label: 'Environment HDRI',
     menu: ['View', 'World'],
     description: 'Environment map for lighting (material preview, rendered, reference frames and the classic page): a .hdr/.exr URL or local file (filePath), shown as background or not; clear=true removes it.',
     params: {
@@ -1150,7 +1150,7 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
   },
   {
     id: 'workspace.tab',
-    label: 'Arbeitsbereich wechseln',
+    label: 'Switch workspace',
     description: 'Switch the set design tab: layout, camera, lighting, assets (AI and library imports) or classic (the previous page).',
     params: { tab: { type: 'string', description: 'Tab.', enum: ['layout', 'camera', 'lighting', 'assets', 'classic'] } },
     required: ['tab'],

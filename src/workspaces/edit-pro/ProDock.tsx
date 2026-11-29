@@ -136,7 +136,7 @@ const PanelMenu: React.FC<{ node: DockGroup; ctx: DockContext }> = ({ node, ctx 
             {open && (
                 <div className="ppx-menu__list ppx-panelmenu__list" role="menu" style={{ position: 'fixed', left: pos.left, top: pos.top, right: 'auto' }}>
                     <button type="button" role="menuitem" className="ppx-menu__item" onClick={run(() => ctx.dispatch({ type: 'toggleMaximize', groupId: node.id }))} data-automation-id={`pp.panel.${node.active}.menu.maximize`}>
-                        <span className="ppx-menu__check" />{ctx.state.maximizedGroupId === node.id ? 'Wiederherstellen' : 'Bedienfeld maximieren'}
+                        <span className="ppx-menu__check" />{ctx.state.maximizedGroupId === node.id ? 'Restore' : 'Maximize panel'}
                     </button>
                     <button type="button" role="menuitem" className="ppx-menu__item" onClick={run(() => ctx.dispatch({ type: 'closePanel', panel: node.active }))} data-automation-id={`pp.panel.${node.active}.menu.close`}>
                         <span className="ppx-menu__check" />Close panel
@@ -226,7 +226,7 @@ const GroupView: React.FC<{ node: DockGroup; ctx: DockContext }> = ({ node, ctx 
                             type="button"
                             className="ppx-icon"
                             onClick={() => dispatch({ type: 'toggleMaximize', groupId: node.id })}
-                            title={maximized ? 'Wiederherstellen (`)' : 'Maximieren (`)'}
+                            title={maximized ? 'Restore (`)' : 'Maximize (`)'}
                             data-automation-id={`pp.group.${node.id}.maximize`}
                         >
                             {maximized ? <Minimize2 size={12} /> : <Maximize2 size={12} />}

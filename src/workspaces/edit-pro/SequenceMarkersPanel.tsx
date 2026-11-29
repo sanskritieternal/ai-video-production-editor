@@ -146,7 +146,7 @@ const SequenceMarkersPanel: React.FC<Props> = ({
             )}
 
             <div className="ppx-list">
-                <div className="ppx-list__group">Programm In/Out</div>
+                <div className="ppx-list__group">Program In/Out</div>
                 <button type="button" className="ppx-list__row" disabled={programIn === null} onClick={() => programIn !== null && onSeek(programIn)} data-automation-id="pp.markers.program-in">
                     <span className="ppx-list__tc">{programIn === null ? '––:––:––:––' : formatTimecode(programIn)}</span><span>In</span>
                 </button>

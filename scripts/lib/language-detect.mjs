@@ -25,8 +25,13 @@ const GERMAN_UI_WORDS = [
   'Stimmeinstellungen', 'Stumm', 'Übernehmen', 'Übergänge', 'Verlauf', 'Viertel', 'Voll', 'Vollbild', 'Vorher',
   'Vorschau', 'Wählen', 'Warnung', 'Werkzeuge', 'Wiedergabe', 'Wiederherstellen', 'Wiederholen', 'Zeitleiste', 'Zurück',
   'Zurücksetzen',
-  // Seen in the source of the Edit, Set Design and Export workspaces while fixing APP-164 (see APP-166).
-  'Drehen', 'Duplizieren', 'Skalieren', 'Verschieben',
+  // Seen in the source of the Edit, Set Design and Export workspaces while fixing APP-164 and APP-166.
+  // Not included on purpose: "Links" (the English plural of "link").
+  'Alles', 'Bedienfeld', 'Bedienfelder', 'Bodenraster', 'Drahtgitter', 'Drehen', 'Duplizieren', 'Durchgang', 'Gehen',
+  'Hilfslinien', 'Hinten', 'Kameradaten', 'Kameraperspektive', 'Kamerasymbole', 'konstant', 'Lichtdaten', 'Lokal',
+  'Maximale', 'Minimale', 'Nichts', 'Oben', 'Orthografisch', 'Perspektive', 'Praktikable', 'Rechts', 'Referenz',
+  'Referenzframe', 'Sicherheit', 'Sicherheitsbereiche', 'Skalieren', 'Strg', 'Stufenlinse', 'Tageslicht', 'Umbenennen',
+  'Umgebung', 'Unten', 'Verschieben', 'Vorne', 'Weniger', 'Welt', 'Ziffern',
 ];
 
 // Common German function words. Not included on purpose: words that are also English or French
