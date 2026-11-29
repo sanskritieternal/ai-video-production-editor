@@ -349,3 +349,89 @@ test('step 6: approve and reopen; the package carries the YouTube file', async (
   assert.equal(packageFiles(without).length, 5);
   assert.ok(approveExtras(without, ctx), 'no YouTube asked for: nothing to check');
 });
+
+// ---- step 7: import into the open project ---------------------------------------------------------------------------------
+
+const emptyProject = async () => {
+  const state = { storyBible: { logline: '', characters: [], plotBeats: '', script: '' } as never, references: [], shotPrompts: [], sceneWall: null };
+  return state as import('../services/projectPackage.ts').ProjectPackageState;
+};
+
+test('step 7: the preview reads the package the way the folder import does and says what an empty project gets', async () => {
+  const { previewImport, importReady } = await import('./importStep.ts');
+  const run = await youtubeRun();
+  assert.equal(importReady(run), true);
+  const preview = previewImport(run, await emptyProject());
+  assert.ok(preview.summary.shots > 0);
+  assert.equal(preview.summary.updatedShots, 0);
+  assert.equal(preview.summary.newShots, preview.summary.shots);
+  assert.equal(preview.projectHasContent, false);
+  assert.deepEqual(preview.summary.overwrites, []);
+  assert.ok(preview.summary.characters >= 1);
+  assert.ok(preview.pkg.story.publishDetails, 'the YouTube file is read too');
+});
+
+test('step 7: the import writes shots, references, the script and the title into the project state', async () => {
+  const { applyImport, previewImport } = await import('./importStep.ts');
+  const run = await youtubeRun();
+  const state = await emptyProject();
+  const result = applyImport(run, state);
+  const preview = previewImport(run, state);
+  assert.equal(result.state.shotPrompts.length, preview.summary.shots);
+  assert.ok(result.state.references.length >= preview.summary.characters);
+  assert.ok(result.state.storyBible.script.trim().length > 20);
+  assert.ok(result.state.storyBible.title);
+});
+
+test('step 7: a second import merges by shot number and name; nothing doubles and the preview says so', async () => {
+  const { applyImport, previewImport } = await import('./importStep.ts');
+  const run = await youtubeRun();
+  const first = applyImport(run, await emptyProject());
+  const again = previewImport(run, first.state);
+  assert.equal(again.projectHasContent, true);
+  assert.equal(again.summary.newShots, 0);
+  assert.equal(again.summary.updatedShots, again.summary.shots);
+  assert.equal(again.summary.newReferences, 0);
+  const second = applyImport(run, first.state);
+  assert.equal(second.state.shotPrompts.length, first.state.shotPrompts.length);
+  assert.equal(second.state.references.length, first.state.references.length);
+});
+
+test('step 7: a project with another title is told it will be replaced', async () => {
+  const { previewImport } = await import('./importStep.ts');
+  const run = await youtubeRun();
+  const state = await emptyProject();
+  const other = { ...state, storyBible: { ...state.storyBible, title: 'Something else', script: 'An older script of the project.' } };
+  const preview = previewImport(run, other);
+  assert.ok(preview.summary.overwrites.some((entry) => entry.field === 'title' && entry.before === 'Something else'));
+  assert.equal(preview.summary.replacesScript, true);
+  assert.equal(preview.projectHasContent, true);
+});
+
+test('step 7: approve, reopen, and every earlier reopen takes the import back too', async () => {
+  const { approveImport, reopenImport, importReady } = await import('./importStep.ts');
+  const { reopenCheck } = await import('./package.ts');
+  const { reopenExtras, approveExtras } = await import('./extras.ts');
+  const run = await youtubeRun();
+  const record = { at: '2026-11-29T00:00:00Z', projectName: 'Kites', shots: 12, scenes: 4, references: 3, scriptWords: 200 };
+  const done = approveImport(approveExtras(run, ctx), record);
+  assert.deepEqual(done.approved, [1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(done.projectImport, record);
+  const reopened = reopenImport(done);
+  assert.deepEqual(reopened.approved, [1, 2, 3, 4, 5, 6]);
+  assert.equal(reopened.projectImport, null);
+  assert.equal(reopenExtras(done).approved.includes(7), false);
+  assert.equal(reopenCheck(done).approved.includes(7), false);
+  assert.equal(reopenShots(done).approved.includes(7), false);
+  // The extras are optional: the import opens after step 5 alone.
+  assert.equal(importReady({ ...run, approved: [1, 2, 3, 4, 5] }), true);
+  assert.equal(importReady({ ...run, approved: [1, 2, 3, 4] }), false);
+  assert.throws(() => approveImport({ ...run, approved: [1, 2, 3, 4] }, record), /Approve steps 1 to 5/);
+  assert.throws(() => approveImport({ ...run, approved: [1, 2, 3, 4] }, record), /Approve steps 1 to 5/);
+});
+
+test('step 7: the import refuses a run whose package is not approved', async () => {
+  const { applyImport } = await import('./importStep.ts');
+  const run = await youtubeRun();
+  assert.throws(() => applyImport({ ...run, approved: [1, 2, 3, 4] }, { storyBible: { logline: '', characters: [], plotBeats: '', script: '' } as never, references: [], shotPrompts: [], sceneWall: null }), /Approve steps 1 to 5/);
+});
