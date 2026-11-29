@@ -307,9 +307,9 @@ export const StudioView: React.FC<ViewProps> = (p) => {
         <div className="snd-panel" data-automation-id="sound-studio-delivery">
           <div className="snd-panel__head">Output</div>
           <div className="snd-check">
-            <label><input type="checkbox" checked={normalize} onChange={(e) => setNormalize(e.target.checked)} data-automation-id="sound-studio-normalize" /> auf {p.mix.master.targetLufs} LUFS normalisieren</label>
+            <label><input type="checkbox" checked={normalize} onChange={(e) => setNormalize(e.target.checked)} data-automation-id="sound-studio-normalize" /> Normalize to {p.mix.master.targetLufs} LUFS</label>
             <label><input type="checkbox" checked={stems} onChange={(e) => setStems(e.target.checked)} data-automation-id="sound-studio-stems" /> Include stems (dialogue, music, effects, ambience)</label>
-            <button type="button" className="snd-btn snd-btn--primary" disabled={Boolean(busy)} data-automation-id="sound-studio-mixdown" onClick={() => call('mixdown', 'sound_mixdown', { normalize, stems }, setDelivery)}>{busy === 'mixdown' ? 'Rendere…' : 'Mixdown als WAV'}</button>
+            <button type="button" className="snd-btn snd-btn--primary" disabled={Boolean(busy)} data-automation-id="sound-studio-mixdown" onClick={() => call('mixdown', 'sound_mixdown', { normalize, stems }, setDelivery)}>{busy === 'mixdown' ? 'Rendering…' : 'Mixdown as WAV'}</button>
             {delivery && (
               <div className="snd-hint">
                 {(delivery.files as Array<{ name: string; integratedLufs: number | null; truePeakDbtp: number | null }>).map((f) => (
