@@ -1,6 +1,6 @@
 # Script Generator, phase 2, eighth part: step 7, import into the open project (2026-11-29)
 
-Branch `feat/script-generator-import` (from main 3.2.128 plus PR #106). Not released, no version bump, no tag, not committed. Tracker row APP-147.
+Branch `feat/script-generator-import` (from main 3.2.128 plus PR #106). Released as 3.2.130 (version bumped, packaged and tagged v3.2.130 locally). Tracker row APP-147.
 
 ## What was built
 
@@ -30,4 +30,4 @@ The packaged app (nothing started from a build); a real model for the earlier st
 
 ## Full test run
 
-`npm test` (2026-11-29): 2608 tests, 2606 pass, 2 fail. The two failures are the ones in GEN-040 (they read the real generator folder on D: and fail the same way on main). Typecheck for the build clean.
+`npm test` (2026-11-29, after merging main 3.2.129, on a disk with free space): 2625 tests, 2622 pass, 2 fail. The two failures are the ones in GEN-040 (they read the real generator folder on D: and fail the same way on main). Typecheck for the build clean.
