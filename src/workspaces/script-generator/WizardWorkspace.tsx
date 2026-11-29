@@ -12,12 +12,14 @@ import ScriptStep from './ScriptStep';
 import ShotsStep from './ShotsStep';
 import CheckStep from './CheckStep';
 import ExtrasStep from './ExtrasStep';
+import ImportStep from './ImportStep';
+import type { ProjectLink } from './projectLink';
 import ResearchStep from './ResearchStep';
 import { getScriptGenStore, useLibrary } from './useLibrary';
 
-type Props = { onOpenRuns: () => void };
+type Props = { onOpenRuns: () => void; /** The open project, for step 7. */ project?: ProjectLink | null };
 
-const STEPS = ['Brief', 'Research', 'Bible', 'Script + shots', 'Check', 'Extras'];
+const STEPS = ['Brief', 'Research', 'Bible', 'Script + shots', 'Check', 'Extras', 'Import'];
 
 const download = (name: string, text: string) => {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
@@ -27,7 +29,7 @@ const download = (name: string, text: string) => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
-const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns }) => {
+const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project }) => {
   const library = useLibrary();
   const runId = useCurrentRunId();
   const saved = library.runs.find((entry) => entry.id === runId) ?? null;
@@ -210,7 +212,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns }) => {
       <ol className="sg-steps" aria-label="Steps">
         {STEPS.map((name, index) => {
           const number = index + 1;
-          const open = number === 1 || (number === 2 && approved) || (number === 3 && draft.approved.includes(2)) || (number === 4 && draft.approved.includes(3)) || (number === 5 && draft.approved.includes(4)) || (number === 6 && draft.approved.includes(5));
+          const open = number === 1 || (number === 2 && approved) || (number === 3 && draft.approved.includes(2)) || (number === 4 && draft.approved.includes(3)) || (number === 5 && draft.approved.includes(4)) || (number === 6 && draft.approved.includes(5)) || (number === 7 && draft.approved.includes(5));
           const done = draft.approved.includes(number);
           const shown = number === viewStep && open;
           return (
@@ -224,7 +226,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns }) => {
         })}
       </ol>
       {viewStep === 1 && message && <p className={message.tone === 'error' ? 'sg-warning' : 'sg-notice'} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
-      {viewStep === 6 && draft.approved.includes(5) ? <ExtrasStep run={draft} library={library} commit={commit} /> : viewStep === 5 && draft.approved.includes(4) ? <CheckStep run={draft} library={library} commit={commit} /> : viewStep === 4 && draft.approved.includes(3) ? <><ScriptStep run={draft} library={library} commit={commit} />{draft.script?.approved && <ShotsStep run={draft} library={library} commit={commit} />}</> : viewStep === 3 && draft.approved.includes(2) ? <BibleStep run={draft} library={library} commit={commit} /> : viewStep === 2 && approved ? <ResearchStep run={draft} library={library} commit={commit} /> : (
+      {viewStep === 7 && draft.approved.includes(5) ? <ImportStep run={draft} commit={commit} project={project} /> : viewStep === 6 && draft.approved.includes(5) ? <ExtrasStep run={draft} library={library} commit={commit} /> : viewStep === 5 && draft.approved.includes(4) ? <CheckStep run={draft} library={library} commit={commit} /> : viewStep === 4 && draft.approved.includes(3) ? <><ScriptStep run={draft} library={library} commit={commit} />{draft.script?.approved && <ShotsStep run={draft} library={library} commit={commit} />}</> : viewStep === 3 && draft.approved.includes(2) ? <BibleStep run={draft} library={library} commit={commit} /> : viewStep === 2 && approved ? <ResearchStep run={draft} library={library} commit={commit} /> : (
       <div className="sg-wizard">
         <div className="sg-wizard__form">
           <section className="sg-card">
@@ -248,7 +250,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns }) => {
             <div className="sg-actions">
               <button type="button" className="app-button app-primary" disabled={locked || errors.length > 0} title={errors.length ? 'Fix the errors first' : ''} onClick={approve}>{locked ? 'Approved' : 'Approve the brief'}</button>
             </div>
-            <p className="sg-hint">Each step opens once the one before it is approved. Steps 5 and 6 (check, extras) come in the next releases.</p>
+            <p className="sg-hint">Each step opens once the one before it is approved. The extras (step 6) are optional; the import (step 7) opens once the package is approved.</p>
           </section>
           <section className="sg-card">
             <div className="sg-editor__head"><h3>1_Brief.md</h3>
