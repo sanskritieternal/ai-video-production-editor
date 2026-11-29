@@ -445,7 +445,7 @@ export default function AeTimeline(props: Props) {
               <button type="button" className={`aev-sw-btn${layer.solo ? ' is-on' : ''}`} title="Solo" data-automation-id={`${aid}.solo`} onClick={(e) => { e.stopPropagation(); props.commit(setLayerSwitch(props.comp, layer.sourceId, 'solo', !layer.solo), 'Solo'); }}>
                 {layer.solo ? <SoloIcon /> : null}
               </button>
-              <button type="button" className={`aev-sw-btn${layer.locked ? ' is-on' : ''}`} title="Lock" data-automation-id={`${aid}.lock`} onClick={(e) => { e.stopPropagation(); props.commit(setLayerSwitch(props.comp, layer.sourceId, 'lock', !layer.locked), 'Sperren'); }}>
+              <button type="button" className={`aev-sw-btn${layer.locked ? ' is-on' : ''}`} title="Lock" data-automation-id={`${aid}.lock`} onClick={(e) => { e.stopPropagation(); props.commit(setLayerSwitch(props.comp, layer.sourceId, 'lock', !layer.locked), 'Lock'); }}>
                 {layer.locked ? <Lock size={11} /> : null}
               </button>
             </span>

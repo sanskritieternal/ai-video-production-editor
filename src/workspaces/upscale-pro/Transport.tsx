@@ -85,7 +85,7 @@ const Transport: React.FC<Props> = ({
           <>
             <button type="button" className="ups-icon-btn" title="Previous frame (←)" onClick={() => { onPlaying(false); onTime(Math.max(0, time - frame)); }} data-automation-id="upscale-frame-back"><StepBack /></button>
             <button type="button" className="ups-icon-btn" title="Play (Space)" onClick={() => onPlaying(!playing)} data-automation-id="upscale-play">{playing ? <Pause /> : <Play />}</button>
-            <button type="button" className="ups-icon-btn" title="Bild vor (→)" onClick={() => { onPlaying(false); onTime(Math.min(duration, time + frame)); }} data-automation-id="upscale-frame-forward"><StepForward /></button>
+            <button type="button" className="ups-icon-btn" title="Next frame (→)" onClick={() => { onPlaying(false); onTime(Math.min(duration, time + frame)); }} data-automation-id="upscale-frame-forward"><StepForward /></button>
             <span className="ups-tc" data-automation-id="upscale-timecode">{formatTimecode(time, fps)}</span>
             <span className="ups-dim ups-tc" data-automation-id="upscale-frame-counter">Frame {currentFrame} / {totalFrames}</span>
             <button type="button" className="ups-icon-btn" title="Set In point (I)" onClick={() => setIn(time)} data-automation-id="upscale-set-in">In</button>

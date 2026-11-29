@@ -78,7 +78,7 @@ const Viewfinder: React.FC<PanelProps> = ({ host, session, run, flash }) => {
       <div className="sp-finder__bar">
         <span>{Math.round(cam.focalLengthMm)} mm · {fmt(cameraFovDeg(cam, stage.aspectRatio || 16 / 9).horizontal, 1)}° · {fmt(cam.position.y, 2)} m</span>
         <span style={{ display: 'flex', gap: 3 }}>
-          {stage.activeCameraId !== cam.id && <button type="button" className="sp-btn sp-btn--small" data-automation-id="scene-plan-set-active" onClick={() => run('camera.setActive', { id: cam.id })}>Aktiv</button>}
+          {stage.activeCameraId !== cam.id && <button type="button" className="sp-btn sp-btn--small" data-automation-id="scene-plan-set-active" onClick={() => run('camera.setActive', { id: cam.id })}>Set active</button>}
           <button type="button" className="sp-btn sp-btn--small" disabled={!shot} data-automation-id="scene-plan-capture-frame" title="Save the viewfinder image as the shot’s storyboard frame" onClick={() => void capture()}><Camera className="sp-icon" />Frame</button>
         </span>
       </div>
