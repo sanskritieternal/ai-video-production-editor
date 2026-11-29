@@ -6,6 +6,8 @@ import { drawReelFrame } from './looks/drawReelFrame';
 import { DATA_LOOKS } from './looks/dataLooks';
 import { DEFAULT_CAPTION_STYLE } from './reelExport';
 import { describeClaim, makeAdScript, readSite } from './adSession';
+import { parseCatalogue, productToAdInput, type Product } from './catalogue';
+import { productFileName, runCatalogueBatch, type ProductResult } from './catalogueBatch';
 import { factsForPrompt, type SiteFact, type SiteRead } from './siteFacts';
 import { unsupportedClaims } from './adScript';
 import { buildRenderPayload, estimatePreview, linesToText, makeScriptLines, reelMediaItem, reelTitle, textToLines, voiceLines } from './reelSession';
@@ -40,12 +42,18 @@ const fetchPage = async (url: string): Promise<string> => { const response = awa
 const askText = async (prompt: string) => (await import('../services/geminiService')).generateTextWithGemini3Pro(prompt);
 
 const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, onOpenSettings }) => {
-  const [mode, setMode] = useState<'topic' | 'script' | 'site'>('topic');
+  const [mode, setMode] = useState<'topic' | 'script' | 'site' | 'catalogue'>('topic');
   const [topic, setTopic] = useState('');
   const [scriptText, setScriptText] = useState('');
   const [language, setLanguage] = useState<ReelLanguageId>('en');
   const [lengthSec, setLengthSec] = useState<number>(30);
   const [cta, setCta] = useState('');
+  const [feedText, setFeedText] = useState('');
+  const [products, setProducts] = useState<Array<Product & { selected: boolean }>>([]);
+  const [feedNote, setFeedNote] = useState('');
+  const [batch, setBatch] = useState<Record<string, ProductResult>>({});
+  const [batchFolder, setBatchFolder] = useState('');
+  const stopRef = useRef(false);
   const [siteUrl, setSiteUrl] = useState('');
   const [site, setSite] = useState<SiteRead | null>(null);
   const [facts, setFacts] = useState<SiteFact[]>([]);
@@ -65,7 +73,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
   const [music, setMusic] = useState<{ name: string; bytes: Uint8Array; mime: string } | null>(null);
   const [musicLevel, setMusicLevel] = useState(0.32);
   const [track, setTrack] = useState<(ReelVoiceTrack & { items: MediaItem[] }) | null>(null);
-  const [busy, setBusy] = useState<null | 'script' | 'site' | 'voice' | 'render'>(null);
+  const [busy, setBusy] = useState<null | 'script' | 'site' | 'voice' | 'render' | 'batch'>(null);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
   const [result, setResult] = useState<{ path: string; seconds: number; added: boolean } | null>(null);
@@ -101,6 +109,55 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
       if (read.language && REEL_LANGUAGES.some((l) => l.id === read.language)) setLanguage(read.language as ReelLanguageId);
     } catch (e) { fail(e); } finally { setBusy(null); }
   };
+  const readFeed = (text: string) => {
+    setError(''); setBatch({});
+    const read = parseCatalogue(text);
+    if (!read.products.length) { setProducts([]); setFeedNote(''); setError('No products were found. Use a CSV export or an XML product feed with a title for every product.'); return; }
+    setProducts(read.products.map((product) => ({ ...product, selected: true })));
+    setFeedNote(`${read.products.length} products read from the ${read.format.toUpperCase()} file${read.skipped ? `, ${read.skipped} rows skipped (no title or repeated)` : ''}${read.truncated ? '. Only the first 200 are used' : ''}.`);
+  };
+  const pickFeedFile = async (file: File | undefined) => {
+    if (!file) return;
+    const text = await file.text();
+    setFeedText(text.length > 200_000 ? '' : text);
+    readFeed(text);
+  };
+
+  const makeBatch = async () => {
+    const bridge = window.electron?.reel;
+    const chosen = products.filter((product) => product.selected);
+    if (!chosen.length) return;
+    if (!bridge) { setError('Making videos needs the desktop app.'); return; }
+    if (!voiceName) { setError('Pick a voice first.'); return; }
+    setError('');
+    const folder = await bridge.chooseFolder();
+    if (!folder.ok || !folder.folder) { if (!folder.canceled) setError(folder.error || 'The folder could not be chosen.'); return; }
+    setBatchFolder(folder.folder); setBatch({}); setBusy('batch'); setProgress(0); stopRef.current = false;
+    const taken = new Set<string>();
+    try {
+      const { speakScripted } = await import('../services/voiceScripted');
+      await runCatalogueBatch(chosen, {
+        script: (product) => makeAdScript(productToAdInput(product, { language, lengthSec, cta, audience }), askText),
+        voice: (lines) => voiceLines(lines, { engine: 'edge', voice: voiceName, rate: 0, pitch: 0, volume: 0 }, speakScripted),
+        render: async (track, product) => {
+          const jobId = `reel-${Date.now().toString(36)}-${product.id}`;
+          jobRef.current = jobId;
+          const stop = bridge.onProgress((data) => { if (data.jobId === jobId) setProgress(data.fraction); });
+          try {
+            const payload = await buildRenderPayload({
+              jobId, track, look, rtl, captionStyleId: captionsOn ? captionStyleId : null, format, brand: brand || undefined, outDir: folder.folder,
+              suggestedName: productFileName(product, taken), music: music ? { bytes: music.bytes, mime: music.mime, level: musicLevel } : null,
+            }, readBytes);
+            const done = await bridge.render(payload);
+            if (!done.ok || !done.path) throw new Error(done.canceled ? 'Stopped.' : done.error || 'The video could not be made.');
+            return { path: done.path };
+          } finally { stop(); jobRef.current = ''; }
+        },
+      }, { onStatus: (result) => setBatch((all) => ({ ...all, [result.id]: result })), shouldStop: () => stopRef.current });
+    } catch (e) { fail(e); } finally { setBusy(null); }
+  };
+  const stopBatch = () => { stopRef.current = true; if (jobRef.current) void window.electron?.reel?.cancel({ jobId: jobRef.current }); };
+
   const editFact = (id: string, patch: Partial<SiteFact>) => setFacts((all) => all.map((f) => (f.id === id ? { ...f, ...patch } : f)));
 
   // Checked live against the current lines, so editing a flagged line (or ticking the fact) clears the warning.
@@ -175,12 +232,47 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
         </header>
 
         <div className="flex gap-1" role="tablist" aria-label="Where the script comes from">
-          {([['topic', 'From a topic'], ['script', 'My own script'], ['site', 'From a website']] as const).map(([id, label]) => (
+          {([['topic', 'From a topic'], ['script', 'My own script'], ['site', 'From a website'], ['catalogue', 'From a catalogue']] as const).map(([id, label]) => (
             <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => setMode(id)} className={`app-button text-xs ${mode === id ? 'app-primary' : 'app-secondary'}`} data-testid={`reel-mode-${id}`}>{label}</button>
           ))}
         </div>
 
-        {mode === 'site' ? (
+        {mode === 'catalogue' ? (
+          <div className="flex flex-col gap-2 text-xs text-fg-muted" data-testid="reel-catalogue">
+            <p>One video per product from your store's product file: a CSV export (Shopify, WooCommerce, a sheet) or an XML feed (Google Merchant). Each ad uses only that product's own title, brand and description, and the price only if the file has one.</p>
+            <input type="file" accept=".csv,.tsv,.xml,.txt,text/csv,text/xml" onChange={(e) => void pickFeedFile(e.target.files?.[0])} aria-label="Product file" data-testid="reel-feed-file" />
+            <textarea className="app-input min-h-[64px] font-mono text-[11px]" value={feedText} onChange={(e) => setFeedText(e.target.value)} placeholder="…or paste the file's text here" aria-label="Product file text" data-testid="reel-feed-text" />
+            <button type="button" className="app-button app-secondary" disabled={!feedText.trim() || busy !== null} onClick={() => readFeed(feedText)} data-testid="reel-feed-read">Read the products</button>
+            {feedNote && <p data-testid="reel-feed-note">{feedNote}</p>}
+            {products.length > 0 && (
+              <>
+                <div className="flex gap-3"><button type="button" className="underline" onClick={() => setProducts((all) => all.map((p) => ({ ...p, selected: true })))}>All</button><button type="button" className="underline" onClick={() => setProducts((all) => all.map((p) => ({ ...p, selected: false })))}>None</button></div>
+                <ul className="flex max-h-64 flex-col gap-1 overflow-y-auto rounded-md border border-fg/10 p-2" aria-label="Products" data-testid="reel-products">
+                  {products.map((product) => {
+                    const result = batch[product.id];
+                    return (
+                      <li key={product.id} className="flex flex-col gap-0.5">
+                        <label className="flex items-start gap-2">
+                          <input type="checkbox" className="mt-0.5" checked={product.selected} disabled={busy === 'batch'} onChange={(e) => setProducts((all) => all.map((p) => (p.id === product.id ? { ...p, selected: e.target.checked } : p)))} />
+                          <span className="min-w-0 flex-1 truncate text-fg" title={product.title}>{product.title}</span>
+                          <span className="shrink-0">{product.price || 'no price'}</span>
+                        </label>
+                        {result && result.status !== 'waiting' && (
+                          <p className="pl-6 text-[11px]" data-testid={`reel-product-${result.status}`}>
+                            {result.status === 'done' ? `Saved: ${result.path}` : result.status === 'needs-review' ? `Needs review, not made: ${(result.claims ?? []).map((c) => `“${c.token}”`).join(', ')} is not in this product's file.` : result.status === 'error' ? `Failed: ${result.error}` : result.status === 'skipped' ? 'Skipped.' : `${result.status}…`}
+                          </p>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+                <label className="flex flex-col gap-1">Who it is for (optional)
+                  <input className="app-input" value={audience} onChange={(e) => setAudience(e.target.value)} />
+                </label>
+              </>
+            )}
+          </div>
+        ) : mode === 'site' ? (
           <div className="flex flex-col gap-2 text-xs text-fg-muted" data-testid="reel-site">
             <div className="flex gap-2">
               <input className="app-input min-w-0 flex-1" value={siteUrl} onChange={(e) => setSiteUrl(e.target.value)} placeholder="https://your-product.com" aria-label="Website address" data-testid="reel-site-url" />
@@ -240,9 +332,17 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
           )}
         </div>
 
+        {mode === 'catalogue' ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className="app-button app-primary" disabled={!products.some((p) => p.selected) || !voiceName || busy !== null} onClick={() => void makeBatch()} data-testid="reel-batch-make">{busy === 'batch' ? `Making videos… ${Math.round(progress * 100)}%` : `Make ${products.filter((p) => p.selected).length} videos`}</button>
+            {busy === 'batch' && <button type="button" className="app-button app-secondary" onClick={stopBatch} data-testid="reel-batch-stop">Stop</button>}
+            {batchFolder && <span className="break-all text-[11px] text-fg-muted">Saving to {batchFolder}</span>}
+          </div>
+        ) : (
         <button type="button" className="app-button app-primary" disabled={!canWrite || busy !== null} onClick={() => void (mode === 'site' ? writeAd() : writeScript())} data-testid="reel-write">
           {busy === 'script' ? 'Writing…' : mode === 'script' ? 'Cut into lines' : mode === 'site' ? 'Write the ad script' : 'Write the script'}
         </button>
+        )}
 
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-xs text-fg-muted">Look</legend>

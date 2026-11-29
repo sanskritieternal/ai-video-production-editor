@@ -24,6 +24,18 @@ const pictureOptions = (payload) => ({
   ...(Object.prototype.hasOwnProperty.call(FORMATS, payload.format) ? { width: FORMATS[payload.format].width, height: FORMATS[payload.format].height } : {}),
 });
 
+/**
+ * A batch saves into a folder the user picked in this session (reel:chooseFolder), never a path the page names: the page can only
+ * ask for a folder it was given. The file is named after the product and never replaces a file that is already there.
+ */
+const batchTarget = ({ dir, allowed, name }) => {
+  if (!dir || !allowed.has(dir)) throw new Error('Choose the folder for the videos first.');
+  const base = safeName(name);
+  let file = path.join(dir, `${base}.mp4`);
+  for (let n = 2; fs.existsSync(file); n += 1) file = path.join(dir, `${base} (${n}).mp4`);
+  return file;
+};
+
 const MAX_JOB_BYTES = 400 * 1024 * 1024;
 const AUDIO_EXTENSIONS = { 'audio/mpeg': '.mp3', 'audio/mp3': '.mp3', 'audio/wav': '.wav', 'audio/x-wav': '.wav', 'audio/ogg': '.ogg', 'audio/mp4': '.m4a', 'audio/aac': '.aac' };
 
@@ -85,6 +97,23 @@ const chooseOutput = async ({ win, dialog, app, name }) => {
 
 const registerReelIpc = ({ ipcMain, app, dialog, BrowserWindow }) => {
   const running = new Map();
+  const allowedFolders = new Set();
+
+  ipcMain.handle('reel:chooseFolder', async (event) => {
+    try {
+      const testDir = process.env.STUDIO_PACKAGED_TEST === '1' ? process.env.STUDIO_TEST_REEL_DIR : '';
+      let folder = '';
+      if (testDir && path.isAbsolute(testDir)) { fs.mkdirSync(testDir, { recursive: true }); folder = testDir; }
+      else {
+        const win = BrowserWindow.fromWebContents(event.sender);
+        const picked = await dialog.showOpenDialog(win || undefined, { title: 'Folder for the videos', defaultPath: app.getPath('videos'), properties: ['openDirectory', 'createDirectory'] });
+        if (picked.canceled || !picked.filePaths || !picked.filePaths[0]) return { ok: false, canceled: true };
+        folder = picked.filePaths[0];
+      }
+      allowedFolders.add(folder);
+      return { ok: true, folder };
+    } catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; }
+  });
 
   ipcMain.handle('reel:cancel', (_event, payload) => {
     const controller = running.get(payload && payload.jobId);
@@ -100,7 +129,7 @@ const registerReelIpc = ({ ipcMain, app, dialog, BrowserWindow }) => {
     try {
       const prepared = prepareReelJob(payload, dir);
       const win = BrowserWindow.fromWebContents(event.sender);
-      const save = await chooseOutput({ win, dialog, app, name: payload.suggestedName });
+      const save = payload.outDir ? { canceled: false, filePath: batchTarget({ dir: payload.outDir, allowed: allowedFolders, name: payload.suggestedName }) } : await chooseOutput({ win, dialog, app, name: payload.suggestedName });
       if (save.canceled || !save.filePath) return { ok: false, canceled: true };
       running.set(jobId, controller);
       // Render beside the target under another name and move it into place when it is whole, so a cancel or a failure
@@ -128,4 +157,4 @@ const registerReelIpc = ({ ipcMain, app, dialog, BrowserWindow }) => {
   });
 };
 
-module.exports = { pictureOptions, registerReelIpc, prepareReelJob, safeName, chooseOutput };
+module.exports = { batchTarget, pictureOptions, registerReelIpc, prepareReelJob, safeName, chooseOutput };
