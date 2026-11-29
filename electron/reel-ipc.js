@@ -1,0 +1,119 @@
+/**
+ * Reel Maker's bridge to the main process: the page sends the timed lines, the voice clips as bytes and an optional music file;
+ * the main process writes them to a temp folder, asks where to save, renders with ffmpeg (electron/reel-render.js) and reports progress.
+ *
+ *   reel:render  { jobId, track, clipBytes[], music?: { bytes, level? }, look, rtl, captionStyleId, suggestedName } -> { ok, path, seconds, captions } | { ok:false, canceled? , error? }
+ *   reel:cancel  { jobId }
+ *   reel:progress (main -> page)  { jobId, fraction }
+ */
+
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { renderReel } = require('./reel-render');
+
+const MAX_JOB_BYTES = 400 * 1024 * 1024;
+const AUDIO_EXTENSIONS = { 'audio/mpeg': '.mp3', 'audio/mp3': '.mp3', 'audio/wav': '.wav', 'audio/x-wav': '.wav', 'audio/ogg': '.ogg', 'audio/mp4': '.m4a', 'audio/aac': '.aac' };
+
+const toBuffer = (bytes) => {
+  if (Buffer.isBuffer(bytes)) return bytes;
+  if (bytes instanceof Uint8Array) return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (bytes && bytes.type === 'Buffer' && Array.isArray(bytes.data)) return Buffer.from(bytes.data);
+  return null;
+};
+
+const safeName = (name) => String(name || 'reel').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'reel';
+
+/**
+ * Writes the voice clips and the music into `dir` and returns the track and music with absolute file paths.
+ * Pure of Electron, so it runs under node's test runner.
+ */
+const prepareReelJob = (payload, dir) => {
+  const track = payload && payload.track;
+  if (!track || !Array.isArray(track.clips) || !Array.isArray(track.lines) || !track.lines.length) throw new Error('The reel has no lines.');
+  const clipBytes = Array.isArray(payload.clipBytes) ? payload.clipBytes : [];
+  if (clipBytes.length !== track.clips.length) throw new Error('The voice clips do not match the lines.');
+  let total = 0;
+  const clips = track.clips.map((clip, i) => {
+    const buffer = toBuffer(clipBytes[i]);
+    if (!buffer || !buffer.length) throw new Error(`Line ${i + 1} has no sound.`);
+    total += buffer.length;
+    const ext = AUDIO_EXTENSIONS[String(clip.mime || '').toLowerCase()] || '.mp3';
+    const file = path.join(dir, `line-${String(i).padStart(3, '0')}${ext}`);
+    fs.writeFileSync(file, buffer);
+    return { ...clip, url: file };
+  });
+  let music;
+  if (payload.music && payload.music.bytes) {
+    const buffer = toBuffer(payload.music.bytes);
+    if (!buffer || !buffer.length) throw new Error('The music file is empty.');
+    total += buffer.length;
+    const file = path.join(dir, `music${AUDIO_EXTENSIONS[String(payload.music.mime || '').toLowerCase()] || '.mp3'}`);
+    fs.writeFileSync(file, buffer);
+    music = { url: file, level: payload.music.level };
+  }
+  if (total > MAX_JOB_BYTES) throw new Error('The sound files are too big for one reel.');
+  return { track: { ...track, clips }, music };
+};
+
+
+/**
+ * Where the reel is saved. The native save dialog cannot be driven by a test, so a packaged test copy (STUDIO_PACKAGED_TEST=1) may name a
+ * folder in STUDIO_TEST_REEL_DIR and skip the dialog; a normal run always asks.
+ */
+const chooseOutput = async ({ win, dialog, app, name }) => {
+  const file = `${safeName(name)}.mp4`;
+  const testDir = process.env.STUDIO_PACKAGED_TEST === '1' ? process.env.STUDIO_TEST_REEL_DIR : '';
+  if (testDir && path.isAbsolute(testDir)) {
+    fs.mkdirSync(testDir, { recursive: true });
+    return { canceled: false, filePath: path.join(testDir, file) };
+  }
+  return dialog.showSaveDialog(win || undefined, { title: 'Save the reel', defaultPath: path.join(app.getPath('videos'), file), filters: [{ name: 'MP4 video', extensions: ['mp4'] }] });
+};
+
+const registerReelIpc = ({ ipcMain, app, dialog, BrowserWindow }) => {
+  const running = new Map();
+
+  ipcMain.handle('reel:cancel', (_event, payload) => {
+    const controller = running.get(payload && payload.jobId);
+    if (controller) controller.abort();
+    return { ok: !!controller };
+  });
+
+  ipcMain.handle('reel:render', async (event, payload) => {
+    const jobId = String((payload && payload.jobId) || Date.now());
+    if (running.has(jobId)) return { ok: false, error: 'This reel is already rendering.' };
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reel-job-'));
+    const controller = new AbortController();
+    try {
+      const prepared = prepareReelJob(payload, dir);
+      const win = BrowserWindow.fromWebContents(event.sender);
+      const save = await chooseOutput({ win, dialog, app, name: payload.suggestedName });
+      if (save.canceled || !save.filePath) return { ok: false, canceled: true };
+      running.set(jobId, controller);
+      // Render beside the target under another name and move it into place when it is whole, so a cancel or a failure
+      // never replaces a good file that was already there.
+      const partial = `${save.filePath}.rendering.mp4`;
+      const result = await renderReel({
+        track: prepared.track,
+        look: payload.look === 'bold-type' ? 'bold-type' : 'paper-notes',
+        rtl: !!payload.rtl,
+        music: prepared.music,
+        captionStyleId: typeof payload.captionStyleId === 'string' ? payload.captionStyleId : null,
+        outPath: partial,
+        signal: controller.signal,
+        onProgress: (fraction) => { try { event.sender.send('reel:progress', { jobId, fraction }); } catch { /* window closed */ } },
+      });
+      fs.renameSync(partial, save.filePath);
+      return { ok: true, path: save.filePath, seconds: result.seconds, captions: result.captions };
+    } catch (error) {
+      if (error && error.name === 'AbortError') return { ok: false, canceled: true };
+      return { ok: false, error: error instanceof Error ? error.message : String(error) };
+    } finally {
+      running.delete(jobId);
+      try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* left for the system */ }
+    }
+  });
+};
+
+module.exports = { registerReelIpc, prepareReelJob, safeName, chooseOutput };

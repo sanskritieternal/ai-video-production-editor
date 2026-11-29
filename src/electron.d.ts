@@ -19,6 +19,14 @@ declare global {
                 load: () => Promise<{ looks: unknown[] }>;
                 save: (payload: { looks: unknown[] }) => Promise<{ ok: boolean; count?: number; error?: string }>;
             };
+            reel?: {
+                render: (payload: {
+                    jobId: string; track: unknown; clipBytes: Uint8Array[]; music?: { bytes: Uint8Array; mime?: string; level?: number };
+                    look: string; rtl: boolean; captionStyleId: string | null; suggestedName: string;
+                }) => Promise<{ ok: boolean; path?: string; seconds?: number; captions?: boolean; canceled?: boolean; error?: string }>;
+                cancel: (payload: { jobId: string }) => Promise<{ ok: boolean }>;
+                onProgress: (callback: (data: { jobId: string; fraction: number }) => void) => () => void;
+            };
             edgeTts?: {
                 listVoices: (payload?: { refresh?: boolean }) => Promise<{ ok: boolean; voices?: import('./services/voiceStudio').EdgeVoice[]; error?: string }>;
                 synthesize: (payload: { text: string; voice: string; rate?: number; pitch?: number; volume?: number }) => Promise<{
