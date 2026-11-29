@@ -247,14 +247,14 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
           <textarea value={voiceText} onChange={(event) => setVoiceText(event.target.value)} placeholder="What should the voice say?" rows={5} className="app-textarea" />
           {voiceProvider === 'elevenlabs' ? (
             <details className="fl-form__advanced">
-              <summary>Stimmeinstellungen</summary>
+              <summary>Voice settings</summary>
               <label>Voice ID<input value={voiceId} onChange={(event) => setVoiceId(event.target.value)} className="app-input" /></label>
               <label>Model<input value={voiceModelId} maxLength={100} onChange={(event) => { setVoiceModelId(event.target.value); saveSoundProviderPref(providerScope, { voiceModelId: event.target.value }); }} onBlur={() => { if (!voiceModelId.trim()) setVoiceModelId(resolveSoundProviders(providerScope).voiceModelId); }} className="app-input" /></label>
               <label>Output<input value={voiceOutputFormat} onChange={(event) => setVoiceOutputFormat(event.target.value)} className="app-input" /></label>
             </details>
           ) : (
             <details className="fl-form__advanced">
-              <summary>Stimmeinstellungen</summary>
+              <summary>Voice settings</summary>
               <label>Voice (optional)<input value={minimaxVoice} onChange={(event) => setMinimaxVoice(event.target.value)} className="app-input" /></label>
               <label>Speed · {minimaxSpeed.toFixed(2)}×<input type="range" min={0.5} max={1.5} step={0.05} value={minimaxSpeed} onChange={(event) => setMinimaxSpeed(Number(event.target.value))} /></label>
             </details>
