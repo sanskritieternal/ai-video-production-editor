@@ -1107,7 +1107,7 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
                         </div>
                         <div className="mpx-toolbar__spacer" />
                         <button type="button" className="mpx-btn mpx-btn--ghost" disabled={selectableIds.length === 0} onClick={() => { rememberEntries(viewEntries.filter(isImportable)); setSelection(selectAll(selectableIds)); }} data-automation-id="media.selectAll">Select All</button>
-                        <select className="mpx-select" value={`${prefs.sortKey}:${prefs.sortDesc ? 'desc' : 'asc'}`} aria-label="Sortierung" onChange={(event) => { const [sortKey, dir] = event.target.value.split(':'); updatePrefs({ sortKey: sortKey as SortKey, sortDesc: dir === 'desc' }); }} data-automation-id="media.sort">
+                        <select className="mpx-select" value={`${prefs.sortKey}:${prefs.sortDesc ? 'desc' : 'asc'}`} aria-label="Sort by" onChange={(event) => { const [sortKey, dir] = event.target.value.split(':'); updatePrefs({ sortKey: sortKey as SortKey, sortDesc: dir === 'desc' }); }} data-automation-id="media.sort">
                             <option value="name:asc">Name A–Z</option>
                             <option value="name:desc">Name Z–A</option>
                             <option value="date:desc">Neueste zuerst</option>

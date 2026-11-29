@@ -184,7 +184,7 @@ const SettingsPanel: React.FC<Props> = ({
           </div>
 
           <div className="ups-card" data-automation-id="upscale-card-post">
-            <div className="ups-card-head"><strong>Nachbearbeitung (lokal)</strong></div>
+            <div className="ups-card-head"><strong>Post-processing (local)</strong></div>
             <div className="ups-card-body">
               <Slider id="upscale-sharpen" label="Sharpen" value={settings.post.sharpen} min={0} max={1} step={0.01} onChange={(v) => update((d) => { d.post.sharpen = v; })} />
               <Slider id="upscale-grain" label="Grain" value={settings.post.grain} min={0} max={1} step={0.01} onChange={(v) => update((d) => { d.post.grain = v; })} />
@@ -197,7 +197,7 @@ const SettingsPanel: React.FC<Props> = ({
             <div className={`ups-card${settings.hdr.enabled ? '' : ' is-off'}`} data-automation-id="upscale-card-hdr">
               <div className="ups-card-head">
                 <strong>SDR → HDR</strong>
-                <Switch id="upscale-hdr-toggle" label="SDR zu HDR" checked={settings.hdr.enabled} onChange={(v) => update((d) => { d.hdr.enabled = v; })} />
+                <Switch id="upscale-hdr-toggle" label="SDR to HDR" checked={settings.hdr.enabled} onChange={(v) => update((d) => { d.hdr.enabled = v; })} />
               </div>
               <div className="ups-card-body">
                 <Seg id="upscale-hdr-engine" value={settings.hdr.engine} onChange={(engine) => update((d) => { d.hdr.engine = engine; })} options={HDR_ENGINES.map((e) => ({ value: e.id, label: e.label }))} />

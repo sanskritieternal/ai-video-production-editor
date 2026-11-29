@@ -299,7 +299,7 @@ export const createSetDesignAgentExecutor = (deps: SetDesignAgentDeps): Record<s
       const height = Math.round(Math.min(8192, Math.max(16, Number(args.height) || (args.width ? (Number(args.width) * output.height) / output.width : output.height))));
       const frame = await deps.capture({ cameraId: active.id, width, height, pass }, scene);
       const setup = describeCamera(active, width / height);
-      const name = `${active.name} – ${pass === 'beauty' ? 'Referenzframe' : pass === 'clay' ? 'Clay' : 'Tiefe'}`;
+      const name = `${active.name} – ${pass === 'beauty' ? 'Reference frame' : pass === 'clay' ? 'Clay' : 'Depth'}`;
       const prompt = `Set reference frame (${pass}). ${setup.en}.`;
       const notes: string[] = [];
       let imageUrl = frame.dataUrl;

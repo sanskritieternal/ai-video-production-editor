@@ -705,7 +705,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
           {view.mode === 'single' && (
             <div className="ups-seg" style={{ marginLeft: 8 }} data-automation-id="upscale-single-toggle">
               <button type="button" aria-pressed={view.singleShows === 'before'} onClick={() => setView({ singleShows: 'before' })} data-automation-id="upscale-single-before">Original</button>
-              <button type="button" aria-pressed={view.singleShows === 'after'} onClick={() => setView({ singleShows: 'after' })} data-automation-id="upscale-single-after">Ergebnis</button>
+              <button type="button" aria-pressed={view.singleShows === 'after'} onClick={() => setView({ singleShows: 'after' })} data-automation-id="upscale-single-after">Result</button>
             </div>
           )}
         </div>

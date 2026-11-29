@@ -41,9 +41,9 @@ const PropertiesEditor: React.FC<Props> = ({ scene, ui, onError, preferredTab })
   const tabs: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
     { id: 'output', label: 'Output', icon: <Monitor size={15} /> },
     { id: 'scene', label: 'Scene', icon: <Clapperboard size={15} /> },
-    { id: 'world', label: 'Welt', icon: <Globe size={15} /> },
+    { id: 'world', label: 'World', icon: <Globe size={15} /> },
     ...(ref ? [{ id: 'object' as Tab, label: 'Object', icon: <Box size={15} /> }] : []),
-    ...(ref && ref.kind !== 'asset' ? [{ id: 'data' as Tab, label: ref.kind === 'camera' ? 'Kameradaten' : 'Lichtdaten', icon: ref.kind === 'camera' ? <Video size={15} /> : <Lightbulb size={15} /> }] : []),
+    ...(ref && ref.kind !== 'asset' ? [{ id: 'data' as Tab, label: ref.kind === 'camera' ? 'Camera data' : 'Light data', icon: ref.kind === 'camera' ? <Video size={15} /> : <Lightbulb size={15} /> }] : []),
     ...(ref && ref.kind === 'asset' ? [{ id: 'material' as Tab, label: 'Material', icon: <Paintbrush size={15} /> }] : []),
   ];
   const [chosen, setChosen] = useState<Tab>('object');
