@@ -83,7 +83,7 @@ import { clipVersionsOf, savedClipFileUrl, stripClipAudio } from '../services/st
 import { buildExpressionPrompt, buildPosePrompt, buildScaleReferencePrompt, buildSwatchPrompt, buildTurnaroundPrompt, EXPRESSION_CHOICES, EXPRESSION_CHOICES_MORE, materialsFromText, POSE_CHOICES, TURNAROUND_VIEWS } from '../services/characterSheetPrompts';
 import type { TurnaroundView } from '../services/characterSheetPrompts';
 import { CARD_PLATE_CLEAN_PROMPT, cardTextOf, framePromptForShot, usesAppTextCard } from '../services/textCard';
-import { filmingGeminiWarning, geminiStepAnnouncer } from '../services/filmingRefine';
+import { filmingGeminiWarning, geminiNoticeTone, geminiQuotaActive, geminiStepAnnouncer, isGeminiLimitError, localRankReferences, markGeminiQuotaHit } from '../services/filmingRefine';
 import { continuityAnchorSentence, stripContinuityAnchors } from '../services/filmingAnchors';
 import { clearAudioFlags } from '../services/shotChecks';
 import type { StudioToolContext } from '../mcp/toolModules';
@@ -13342,7 +13342,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         // Burst Frame (Storyboard button): the prompt carries its own 20-shot list and is used verbatim, 5 s, no audio.
         const burstPrompt = shot.burstFrame?.prompt?.trim() || '';
         try {
-            const shouldReviewFilmingContinuity = !burstPrompt && useGeminiContextMemory && isGeminiEmbedding2Configured();
+            // After a Gemini limit (429) Gemini is skipped for an hour: no ranking call, no review, no self-refine; references are matched by name instead.
+            const geminiOnForShot = !burstPrompt && useGeminiContextMemory && isGeminiEmbedding2Configured();
+            const shouldReviewFilmingContinuity = geminiOnForShot && !geminiQuotaActive();
+            const localFallbackReferences = () => localRankReferences(references, shot).map((ref) => ({
+                id: ref.id, name: ref.name, purpose: 'Matched by name (Gemini over its limit)', imageUrl: ref.imageUrl,
+            })) as NonNullable<ShotPrompt['contextReferences']>;
             const shouldAutoRefineFilmingContinuity = shouldReviewFilmingContinuity && useFilmingContinuityAutoRefine;
             const previousShot = previousShotMap.get(shotNumber) || null;
 
@@ -13392,8 +13397,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 } catch (contextError) {
                     console.warn(`Gemini Filming Context failed for shot ${shotNumber}.`, contextError);
                     const contextNotice = geminiStepAnnouncer('context', contextError);
-                    if (contextNotice) notify(contextNotice, { tone: 'warning' });
+                    if (contextNotice) notify(contextNotice, { tone: geminiNoticeTone(contextError) });
+                    if (isGeminiLimitError(contextError)) {
+                        markGeminiQuotaHit();
+                        filmingContextImageSuggestions = localFallbackReferences();
+                    }
                 }
+            } else if (geminiOnForShot) {
+                filmingContextImageSuggestions = localFallbackReferences();
             }
             const filmingContinuityAnchors = Array.from(new Set([
                 ...filmingContextImageSuggestions.map((ref) => ref.name).filter(Boolean),
@@ -13911,7 +13922,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 } catch (reviewError) {
                     console.warn(`Gemini Continuity Review failed for shot ${shotNumber}.`, reviewError);
                     const reviewNotice = geminiStepAnnouncer('review', reviewError);
-                    if (reviewNotice) notify(reviewNotice, { tone: 'warning' });
+                    if (reviewNotice) notify(reviewNotice, { tone: geminiNoticeTone(reviewError) });
+                    if (isGeminiLimitError(reviewError)) markGeminiQuotaHit();
                     return null;
                 }
             };
@@ -14606,6 +14618,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     });
     const filmingBatch = useBatchRun({
         page: 'filming', projectKey: batchProjectKey, folderPath: projectPath, items: filmingBatchItems, parallel: 1,
+        // A timeout or a busy video server gets 5 more tries per shot; if it still fails the batch pauses at once instead of burning through the shots.
+        retries: 5, pauseAfterFailures: 1,
         nouns: { one: 'clip', many: 'clips' }, title: 'Filming', kind: 'video', provider: batchVideoModelLabel,
         // A new project may have asked to be asked who speaks the narration; the first filming batch asks.
         beforeStartAsk: async () => {

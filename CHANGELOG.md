@@ -10,7 +10,9 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
-- Nothing recorded yet.
+- Filming: a Gemini limit (HTTP 429) no longer shows a red warning. Filming carries on, references are matched by name instead, and Gemini is skipped for the next hour (APP-161).
+- Filming: a timed-out or busy video server gets 5 more tries per shot; if it still fails the batch pauses right away with a suggested next step and two buttons, "Resume, skip failed" and "Retry only the N failed" (APP-161).
+- Custom video and VEO Studio: the request timeout is now a setting (Settings > Custom video > Request timeout), 300 s by default instead of a fixed 120 s (APP-161).
 
 ### Fixed
 

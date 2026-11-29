@@ -1,7 +1,7 @@
 import type { MediaItem } from '../types';
 import type { CustomVideoAdapterConfig, CustomVideoInput } from './customVideoAdapter.ts';
 import { localAiBridge, localHttp } from './localLlmService.ts';
-import { resolveCustomVideoUrl } from './customVideoEndpoint.ts';
+import { customVideoRequestTimeoutMs, resolveCustomVideoUrl } from './customVideoEndpoint.ts';
 
 /** VEO Studio's API Engine answers on port 38108 since v1.6 (seen on 2026-11-13 and again on 2026-11-28); v1.5.8, which the integration was first built against, used 51008. */
 export const VEO_STUDIO_DEFAULT_BASE_URL = 'http://127.0.0.1:38108/v1';
@@ -50,7 +50,7 @@ export const generateVeoStudioVideo = async (
   const sleep = options.sleep || ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const headers = { 'X-API-Key': config.authValue };
   const json = async (path: string, body?: unknown): Promise<VeoJob> => {
-    const response = await http(resolveCustomVideoUrl(config.baseUrl, path), { headers, body, timeoutMs: 120000 });
+    const response = await http(resolveCustomVideoUrl(config.baseUrl, path), { headers, body, timeoutMs: customVideoRequestTimeoutMs(config) });
     if (!response.ok) throw new Error(`VEO Studio returned HTTP ${response.status}. Check the API Engine and account availability.`);
     try { return JSON.parse(response.text); } catch { throw new Error('VEO Studio returned invalid JSON.'); }
   };
