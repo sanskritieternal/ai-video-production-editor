@@ -7,7 +7,10 @@ import type { ReferenceItem, ShotPrompt } from '../types';
 import type { StageState } from '../scene/stageModel.ts';
 import { shotRows, type ShotRow } from './shotList.ts';
 
-export const BLOCKING_NOTE_PREFIX = 'Kameraplan:';
+export const BLOCKING_NOTE_PREFIX = 'Camera plan:';
+/** Notes saved before the prefix was English. They are still recognised, so a sync replaces them instead of adding a second note. */
+const LEGACY_BLOCKING_NOTE_PREFIXES = ['Kameraplan:'];
+const isBlockingNote = (note: string) => note.startsWith(BLOCKING_NOTE_PREFIX) || LEGACY_BLOCKING_NOTE_PREFIXES.some((prefix) => note.startsWith(prefix));
 
 /** Plain-language camera note for prompts (no marketing words). */
 export const cameraPromptHint = (row: ShotRow): string => {
@@ -56,7 +59,7 @@ export const syncStoryboard = (
         characters: prev.characters?.length ? prev.characters : characters,
         description: prev.description || row.description,
         ...(frame ? { sketchUrl: frame } : {}),
-        analysisNotes: [...(prev.analysisNotes || []).filter((n) => !n.startsWith(BLOCKING_NOTE_PREFIX)), note],
+        analysisNotes: [...(prev.analysisNotes || []).filter((n) => !isBlockingNote(n)), note],
       };
       links.push({ shotId: row.id, storyboardShot: prev.shot, created: false });
     } else {

@@ -267,9 +267,9 @@ const tools: StudioTool[] = [
       properties: {
         mode: { type: 'string', enum: ['manual', 'spotify_auto'], description: 'Default: manual' },
         ...SOURCE_PROPS,
-        referenceClipId: { type: 'string', description: 'optional: Referenz-Clip' },
-        referenceMediaId: { type: 'string', description: 'optional: Referenz-Medium' },
-        referenceUrl: { type: 'string', description: 'optional: Referenz-URL' },
+        referenceClipId: { type: 'string', description: 'optional: reference clip' },
+        referenceMediaId: { type: 'string', description: 'optional: reference media' },
+        referenceUrl: { type: 'string', description: 'optional: reference URL' },
         compressionStrength: { type: 'number', minimum: 0, maximum: 10, description: 'default 5' },
         stereoWidthPercent: { type: 'number', minimum: 0, maximum: 200, description: 'default 100' },
         targetLufs: { type: 'number', minimum: -30, maximum: -6, description: 'default −14' },

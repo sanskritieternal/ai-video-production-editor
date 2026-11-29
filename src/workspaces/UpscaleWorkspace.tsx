@@ -244,7 +244,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
 
   const costLabel = (cost: { usd: number; unknown: string[] } | undefined) => {
     if (!cost) return null;
-    if (mock) return 'Testmodus · 0 Credits';
+    if (mock) return 'Test mode · 0 credits';
     return `${formatUsd(cost.usd)}${cost.unknown.length ? ' + ?' : ''}`;
   };
 
@@ -464,7 +464,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
     const context = jobContextRef.current.get(job.id);
     if (!context) { dispatch({ type: 'fail', id: job.id, error: 'Job data is missing.', at: Date.now() }); return; }
     dispatch({ type: 'start', id: job.id });
-    const task = startTask({ label: `Upscale · ${job.name}`, kind: job.kind, provider: job.mock ? 'test' : 'replicate', message: 'Startet…', progress: 0, cancel: () => { cancelledRef.current.add(job.id); dispatch({ type: 'cancel', id: job.id, at: Date.now() }); } });
+    const task = startTask({ label: `Upscale · ${job.name}`, kind: job.kind, provider: job.mock ? 'test' : 'replicate', message: 'Starting…', progress: 0, cancel: () => { cancelledRef.current.add(job.id); dispatch({ type: 'cancel', id: job.id, at: Date.now() }); } });
     tasksRef.current.set(job.id, task);
     const isCancelled = () => cancelledRef.current.has(job.id);
     runUpscaleJob({
@@ -691,7 +691,7 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
   const rangeLabel = activeInput && activeIo
     ? `${formatTimecode(activeIo.start, activeInput.fps)} – ${formatTimecode(activeIo.end, activeInput.fps)} (${(activeIo.end - activeIo.start).toFixed(2)} s)`
     : null;
-  const previewHint = previewEstimate ? (mock ? 'Testmodus' : `ca. ${formatUsd(previewEstimate.cost.usd)}`) : null;
+  const previewHint = previewEstimate ? (mock ? 'Test mode' : `approx. ${formatUsd(previewEstimate.cost.usd)}`) : null;
 
   return (
     <div className="ups-root" tabIndex={-1} onKeyDown={onKeyDown} data-automation-id="upscale-workspace">
@@ -699,8 +699,8 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
         <span className="ups-title">Upscale</span>
         <span className="ups-crumb" data-automation-id="upscale-active-name">{activeInput ? `› ${activeInput.name}` : ''}</span>
         <div className="ups-top-center">
-          <button type="button" className="ups-icon-btn" aria-pressed={view.mode === 'single'} title="Einzelansicht (1)" onClick={() => setView({ mode: 'single' })} data-automation-id="upscale-view-single"><Square /></button>
-          <button type="button" className="ups-icon-btn" aria-pressed={view.mode === 'side'} title="Nebeneinander (2)" onClick={() => setView({ mode: 'side' })} data-automation-id="upscale-view-side"><Columns2 /></button>
+          <button type="button" className="ups-icon-btn" aria-pressed={view.mode === 'single'} title="Single view (1)" onClick={() => setView({ mode: 'single' })} data-automation-id="upscale-view-single"><Square /></button>
+          <button type="button" className="ups-icon-btn" aria-pressed={view.mode === 'side'} title="Side by side (2)" onClick={() => setView({ mode: 'side' })} data-automation-id="upscale-view-side"><Columns2 /></button>
           <button type="button" className="ups-icon-btn" aria-pressed={view.mode === 'wipe'} title="Split view with divider (3)" onClick={() => setView({ mode: 'wipe' })} data-automation-id="upscale-view-wipe"><SquareSplitHorizontal /></button>
           {view.mode === 'single' && (
             <div className="ups-seg" style={{ marginLeft: 8 }} data-automation-id="upscale-single-toggle">

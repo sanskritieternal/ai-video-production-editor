@@ -282,7 +282,7 @@ export const LEVEL_OPTIONS = ['3.1', '4.0', '4.1', '4.2', '5.0', '5.1', '5.2'];
 
 export type ResolvedRange = { start: number; end: number; duration: number };
 
-/** Turns the range selection into seconds. "Arbeitsbereich" doesn't exist in the app → whole sequence. */
+/** Turns the range selection into seconds. "Work area" doesn't exist in the app → whole sequence. */
 export const resolveRange = (range: DeliverySettings['range'], timelineDuration: number): ResolvedRange => {
     const total = Math.max(0, Number(timelineDuration) || 0);
     let start = 0;

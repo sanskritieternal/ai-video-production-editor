@@ -31,7 +31,7 @@ type Options = {
 /** Same descriptions collectStudioTools publishes (paid tools marked). */
 export const SET_DESIGN_TOOL_LIST = SETDESIGN_TOOLS.map((tool) => ({
   name: tool.name,
-  description: `${tool.cost === 'paid' ? '[KOSTET CREDITS] ' : ''}${tool.description}${tool.writes ? ' (changes the project)' : ''}`,
+  description: `${tool.cost === 'paid' ? '[COSTS CREDITS] ' : ''}${tool.description}${tool.writes ? ' (changes the project)' : ''}`,
   parameters: tool.parameters,
 }));
 

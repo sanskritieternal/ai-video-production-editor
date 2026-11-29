@@ -81,7 +81,7 @@ const TimeBar: React.FC<TimeBarProps> = ({ comp, time, onTimeChange, range, onRa
 
   return (
     <div className={`tb tb--${variant}`} data-automation-id={automationId}>
-      {onRangeChange && frameInput(rs, (frame) => onRangeChange({ start: frameToTime(comp, Math.min(frame, re)), end: r.end }), 'range-start', variant === 'nuke' ? 'In-Frame' : 'Render-Start')}
+      {onRangeChange && frameInput(rs, (frame) => onRangeChange({ start: frameToTime(comp, Math.min(frame, re)), end: r.end }), 'range-start', variant === 'nuke' ? 'In frame' : 'Render start')}
       <div className="tb-ruler" ref={rulerRef} onPointerDown={(event) => drag(event, 'time')} data-automation-id={`${automationId}-ruler`}>
         <div className="tb-range" style={{ left: pct(rs), width: `calc(${pct(re)} - ${pct(rs)})` }} />
         {ticks.map((frame) => (
@@ -100,7 +100,7 @@ const TimeBar: React.FC<TimeBarProps> = ({ comp, time, onTimeChange, range, onRa
         )}
         <span className="tb-playhead" style={{ left: pct(current) }} />
       </div>
-      {onRangeChange && frameInput(re, (frame) => onRangeChange({ start: r.start, end: frameToTime(comp, Math.max(frame, rs)) }), 'range-end', variant === 'nuke' ? 'Out-Frame' : 'Render End')}
+      {onRangeChange && frameInput(re, (frame) => onRangeChange({ start: r.start, end: frameToTime(comp, Math.max(frame, rs)) }), 'range-end', variant === 'nuke' ? 'Out frame' : 'Render End')}
       <div className="tb-transport">
         <button type="button" onClick={() => setFrame(rs)} title="Go to start" data-automation-id={`${automationId}-to-start`}><SkipBack size={13} /></button>
         <button type="button" onClick={() => setFrame(current - 1)} title="Previous frame (←)" data-automation-id={`${automationId}-prev-frame`}><ChevronLeft size={14} /></button>

@@ -395,13 +395,13 @@ export default function AfterEffectsView(props: FusionViewProps) {
         case 'workArea.end':
           return setRange(setWorkArea(workArea, 'end', t + frameDuration(fps), c));
         case 'layer.inToTime':
-          return forEach('In-Point verschieben', (n, id) => moveLayerInTo(n, id, t));
+          return forEach('Move in-point', (n, id) => moveLayerInTo(n, id, t));
         case 'layer.outToTime':
-          return forEach('Out-Point verschieben', (n, id) => moveLayerOutTo(n, id, t));
+          return forEach('Move out-point', (n, id) => moveLayerOutTo(n, id, t));
         case 'layer.trimIn':
-          return forEach('In-Point trimmen', (n, id) => trimLayerIn(n, id, t));
+          return forEach('Trim in-point', (n, id) => trimLayerIn(n, id, t));
         case 'layer.trimOut':
-          return forEach('Out-Point trimmen', (n, id) => {
+          return forEach('Trim out-point', (n, id) => {
             const layer = all.find((l) => l.sourceId === id);
             const dur = layer?.source.type === 'media' ? mediaItems.find((m) => m.id === layer.source.mediaId)?.duration : undefined;
             return trimLayerOut(n, id, t + frameDuration(fps), dur);
@@ -422,7 +422,7 @@ export default function AfterEffectsView(props: FusionViewProps) {
             next = r.comp;
             if (r.layerId) created.push(r.layerId);
           }
-          commit(next, 'Duplizieren');
+          commit(next, 'Duplicate');
           if (created.length) selectLayers(created);
           return;
         }
@@ -733,7 +733,7 @@ export default function AfterEffectsView(props: FusionViewProps) {
         {ui.tool === 'mask' && (
           <span className="aev-seg" data-automation-id="ae.tool.maskShape">
             <button type="button" className={ui.maskShape === 'rectangle' ? 'is-on' : ''} onClick={() => setUi({ maskShape: 'rectangle' })} data-automation-id="ae.tool.maskShape.rectangle">
-              Rechteck
+              Rectangle
             </button>
             <button type="button" className={ui.maskShape === 'ellipse' ? 'is-on' : ''} onClick={() => setUi({ maskShape: 'ellipse' })} data-automation-id="ae.tool.maskShape.ellipse">
               Ellipse

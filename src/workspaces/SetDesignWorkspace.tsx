@@ -3070,7 +3070,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                   <div className="grid grid-cols-3 gap-2 text-[10px]">
                     {(['x', 'y', 'z'] as const).map((axis) => (
                       <div key={`rot-${axis}`}>
-                        <label className="text-[10px] uppercase text-fg-subtle">Rot {axis}</label>
+                        <label className="text-[10px] uppercase text-fg-subtle">Rotation {axis}</label>
                         <input
                           type="number"
                           value={selectedAsset.rotation[axis]}
@@ -3251,7 +3251,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
 
 /**
  * Set design: the Blender-style workspace (set-pro/) is the default; this page stays available
- * as its "Klassisch" tab with the AI blockout, World Labs, Sketchfab, HDRI and render presets.
+ * as its "Classic" tab with the AI blockout, World Labs, Sketchfab, HDRI and render presets.
  * Both edit the same project field (setDesign).
  */
 const SetDesignWorkspaceShell: React.FC<SetDesignWorkspaceProps> = (props) => (

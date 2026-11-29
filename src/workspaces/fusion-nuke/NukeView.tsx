@@ -59,7 +59,7 @@ const nukeLook = (node: CompNode): GraphNodeLook => {
   });
   const className = nukeClassName(node);
   const sub = node.type === 'merge' ? `(${blendToNukeOp(node.params.blend)})` : node.name.startsWith(className) ? undefined : className;
-  return { w: W, h: H, label: node.name, sub, color: nukeColor(node), shape: 'rect', inputs, output: node.type === 'output' ? null : { x: W / 2, y: H }, title: `${node.name} · ${className}${node.enabled ? '' : ' (deaktiviert)'}` };
+  return { w: W, h: H, label: node.name, sub, color: nukeColor(node), shape: 'rect', inputs, output: node.type === 'output' ? null : { x: W / 2, y: H }, title: `${node.name} · ${className}${node.enabled ? '' : ' (disabled)'}` };
 };
 
 const MAX_PANELS = 6;
@@ -257,11 +257,11 @@ const NukeView: React.FC<FusionViewProps> = (props) => {
           </button>
           <span className="nk-spacer" />
           {VIEWER_CHANNELS.map((entry) => (
-            <button key={entry.id} type="button" className={`nk-btn nk-btn--ch nk-btn--${entry.id} ${channel === entry.id ? 'nk-btn--on' : ''}`} onClick={() => setChannel(entry.id)} data-automation-id={`nuke-viewer-channel-${entry.id}`} title={`Kanal ${entry.label}`}>
+            <button key={entry.id} type="button" className={`nk-btn nk-btn--ch nk-btn--${entry.id} ${channel === entry.id ? 'nk-btn--on' : ''}`} onClick={() => setChannel(entry.id)} data-automation-id={`nuke-viewer-channel-${entry.id}`} title={`Channel ${entry.label}`}>
               {entry.label}
             </button>
           ))}
-          <button type="button" className={`nk-btn ${checker ? 'nk-btn--on' : ''}`} onClick={() => setChecker(!checker)} title="Schachbrett" data-automation-id="nuke-viewer-checker">
+          <button type="button" className={`nk-btn ${checker ? 'nk-btn--on' : ''}`} onClick={() => setChecker(!checker)} title="Checkerboard" data-automation-id="nuke-viewer-checker">
             <LayoutGrid size={12} />
           </button>
         </div>
@@ -336,7 +336,7 @@ const NukeView: React.FC<FusionViewProps> = (props) => {
                 autoFocus
                 className="nk-menu__input"
                 value={menu.query}
-                placeholder="Knoten …"
+                placeholder="Node …"
                 onChange={(event) => setMenu({ query: event.target.value, index: 0 })}
                 onKeyDown={(event) => {
                   if (event.key === 'Escape' || event.key === 'Tab') setMenu(null);
@@ -377,7 +377,7 @@ const NukeView: React.FC<FusionViewProps> = (props) => {
         <div className="nk-bin__bar">
           <span className="nk-tag">Properties</span>
           <span className="nk-spacer" />
-          <span className="nk-bin__count" title="Maximal offene Panels">{panels.length}/{MAX_PANELS}</span>
+          <span className="nk-bin__count" title="Maximum open panels">{panels.length}/{MAX_PANELS}</span>
           <button type="button" className="nk-btn" onClick={() => setPanels([])} title="Close all panels" data-automation-id="nuke-properties-clear">
             <X size={12} />
           </button>

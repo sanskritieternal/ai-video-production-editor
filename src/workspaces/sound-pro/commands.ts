@@ -244,7 +244,7 @@ export const duckingAutomation = (dialog: Array<[number, number]>, baseDb: numbe
 export const SOUND_COMMANDS: SoundCommand[] = [
   /* Mixer */
   {
-    id: 'mixer.setFader', label: 'Fader setzen', group: 'Mixer',
+    id: 'mixer.setFader', label: 'Set fader', group: 'Mixer',
     description: 'Sets the track fader in dB (−144 = −∞, maximum +12).',
     params: schema({ trackId: TRACK, db: s('number', 'Level in dB') }, ['trackId', 'db']),
     run: (st, p) => {
@@ -254,7 +254,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
     },
   },
   {
-    id: 'mixer.nudgeFader', label: 'Fader schrittweise', group: 'Mixer',
+    id: 'mixer.nudgeFader', label: 'Nudge fader', group: 'Mixer',
     description: 'Changes the track fader by deltaDb.',
     params: schema({ trackId: TRACK, deltaDb: s('number', 'Change in dB') }, ['trackId', 'deltaDb']),
     run: (st, p) => {
@@ -265,8 +265,8 @@ export const SOUND_COMMANDS: SoundCommand[] = [
     },
   },
   {
-    id: 'mixer.setPan', label: 'Panorama setzen', group: 'Mixer',
-    description: 'Panorama −1 (links) … +1 (rechts).',
+    id: 'mixer.setPan', label: 'Set pan', group: 'Mixer',
+    description: 'Pan −1 (left) … +1 (right).',
     params: schema({ trackId: TRACK, pan: s('number', '−1 … +1') }, ['trackId', 'pan']),
     run: (st, p) => {
       const trackId = text(p, 'trackId');
@@ -318,7 +318,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
     },
   },
   {
-    id: 'mixer.toggleRecordArm', label: 'Aufnahmebereit', group: 'Mixer',
+    id: 'mixer.toggleRecordArm', label: 'Record arm', group: 'Mixer',
     description: 'Arms the track for recording (ADR).',
     params: schema({ trackId: TRACK }, ['trackId']),
     run: (st, p) => {
@@ -328,7 +328,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
     },
   },
   {
-    id: 'mixer.setOutputBus', label: 'Ausgang zuweisen', group: 'Mixer',
+    id: 'mixer.setOutputBus', label: 'Assign output', group: 'Mixer',
     description: 'Routes the track to a bus (Main, Submix, or Aux).',
     params: schema({ trackId: TRACK, busId: s('string', 'Target bus ID') }, ['trackId', 'busId']),
     run: (st, p) => {
@@ -378,7 +378,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
   },
   {
     id: 'mixer.removeInsert', label: 'Remove insert', group: 'Mixer',
-    description: 'Entfernt ein Insert.',
+    description: 'Removes an insert.',
     params: schema({ target: s('string', 'Track or bus ID'), insertId: s('string', 'Insert ID') }, ['target', 'insertId']),
     run: (st, p) => {
       const target = text(p, 'target');
@@ -387,7 +387,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
     },
   },
   {
-    id: 'mixer.bypassInsert', label: 'Insert umgehen', group: 'Mixer',
+    id: 'mixer.bypassInsert', label: 'Bypass insert', group: 'Mixer',
     description: 'Bypass or re-enable an insert.',
     params: schema({ target: s('string', 'Track or bus ID'), insertId: s('string', 'Insert ID'), bypass: s('boolean', 'optional') }, ['target', 'insertId']),
     run: (st, p) => {
@@ -397,7 +397,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
     },
   },
   {
-    id: 'mixer.setInsertParams', label: 'Insert einstellen', group: 'Mixer',
+    id: 'mixer.setInsertParams', label: 'Set insert', group: 'Mixer',
     description: 'Set insert parameters using a partial object, for example {thresholdDb:-20, ratio:4} or {bands:[…]}. Values are clamped.',
     params: schema({ target: s('string', 'Track or bus ID'), insertId: s('string', 'Insert ID'), params: s('object', 'Parameters') }, ['target', 'insertId', 'params']),
     run: (st, p) => {
@@ -411,7 +411,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
     },
   },
   {
-    id: 'mixer.setEqBand', label: 'EQ-Band einstellen', group: 'Mixer',
+    id: 'mixer.setEqBand', label: 'Set EQ band', group: 'Mixer',
     description: 'Adjusts a band in the first EQ insert and creates the EQ if missing. Bands: 0 HPF, 1 low shelf, 2 mid 1, 3 mid 2, 4 high shelf, 5 LPF.',
     params: schema({
       target: s('string', 'Track or bus ID'), band: s('number', '0–5'),
@@ -443,7 +443,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
     },
   },
   {
-    id: 'mixer.setSend', label: 'Send einstellen', group: 'Mixer',
+    id: 'mixer.setSend', label: 'Set send', group: 'Mixer',
     description: 'Creates or updates a send to a bus (level in dB, pre/post fader, enabled/disabled); maximum 5 per track.',
     params: schema({
       trackId: TRACK, busId: s('string', 'Target bus'), levelDb: s('number', 'optional'),
@@ -499,7 +499,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
 
   /* Busse */
   {
-    id: 'bus.add', label: 'Bus anlegen', group: 'Bus',
+    id: 'bus.add', label: 'Add bus', group: 'Bus',
     description: 'Creates a Submix or Aux bus routed to the Main bus.',
     params: schema({ kind: s('string', 'sub | aux | main'), name: s('string', 'Name') }, ['kind']),
     run: (st, p) => {
@@ -533,7 +533,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
     },
   },
   {
-    id: 'bus.set', label: 'Bus einstellen', group: 'Bus',
+    id: 'bus.set', label: 'Set bus', group: 'Bus',
     description: 'Changes a bus level, pan, mute, solo, name, or output.',
     params: schema({
       busId: s('string', 'Bus-ID'), gainDb: s('number', 'optional'), pan: s('number', 'optional'),
@@ -554,7 +554,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
     },
   },
   {
-    id: 'master.set', label: 'Master einstellen', group: 'Bus',
+    id: 'master.set', label: 'Set master', group: 'Bus',
     description: 'Set master level, limiter, loudness target (LUFS), and true-peak limit.',
     params: schema({
       gainDb: s('number', 'optional'), limiterEnabled: s('boolean', 'optional'), ceilingDb: s('number', 'optional'),
@@ -589,7 +589,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
     },
   },
   {
-    id: 'clip.nudgeGain', label: 'Clip-Gain schrittweise', group: 'Clip', shortcut: '⌃⇧↑/↓',
+    id: 'clip.nudgeGain', label: 'Nudge clip gain', group: 'Clip', shortcut: '⌃⇧↑/↓',
     description: 'Changes clip gain by deltaDb.',
     params: schema({ clipIds: s('array', 'Clip-IDs', { items: { type: 'string' } }), deltaDb: s('number', 'dB') }, ['clipIds', 'deltaDb']),
     run: (st, p) => {
@@ -606,7 +606,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
     },
   },
   {
-    id: 'clip.setFade', label: 'Fade setzen', group: 'Clip',
+    id: 'clip.setFade', label: 'Set fade', group: 'Clip',
     description: 'Set a clip fade-in or fade-out in seconds, using linear, equal-power, exponential, or s-curve.',
     params: schema({ clipIds: s('array', 'Clip-IDs', { items: { type: 'string' } }), side: s('string', 'in | out'), duration: s('number', 'seconds'), curve: s('string', 'optional') }, ['clipIds', 'side', 'duration']),
     run: (st, p) => {
@@ -744,7 +744,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
 
   /* Automation */
   {
-    id: 'automation.setMode', label: 'Automationsmodus', group: 'Automation',
+    id: 'automation.setMode', label: 'Automation mode', group: 'Automation',
     description: 'Sets the track automation mode: off, read, touch, latch, or write.',
     params: schema({ trackId: TRACK, mode: s('string', AUTOMATION_MODES.join(' | ')) }, ['trackId', 'mode']),
     run: (st, p) => {
@@ -754,7 +754,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
     },
   },
   {
-    id: 'automation.addPoint', label: 'Automationspunkt setzen', group: 'Automation',
+    id: 'automation.addPoint', label: 'Set automation point', group: 'Automation',
     description: 'Set a point on an automation lane (volume in dB, pan −1…1, mute 0/1, or send:<busId> in dB).',
     params: schema({ trackId: TRACK, param: s('string', 'volume | pan | mute | send:<busId>'), time: s('number', 'seconds'), value: s('number', 'value') }, ['trackId', 'param', 'time', 'value']),
     run: (st, p) => {
@@ -815,7 +815,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
   {
     id: 'automation.commitPass', label: 'Commit automation pass', group: 'Automation',
     description: 'Commits a recorded pass of samples = [{time, value, touched}] using the track mode (touch, latch, or write).',
-    params: schema({ trackId: TRACK, param: s('string', 'volume | pan | mute | send:<busId>'), samples: s('array', '[{time, value, touched}]'), stopTime: s('number', 'Transport-Stopp') }, ['trackId', 'param', 'samples', 'stopTime']),
+    params: schema({ trackId: TRACK, param: s('string', 'volume | pan | mute | send:<busId>'), samples: s('array', '[{time, value, touched}]'), stopTime: s('number', 'Transport stop') }, ['trackId', 'param', 'samples', 'stopTime']),
     run: (st, p) => {
       const trackId = text(p, 'trackId');
       requireTrack(st, trackId);
@@ -866,7 +866,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
   },
   {
     id: 'edit.setMode', label: 'Edit mode', group: 'Edit', shortcut: 'F1–F4',
-    description: 'Edit-Modus: shuffle (F1), slip (F2), spot (F3), grid (F4).',
+    description: 'Edit mode: shuffle (F1), slip (F2), spot (F3), grid (F4).',
     params: schema({ mode: s('string', EDIT_MODES.join(' | ')) }, ['mode']),
     run: (st, p) => ({ mix: withUi(st.mix, { editMode: pick(p, 'mode', EDIT_MODES) }) }),
   },
@@ -925,7 +925,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
 
   /* ADR */
   {
-    id: 'adr.addCue', label: 'ADR-Cue anlegen', group: 'ADR',
+    id: 'adr.addCue', label: 'Add ADR cue', group: 'ADR',
     description: 'Creates an ADR cue with role, text, and range; defaults to the selected range or two seconds from the playhead.',
     params: schema({ character: s('string', 'Role'), line: s('string', 'Text'), start: s('number', 'optional'), end: s('number', 'optional'), trackId: s('string', 'optional') }),
     run: (st, p) => {

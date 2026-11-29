@@ -32,6 +32,25 @@ const GERMAN_UI_WORDS = [
   'Maximale', 'Minimale', 'Nichts', 'Oben', 'Orthografisch', 'Perspektive', 'Praktikable', 'Rechts', 'Referenz',
   'Referenzframe', 'Sicherheit', 'Sicherheitsbereiche', 'Skalieren', 'Strg', 'Stufenlinse', 'Tageslicht', 'Umbenennen',
   'Umgebung', 'Unten', 'Verschieben', 'Vorne', 'Weniger', 'Welt', 'Ziffern',
+  // Seen in the source of the Fusion, Effects, Color, Photo, Export, Sound, Upscale, Media and Edit pages while fixing APP-168.
+  // A fixed list cannot find German nobody has seen yet; scripts/find-unknown-words.mjs lists words that are in no English text.
+  // Not included on purpose: "Rot" (also English), "Raster", "Rand".
+  'Abschnitt', 'Abspielposition', 'Abtastrate', 'Aktionssicher', 'Ankerpunkt', 'anlegen', 'Aufnahmebereit', 'Ausgang',
+  'ausklappen', 'einklappen', 'Austausch', 'Automationsmodus', 'Automationspunkt', 'Beschriftung', 'Bildformat', 'Bildrate',
+  'Dateisystem', 'Dokumente', 'durchleiten', 'durchreichen', 'Dynamik', 'Ebenenmodus', 'Effekt', 'Effektmaske', 'Eigenes',
+  'Einblendung', 'Eingabe', 'Eingang', 'eingeben', 'eingebettet', 'einstellen', 'Einzelansicht', 'Einzelbild', 'Entf',
+  'Entfernt', 'Farbkorrektur', 'Farbtags', 'Farbtiefe', 'festlegen', 'Frequenz', 'Gelb', 'Halbbildreihenfolge',
+  'Hintergrundfarbe', 'Inspektor', 'Kameraplan', 'Knoten', 'Knoteneditor', 'Kompressor', 'Korn', 'Korrektur', 'Kosten',
+  'Letztes', 'Maskenpfad', 'Medienpool', 'Mischung', 'Modus', 'Nebeneinander', 'Neueste', 'Objekt', 'Objektiv', 'Pfad',
+  'Profil', 'Projektordner', 'Quelltext', 'Reparatur', 'Schachbrett', 'Schleife', 'Schrift', 'schrittweise', 'Schwarz',
+  'Sekunden', 'setzen', 'Sitzungsbeginn', 'spiegeln', 'Standardfarben', 'Stimmung', 'Summe', 'Tastatur', 'Testmodus',
+  'Titelsicher', 'umgehen', 'Umgekehrt', 'unkomprimiert', 'Unterbrochen', 'Vergleichsteiler', 'verlustfrei', 'verschoben',
+  'Vertikal', 'Violett', 'Vollformat', 'Vordergrundfarbe', 'Vorheriger', 'Vorheriges', 'Vorige', 'Weichzeichner',
+  'wiedergeben', 'Zeitpunkt', 'Zoomstufe', 'zuerst', 'zuweisen',
+  'Assistent', 'Bild', 'Elemente', 'Erstes', 'Hoch', 'Mittel', 'Niedrig', 'Typfilter', 'Umkehren',
+  // Found in template strings and JSX text next to expressions ("Kanal ${name}", "Bild {n} / {total}").
+  'aktiv', 'Aufnahme', 'Doppelklick', 'einlesen', 'Farbrad', 'importiert', 'Importiere', 'Marke', 'neu', 'Punkte', 'Rechteck',
+  'rendert', 'Schritt', 'Schritte', 'Sperren', 'wartend',
 ];
 
 // Common German function words. Not included on purpose: words that are also English or French
@@ -45,7 +64,10 @@ const GERMAN_FUNCTION_WORDS = [
 // "Mit" or "mit" counts, "MIT" (an acronym) and "mIT" do not.
 const capitalOrLower = (word) => `[${word[0]}${word[0].toUpperCase()}]${word.slice(1)}`;
 
-const GERMAN_ENDINGS = 'ieren|ierung|ungen|einstellung|einstellungen|keit|heit|schaft|lichen|licher|liches|lich';
+const GERMAN_ENDINGS = 'ieren|ierung|ungen|einstellung|einstellungen|keit|heit|schaft|lichen|licher|liches|lich|iert';
+
+// "-ung" only on a longer word: "Namenseinblendung" is German, "young" and "unhung" are not.
+const germanUng = /\b[A-Za-zÄÖÜäöüß]{6,}ung\b/;
 
 // English words that end like a German word.
 const ENGLISH_LOOKALIKES = /\b(?:Fahrenheit)\b/;
@@ -61,7 +83,8 @@ const frenchWordList = /\b(?:Ajouter|Annuler|Aperçu|Couleur|Créer|Enregistrer|
 export const isLikelyGerman = (text) => {
   const value = String(text ?? '');
   if (germanLetters.test(value) || germanWordList.test(value) || germanFunctionWord.test(value)) return true;
-  return germanEnding.test(value.replace(ENGLISH_LOOKALIKES, ''));
+  const plain = value.replace(ENGLISH_LOOKALIKES, '');
+  return germanEnding.test(plain) || germanUng.test(plain);
 };
 
 // The French letters above leave out ä, ö, ü and ß, so German text is not counted as French.

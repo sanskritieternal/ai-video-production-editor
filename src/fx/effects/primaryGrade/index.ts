@@ -67,8 +67,8 @@ const params: FxParamDef[] = [
   f('sizeTilt', 'Tilt', 0, -2, 2, 'sizing', { displayMin: -1, displayMax: 1 }),
   f('sizeZoom', 'Zoom', 1, 0.05, 20, 'sizing', { displayMin: 0.25, displayMax: 4 }),
   f('sizeRotate', 'Rotation', 0, -180, 180, 'sizing', { unit: '°' }),
-  b('sizeFlipH', 'Horizontal spiegeln', false, 'sizing'),
-  b('sizeFlipV', 'Vertikal spiegeln', false, 'sizing'),
+  b('sizeFlipH', 'Flip horizontal', false, 'sizing'),
+  b('sizeFlipV', 'Flip vertical', false, 'sizing'),
 ];
 
 const curveTexture = (values: FxParamValues): FxTextureRequest[] => [
@@ -83,7 +83,7 @@ const curveTexture = (values: FxParamValues): FxTextureRequest[] => [
 
 export const PRIMARY_GRADE: FxDefinition = {
   id: PRIMARY_GRADE_ID,
-  name: 'Farbkorrektur-Node',
+  name: 'Color correction node',
   vendor: 'AI Video Production Editor',
   version: '1.0.0',
   category: 'color',

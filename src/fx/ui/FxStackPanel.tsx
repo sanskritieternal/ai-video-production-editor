@@ -12,13 +12,13 @@ import { TrackNavigator, TrackStopwatch, type KeyframeBinding } from './Keyframe
 import './fxPanel.css';
 
 const CATEGORY_LABELS: Record<FxCategory, string> = {
-  lens: 'Objektiv',
+  lens: 'Lens',
   film: 'Film',
-  grain: 'Korn',
+  grain: 'Grain',
   color: 'Color',
-  repair: 'Reparatur',
-  diagnostic: 'Diagnose',
-  stylize: 'Stil',
+  repair: 'Repair',
+  diagnostic: 'Diagnostics',
+  stylize: 'Stylize',
 };
 
 type Props = {
@@ -239,7 +239,7 @@ const EffectCard: React.FC<{
           type="button"
           className="fxp-toggle"
           aria-pressed={instance.enabled}
-          title={instance.enabled ? 'Effekt deaktivieren' : 'Effekt aktivieren'}
+          title={instance.enabled ? 'Disable effect' : 'Enable effect'}
           onClick={() => onUpdate({ ...instance, enabled: !instance.enabled })}
           data-automation-id={`${automation}.enabled`}
         >
@@ -429,10 +429,10 @@ const FxStackPanel: React.FC<Props> = ({ stack, onChange, extraDefinitions = [],
               ))}
             </div>
           ))}
-          {scanning && <p className="fxp-hint">Suche installierte OFX-Plugins …</p>}
+          {scanning && <p className="fxp-hint">Searching for installed OFX plugins …</p>}
           {ofxBridge() && !scanning && (
             <button type="button" className="fxp-link" onClick={() => { setScanning(true); void loadOfxDefinitions(true).finally(() => setScanning(false)); }} data-automation-id="fx-picker.rescan">
-              OFX-Plugins neu einlesen
+              Rescan OFX plugins
             </button>
           )}
           <button type="button" className="fxp-link" onClick={() => setAdding(false)}>Cancel</button>

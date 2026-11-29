@@ -379,7 +379,11 @@ export type Run = Stamped & {
   shots?: Shots | null;
   /** Step 6. */
   extras?: Extras | null;
+  /** Step 7: when the package was written into a project, which project, and how much it was. */
+  projectImport?: ProjectImport | null;
 };
+
+export type ProjectImport = { at: string; projectName: string; shots: number; scenes: number; references: number; scriptWords: number };
 
 // ---- settings and the import record -----------------------------------------------------------------------------------
 

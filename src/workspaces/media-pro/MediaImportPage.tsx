@@ -35,7 +35,7 @@ export interface MediaImportPageProps {
     shotPrompts?: ShotPrompt[];
     recentProjects?: RecentProject[];
     onImportLibraryAsset?: (asset: LibraryAsset, options?: Record<string, unknown>) => Promise<void> | void;
-    /** Optional: when the host wires a per-media transcription service the "Automatisch transkribieren" option appears. */
+    /** Optional: when the host wires a per-media transcription service the "Transcribe automatically" option appears. */
     onTranscribeMedia?: (mediaId: string) => Promise<unknown> | unknown;
 }
 
@@ -448,10 +448,10 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
         const file = event.target.files?.[0];
         event.target.value = '';
         if (!file || !onImportTimelineOtio) return;
-        setStatus(`Importiere ${file.name}…`);
+        setStatus(`Importing ${file.name}…`);
         try {
             const result = await onImportTimelineOtio(file, otioMode);
-            setStatus(result || `${file.name} importiert.`);
+            setStatus(result || `${file.name} imported.`);
         } catch (error) {
             setStatus(error instanceof Error ? error.message : 'OTIO import failed.');
         }
@@ -489,7 +489,7 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
         const kinds: Record<string, BrowserEntry['kind']> = {};
         const files: File[] = [];
         setBusy(true);
-        setStatus(`Importiere ${ordered.length} ${ordered.length === 1 ? 'Element' : 'Elemente'}…`);
+        setStatus(`Importing ${ordered.length} ${ordered.length === 1 ? 'item' : 'items'}…`);
         try {
             for (const entry of ordered) {
                 kinds[entry.id] = entry.kind;
@@ -521,7 +521,7 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
                         kind: entry.kind,
                         url,
                         duration,
-                        projectName: 'Dateisystem',
+                        projectName: 'File system',
                         projectPath: null,
                         origin: 'current',
                         source: 'upload',
@@ -701,7 +701,7 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
             case 'fs': return baseName(source.path) || source.path;
             case 'picked': return 'Selected Files';
             case 'library': return 'Library';
-            case 'project': return source.bin ? `Ablage: ${source.bin}` : 'Projektmedien';
+            case 'project': return source.bin ? `Bin: ${source.bin}` : 'Project media';
             default: return 'Media Bin';
         }
     })();
@@ -869,7 +869,7 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
             if (typeof args.transcribe === 'boolean') patch.transcribe = args.transcribe;
             updatePrefs(patch);
             const next = { ...prefs, ...patch };
-            return { ...capabilities(), options: { copyToProject: next.copyToProject && canCopy, bin: next.binEnabled ? next.binName || null : null, sequence: next.sequenceEnabled ? next.sequenceName || '(automatisch)' : null, sequenceOrder: next.sequenceOrder, transcribe: canTranscribe && next.transcribe } };
+            return { ...capabilities(), options: { copyToProject: next.copyToProject && canCopy, bin: next.binEnabled ? next.binName || null : null, sequence: next.sequenceEnabled ? next.sequenceName || '(automatic)' : null, sequenceOrder: next.sequenceOrder, transcribe: canTranscribe && next.transcribe } };
         },
         import: async (args: Record<string, unknown>) => {
             const refs = [
@@ -979,7 +979,7 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
             </header>
 
             {/* ── Left: places ── */}
-            <aside className="mpx-places" aria-label="Orte">
+            <aside className="mpx-places" aria-label="Places">
                 <div className="mpx-places__scroll">
                     <div
                         className={`mpx-drop ${dragOver ? 'mpx-drop--over' : ''}`}
@@ -1044,7 +1044,7 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
                     </section>
 
                     <section className="mpx-places__group">
-                        <h4>Austausch</h4>
+                        <h4>Interchange</h4>
                         <div className="mpx-seg" role="tablist" aria-label="OTIO mode">
                             {(['replace', 'append'] as OpenTimelineIOImportMode[]).map((mode) => (
                                 <button key={mode} type="button" role="tab" aria-selected={otioMode === mode} className={`mpx-seg__item ${otioMode === mode ? 'mpx-seg__item--on' : ''}`} onClick={() => setOtioMode(mode)}>
@@ -1073,7 +1073,7 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
                             <button type="button" className="mpx-icon-btn" aria-label="Parent folder" title="Parent folder (Backspace)" disabled={!parentPath(source.path)} onClick={() => { const parent = parentPath(source.path); if (parent) navigate(parent); }} data-automation-id="media.up">
                                 <ArrowUp className="w-3.5 h-3.5" />
                             </button>
-                            <nav className="mpx-crumbs" aria-label="Pfad" data-automation-id="media.breadcrumbs">
+                            <nav className="mpx-crumbs" aria-label="Path" data-automation-id="media.breadcrumbs">
                                 {crumbs.map((crumb, index) => (
                                     <React.Fragment key={crumb.path}>
                                         {index > 0 && <span className="mpx-crumbs__sep">›</span>}
@@ -1098,7 +1098,7 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
 
                 {source.type !== 'classic' && (
                     <div className="mpx-toolbar">
-                        <div className="mpx-seg" role="tablist" aria-label="Typfilter">
+                        <div className="mpx-seg" role="tablist" aria-label="Type filter">
                             {([['all', 'All'], ['video', 'Video'], ['image', 'Image'], ['audio', 'Audio']] as Array<[KindFilter, string]>).map(([kind, label]) => (
                                 <button key={kind} type="button" role="tab" aria-selected={prefs.kind === kind} className={`mpx-seg__item ${prefs.kind === kind ? 'mpx-seg__item--on' : ''}`} onClick={() => updatePrefs({ kind })} data-automation-id={`media.filter.${kind}`}>
                                     {label}<small>{kindCounts[kind]}</small>
@@ -1110,10 +1110,10 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
                         <select className="mpx-select" value={`${prefs.sortKey}:${prefs.sortDesc ? 'desc' : 'asc'}`} aria-label="Sort by" onChange={(event) => { const [sortKey, dir] = event.target.value.split(':'); updatePrefs({ sortKey: sortKey as SortKey, sortDesc: dir === 'desc' }); }} data-automation-id="media.sort">
                             <option value="name:asc">Name A–Z</option>
                             <option value="name:desc">Name Z–A</option>
-                            <option value="date:desc">Neueste zuerst</option>
+                            <option value="date:desc">Newest first</option>
                             <option value="date:asc">Oldest first</option>
                             <option value="size:desc">Largest first</option>
-                            <option value="type:asc">Typ</option>
+                            <option value="type:asc">Type</option>
                         </select>
                         <div className="mpx-seg" role="tablist" aria-label="View">
                             <button type="button" role="tab" aria-selected={prefs.view === 'grid'} aria-label="Grid view" className={`mpx-seg__item ${prefs.view === 'grid' ? 'mpx-seg__item--on' : ''}`} onClick={() => updatePrefs({ view: 'grid' })} data-automation-id="media.view.grid"><LayoutGrid className="w-3.5 h-3.5" /></button>

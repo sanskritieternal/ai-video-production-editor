@@ -51,7 +51,7 @@ export const PHOTO_TOOL_MODULE: StudioToolModule = {
   tools: [
     {
       name: 'photo_state',
-      description: 'Read the photo editor: open documents, active document (size, selection), active tool, layers and the history list (Protokoll) with the current index.',
+      description: 'Read the photo editor: open documents, active document (size, selection), active tool, layers and the history list (History) with the current index.',
       parameters: { type: 'object', properties: {} },
       handler: (_args, ctx) => live(ctx, PHOTO_LIVE.state),
     },
@@ -290,7 +290,7 @@ export const PHOTO_TOOL_MODULE: StudioToolModule = {
     },
     {
       name: 'photo_history_undo',
-      description: 'Step back in the history (Protokoll) by steps (default 1).',
+      description: 'Step back in the history (History) by steps (default 1).',
       writes: true,
       parameters: { type: 'object', properties: { steps: { type: 'integer', minimum: 1 } } },
       handler: pass(PHOTO_LIVE.historyUndo),
@@ -304,7 +304,7 @@ export const PHOTO_TOOL_MODULE: StudioToolModule = {
     },
     {
       name: 'photo_history_jump',
-      description: 'Jump to a history state by index (0 = opened document), like clicking an entry in the Protokoll panel.',
+      description: 'Jump to a history state by index (0 = opened document), like clicking an entry in the History panel.',
       writes: true,
       parameters: { type: 'object', properties: { index: { type: 'integer', minimum: 0 } }, required: ['index'] },
       handler: (args, ctx) => live(ctx, PHOTO_LIVE.historyJump, { index: Math.round(numArg(args, 'index')) }),

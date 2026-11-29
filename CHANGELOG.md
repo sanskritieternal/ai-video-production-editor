@@ -20,6 +20,14 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.132] - 2026-11-29
+
+Script Generator step 7: the approved package goes straight into the open project (APP-147).
+
+### Added
+
+- Script Generator, step 7, import into the project: the approved package goes straight into the project that is open, with no files to download and no folder to pick. The screen shows what it will do (title, words of script, shots new and updated, characters, places, props, chapters, extra assets, YouTube details) and what it will replace; if the project already has content it asks first. It merges by shot number and name, like the "Script package folder" import, so pictures already made are kept and the old script stays as a revision. The extras (step 6) stay optional. The run remembers when and where it was imported; reopening any earlier step takes the import back (the project keeps what was imported).
+
 ## [3.2.131] - 2026-11-29
 
 Filming: a Gemini limit no longer reads as the cause, timeouts are retried, and the video request timeout is a setting (APP-165). Unit-tested; not checked live in the editor.

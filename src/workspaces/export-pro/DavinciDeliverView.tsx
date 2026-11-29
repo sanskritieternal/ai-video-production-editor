@@ -1,7 +1,7 @@
 /**
  * "DaVinci" layout of the Export page (clean-room after a colour suite's deliver page):
  * Render settings with preset tiles + Video/Audio/Datei tabs (left) | viewer (centre) |
- * render queue (right) | timeline bar with "Ganze Timeline" / "In/Out-Bereich" (bottom).
+ * render queue (right) | timeline bar with "Entire timeline" / "In/Out range" (bottom).
  */
 import React from 'react';
 import { FileCode, Film, Image, Images, ListPlus, Music, Play, Square } from 'lucide-react';

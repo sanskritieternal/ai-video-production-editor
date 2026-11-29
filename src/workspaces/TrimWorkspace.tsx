@@ -161,7 +161,7 @@ const TrimWorkspace: React.FC<TrimWorkspaceProps> = (props) => {
         if (!job || timelineTracks.length <= job.trackCount) return;
         pending.current = null;
         const result = job.run(timelineClips, timelineTracks);
-        applyResult(result, 'Bearbeitet');
+        applyResult(result, 'Edited');
         if (job.restoreTrack) onSetActiveTrack(job.restoreTrack);
     }, [timelineTracks, timelineClips, applyResult, onSetActiveTrack]);
 

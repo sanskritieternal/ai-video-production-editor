@@ -24,7 +24,7 @@ export const LoudnessPanel: React.FC<{ meters: LiveMeters; mix: SoundMix; run: R
         <select className="snd-select" value={target} data-automation-id="sound-loudness-target" onChange={(e) => run('master.set', { targetLufs: Number(e.target.value) })} title="Target">
           <option value={-23}>−23 LUFS (Broadcast)</option>
           <option value={-24}>−24 LUFS (ATSC)</option>
-          <option value={-27}>−27 LUFS (Kino-Dialog)</option>
+          <option value={-27}>−27 LUFS (cinema dialogue)</option>
           <option value={-16}>−16 LUFS (Podcast)</option>
           <option value={-14}>−14 LUFS (Streaming)</option>
         </select>
