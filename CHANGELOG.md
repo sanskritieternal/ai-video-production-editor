@@ -22,6 +22,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.130] - 2026-11-29
+
+Reel Maker, phase 1: a voiced, captioned vertical reel from a topic or your own script (APP-154).
+
+### Added
+
+- Reel Maker (Create): write a topic (the writer is told never to invent numbers, prices or offers) or paste your own script (used word for word, cut into short lines), pick a free Edge voice in one of 13 languages, one of two looks (Sticky notes, Big words), burned-in captions and an optional music file, then make a 1080x1920 mp4 with the voice, captions and music lowered under it. Edit the lines, preview the picture with a time slider, cancel while rendering, add the finished file to the project.
+- A shared render step for the Studio Tools (`electron/studio-render.js`) and a safe save: the video is rendered beside the target and moved into place only when whole, so a cancel or a failure never replaces a file that was already there.
+
+### Checked
+
+- Checked live in the packaged editor with a real Edge voice and a real render (see `qa-reports/reel-maker-phase-1-qa.md`). Not checked: the real model's scripts, the save dialog, music from the music assistant, and Hindi, Bengali and Urdu exports.
+
 ## [3.2.129] - 2026-11-29
 
 Script Generator steps 5 and 6: the whole-package check and the YouTube extras (APP-147).
