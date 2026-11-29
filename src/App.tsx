@@ -1,5 +1,5 @@
 
-import { SAVE_SOON_EVENT } from './services/saveSoon';
+import { SAVE_SOON_EVENT, requestSaveSoon } from './services/saveSoon';
 import { waitUntil } from './utils/waitUntil';
 import { FAL_VIDEO_CATALOG } from './services/falVideoCatalog';
 import { isCustomVideoAdapterReady } from './services/customVideoAdapter';
@@ -9958,7 +9958,23 @@ Or add the new clips after the last one?`,
             );
             case 'LOCAL_AI': return <LocalAiWorkspace />;
             case 'SCRIPT_GEN_RUNS': return <ScriptGeneratorRunsWorkspace onOpenWizard={() => setActiveWorkspace('SCRIPT_GEN_WIZARD')} />;
-            case 'SCRIPT_GEN_WIZARD': return <ScriptGeneratorWizardWorkspace onOpenRuns={() => setActiveWorkspace('SCRIPT_GEN_RUNS')} />;
+            case 'SCRIPT_GEN_WIZARD': return (
+                <ScriptGeneratorWizardWorkspace
+                    onOpenRuns={() => setActiveWorkspace('SCRIPT_GEN_RUNS')}
+                    project={{
+                        name: projectName || storyBible.title?.trim() || 'Untitled Project',
+                        state: { storyBible, references, shotPrompts, sceneWall: sceneWallState },
+                        apply: (next) => {
+                            setStoryBible(() => next.storyBible);
+                            setReferences(() => next.references);
+                            setShotPrompts(() => next.shotPrompts);
+                            if (next.sceneWall) setSceneWallState(next.sceneWall);
+                            // A bulk change: write the project now instead of waiting for the next autosave.
+                            requestSaveSoon();
+                        },
+                    }}
+                />
+            );
             case 'SCRIPT_GEN_LIBRARY': return <ScriptGeneratorLibraryWorkspace />;
             case 'SCRIPT_GEN_SETTINGS': return <ScriptGeneratorSettingsWorkspace />;
             case 'GUIDE': return <GuideWorkspace />;
