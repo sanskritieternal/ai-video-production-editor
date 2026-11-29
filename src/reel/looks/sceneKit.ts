@@ -15,6 +15,8 @@ export type ReelFrameInput = {
   /** Seconds from the start of the reel. */
   t: number;
   rtl: boolean;
+  /** Brand colour (#RRGGBB) for the looks that use one; ignored by the others. */
+  brand?: string;
   /** Fonts, tried in order. Callers may override; defaults suit Windows. */
   fonts?: { hand?: string; display?: string; body?: string };
 };
@@ -24,6 +26,11 @@ export const DEFAULT_FONTS = {
   display: "Impact,'Segoe UI','Nirmala UI','Arial Black',sans-serif",
   body: "'Segoe UI','Nirmala UI',Arial,sans-serif",
 };
+
+/** The size every look scales by: the width of a 9:16 picture of the same height, so a 16:9 or 1:1 frame gets text sized for its height. */
+export const unitOf = (width: number, height: number): number => Math.min(width, (height * 9) / 16);
+/** The widest a line of text may run: the whole width on a vertical frame, a column on wide ones. */
+export const spanOf = (width: number, height: number): number => Math.min(width, unitOf(width, height) * 1.6);
 
 export const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 export const easeOut = (x: number) => 1 - (1 - clamp01(x)) ** 3;

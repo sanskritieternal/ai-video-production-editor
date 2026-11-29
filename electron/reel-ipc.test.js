@@ -35,7 +35,7 @@ test('file names lose characters Windows refuses', () => {
 test('the channels are registered, a cancel for an unknown job says so, and a bad job is refused with its reason', async () => {
   const handlers = {};
   registerReelIpc({ ipcMain: { handle: (name, fn) => { handlers[name] = fn; } }, app: {}, dialog: {}, BrowserWindow: {} });
-  assert.deepEqual(Object.keys(handlers).sort(), ['reel:cancel', 'reel:render']);
+  assert.deepEqual(Object.keys(handlers).sort(), ['reel:cancel', 'reel:chooseFolder', 'reel:render']);
   assert.deepEqual(await handlers['reel:cancel']({}, { jobId: 'nope' }), { ok: false });
   const refused = await handlers['reel:render']({ sender: {} }, { jobId: 'j', track: { lines: [] }, clipBytes: [] });
   assert.equal(refused.ok, false);
@@ -63,6 +63,30 @@ test('a normal run asks with the save dialog; only a packaged test copy with a f
   } finally {
     for (const key of ['STUDIO_PACKAGED_TEST', 'STUDIO_TEST_REEL_DIR']) { if (saved[key] === undefined) delete process.env[key]; else process.env[key] = saved[key]; }
   }
+});
+
+test('a batch saves only into a folder the user chose, under the product name, and never over an existing file', () => {
+  const { batchTarget } = require('./reel-ipc');
+  const dir = tmp();
+  const allowed = new Set([dir]);
+  const first = batchTarget({ dir, allowed, name: 'Blue Mug' });
+  assert.equal(first, path.join(dir, 'Blue Mug.mp4'));
+  fs.writeFileSync(first, 'x');
+  assert.equal(batchTarget({ dir, allowed, name: 'Blue Mug' }), path.join(dir, 'Blue Mug (2).mp4'));
+  const evil = batchTarget({ dir, allowed, name: '../../evil:name' });
+  assert.equal(path.dirname(evil), dir, 'a name cannot leave the folder');
+  assert.equal(path.basename(evil), `${safeName('../../evil:name')}.mp4`);
+  assert.throws(() => batchTarget({ dir: path.join(dir, 'other'), allowed, name: 'x' }), /Choose the folder/);
+  assert.throws(() => batchTarget({ dir: '', allowed, name: 'x' }), /Choose the folder/);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('picture choices are checked: known looks, a #RRGGBB brand colour and known shapes; anything else falls back', () => {
+  const { pictureOptions } = require('./reel-ipc');
+  assert.deepEqual(pictureOptions({ look: 'sunset', brand: '#FF8800', format: '16:9' }), { look: 'sunset', brand: '#FF8800', width: 1920, height: 1080 });
+  assert.deepEqual(pictureOptions({ look: 'bold-type', format: '1:1' }), { look: 'bold-type', brand: undefined, width: 1080, height: 1080 });
+  assert.deepEqual(pictureOptions({ look: '../evil', brand: 'red', format: '__proto__' }), { look: 'paper-notes', brand: undefined });
+  assert.deepEqual(pictureOptions({}), { look: 'paper-notes', brand: undefined });
 });
 
 test('a cancelled second render never replaces the good file, and leaves no partial file behind', async () => {

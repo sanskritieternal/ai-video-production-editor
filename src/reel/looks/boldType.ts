@@ -1,4 +1,4 @@
-import { DEFAULT_FONTS, clamp01, currentLine, easeBack, isKey, layoutWords, wordStarts, type Ctx, type ReelFrameInput } from './sceneKit.ts';
+import { DEFAULT_FONTS, clamp01, currentLine, easeBack, isKey, layoutWords, spanOf, unitOf, wordStarts, type Ctx, type ReelFrameInput } from './sceneKit.ts';
 
 /** Bold typography: a dark picture, one line of big words at a time, each word popping in on the moment it is said. */
 
@@ -22,15 +22,15 @@ export const drawBoldType = (ctx: Ctx, input: ReelFrameInput): void => {
   if (shown) {
     const { line, next } = shown;
     const leave = clamp01((t - ((next?.start ?? line.end + 0.6) - 0.15)) / 0.15);
-    const fontPx = Math.round(width * (line.text.length > 40 ? 0.13 : 0.16));
+    const fontPx = Math.round(unitOf(width, height) * (line.text.length > 40 ? 0.13 : 0.16));
     ctx.font = `${rtl ? 'bold ' : ''}${fontPx}px ${font}`;
     ctx.direction = rtl ? 'rtl' : 'ltr';
     ctx.textBaseline = 'alphabetic';
     const words = line.text.split(/\s+/).filter(Boolean).map((word) => (rtl ? word : word.toUpperCase()));
     const lineHeight = Math.round(fontPx * 1.08);
-    const probe = layoutWords(ctx, words, width * 0.84, width / 2, 0, lineHeight, rtl, fontPx * 0.22);
+    const probe = layoutWords(ctx, words, spanOf(width, height) * 0.84, width / 2, 0, lineHeight, rtl, fontPx * 0.22);
     const top = height * 0.5 - probe.height / 2;
-    const { placed } = layoutWords(ctx, words, width * 0.84, width / 2, top, lineHeight, rtl, fontPx * 0.22);
+    const { placed } = layoutWords(ctx, words, spanOf(width, height) * 0.84, width / 2, top, lineHeight, rtl, fontPx * 0.22);
     const starts = wordStarts(line);
     const accent = line.role === 'cta' ? ACCENT_CTA : ACCENT;
     ctx.globalAlpha = 1 - leave;
