@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { prepareReelJob, safeName, registerReelIpc } = require('./reel-ipc');
+const { prepareReelJob, safeName, registerReelIpc, chooseOutput } = require('./reel-ipc');
 
 const track = { totalSeconds: 3, words: [], lines: [{ text: 'a', index: 0, start: 0, end: 1, role: 'hook', keyWords: [] }], clips: [{ index: 0, url: '', offset: 0, duration: 1, timing: 'estimated' }] };
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'reel-ipc-test-'));
@@ -40,4 +40,27 @@ test('the channels are registered, a cancel for an unknown job says so, and a ba
   const refused = await handlers['reel:render']({ sender: {} }, { jobId: 'j', track: { lines: [] }, clipBytes: [] });
   assert.equal(refused.ok, false);
   assert.match(refused.error, /no lines/);
+});
+
+test('a normal run asks with the save dialog; only a packaged test copy with a folder skips it', async () => {
+  const saved = { ...process.env };
+  const asked = [];
+  const dialog = { showSaveDialog: async (_win, options) => { asked.push(options.defaultPath); return { canceled: false, filePath: 'chosen.mp4' }; } };
+  const app = { getPath: () => path.join(os.tmpdir(), 'Videos') };
+  try {
+    delete process.env.STUDIO_PACKAGED_TEST; process.env.STUDIO_TEST_REEL_DIR = os.tmpdir();
+    assert.equal((await chooseOutput({ dialog, app, name: 'A/B' })).filePath, 'chosen.mp4');
+    assert.match(asked[0], /A B\.mp4$/);
+    process.env.STUDIO_PACKAGED_TEST = '1';
+    const dir = path.join(os.tmpdir(), 'reel-choose-test');
+    process.env.STUDIO_TEST_REEL_DIR = dir;
+    assert.equal((await chooseOutput({ dialog, app, name: 'X' })).filePath, path.join(dir, 'X.mp4'));
+    assert.equal(asked.length, 1, 'the dialog was not opened for the test copy');
+    process.env.STUDIO_TEST_REEL_DIR = 'relative/dir';
+    await chooseOutput({ dialog, app, name: 'Y' });
+    assert.equal(asked.length, 2, 'a relative folder is ignored');
+    fs.rmSync(dir, { recursive: true, force: true });
+  } finally {
+    for (const key of ['STUDIO_PACKAGED_TEST', 'STUDIO_TEST_REEL_DIR']) { if (saved[key] === undefined) delete process.env[key]; else process.env[key] = saved[key]; }
+  }
 });

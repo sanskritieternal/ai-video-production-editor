@@ -56,6 +56,21 @@ const prepareReelJob = (payload, dir) => {
   return { track: { ...track, clips }, music };
 };
 
+
+/**
+ * Where the reel is saved. The native save dialog cannot be driven by a test, so a packaged test copy (STUDIO_PACKAGED_TEST=1) may name a
+ * folder in STUDIO_TEST_REEL_DIR and skip the dialog; a normal run always asks.
+ */
+const chooseOutput = async ({ win, dialog, app, name }) => {
+  const file = `${safeName(name)}.mp4`;
+  const testDir = process.env.STUDIO_PACKAGED_TEST === '1' ? process.env.STUDIO_TEST_REEL_DIR : '';
+  if (testDir && path.isAbsolute(testDir)) {
+    fs.mkdirSync(testDir, { recursive: true });
+    return { canceled: false, filePath: path.join(testDir, file) };
+  }
+  return dialog.showSaveDialog(win || undefined, { title: 'Save the reel', defaultPath: path.join(app.getPath('videos'), file), filters: [{ name: 'MP4 video', extensions: ['mp4'] }] });
+};
+
 const registerReelIpc = ({ ipcMain, app, dialog, BrowserWindow }) => {
   const running = new Map();
 
@@ -73,11 +88,7 @@ const registerReelIpc = ({ ipcMain, app, dialog, BrowserWindow }) => {
     try {
       const prepared = prepareReelJob(payload, dir);
       const win = BrowserWindow.fromWebContents(event.sender);
-      const save = await dialog.showSaveDialog(win || undefined, {
-        title: 'Save the reel',
-        defaultPath: path.join(app.getPath('videos'), `${safeName(payload.suggestedName)}.mp4`),
-        filters: [{ name: 'MP4 video', extensions: ['mp4'] }],
-      });
+      const save = await chooseOutput({ win, dialog, app, name: payload.suggestedName });
       if (save.canceled || !save.filePath) return { ok: false, canceled: true };
       running.set(jobId, controller);
       const result = await renderReel({
@@ -101,4 +112,4 @@ const registerReelIpc = ({ ipcMain, app, dialog, BrowserWindow }) => {
   });
 };
 
-module.exports = { registerReelIpc, prepareReelJob, safeName };
+module.exports = { registerReelIpc, prepareReelJob, safeName, chooseOutput };
