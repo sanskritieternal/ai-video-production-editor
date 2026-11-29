@@ -4,8 +4,11 @@ import { CAPTION_STYLES } from '../captionStyles/captionStyles';
 import { fetchEdgeVoices, type EdgeVoice } from '../services/voiceStudio';
 import { drawReelFrame } from './looks/drawReelFrame';
 import { DEFAULT_CAPTION_STYLE } from './reelExport';
+import { describeClaim, makeAdScript, readSite } from './adSession';
+import { factsForPrompt, type SiteFact, type SiteRead } from './siteFacts';
+import { unsupportedClaims } from './adScript';
 import { buildRenderPayload, estimatePreview, linesToText, makeScriptLines, reelMediaItem, reelTitle, textToLines, voiceLines } from './reelSession';
-import { REEL_LANGUAGES, REEL_LENGTHS, getReelLanguage, type ReelLanguageId, type ReelLookId, type ReelMode, type ReelScriptLine } from './reelTypes';
+import { REEL_LANGUAGES, REEL_LENGTHS, getReelLanguage, type ReelLanguageId, type ReelLookId, type ReelScriptLine } from './reelTypes';
 import type { ReelVoiceTrack } from './reelVoice';
 import type { MediaItem } from '../types';
 
@@ -31,15 +34,22 @@ const FrameCanvas: React.FC<{ look: ReelLookId; lines: ReturnType<typeof estimat
 };
 
 const readBytes = async (url: string): Promise<Uint8Array> => new Uint8Array(await (await fetch(url)).arrayBuffer());
+const fetchPage = async (url: string): Promise<string> => { const response = await fetch(url); if (!response.ok) throw new Error(`HTTP ${response.status}`); return response.text(); };
 const askText = async (prompt: string) => (await import('../services/geminiService')).generateTextWithGemini3Pro(prompt);
 
 const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, onOpenSettings }) => {
-  const [mode, setMode] = useState<ReelMode>('topic');
+  const [mode, setMode] = useState<'topic' | 'script' | 'site'>('topic');
   const [topic, setTopic] = useState('');
   const [scriptText, setScriptText] = useState('');
   const [language, setLanguage] = useState<ReelLanguageId>('en');
   const [lengthSec, setLengthSec] = useState<number>(30);
   const [cta, setCta] = useState('');
+  const [siteUrl, setSiteUrl] = useState('');
+  const [site, setSite] = useState<SiteRead | null>(null);
+  const [facts, setFacts] = useState<SiteFact[]>([]);
+  const [productName, setProductName] = useState('');
+  const [audience, setAudience] = useState('');
+  const [offer, setOffer] = useState('');
   const [look, setLook] = useState<ReelLookId>('paper-notes');
   const [lines, setLines] = useState<ReelScriptLine[]>([]);
   const [linesText, setLinesText] = useState('');
@@ -51,7 +61,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
   const [music, setMusic] = useState<{ name: string; bytes: Uint8Array; mime: string } | null>(null);
   const [musicLevel, setMusicLevel] = useState(0.32);
   const [track, setTrack] = useState<(ReelVoiceTrack & { items: MediaItem[] }) | null>(null);
-  const [busy, setBusy] = useState<null | 'script' | 'voice' | 'render'>(null);
+  const [busy, setBusy] = useState<null | 'script' | 'site' | 'voice' | 'render'>(null);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
   const [result, setResult] = useState<{ path: string; seconds: number; added: boolean } | null>(null);
@@ -78,10 +88,32 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
   const fail = (e: unknown) => setError(e instanceof Error ? e.message : String(e));
   const changeLines = (next: ReelScriptLine[]) => { setLines(next); setLinesText(linesToText(next)); setTrack(null); setResult(null); };
 
+  const fetchSite = async () => {
+    setError(''); setBusy('site');
+    try {
+      const read = await readSite(siteUrl, fetchPage);
+      setSite(read); setFacts(read.facts);
+      if (!productName.trim()) setProductName(read.siteName || read.facts.find((f) => f.kind === 'title')?.text.split(/\s[-|–—]\s/)[0] || '');
+      if (read.language && REEL_LANGUAGES.some((l) => l.id === read.language)) setLanguage(read.language as ReelLanguageId);
+    } catch (e) { fail(e); } finally { setBusy(null); }
+  };
+  const editFact = (id: string, patch: Partial<SiteFact>) => setFacts((all) => all.map((f) => (f.id === id ? { ...f, ...patch } : f)));
+
+  // Checked live against the current lines, so editing a flagged line (or ticking the fact) clears the warning.
+  const claims = useMemo(() => (mode === 'site' ? unsupportedClaims(lines, [...factsForPrompt(facts), offer, productName, audience, cta]) : []), [mode, lines, facts, offer, productName, audience, cta]);
+
+  const writeAd = async () => {
+    setError(''); setBusy('script');
+    try {
+      const made = await makeAdScript({ productName, audience, offer, facts: factsForPrompt(facts), language, lengthSec, cta }, askText);
+      changeLines(made.lines);
+    } catch (e) { fail(e); } finally { setBusy(null); }
+  };
+
   const writeScript = async () => {
     setError(''); setBusy('script');
     try {
-      const request = mode === 'topic' ? { mode, topic, language, lengthSec, cta } as const : { mode, script: scriptText } as const;
+      const request = mode === 'topic' ? { mode: 'topic', topic, language, lengthSec, cta } as const : { mode: 'script', script: scriptText } as const;
       changeLines(await makeScriptLines(request, askText));
     } catch (e) { fail(e); } finally { setBusy(null); }
   };
@@ -107,7 +139,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
     const stop = bridge.onProgress((data) => { if (data.jobId === jobId) setProgress(data.fraction); });
     try {
       const payload = await buildRenderPayload({
-        jobId, track, look, rtl, captionStyleId: captionsOn ? captionStyleId : null, suggestedName: reelTitle(topic, lines),
+        jobId, track, look, rtl, captionStyleId: captionsOn ? captionStyleId : null, suggestedName: reelTitle(mode === 'site' ? productName : topic, lines),
         music: music ? { bytes: music.bytes, mime: music.mime, level: musicLevel } : null,
       }, readBytes);
       const done = await bridge.render(payload);
@@ -118,7 +150,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
 
   const addToProject = () => {
     if (!result) return;
-    onAddGeneratedMedia(reelMediaItem(result.path, result.seconds, reelTitle(topic, lines)));
+    onAddGeneratedMedia(reelMediaItem(result.path, result.seconds, reelTitle(mode === 'site' ? productName : topic, lines)));
     setResult({ ...result, added: true });
   };
 
@@ -127,7 +159,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
     setMusic({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()), mime: file.type || 'audio/mpeg' });
   };
 
-  const canWrite = mode === 'topic' ? topic.trim().length > 0 : scriptText.trim().length > 0;
+  const canWrite = mode === 'topic' ? topic.trim().length > 0 : mode === 'script' ? scriptText.trim().length > 0 : productName.trim().length > 0 && facts.some((f) => f.kept);
   const words = lines.reduce((sum, line) => sum + line.text.split(/\s+/).filter(Boolean).length, 0);
 
   return (
@@ -139,12 +171,42 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
         </header>
 
         <div className="flex gap-1" role="tablist" aria-label="Where the script comes from">
-          {([['topic', 'From a topic'], ['script', 'My own script']] as const).map(([id, label]) => (
+          {([['topic', 'From a topic'], ['script', 'My own script'], ['site', 'From a website']] as const).map(([id, label]) => (
             <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => setMode(id)} className={`app-button text-xs ${mode === id ? 'app-primary' : 'app-secondary'}`} data-testid={`reel-mode-${id}`}>{label}</button>
           ))}
         </div>
 
-        {mode === 'topic' ? (
+        {mode === 'site' ? (
+          <div className="flex flex-col gap-2 text-xs text-fg-muted" data-testid="reel-site">
+            <div className="flex gap-2">
+              <input className="app-input min-w-0 flex-1" value={siteUrl} onChange={(e) => setSiteUrl(e.target.value)} placeholder="https://your-product.com" aria-label="Website address" data-testid="reel-site-url" />
+              <button type="button" className="app-button app-secondary" disabled={!siteUrl.trim() || busy !== null} onClick={() => void fetchSite()} data-testid="reel-site-fetch">{busy === 'site' ? 'Reading…' : 'Fetch and fill'}</button>
+            </div>
+            <p>Only the page's own words are read. Untick or edit anything that is wrong; the ad can use only what stays ticked, plus your offer below.</p>
+            {site && (
+              <ul className="flex max-h-56 flex-col gap-1 overflow-y-auto rounded-md border border-fg/10 p-2" aria-label="Facts from the website" data-testid="reel-facts">
+                {facts.map((fact) => (
+                  <li key={fact.id} className="flex items-start gap-2">
+                    <input type="checkbox" className="mt-1" checked={fact.kept} onChange={(e) => editFact(fact.id, { kept: e.target.checked })} aria-label={`Use: ${fact.text}`} />
+                    <span className="w-[4.5rem] shrink-0 pt-1 text-[10px] uppercase tracking-wide">{fact.kind}</span>
+                    <input className="app-input min-w-0 flex-1 text-xs" value={fact.text} onChange={(e) => editFact(fact.id, { text: e.target.value })} aria-label={`${fact.kind} text`} />
+                    <button type="button" className="px-1 text-fg-muted hover:text-fg" onClick={() => setFacts((all) => all.filter((f) => f.id !== fact.id))} aria-label="Delete this fact">×</button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <label className="flex flex-col gap-1">Product name
+              <input className="app-input" value={productName} onChange={(e) => setProductName(e.target.value)} data-testid="reel-product" />
+            </label>
+            <label className="flex flex-col gap-1">Who it is for (optional)
+              <input className="app-input" value={audience} onChange={(e) => setAudience(e.target.value)} placeholder="Busy parents" />
+            </label>
+            <label className="flex flex-col gap-1">Offer (optional; the only place a price, discount or deadline can come from)
+              <input className="app-input" value={offer} onChange={(e) => setOffer(e.target.value)} placeholder="20% off until Friday" data-testid="reel-offer" />
+            </label>
+            <p className="text-[10.5px]">Pictures and logos on a website belong to its owner. Use them only if you have the right to.</p>
+          </div>
+        ) : mode === 'topic' ? (
           <label className="flex flex-col gap-1 text-xs text-fg-muted">What is the reel about?
             <textarea className="app-input min-h-[72px]" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="For example: three habits that make mornings easier" data-testid="reel-topic" />
           </label>
@@ -160,22 +222,22 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
               {REEL_LANGUAGES.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
             </select>
           </label>
-          {mode === 'topic' && (
+          {mode !== 'script' && (
             <label className="flex flex-col gap-1">Length
               <select className="app-select" value={lengthSec} onChange={(e) => setLengthSec(Number(e.target.value))} data-testid="reel-length">
                 {REEL_LENGTHS.map((n) => <option key={n} value={n}>{n} seconds</option>)}
               </select>
             </label>
           )}
-          {mode === 'topic' && (
+          {mode !== 'script' && (
             <label className="col-span-2 flex flex-col gap-1">Call to action (optional)
               <input className="app-input" value={cta} onChange={(e) => setCta(e.target.value)} placeholder="Follow for more" />
             </label>
           )}
         </div>
 
-        <button type="button" className="app-button app-primary" disabled={!canWrite || busy !== null} onClick={() => void writeScript()} data-testid="reel-write">
-          {busy === 'script' ? 'Writing…' : mode === 'topic' ? 'Write the script' : 'Cut into lines'}
+        <button type="button" className="app-button app-primary" disabled={!canWrite || busy !== null} onClick={() => void (mode === 'site' ? writeAd() : writeScript())} data-testid="reel-write">
+          {busy === 'script' ? 'Writing…' : mode === 'script' ? 'Cut into lines' : mode === 'site' ? 'Write the ad script' : 'Write the script'}
         </button>
 
         <fieldset className="flex flex-col gap-2">
@@ -223,6 +285,14 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
           <label className="text-xs text-fg-muted" htmlFor="reel-lines">Script lines — one per row; edit, add or delete rows{words ? ` (${words} words)` : ''}</label>
           <textarea id="reel-lines" className="app-input min-h-[140px] font-mono text-xs" dir={rtl ? 'rtl' : 'ltr'} value={linesText} onChange={(e) => { setLinesText(e.target.value); setLines(textToLines(e.target.value, lines)); setTrack(null); setResult(null); }} placeholder="Write the script above, or type lines here." data-testid="reel-lines" />
         </section>
+
+        {claims.length > 0 && (
+          <div className="rounded-md border border-amber-500/50 bg-amber-500/10 p-2 text-xs text-fg" role="alert" data-testid="reel-claims">
+            <p className="font-semibold">Check these before you record: the script says something your facts and offer do not.</p>
+            <ul className="mt-1 list-disc pl-4">{claims.map((claim, i) => <li key={`${claim.line}-${claim.token}-${i}`}>{describeClaim(claim, lines)}</li>)}</ul>
+            <p className="mt-1">Edit the line, or add the fact to the ticked facts or the offer.</p>
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className="app-button app-primary" disabled={!lines.length || !voiceName || busy !== null} onClick={() => void speak()} data-testid="reel-voice-it">

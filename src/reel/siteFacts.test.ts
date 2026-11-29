@@ -111,3 +111,19 @@ test('title, description and headings start ticked; keywords and list items star
   assert.ok(unkept('keyword') && unkept('feature'));
   assert.ok(!read.facts.some((f) => /Reopening/.test(f.text)));
 });
+
+test('readSite checks the address, reads the page, and explains failures; makeAdScript returns the claims to show', async () => {
+  const { readSite, makeAdScript, describeClaim } = await import('./adSession.ts');
+  const read = await readSite('acme.example', async (url) => { assert.equal(url, 'https://acme.example/'); return PAGE; });
+  assert.ok(read.facts.length > 3);
+  await assert.rejects(readSite('http://x.example', async () => PAGE), /https/);
+  await assert.rejects(readSite('acme.example', async () => { throw new Error('blocked'); }), /could not be read \(blocked\)/);
+  await assert.rejects(readSite('acme.example', async () => '<html></html>'), /No readable text/);
+  const reply = '{"lines":[{"role":"hook","text":"Weeks feel too busy","keyWords":["busy"]},{"role":"body","text":"Join 10,000 happy users","keyWords":[]},{"role":"cta","text":"Visit acme.example","keyWords":[]}]}';
+  const result = await makeAdScript({ productName: 'Acme Planner', facts: ['Fits on one printed page'], language: 'en', lengthSec: 20, cta: 'Visit acme.example' }, async () => reply);
+  assert.equal(result.lines.length, 3);
+  assert.deepEqual(result.claims.map((c) => c.token), ['10,000']);
+  assert.match(describeClaim(result.claims[0], result.lines), /Line 2 .*10,000/);
+  await assert.rejects(makeAdScript({ productName: ' ', facts: [], language: 'en', lengthSec: 20 }, async () => reply), /product name/);
+  await assert.rejects(makeAdScript({ productName: 'X', facts: [], language: 'en', lengthSec: 20 }, async () => 'nonsense'), /did not return a script/);
+});
