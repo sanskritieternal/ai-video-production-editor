@@ -60,7 +60,7 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
   };
 
   const approve = () => {
-    try { commit(approveShots(run, ctx), true); setMessage({ tone: 'info', text: 'Step 4 is approved: the script and the shots. The check, the extras and the import come in the next releases.' }); } catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); }
+    try { commit(approveShots(run, ctx), true); setMessage({ tone: 'info', text: 'Step 4 is approved: the script and the shots. Step 5, the check, is next.' }); } catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); }
   };
   const reopen = () => { commit(reopenShots(run), true); setMessage(null); };
   const copy = async (what: string) => { try { await navigator.clipboard.writeText(what); notify('Copied.', { tone: 'info' }); } catch { notify('Could not copy to the clipboard.', { tone: 'error' }); } };
