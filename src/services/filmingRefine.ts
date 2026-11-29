@@ -19,6 +19,39 @@ export const filmingGeminiWarning = (contextMemoryOn: boolean, selfRefineOn: boo
   return [memory, selfRefineBatchWarning(selfRefineOn, clipCount)].filter(Boolean).join('\n\n');
 };
 
+/** A Gemini limit (HTTP 429, "exceeded your current quota", RESOURCE_EXHAUSTED), as opposed to a one-off failure. */
+export const isGeminiLimitError = (error: unknown): boolean => {
+  const text = error instanceof Error ? error.message : String(error || '');
+  return /\b429\b|RESOURCE_EXHAUSTED|exceeded your current quota|quota exceeded|rate.?limit/i.test(text);
+};
+
+/** How long Gemini steps are skipped after a quota error, so the remaining shots do not each wait for the same refusal. */
+export const GEMINI_QUOTA_PAUSE_MS = 60 * 60 * 1000;
+let geminiQuotaUntil = 0;
+export const markGeminiQuotaHit = (now = Date.now()) => { geminiQuotaUntil = now + GEMINI_QUOTA_PAUSE_MS; };
+export const geminiQuotaActive = (now = Date.now()) => now < geminiQuotaUntil;
+export const resetGeminiQuota = () => { geminiQuotaUntil = 0; };
+
+/**
+ * A local stand-in for the Gemini ranking of references: the project references (with an image) whose name appears in the
+ * shot's own text, characters or environment, best matches first. Used when Gemini is over its limit.
+ */
+export const localRankReferences = <T extends { name: string; imageUrl?: string }>(
+  references: T[],
+  shot: { description?: string; prompt?: string; characters?: string[]; environment?: string; products?: string[] },
+  limit = 4,
+): T[] => {
+  const haystack = [shot.description, shot.prompt, shot.environment, ...(shot.characters || []), ...(shot.products || [])].filter(Boolean).join(' ').toLowerCase();
+  if (!haystack) return [];
+  return references
+    .filter((ref) => ref.imageUrl && ref.name.trim().length > 1)
+    .map((ref) => ({ ref, hits: haystack.split(ref.name.trim().toLowerCase()).length - 1 }))
+    .filter((entry) => entry.hits > 0)
+    .sort((a, b) => b.hits - a.hits)
+    .slice(0, limit)
+    .map((entry) => entry.ref);
+};
+
 export type GeminiSideStep = 'review' | 'context';
 
 const STEP_LABEL: Record<GeminiSideStep, string> = {
@@ -37,9 +70,18 @@ export const createGeminiStepAnnouncer = (now: () => number = Date.now, windowMs
     const before = last.get(step);
     if (before !== undefined && at - before < windowMs) return null;
     last.set(step, at);
+    // A Gemini limit does not stop filming, so it is a quiet note, not a "Check this" warning (see geminiNoticeTone).
+    if (isGeminiLimitError(error)) {
+      return step === 'context'
+        ? 'Gemini is over its limit, so references are matched by name instead. Filming carries on. Gemini is skipped for the next hour; turn off "Auto-rank filming refs" to stop trying.'
+        : 'Gemini is over its limit, so finished clips are not reviewed for now. Filming carries on. Gemini is skipped for the next hour.';
+    }
     const reason = (error instanceof Error ? error.message : String(error || '')).replace(/\s+/g, ' ').trim().slice(0, 260);
     return `The Gemini ${STEP_LABEL[step]} stopped${reason ? `: ${reason}` : '.'} Clips are still filmed, without it.`;
   };
 };
 
 export const geminiStepAnnouncer = createGeminiStepAnnouncer();
+
+/** Info for a limit (nothing for the user to fix), warning for anything else. */
+export const geminiNoticeTone = (error: unknown): 'info' | 'warning' => (isGeminiLimitError(error) ? 'info' : 'warning');
