@@ -2,6 +2,7 @@ import { de } from './de';
 import { en } from './en';
 import { fr } from './fr';
 import { useState, useEffect } from 'react';
+import { applyDocumentLanguage } from './documentLanguage';
 
 export type Language = 'de' | 'en' | 'fr';
 
@@ -20,7 +21,7 @@ const listeners: ((lang: Language) => void)[] = [];
 export const setLanguage = (lang: Language) => {
   if (typeof window !== 'undefined') {
     localStorage.setItem('aivideo_lang', lang);
-    document.documentElement.lang = lang;
+    applyDocumentLanguage(lang);
   }
   listeners.forEach((listener) => listener(lang));
 };
