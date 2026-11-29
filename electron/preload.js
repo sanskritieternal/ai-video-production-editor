@@ -64,6 +64,15 @@ contextBridge.exposeInMainWorld('electron', {
     bakeVideoFrame: (payload) => ipcRenderer.invoke('fx:bakeVideoFrame', payload),
     bakeVideoEnd: (payload) => ipcRenderer.invoke('fx:bakeVideoEnd', payload),
   },
+  reel: {
+    render: (payload) => ipcRenderer.invoke('reel:render', payload),
+    cancel: (payload) => ipcRenderer.invoke('reel:cancel', payload),
+    onProgress: (callback) => {
+      const handler = (_event, data) => callback(data);
+      ipcRenderer.on('reel:progress', handler);
+      return () => ipcRenderer.removeListener('reel:progress', handler);
+    },
+  },
   edgeTts: {
     listVoices: (payload) => ipcRenderer.invoke('edgeTts:listVoices', payload),
     synthesize: (payload) => ipcRenderer.invoke('edgeTts:synthesize', payload),

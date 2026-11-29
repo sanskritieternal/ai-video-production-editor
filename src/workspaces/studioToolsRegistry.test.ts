@@ -47,11 +47,14 @@ test('lookup helpers read the list they are given', () => {
   assert.deepEqual(studioToolIdsForMode('pro', list), ['A_TOOL', 'B_TOOL']);
 });
 
-test('an empty registry leaves the allowed pages of every mode unchanged', () => {
-  assert.equal(STUDIO_TOOLS.length, 0);
+test('registered tools add their pages to the modes they list, once, and leave the built-in pages alone', () => {
   for (const mode of ['beginner', 'advanced', 'pro'] as const) {
     const allowed = getAllowedWorkspacesForMode(mode);
     assert.equal(new Set(allowed).size, allowed.length, `${mode} has no duplicates`);
     assert.ok(allowed.includes('VOICE'));
+    for (const tool of STUDIO_TOOLS) {
+      const shown = !tool.modes || (tool.modes as readonly string[]).includes(mode);
+      assert.equal(allowed.includes(tool.id as never), shown, `${tool.id} in ${mode}`);
+    }
   }
 });

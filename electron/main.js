@@ -907,6 +907,7 @@ ipcMain.handle('localAgents:openLogin', async (_event, payload) => localAgents.o
 agentConnect.register(ipcMain);
 require('./look-library').register({ ipcMain, app });
 require('./brand-kits').register({ ipcMain, app, dialog, BrowserWindow });
+require('./reel-ipc').registerReelIpc({ ipcMain, app, dialog, BrowserWindow });
 
 // Jeff: the Midjourney browser agent (see midjourney-agent.js)
 ipcMain.handle('midjourney:status', async (_event, payload) => midjourneyAgent.status(payload || {}));
