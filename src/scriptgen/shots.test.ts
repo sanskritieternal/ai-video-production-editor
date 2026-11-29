@@ -36,6 +36,9 @@ const scriptedRun = (cardNarration = 'on'): Run => {
   bible.characters.push({ id: 'CH-MEERA', fields: { id: 'CH-MEERA', name: 'Meera', consistencyLocks: 'red scarf; braided hair', prompt: 'a girl in a red scarf', ...SHEET } });
   bible.props = [{ id: 'PROP-KITE', type: 'prop', name: 'The Kite', description: 'd', prompt: 'p', propStatePrompt: '', brandingColorNotes: '', brandingApplicationPrompt: '' }];
   bible.basics.title = 'Why Kites Fly';
+  bible.basics.logline = 'A girl learns why kites fly.';
+  Object.assign(bible.dna, { directorMode: 'intimate', emotionalVector: 'tender', pacingMode: 'measured', characterEnergy: 'playful', cameraBehavior: 'gliding', editRhythm: 'motivated', lightingIntent: 'natural' });
+  bible.characters[1].fields.description = 'A girl of about 10 years old in a red scarf.';
   run = approveBible(withBible(run, bible));
   const script = startScript(run);
   script.chapters.forEach((c, i) => { c.title = `Part ${'ABCD'[i]}`; c.preview = `What ${'ABCD'[i]} holds`; });
@@ -228,4 +231,121 @@ test('approving and reopening: the shots follow the script, and every earlier st
   assert.throws(() => approveShots(scriptedRun(), ctx), /still have errors/);
   assert.throws(() => approveShots(withScript(run, { ...run.script!, approved: false }), ctx), /Approve the brief/);
   assert.ok(bibleOf(run).characters.length > 0);
+});
+
+test('step 5: the five files, the checker on all of them, and what the importer reads back', async () => {
+  const { packageFiles, packageReport, approveCheck, reopenCheck, FILE_NAMES } = await import('./package.ts');
+  const { approveShots } = await import('./shots.ts');
+  const run = approveShots(writtenRun(), ctx);
+  const files = packageFiles(run);
+  assert.deepEqual(files.map((f) => f.name), [...FILE_NAMES]);
+  assert.ok(files.every((f) => f.text.trim().length > 50));
+  const report = packageReport(run, ctx);
+  assert.deepEqual(report.errors, []);
+  assert.ok(report.imported, 'the app\'s importer reads the package');
+  assert.equal(report.imported!.shots, 8);
+  assert.equal(report.imported!.scenes, 4);
+  assert.ok(report.imported!.characters >= 2, 'Meera and the narrator');
+  assert.match(report.summary, /8 shots in 4 scenes — 0 errors/);
+  const closed = approveCheck(run, ctx);
+  assert.deepEqual(closed.approved, [1, 2, 3, 4, 5]);
+  assert.equal(reopenCheck(closed).approved.includes(5), false);
+  assert.equal(reopenShots(closed).approved.includes(5), false, 'reopening the shots reopens the check');
+  assert.throws(() => approveCheck(writtenRun(), ctx), /Approve steps 1 to 4/);
+  const broken = withShots(run, { ...shotsOf(run), drafts: { ...shotsOf(run).drafts, '0.1': { ...shotsOf(run).drafts['0.1'], prompt: '' } } });
+  assert.ok(packageReport(broken, ctx).errors.length > 0);
+});
+
+const youtubeRun = async (): Promise<Run> => {
+  const { withYoutube, emptyYoutube } = await import('./extras.ts');
+  const { approveCheck } = await import('./package.ts');
+  let run = writtenRun();
+  // 16 seconds for the first chapter: a chapter shorter than 10 seconds is an error on YouTube
+  const script = { ...run.script!, scenes: run.script!.scenes.map((s, i) => (i === 0 ? { ...s, shots: 2, lines: [{ speaker: 'NARRATOR (V.O.)', text: 'Why do kites fly on one day. It is the wind.' }] } : s)), approved: false };
+  run = approveScript(withScript(run, script));
+  const drafts = { ...shotsOf(run).drafts, '0.2': { ...emptyDraft(), keyMessage: 'k', cameraAngle: 'wide', prompt: 'wide shot, Meera in a red scarf with braided hair on a rooftop, 3D animation', movement: 'none', sfx: 'Wind.' } };
+  run = approveShots(withShots(run, { ...shotsOf(run), drafts }), ctx);
+  run = approveCheck(run, ctx);
+  run.brief = { ...run.brief, extras: 'youtube' };
+  return withYoutube(run, {
+    ...emptyYoutube(), titles: ['Why Kites Fly | A Short Story', 'The Wind and the Kite', 'A Girl and Her Kite'], recommended: 1, reason: 'Plain and true.', intro: 'Why do kites fly on one day? A short story about the wind.',
+    covers: ['The wind', 'The kite'], aiLine: 'Visuals in this video were made with AI.', hashtags: ['#Kites', '#Wind', '#ShortStory'],
+    tags: ['why kites fly', 'kite story', 'wind', 'makar sankranti', 'kite festival', 'short story', 'kids story', 'animation', 'family story', 'wind story'],
+    thumbnailShot: 1, thumbnailRefs: ['CH-MEERA'], thumbnailText: 'Why Kites Fly', thumbnailPrompt: 'close shot of Meera looking up, clear space on the left, 3D animation look', pinnedComment: 'What was your first kite like?',
+    videoLanguage: 'English', category: 'Film & Animation', madeForKids: 'no', madeForKidsReason: 'A general story for all ages.', aiDisclosure: 'required', aiDisclosureReason: 'The characters look realistic in places.',
+  });
+};
+
+test('step 6: the chapters are calculated, the file is in the generators layout and the checker is satisfied', async () => {
+  const { chapterLines, youtubeToText, descriptionOf, youtubeOf, extrasIssues, packageWithExtras } = await import('./extras.ts');
+  const run = await youtubeRun();
+  assert.deepEqual(chapterLines(run).map((c) => `${c.time} ${c.title}`), ['00:00 Part A', '00:16 Part B', '00:40 Part C', '00:56 Part D']);
+  const desc = descriptionOf(run, youtubeOf(run));
+  assert.match(desc, /Chapters:\n00:00 Part A\n00:16 Part B/);
+  assert.match(desc, /Sources:\nhttps:\/\/en\.wikipedia\.org\/wiki\/Kite/);
+  assert.match(desc, /#Kites #Wind #ShortStory$/);
+  const text = youtubeToText(run);
+  assert.match(text, /^# YouTube metadata — Why Kites Fly\n\n## Titles\n\n```\n1\. Why Kites Fly \| A Short Story/);
+  assert.match(text, /basedOnShot: 1\nreferences: CH-MEERA/);
+  assert.match(text, /## To decide by hand\n\n- The chapter times are calculated/);
+  assert.deepEqual(extrasIssues(run, ctx).filter((i) => i.level === 'error'), []);
+  assert.ok(packageWithExtras(run).youtube);
+});
+
+test('step 6: the generators rules on the file show on the screen', async () => {
+  const { extrasIssues, withYoutube, youtubeOf } = await import('./extras.ts');
+  const run = await youtubeRun();
+  const y = youtubeOf(run);
+  const texts = (next: Partial<typeof y>) => extrasIssues(withYoutube(run, { ...y, ...next }), ctx).filter((i) => i.level === 'error').map((i) => i.text);
+  assert.ok(texts({ titles: ['a', 'b', 'x'.repeat(101)] }).some((t) => /title 3 is 101 characters/.test(t)));
+  assert.ok(texts({ thumbnailShot: 99 }).some((t) => /basedOnShot '99'/.test(t)));
+  assert.ok(texts({ thumbnailText: '' }).some((t) => /thumbnailText is empty/.test(t)));
+  assert.ok(texts({ hashtags: Array.from({ length: 61 }, (_, i) => `#t${i}`) }).some((t) => /61 hashtags/.test(t)));
+  assert.ok(texts({ caution: 'See https://example.org/nope for more' }).some((t) => /link not in bible §14/.test(t)));
+  const none = extrasIssues({ ...run, extras: null }, ctx);
+  assert.match(none[0].text, /not written yet/);
+});
+
+test('step 6: reading an answer keeps to the lists', async () => {
+  const { mergeAiYoutube, draftYoutubeWithAi, buildYoutubePrompt } = await import('./extras.ts');
+  const run = await youtubeRun();
+  const { youtube, ignored } = mergeAiYoutube(run, {
+    titles: ['One', 'Two'], recommended: 2, intro: 'Intro.', hashtags: ['Kites', '#two words', '#a', '#b', '#c', '#d', '#e'], tags: ['Wind', 'wind', '#Kite'], thumbnailShot: 500, thumbnailRefs: ['ch-meera', 'CH-GHOST'],
+    madeForKids: 'maybe', aiDisclosure: 'always', videoLanguage: 'Hindi',
+  });
+  assert.deepEqual(youtube.titles, ['Why Kites Fly | A Short Story', 'The Wind and the Kite', 'A Girl and Her Kite'], 'two titles are not three');
+  assert.equal(youtube.recommended, 2);
+  assert.deepEqual(youtube.hashtags, ['#Kites', '#twowords', '#a', '#b', '#c']);
+  assert.deepEqual(youtube.tags, ['wind', 'kite']);
+  assert.equal(youtube.thumbnailShot, 1, 'an unknown shot leaves the old one');
+  assert.deepEqual(youtube.thumbnailRefs, ['CH-MEERA']);
+  assert.equal(youtube.madeForKids, 'no');
+  assert.equal(youtube.aiDisclosure, 'required');
+  assert.equal(youtube.videoLanguage, 'Hindi');
+  assert.ok(ignored.some((t) => /2 titles/.test(t)) && ignored.some((t) => /CH-GHOST/.test(t)) && ignored.some((t) => /maybe/.test(t)) && ignored.some((t) => /always/.test(t)));
+  const prompt = buildYoutubePrompt(run, { niche });
+  assert.match(prompt, /00:16 Part B/);
+  assert.match(prompt, /CH-MEERA/);
+  const reply = JSON.stringify({ titles: ['a', 'b', 'c'], intro: 'x', tags: ['t'] });
+  assert.equal((await draftYoutubeWithAi(async () => reply, run, { niche })).youtube.titles[1], 'b');
+  await assert.rejects(draftYoutubeWithAi(async () => 'nope', run, { niche }), /did not return JSON/);
+  await assert.rejects(draftYoutubeWithAi(async () => '{}', run, { niche }), /changed nothing/);
+});
+
+test('step 6: approve and reopen; the package carries the YouTube file', async () => {
+  const { approveExtras, reopenExtras } = await import('./extras.ts');
+  const { packageFiles, packageReport, YOUTUBE_NAME } = await import('./package.ts');
+  const run = await youtubeRun();
+  assert.deepEqual(packageFiles(run).map((f) => f.name).slice(-2), ['5_Shots.md', YOUTUBE_NAME]);
+  assert.deepEqual(packageReport(run, ctx).errors, []);
+  const done = approveExtras(run, ctx);
+  assert.deepEqual(done.approved, [1, 2, 3, 4, 5, 6]);
+  assert.equal(reopenExtras(done).approved.includes(6), false);
+  assert.equal(reopenShots(done).approved.includes(6), false);
+  assert.throws(() => approveExtras({ ...run, approved: [1, 2, 3, 4] }, ctx), /Approve steps 1 to 5/);
+  assert.throws(() => approveExtras({ ...run, extras: { youtube: { ...run.extras!.youtube!, thumbnailText: '' } } }, ctx), /still has errors/);
+  assert.throws(() => approveExtras({ ...run, extras: { youtube: { ...run.extras!.youtube!, titles: ['a', '', ''] } } }, ctx), /still has errors/);
+  const without = { ...run, extras: null, brief: { ...run.brief, extras: 'none' } };
+  assert.equal(packageFiles(without).length, 5);
+  assert.ok(approveExtras(without, ctx), 'no YouTube asked for: nothing to check');
 });
