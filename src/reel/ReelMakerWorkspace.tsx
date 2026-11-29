@@ -8,6 +8,9 @@ import { DEFAULT_CAPTION_STYLE } from './reelExport';
 import { describeClaim, makeAdScript, readSite } from './adSession';
 import { parseCatalogue, productToAdInput, type Product } from './catalogue';
 import { productFileName, runCatalogueBatch, type ProductResult } from './catalogueBatch';
+import { alternativesNeeded, buildVariantsPrompt, combineVariants, parseVariantsReply, plannedCost, shortfallNote, splitScriptParts, variantClaims, variantCost, variantFileName, VARIANT_COUNTS, type ScriptVariant, type VariantCount } from './variants';
+import { runVariants, type VariantResult } from './variantRun';
+import { estimateWordTimings } from '../services/voiceTiming';
 import { factsForPrompt, type SiteFact, type SiteRead } from './siteFacts';
 import { unsupportedClaims } from './adScript';
 import { buildRenderPayload, estimatePreview, linesToText, makeScriptLines, reelMediaItem, reelTitle, textToLines, voiceLines } from './reelSession';
@@ -54,6 +57,14 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
   const [batch, setBatch] = useState<Record<string, ProductResult>>({});
   const [batchFolder, setBatchFolder] = useState('');
   const stopRef = useRef(false);
+  const [vCount, setVCount] = useState<VariantCount>(3);
+  const [variants, setVariants] = useState<ScriptVariant[]>([]);
+  const [vSelected, setVSelected] = useState<Record<number, boolean>>({});
+  const [vNote, setVNote] = useState('');
+  const [vResults, setVResults] = useState<Record<number, VariantResult>>({});
+  const [vFolder, setVFolder] = useState('');
+  const [vConfirm, setVConfirm] = useState(false);
+  const vStopRef = useRef(false);
   const [siteUrl, setSiteUrl] = useState('');
   const [site, setSite] = useState<SiteRead | null>(null);
   const [facts, setFacts] = useState<SiteFact[]>([]);
@@ -73,7 +84,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
   const [music, setMusic] = useState<{ name: string; bytes: Uint8Array; mime: string } | null>(null);
   const [musicLevel, setMusicLevel] = useState(0.32);
   const [track, setTrack] = useState<(ReelVoiceTrack & { items: MediaItem[] }) | null>(null);
-  const [busy, setBusy] = useState<null | 'script' | 'site' | 'voice' | 'render' | 'batch'>(null);
+  const [busy, setBusy] = useState<null | 'script' | 'site' | 'voice' | 'render' | 'batch' | 'variants' | 'versions'>(null);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
   const [result, setResult] = useState<{ path: string; seconds: number; added: boolean } | null>(null);
@@ -157,6 +168,66 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
     } catch (e) { fail(e); } finally { setBusy(null); }
   };
   const stopBatch = () => { stopRef.current = true; if (jobRef.current) void window.electron?.reel?.cancel({ jobId: jobRef.current }); };
+
+  // The other versions belong to the script they were written for: editing the script clears them.
+  useEffect(() => { setVariants([]); setVResults({}); setVNote(''); setVConfirm(false); }, [lines]);
+  const variantAllowed = useMemo(() => [...lines.map((line) => line.text), topic, scriptText, cta, ...(mode === 'site' ? [...factsForPrompt(facts), offer, productName, audience] : [])], [lines, topic, scriptText, cta, mode, facts, offer, productName, audience]);
+  const variantFlags = useMemo(() => Object.fromEntries(variants.map((variant) => [variant.number, variantClaims(variant, variantAllowed)])), [variants, variantAllowed]);
+  // A version the claim check flags is shown with the reason and is never made.
+  const chosenVariants = variants.filter((variant) => vSelected[variant.number] !== false && !(variantFlags[variant.number] ?? []).length);
+  const canVersions = splitScriptParts(lines) !== null && mode !== 'catalogue';
+
+  const writeVersions = async () => {
+    const parts = splitScriptParts(lines);
+    if (!parts) return;
+    setError(''); setBusy('variants'); setVResults({}); setVConfirm(false);
+    try {
+      const site = mode === 'site';
+      const reply = await askText(buildVariantsPrompt({ lines, count: vCount, language, facts: site ? factsForPrompt(facts) : undefined, offer: site ? offer : undefined }));
+      const made = combineVariants(lines, parseVariantsReply(reply, { hook: parts.hook.text, cta: parts.cta?.text }), vCount);
+      if (made.length < 2) { setVariants([]); setVNote('The model did not give any different hooks that could be used. Try again.'); return; }
+      setVariants(made); setVSelected({}); setVNote(shortfallNote(made, vCount));
+    } catch (e) { fail(e); } finally { setBusy(null); }
+  };
+
+  const makeVersions = async () => {
+    const bridge = window.electron?.reel;
+    if (!chosenVariants.length) return;
+    if (!bridge) { setError('Making videos needs the desktop app.'); return; }
+    if (!voiceName) { setError('Pick a voice first.'); return; }
+    if (chosenVariants.length > 3 && !vConfirm) { setVConfirm(true); return; }
+    setVConfirm(false); setError('');
+    const folder = await bridge.chooseFolder();
+    if (!folder.ok || !folder.folder) { if (!folder.canceled) setError(folder.error || 'The folder could not be chosen.'); return; }
+    setVFolder(folder.folder); setVResults({}); setBusy('versions'); setProgress(0); vStopRef.current = false;
+    const base = reelTitle(mode === 'site' ? productName : topic, lines);
+    try {
+      const { speakScripted } = await import('../services/voiceScripted');
+      const voice = { engine: 'edge', voice: voiceName, rate: 0, pitch: 0, volume: 0 } as const;
+      await runVariants(chosenVariants, {
+        claims: (variant) => variantFlags[variant.number] ?? [],
+        speak: async (text) => {
+          const item = await speakScripted(text, voice);
+          return { url: item.url, duration: item.duration ?? estimateWordTimings(text, 2, 0).slice(-1)[0]?.end ?? 2, wordTimings: item.wordTimings, wordTimingSource: item.wordTimingSource };
+        },
+        render: async (track, variant) => {
+          const jobId = `reel-${Date.now().toString(36)}-v${variant.number}`;
+          jobRef.current = jobId;
+          const stop = bridge.onProgress((data) => { if (data.jobId === jobId) setProgress(data.fraction); });
+          try {
+            const payload = await buildRenderPayload({
+              jobId, track, look, rtl, captionStyleId: captionsOn ? captionStyleId : null, format, brand: brand || undefined, outDir: folder.folder,
+              suggestedName: variantFileName(base, variant), music: music ? { bytes: music.bytes, mime: music.mime, level: musicLevel } : null,
+            }, readBytes);
+            const done = await bridge.render(payload);
+            if (!done.ok || !done.path) throw new Error(done.canceled ? 'Stopped.' : done.error || 'The video could not be made.');
+            return { path: done.path };
+          } finally { stop(); jobRef.current = ''; }
+        },
+      }, { onStatus: (result) => setVResults((all) => ({ ...all, [result.number]: result })), shouldStop: () => vStopRef.current });
+    } catch (e) { fail(e); } finally { setBusy(null); }
+  };
+  const stopVersions = () => { vStopRef.current = true; if (jobRef.current) void window.electron?.reel?.cancel({ jobId: jobRef.current }); };
 
   const editFact = (id: string, patch: Partial<SiteFact>) => setFacts((all) => all.map((f) => (f.id === id ? { ...f, ...patch } : f)));
 
@@ -409,6 +480,61 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
             <ul className="mt-1 list-disc pl-4">{claims.map((claim, i) => <li key={`${claim.line}-${claim.token}-${i}`}>{describeClaim(claim, lines)}</li>)}</ul>
             <p className="mt-1">Edit the line, or add the fact to the ticked facts or the offer.</p>
           </div>
+        )}
+
+        {canVersions && (
+          <section className="flex flex-col gap-2 rounded-md border border-fg/10 p-2 text-xs text-fg-muted" aria-label="Versions to test" data-testid="reel-versions">
+            <h3 className="text-sm font-semibold text-fg">Versions to test</h3>
+            <p>Your script stays version 1. The other versions keep the body as it is and change only the first line and the last line. Post them and compare the real results yourself: this tool does not say which one will win.</p>
+            {!splitScriptParts(lines)?.cta && <p data-testid="reel-vnocta">Your last line is not marked as a call to action, so only the first line changes.</p>}
+            <div className="flex flex-wrap items-center gap-3">
+              <span>How many in all</span>
+              {VARIANT_COUNTS.map((n) => (
+                <label key={n} className="flex items-center gap-1"><input type="radio" name="reel-vcount" checked={vCount === n} disabled={busy !== null} onChange={() => { setVCount(n); setVariants([]); setVResults({}); setVNote(''); setVConfirm(false); }} data-testid={`reel-vcount-${n}`} /> {n}</label>
+              ))}
+            </div>
+            <p data-testid="reel-vcost">{(() => {
+              const cost = variants.length ? variantCost(chosenVariants) : plannedCost(lines, vCount);
+              return `${variants.length ? 'This will take' : 'Up to'}: ${variants.length ? '' : '1 question to the writing model, then '}${cost.spokenLines} lines to speak (about ${cost.spokenCharacters} letters; the Edge voice is free, it matters only for a voice paid by the letter) and ${cost.renders} videos to make. The body is spoken once and shared.`;
+            })()}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" className="app-button app-secondary" disabled={busy !== null} onClick={() => void writeVersions()} data-testid="reel-vwrite">{busy === 'variants' ? 'Writing…' : variants.length ? 'Write them again' : `Write ${alternativesNeeded(vCount)} other versions`}</button>
+            </div>
+            {vNote && <p role="status" data-testid="reel-vnote">{vNote}</p>}
+            {variants.length > 0 && (
+              <>
+                <ul className="flex flex-col gap-1.5" aria-label="Versions" data-testid="reel-vlist">
+                  {variants.map((variant) => {
+                    const flags = variantFlags[variant.number] ?? [];
+                    const result = vResults[variant.number];
+                    return (
+                      <li key={variant.number} className="flex flex-col gap-0.5">
+                        <label className="flex items-start gap-2">
+                          <input type="checkbox" className="mt-0.5" checked={vSelected[variant.number] !== false} disabled={busy === 'versions'} onChange={(e) => setVSelected((all) => ({ ...all, [variant.number]: e.target.checked }))} />
+                          <span className="min-w-0 flex-1 text-fg"><b>{variant.label}{variant.number === 1 ? ' (your script)' : ''}</b>: {variant.hook}{variant.cta ? <> … <i>{variant.cta}</i></> : null}</span>
+                        </label>
+                        {flags.length > 0 && <p className="pl-6 text-amber-600 dark:text-amber-400" data-testid="reel-vflag">Needs review, will not be made: {flags.map((c) => `“${c.token}”`).join(', ')} is not in your script, facts or offer.</p>}
+                        {result && result.status !== 'waiting' && result.status !== 'needs-review' && (
+                          <p className="pl-6 text-[11px]" data-testid={`reel-vstatus-${result.status}`}>{result.status === 'done' ? `Saved: ${result.path}` : result.status === 'error' ? `Failed: ${result.error}` : result.status === 'skipped' ? 'Skipped.' : `${result.status}…`}</p>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+                {vConfirm && (
+                  <div className="rounded-md border border-amber-500/50 bg-amber-500/10 p-2 text-fg" role="alert" data-testid="reel-vconfirm">
+                    <p>This makes {chosenVariants.length} videos, one after another, and may take a while. Make them?</p>
+                    <div className="mt-1 flex gap-2"><button type="button" className="app-button app-primary" onClick={() => void makeVersions()} data-testid="reel-vconfirm-yes">Yes, make {chosenVariants.length} videos</button><button type="button" className="app-button app-secondary" onClick={() => setVConfirm(false)}>Not now</button></div>
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" className="app-button app-primary" disabled={!chosenVariants.length || !voiceName || busy !== null} onClick={() => void makeVersions()} data-testid="reel-vmake">{busy === 'versions' ? `Making videos… ${Math.round(progress * 100)}%` : `Make ${chosenVariants.length} videos`}</button>
+                  {busy === 'versions' && <button type="button" className="app-button app-secondary" onClick={stopVersions} data-testid="reel-vstop">Stop</button>}
+                  {vFolder && <span className="break-all text-[11px]">Saving to {vFolder}</span>}
+                </div>
+              </>
+            )}
+          </section>
         )}
 
         <div className="flex flex-wrap items-center gap-2">
