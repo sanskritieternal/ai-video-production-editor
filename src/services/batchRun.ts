@@ -86,6 +86,14 @@ export type BatchRunOptions = {
   total?: number;
   /** Pause by itself after this many failures in a row (0 turns it off). */
   pauseAfterFailures?: number;
+  /** Tries an item again this many times when it failed for a reason that may pass (a timeout, a busy server). 0 = never. */
+  retries?: number;
+  /** Which failures are worth another try. Defaults to isTransientFailure. */
+  isRetryable?: (error?: string) => boolean;
+  /** Wait before try number n (1-based). Defaults to 5 s, 10 s, 15 s ... */
+  retryDelayMs?: (attempt: number) => number;
+  sleep?: (ms: number) => Promise<void>;
+  onRetry?: (id: string, attempt: number, error?: string) => void;
 };
 
 export type BatchRun = {
@@ -98,6 +106,24 @@ export type BatchRun = {
 
 export const DEFAULT_PAUSE_AFTER_FAILURES = 3;
 
+/** A failure that may pass by itself: the server was slow, busy or briefly unreachable. Not a refused key, a missing frame or a bad request. */
+export const isTransientFailure = (error?: string): boolean => {
+  const text = String(error || '');
+  if (!text) return false;
+  if (/\b(401|403)\b|PERMISSION_DENIED|API key|No storyboard frame|needs a (recorded|reference|start)/i.test(text)) return false;
+  return /timed? ?out|timeout|ETIMEDOUT|ECONNRESET|ECONNREFUSED|socket hang up|fetch failed|failed to fetch|network|overloaded|busy|\b(429|500|502|503|504)\b/i.test(text);
+};
+
+/** One line on what to do next, for the notice when a batch pauses by itself. */
+export const suggestNextStep = (error?: string): string => {
+  const text = String(error || '');
+  if (/timed? ?out|timeout|ETIMEDOUT/i.test(text)) return 'Timeouts usually mean the video server is busy or stuck. Check that it is running and not overloaded, then Resume. If it is just slow, raise "Request timeout" under Settings > Custom video, or switch to another video model.';
+  if (/ECONNREFUSED|fetch failed|failed to fetch|ECONNRESET|socket hang up|network/i.test(text)) return 'The video server could not be reached. Start it or check its address in Settings, then Resume.';
+  if (/\b429\b|quota|rate.?limit|RESOURCE_EXHAUSTED/i.test(text)) return 'The provider is limiting requests. Wait a while and Resume, or switch to another video model.';
+  if (/\b(401|403)\b|PERMISSION_DENIED|API key/i.test(text)) return 'The provider refused the key. Check it in Settings, then Resume.';
+  return 'Open the failed list for the reason on each shot. Fix the cause and Resume, or switch to another video model.';
+};
+
 export const estimateBatchEtaMs = (durationsMs: number[], itemsLeft: number, parallel: number): number | null => {
   if (!durationsMs.length || itemsLeft <= 0) return itemsLeft <= 0 ? 0 : null;
   const recent = durationsMs.slice(-8);
@@ -109,6 +135,10 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
   const now = options.now || (() => Date.now());
   const parallel = Math.max(1, Math.floor(options.parallel || 1));
   const pauseAfter = options.pauseAfterFailures ?? DEFAULT_PAUSE_AFTER_FAILURES;
+  const retries = Math.max(0, Math.floor(options.retries || 0));
+  const isRetryable = options.isRetryable || isTransientFailure;
+  const retryDelay = options.retryDelayMs || ((attempt: number) => 5000 * attempt);
+  const sleep = options.sleep || ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const pending = [...options.queue];
   const active: string[] = [];
   const completed = [...(options.completed || [])];
@@ -155,9 +185,17 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
         active.push(id);
         emit();
         const began = now();
-        let result: BatchItemResult;
-        try { result = await options.runItem(id); }
-        catch (error) { result = { ok: false, error: error instanceof Error ? error.message : String(error) }; }
+        let result: BatchItemResult = false;
+        for (let attempt = 0; ; attempt += 1) {
+          try { result = await options.runItem(id); }
+          catch (error) { result = { ok: false, error: error instanceof Error ? error.message : String(error) }; }
+          const failedNow = typeof result === 'boolean' ? !result : !result.ok;
+          const detailNow = typeof result === 'boolean' ? undefined : result;
+          if (!failedNow || attempt >= retries || detailNow?.fatal || status !== 'running' || !isRetryable(detailNow?.error)) break;
+          options.onRetry?.(id, attempt + 1, detailNow?.error);
+          await sleep(retryDelay(attempt + 1));
+          if (status !== 'running') break; // paused or stopped while waiting: keep the failure
+        }
         active.splice(active.indexOf(id), 1);
         const ok = typeof result === 'boolean' ? result : result.ok;
         if (ok) {

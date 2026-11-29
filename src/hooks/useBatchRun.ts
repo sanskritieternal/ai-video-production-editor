@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  createBatchRun, createStartGate, planBatchQueue, describeBatchProgress, checkpointFromSnapshot, unresolvedFailures, isBatchSettled, saveBatchCheckpoint, loadBatchCheckpoint, pendingFromCheckpoint, resumeFromCheckpoint,
+  createBatchRun, createStartGate, planBatchQueue, describeBatchProgress, checkpointFromSnapshot, unresolvedFailures, isBatchSettled, saveBatchCheckpoint, loadBatchCheckpoint, pendingFromCheckpoint, resumeFromCheckpoint, suggestNextStep,
   type StartGate, type BatchCheckpoint, type BatchFailure, type BatchItem, type BatchItemResult, type BatchPlanMode, type BatchPlanOptions, type BatchRun, type BatchSnapshot,
 } from '../services/batchRun';
 import { startTask, type TaskHandle, type TaskKind } from '../services/taskCenter';
@@ -59,6 +59,10 @@ export type UseBatchRunOptions = {
   beforeStartAsk?: (queue: string[]) => Promise<boolean>;
   /** Something to warn about before these items run. A warning always asks for confirmation. */
   beforeStart?: (queue: string[]) => string | null;
+  /** Try an item again this many times when it failed for a reason that may pass (timeout, busy server) before it counts as failed. */
+  retries?: number;
+  /** Pause by itself after this many failed items in a row (default 3). */
+  pauseAfterFailures?: number;
 };
 
 const ACTIVE: BatchSnapshot['status'][] = ['running', 'pausing', 'paused', 'stopping'];
@@ -73,6 +77,7 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
   const [checkpoint, setCheckpoint] = useState<BatchCheckpoint | null>(null);
   const optionsRef = useRef(options);
   optionsRef.current = options;
+  const startRef = useRef<(mode: BatchPlanMode, planOptions?: BatchPlanOptions) => Promise<boolean>>(async () => false);
 
   // The run calls whatever the page's handlers are right now, not the ones from when it started.
   entry.runItem = options.runItem;
@@ -135,6 +140,11 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
     });
     const run = createBatchRun({
       queue, mode, total, parallel: current.parallel,
+      retries: current.retries, pauseAfterFailures: current.pauseAfterFailures,
+      onRetry: (id, attempt, error) => {
+        const total = current.retries || 0;
+        target.task?.update({ message: `Retrying ${target.labelOf(id)} (try ${attempt + 1} of ${total + 1})${error ? ` · ${error}` : ''}` });
+      },
       completed: carried?.completed, failed: carried?.failed,
       runItem: async (id) => {
         const began = Date.now();
@@ -157,7 +167,23 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
           const recent = next.failed.slice(-3);
           const names = recent.map((failure) => target.labelOf(failure.id)).join(', ');
           const reason = recent[recent.length - 1]?.error;
-          notify(`${current.title} paused: ${next.pauseReason}${names ? ` Failed: ${names}.` : ''}${reason ? ` Reason: ${reason}` : ''}\nOpen "${next.failed.length} failed" on the page for the full list. Fix the cause and press Resume, or Stop.`, { tone: 'warning' });
+          const retried = current.retries ? ` after ${current.retries} ${current.retries === 1 ? 'retry' : 'retries'}` : '';
+          const failedIds = next.failed.map((failure) => failure.id);
+          notify(`${current.title} paused: ${next.pauseReason}${retried ? ` (tried again${retried})` : ''}${names ? ` Failed: ${names}.` : ''}${reason ? ` Reason: ${reason}` : ''}\nNext step: ${suggestNextStep(reason || next.pauseReason)}\nOpen "${next.failed.length} failed" on the page for the full list.`, {
+            tone: 'warning',
+            sticky: true,
+            actions: [
+              { label: 'Resume, skip failed', onSelect: () => target.run?.resume() },
+              {
+                label: `Retry only the ${failedIds.length} failed`,
+                onSelect: () => {
+                  // Ends this batch (what is done is kept) and films just the failed items again.
+                  target.run?.stop();
+                  setTimeout(() => { void startRef.current('failed', { failedIds }); }, 0);
+                },
+              },
+            ],
+          });
         }
         announce();
       },
@@ -227,6 +253,7 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
   const start = useCallback((mode: BatchPlanMode, planOptions: BatchPlanOptions = {}) => (
     liveFor(key).gate.run(() => startUnlocked(mode, planOptions), false)
   ), [key, startUnlocked]);
+  startRef.current = start;
 
   const checkpointLeft = useMemo(() => (checkpoint ? pendingFromCheckpoint(checkpoint, items) : []), [checkpoint, items]);
 

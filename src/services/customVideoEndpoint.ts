@@ -6,6 +6,14 @@ export type CustomVideoJobState = {
   message?: string;
 };
 
+export const DEFAULT_CUSTOM_VIDEO_REQUEST_TIMEOUT_SEC = 300;
+
+/** The per-request timeout in ms: the saved setting (30 to 3600 s), or 300 s. Self-hosted models can answer slowly under load; it was a fixed 120 s before 3.2.129. */
+export const customVideoRequestTimeoutMs = (config: { requestTimeoutSec?: number }): number => {
+  const seconds = Number(config.requestTimeoutSec);
+  return Math.round((Number.isFinite(seconds) && seconds >= 30 && seconds <= 3600 ? seconds : DEFAULT_CUSTOM_VIDEO_REQUEST_TIMEOUT_SEC) * 1000);
+};
+
 const loopbackHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 export const normalizeCustomVideoBaseUrl = (value: string): string => {

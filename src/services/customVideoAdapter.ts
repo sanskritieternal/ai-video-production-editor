@@ -1,7 +1,7 @@
 import type { MediaItem } from '../types';
 import { generateVeoStudioVideo } from './veoStudioVideo.ts';
 import { localHttp, type LocalHttpResult } from './localLlmService.ts';
-import { normalizeCustomVideoBaseUrl, readCustomVideoField, resolveCustomVideoUrl, waitForCustomVideoJob, type CustomVideoJobState } from './customVideoEndpoint.ts';
+import { DEFAULT_CUSTOM_VIDEO_REQUEST_TIMEOUT_SEC, customVideoRequestTimeoutMs, normalizeCustomVideoBaseUrl, readCustomVideoField, resolveCustomVideoUrl, waitForCustomVideoJob, type CustomVideoJobState } from './customVideoEndpoint.ts';
 import { trackTask } from './taskCenter.ts';
 
 /** A declarative mapping for a self-hosted JSON video API. No executable user code is evaluated. */
@@ -25,8 +25,12 @@ export type CustomVideoAdapterConfig = {
   authValue?: string;
   pollIntervalMs?: number;
   maxPolls?: number;
+  /** How long one request to the video server (submit, status check) may take before it counts as timed out. */
+  requestTimeoutSec?: number;
   durationOptions?: number[];
 };
+
+export { DEFAULT_CUSTOM_VIDEO_REQUEST_TIMEOUT_SEC, customVideoRequestTimeoutMs };
 
 export type CustomVideoInput = {
   resumeJobId?: string;
@@ -121,6 +125,7 @@ const renderBody = (template: string, values: Record<string, string | number>): 
 /** Validate the saved mapping without sending a request to the user's server. */
 export const validateCustomVideoAdapterConfig = (config: CustomVideoAdapterConfig, requireComplete = false): void => {
   if (config.protocol && !['json', 'veo-studio'].includes(config.protocol)) throw new Error('Unknown custom video API type.');
+  if (config.requestTimeoutSec !== undefined && (!Number.isFinite(config.requestTimeoutSec) || config.requestTimeoutSec < 30 || config.requestTimeoutSec > 3600)) throw new Error('Request timeout must be between 30 and 3600 seconds.');
   if (config.protocol === 'veo-studio') {
     if (config.baseUrl?.trim()) normalizeCustomVideoBaseUrl(config.baseUrl);
     else if (requireComplete) throw new Error('Set the VEO Studio base URL.');
@@ -217,7 +222,7 @@ const generateWithCustomVideoAdapterInner = async (
   };
   const submitUrl = resolveCustomVideoUrl(config.baseUrl, renderTemplate(config.submitPath, values));
   options.onProgress?.('Submitting to custom video server…');
-  const submitted = await http(submitUrl, { method: 'POST', headers, body: renderBody(config.requestBody, values), timeoutMs: 120000 });
+  const submitted = await http(submitUrl, { method: 'POST', headers, body: renderBody(config.requestBody, values), timeoutMs: customVideoRequestTimeoutMs(config) });
   let state: CustomVideoJobState;
   if (submitted.base64) {
     if (!submitted.ok) throw new Error(`Custom video server returned HTTP ${submitted.status}.`);
@@ -228,7 +233,7 @@ const generateWithCustomVideoAdapterInner = async (
   if (state.status === 'pending') {
     state = await waitForCustomVideoJob(state, async (id) => {
       const pollUrl = resolveCustomVideoUrl(config.baseUrl, renderTemplate(config.statusPath!, { ...values, jobId: encodeURIComponent(id) }));
-      const response = await http(pollUrl, { headers, timeoutMs: 120000 });
+      const response = await http(pollUrl, { headers, timeoutMs: customVideoRequestTimeoutMs(config) });
       if (response.base64 && !response.ok) throw new Error(`Custom video server returned HTTP ${response.status}.`);
       return response.base64 ? { status: 'complete', id, videoBase64: response.base64 } : withDownloadPath(parseState(parseJson(response), config, id));
     }, { maxPolls: config.maxPolls, intervalMs: config.pollIntervalMs, sleep: options.sleep, onProgress: options.onProgress, isCancelled: options.isCancelled });
