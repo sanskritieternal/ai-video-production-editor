@@ -216,7 +216,7 @@ const tools: StudioTool[] = [
     parameters: {
       type: 'object',
       properties: {
-        prompt: { type: 'string', description: 'z. B. „Whoosh, Einschlag, Regen auf Blechdach“' },
+        prompt: { type: 'string', description: 'For example "whoosh, impact, rain on a tin roof".' },
         duration: { type: 'number', minimum: 2, maximum: 60, description: 'seconds (default 6)' },
         ...PLACE_PROPS,
         confirm: CONFIRM,

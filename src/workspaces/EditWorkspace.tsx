@@ -2107,11 +2107,11 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
                 >
                     <Frame size={13} />
                 </button>
-                <select value={guides} onChange={(e) => setGuides(e.target.value as typeof guides)} className="ppx-select" title="Hilfslinien" data-automation-id="pp.program.guides">
+                <select value={guides} onChange={(e) => setGuides(e.target.value as typeof guides)} className="ppx-select" title="Guides" data-automation-id="pp.program.guides">
                     <option value="off">No guides</option>
-                    <option value="thirds">Drittel</option>
-                    <option value="safe">Sicherheitsbereiche</option>
-                    <option value="both">Drittel + Sicherheit</option>
+                    <option value="thirds">Thirds</option>
+                    <option value="safe">Safe areas</option>
+                    <option value="both">Thirds + safe areas</option>
                 </select>
                 <select value={mask} onChange={(e) => setMask(e.target.value)} className="ppx-select" title="Aspect-ratio mask" data-automation-id="pp.program.mask">
                     {MASK_PRESETS.map((preset) => <option key={preset.id} value={preset.id}>{preset.id === 'none' ? 'No mask' : preset.label}</option>)}

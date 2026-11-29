@@ -25,6 +25,19 @@ test('the six German texts the improved audit found in the live app (APP-166) ar
   }
 });
 
+test('German found in the Export, Edit and Set Design workspaces (APP-166) is flagged; its English replacement is not', () => {
+  const german = ['VBR, 1 Durchgang', 'CBR (konstant)', 'Maximale Bitrate', 'Hilfslinien', 'Sicherheitsbereiche', 'Tageslicht (Sonne)',
+    'Stufenlinse 1 kW', 'Strg+Num1', 'Vorne', 'Hinten', 'Alles zeigen', 'Gehen (Walk)', 'Kameraperspektive', 'Orthografisch',
+    'Brennweite', 'Referenzframe', 'kein Shot', 'Ziffern als Numpad', 'Weniger', 'Kameradaten', 'Bodenraster', 'Drahtgitter'];
+  const english = ['VBR, single pass', 'CBR (constant)', 'Maximum bitrate', 'Bitrate mode', 'Guides', 'Safe areas', 'Thirds + safe areas',
+    'Daylight (sun)', 'Fresnel 1 kW', 'Ctrl+Num1', 'Front', 'Back', 'Left', 'Top', 'Bottom', 'Frame all', 'Walk', 'Camera perspective',
+    'Perspective / Orthographic', 'Focal length', 'Reference frame', 'No shot', 'Number row as Numpad', 'Decrease', 'Camera data',
+    'Floor grid', 'Wireframe', 'Move', 'Rotate', 'Scale', 'Duplicate', 'Environment HDRI', 'Switch workspace', 'Render job', 'Sort by',
+    'Restore (`)', 'Maximize panel', 'Program In/Out', 'Color page', 'Links'];
+  for (const text of german) assert.equal(isLikelyGerman(text), true, text);
+  for (const text of english) assert.equal(isLikelyGerman(text), false, text);
+});
+
 test('a function word makes a short phrase German, a word ending makes a long word German', () => {
   assert.equal(isLikelyGerman('Speichern und schließen'), true);
   assert.equal(isLikelyGerman('Nicht verfügbar'), true);

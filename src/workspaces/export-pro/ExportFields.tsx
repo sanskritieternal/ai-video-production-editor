@@ -275,15 +275,15 @@ export const VideoFields: React.FC<FieldEnv & { sourceLabel?: string }> = ({ set
             {!prores ? (
                 <>
                     {ff ? (
-                        <Field label="Bitratencodierung">
-                            <Select aid="export.settings.video.bitrateMode" value={video.bitrateMode} options={[{ value: 'vbr', label: 'VBR, 1 Durchgang' }, { value: 'cbr', label: 'CBR (konstant)' }]} onChange={(value) => v({ bitrateMode: value })} />
+                        <Field label="Bitrate mode">
+                            <Select aid="export.settings.video.bitrateMode" value={video.bitrateMode} options={[{ value: 'vbr', label: 'VBR, single pass' }, { value: 'cbr', label: 'CBR (constant)' }]} onChange={(value) => v({ bitrateMode: value })} />
                         </Field>
                     ) : null}
                     <Field label="Target bitrate">
                         <NumberInput aid="export.settings.video.bitrate" value={Math.round(video.bitrateKbps / 100) / 10} min={0.5} max={800} step={0.5} unit="Mbit/s" onChange={(mbps) => v({ bitrateKbps: Math.round(mbps * 1000) })} />
                     </Field>
                     {ff && video.bitrateMode === 'vbr' ? (
-                        <Field label="Maximale Bitrate">
+                        <Field label="Maximum bitrate">
                             <NumberInput aid="export.settings.video.maxBitrate" value={Math.round(video.maxBitrateKbps / 100) / 10} min={0.5} max={1000} step={0.5} unit="Mbit/s" onChange={(mbps) => v({ maxBitrateKbps: Math.round(mbps * 1000) })} />
                         </Field>
                     ) : null}

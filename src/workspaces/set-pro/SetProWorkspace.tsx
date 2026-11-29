@@ -53,10 +53,10 @@ const shortcut = (id: string) => getCommand(id)?.shortcut;
 type MenuState = { kind: 'add' | 'delete' | 'shading' | 'context' | 'header'; x: number; y: number; header?: string } | null;
 
 const LIGHT_PRESETS: Array<{ label: string; hint: string; args: Record<string, unknown> }> = [
-  { label: 'Tageslicht (Sonne)', hint: '5600 K, 4 W/m²', args: { lightType: 'sun', name: 'Sonne', temperature: 5600, power: 4, location: [4, -6, 8], lookAtPoint: [0, 0, 0] } },
+  { label: 'Daylight (sun)', hint: '5600 K, 4 W/m²', args: { lightType: 'sun', name: 'Sun', temperature: 5600, power: 4, location: [4, -6, 8], lookAtPoint: [0, 0, 0] } },
   { label: 'Window light', hint: 'Area 2 × 1.5 m, 6500 K', args: { lightType: 'area', name: 'Window', temperature: 6500, power: 150, size: 2, sizeY: 1.5, location: [0, -3, 1.6], lookAtPoint: [0, 0, 1.2] } },
-  { label: 'Stufenlinse 1 kW', hint: 'Spot 30°, 3200 K', args: { lightType: 'spot', name: 'Stufenlinse', temperature: 3200, power: 600, spotSize: 30, spotBlend: 0.25, location: [3, -3, 3], lookAtPoint: [0, 0, 1] } },
-  { label: 'Praktikable', hint: 'Punkt, 2700 K, 60 W', args: { lightType: 'point', name: 'Praktikable', temperature: 2700, power: 60, location: [0, 0, 1.8] } },
+  { label: 'Fresnel 1 kW', hint: 'Spot 30°, 3200 K', args: { lightType: 'spot', name: 'Fresnel', temperature: 3200, power: 600, spotSize: 30, spotBlend: 0.25, location: [3, -3, 3], lookAtPoint: [0, 0, 1] } },
+  { label: 'Practical', hint: 'Point, 2700 K, 60 W', args: { lightType: 'point', name: 'Practical', temperature: 2700, power: 60, location: [0, 0, 1.8] } },
   { label: 'Fill light', hint: 'Area 1 × 1 m, 5600 K', args: { lightType: 'area', name: 'Fill', temperature: 5600, power: 40, size: 1, location: [-2.5, -2, 1.5], lookAtPoint: [0, 0, 1.2] } },
 ];
 
@@ -149,7 +149,7 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
         .replace('added to media', 'in media')
         .replace(/^set on shot (\d+)$/, 'on shot $1')
         .replace(/^added to reference (.+)$/, 'on reference “$1”'));
-      showToast(`Referenzframe gespeichert${notes.length ? `: ${notes.join(', ')}` : ''}.`);
+      showToast(`Reference frame saved${notes.length ? `: ${notes.join(', ')}` : ''}.`);
     } catch (error) {
       showToast(error instanceof Error ? error.message : String(error));
     } finally {
@@ -243,12 +243,12 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
   const objectItems = (): PopupItem[] => {
     const isCamera = activeObject?.kind === 'camera';
     return [
-      { label: 'Verschieben', shortcut: 'G', onSelect: () => viewportRef.current?.startModal('grab'), disabled: !ui.selectedIds.length },
-      { label: 'Drehen', shortcut: 'R', onSelect: () => viewportRef.current?.startModal('rotate'), disabled: !ui.selectedIds.length },
-      { label: 'Skalieren', shortcut: 'S', onSelect: () => viewportRef.current?.startModal('scale'), disabled: !ui.selectedIds.length },
+      { label: 'Move', shortcut: 'G', onSelect: () => viewportRef.current?.startModal('grab'), disabled: !ui.selectedIds.length },
+      { label: 'Rotate', shortcut: 'R', onSelect: () => viewportRef.current?.startModal('rotate'), disabled: !ui.selectedIds.length },
+      { label: 'Scale', shortcut: 'S', onSelect: () => viewportRef.current?.startModal('scale'), disabled: !ui.selectedIds.length },
       { kind: 'separator' },
-      { label: 'Duplizieren', shortcut: 'Shift+D', icon: <Copy size={14} />, onSelect: () => viewportRef.current?.startModal('grab', true), disabled: !ui.selectedIds.length },
-      { label: 'Umbenennen', shortcut: 'F2', onSelect: () => ui.activeId && setRenamingId(ui.activeId), disabled: !ui.activeId },
+      { label: 'Duplicate', shortcut: 'Shift+D', icon: <Copy size={14} />, onSelect: () => viewportRef.current?.startModal('grab', true), disabled: !ui.selectedIds.length },
+      { label: 'Rename', shortcut: 'F2', onSelect: () => ui.activeId && setRenamingId(ui.activeId), disabled: !ui.activeId },
       { label: 'Hide', shortcut: 'H', onSelect: () => run('object.hide'), disabled: !ui.selectedIds.length },
       { label: 'Show all', shortcut: 'Alt+H', onSelect: () => run('object.hide', { unhideAll: true }) },
       { label: 'Reset position', shortcut: 'Alt+G', onSelect: () => ui.selectedIds.forEach((id) => run('object.transform', { object: id, location: [0, 0, 0] })), disabled: !ui.selectedIds.length },
@@ -258,7 +258,7 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
         { label: 'Set as active camera', shortcut: 'Ctrl+Num0', icon: <Video size={14} />, onSelect: () => { run('camera.set_active', { object: activeObject!.object.id }); run('view.camera', { on: true }); } },
       ] as PopupItem[] : []),
       ...(activeObject && activeObject.kind !== 'asset' ? [
-        { label: 'Auf Auswahlmitte ausrichten', onSelect: () => {
+        { label: 'Align to selection center', onSelect: () => {
           const others = ui.selectedIds.filter((id) => id !== activeObject.object.id);
           if (others.length) run('object.aim', { object: activeObject.object.id, lookAt: others[0] });
           else showToast('Select a second object with Shift-click, then align.');
@@ -273,17 +273,17 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
     { label: 'Align Active Camera to View', shortcut: 'Ctrl+Alt+Num0', onSelect: () => run('camera.from_view') },
     { label: 'Add Camera from View', onSelect: addCameraFromView },
     { kind: 'separator' },
-    { label: 'Vorne', shortcut: 'Num1', onSelect: () => run('view.preset', { view: 'front' }) },
-    { label: 'Hinten', shortcut: 'Strg+Num1', onSelect: () => run('view.preset', { view: 'back' }) },
-    { label: 'Rechts', shortcut: 'Num3', onSelect: () => run('view.preset', { view: 'right' }) },
-    { label: 'Links', shortcut: 'Strg+Num3', onSelect: () => run('view.preset', { view: 'left' }) },
-    { label: 'Oben', shortcut: 'Num7', onSelect: () => run('view.preset', { view: 'top' }) },
-    { label: 'Unten', shortcut: 'Strg+Num7', onSelect: () => run('view.preset', { view: 'bottom' }) },
-    { label: 'Perspektive/Orthografisch', shortcut: 'Num5', onSelect: () => run('view.toggle_ortho') },
+    { label: 'Front', shortcut: 'Num1', onSelect: () => run('view.preset', { view: 'front' }) },
+    { label: 'Back', shortcut: 'Ctrl+Num1', onSelect: () => run('view.preset', { view: 'back' }) },
+    { label: 'Right', shortcut: 'Num3', onSelect: () => run('view.preset', { view: 'right' }) },
+    { label: 'Left', shortcut: 'Ctrl+Num3', onSelect: () => run('view.preset', { view: 'left' }) },
+    { label: 'Top', shortcut: 'Num7', onSelect: () => run('view.preset', { view: 'top' }) },
+    { label: 'Bottom', shortcut: 'Ctrl+Num7', onSelect: () => run('view.preset', { view: 'bottom' }) },
+    { label: 'Perspective/Orthographic', shortcut: 'Num5', onSelect: () => run('view.toggle_ortho') },
     { kind: 'separator' },
-    { label: 'Alles zeigen', shortcut: 'Pos1', onSelect: () => run('view.frame', { what: 'all' }) },
+    { label: 'Frame all', shortcut: 'Home', onSelect: () => run('view.frame', { what: 'all' }) },
     { label: 'Frame selected', shortcut: 'Num ,', onSelect: () => run('view.frame', { what: 'selected' }), disabled: !ui.selectedIds.length },
-    { label: 'Gehen (Walk)', shortcut: 'Shift+`', icon: <Footprints size={14} />, onSelect: () => viewportRef.current?.startWalk() },
+    { label: 'Walk', shortcut: 'Shift+`', icon: <Footprints size={14} />, onSelect: () => viewportRef.current?.startWalk() },
     { label: 'Export as Blender script…', onSelect: exportBlender, automationId: 'setdesign-export-blender' },
     { kind: 'separator' },
     { label: ui.sidebar ? 'Hide sidebar' : 'Sidebar', shortcut: 'N', onSelect: () => bus.setUi({ sidebar: !ui.sidebar }) },
@@ -292,16 +292,16 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
   ];
 
   const selectItems: PopupItem[] = [
-    { label: 'Alles', shortcut: 'A', onSelect: () => run('select.all') },
-    { label: 'Nichts', shortcut: 'Alt+A', onSelect: () => run('select.all', { deselect: true }) },
-    { kind: 'section', label: 'Nach Typ' },
+    { label: 'All', shortcut: 'A', onSelect: () => run('select.all') },
+    { label: 'None', shortcut: 'Alt+A', onSelect: () => run('select.all', { deselect: true }) },
+    { kind: 'section', label: 'By type' },
     { label: 'Cameras', onSelect: () => run('select.set', { objects: (scene.cameras || []).filter((c) => !c.hidden).map((c) => c.id) }) },
     { label: 'Lights', onSelect: () => run('select.set', { objects: scene.lights.filter((l) => !l.hidden && l.type !== 'ambient').map((l) => l.id) }) },
     { label: 'Objects', onSelect: () => run('select.set', { objects: scene.assets.filter((a) => !a.hidden && !a.locked).map((a) => a.id) }) },
   ];
 
   const shadingItems: PopupItem[] = [
-    { label: 'Drahtgitter', icon: <Globe size={14} />, onSelect: () => run('view.shading', { mode: 'wireframe' }) },
+    { label: 'Wireframe', icon: <Globe size={14} />, onSelect: () => run('view.shading', { mode: 'wireframe' }) },
     { label: 'Solid', icon: <Circle size={14} />, onSelect: () => run('view.shading', { mode: 'solid' }) },
     { label: 'Material Preview', icon: <Palette size={14} />, onSelect: () => run('view.shading', { mode: 'material' }) },
     { label: 'Rendered', icon: <SunMedium size={14} />, onSelect: () => run('view.shading', { mode: 'rendered' }) },
@@ -339,7 +339,7 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
       {active && (
         <div className="sdx-left__section">
           <div className="sdx-left__title">{active.name}</div>
-          <Prop label="Brennweite"><NumberField value={active.lensMm} unit="mm" digits={1} step={1} min={1} max={2000} onBegin={() => bus.beginInteraction('Brennweite')} onEnd={(c) => bus.endInteraction(c)} onChange={(v) => run('object.update', { object: active.id, lensMm: v })} automationId="setdesign-camtab-lens" /></Prop>
+          <Prop label="Focal length"><NumberField value={active.lensMm} unit="mm" digits={1} step={1} min={1} max={2000} onBegin={() => bus.beginInteraction('Focal length')} onEnd={(c) => bus.endInteraction(c)} onChange={(v) => run('object.update', { object: active.id, lensMm: v })} automationId="setdesign-camtab-lens" /></Prop>
           <div className="sdx-chips">
             {LENS_PRESETS_MM.map((mm) => <button key={mm} type="button" className={`sdx-chip${Math.abs(active.lensMm - mm) < 0.05 ? ' is-on' : ''}`} onClick={() => run('object.update', { object: active.id, lensMm: mm })}>{mm}</button>)}
           </div>
@@ -366,7 +366,7 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
         <Prop label="Passepartout"><NumberField value={ui.overlays.passepartout} digits={2} step={0.05} min={0} max={1} slider onChange={(v) => run('view.overlays', { passepartout: v })} /></Prop>
       </div>
       <div className="sdx-left__section" data-automation-id="setdesign-capture-panel">
-        <div className="sdx-left__title"><Camera size={14} /> Referenzframe</div>
+        <div className="sdx-left__title"><Camera size={14} /> Reference frame</div>
         <div className="sdx-seg" style={{ width: '100%' }}>
           {([['beauty', 'View'], ['clay', 'Clay'], ['depth', 'Depth']] as const).map(([id, label]) => (
             <button key={id} type="button" style={{ flex: 1 }} className={capturePass === id ? 'is-on' : ''} onClick={() => setCapturePass(id)} data-automation-id={`setdesign-capture-pass-${id}`}>{label}</button>
@@ -374,11 +374,11 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
         </div>
         <Prop label="Storyboard">
           <select className="sdx-select" style={{ width: '100%' }} value={captureShot} onChange={(event) => setCaptureShot(event.target.value)} data-automation-id="setdesign-capture-shot">
-            <option value="">kein Shot</option>
+            <option value="">No shot</option>
             {shotPrompts.map((shot) => <option key={shot.shot} value={shot.shot}>Shot {shot.shot}{shot.description ? ` – ${shot.description.slice(0, 32)}` : ''}</option>)}
           </select>
         </Prop>
-        <Prop label="Referenz">
+        <Prop label="Reference">
           <select className="sdx-select" style={{ width: '100%' }} value={captureReference} onChange={(event) => setCaptureReference(event.target.value)} data-automation-id="setdesign-capture-reference">
             <option value="">none</option>
             {[...references].sort((a, b) => (a.type === 'environment' ? -1 : 0) - (b.type === 'environment' ? -1 : 0)).map((ref) => <option key={ref.id} value={ref.id}>{ref.type === 'environment' ? 'Location' : ref.type === 'character' ? 'Character' : ref.type === 'product' ? 'Product' : 'Prop'}: {ref.name}</option>)}
@@ -386,7 +386,7 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
         </Prop>
         <button type="button" className="sdx-btn sdx-btn--primary" disabled={capturing || !active} onClick={() => void capture()} data-automation-id="setdesign-capture"><Camera size={13} /> {capturing ? 'Rendering…' : `Capture (${output.width} × ${output.height})`}</button>
         <div className="sdx-note">Renders the active camera to Media without grids or icons. Clay uses neutral gray; in Depth, brighter means nearer—useful as a structure guide for image and editing models.</div>
-        {lastCapture?.url && <img className="sdx-thumb" src={lastCapture.url} alt="Letzter Referenzframe" />}
+        {lastCapture?.url && <img className="sdx-thumb" src={lastCapture.url} alt="Last reference frame" />}
         {active && (
           <div className="sdx-prompt" style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>
             <span style={{ flex: 1 }}>{describeCamera(active, output.width / output.height).en}</span>
@@ -420,8 +420,8 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
         ))}
       </div>
       <div className="sdx-left__section">
-        <div className="sdx-left__title">Welt</div>
-        <Prop label="Umgebung"><NumberField value={scene.world?.strength ?? 0.6} digits={2} step={0.05} min={0} max={5} onBegin={() => bus.beginInteraction('Welt')} onEnd={(c) => bus.endInteraction(c)} onChange={(v) => run('scene.world', { strength: v })} /></Prop>
+        <div className="sdx-left__title">World</div>
+        <Prop label="Environment"><NumberField value={scene.world?.strength ?? 0.6} digits={2} step={0.05} min={0} max={5} onBegin={() => bus.beginInteraction('World')} onEnd={(c) => bus.endInteraction(c)} onChange={(v) => run('scene.world', { strength: v })} /></Prop>
         <div className="sdx-note">The Light tab switches to Rendered mode, showing shadows and light colors as they appear in the reference frame.</div>
       </div>
     </>
@@ -468,9 +468,9 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
 
   const tools: Array<{ id: SetDesignUiState['tool']; label: string; icon: React.ReactNode; key: string }> = [
     { id: 'select', label: 'Select', icon: <MousePointer2 size={16} />, key: 'W' },
-    { id: 'move', label: 'Verschieben', icon: <Move size={16} />, key: 'G' },
-    { id: 'rotate', label: 'Drehen', icon: <Rotate3d size={16} />, key: 'R' },
-    { id: 'scale', label: 'Skalieren', icon: <Scale3d size={16} />, key: 'S' },
+    { id: 'move', label: 'Move', icon: <Move size={16} />, key: 'G' },
+    { id: 'rotate', label: 'Rotate', icon: <Rotate3d size={16} />, key: 'R' },
+    { id: 'scale', label: 'Scale', icon: <Scale3d size={16} />, key: 'S' },
     { id: 'transform', label: 'Transform', icon: <Move3d size={16} />, key: '' },
   ];
   const leftPanel = tab === 'camera' ? cameraPanel : tab === 'lighting' ? lightPanel : tab === 'assets' ? assetsPanel : null;
@@ -515,7 +515,7 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
               <span style={{ flex: 1 }} />
               <div className="sdx-seg" title="Gizmo orientation">
                 <button type="button" className={ui.orientation === 'global' ? 'is-on' : ''} onClick={() => run('view.options', { orientation: 'global' })}>Global</button>
-                <button type="button" className={ui.orientation === 'local' ? 'is-on' : ''} onClick={() => run('view.options', { orientation: 'local' })}>Lokal</button>
+                <button type="button" className={ui.orientation === 'local' ? 'is-on' : ''} onClick={() => run('view.options', { orientation: 'local' })}>Local</button>
               </div>
               <button type="button" className={`sdx-btn sdx-btn--icon${ui.snap ? ' sdx-btn--on' : ''}`} title="Snap (hold Ctrl while dragging to invert)" onClick={() => run('view.options', { snap: !ui.snap })} data-automation-id="setdesign-snap"><Magnet size={14} /></button>
               <button type="button" className="sdx-menu-btn" onClick={(event) => {
@@ -543,7 +543,7 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
                   ))}
                   <hr />
                   <button type="button" title="Add camera from view" onClick={addCameraFromView}><Video size={16} /></button>
-                  <button type="button" title="Gehen (Shift+`)" onClick={() => viewportRef.current?.startWalk()}><Footprints size={16} /></button>
+                  <button type="button" title="Walk (Shift+`)" onClick={() => viewportRef.current?.startWalk()}><Footprints size={16} /></button>
                 </div>
               )}
               {ui.sidebar && (
@@ -551,7 +551,7 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
                   <Panel title="View">
                     <Prop label="Focal length"><NumberField value={lensForVerticalFov(scene.camera.fov || 45, { sensorWidthMm: 36 }, 16 / 9)} unit="mm" digits={0} step={1} min={5} max={250} onChange={(mm) => run('view.set', { fov: verticalFovDeg({ lensMm: mm, sensorWidthMm: 36 }, 16 / 9) })} title="Free-view focal length (full frame, 16:9)" /></Prop>
                     <label className="sdx-check"><input type="checkbox" checked={ui.lockCameraToView} onChange={(event) => run('view.options', { lockCameraToView: event.target.checked })} /> Lock camera to view</label>
-                    <label className="sdx-check"><input type="checkbox" checked={ui.emulateNumpad} onChange={(event) => run('view.options', { emulateNumpad: event.target.checked })} /> Ziffern als Numpad</label>
+                    <label className="sdx-check"><input type="checkbox" checked={ui.emulateNumpad} onChange={(event) => run('view.options', { emulateNumpad: event.target.checked })} /> Number row as Numpad</label>
                   </Panel>
                 </div>
               )}
@@ -582,8 +582,8 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
       {menu && (
         menu.kind === 'header' && menu.header === 'Overlays' ? (
           <Popup x={menu.x} y={menu.y} title="Overlays" onClose={() => setMenu(null)} items={[
-            { label: `${ui.overlays.grid ? '✓ ' : ''}Bodenraster`, onSelect: () => run('view.overlays', { grid: !ui.overlays.grid }) },
-            { label: `${ui.overlays.cameraFrames ? '✓ ' : ''}Kamerasymbole`, onSelect: () => run('view.overlays', { cameraFrames: !ui.overlays.cameraFrames }) },
+            { label: `${ui.overlays.grid ? '✓ ' : ''}Floor grid`, onSelect: () => run('view.overlays', { grid: !ui.overlays.grid }) },
+            { label: `${ui.overlays.cameraFrames ? '✓ ' : ''}Camera icons`, onSelect: () => run('view.overlays', { cameraFrames: !ui.overlays.cameraFrames }) },
             { label: `${ui.overlays.thirds ? '✓ ' : ''}Thirds (camera)`, onSelect: () => run('view.overlays', { thirds: !ui.overlays.thirds }) },
             { label: `${ui.overlays.safeAreas ? '✓ ' : ''}Safe areas (camera)`, onSelect: () => run('view.overlays', { safeAreas: !ui.overlays.safeAreas }) },
           ]} />

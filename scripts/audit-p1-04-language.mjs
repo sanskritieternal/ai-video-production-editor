@@ -11,7 +11,7 @@ const ROLE = process.env.P1_04_ROLE || 'artist';
 const CAPTURE_ALL = process.env.P1_04_CAPTURE_ALL === '1';
 // By default the audit also reads what is behind collapsed sections and unselected tabs. P1_04_DEEP=0 reads only the page as it opens.
 const DEEP = process.env.P1_04_DEEP !== '0';
-const MAX_TABS_PER_WORKSPACE = 16;
+const MAX_TABS_PER_WORKSPACE = Number(process.env.P1_04_MAX_TABS) || 60;
 const WORKSPACES = (process.env.P1_04_ONLY || [
   'project', 'microdrama', 'asset_library', 'moodboard', 'notebooklm', 'team', 'plugins', 'local_ai',
   'import', 'design', 'image_gen', 'video_gen', 'nodes', 'set_design', 'scene_map', 'world_gen', 'avatar', 'sound',
@@ -30,6 +30,8 @@ const readStrings = (page) => page.evaluate(() => {
     if (!visible(element)) continue;
     const ownText = [...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent || '').join(' ');
     values.push(ownText, element.getAttribute('title'), element.getAttribute('aria-label'), element.getAttribute('placeholder'));
+    // The options of a closed dropdown have no size on the page, so read them from the dropdown itself.
+    if (element.tagName === 'SELECT') for (const option of element.options) values.push(option.textContent, option.getAttribute('label'));
   }
   return [...new Set(values.map((value) => String(value || '').replace(/\s+/g, ' ').trim()).filter((value) => value && value.length <= 240))].sort();
 });
@@ -44,17 +46,33 @@ const readWorkspace = async (page) => {
   const addAll = async () => { for (const value of await readStrings(page)) found.add(value); };
   await openDetails();
   await addAll();
-  const tagged = await page.evaluate((max) => {
-    const tabs = [...document.querySelectorAll('[role="tab"]:not([aria-selected="true"])')]
-      .filter((element) => { const rect = element.getBoundingClientRect(); return rect.width > 0 && rect.height > 0; })
-      .slice(0, max);
-    tabs.forEach((element, index) => element.setAttribute('data-language-audit-tab', String(index)));
-    return tabs.length;
-  }, MAX_TABS_PER_WORKSPACE);
-  for (let index = 0; index < tagged; index += 1) {
-    const tab = page.locator(`[data-language-audit-tab="${index}"]`);
-    if (await tab.count() === 0) continue;
-    try { await tab.first().click({ timeout: 2000 }); } catch { continue; }
+  // Each round marks the first visible unselected tab that has not been clicked yet (a tab is identified by its tab list and its text,
+  // because switching a tab can replace the others on the page), clicks it and reads again. A tab that was selected at the start
+  // becomes clickable once another tab replaced it, which brings its own sub-tabs back.
+  const clicked = new Set();
+  for (let round = 0; round < MAX_TABS_PER_WORKSPACE; round += 1) {
+    const key = await page.evaluate((doneKeys) => {
+      document.querySelectorAll('[data-language-audit-next]').forEach((element) => element.removeAttribute('data-language-audit-next'));
+      const lists = [...document.querySelectorAll('[role="tablist"]')];
+      const tabs = [...document.querySelectorAll('[role="tab"]:not([aria-selected="true"])')]
+        .filter((element) => { const rect = element.getBoundingClientRect(); return rect.width > 0 && rect.height > 0; })
+        .map((element, index) => {
+          const list = element.closest('[role="tablist"]');
+          const name = (element.textContent || '').trim() || element.getAttribute('aria-label') || String(index);
+          const label = list?.getAttribute('aria-label') || '';
+          return { element, id: `${label}|${name}`, labelled: label ? 0 : 1, listIndex: list ? lists.indexOf(list) : -1, index };
+        })
+        // Inner, labelled tab lists first (Voice, Music, SFX inside Generate), page switchers without a label last, because
+        // switching to another tab of a list can hide the tabs of an inner list.
+        .sort((a, b) => a.labelled - b.labelled || b.listIndex - a.listIndex || a.index - b.index);
+      for (const tab of tabs) {
+        if (!doneKeys.includes(tab.id)) { tab.element.setAttribute('data-language-audit-next', '1'); return tab.id; }
+      }
+      return null;
+    }, [...clicked]);
+    if (!key) break;
+    clicked.add(key);
+    try { await page.locator('[data-language-audit-next="1"]').first().click({ timeout: 2000 }); } catch { continue; }
     await page.waitForTimeout(200);
     await openDetails();
     await addAll();

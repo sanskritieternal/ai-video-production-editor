@@ -1,6 +1,7 @@
 import type React from 'react';
 import type { MediaItem } from '../types.ts';
 import type { UIMode } from '../config/uiModes.ts';
+import { ReelIcon } from '../reel/reelIcon.ts';
 
 /**
  * Registration seam for the Studio Tools (Reel Maker, promo templates, explainer
@@ -52,7 +53,17 @@ export const defineStudioTools = <const T extends readonly StudioToolEntry[]>(to
  *   33 Reel Maker, 36 Promo templates, 37 Explainer videos, 38 Analysis tools.
  * Do not reorder existing lines (it is the order in the sidebar).
  */
-export const STUDIO_TOOLS = defineStudioTools([] as const);
+export const STUDIO_TOOLS = defineStudioTools([
+  {
+    id: 'REEL_MAKER',
+    name: 'Reel Maker',
+    description: 'A voiced, captioned vertical reel from a topic or your own script',
+    icon: ReelIcon,
+    group: 'CREATE',
+    mcpPrefixes: [],
+    load: () => import('../reel/ReelMakerWorkspace'),
+  },
+] as const);
 
 export type StudioToolId = (typeof STUDIO_TOOLS)[number]['id'];
 

@@ -388,7 +388,7 @@ export const planPipeline = (settings: UpscaleSettings, input: PipelineInput): P
     warnings.push('Sharpening and grain are preview-only for video and are not baked into the result.');
   }
   if (isVideo && settings.export.videoCodec !== 'h264') {
-    warnings.push('H.265/ProRes: Cloud-Ergebnis ist MP4 (H.264); Umkodieren im Export-Arbeitsbereich.');
+    warnings.push('H.265/ProRes: the cloud result is an MP4 (H.264); re-encode it in the Export workspace.');
   }
 
   if (!steps.some((step) => step.paid)) errors.push('No AI model is active.');

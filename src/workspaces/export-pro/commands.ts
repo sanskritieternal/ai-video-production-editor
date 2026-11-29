@@ -163,7 +163,7 @@ export const EXPORT_COMMANDS: { [K in ExportCommandId]: CommandSpec<K> } = {
         run: (state) => startRun(state, null),
     },
     'export.queue.renderJob': {
-        title: 'Job rendern',
+        title: 'Render job',
         description: 'Starts exactly one job, resetting it first if needed.',
         run: (state, { jobId }) => startRun(state, [jobId]),
     },

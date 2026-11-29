@@ -2746,7 +2746,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
               )}
             </div>
           )}
-          <div className="psx-dock__strip" role="toolbar" aria-label="Bedienfelder">
+          <div className="psx-dock__strip" role="toolbar" aria-label="Panels">
             <button type="button" aria-pressed={dock.fly === 'history'} title="Protokoll" onClick={() => openFly('history')} data-automation-id="photo.dock.history"><HistoryIcon size={16} /></button>
             <button type="button" aria-pressed={dock.fly === 'fx'} title="Lens & Film FX (Smart Filter)" onClick={() => openFly('fx')} data-automation-id="photo.dock.fx"><Sparkles size={16} /></button>
             <button type="button" aria-pressed={dock.fly === 'generative'} title="Generativ (KI)" onClick={() => openFly('generative')} data-automation-id="photo.dock.generative"><WandSparkles size={16} /></button>
