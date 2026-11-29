@@ -124,7 +124,7 @@ export const normalizeSetDesignState = (raw: SetDesignState | null | undefined):
   const assets = (Array.isArray(raw.assets) ? raw.assets : []).filter(Boolean).map((asset, index) => ({
     ...asset,
     id: asset.id || `asset-${index + 1}`,
-    name: asset.name || (asset.kind === 'primitive' ? PRIMITIVES.find((p) => p.id === asset.primitive)?.label || 'Objekt' : 'Modell'),
+    name: asset.name || (asset.kind === 'primitive' ? PRIMITIVES.find((p) => p.id === asset.primitive)?.label || 'Object' : 'Model'),
     position: vec(asset.position, zero()),
     rotation: vec(asset.rotation, zero()),
     scale: vec(asset.scale, one()),

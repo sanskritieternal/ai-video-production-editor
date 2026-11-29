@@ -107,7 +107,7 @@ const EXTRA_TOOLS: StudioTool[] = [
   {
     name: 'scene_map_get_plan',
     description: 'Read the Scene Map camera plan: set elements, characters, cameras with focal length and field of view, motion keys, 180° line, shot list, line-crossing warnings, playhead, and selection. Call this first. timeS reads the state at another time.',
-    parameters: { type: 'object', properties: { timeS: { type: 'number', description: 'Zeitpunkt in s (Standard: Playhead).' } } },
+    parameters: { type: 'object', properties: { timeS: { type: 'number', description: 'Time in s (default: playhead).' } } },
     handler: (args) => describePlan(args.timeS === undefined ? undefined : finite(args.timeS, 0)),
   },
   {
@@ -131,7 +131,7 @@ const EXTRA_TOOLS: StudioTool[] = [
   {
     name: 'scene_map_set_time',
     description: 'Set the scene playhead in seconds. Moving or rotating an animated object sets a key at this time.',
-    parameters: { type: 'object', properties: { timeS: { type: 'number', description: 'Zeit in Sekunden.' } }, required: ['timeS'] },
+    parameters: { type: 'object', properties: { timeS: { type: 'number', description: 'Time in seconds.' } }, required: ['timeS'] },
     handler: (args) => { setTime(finite(args.timeS, 0)); return { timeS: getSession().timeS }; },
   },
   {
@@ -214,7 +214,7 @@ const EXTRA_TOOLS: StudioTool[] = [
     description: 'Render the floor plan as SVG at a given time, including scale, view cones, and paths.',
     parameters: { type: 'object', properties: { timeS: { type: 'number' }, widthPx: { type: 'number' }, theme: { type: 'string', enum: ['light', 'dark'] } } },
     handler: (args) => {
-      const out = planToSvg(getHost(), { timeS: args.timeS === undefined ? getSession().timeS : finite(args.timeS, 0), widthPx: finite(args.widthPx, 1600, 200, 8000), theme: args.theme === 'dark' ? 'dark' : 'light', title: getBridge()?.getProjectName?.() || 'Kameraplan' });
+      const out = planToSvg(getHost(), { timeS: args.timeS === undefined ? getSession().timeS : finite(args.timeS, 0), widthPx: finite(args.widthPx, 1600, 200, 8000), theme: args.theme === 'dark' ? 'dark' : 'light', title: getBridge()?.getProjectName?.() || 'Camera plan' });
       return { svg: out.svg, widthPx: out.widthPx, heightPx: out.heightPx, boundsM: out.bounds };
     },
   },
@@ -400,7 +400,7 @@ const EXTRA_TOOLS: StudioTool[] = [
 
 export const SCENE_MAP_TOOL_MODULE: StudioToolModule = {
   id: 'scene-map',
-  label: 'Scene Map (Kameraplan / Shot Designer)',
+  label: 'Scene Map (camera plan / Shot Designer)',
   tools: [...EXTRA_TOOLS, ...COMMAND_TOOLS],
 };
 

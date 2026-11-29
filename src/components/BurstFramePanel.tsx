@@ -280,7 +280,7 @@ const BurstFramePanel: React.FC<Props> = ({ startImage, prompt, aspectOptions, m
 
       {looksLikeBurst && (
         <div className={`text-xs ${check.ok ? 'text-success' : 'text-warn'}`} data-automation-id="burst-frame.check">
-          {check.ok ? `Prompt-Check ok · ${prompt.length} characters` : `Prompt-Check: ${check.problems.join(' ')}`}
+          {check.ok ? `Prompt check ok · ${prompt.length} characters` : `Prompt check: ${check.problems.join(' ')}`}
         </div>
       )}
       {message && <p className="text-xs text-fg-muted">{message}</p>}

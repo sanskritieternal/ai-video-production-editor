@@ -48,7 +48,7 @@ export const HistoryPanel: React.FC<{
         ))}
       </div>
       <div className="psx-panel__foot">
-        <span className="psx-hint" style={{ marginRight: 'auto' }}>{history.entries.length - 1} Schritte</span>
+        <span className="psx-hint" style={{ marginRight: 'auto' }}>{history.entries.length - 1} steps</span>
         <button type="button" className="psx-icon-btn" disabled={history.index === 0} onClick={onUndo} title="Undo (Cmd+Z)" data-automation-id="photo.history.undo"><Undo2 size={14} /></button>
         <button type="button" className="psx-icon-btn" disabled={history.index >= history.entries.length - 1} onClick={onRedo} title="Redo (Shift+Cmd+Z)" data-automation-id="photo.history.redo"><Redo2 size={14} /></button>
       </div>
@@ -66,10 +66,10 @@ export const ColorPanel: React.FC<{ fg: string; bg: string; onFg: (c: string) =>
   return (
     <div data-automation-id="photo.color-panel">
       <div className="psx-color-big">
-        <label style={{ background: fg, outline: target === 'fg' ? '2px solid rgb(var(--psx-accent-rgb))' : undefined }} title="Vordergrundfarbe" onClick={() => setTarget('fg')}>
+        <label style={{ background: fg, outline: target === 'fg' ? '2px solid rgb(var(--psx-accent-rgb))' : undefined }} title="Foreground color" onClick={() => setTarget('fg')}>
           <input type="color" value={fg} onChange={(e) => onFg(e.target.value)} />
         </label>
-        <label style={{ background: bg, outline: target === 'bg' ? '2px solid rgb(var(--psx-accent-rgb))' : undefined }} title="Hintergrundfarbe" onClick={() => setTarget('bg')}>
+        <label style={{ background: bg, outline: target === 'bg' ? '2px solid rgb(var(--psx-accent-rgb))' : undefined }} title="Background color" onClick={() => setTarget('bg')}>
           <input type="color" value={bg} onChange={(e) => onBg(e.target.value)} />
         </label>
         <input
@@ -111,7 +111,7 @@ export const SwatchesPanel: React.FC<{ onPick: (color: string, background: boole
   <div data-automation-id="photo.swatches-panel">
     <div className="psx-swatches">
       {SWATCHES.map((c) => (
-        <button key={c} type="button" style={{ background: c }} title={`${c} (Alt: Hintergrundfarbe)`} onClick={(e) => onPick(c, e.altKey)} data-automation-id={`photo.swatch.${c.slice(1)}`} />
+        <button key={c} type="button" style={{ background: c }} title={`${c} (Alt: background color)`} onClick={(e) => onPick(c, e.altKey)} data-automation-id={`photo.swatch.${c.slice(1)}`} />
       ))}
     </div>
   </div>

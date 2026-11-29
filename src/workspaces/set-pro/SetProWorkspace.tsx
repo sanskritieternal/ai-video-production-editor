@@ -1,7 +1,7 @@
 /**
  * Set design workspace laid out like Blender: workspace tabs on top, 3D viewport with header
  * menus, toolbar and navigation gizmo, outliner and properties editor on the right, status bar
- * at the bottom. Tabs: Layout, Kamera, Licht, Assets, Klassisch (the previous page).
+ * at the bottom. Tabs: Layout, Camera, Light, Assets, Classic (the previous page).
  *
  * Every action goes through the set design command bus, the same one the MCP tools use.
  */
@@ -35,7 +35,7 @@ type Props = {
   currentProjectName?: string | null;
   currentProjectPath?: string | null;
   onAddGeneratedMedia?: (item: MediaItem) => void;
-  /** The previous set design page, shown in the "Klassisch" tab. */
+  /** The previous set design page, shown in the "Classic" tab. */
   classic: React.ReactNode;
 };
 
@@ -134,7 +134,7 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
     onAddGeneratedMedia?.({ id: mediaId, name: file.name, type: 'image', url, source: 'upload', generatedBy: 'Set Design Import' });
     const format = file.name.split('.').pop()?.toLowerCase();
     const result = run('object.add_model', { url, mediaId, format, name: file.name.replace(/\.[^.]+$/, '') });
-    if (result) showToast(`${file.name} importiert.`);
+    if (result) showToast(`${file.name} imported.`);
   };
 
   const capture = async () => {

@@ -194,7 +194,7 @@ const ColorPage: React.FC<ColorPageProps> = (props) => {
   const toggleCurrent = useCallback(() => {
     if (!currentNode) return;
     commitStack(toggleNode(stack, nodeIndex));
-    setToast(currentNode.enabled ? `Node ${String(nodeIndex + 1).padStart(2, '0')} deaktiviert` : `Node ${String(nodeIndex + 1).padStart(2, '0')} aktiviert`);
+    setToast(currentNode.enabled ? `Node ${String(nodeIndex + 1).padStart(2, '0')} disabled` : `Node ${String(nodeIndex + 1).padStart(2, '0')} enabled`);
   }, [commitStack, currentNode, nodeIndex, stack]);
 
   const removeCurrent = useCallback(() => {
@@ -222,7 +222,7 @@ const ColorPage: React.FC<ColorPageProps> = (props) => {
   const copyGrade = useCallback(() => {
     if (!selectedClip) return;
     setClipboard(extractGrade(selectedClip));
-    setToast('Grade kopiert');
+    setToast('Grade copied');
   }, [selectedClip]);
 
   const pasteGrade = useCallback(() => {
@@ -324,7 +324,7 @@ const ColorPage: React.FC<ColorPageProps> = (props) => {
   // ------------------------------------------------------------------ render
   const nonGradePanel = currentNode && !isGradeNode(currentNode) ? (
     <div style={{ overflow: 'auto', height: '100%' }}>
-      <p className="cp-note">Node {String(nodeIndex + 1).padStart(2, '0')} ist ein Effekt-Node. Seine Parameter:</p>
+      <p className="cp-note">Node {String(nodeIndex + 1).padStart(2, '0')} is an effect node. Its parameters:</p>
       <FxStackPanel
         stack={[currentNode]}
         compact
@@ -469,7 +469,7 @@ const ColorPage: React.FC<ColorPageProps> = (props) => {
               onSelectClip(clip.id);
               if (playheadPosition < clip.start || playheadPosition >= clip.end) onPlayheadUpdate(clip.start + 1 / DEFAULT_TIMELINE_FPS);
             }}
-            onApplyCurrentGrade={(clip) => { if (selectedClip && clip.id !== selectedClip.id) applyGrade(extractGrade(selectedClip), [clip.id], 'Grade angewendet'); }}
+            onApplyCurrentGrade={(clip) => { if (selectedClip && clip.id !== selectedClip.id) applyGrade(extractGrade(selectedClip), [clip.id], 'Grade applied'); }}
             onContextMenu={(clip, x, y) => setMenu({ clip, x, y })}
             onSeek={(time) => onPlayheadUpdate(Math.max(0, Math.min(sequenceDuration, time)))}
           />
@@ -507,7 +507,7 @@ const ColorPage: React.FC<ColorPageProps> = (props) => {
           )}
 
           <div className="cp-bottom">
-            <div className="cp-tabs" role="tablist" aria-label="Paletten">
+            <div className="cp-tabs" role="tablist" aria-label="Palettes">
               <div className="cp-tabs__group">
                 {PRIMARY_TABS.map((tab) => (
                   <button key={tab.id} type="button" role="tab" aria-selected={primaryMode === tab.id} className={`cp-tab ${primaryMode === tab.id ? 'cp-tab--active' : ''}`} onClick={() => setPrimaryMode(tab.id)} data-automation-id={`color.palette.primaries.${tab.id}`} title={`Primaries – ${tab.label}`}>{tab.icon}{tab.label}</button>

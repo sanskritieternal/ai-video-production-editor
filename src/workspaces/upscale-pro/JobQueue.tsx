@@ -38,7 +38,7 @@ const JobQueue: React.FC<Props> = ({ jobs, inBin, onCancel, onOpen, onRemove, on
               </div>
               <div className="ups-hint">
                 <span className={`ups-badge${job.purpose === 'preview' ? '' : ' is-accent'}`}>{job.purpose === 'preview' ? 'Preview' : 'Export'}</span>{' '}
-                {job.mock && <span className="ups-badge is-warn">Testmodus</span>}{' '}
+                {job.mock && <span className="ups-badge is-warn">Test mode</span>}{' '}
                 {job.estimatedUsd !== undefined && !job.mock && <span>ca. {formatUsd(job.estimatedUsd)}</span>}
               </div>
             </div>

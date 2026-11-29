@@ -104,7 +104,7 @@ const describeTrack = (mix: SoundMix, track: TimelineTrack, detail: boolean) => 
     outputBusId: t.outputBusId,
     role: t.role,
     automationMode: t.automationMode,
-    automation: Object.fromEntries(Object.entries(t.automation).map(([k, v]) => [k, detail ? v : `${v?.length ?? 0} Punkte`])),
+    automation: Object.fromEntries(Object.entries(t.automation).map(([k, v]) => [k, detail ? v : `${v?.length ?? 0} points`])),
     inserts: t.inserts.map((slot) => (detail ? slot : { id: slot.id, kind: slot.kind, bypass: slot.bypass })),
     sends: t.sends,
     recordArm: t.recordArm,

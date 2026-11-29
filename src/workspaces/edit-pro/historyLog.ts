@@ -58,12 +58,12 @@ export function describeChange(prev: HistorySnapshot, next: HistorySnapshot, nam
         && changed[0].mediaId === added[0].mediaId && changed[0].trackId === added[0].trackId
         && Math.abs(changed[0].end - added[0].start) < 1e-3;
     if (isSplit) {
-        labels.push(`Clip geteilt: ${nameOf(added[0].mediaId)}`);
+        labels.push(`Clip split: ${nameOf(added[0].mediaId)}`);
     } else {
         if (added.length === 1) labels.push(`Clip added: ${nameOf(added[0].mediaId)}`);
         else if (added.length > 1) labels.push(`${added.length} clips added`);
-        if (removed.length === 1) labels.push(`Clip entfernt: ${nameOf(removed[0].mediaId)}`);
-        else if (removed.length > 1) labels.push(`${removed.length} Clips entfernt`);
+        if (removed.length === 1) labels.push(`Clip removed: ${nameOf(removed[0].mediaId)}`);
+        else if (removed.length > 1) labels.push(`${removed.length} clips removed`);
         if (changed.length > 0) {
             const moved = changed.filter((clip) => {
                 const before = prevById.get(clip.id)!;
@@ -73,8 +73,8 @@ export function describeChange(prev: HistorySnapshot, next: HistorySnapshot, nam
                 const before = prevById.get(moved[0].id)!;
                 const trimmed = moved.length === 1 && Math.abs((before.end - before.start) - (moved[0].end - moved[0].start)) > 1e-3;
                 labels.push(moved.length === 1
-                    ? `${trimmed ? 'Clip getrimmt' : 'Clip verschoben'}: ${nameOf(moved[0].mediaId)}`
-                    : `${moved.length} Clips verschoben`);
+                    ? `${trimmed ? 'Clip trimmed' : 'Clip moved'}: ${nameOf(moved[0].mediaId)}`
+                    : `${moved.length} clips moved`);
             }
             const rest = changed.filter((clip) => !moved.includes(clip));
             const fieldLabels = new Set<string>();

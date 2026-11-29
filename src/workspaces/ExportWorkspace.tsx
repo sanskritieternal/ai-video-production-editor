@@ -286,7 +286,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
                     const elapsed = (performance.now() - startedAt) / 1000;
                     if (cancelRef.current || elapsed >= total) { resolve(); return; }
                     setPreviewTime(job.range.start + elapsed);
-                    onProgress((elapsed / total) * 100, `Aufnahme ${Math.round(elapsed)} / ${Math.round(total)} s`);
+                    onProgress((elapsed / total) * 100, `Recording ${Math.round(elapsed)} / ${Math.round(total)} s`);
                     requestAnimationFrame(tick);
                 };
                 requestAnimationFrame(tick);
@@ -380,7 +380,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         ipc.onExportProgress?.((p) => {
             if (p.jobId && p.jobId !== job.id) return;
             const stage = typeof p.stage === 'string' ? p.stage : 'render';
-            const detail = [stage === 'audio-mixdown' ? 'Audio-Mixdown' : stage, typeof p.encoder === 'string' ? p.encoder : '', typeof p.note === 'string' ? p.note : ''].filter(Boolean).join(' · ');
+            const detail = [stage === 'audio-mixdown' ? 'Audio mixdown' : stage, typeof p.encoder === 'string' ? p.encoder : '', typeof p.note === 'string' ? p.note : ''].filter(Boolean).join(' · ');
             onProgress(typeof p.percent === 'number' ? p.percent : -1, detail);
         });
         try {
@@ -602,7 +602,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
                 <span className="xp-topbar__title">Export</span>
                 <span className="xp-topbar__meta">
                     {timelineName} · {timelineClips.length} Clips · {outputFileName(state.view === 'davinci' ? state.davinciKind : state.selectedDestination, settings, settings.interchange.formats[0])}
-                    {summary.running > 0 ? ` · rendert (${summary.overallProgress} %)` : summary.pending > 0 ? ` · ${summary.pending} wartend` : ''}
+                    {summary.running > 0 ? ` · rendering (${summary.overallProgress} %)` : summary.pending > 0 ? ` · ${summary.pending} waiting` : ''}
                 </span>
                 <span className="xp-topbar__spacer" />
                 <div className="xp-seg" role="group" aria-label="View">

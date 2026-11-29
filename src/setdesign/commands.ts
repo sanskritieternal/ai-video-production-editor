@@ -114,7 +114,7 @@ export type ParamSpec = {
 export type SetDesignCommand = {
   id: string;
   label: string;
-  /** Menu path in the viewport header, e.g. ['Hinzufügen', 'Mesh']. */
+  /** Menu path in the viewport header, e.g. ['Add', 'Mesh']. */
   menu?: string[];
   /** Blender-style key, e.g. 'Shift+D'. Display only; keymap.ts binds keys. */
   shortcut?: string;
@@ -410,10 +410,10 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
       if (!url) throw new Error('Pass url or filePath.');
       const extension = (asString(args.format) || url.split('?')[0].split('#')[0].split('.').pop() || '').toLowerCase();
       if (!['glb', 'gltf', 'obj', 'fbx'].includes(extension)) throw new Error('Supported formats: glb, gltf, obj, fbx. Pass format when the URL has no extension.');
-      const fileName = decodeURIComponent(url.split('?')[0].split('/').pop() || 'Modell').replace(/\.[a-z0-9]+$/i, '');
+      const fileName = decodeURIComponent(url.split('?')[0].split('/').pop() || 'Model').replace(/\.[a-z0-9]+$/i, '');
       const asset: SetDesignAsset = {
         id: ctx.makeId('obj'),
-        name: uniqueName(ctx.scene, asString(args.name) || fileName || 'Modell'),
+        name: uniqueName(ctx.scene, asString(args.name) || fileName || 'Model'),
         kind: 'model',
         format: extension as SetDesignAsset['format'],
         url,
@@ -640,7 +640,7 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
     id: 'object.delete',
     label: 'Delete',
     menu: ['Object'],
-    shortcut: 'X / Entf',
+    shortcut: 'X / Del',
     description: 'Delete objects (default: the selection). The last camera cannot be deleted.',
     params: { objects: { type: 'array', description: 'Object ids or names.', items: { type: 'string' } } },
     run: (ctx, args) => {
@@ -748,7 +748,7 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
     id: 'camera.set_active',
     label: 'Set as active camera',
     menu: ['View', 'Cameras'],
-    shortcut: 'Strg+Num0',
+    shortcut: 'Ctrl+Num0',
     description: 'Make a camera the active scene camera (used for camera view and reference frames).',
     params: { object: OBJECT_PARAM },
     run: (ctx, args) => {
@@ -761,7 +761,7 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
     id: 'camera.from_view',
     label: 'Align active camera to view',
     menu: ['View', 'Cameras'],
-    shortcut: 'Strg+Alt+Num0',
+    shortcut: 'Ctrl+Alt+Num0',
     description: 'Move and aim the active camera so it sees what the viewport sees.',
     run: (ctx) => {
       const camera = getActiveCamera(ctx.scene);
@@ -794,7 +794,7 @@ export const SET_DESIGN_COMMANDS: SetDesignCommand[] = [
     id: 'view.preset',
     label: 'Select view',
     menu: ['View', 'Viewpoint'],
-    shortcut: 'Num1 / Num3 / Num7 (+Strg)',
+    shortcut: 'Num1 / Num3 / Num7 (+Ctrl)',
     description: 'Viewport angle like Blender numpad views: front, back, right, left, top, bottom. Leaves camera view.',
     params: { view: { type: 'string', description: 'View.', enum: ['front', 'back', 'right', 'left', 'top', 'bottom'] }, ortho: { type: 'boolean', description: 'Orthographic (default true for these views, like Blender auto-perspective).' } },
     required: ['view'],

@@ -81,7 +81,7 @@ const patchSettings = (settings: DeliverySettings, section: SettingsSection, pat
     }
     const next = { ...settings, [section]: merged } as DeliverySettings;
     if (section === 'video') next.video = constrainVideo(next.video);
-    // Editing an encoder field detaches from the preset (Premiere shows "Benutzerdefiniert").
+    // Editing an encoder field detaches from the preset (Premiere shows "Custom").
     if (section === 'video' || section === 'audio') next.presetId = 'custom';
     return next;
 };
@@ -193,7 +193,7 @@ export const EXPORT_COMMANDS: { [K in ExportCommandId]: CommandSpec<K> } = {
         run: (state, { tab }) => ({ ...state, davinciTab: tab === 'audio' || tab === 'file' ? tab : 'video' }),
     },
     'export.section.toggle': {
-        title: 'Abschnitt ein-/ausklappen',
+        title: 'Collapse/expand section',
         description: 'In Premiere view, expands or collapses a settings section.',
         run: (state, { section }) => ({ ...state, collapsed: { ...state.collapsed, [section]: !state.collapsed[section] } }),
     },

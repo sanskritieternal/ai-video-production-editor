@@ -1531,8 +1531,8 @@ const runDeliveryCommand = (cmd, { durationSeconds, onProgress, meta = {}, senti
 
 const describeDelivery = (options, outputSettings, encoderConfig) => {
     if (options.outputKind === 'audio') return `Audio ${options.audio.codec} ${options.audio.sampleRate / 1000} kHz`;
-    if (options.outputKind === 'still') return `Einzelbild ${options.imageFormat.toUpperCase()}`;
-    if (options.outputKind === 'sequence') return `Bildsequenz ${options.imageFormat.toUpperCase()}`;
+    if (options.outputKind === 'still') return `Still image ${options.imageFormat.toUpperCase()}`;
+    if (options.outputKind === 'sequence') return `Image sequence ${options.imageFormat.toUpperCase()}`;
     return describeOutputFormat(outputSettings, encoderConfig);
 };
 

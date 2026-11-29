@@ -12,6 +12,9 @@ const CAPTURE_ALL = process.env.P1_04_CAPTURE_ALL === '1';
 // By default the audit also reads what is behind collapsed sections and unselected tabs. P1_04_DEEP=0 reads only the page as it opens.
 const DEEP = process.env.P1_04_DEEP !== '0';
 const MAX_TABS_PER_WORKSPACE = Number(process.env.P1_04_MAX_TABS) || 60;
+// P1_04_DUMP=1 also writes every string that was read into the report, to check that a replaced text is on the page. P1_04_THEMES=light reads one theme only.
+const DUMP = process.env.P1_04_DUMP === '1';
+const THEMES = (process.env.P1_04_THEMES || 'light,dark').split(',').map((value) => value.trim()).filter(Boolean);
 const WORKSPACES = (process.env.P1_04_ONLY || [
   'project', 'microdrama', 'asset_library', 'moodboard', 'notebooklm', 'team', 'plugins', 'local_ai',
   'import', 'design', 'image_gen', 'video_gen', 'nodes', 'set_design', 'scene_map', 'world_gen', 'avatar', 'sound',
@@ -23,7 +26,8 @@ const readStrings = (page) => page.evaluate(() => {
   const visible = (element) => {
     const style = getComputedStyle(element);
     const rect = element.getBoundingClientRect();
-    return style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) > 0 && rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.right > 0 && rect.top < innerHeight && rect.left < innerWidth;
+    // Not limited to what is inside the window: the lower part of a long panel (a settings column) is rendered, just scrolled out of view.
+    return style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) > 0 && rect.width > 0 && rect.height > 0;
   };
   const values = [];
   for (const element of document.querySelectorAll('body *')) {
@@ -86,7 +90,7 @@ mkdirSync(SHOT_DIR, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const report = { generatedAt: new Date().toISOString(), baseUrl: BASE_URL, role: ROLE, deep: DEEP, workspaces: [] };
 
-for (const theme of ['light', 'dark']) {
+for (const theme of THEMES) {
   const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, colorScheme: theme });
   const page = await context.newPage();
   await page.addInitScript(({ selectedTheme, role }) => {
@@ -114,7 +118,7 @@ for (const theme of ['light', 'dark']) {
     const { strings, tabsRead } = await readWorkspace(page);
     const germanHits = strings.filter((value) => isLikelyGerman(value));
     const frenchHits = strings.filter((value) => isLikelyFrench(value));
-    const entry = { theme, workspace, available: true, tabsRead, german: germanHits, french: frenchHits };
+    const entry = { theme, workspace, available: true, tabsRead, german: germanHits, french: frenchHits, ...(DUMP ? { strings } : {}) };
     if (CAPTURE_ALL || germanHits.length || frenchHits.length) {
       const themeDir = resolve(SHOT_DIR, theme);
       mkdirSync(themeDir, { recursive: true });

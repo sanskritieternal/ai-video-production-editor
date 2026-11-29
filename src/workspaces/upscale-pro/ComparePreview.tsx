@@ -355,7 +355,7 @@ const ComparePreview: React.FC<Props> = ({
             onPointerDown={onDividerDown}
             onDoubleClick={(event) => { event.stopPropagation(); onViewChange({ wipe: 0.5 }); }}
             role="slider"
-            aria-label="Vergleichsteiler"
+            aria-label="Compare divider"
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(view.wipe * 100)}
@@ -372,7 +372,7 @@ const ComparePreview: React.FC<Props> = ({
       )}
       {input && (
         <div className="ups-zoombar" onPointerDown={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
-          <button type="button" className="ups-icon-btn" title="Verkleinern" onClick={() => setZoom(Math.max(0.05, rect.scale / 1.5))} data-automation-id="upscale-zoom-out"><ZoomOut /></button>
+          <button type="button" className="ups-icon-btn" title="Zoom out" onClick={() => setZoom(Math.max(0.05, rect.scale / 1.5))} data-automation-id="upscale-zoom-out"><ZoomOut /></button>
           <button type="button" className="ups-icon-btn" aria-pressed={view.zoom === 'fit'} title="Fit" onClick={() => setZoom('fit')} data-automation-id="upscale-zoom-fit"><Maximize /></button>
           <button type="button" className="ups-icon-btn" aria-pressed={view.zoom === 1} onClick={() => setZoom(1)} data-automation-id="upscale-zoom-100">100 %</button>
           <button type="button" className="ups-icon-btn" aria-pressed={view.zoom === 2} onClick={() => setZoom(2)} data-automation-id="upscale-zoom-200">200 %</button>

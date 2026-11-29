@@ -20,7 +20,7 @@ type Props = {
 };
 
 const PREVIEW_LENGTHS = [
-  { value: 0, label: 'Einzelbild' },
+  { value: 0, label: 'Single frame' },
   { value: 1, label: '1 s' },
   { value: 2, label: '2 s' },
   { value: 3, label: '3 s' },
@@ -87,10 +87,10 @@ const Transport: React.FC<Props> = ({
             <button type="button" className="ups-icon-btn" title="Play (Space)" onClick={() => onPlaying(!playing)} data-automation-id="upscale-play">{playing ? <Pause /> : <Play />}</button>
             <button type="button" className="ups-icon-btn" title="Bild vor (→)" onClick={() => { onPlaying(false); onTime(Math.min(duration, time + frame)); }} data-automation-id="upscale-frame-forward"><StepForward /></button>
             <span className="ups-tc" data-automation-id="upscale-timecode">{formatTimecode(time, fps)}</span>
-            <span className="ups-dim ups-tc" data-automation-id="upscale-frame-counter">Bild {currentFrame} / {totalFrames}</span>
+            <span className="ups-dim ups-tc" data-automation-id="upscale-frame-counter">Frame {currentFrame} / {totalFrames}</span>
             <button type="button" className="ups-icon-btn" title="Set In point (I)" onClick={() => setIn(time)} data-automation-id="upscale-set-in">In</button>
             <span className="ups-tc ups-faint">{formatTimecode(range.start, fps)}</span>
-            <button type="button" className="ups-icon-btn" title="Out-Punkt setzen (O)" onClick={() => setOut(time)} data-automation-id="upscale-set-out">Out</button>
+            <button type="button" className="ups-icon-btn" title="Set Out point (O)" onClick={() => setOut(time)} data-automation-id="upscale-set-out">Out</button>
             <span className="ups-tc ups-faint">{formatTimecode(range.end, fps)}</span>
           </>
         ) : (

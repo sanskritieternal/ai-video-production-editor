@@ -141,7 +141,7 @@ export type StageState = {
 
 export const SENSOR_PRESETS: Array<{ id: string; label: string; widthMm: number; heightMm: number }> = [
   { id: 'super35', label: 'Super 35', widthMm: 24.89, heightMm: 18.66 },
-  { id: 'fullframe', label: 'Vollformat', widthMm: 36, heightMm: 24 },
+  { id: 'fullframe', label: 'Full frame', widthMm: 36, heightMm: 24 },
   { id: 'alexa-lf', label: 'Large Format (LF)', widthMm: 36.7, heightMm: 25.54 },
   { id: 'aps-c', label: 'APS-C', widthMm: 23.6, heightMm: 15.6 },
   { id: 'mft', label: 'Micro Four Thirds', widthMm: 17.3, heightMm: 13 },

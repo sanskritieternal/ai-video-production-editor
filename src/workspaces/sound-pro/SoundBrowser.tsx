@@ -273,7 +273,7 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
             <option value="lyria2">Google Lyria 2 · short cue</option>
             <option value="sonauto-v3">Sonauto v3 · full song</option>
           </select>
-          <textarea value={musicPrompt} onChange={(event) => setMusicPrompt(event.target.value)} placeholder="Stil, Tempo, Stimmung, Instrumente…" rows={4} className="app-textarea" />
+          <textarea value={musicPrompt} onChange={(event) => setMusicPrompt(event.target.value)} placeholder="Style, tempo, mood, instruments…" rows={4} className="app-textarea" />
           {musicProvider === 'lyria2' ? (
             <label className="fl-form__inline">Duration<input type="number" min={4} max={120} value={musicDuration} onChange={(event) => setMusicDuration(Number(event.target.value) || 20)} className="app-input" /><span>s</span></label>
           ) : (

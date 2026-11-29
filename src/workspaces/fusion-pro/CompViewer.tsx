@@ -150,7 +150,7 @@ const CompViewer: React.FC<CompViewerProps> = ({ comp, nodeId, time, resolveMedi
         <div className="cv-frame" style={{ width: display.width || undefined, height: display.height || undefined }}>
           <canvas ref={canvasRef} className="cv-canvas" />
           {wipe && wipeNode && (
-            <div className="cv-wipe" style={{ left: `${Math.min(1, Math.max(0, wipe.position)) * 100}%` }} onPointerDown={startWipeDrag} data-automation-id={`${automationId}-wipe-handle`} title="Wipe verschieben">
+            <div className="cv-wipe" style={{ left: `${Math.min(1, Math.max(0, wipe.position)) * 100}%` }} onPointerDown={startWipeDrag} data-automation-id={`${automationId}-wipe-handle`} title="Move wipe">
               <span className="cv-wipe__tag cv-wipe__tag--a">A</span>
               <span className="cv-wipe__tag cv-wipe__tag--b">B</span>
             </div>

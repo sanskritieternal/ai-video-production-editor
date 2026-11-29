@@ -1479,7 +1479,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
         setSelectedMarkerId(result.marker.id);
         // Second M on the same frame opens the marker for editing (like an NLE marker dialog).
         if (!result.created) dispatchPro({ type: 'openPanel', panel: 'markers' });
-        else setProNotice(`Marke gesetzt · ${formatTimecode(result.marker.time)}`);
+        else setProNotice(`Marker set · ${formatTimecode(result.marker.time)}`);
     }, [setMarkers]);
     const updateMarkerById = useCallback((id: string, patch: MarkerPatch) => setMarkers((prev) => updateMarker(prev, id, patch, DEFAULT_TIMELINE_FPS)), [setMarkers]);
     const removeMarkerById = useCallback((id: string) => setMarkers((prev) => removeMarker(prev, id)), [setMarkers]);
@@ -2061,8 +2061,8 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
                     )}
                     {pro.safeMargins && (
                         <div className="ppx-safe" aria-hidden data-automation-id="pp.program.safe-overlay">
-                            <div className="ppx-safe__box" style={{ inset: '5%' }} title="Aktionssicher" />
-                            <div className="ppx-safe__box" style={{ inset: '10%' }} title="Titelsicher" />
+                            <div className="ppx-safe__box" style={{ inset: '5%' }} title="Action safe" />
+                            <div className="ppx-safe__box" style={{ inset: '10%' }} title="Title safe" />
                             <div className="ppx-safe__cross" />
                         </div>
                     )}
@@ -2091,7 +2091,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
                     className="ppx-select"
                     value={String(pro.monitorZoom)}
                     onChange={(event) => dispatchPro({ type: 'setMonitorZoom', zoom: (event.target.value === 'fit' ? 'fit' : Number(event.target.value)) as MonitorZoom })}
-                    title="Zoomstufe"
+                    title="Zoom level"
                     data-automation-id="pp.program.zoom"
                 >
                     {MONITOR_ZOOM_OPTIONS.map((option) => <option key={String(option.value)} value={String(option.value)}>{option.label}</option>)}
@@ -2313,7 +2313,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
     const proBarTrailing = (
         <>
             <select value={preview.presetId} onChange={handlePresetChange} className="edit-select" title="Sequence aspect ratio" data-automation-id="pp.sequence.aspect">
-                {PREVIEW_PRESETS.map(p => <option key={p.id} value={p.id}>{p.label === 'Custom' ? 'Eigenes…' : p.label}</option>)}
+                {PREVIEW_PRESETS.map(p => <option key={p.id} value={p.id}>{p.label === 'Custom' ? 'Custom…' : p.label}</option>)}
             </select>
             {preview.presetId === 'custom' && (
                 <>
