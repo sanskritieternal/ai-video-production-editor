@@ -22,7 +22,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
-## [3.2.130] - 2026-11-29
+## [3.2.132] - 2026-11-29
 
 Script Generator step 7: the approved package goes straight into the open project (APP-147).
 

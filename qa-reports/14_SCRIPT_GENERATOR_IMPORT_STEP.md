@@ -1,6 +1,6 @@
 # Script Generator, phase 2, eighth part: step 7, import into the open project (2026-11-29)
 
-Branch `feat/script-generator-import` (from main 3.2.128 plus PR #106). Released as 3.2.130 (version bumped, packaged and tagged v3.2.130 locally). Tracker row APP-147.
+Branch `feat/script-generator-import` (from main 3.2.128 plus PR #106). Released as 3.2.132 (version bumped, packaged and tagged v3.2.132 locally; first numbered 3.2.130, which the Reel Maker branch had already taken). Tracker row APP-147.
 
 ## What was built
 
