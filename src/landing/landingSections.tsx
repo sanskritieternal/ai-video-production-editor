@@ -218,8 +218,8 @@ export const CaseStudiesGrid: React.FC = () => {
   );
 };
 
-export const StatsGrid: React.FC = () => {
-  const { t } = useTranslation();
+export const StatsGrid: React.FC<{ lang?: Language }> = ({ lang }) => {
+  const t = usePageTranslation(lang);
   const [isVisible, setIsVisible] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -339,8 +339,8 @@ export const PortfolioGrid: React.FC<{ lang?: Language }> = ({ lang }) => {
   );
 };
 
-export const PricingGrid: React.FC = () => {
-  const { t } = useTranslation();
+export const PricingGrid: React.FC<{ lang?: Language }> = ({ lang }) => {
+  const t = usePageTranslation(lang);
   const githubRepoUrl = 'https://github.com/LudwigKienle/ai-video-production-editor';
   const githubReleaseUrl = `${githubRepoUrl}/releases/latest`;
 
@@ -427,8 +427,8 @@ export const PricingComparisonTable: React.FC = () => {
   );
 };
 
-export const FaqGrid: React.FC = () => {
-  const { t } = useTranslation();
+export const FaqGrid: React.FC<{ lang?: Language }> = ({ lang }) => {
+  const t = usePageTranslation(lang);
 
   const faqItems = [
     { title: t('faq_1_q'), description: t('faq_1_a') },
@@ -451,8 +451,8 @@ export const FaqGrid: React.FC = () => {
   );
 };
 
-export const ContactCard: React.FC = () => {
-  const { t } = useTranslation();
+export const ContactCard: React.FC<{ lang?: Language }> = ({ lang }) => {
+  const t = usePageTranslation(lang);
   return (
     <div className="contact-card">
       <div><div className="contact-label">{t('contact_email')}</div><div className="contact-value">luikienle@gmail.com</div></div>

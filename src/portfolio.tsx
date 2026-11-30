@@ -92,7 +92,7 @@ const PortfolioPage: React.FC = () => {
           <h2>Studio Impact</h2>
           <p>High-velocity delivery backed by a repeatable production pipeline.</p>
         </div>
-        <StatsGrid />
+        <StatsGrid lang="en" />
       </section>
 
       <LandingFooter lang="en" />
