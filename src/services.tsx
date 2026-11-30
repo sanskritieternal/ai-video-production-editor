@@ -10,7 +10,7 @@ const ServicesPage: React.FC = () => {
   return (
     <LandingLayout>
       <header className="landing-hero page-hero reveal">
-        <LandingNav active="services" />
+        <LandingNav lang="en" active="services" />
         <div className="hero-grid">
           <div className="hero-copy">
             <span className="chip">Services</span>

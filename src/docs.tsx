@@ -12,6 +12,7 @@ const DocsPage: React.FC = () => {
     <LandingLayout>
       <header className="landing-hero page-hero reveal">
         <LandingNav
+          lang="en"
           active="docs"
           brandLabel="AI Video Production Editor"
           logoAlt="AI Video Production Editor logo"

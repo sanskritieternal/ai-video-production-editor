@@ -1,6 +1,6 @@
 // German Translations
 export const de = {
-  nav_download: "Download newest version",
+  nav_download: "Neueste Version herunterladen",
   hero_chip: "Open-source AI Video Editor für macOS",
   hero_title: "AI-Videos produzieren, ohne die Kontrolle über den Schnitt zu verlieren.",
   hero_subtitle: "Plane Storys, generiere Shots, vergleiche Modell-Outputs, schneide Timelines und exportiere aus einem lokalen Desktop-Studio.",
@@ -77,6 +77,15 @@ export const de = {
   footer_portal_link: "Kundenportal",
   footer_badge_remote: "Remote-first-Lieferung",
   footer_legal_withdrawal: "Widerruf",
+  nav_home: "Start",
+  nav_demo: "Demo",
+  nav_features: "Funktionen",
+  nav_workflow: "Workflow",
+  nav_open_source: "Open Source",
+  nav_docs: "Doku",
+  nav_launch_studio: "Studio starten",
+  nav_portal: "Kundenportal",
+  nav_toggle: "Navigation umschalten",
   footer_legal_title: "Rechtliches",
   footer_legal_imprint: "Impressum",
   footer_legal_privacy: "Datenschutz",

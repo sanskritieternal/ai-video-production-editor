@@ -1,4 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useTranslation } from '../i18n';
+import { translate } from '../i18n/translate';
+import type { Language } from '../i18n/translate';
 
 export interface LandingNavItem {
   id: string;
@@ -14,6 +17,8 @@ interface LandingNavProps {
   portalLabel?: string;
   studioHref?: string;
   studioLabel?: string;
+  /** The language of a page that is written in one language. The page with the language switch passes none and the navigation follows the switch. */
+  lang?: Language;
 }
 
 const LandingNav: React.FC<LandingNavProps> = ({
@@ -21,24 +26,24 @@ const LandingNav: React.FC<LandingNavProps> = ({
   brandLabel = 'AI Video Production Editor',
   logoAlt,
   portalHref = null,
-  portalLabel = 'Client Portal',
+  portalLabel,
   studioHref = './studio.html',
-  studioLabel = 'Launch Studio',
+  studioLabel,
+  lang,
 }) => {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const saved = useTranslation();
+  const t = lang ? (key: string) => translate(lang, key) : saved.t;
 
-  const navItems = useMemo<LandingNavItem[]>(
-    () => [
-      { id: 'home', label: 'Start', href: './landing.html' },
-      { id: 'demo', label: 'Demo', href: './landing.html#showreel' },
-      { id: 'features', label: 'Features', href: './landing.html#services' },
-      { id: 'workflow', label: 'Workflow', href: './landing.html#studio' },
-      { id: 'pricing', label: 'Open Source', href: './landing.html#pricing' },
-      { id: 'docs', label: 'Docs', href: './docs.html' },
-      { id: 'github', label: 'GitHub', href: 'https://github.com/LudwigKienle/ai-video-production-editor' },
-    ],
-    []
-  );
+  const navItems: LandingNavItem[] = [
+    { id: 'home', label: t('nav_home'), href: './landing.html' },
+    { id: 'demo', label: t('nav_demo'), href: './landing.html#showreel' },
+    { id: 'features', label: t('nav_features'), href: './landing.html#services' },
+    { id: 'workflow', label: t('nav_workflow'), href: './landing.html#studio' },
+    { id: 'pricing', label: t('nav_open_source'), href: './landing.html#pricing' },
+    { id: 'docs', label: t('nav_docs'), href: './docs.html' },
+    { id: 'github', label: 'GitHub', href: 'https://github.com/LudwigKienle/ai-video-production-editor' },
+  ];
 
   const handleMobileNavClick = () => setMobileNavOpen(false);
   const closeMobileNav = () => setMobileNavOpen(false);
@@ -84,13 +89,13 @@ const LandingNav: React.FC<LandingNavProps> = ({
           ))}
         </div>
         <div className="landing-cta">
-          {portalHref && <a className="btn btn-secondary" href={portalHref}>{portalLabel}</a>}
-          <a className="btn btn-primary" href={studioHref}>{studioLabel}</a>
+          {portalHref && <a className="btn btn-secondary" href={portalHref}>{portalLabel ?? t('nav_portal')}</a>}
+          <a className="btn btn-primary" href={studioHref}>{studioLabel ?? t('nav_launch_studio')}</a>
         </div>
         <button
           className="mobile-nav-toggle"
           onClick={() => setMobileNavOpen((prev) => !prev)}
-          aria-label="Toggle navigation"
+          aria-label={t('nav_toggle')}
           aria-expanded={mobileNavOpen}
         >
           <span />
