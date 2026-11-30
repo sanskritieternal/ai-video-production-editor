@@ -6,6 +6,12 @@ import {
   normalizeShotPresetFields, resolvePresetId, SHOT_TYPE_PRESET_OPTIONS,
 } from './shotPresetIds.ts';
 
+// APP-187, list part: movements added without a video-model test.
+const NEW_ORBITS = ['orbit-clockwise', 'orbit-counter-clockwise', 'orbit-quarter', 'orbit-half', 'spiral-up', 'spiral-in'];
+const NEW_DRONE_FPV = ['drone-top-down', 'drone-flyover', 'fpv-dive', 'fpv-gap-pass', 'fpv-close-pass'];
+const NEW_POV = ['pov-hands', 'pov-walking', 'pov-driving', 'pov-visor', 'pov-swimming', 'pov-handlebars', 'pov-peephole', 'pov-binoculars', 'pov-night-vision', 'pov-thermal', 'pov-bodycam', 'pov-dashcam'];
+const NEW_MOVEMENTS_ROUND3 = [...NEW_ORBITS, ...NEW_DRONE_FPV, ...NEW_POV];
+
 const pairs = (source: string) => [...source.matchAll(/id:\s*'([^']+)'\s*,\s*label:\s*(?:'([^']+)'|"([^"]+)")/gs)].map(([, id, single, double]) => ({ id, label: single ?? double }));
 const block = (source: string, start: string) => {
   const from = source.indexOf(start);
@@ -43,11 +49,11 @@ test('shot preset fields are rewritten to ids and unknown values are reported on
   assert.match(lines[0], /24mm/);
 });
 
-test('the camera movement list has 50 movements in groups, the original 16 keep their prompts, and every new one has a prompt', () => {
-  assert.equal(CAMERA_MOVEMENT_PRESETS.length, 50);
+test('the camera movement list has 73 movements in groups, the original 16 keep their prompts, and every new one has a prompt', () => {
+  assert.equal(CAMERA_MOVEMENT_PRESETS.length, 73);
   const ids = CAMERA_MOVEMENT_PRESETS.map((preset) => preset.id);
-  assert.equal(new Set(ids).size, 50);
-  assert.equal(new Set(CAMERA_MOVEMENT_PRESETS.map((preset) => preset.label)).size, 50);
+  assert.equal(new Set(ids).size, 73);
+  assert.equal(new Set(CAMERA_MOVEMENT_PRESETS.map((preset) => preset.label)).size, 73);
   const original: Record<string, string> = {
     none: '', 'zoom-in': 'slow zoom in', 'zoom-out': 'slow zoom out', 'pan-left': 'smooth pan left', 'pan-right': 'smooth pan right',
     'pan-up': 'smooth pan up', 'pan-down': 'smooth pan down', 'tilt-up': 'gentle tilt up', 'tilt-down': 'gentle tilt down',
@@ -63,11 +69,11 @@ test('the camera movement list has 50 movements in groups, the original 16 keep 
     if (!(preset.id in original)) assert.ok(preset.prompt.length > 15 && preset.prompt.length < 160, preset.id);
   }
   assert.deepEqual([...new Set(CAMERA_MOVEMENT_PRESETS.map((preset) => preset.group))],
-    ['Still', 'Push and pull', 'Pan and tilt', 'Side, arc and orbit', 'Vertical and aerial', 'Handheld and shake', 'Tracking and follow', 'Speed and time']);
+    ['Still', 'Push and pull', 'Pan and tilt', 'Side, arc and orbit', 'Vertical and aerial', 'Handheld and shake', 'Tracking and follow', 'Speed and time', 'POV and subjective']);
   // Lens and effect settings are not movements (plan 29): they stay out of the list.
   for (const left of ['deep-focus', 'shallow-focus', 'split-diopter', 'match-move', 'motion-blur-transition']) assert.ok(!ids.includes(left), left);
   // Names resolve loosely, as for the other presets.
-  assert.deepEqual(CAMERA_MOVEMENT_PRESETS.filter((preset) => preset.note).map((preset) => preset.id),
+  assert.deepEqual(CAMERA_MOVEMENT_PRESETS.filter((preset) => preset.note && !NEW_MOVEMENTS_ROUND3.includes(preset.id)).map((preset) => preset.id),
     ['pan-reveal', 'crane-down', 'aerial-descent', 'shoulder-follow', 'forward-tracking', 'slow-motion', 'speed-ramp', 'bullet-time']);
   assert.equal(resolvePresetId(CAMERA_MOVEMENT_PRESETS, 'Crane Up'), 'crane-up');
   assert.equal(resolvePresetId(CAMERA_MOVEMENT_PRESETS, '360 Tracking'), 'tracking-360');
@@ -96,4 +102,37 @@ test('two movements work only from a high or wide start frame and say so; the ot
   const caveats = CAMERA_MOVEMENT_PRESETS.filter((preset) => preset.caveat).map((preset) => [preset.id, preset.caveat]);
   assert.deepEqual(caveats, [['crane-down', 'needs a high or wide frame'], ['aerial-descent', 'needs a high or wide frame']]);
   for (const preset of CAMERA_MOVEMENT_PRESETS.filter((entry) => entry.caveat)) assert.ok(preset.note, `${preset.id} keeps its test note`);
+});
+
+test('the 23 movements added in round 3 each have a group, a clear prompt and the untested note, and none puts text on screen', () => {
+  const byId = new Map(CAMERA_MOVEMENT_PRESETS.map((preset) => [preset.id, preset]));
+  assert.equal(new Set(NEW_MOVEMENTS_ROUND3).size, 23);
+  for (const id of NEW_MOVEMENTS_ROUND3) {
+    const preset = byId.get(id);
+    assert.ok(preset, id);
+    assert.ok(preset.label.trim().length > 2, `${id} label`);
+    assert.ok(preset.prompt.length > 30 && preset.prompt.length < 160, `${id} prompt length`);
+    assert.ok(preset.group, `${id} group`);
+    assert.match(preset.note ?? '', /^Not tested with a video model yet\./, `${id} note`);
+    assert.equal(preset.caveat, undefined, `${id}: no caveat without a test`);
+    assert.doesNotMatch(preset.prompt, /\b(text|hud|timestamp|overlay|subtitle|caption|label)\b/i, `${id} asks for nothing on screen`);
+  }
+  const groupOf = (ids: string[]) => [...new Set(ids.map((id) => byId.get(id)?.group))];
+  assert.deepEqual(groupOf(NEW_ORBITS), ['Side, arc and orbit']);
+  assert.deepEqual(groupOf(NEW_POV), ['POV and subjective']);
+  assert.deepEqual(groupOf(NEW_DRONE_FPV), ['Vertical and aerial', 'Handheld and shake']);
+  // The orbit tests showed the model does not control how far it turns: the orbit variants say so and carry direction and a rough extent in words only.
+  for (const id of NEW_ORBITS) {
+    assert.match(byId.get(id)!.note ?? '', /does not control how far/, id);
+    assert.doesNotMatch(byId.get(id)!.prompt, /\d+\s*(°|degree)/i, `${id} promises no degrees`);
+  }
+  // None repeats an older movement's id or its prompt.
+  const older = CAMERA_MOVEMENT_PRESETS.filter((preset) => !NEW_MOVEMENTS_ROUND3.includes(preset.id));
+  for (const id of NEW_MOVEMENTS_ROUND3) assert.ok(!older.some((preset) => preset.prompt === byId.get(id)!.prompt), id);
+  assert.deepEqual(CAMERA_MOVEMENT_PRESETS.filter((preset) => preset.group === 'POV and subjective').map((preset) => preset.id), NEW_POV);
+  // The shot type "Point of View" stays; the new group is movement presets only.
+  assert.ok(SHOT_TYPE_PRESET_OPTIONS.some((option) => option.id === 'pov'));
+  assert.equal(resolvePresetId(CAMERA_MOVEMENT_PRESETS, 'Orbit Clockwise'), 'orbit-clockwise');
+  assert.equal(resolvePresetId(CAMERA_MOVEMENT_PRESETS, 'fpv dive'), 'fpv-dive');
+  assert.equal(resolvePresetId(CAMERA_MOVEMENT_PRESETS, 'Night-Vision Look'), 'pov-night-vision');
 });

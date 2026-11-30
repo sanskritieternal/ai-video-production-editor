@@ -10,6 +10,8 @@ import { applyCubeLutToImageData } from '../utils/lut';
 import { buildStyleFilterForEffect, getClipEffectLayers, hasOverlayRenderer, mergeFilterChunk } from '../utils/effects';
 import { applyFxStack, FX_PREVIEW_UPDATED_EVENT } from '../fx/preview';
 import { interpolateKeyframes } from '../fx/keyframes';
+import { slideFrame } from '../utils/slideTransitions';
+import { normalizeSpeedRamp, speedRampAt, speedRampAverage } from '../utils/speedRamp';
 
 export interface PreviewPlayerHandle {
     getCanvas: () => HTMLCanvasElement | null;
@@ -554,14 +556,17 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
 
             if (!media || !element) return;
 
-            const speed = Math.max(0.05, clip.speed || 1);
             const sourceIn = clip.sourceIn ?? 0;
             const sourceOut = clip.sourceOut ?? (sourceIn + clip.duration);
+            const sourceRange = Math.max(0.001, sourceOut - sourceIn);
+            // A speed ramp (video only) replaces the one speed: the source position and the pace come from the ramp.
+            const ramp = media.type === 'video' ? normalizeSpeedRamp(clip.speedRamp) : null;
             const timelineLocalTime = Math.max(0, playhead - clip.start);
-            const unclampedClipTime = sourceIn + timelineLocalTime * speed;
+            const rampNow = ramp ? speedRampAt(ramp, sourceRange, timelineLocalTime) : null;
+            const speed = ramp ? speedRampAverage(ramp, sourceRange) : Math.max(0.05, clip.speed || 1);
+            const unclampedClipTime = sourceIn + (rampNow ? rampNow.sourceOffset : timelineLocalTime * speed);
             const clipTime = Math.max(sourceIn, Math.min(sourceOut, unclampedClipTime));
             const keyframeTime = timelineLocalTime * speed;
-            const sourceRange = Math.max(0.001, sourceOut - sourceIn);
             const progress = (clipTime - sourceIn) / sourceRange;
 
             // Calculate Volume with Keyframes
@@ -573,7 +578,13 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
             // Audio Handling
             if (media.type === 'audio' || media.type === 'video') {
                 const mediaEl = element as HTMLMediaElement;
-                mediaEl.volume = Math.max(0, Math.min(1, volume));
+                // The sound of a ramped clip is muted (it cannot follow a changing speed); the export leaves it out too.
+                mediaEl.volume = ramp ? 0 : Math.max(0, Math.min(1, volume));
+                if (media.type === 'video') {
+                    // A ramped picture plays at the ramp's current pace so it does not jump; other video stays at normal rate.
+                    const videoRate = rampNow ? Math.min(8, Math.max(0.0625, rampNow.speed)) : 1;
+                    if (Math.abs(mediaEl.playbackRate - videoRate) > 0.01) mediaEl.playbackRate = videoRate;
+                }
                 // An audio clip played faster or slower (a dub line sped up to fit) plays at that speed with its pitch kept, so it stays in
                 // step with the Timeline instead of being thrown back to where it should be every few seconds.
                 if (media.type === 'audio') {
@@ -630,6 +641,8 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
             let transitionActive = false;
             let outgoingAlpha = 1;
             let outgoingXOffset = 0;
+            let outgoingYOffset = 0;
+            let outgoingBlur = 0;
             let outgoingScaleOffset = 0;
             let whiteOverlayAlpha = 0;
             let burnOverlayAlpha = 0;
@@ -651,6 +664,12 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
                                 break;
                             }
                         }
+                    }
+                    const outgoingSlide = slideFrame(transitionType, transitionProgress);
+                    if (outgoingSlide) {
+                        outgoingXOffset = outgoingSlide.outgoing.x * canvas.width;
+                        outgoingYOffset = outgoingSlide.outgoing.y * canvas.height;
+                        outgoingBlur = outgoingSlide.blur * (canvas.width / 80);
                     }
                     switch (transitionType) {
                         case TransitionType.CROSS_FADE:
@@ -719,6 +738,7 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
                 .filter((entry) => entry.resolvedIntensity > 0.001);
 
             let filterString = appendStyleEffectFilters(buildFilterString(filters), activeEffects);
+            if (outgoingBlur > 0.05) filterString = `${filterString} blur(${outgoingBlur.toFixed(2)}px)`;
 
             const grainStrength = getGrainStrength(filters);
             const halationStrength = getHalationStrength(filters);
@@ -728,7 +748,7 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
 
             // Calculate positioning
             const centerX = (canvas.width * kfX) / 100 + outgoingXOffset;
-            const centerY = (canvas.height * kfY) / 100;
+            const centerY = (canvas.height * kfY) / 100 + outgoingYOffset;
 
             ctx.translate(centerX, centerY);
             // Rotation (degrees, clockwise) around the clip centre.
@@ -994,8 +1014,10 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
                 if (nextMedia && nextElement && (nextMedia.type === 'video' || nextMedia.type === 'image')) {
                     const nextTransform = nextTransitionClip.transform || { scale: 1, opacity: 1, position: { x: 50, y: 50 } };
                     const nextFilters = normalizeFilters(nextTransitionClip.filters);
-                    const nextSpeed = Math.max(0.05, nextTransitionClip.speed || 1);
+                    const nextRamp = nextMedia.type === 'video' ? normalizeSpeedRamp(nextTransitionClip.speedRamp) : null;
                     const nextLocalTime = Math.max(0, playhead - nextTransitionClip.start);
+                    const nextRampRange = Math.max(0.001, (nextTransitionClip.sourceOut ?? ((nextTransitionClip.sourceIn ?? 0) + nextTransitionClip.duration)) - (nextTransitionClip.sourceIn ?? 0));
+                    const nextSpeed = nextRamp ? speedRampAverage(nextRamp, nextRampRange) : Math.max(0.05, nextTransitionClip.speed || 1);
                     const nextKeyframeTime = nextLocalTime * nextSpeed;
                     const nextEffects: ActiveClipEffect[] = getClipEffectLayers(nextTransitionClip)
                         .filter((entry) => entry.enabled !== false)
@@ -1018,6 +1040,8 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
 
                     let incomingAlpha = transitionProgress;
                     let incomingXOffset = 0;
+                    let incomingYOffset = 0;
+                    let incomingBlur = 0;
                     let incomingScale = 1;
                     switch (transitionType) {
                         case TransitionType.CROSS_FADE:
@@ -1056,6 +1080,14 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
                             break;
                     }
 
+                    const incomingSlide = slideFrame(transitionType, transitionProgress);
+                    if (incomingSlide) {
+                        incomingAlpha = 1;
+                        incomingXOffset = incomingSlide.incoming.x * canvas.width;
+                        incomingYOffset = incomingSlide.incoming.y * canvas.height;
+                        incomingBlur = incomingSlide.blur * (canvas.width / 80);
+                    }
+
                     let nextDrawW = 0;
                     let nextDrawH = 0;
                     let drawableSource: CanvasImageSource | null = null;
@@ -1066,7 +1098,7 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
                         const nextSourceOut = nextTransitionClip.sourceOut ?? (nextSourceIn + nextTransitionClip.duration);
                         const nextClipTime = Math.max(
                             nextSourceIn,
-                            Math.min(nextSourceOut, nextSourceIn + nextLocalTime * nextSpeed),
+                            Math.min(nextSourceOut, nextSourceIn + (nextRamp ? speedRampAt(nextRamp, nextRampRange, nextLocalTime).sourceOffset : nextLocalTime * nextSpeed)),
                         );
                         if (nextVideo.readyState >= 2) {
                             const drift = Math.abs(nextVideo.currentTime - nextClipTime);
@@ -1098,11 +1130,11 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
                         ctx.globalCompositeOperation = 'source-over';
                         ctx.globalAlpha = Math.max(0, Math.min(1, incomingAlpha * (nextTransform.opacity || 1)));
                         const nextCenterX = (canvas.width * nextTransform.position.x) / 100 + incomingXOffset;
-                        const nextCenterY = (canvas.height * nextTransform.position.y) / 100;
+                        const nextCenterY = (canvas.height * nextTransform.position.y) / 100 + incomingYOffset;
                         ctx.translate(nextCenterX, nextCenterY);
                         if (nextTransform.rotation) ctx.rotate((nextTransform.rotation * Math.PI) / 180);
                         ctx.scale((nextTransform.scale || 1) * incomingScale, (nextTransform.scale || 1) * incomingScale);
-                        ctx.filter = nextFilterString.trim() || 'none';
+                        ctx.filter = `${nextFilterString}${incomingBlur > 0.05 ? ` blur(${incomingBlur.toFixed(2)}px)` : ''}`.trim() || 'none';
                         ctx.drawImage(drawableSource, -nextDrawW / 2, -nextDrawH / 2, nextDrawW, nextDrawH);
                         ctx.restore();
                     }

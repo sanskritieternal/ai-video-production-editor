@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { checkProject, type CheckContext, type ProjectFiles } from '../scriptgen/checker/core.ts';
 import { createProjectAgentExecutor, upsertShots, type ProjectAgentState } from '../services/projectAgentTools.ts';
-import { LENS_PRESET_OPTIONS, normalizeShotPresetFields, resolvePresetId, SHOT_TYPE_PRESET_OPTIONS } from './shotPresetIds.ts';
+import { CAMERA_MOVEMENT_PRESETS, LENS_PRESET_OPTIONS, normalizeShotPresetFields, resolvePresetId, SHOT_TYPE_PRESET_OPTIONS } from './shotPresetIds.ts';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const text = (single: string | undefined, double: string | undefined) => (single ?? double ?? '').replace(/\\'/g, "'");
@@ -22,6 +22,7 @@ const OLD_SHOT_TYPES = [
 const NEW_LENSES = [
   { id: '20mm', label: '20mm Wide' }, { id: '28mm', label: '28mm Wide' }, { id: '40mm', label: '40mm' }, { id: '65mm', label: '65mm' },
   { id: '70mm', label: '70mm' }, { id: 'macro-100', label: '100mm Macro' }, { id: '200mm', label: '200mm Telephoto' },
+  { id: 'fisheye-8', label: '8mm Fisheye' },
 ];
 const OLD_LENSES = ['auto', '14mm', '24mm', '35mm', '50mm', '85mm', '135mm', 'anamorphic-40', 'tilt-shift-45', 'probe-24', 'vintage-58'];
 
@@ -159,6 +160,10 @@ test('the agent tools list every new id and store a lens written by its name', a
   assert.equal(result.shots[0].shotTypePresetId, 'insert');
   assert.equal(result.shots[1].lensPresetId, '28mm');
   assert.deepEqual(result.warnings, []);
+  const moves = presets.cameraMovementPreset.map((row: { id: string }) => row.id);
+  for (const id of ['orbit-clockwise', 'orbit-counter-clockwise', 'fpv-dive', 'drone-top-down', 'pov-walking', 'pov-dashcam']) assert.ok(moves.includes(id), id);
+  assert.equal(moves.length, CAMERA_MOVEMENT_PRESETS.length);
+  assert.equal(upsertShots([], [{ shot: 1, prompt: 'A dive', cameraMovementPreset: 'FPV Dive', lensPresetId: '8mm Fisheye' }], false).shots[0].cameraMovementPreset, 'fpv-dive');
 });
 
 test('the script generator checker accepts every new shot type and lens id, and still rejects an unknown one', () => {
@@ -180,6 +185,10 @@ test('the script generator checker accepts every new shot type and lens id, and 
   assert.deepEqual(presetProblems(with_('', '24mm')), [], 'the unchanged project is clean for these fields');
   for (const id of NEW_SHOT_TYPES) assert.deepEqual(presetProblems(with_(id, '24mm')), [], id);
   for (const { id } of NEW_LENSES) assert.deepEqual(presetProblems(with_('closeup', id)), [], id);
+  // Every movement in the shared list, the round 3 ones included, passes the movement check; an invented one does not.
+  const moveProblems = (id: string) => { const files = load(); files.shots = files.shots.replace('cameraMovementPreset: tilt-up\n', `cameraMovementPreset: ${id}\n`); const result = checkProject(files as ProjectFiles, ctx); return [...result.errors, ...result.warnings].filter((line) => /cameraMovementPreset/.test(line)); };
+  for (const preset of CAMERA_MOVEMENT_PRESETS) assert.deepEqual(moveProblems(preset.id), [], preset.id);
+  assert.equal(moveProblems('orbit-clockwise-360').length, 1);
   assert.match(presetProblems(with_('', '300mm')).join('\n'), /lensPresetId '300mm' is not in PRESET_IDS.md/);
   assert.match(presetProblems(with_('', '100mm Macro')).join('\n'), /is the label; write the id 'macro-100'/);
   assert.match(presetProblems(with_('Two-Shot', '24mm')).join('\n'), /is the label; write the id 'two_shot'/);

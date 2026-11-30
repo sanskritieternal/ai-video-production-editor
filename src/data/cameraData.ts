@@ -81,4 +81,5 @@ export const LENS_PRESETS: LensPreset[] = [
     { id: 'tilt-shift-45', label: '45mm Tilt-Shift', prompt: '45mm tilt-shift lens, selective focus', image: lensTiltShift45, focalLength: '45mm', type: 'Specialty' },
     { id: 'probe-24', label: '24mm Probe Macro', prompt: '24mm probe lens, macro close-up, deep focus', image: lensProbe24, focalLength: '24mm', type: 'Specialty' },
     { id: 'vintage-58', label: '58mm Vintage', prompt: '58mm vintage lens, swirly bokeh, dreamy highlights', image: lensVintage58, focalLength: '58mm', type: 'Specialty' },
+    { id: 'fisheye-8', label: '8mm Fisheye', prompt: '8mm fisheye lens, extreme barrel distortion, curved lines, very wide field of view', image: defaultLens, focalLength: '8mm', type: 'Specialty' },
 ];

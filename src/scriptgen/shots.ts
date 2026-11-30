@@ -14,7 +14,7 @@ import { researchOf, researchToText } from './research.ts';
 import { scriptOf, scriptToText, sceneCards, wordsPerSecond } from './script.ts';
 import type { Niche, Run, ScriptLine, ShotDraft, Shots } from './types.ts';
 
-export const TRANSITION_IDS = ['CROSS_FADE', 'FADE_TO_BLACK', 'FADE_TO_WHITE', 'DIP_TO_WHITE', 'ZOOM_IN', 'SWIPE_LEFT', 'GLITCH_CUT', 'WHIP_PAN', 'LIGHTNING_FLASH', 'FILM_BURN'];
+export const TRANSITION_IDS = ['CROSS_FADE', 'FADE_TO_BLACK', 'FADE_TO_WHITE', 'DIP_TO_WHITE', 'ZOOM_IN', 'SWIPE_LEFT', 'GLITCH_CUT', 'WHIP_PAN', 'WHIP_PAN_LEFT', 'WHIP_PAN_RIGHT', 'PUSH_UP', 'PUSH_DOWN', 'LIGHTNING_FLASH', 'FILM_BURN'];
 const NARRATOR_CODE = 'CH-NARRATOR';
 
 export const emptyDraft = (): ShotDraft => ({

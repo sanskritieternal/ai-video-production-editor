@@ -20,6 +20,23 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.137] - 2026-11-30
+
+Camera and Timeline: 23 new movements and a fisheye lens, Focus, stability and pace controls, a second movement, four new transitions and speed ramps (APP-187, APP-190).
+
+### Added
+
+- **23 new camera movements.** Orbit clockwise and counter-clockwise, a quarter and a half orbit, spiral up and spiral in; drone top-down and flyover; FPV dive, gap pass and close pass; and a new group "POV and subjective" with 12 first-person looks (hands in frame, walking, driving, through a visor, swimming, handlebars, peephole, binoculars, night vision, thermal, body cam, dash cam). None has been tried with a video model yet, and each says so in the dropdown; the orbit variants say that the model follows the direction but not how far the camera turns. A new 8 mm Fisheye lens joins the lens list.
+- **Focus, Camera stability and Camera pace** on every Filming shot card. Each adds one line to the motion prompt ("Focus: ...", "Camera stability: ...", "Camera pace: ..."), choosing again replaces that line, and "Auto" removes it. Pace describes how fast the camera moves, not playback speed. Under them the app can suggest a pace and stability for your project's genre (for example slow and subtle handheld for Horror); you press Apply, nothing is set for you. The three fields are saved with the shot, in packages and through the agent tools. Rack focus, focus pull, "very slow" and found-footage carry a "may not work" note.
+- **A second movement ("Then...")** under the movement dropdown. The prompt reads "Camera movement: slow dolly in, then gentle tilt down." and a short note warns about reversals (pan left then pan right), a fast move followed by a slow reveal, two zooms, and moves that tested as not followed. Choosing No Movement as the first movement clears the second. The second movement reaches the clip prompt and the motion-prompt writer.
+- **Four new transitions, drawn in the export:** Whip Pan Left, Whip Pan Right, Push Up and Push Down (real exports of two test clips came out at the expected 4.0 s with the right colour on the right side). The older Whip Pan, Swipe Left and the other picture transitions still export as plain cross fades, as before.
+- **Speed ramp on a video clip** (start speed, end speed and a shape: even, late or early), with a control in the Inspector, a preview and the export (a real export of a 4 s clip ramped from 1x to 0.25x came out at 7.40 s against 7.39 s expected). The sound of a ramped clip is silent in the export and in the Sound mixdown, and the Inspector says so. The preview shows the ramp with single frames, so the slow part looks steppy; Ken Burns and keyframes run at the average speed.
+
+### Checked and not checked
+
+- Checked: the type check and the full test suite (2,907 of 2,910 pass and 1 is skipped; the 2 failures are the known tests that read the generator folder on D:); in the packaged build the new movements are in the dropdown, the three feel controls add, replace and remove their lines, the second movement writes its line and shows the reversal note; real ffmpeg exports for the transitions and the ramp (done by the agent, not through the Timeline screens).
+- Not checked: how a video model follows any of the 23 new movements (the planned sample with VEO Studio could not run: its local API was not reachable); the Timeline screens for the new transitions and the ramp control; the speed ramp with the old transitions around it; the "Set clip length to ramp" button has no overlap check.
+
 ## [3.2.136] - 2026-11-30
 
 Camera: a cinematic preset picker, your own saved movements, camera rules for the shot writers, and a better continuity check (APP-186, APP-188, APP-189).

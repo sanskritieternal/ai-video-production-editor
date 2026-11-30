@@ -265,7 +265,7 @@ export const upsertReference = (references: ReferenceItem[], input: Record<strin
   return { references: [...references, created], reference: created, created: true };
 };
 
-const SHOT_TEXT_FIELDS = ['prompt', 'description', 'shotLabel', 'sceneSlugline', 'cameraAngle', 'shotTypePresetId', 'lightingPresetId', 'cameraPresetId', 'lensPresetId', 'keyMessage', 'motionPrompt', 'cameraMovementPreset', 'voiceoverText', 'voiceCharacterId', 'directorPersonaOverride'] as const;
+const SHOT_TEXT_FIELDS = ['prompt', 'description', 'shotLabel', 'sceneSlugline', 'cameraAngle', 'shotTypePresetId', 'lightingPresetId', 'cameraPresetId', 'lensPresetId', 'keyMessage', 'motionPrompt', 'cameraMovementPreset', 'cameraMovementPreset2', 'focusStyle', 'cameraStability', 'cameraPace', 'voiceoverText', 'voiceCharacterId', 'directorPersonaOverride'] as const;
 const SPEAKER_TYPES = ['narrator', 'character'] as const;
 
 /** Merge shot edits by shot number; new numbers become new shots. `replace` swaps the whole list. */
@@ -546,6 +546,10 @@ export const summarizeShot = (shot: ShotPrompt, full = false) => clean({
     lensPresetId: shot.lensPresetId,
     motionPrompt: shot.motionPrompt,
     cameraMovementPreset: shot.cameraMovementPreset,
+    cameraMovementPreset2: shot.cameraMovementPreset2,
+    focusStyle: shot.focusStyle,
+    cameraStability: shot.cameraStability,
+    cameraPace: shot.cameraPace,
     voiceoverText: shot.voiceoverText,
     voiceCharacterId: shot.voiceCharacterId,
     voiceChangerEnabled: shot.voiceChangerEnabled,
@@ -652,6 +656,10 @@ const SHOT_SCHEMA = {
     lensPresetId: str('Lens preset: its id (e.g. "24mm") or displayed name ("24mm Wide"); stored as the id. See project_list_presets.'),
     motionPrompt: str('Imperative, present-tense camera movement description for Filming, e.g. "Camera slowly pushes in...". <=2 sentences.'),
     cameraMovementPreset: str('Camera-movement preset: its id (e.g. "dolly-in") or displayed name ("Dolly In"); stored as the id. See project_list_presets. Leave unset to rely on motionPrompt alone.'),
+    cameraMovementPreset2: str('Optional second movement that follows cameraMovementPreset in the same shot ("then ..."), a preset id such as "tilt-down". Stored as written, not checked against the list.'),
+    focusStyle: str('Focus style id: none, shallow, deep, soft, rack-subject, pull-between or held. The editor adds a "Focus:" line to the motion prompt only when the user picks it in the Filming card.'),
+    cameraStability: str('Camera stability id: none, locked, gimbal, subtle-handheld, strong-handheld or found-footage.'),
+    cameraPace: str('Camera pace id (how fast the camera moves, not playback speed): none, very-slow, slow, steady, brisk, fast or very-fast.'),
     voiceoverText: str('Exact spoken voiceover words for this shot, no stage directions.'),
     voiceCharacterId: str('Id of the character reference whose voice profile narrates this shot.'),
     voiceChangerEnabled: { type: 'boolean', description: 'Whether the voice changer is applied to the generated voiceover.' },

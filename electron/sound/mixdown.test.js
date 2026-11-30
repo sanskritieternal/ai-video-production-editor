@@ -127,3 +127,21 @@ test('mixdownAudio without soundMix still mixes clip volume and mono output', { 
         fs.rmSync(dir, { recursive: true, force: true });
     }
 });
+
+test('a clip with a speed ramp is left silent and reported', { skip: !hasFfmpeg && 'ffmpeg-static missing' }, async () => {
+    const dir = makeProjectFolder();
+    const project = {
+        mediaItems: [{ id: 'm1', name: 'dialog', type: 'audio', url: 'media/audio/dialog.wav', duration: 3 }],
+        timelineTracks: [{ id: 'a1', type: 'audio', isMuted: false, isLocked: false }],
+        timelineClips: [{ id: 'c1', mediaId: 'm1', trackId: 'a1', start: 0, end: 2, duration: 2, speed: 1, sourceIn: 0, sourceOut: 2, volume: 1, speedRamp: { from: 1, to: 0.5, shape: 'even' } }],
+    };
+    const result = await mixdownAudio({ folderPath: dir, project, range: { start: 0, end: 2 }, sampleRate: SR, channels: 2 });
+    try {
+        const wav = decodeWav(new Uint8Array(fs.readFileSync(result.path)));
+        assert.ok(Math.abs(at(wav.channels[0], 1)) < 1e-6, 'silent');
+        assert.ok(result.warnings.some((w) => /speed ramp/.test(w)));
+    } finally {
+        fs.rmSync(result.path, { force: true });
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+});

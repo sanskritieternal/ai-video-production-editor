@@ -7486,6 +7486,10 @@ label.wb-btn { cursor: pointer; }
 .insp-slider__value { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; font-size: var(--fs-2xs); color: var(--app-muted); cursor: default; }
 .insp-slider input[type="range"] { width: 100%; margin: 0; accent-color: var(--app-accent); height: 1.2rem; }
 .insp-slider--disabled { opacity: 0.4; }
+.insp-speedramp { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.7rem; }
+.insp-speedramp .pk-field--check { flex-direction: row; align-items: center; gap: 0.5rem; }
+.insp-speedramp .pk-field--check input { width: auto; }
+.insp-speedramp .pk-field--check > span { text-transform: none; letter-spacing: 0; font-size: var(--fs-xs); font-weight: 500; color: var(--app-text); }
 .insp-color { display: flex; align-items: center; gap: 0.5rem; font-size: var(--fs-xs); color: var(--app-text); }
 .insp-color input[type="color"] { width: 2.2rem; height: 1.6rem; padding: 0; border: 1px solid var(--edit-hairline-strong); border-radius: 0.4rem; background: transparent; cursor: pointer; }
 .insp-color code { font-size: var(--fs-2xs); color: var(--app-muted); }

@@ -72,9 +72,12 @@ import { getDefaultHubImageModel, getDefaultHubVideoModel, subscribeAiProviderDe
 import { defineModelCatalog, describeModelStatus, findModelCapability, isModelTaskSupported } from '../services/modelCapabilityRegistry';
 import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, getCustomVideoDurationConfig } from '../services/customVideoAdapter';
 import { adaptPromptForModel, promptStyleGuide } from '../services/promptStyle';
-import { applyCameraMovementToPrompt, movementHintForWriter } from '../services/cameraMovementPrompt';
+import { applyCameraMovementToPrompt, applyCameraMovementsToPrompt, movementHintForWriter } from '../services/cameraMovementPrompt';
+import { movementPairWarnings } from '../services/cameraLint';
 import { loadCustomMovements, mergedMovementPresets, resolveMovementPreset } from '../services/customMovements';
 import MyMovementsControl from '../components/MyMovementsControl';
+import CameraFeelControls from '../components/CameraFeelControls';
+import { applyCameraFeelToPrompt } from '../services/cameraFeelPrompt';
 import { applyVoicePlan, modelSpeaksFromPrompt, planVoice, resolveVoiceSource, resolveVoiceType, shouldAskWhoSpeaks, VOICE_SOURCES, VOICE_SOURCE_HINTS, VOICE_SOURCE_LABELS, VOICE_TYPES, VOICE_TYPE_LABELS, type VoiceSource, type VoiceType } from '../services/videoNarrationPrompt';
 import type { BatchItem } from '../services/batchRun';
 import { CuePlanPanel } from '../components/CuePlanPanel';
@@ -1381,6 +1384,7 @@ const LENS_PRESETS: LensPreset[] = [
     { id: 'tilt-shift-45', label: '45mm Tilt-Shift', prompt: '45mm tilt-shift lens, selective focus', image: lensTiltShift45 },
     { id: 'probe-24', label: '24mm Probe Macro', prompt: '24mm probe lens, macro close-up, deep focus', image: lensProbe24 },
     { id: 'vintage-58', label: '58mm Vintage', prompt: '58mm vintage lens, swirly bokeh, dreamy highlights', image: lensVintage58 },
+    { id: 'fisheye-8', label: '8mm Fisheye', prompt: '8mm fisheye lens, extreme barrel distortion, curved lines, very wide field of view' },
 ];
 
 type AnglePreset = AnglePresetSelection;
@@ -12945,11 +12949,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const motionPrompt = await generateMotionPromptForShot(
                 storyBible.script,
                 shot.shot,
-                [buildShotMotionPromptContext(shot), movementHintForWriter(movementPreset), promptStyleGuide(videoModel, 'video')].filter(Boolean).join('\n\n'),
+                [buildShotMotionPromptContext(shot), movementHintForWriter(movementPreset, getCameraMovementPreset(shot.cameraMovementPreset2)), promptStyleGuide(videoModel, 'video')].filter(Boolean).join('\n\n'),
                 buildShotStylePrompt(shot),
                 buildFilmingAspectRatioGuidance(shot)
             );
-            let finalPrompt = applyCameraMovementToPrompt(motionPrompt.trim(), movementPreset?.prompt || '');
+            let finalPrompt = applyCameraMovementsToPrompt(motionPrompt.trim(), movementPreset?.prompt || '', getCameraMovementPreset(shot.cameraMovementPreset2)?.prompt || '');
+            finalPrompt = applyCameraFeelToPrompt(finalPrompt, shot);
             finalPrompt = applyFilmingAspectRatioToPrompt(finalPrompt, shot);
             setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? {
                 ...s,
@@ -13384,7 +13389,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 motionPrompt = await generateMotionPromptForShot(
                     storyBible.script,
                     shot.shot,
-                    [buildShotMotionPromptContext(shot), movementHintForWriter(movementPreset), promptStyleGuide(videoModel, 'video')].filter(Boolean).join('\n\n'),
+                    [buildShotMotionPromptContext(shot), movementHintForWriter(movementPreset, getCameraMovementPreset(shot.cameraMovementPreset2)), promptStyleGuide(videoModel, 'video')].filter(Boolean).join('\n\n'),
                     buildShotStylePrompt(shot),
                     buildFilmingAspectRatioGuidance(shot)
                 );
@@ -13394,8 +13399,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             }
             // A movement line left by an earlier preset choice (older projects) is replaced by the one chosen now; No Movement removes it (APP-183).
             if (movementPreset) {
-                motionPrompt = applyCameraMovementToPrompt(motionPrompt, movementPreset.prompt || '');
+                motionPrompt = applyCameraMovementsToPrompt(motionPrompt, movementPreset.prompt || '', getCameraMovementPreset(shot.cameraMovementPreset2)?.prompt || '');
             }
+            motionPrompt = applyCameraFeelToPrompt(motionPrompt, shot);
             if (shot.endFrameUrl) {
                 motionPrompt = `${motionPrompt}. End frame reference provided; match the final frame composition.`;
             }
@@ -21452,10 +21458,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     setShotPrompts(prev => prev.map(s => {
                                                                                         if (s.shot !== shot.shot) return s;
                                                                                         // Replaces the line the earlier choice added; No Movement removes it (APP-183).
-                                                                                        const nextPrompt = applyCameraMovementToPrompt(s.motionPrompt || '', preset?.prompt || '', mergedMovementPresets(CAMERA_MOVEMENT_PRESETS, loadCustomMovements()));
+                                                                                        // A second movement ("then ...") stays with the new first one; without a first movement there is no second (APP-190).
+                                                                                        const keepSecond = presetId !== 'none' ? s.cameraMovementPreset2 : undefined;
+                                                                                        const nextPrompt = applyCameraMovementsToPrompt(s.motionPrompt || '', preset?.prompt || '', getCameraMovementPreset(keepSecond)?.prompt || '', mergedMovementPresets(CAMERA_MOVEMENT_PRESETS, loadCustomMovements()));
                                                                                         return {
                                                                                             ...s,
                                                                                             cameraMovementPreset: presetId,
+                                                                                            cameraMovementPreset2: keepSecond || undefined,
                                                                                             motionPrompt: nextPrompt,
                                                                                             filmingContinuityRefinedPrompt: undefined,
                                                                                             filmingContinuityRefinementSummary: undefined,
@@ -21476,9 +21485,50 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             </select>
                                                                             <MyMovementsControl
                                                                                 selectedId={shot.cameraMovementPreset}
-                                                                                onSelect={(presetId) => setShotPrompts(prev => prev.map(s => s.shot !== shot.shot ? s : { ...s, cameraMovementPreset: presetId, motionPrompt: applyCameraMovementToPrompt(s.motionPrompt || '', getCameraMovementPreset(presetId)?.prompt || '', mergedMovementPresets(CAMERA_MOVEMENT_PRESETS, loadCustomMovements())), filmingContinuityRefinedPrompt: undefined, filmingContinuityRefinementSummary: undefined, filmingContinuityRefinementPasses: undefined, continuityReview: undefined }))}
+                                                                                onSelect={(presetId) => setShotPrompts(prev => prev.map(s => s.shot !== shot.shot ? s : { ...s, cameraMovementPreset: presetId, cameraMovementPreset2: presetId !== 'none' ? s.cameraMovementPreset2 : undefined, motionPrompt: applyCameraMovementsToPrompt(s.motionPrompt || '', getCameraMovementPreset(presetId)?.prompt || '', presetId !== 'none' ? (getCameraMovementPreset(s.cameraMovementPreset2)?.prompt || '') : '', mergedMovementPresets(CAMERA_MOVEMENT_PRESETS, loadCustomMovements())), filmingContinuityRefinedPrompt: undefined, filmingContinuityRefinementSummary: undefined, filmingContinuityRefinementPasses: undefined, continuityReview: undefined }))}
                                                                             />
+                                                                            {shot.cameraMovementPreset && shot.cameraMovementPreset !== 'none' && getCameraMovementPreset(shot.cameraMovementPreset) && (
+                                                                                <div className="space-y-1">
+                                                                                    <span className="text-[10px] text-fg-subtle">Then...</span>
+                                                                                    <select
+                                                                                        value={getCameraMovementPreset(shot.cameraMovementPreset2) && shot.cameraMovementPreset2 !== 'none' ? (shot.cameraMovementPreset2 || '') : ''}
+                                                                                        onChange={(e) => {
+                                                                                            const secondId = e.target.value;
+                                                                                            setShotPrompts(prev => prev.map(s => {
+                                                                                                if (s.shot !== shot.shot) return s;
+                                                                                                return {
+                                                                                                    ...s,
+                                                                                                    cameraMovementPreset2: secondId || undefined,
+                                                                                                    motionPrompt: applyCameraMovementsToPrompt(s.motionPrompt || '', getCameraMovementPreset(s.cameraMovementPreset)?.prompt || '', getCameraMovementPreset(secondId)?.prompt || '', mergedMovementPresets(CAMERA_MOVEMENT_PRESETS, loadCustomMovements())),
+                                                                                                    filmingContinuityRefinedPrompt: undefined,
+                                                                                                    filmingContinuityRefinementSummary: undefined,
+                                                                                                    filmingContinuityRefinementPasses: undefined,
+                                                                                                    continuityReview: undefined,
+                                                                                                };
+                                                                                            }));
+                                                                                        }}
+                                                                                        className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
+                                                                                    >
+                                                                                        <option value="">No second movement</option>
+                                                                                        {[...new Set(mergedMovementPresets(CAMERA_MOVEMENT_PRESETS, loadCustomMovements()).filter(preset => preset.id !== 'none').map(preset => preset.group || 'Other'))].map(groupName => (
+                                                                                            <optgroup key={groupName} label={groupName}>
+                                                                                                {mergedMovementPresets(CAMERA_MOVEMENT_PRESETS, loadCustomMovements()).filter(preset => preset.id !== 'none' && (preset.group || 'Other') === groupName).map(preset => (
+                                                                                                    <option key={preset.id} value={preset.id} title={preset.note}>{preset.caveat ? `${preset.label} (${preset.caveat})` : preset.note ? `${preset.label} (may not work)` : preset.label}</option>
+                                                                                                ))}
+                                                                                            </optgroup>
+                                                                                        ))}
+                                                                                    </select>
+                                                                                    {movementPairWarnings(shot.cameraMovementPreset, shot.cameraMovementPreset2).map((note, noteIndex) => (
+                                                                                        <p key={noteIndex} className="text-[10px] text-fg-subtle">{note}</p>
+                                                                                    ))}
+                                                                                </div>
+                                                                            )}
                                                                         </div>
+                                                                        <CameraFeelControls
+                                                                            shot={shot}
+                                                                            genre={storyBible.worldbuilding?.genre}
+                                                                            onChange={(patch) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, ...patch } : s))}
+                                                                        />
                                                                         <div className="space-y-2">
                                                                             <div className="flex items-center justify-between">
                                                                                 <span className="text-[10px] uppercase tracking-wider text-fg-subtle">Frame Guides</span>

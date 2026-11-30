@@ -447,6 +447,12 @@ export type TimelineClip = {
   end: number;
   duration: number;
   speed: number;
+  /**
+   * Speed ramp (video clips): the speed changes from `from` to `to` across the clip's source, shaped by `ease`.
+   * When set it replaces `speed` for the picture; the sound of a ramped clip is muted (audio cannot follow a changing speed).
+   * See electron/speed-ramp.js and src/utils/speedRamp.ts.
+   */
+  speedRamp?: { from: number; to: number; ease: 'linear' | 'ease-in' | 'ease-out' };
   sourceIn?: number;
   sourceOut?: number;
   volume?: number;
@@ -582,6 +588,10 @@ export enum TransitionType {
   SWIPE_LEFT = 'Swipe Left',
   GLITCH_CUT = 'Glitch Cut',
   WHIP_PAN = 'Whip Pan',
+  WHIP_PAN_LEFT = 'Whip Pan Left',
+  WHIP_PAN_RIGHT = 'Whip Pan Right',
+  PUSH_UP = 'Push Up',
+  PUSH_DOWN = 'Push Down',
   LIGHTNING_FLASH = 'Lightning Flash',
   FILM_BURN = 'Film Burn',
 }
@@ -1686,7 +1696,13 @@ export type ShotPrompt = {
   directorPersonaOverride?: string;
   outfitSelections?: Record<string, string>;
   motionReferenceUrl?: string;
+  /** The movement that follows cameraMovementPreset in the same shot ("then ..."); empty or unset when the shot has one movement (APP-190). */
+  cameraMovementPreset2?: string;
   cameraMovementPreset?: string;
+  /** Camera-feel controls (APP-187, APP-190): option ids from src/data/cameraFeel.ts; empty or 'none' is Auto. */
+  focusStyle?: string;
+  cameraStability?: string;
+  cameraPace?: string;
   motionControlMode?: 'std' | 'pro';
   motionControlOrientation?: 'image' | 'video';
   motionControlKeepSound?: boolean;
