@@ -13,7 +13,7 @@ import { MediaItem, StoryBible, ProjectCollaboration, ProjectSyncConfig, Project
 import { PRODUCTION_FORMATS, getProductionFormat } from '../data/productionFormats';
 import { CAMERA_MOVEMENT_PRESETS } from '../data/shotPresetIds';
 import { establishingShotOf, nextInScreenOrder, previousInScreenOrder, screenOrder, shotsBeforeInScreenOrder } from '../utils/shotOrder';
-import { buildVisualContinuityPrompt, toShotContinuityReview, type ContinuityImageRole } from '../utils/visualContinuity';
+import { buildVisualContinuityPrompt, cameraNoteForShot, toShotContinuityReview, type ContinuityImageRole } from '../utils/visualContinuity';
 import {
     reviewShotVisualContinuity,
     generateProductionGuidelines,
@@ -11934,9 +11934,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 environment: aligned.environment,
                 props: aligned.products,
                 wardrobe: getOutfitLabelsForShot(shot),
+                ...cameraNoteForShot(shot),
             },
-            previous: previous ? { label: label(previous), description: previous.description, sameScene: previous.sceneNumber === shot.sceneNumber, shotType: previous.shotTypePresetId, characters: previous.characters } : null,
-            next: next ? { label: label(next), description: next.description, sameScene: true } : null,
+            previous: previous ? { label: label(previous), description: previous.description, sameScene: previous.sceneNumber === shot.sceneNumber, shotType: previous.shotTypePresetId, characters: previous.characters, ...cameraNoteForShot(previous) } : null,
+            next: next ? { label: label(next), description: next.description, sameScene: true, ...cameraNoteForShot(next) } : null,
             sceneText: scene?.text,
             relationships: relationshipLinesForShot(aligned.characters || [], references),
             aspectRatio: referenceAspectRatio,
@@ -12915,7 +12916,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const blob = await res.blob();
             const base64 = await fileToBase64(new File([blob], 'shot.png', { type: blob.type }));
 
-            const critique = await reviewCinematography({ base64, mimeType: blob.type }, storyBible.script, shot.description);
+            const critique = await reviewCinematography({ base64, mimeType: blob.type }, storyBible.script, shot.description, {
+                shotPrompt: shot.prompt,
+                shotTypeId: shot.shotTypePresetId,
+                shotTypeLabel: SHOT_TYPE_PRESETS.find((preset) => preset.id === (resolveShotTypePresetId(shot.shotTypePresetId) || shot.shotTypePresetId))?.label,
+            });
             setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, cinematographyCritique: critique } : s));
         } catch (e) {
             handleError(e);

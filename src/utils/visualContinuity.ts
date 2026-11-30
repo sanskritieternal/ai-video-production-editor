@@ -4,6 +4,7 @@
  * editor or script supervisor checks. Pure prompt building and result mapping (no network).
  */
 import type { ShotContinuityIssue, ShotContinuityReview } from '../types';
+import { CAMERA_MOVEMENT_PRESETS, LENS_PRESET_OPTIONS } from '../data/shotPresetIds.ts';
 
 export const CONTINUITY_CATEGORIES = [
   'identity', 'wardrobe', 'props', 'location', 'lighting', 'screen_direction', 'eyeline', 'staging', 'text', 'framing', 'artifacts',
@@ -11,6 +12,53 @@ export const CONTINUITY_CATEGORIES = [
 export type ContinuityCategory = typeof CONTINUITY_CATEGORIES[number];
 
 export type ContinuityImageRole = 'current' | 'previous' | 'next' | 'establishing' | 'character' | 'outfit' | 'location' | 'prop';
+
+/** What a shot's camera does and which lens it uses, as the reviewer should read it. Each part is left out when the shot has none. */
+export type ShotCameraNote = {
+  /** Movement preset label, for example "Dolly In". */
+  cameraMovement?: string;
+  /** Movement preset id, for example "dolly-in". */
+  cameraMovementId?: string;
+  /** Lens label, for example "35mm". */
+  lens?: string;
+};
+
+const NOT_GIVEN = new Set(['', 'none', 'auto']);
+
+/** Movement and lens of a shot from its preset ids; 'none', 'auto' and unset count as not given. */
+export const cameraNoteForShot = (shot: { cameraMovementPreset?: string; lensPresetId?: string }): ShotCameraNote => {
+  const movementId = String(shot.cameraMovementPreset ?? '').trim();
+  const lensId = String(shot.lensPresetId ?? '').trim();
+  const note: ShotCameraNote = {};
+  if (!NOT_GIVEN.has(movementId.toLowerCase())) {
+    note.cameraMovementId = movementId;
+    note.cameraMovement = CAMERA_MOVEMENT_PRESETS.find((preset) => preset.id === movementId)?.label || movementId;
+  }
+  if (!NOT_GIVEN.has(lensId.toLowerCase())) {
+    note.lens = LENS_PRESET_OPTIONS.find((option) => option.id === lensId)?.label || lensId;
+  }
+  return note;
+};
+
+const describeCamera = (note?: ShotCameraNote | null) => {
+  if (!note) return '';
+  const parts = [note.cameraMovement ? `movement: ${note.cameraMovement}${note.cameraMovementId ? ` (${note.cameraMovementId})` : ''}` : '', note.lens ? `lens: ${note.lens}` : ''].filter(Boolean);
+  return parts.join(', ');
+};
+
+/** The "camera on the cut" paragraph; empty when no shot involved has a movement or a lens. */
+export const buildCameraCutNotes = (input: Pick<VisualContinuityInput, 'shot' | 'previous' | 'next'>) => {
+  const lines = [
+    ['This shot', describeCamera(input.shot)],
+    ['Previous shot', describeCamera(input.previous)],
+    ['Next shot', describeCamera(input.next)],
+  ].filter(([, text]) => text).map(([who, text]) => `${who} — ${text}`);
+  if (!lines.length) return '';
+  return `Camera on the cut:
+${lines.join('\n')}
+Judge the cut with this in mind: screen direction continues across a cut (a move or glance that goes left to right keeps going that way in the next shot). A change of lens or of movement type is not an error by itself, but it must not break the 180° rule or the geography of the space.
+`;
+};
 
 export type VisualContinuityInput = {
   shot: {
@@ -24,9 +72,9 @@ export type VisualContinuityInput = {
     environment?: string | null;
     props?: string[];
     wardrobe?: string[];
-  };
-  previous?: { label: string; description: string; sameScene: boolean; shotType?: string; characters?: string[] } | null;
-  next?: { label: string; description: string; sameScene: boolean } | null;
+  } & ShotCameraNote;
+  previous?: ({ label: string; description: string; sameScene: boolean; shotType?: string; characters?: string[] } & ShotCameraNote) | null;
+  next?: ({ label: string; description: string; sameScene: boolean } & ShotCameraNote) | null;
   sceneText?: string;
   /** What the characters in the shot mean to each other ("Juno to Bolt: best friend"); only for related characters who share the shot. */
   relationships?: string[];
@@ -60,7 +108,7 @@ In frame: ${shot.characters.join(', ') || 'no characters'}${shot.environment ? `
 Wardrobe: ${shot.wardrobe?.length ? shot.wardrobe.join('; ') : 'see references'}
 ${input.relationships?.length ? `Relationships between the characters in this shot: ${input.relationships.join('; ')}. How they stand, look at and touch each other should fit this.\n` : ''}${previous ? `Previous shot on screen (${previous.sameScene ? 'same scene' : 'previous scene'}) ${previous.label}: ${previous.description}${previous.shotType ? ` [${previous.shotType}]` : ''}` : 'This is the first shot of the sequence.'}
 ${next ? `Next shot on screen (${next.sameScene ? 'same scene' : 'next scene'}) ${next.label}: ${next.description}` : ''}
-${input.sceneText ? `\nScene (script excerpt):\n${input.sceneText.slice(0, 2400)}\n` : ''}
+${buildCameraCutNotes(input)}${input.sceneText ? `\nScene (script excerpt):\n${input.sceneText.slice(0, 2400)}\n` : ''}
 Check, in this order:
 1. identity — every character matches their reference face, hair, age and build. In inserts and close-ups of hands or body parts, the hand must belong to the right character: age, skin, build and sleeve/cuff from their outfit (a young man's hand is not an old man's hand).
 2. wardrobe — clothes, COLOURS and accessories match the outfit reference for this shot; same as the previous shot of the same scene unless the script changes them.

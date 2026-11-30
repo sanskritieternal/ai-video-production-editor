@@ -11,6 +11,7 @@ import { trackTask } from './taskCenter';
 import { keyTermsInstruction } from './voiceKeyTerms';
 import { registerBlobUrl } from '../utils/blobRegistry';
 import { styleLockFromBrief } from './styleLock';
+import { buildCinematographyPrompt } from '../utils/cinematographyRubric';
 import { extractVerdictObject, parseVisualContinuityVerdict, VISUAL_CONTINUITY_SCHEMA, type VisualContinuityVerdict } from '../utils/visualContinuity';
 import { getGoogleModelProvider } from './googleModelProvider';
 import { composeMessageWithDocuments } from './assistantAttachments';
@@ -3468,7 +3469,8 @@ export const analyzeProjectDraft = async (
 export const reviewCinematography = async (
     image: { base64: string, mimeType: string },
     scriptContext: string,
-    shotDescription: string
+    shotDescription: string,
+    shotContext: { shotPrompt?: string; shotTypeId?: string; shotTypeLabel?: string } = {}
 ): Promise<CinematographyCritique> => {
     const ai = getAiClient();
     const response: GenerateContentResponse = await withRetry(() => ai.models.generateContent({
@@ -3476,17 +3478,7 @@ export const reviewCinematography = async (
         contents: {
             parts: [
                 {
-                    text: `You are a strict, world-renowned Director of Photography (DoP) like Roger Deakins. Critique this shot based on the script context.
-
-                Script Context: "${scriptContext}"
-                Shot Description: "${shotDescription}"
-
-                Analyze:
-                1. Lighting: Does it match the emotional tone? Is it too flat?
-                2. Composition: Rule of thirds, leading lines, headroom.
-                3. Storytelling: Does the visual reinforce the narrative beat?
-
-                Provide a score (1-10) for each and constructive, technical feedback.` },
+                    text: buildCinematographyPrompt({ scriptContext, shotDescription, ...shotContext }) },
                 { inlineData: { data: image.base64, mimeType: image.mimeType } }
             ]
         },
