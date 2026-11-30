@@ -20,6 +20,16 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.139] - 2026-11-30
+
+### Changed
+
+- The notes under seven of the new camera movements now say what the VEO Studio sample showed (APP-196). Followed once: Orbit Clockwise, Orbit Counter-Clockwise, Spiral Up, POV Hands in Frame and Night-Vision Look. FPV Dive was only partly followed (a drone drawn into the frame, or a rise to a top-down view). POV Walking was not followed (the shot stayed third-person with no steps). Drone Top-Down is still untested: the video model timed out twice.
+
+### Checked and not checked
+
+- Checked: the tests for the movement list and the typecheck pass. Each movement was filmed once from one start frame, so the notes are samples, not proof. The notes were not looked at on screen in the packaged build.
+
 ## [3.2.138] - 2026-11-30
 
 Camera follow-ups: advice on the Filming page, My lenses, a Commercial subject, and two more transitions drawn in the export (APP-191, APP-194, APP-195, APP-197, APP-198).
