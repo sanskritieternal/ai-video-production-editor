@@ -73,6 +73,8 @@ import { defineModelCatalog, describeModelStatus, findModelCapability, isModelTa
 import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, getCustomVideoDurationConfig } from '../services/customVideoAdapter';
 import { adaptPromptForModel, promptStyleGuide } from '../services/promptStyle';
 import { applyCameraMovementToPrompt, movementHintForWriter } from '../services/cameraMovementPrompt';
+import { loadCustomMovements, mergedMovementPresets, resolveMovementPreset } from '../services/customMovements';
+import MyMovementsControl from '../components/MyMovementsControl';
 import { applyVoicePlan, modelSpeaksFromPrompt, planVoice, resolveVoiceSource, resolveVoiceType, shouldAskWhoSpeaks, VOICE_SOURCES, VOICE_SOURCE_HINTS, VOICE_SOURCE_LABELS, VOICE_TYPES, VOICE_TYPE_LABELS, type VoiceSource, type VoiceType } from '../services/videoNarrationPrompt';
 import type { BatchItem } from '../services/batchRun';
 import { CuePlanPanel } from '../components/CuePlanPanel';
@@ -6976,7 +6978,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         setDirectorSceneListInput(formatSceneNumberRanges(missingStoryboardSceneNumbers));
         pushUiStatus(`Scene scope set to missing shots (${missingStoryboardSceneNumbers.length} scenes).`);
     };
-    const getCameraMovementPreset = (presetId?: string) => CAMERA_MOVEMENT_PRESETS.find(preset => preset.id === presetId);
+    // Built-in movements plus the user's own ("My movements", APP-189), read from storage on each call so a new one is found at once.
+    const getCameraMovementPreset = (presetId?: string) => resolveMovementPreset(presetId, mergedMovementPresets(CAMERA_MOVEMENT_PRESETS, loadCustomMovements()));
     const WARDROBE_KEYWORDS = [
         'wedding', 'funeral', 'gala', 'party', 'formal', 'casual', 'uniform', 'suit', 'dress',
         'armor', 'battle', 'school', 'office', 'court', 'hospital', 'lab', 'police', 'military',
@@ -21442,14 +21445,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                         <div className="space-y-1">
                                                                             <span className="text-[10px] uppercase tracking-wider text-fg-subtle">Camera Movement Preset</span>
                                                                             <select
-                                                                                value={shot.cameraMovementPreset || 'none'}
+                                                                                value={getCameraMovementPreset(shot.cameraMovementPreset) ? (shot.cameraMovementPreset || 'none') : 'none'}
                                                                                 onChange={(e) => {
                                                                                     const presetId = e.target.value;
                                                                                     const preset = getCameraMovementPreset(presetId);
                                                                                     setShotPrompts(prev => prev.map(s => {
                                                                                         if (s.shot !== shot.shot) return s;
                                                                                         // Replaces the line the earlier choice added; No Movement removes it (APP-183).
-                                                                                        const nextPrompt = applyCameraMovementToPrompt(s.motionPrompt || '', preset?.prompt || '');
+                                                                                        const nextPrompt = applyCameraMovementToPrompt(s.motionPrompt || '', preset?.prompt || '', mergedMovementPresets(CAMERA_MOVEMENT_PRESETS, loadCustomMovements()));
                                                                                         return {
                                                                                             ...s,
                                                                                             cameraMovementPreset: presetId,
@@ -21463,14 +21466,18 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                 }}
                                                                                 className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                                                             >
-                                                                                {[...new Set(CAMERA_MOVEMENT_PRESETS.map(preset => preset.group || 'Other'))].map(groupName => (
+                                                                                {[...new Set(mergedMovementPresets(CAMERA_MOVEMENT_PRESETS, loadCustomMovements()).map(preset => preset.group || 'Other'))].map(groupName => (
                                                                                     <optgroup key={groupName} label={groupName}>
-                                                                                        {CAMERA_MOVEMENT_PRESETS.filter(preset => (preset.group || 'Other') === groupName).map(preset => (
+                                                                                        {mergedMovementPresets(CAMERA_MOVEMENT_PRESETS, loadCustomMovements()).filter(preset => (preset.group || 'Other') === groupName).map(preset => (
                                                                                             <option key={preset.id} value={preset.id} title={preset.note}>{preset.caveat ? `${preset.label} (${preset.caveat})` : preset.note ? `${preset.label} (may not work)` : preset.label}</option>
                                                                                         ))}
                                                                                     </optgroup>
                                                                                 ))}
                                                                             </select>
+                                                                            <MyMovementsControl
+                                                                                selectedId={shot.cameraMovementPreset}
+                                                                                onSelect={(presetId) => setShotPrompts(prev => prev.map(s => s.shot !== shot.shot ? s : { ...s, cameraMovementPreset: presetId, motionPrompt: applyCameraMovementToPrompt(s.motionPrompt || '', getCameraMovementPreset(presetId)?.prompt || '', mergedMovementPresets(CAMERA_MOVEMENT_PRESETS, loadCustomMovements())), filmingContinuityRefinedPrompt: undefined, filmingContinuityRefinementSummary: undefined, filmingContinuityRefinementPasses: undefined, continuityReview: undefined }))}
+                                                                            />
                                                                         </div>
                                                                         <div className="space-y-2">
                                                                             <div className="flex items-center justify-between">
