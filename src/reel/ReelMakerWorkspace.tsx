@@ -10,6 +10,8 @@ import { parseCatalogue, productToAdInput, type Product } from './catalogue';
 import { productFileName, runCatalogueBatch, type ProductResult } from './catalogueBatch';
 import { alternativesNeeded, buildVariantsPrompt, combineVariants, parseVariantsReply, plannedCost, shortfallNote, splitScriptParts, variantClaims, variantCost, variantFileName, VARIANT_COUNTS, type ScriptVariant, type VariantCount } from './variants';
 import { runVariants, type VariantResult } from './variantRun';
+import { PRESENTER_CORNERS, PRESENTER_MODES, PRESENTER_NOTICE, PRESENTER_SHAPES, PRESENTER_SIZES, checkPresenter, getPresenterMode, presenterBox, type PresenterCorner, type PresenterMode, type PresenterShape, type PresenterSize } from './presenter';
+import { bytesToBase64, makePresenterVideo } from './presenterFlow';
 import { estimateWordTimings } from '../services/voiceTiming';
 import { factsForPrompt, type SiteFact, type SiteRead } from './siteFacts';
 import { unsupportedClaims } from './adScript';
@@ -57,6 +59,15 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
   const [batch, setBatch] = useState<Record<string, ProductResult>>({});
   const [batchFolder, setBatchFolder] = useState('');
   const stopRef = useRef(false);
+  const [presenterFile, setPresenterFile] = useState<{ name: string; base64: string; mimeType: string; url: string } | null>(null);
+  const [presenterMode, setPresenterMode] = useState<PresenterMode>('aurora-fal');
+  const [presenterSize, setPresenterSize] = useState<PresenterSize>('medium');
+  const [presenterCorner, setPresenterCorner] = useState<PresenterCorner>('top-right');
+  const [presenterShape, setPresenterShape] = useState<PresenterShape>('circle');
+  const [presenterOn, setPresenterOn] = useState(true);
+  const [presenterVideo, setPresenterVideo] = useState<{ bytes: Uint8Array; seconds: number } | null>(null);
+  const [presenterConfirm, setPresenterConfirm] = useState(false);
+  const [presenterStatus, setPresenterStatus] = useState('');
   const [vCount, setVCount] = useState<VariantCount>(3);
   const [variants, setVariants] = useState<ScriptVariant[]>([]);
   const [vSelected, setVSelected] = useState<Record<number, boolean>>({});
@@ -84,7 +95,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
   const [music, setMusic] = useState<{ name: string; bytes: Uint8Array; mime: string } | null>(null);
   const [musicLevel, setMusicLevel] = useState(0.32);
   const [track, setTrack] = useState<(ReelVoiceTrack & { items: MediaItem[] }) | null>(null);
-  const [busy, setBusy] = useState<null | 'script' | 'site' | 'voice' | 'render' | 'batch' | 'variants' | 'versions'>(null);
+  const [busy, setBusy] = useState<null | 'script' | 'site' | 'voice' | 'render' | 'batch' | 'variants' | 'versions' | 'presenter'>(null);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
   const [result, setResult] = useState<{ path: string; seconds: number; added: boolean } | null>(null);
@@ -107,6 +118,45 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
 
   const preview = useMemo(() => (track ? { lines: track.lines, totalSeconds: track.totalSeconds } : estimatePreview(lines, language)), [track, lines, language]);
   useEffect(() => { setPreviewT((t) => Math.min(t, Math.max(0, preview.totalSeconds - 0.1))); }, [preview.totalSeconds]);
+
+  // A presenter video belongs to the voice, picture and provider it was made for: changing any of them clears it.
+  useEffect(() => { setPresenterVideo(null); setPresenterConfirm(false); setPresenterStatus(''); }, [track, presenterFile, presenterMode]);
+  const presenterCheck = useMemo(() => checkPresenter({ track, hasImage: !!presenterFile, mode: presenterMode }), [track, presenterFile, presenterMode]);
+
+  const pickPresenterPicture = async (file: File | undefined) => {
+    if (!file) { setPresenterFile(null); return; }
+    if (!file.type.startsWith('image/')) { setError('The presenter needs a picture file (PNG or JPG).'); return; }
+    const base64 = bytesToBase64(new Uint8Array(await file.arrayBuffer()));
+    setError('');
+    setPresenterFile({ name: file.name, base64, mimeType: file.type, url: `data:${file.type};base64,${base64}` });
+  };
+
+  const makePresenter = async () => {
+    const bridge = window.electron?.reel;
+    if (!track || !presenterFile) return;
+    if (!bridge?.presenterAudio) { setError('The presenter needs the desktop app.'); return; }
+    setError(''); setPresenterConfirm(false); setBusy('presenter'); setPresenterStatus('');
+    try {
+      const clipBytes: Uint8Array[] = [];
+      for (const clip of track.clips) clipBytes.push(await readBytes(clip.url));
+      const trackForMain = { ...track, clips: track.clips.map((clip) => ({ ...clip, url: '' })) };
+      const made = await makePresenterVideo({ track, image: { base64: presenterFile.base64, mimeType: presenterFile.mimeType }, mode: presenterMode }, {
+        audio: async () => {
+          const result = await bridge.presenterAudio({ track: trackForMain, clipBytes });
+          if (!result.ok || !result.bytes) throw new Error(result.error || 'The voice for the presenter could not be made.');
+          return { base64: bytesToBase64(result.bytes), mimeType: result.mimeType || 'audio/wav' };
+        },
+        generate: async (request) => {
+          const { generateAvatarVideo } = await import('../services/avatarGeneration');
+          const item = await generateAvatarVideo({ ...request, onStatus: setPresenterStatus });
+          return { url: item.url, duration: item.duration };
+        },
+        fetchBytes: readBytes,
+        onStatus: setPresenterStatus,
+      });
+      setPresenterVideo({ bytes: made.bytes, seconds: made.seconds }); setPresenterStatus('');
+    } catch (e) { fail(e); setPresenterStatus(''); } finally { setBusy(null); }
+  };
 
   const fail = (e: unknown) => setError(e instanceof Error ? e.message : String(e));
   const changeLines = (next: ReelScriptLine[]) => { setLines(next); setLinesText(linesToText(next)); setTrack(null); setResult(null); };
@@ -273,6 +323,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
       const payload = await buildRenderPayload({
         jobId, track, look, rtl, captionStyleId: captionsOn ? captionStyleId : null, format, brand: brand || undefined, suggestedName: reelTitle(mode === 'site' ? productName : topic, lines),
         music: music ? { bytes: music.bytes, mime: music.mime, level: musicLevel } : null,
+        presenter: presenterVideo && presenterOn ? { bytes: presenterVideo.bytes, size: presenterSize, corner: presenterCorner, shape: presenterShape } : null,
       }, readBytes);
       const done = await bridge.render(payload);
       if (done.ok && done.path) setResult({ path: done.path, seconds: done.seconds ?? track.totalSeconds, added: false });
@@ -544,9 +595,55 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
           <span className="text-[11px] text-fg-muted">{track ? `${track.totalSeconds.toFixed(1)} s, ${track.clips.filter((c) => c.timing === 'voice').length}/${track.clips.length} lines timed by the voice` : lines.length ? `About ${preview.totalSeconds.toFixed(0)} s (estimate until the voice is recorded)` : ''}</span>
         </div>
 
+        <section className="flex flex-col gap-2 rounded-md border border-fg/10 p-2 text-xs text-fg-muted" aria-label="Presenter" data-testid="reel-presenter">
+          <h3 className="text-sm font-semibold text-fg">Presenter (optional, paid)</h3>
+          <p>A talking presenter in a corner of the video, lip-synced to the reel's own voice. It uses a paid provider, charged by the second of speech, and is added to a single video (not to batches or versions).</p>
+          <p data-testid="reel-presenter-notice">{PRESENTER_NOTICE}</p>
+          <label className="flex flex-col gap-1">Picture of the presenter
+            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => void pickPresenterPicture(e.target.files?.[0])} data-testid="reel-presenter-file" />
+          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-1">Provider
+              <select className="app-select" value={presenterMode} onChange={(e) => setPresenterMode(e.target.value as PresenterMode)} data-testid="reel-presenter-mode">
+                {PRESENTER_MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+              </select>
+            </label>
+            <label className="flex items-center gap-1">Size
+              <select className="app-select" value={presenterSize} onChange={(e) => setPresenterSize(e.target.value as PresenterSize)} data-testid="reel-presenter-size">{PRESENTER_SIZES.map((v) => <option key={v} value={v}>{v}</option>)}</select>
+            </label>
+            <label className="flex items-center gap-1">Corner
+              <select className="app-select" value={presenterCorner} onChange={(e) => setPresenterCorner(e.target.value as PresenterCorner)} data-testid="reel-presenter-corner">{PRESENTER_CORNERS.map((v) => <option key={v} value={v}>{v.replace('-', ' ')}</option>)}</select>
+            </label>
+            <label className="flex items-center gap-1">Shape
+              <select className="app-select" value={presenterShape} onChange={(e) => setPresenterShape(e.target.value as PresenterShape)} data-testid="reel-presenter-shape">{PRESENTER_SHAPES.map((v) => <option key={v} value={v}>{v}</option>)}</select>
+            </label>
+          </div>
+          <p>{getPresenterMode(presenterMode).limitNote}</p>
+          {track && presenterFile && <p data-testid="reel-presenter-cost">Cost: {presenterCheck.cost.label}.</p>}
+          {track && presenterFile && presenterCheck.refusal && <p className="text-red-600 dark:text-red-400" role="alert" data-testid="reel-presenter-refusal">{presenterCheck.refusal}</p>}
+          {presenterCheck.warning && <p className="text-amber-600 dark:text-amber-400" data-testid="reel-presenter-warning">{presenterCheck.warning}</p>}
+          {!track && <p>Record the voice first: the presenter speaks the reel's own voice.</p>}
+          {presenterConfirm && (
+            <div className="rounded-md border border-amber-500/50 bg-amber-500/10 p-2 text-fg" role="alert" data-testid="reel-presenter-confirm">
+              <p>This sends the voice and the picture to {getPresenterMode(presenterMode).label} and charges {presenterCheck.cost.label}. The charge is not refunded if you do not like the result. Go ahead?</p>
+              <div className="mt-1 flex gap-2"><button type="button" className="app-button app-primary" onClick={() => void makePresenter()} data-testid="reel-presenter-yes">Yes, spend about ${presenterCheck.cost.dollars.toFixed(2)}</button><button type="button" className="app-button app-secondary" onClick={() => setPresenterConfirm(false)}>Not now</button></div>
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className="app-button app-secondary" disabled={!presenterCheck.ok || busy !== null || !!presenterVideo} onClick={() => setPresenterConfirm(true)} data-testid="reel-presenter-make">{busy === 'presenter' ? 'Making the presenter…' : presenterVideo ? 'Presenter ready' : 'Make the presenter video'}</button>
+            {presenterVideo && <label className="flex items-center gap-1"><input type="checkbox" checked={presenterOn} onChange={(e) => setPresenterOn(e.target.checked)} data-testid="reel-presenter-use" /> Use it in the video</label>}
+            {presenterStatus && <span role="status" data-testid="reel-presenter-status">{presenterStatus}</span>}
+          </div>
+        </section>
+
         <section className="flex flex-col items-center gap-2" aria-label="Preview">
-          <div className={`w-full ${format === '16:9' ? 'max-w-[480px]' : format === '1:1' ? 'max-w-[360px]' : 'max-w-[270px]'}`}>
+          <div className={`relative w-full ${format === '16:9' ? 'max-w-[480px]' : format === '1:1' ? 'max-w-[360px]' : 'max-w-[270px]'}`}>
             <FrameCanvas look={look} lines={preview.lines} t={previewT} rtl={rtl} width={format === '16:9' ? 480 : format === '1:1' ? 360 : 270} height={format === '16:9' ? 270 : format === '1:1' ? 360 : 480} brand={brand || undefined} label="Reel preview" />
+            {presenterFile && presenterOn && (() => {
+              const box = presenterBox(format, presenterSize, presenterCorner, presenterShape);
+              const frame = REEL_FORMATS[format];
+              return <img src={presenterFile.url} alt="Presenter position" className="pointer-events-none absolute object-cover object-top ring-2 ring-white/70" style={{ left: `${(box.x / frame.width) * 100}%`, top: `${(box.y / frame.height) * 100}%`, width: `${(box.width / frame.width) * 100}%`, height: `${(box.height / frame.height) * 100}%`, borderRadius: presenterShape === 'circle' ? '50%' : '12%' }} data-testid="reel-presenter-preview" />;
+            })()}
           </div>
           <input type="range" className="w-full max-w-[270px]" min={0} max={Math.max(0.1, preview.totalSeconds)} step={0.05} value={previewT} onChange={(e) => setPreviewT(Number(e.target.value))} aria-label="Preview time" data-testid="reel-scrub" />
           <p className="text-[11px] text-fg-muted">Preview of the picture only; captions and sound are added when you make the video.</p>

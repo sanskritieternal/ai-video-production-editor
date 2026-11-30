@@ -23,9 +23,12 @@ declare global {
                 render: (payload: {
                     jobId: string; track: unknown; clipBytes: Uint8Array[]; music?: { bytes: Uint8Array; mime?: string; level?: number };
                     look: string; rtl: boolean; captionStyleId: string | null; suggestedName: string; format?: string; brand?: string; outDir?: string;
+                    presenter?: { bytes: Uint8Array; mime?: string; size?: string; corner?: string; shape?: string };
                 }) => Promise<{ ok: boolean; path?: string; seconds?: number; captions?: boolean; canceled?: boolean; error?: string }>;
                 cancel: (payload: { jobId: string }) => Promise<{ ok: boolean }>;
                 chooseFolder: () => Promise<{ ok: boolean; folder?: string; canceled?: boolean; error?: string }>;
+                /** The voice clips laid into one audio file (WAV), the file the presenter provider is sent. */
+                presenterAudio: (payload: { track: unknown; clipBytes: Uint8Array[] }) => Promise<{ ok: boolean; bytes?: Uint8Array; mimeType?: string; seconds?: number; error?: string }>;
                 onProgress: (callback: (data: { jobId: string; fraction: number }) => void) => () => void;
             };
             edgeTts?: {

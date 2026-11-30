@@ -83,6 +83,8 @@ export type RenderPayloadInput = {
   /** A folder chosen with reel.chooseFolder: the file is saved there under suggestedName, without the save dialog (catalogue batches). */
   outDir?: string;
   music?: { bytes: Uint8Array; mime?: string; level?: number } | null;
+  /** The finished presenter video (see presenterFlow.ts) and where it sits on the picture. */
+  presenter?: { bytes: Uint8Array; size?: string; corner?: string; shape?: string } | null;
 };
 
 /** Fetches the bytes of every voice clip (blob:, data: or file addresses) and packages the job for electron/reel-ipc.js. */
@@ -92,7 +94,7 @@ export const buildRenderPayload = async (input: RenderPayloadInput, fetchBytes: 
   const track = { ...input.track, clips: input.track.clips.map((clip) => ({ ...clip, url: '' })) };
   return {
     jobId: input.jobId, track, clipBytes, look: input.look, rtl: input.rtl, captionStyleId: input.captionStyleId,
-    suggestedName: input.suggestedName, ...(input.format ? { format: input.format } : {}), ...(input.brand ? { brand: input.brand } : {}), ...(input.outDir ? { outDir: input.outDir } : {}), ...(input.music ? { music: input.music } : {}),
+    suggestedName: input.suggestedName, ...(input.format ? { format: input.format } : {}), ...(input.brand ? { brand: input.brand } : {}), ...(input.outDir ? { outDir: input.outDir } : {}), ...(input.music ? { music: input.music } : {}), ...(input.presenter ? { presenter: input.presenter } : {}),
   };
 };
 

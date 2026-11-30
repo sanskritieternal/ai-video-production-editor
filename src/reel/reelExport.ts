@@ -4,6 +4,7 @@ import { buildMixCommand, type ReelMixPlan } from './reelMix.ts';
 import { DATA_LOOKS } from './looks/dataLooks.ts';
 import type { ReelLookId } from './reelTypes.ts';
 import type { ReelVoiceTrack } from './reelVoice.ts';
+import type { PresenterBox } from './presenter.ts';
 
 /**
  * What the reel export asks ffmpeg to do. Pure code: the frame loop and the process live in electron/studio-render.js.
@@ -29,6 +30,20 @@ export type ReelExportOptions = {
   captionsFile?: string;
   mix: ReelMixPlan;
   crf?: number;
+  /** A presenter video laid over the picture, as a circle or rounded square. Its own sound is not used. */
+  presenter?: { file: string; box: PresenterBox };
+};
+
+/**
+ * The filter that cuts the presenter video to a square of the box's size (cropped toward the top, where a face is), rounds its corners
+ * with a one-pixel soft edge, and returns it as `[pres]`. A circle is a rounded square whose radius is half the side.
+ */
+export const presenterFilter = (inputIndex: number, box: PresenterBox): string => {
+  const { width: side, cornerRadius: r } = box;
+  const half = side / 2;
+  const distance = `hypot(max(abs(X-${half})-${half - r},0),max(abs(Y-${half})-${half - r},0))`;
+  return `[${inputIndex}:v]scale=${side}:${side}:force_original_aspect_ratio=increase,crop=${side}:${side}:(in_w-${side})/2:(in_h-${side})*0.15,`
+    + `format=yuva420p,geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='255*clip(${r}-${distance}+0.5,0,1)'[pres]`;
 };
 
 export const buildExportArgs = (options: ReelExportOptions): string[] => {
@@ -36,7 +51,11 @@ export const buildExportArgs = (options: ReelExportOptions): string[] => {
   const args = ['-y', '-v', 'error', '-nostdin', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${width}x${height}`, '-r', String(fps), '-i', 'pipe:0'];
   const sound = buildMixCommand(options.mix, { inputOffset: 1 });
   if (sound) for (const input of sound.inputs) args.push('-i', input);
-  const video = `[0:v]${options.captionsFile ? `ass=${options.captionsFile},` : ''}format=yuv420p[vout]`;
+  const presenterIndex = 1 + (sound ? sound.inputs.length : 0);
+  if (options.presenter) args.push('-i', options.presenter.file);
+  // The presenter goes over the picture and under the captions; when its video ends the picture shows alone.
+  const base = options.presenter ? `${presenterFilter(presenterIndex, options.presenter.box)};[0:v][pres]overlay=${options.presenter.box.x}:${options.presenter.box.y}:eof_action=pass:format=auto,` : '[0:v]';
+  const video = `${base}${options.captionsFile ? `ass=${options.captionsFile},` : ''}format=yuv420p[vout]`;
   args.push('-filter_complex', sound ? `${video};${sound.filterComplex}` : video, '-map', '[vout]');
   if (sound) args.push('-map', sound.map, '-c:a', 'aac', '-b:a', '192k', '-ar', '48000');
   else args.push('-an');

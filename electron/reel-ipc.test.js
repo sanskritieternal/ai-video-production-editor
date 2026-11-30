@@ -27,6 +27,19 @@ test('prepareReelJob refuses a job whose clips do not match, a missing clip and 
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
+test('a presenter video is written to a file; only known size, corner and shape are used, anything else falls back', () => {
+  const dir = tmp();
+  const job = prepareReelJob({ track, clipBytes: [new Uint8Array([1])], presenter: { bytes: new Uint8Array([9, 9]), size: 'large', corner: 'top-left', shape: 'rounded' } }, dir);
+  assert.ok(path.isAbsolute(job.presenter.file));
+  assert.deepEqual([...fs.readFileSync(job.presenter.file)], [9, 9]);
+  assert.deepEqual({ size: job.presenter.size, corner: job.presenter.corner, shape: job.presenter.shape }, { size: 'large', corner: 'top-left', shape: 'rounded' });
+  const odd = prepareReelJob({ track, clipBytes: [new Uint8Array([1])], presenter: { bytes: new Uint8Array([9]), size: '../../x', corner: 'constructor', shape: 'star' } }, dir);
+  assert.deepEqual({ size: odd.presenter.size, corner: odd.presenter.corner, shape: odd.presenter.shape }, { size: 'medium', corner: 'bottom-right', shape: 'circle' });
+  assert.equal(prepareReelJob({ track, clipBytes: [new Uint8Array([1])] }, dir).presenter, undefined);
+  assert.throws(() => prepareReelJob({ track, clipBytes: [new Uint8Array([1])], presenter: { bytes: new Uint8Array(0), size: 'small' } }, dir), /no sound|empty|presenter/i);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
 test('file names lose characters Windows refuses', () => {
   assert.equal(safeName('a/b:c*d?"e<f>g|h'), 'a b c d e f g h');
   assert.equal(safeName(''), 'reel');
@@ -35,7 +48,7 @@ test('file names lose characters Windows refuses', () => {
 test('the channels are registered, a cancel for an unknown job says so, and a bad job is refused with its reason', async () => {
   const handlers = {};
   registerReelIpc({ ipcMain: { handle: (name, fn) => { handlers[name] = fn; } }, app: {}, dialog: {}, BrowserWindow: {} });
-  assert.deepEqual(Object.keys(handlers).sort(), ['reel:cancel', 'reel:chooseFolder', 'reel:render']);
+  assert.deepEqual(Object.keys(handlers).sort(), ['reel:cancel', 'reel:chooseFolder', 'reel:presenterAudio', 'reel:render']);
   assert.deepEqual(await handlers['reel:cancel']({}, { jobId: 'nope' }), { ok: false });
   const refused = await handlers['reel:render']({ sender: {} }, { jobId: 'j', track: { lines: [] }, clipBytes: [] });
   assert.equal(refused.ok, false);
