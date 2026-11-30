@@ -9,7 +9,7 @@ const WiderrufPage: React.FC = () => {
   return (
     <LandingLayout>
       <header className="landing-hero page-hero reveal">
-        <LandingNav />
+        <LandingNav lang="de" />
         <div className="hero-grid">
           <div className="hero-copy">
             <span className="chip">Rechtliches</span>

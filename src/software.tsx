@@ -10,7 +10,7 @@ const SoftwarePage: React.FC = () => {
   return (
     <LandingLayout>
       <header className="landing-hero page-hero reveal">
-        <LandingNav active="software" />
+        <LandingNav lang="en" active="software" />
         <div className="hero-grid">
           <div className="hero-copy">
             <span className="chip">Studio Software</span>
