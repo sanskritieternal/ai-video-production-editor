@@ -75,7 +75,7 @@ const LandingFr: React.FC = () => {
   return (
     <LandingLayout>
       <header className="landing-hero reveal">
-        <LandingNav active="home" />
+        <LandingNav lang="fr" active="home" />
         <div className="hero-copy">
           <span className="hero-chip">Studio Cinematic AI</span>
           <h1>Des contenus cinematographiques pour livrer vite, sans sacrifier la qualite.</h1>

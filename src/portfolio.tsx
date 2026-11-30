@@ -11,7 +11,7 @@ const PortfolioPage: React.FC = () => {
   return (
     <LandingLayout>
       <header className="landing-hero page-hero reveal">
-        <LandingNav active="portfolio" />
+        <LandingNav lang="en" active="portfolio" />
         <div className="hero-grid">
           <div className="hero-copy">
             <span className="chip">Portfolio</span>

@@ -10,7 +10,7 @@ const PricingPage: React.FC = () => {
   return (
     <LandingLayout>
       <header className="landing-hero page-hero reveal">
-        <LandingNav active="pricing" />
+        <LandingNav lang="en" active="pricing" />
         <div className="hero-grid">
           <div className="hero-copy">
             <span className="chip">Pricing</span>
