@@ -6,7 +6,7 @@ import {
   normalizeShotPresetFields, resolvePresetId, SHOT_TYPE_PRESET_OPTIONS,
 } from './shotPresetIds.ts';
 
-const pairs = (source: string) => [...source.matchAll(/id:\s*'([^']+)'\s*,\s*label:\s*'([^']+)'/gs)].map(([, id, label]) => ({ id, label }));
+const pairs = (source: string) => [...source.matchAll(/id:\s*'([^']+)'\s*,\s*label:\s*(?:'([^']+)'|"([^"]+)")/gs)].map(([, id, single, double]) => ({ id, label: single ?? double }));
 const block = (source: string, start: string) => {
   const from = source.indexOf(start);
   assert.ok(from >= 0, `${start} not found`);

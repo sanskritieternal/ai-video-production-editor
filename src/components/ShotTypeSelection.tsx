@@ -39,11 +39,15 @@ export const ShotTypeSelection: React.FC<ShotTypeSelectionProps> = ({
             >
                 {selectedPreset ? (
                     <>
-                        <img
-                            src={selectedPreset.image}
-                            alt={selectedPreset.label}
-                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                        />
+                        {selectedPreset.image ? (
+                            <img
+                                src={selectedPreset.image}
+                                alt={selectedPreset.label}
+                                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                            />
+                        ) : (
+                            <div className="w-full h-full bg-card" />
+                        )}
                         <div className="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-colors" />
                         <div className="absolute bottom-3 left-3">
                             <span className="bg-black/60 backdrop-blur-md text-accent text-xs font-medium px-2 py-1 rounded border border-accent/30">

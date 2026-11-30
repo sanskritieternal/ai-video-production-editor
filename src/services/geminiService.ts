@@ -4611,6 +4611,7 @@ export const generateViMaxStoryboard = async (
     [SHOT TYPES]
     - closeup, extreme_closeup, portrait, medium, full_body
     - wide, extreme_wide, low_angle, overhead, ots, b_roll
+    - medium_closeup, two_shot, insert, reaction
 
     [LIGHTING TYPES]
     - golden (Warm/Sunset), studio (Clean/Softbox), cinematic (Moody/Tungsten)

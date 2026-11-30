@@ -55,11 +55,19 @@ export const CAMERA_PRESETS: CameraPreset[] = [
 export const LENS_PRESETS: LensPreset[] = [
     { id: 'auto', label: 'Auto Lens', prompt: '', image: defaultLens, focalLength: '-', type: 'Spherical' },
     { id: '14mm', label: '14mm Ultra Wide', prompt: '14mm ultra-wide lens, dramatic perspective', image: lens14mm, focalLength: '14mm', type: 'Spherical' },
+    // Lenses without a picture of their own use the generic lens picture.
+    { id: '20mm', label: '20mm Wide', prompt: '20mm wide lens, broad field of view, strong sense of depth', image: defaultLens, focalLength: '20mm', type: 'Spherical' },
     { id: '24mm', label: '24mm Wide', prompt: '24mm wide lens, expansive field of view', image: lens24mm, focalLength: '24mm', type: 'Spherical' },
+    { id: '28mm', label: '28mm Wide', prompt: '28mm lens, wide natural perspective, documentary feel', image: defaultLens, focalLength: '28mm', type: 'Spherical' },
     { id: '35mm', label: '35mm', prompt: '35mm lens, natural perspective', image: lens35mm, focalLength: '35mm', type: 'Spherical' },
+    { id: '40mm', label: '40mm', prompt: '40mm lens, natural perspective, gentle subject emphasis', image: defaultLens, focalLength: '40mm', type: 'Spherical' },
     { id: '50mm', label: '50mm', prompt: '50mm standard lens, balanced framing', image: lens50mm, focalLength: '50mm', type: 'Spherical' },
+    { id: '65mm', label: '65mm', prompt: '65mm lens, slightly compressed perspective, flattering framing', image: defaultLens, focalLength: '65mm', type: 'Spherical' },
+    { id: '70mm', label: '70mm', prompt: '70mm lens, mild compression, clean subject separation', image: defaultLens, focalLength: '70mm', type: 'Spherical' },
     { id: '85mm', label: '85mm Portrait', prompt: '85mm portrait lens, soft background separation', image: lens85mm, focalLength: '85mm', type: 'Spherical' },
+    { id: 'macro-100', label: '100mm Macro', prompt: '100mm macro lens, extreme close focus, razor-thin depth of field, fine surface detail', image: defaultLens, focalLength: '100mm', type: 'Specialty' },
     { id: '135mm', label: '135mm Telephoto', prompt: '135mm telephoto lens, compressed perspective', image: lens135mm, focalLength: '135mm', type: 'Spherical' },
+    { id: '200mm', label: '200mm Telephoto', prompt: '200mm telephoto lens, strongly compressed perspective, flattened background', image: defaultLens, focalLength: '200mm', type: 'Spherical' },
     {
         id: 'anamorphic-40',
         label: '40mm Anamorphic',

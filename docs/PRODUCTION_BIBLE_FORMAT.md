@@ -956,11 +956,18 @@ Lens (`lensPresetId`):
 |---|---|
 | `auto` | Auto (No Lens Hint) |
 | `14mm` | 14mm Ultra Wide |
+| `20mm` | 20mm Wide |
 | `24mm` | 24mm Wide |
+| `28mm` | 28mm Wide |
 | `35mm` | 35mm |
+| `40mm` | 40mm |
 | `50mm` | 50mm |
+| `65mm` | 65mm |
+| `70mm` | 70mm |
 | `85mm` | 85mm Portrait |
+| `macro-100` | 100mm Macro |
 | `135mm` | 135mm Telephoto |
+| `200mm` | 200mm Telephoto |
 | `anamorphic-40` | 40mm Anamorphic 2x |
 | `tilt-shift-45` | 45mm Tilt-Shift |
 | `probe-24` | 24mm Probe Macro |
@@ -984,12 +991,26 @@ Shot type (`shotTypePresetId`, id only):
 | `pov` | Point of View |
 | `dutch` | Dutch Angle |
 | `high_angle` | High Angle |
+| `worms_eye` | Worm's Eye View |
 | `rack_focus` | Rack Focus |
 | `dolly_zoom` | Dolly Zoom |
 | `tracking` | Tracking Shot |
 | `panning` | Panning Shot |
 | `tilt` | Tilt Shot |
 | `establishing` | Establishing Shot |
+| `medium_closeup` | Medium Close-Up |
+| `big_closeup` | Big Close-Up |
+| `medium_long` | Medium Long Shot |
+| `two_shot` | Two-Shot |
+| `group` | Group Shot |
+| `profile` | Profile Shot |
+| `insert` | Insert Shot |
+| `reaction` | Reaction Shot |
+| `environmental_portrait` | Environmental Portrait |
+| `frame_within_frame` | Frame Within Frame |
+| `dirty_single` | Dirty Single |
+| `knee_level` | Knee-Level Camera |
+| `waist_level` | Waist-Level Camera |
 
 Lighting (`lightingPresetId`, id only):
 

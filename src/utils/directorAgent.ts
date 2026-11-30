@@ -6,7 +6,7 @@
 import type { ReferenceItem, ShotPrompt } from '../types';
 import { isSceneHeading, splitScriptIntoScenes, targetShotCount, type ScriptSceneBlock } from './directorScenes.ts';
 
-export const DIRECTOR_SHOT_TYPES = ['closeup', 'extreme_closeup', 'portrait', 'medium', 'full_body', 'wide', 'extreme_wide', 'low_angle', 'overhead', 'ots', 'b_roll'] as const;
+export const DIRECTOR_SHOT_TYPES = ['closeup', 'extreme_closeup', 'portrait', 'medium', 'full_body', 'wide', 'extreme_wide', 'low_angle', 'overhead', 'ots', 'b_roll', 'medium_closeup', 'two_shot', 'insert', 'reaction'] as const;
 export const DIRECTOR_LIGHTING = ['golden', 'studio', 'cinematic', 'neon', 'dramatic', 'fantasy', 'natural'] as const;
 export const DIRECTOR_CAMERA_MOVES = ['static', 'pan', 'tilt', 'dolly in', 'dolly out', 'tracking', 'handheld', 'crane', 'drone'] as const;
 
@@ -154,8 +154,16 @@ export const summarizeDirectorScenes = (script: string, references: ReferenceIte
 
 type ShotSize = 'wide' | 'medium' | 'close' | 'insert' | 'ots' | 'other';
 
+/** Sizes of the newer shot-type ids, which the word patterns below would not read from an id with underscores. */
+const SHOT_SIZE_BY_ID: Record<string, ShotSize> = {
+  medium_closeup: 'close', big_closeup: 'close', reaction: 'close', insert: 'insert',
+  medium_long: 'medium', two_shot: 'medium', group: 'medium', environmental_portrait: 'medium',
+};
+
 /** Shot size from the preset id, the camera angle or the prompt wording. */
 export const shotSize = (shot: Pick<ShotPrompt, 'shotTypePresetId' | 'cameraAngle' | 'prompt'>): ShotSize => {
+  const byId = SHOT_SIZE_BY_ID[shot.shotTypePresetId || ''];
+  if (byId) return byId;
   const text = `${shot.shotTypePresetId || ''} ${shot.cameraAngle || ''} ${(shot.prompt || '').slice(0, 80)}`.toLowerCase();
   if (/\b(ots|over[- _]the[- _]shoulder)\b/.test(text)) return 'ots';
   if (/\b(extreme[_ -]?close[_ -]?up|extreme_closeup|insert|macro|b_roll)\b/.test(text)) return 'insert';
