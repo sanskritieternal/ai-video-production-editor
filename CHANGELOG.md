@@ -20,6 +20,39 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.133] - 2026-11-30
+
+All of `main` as of today in one package: Reel Maker phases 2 to 4 (website ad and catalogue, versions to test, an optional presenter), the voice history, about 300 more interface texts in English, and a website that tells one offer in three languages. It is also the first package that holds 3.2.130 (Reel Maker phase 1), 3.2.131 and 3.2.132 together. Unit-tested, and checked live in the browser pane and in Chrome with stand-ins; see Checked and Not checked.
+
+### Added
+
+- Reel Maker, phase 2: website ad and catalogue (APP-167). A "From a website" tab: the address, fetch and fill, facts you tick, edit or delete, product name, audience and offer. The ad may use only the ticked facts plus the offer text, and a claim check flags numbers and loaded words (best, free, only, guaranteed ...) that are not in the allowed text, live while you edit the line. 13 looks (11 of them new), a brand colour with swatches taken from the site, and three shapes (9:16, 1:1, 16:9). A "From a catalogue" tab: a CSV (Shopify, WooCommerce, sheets) or an XML (Google Merchant, Atom) feed, one video per product; the price is used only when the feed has one; a script the claim check flags is not rendered and shows "needs review"; videos are saved only into a folder you pick, named after the product, never over an existing file.
+- Reel Maker, phase 3: versions to test (APP-167). Your script is version 1; one model call asks for 2, 4 or 9 new hooks and calls to action (3, 5 or 10 versions in all) and the body stays word for word. The new lines go through the same claim check, the cost is shown first, a flagged version is never made, more than 3 videos ask for a confirmation, and each version is saved as "<title> - V2 - <start of hook>". Each different line is spoken once and reused. The screen says it does not predict a winner.
+- Reel Maker, phase 4: an optional presenter with lip-sync (APP-167), through the talking-avatar modes of the avatar workspace (Creatify Aurora via fal, OmniHuman via Replicate). The cost is worked out first from the app's cost table and an explicit confirmation comes before any provider call; length limits are checked before anything is sent. The export lays the presenter video over the picture as a circle or a rounded square in a corner you pick (over the picture, under the captions). For a single reel only, not for batches or versions.
+- Voice page: history (APP-179). Every voice-over is remembered with its audio, newest first, and survives closing the page. Search, engine filter, grouped by day; Play, Add to Media, Add to Timeline, Speak again (it says when the engine uses credits), Delete and Delete all (both ask first). Kept in the app data folder, at most 300 entries or 300 MB, the oldest dropped first.
+
+### Changed
+
+- Interface texts: German texts left in the source are English now. The Edit, Export and Set Design pages (APP-166), and about 300 texts in about 90 files in Fusion, After Effects, Nuke, Effects, Color, Photo, Export, Sound, Upscale, Media, Edit and the Scene Map (APP-168): undo names, panel names, settings, hints, toasts and MCP tool descriptions. Saved projects keep working: compositions and bins already saved keep their names (new ones are "Composition n" and "Bin n"), a storyboard note saved as "Kameraplan: ..." is still recognised and replaced by the new "Camera plan: ..." note, and the media name "Sound-Mixdown" stays. German on purpose: the legal pages, the word lists that read German scripts and prompts, and the German camera description.
+- The website (landing pages) tells one offer in English, German and French, the free open-source app (APP-177). The French text is translated from the English one; the old French text sold a 7-day trial, a 29 € lifetime licence and hosted credits. `landing-en.html` and `landing-fr.html` show the same price table as `landing.html`, and `pricing.html` says "Start free with the local app". The web studio login and the payment settings are not changed and still mention the trial and the licence (APP-180).
+- The website follows the language of the page (APP-169 to APP-171, APP-173, APP-175, APP-176, APP-178): the logo strip and price table labels, the "Recommended" badge and the `lang` of the page; the footer and the navigation bar of a page written in one language are in that language; the grids on the English pages stay English whatever language was chosen on landing.html; "Outcome:", "Project", "Result", the portfolio card, "Switch to German", "Scroll to top" and the logo labels come from the language files; the German page lost its English leftovers and the French page its missing hero texts.
+
+### Fixed
+
+- The footer of every website page showed the word "contact_phone" instead of "Phone" (APP-172).
+
+### Checked
+
+- Unit tests: 2794 of 2797 pass, 1 skipped; the 2 that fail (APP-153) read the real script generator folder and fail the same way on main. Type check clean.
+- Interface texts: the language audit over all 27 workspaces an artist sees, in Light and Dark (54 checks, 824 tabs read), finds 0 German and 0 French in Chrome from the dev server.
+- Website: all three languages of `landing.html` and the pages written in one language (footer, navigation bar, grids, labels, price tables), in Chrome from the dev server with each language saved, hundreds of checks and no page errors; screenshots looked right.
+- Reel Maker phases 2 to 4 and the voice history, by their authors, live in the browser pane with the desktop bridges and the model or provider stood in: site read and claim flagging, 13 looks, a catalogue of 3 products (2 made, 1 "needs review"), 3 and 5 versions with the confirmation, the presenter cost line and the confirmation before a call, two voice clips saved, searched, played, added and deleted. A real ffmpeg render of a wide look, and of a circle and a rounded presenter frame with a stand-in clip.
+
+### Not checked
+
+- A real provider call and a real presenter video (about $1 to $1.50 for a short reel), a real website through the desktop request bridge, real model replies for Reel Maker, the real folder dialog, batch renders in the packaged app, a full 1080p export of every shape and look, Urdu and Hindi in the new looks, a real shop feed, the voice history store across a restart, paid voices and a very long history.
+- Interface texts that only show in states the audit does not reach (the Sound mixer strip and insert editor, the Photo taskbar, the Upscale job queue, the Edit safe-area guides, the After Effects layer switches, the Blender export, toasts); the French wording of the website by a native reader.
+
 ## [3.2.132] - 2026-11-29
 
 Script Generator step 7: the approved package goes straight into the open project (APP-147).
