@@ -83,3 +83,42 @@ export const cameraDirectionWarnings = (shots: CameraLintShot[]): CameraWarning[
   }
   return warnings;
 };
+
+// ---- Two movements in one shot (APP-190) ----
+// A small table of plain-text notes for "first movement, then second movement". Never an error and never blocking; there are no scores.
+// Ids that are not built-in presets (My movements) only get the "same movement twice" note, since nothing is known about them.
+
+const FAST_MOVES = new Set(['whip-pan', 'crash-zoom', 'snap-zoom', 'whip-zoom']);
+const SLOW_REVEALS = new Set(['pan-reveal', 'tilt-reveal', 'orbit-reveal', 'pull-back-reveal']);
+const ZOOMS = new Set(['zoom-in', 'zoom-out', 'crash-zoom', 'snap-zoom', 'whip-zoom']);
+const DOLLIES = new Set(['dolly-in', 'dolly-out']);
+const SPEED_EFFECTS = new Set(['slow-motion', 'speed-ramp', 'time-lapse', 'hyperlapse', 'bullet-time']);
+/** Reversals inside one shot: the table above plus dolly and zoom, which are normal editing between two shots but a back-and-forth inside one. */
+const SAME_SHOT_REVERSALS: Array<[string, string]> = [...OPPOSITES, ['dolly-in', 'dolly-out'], ['zoom-in', 'zoom-out']];
+
+/** Notes for a shot that moves `firstId`, then `secondId`. Empty when the pair looks sensible or the second one is not set. */
+export const movementPairWarnings = (firstId: string | undefined, secondId: string | undefined): string[] => {
+  const a = (firstId || '').trim();
+  const b = (secondId || '').trim();
+  if (!a || !b) return [];
+  const first = presetOf(a);
+  const second = presetOf(b);
+  const nameA = first?.label || a;
+  const nameB = second?.label || b;
+  const notes: string[] = [];
+  if (a === b) notes.push(`${nameA} twice in a row asks for the same move again; choose a different second movement or remove it.`);
+  if (a === 'none' || b === 'none') {
+    notes.push('"No Movement" with another movement contradicts itself; pick one of the two.');
+    return notes;
+  }
+  if (!first || !second) return notes;
+  if (SAME_SHOT_REVERSALS.some(([x, y]) => (a === x && b === y) || (a === y && b === x))) notes.push(`${nameA} then ${nameB} is a back-and-forth: the camera returns to where it started. Keep it only if that is the intent.`);
+  if (FAST_MOVES.has(a) && SLOW_REVEALS.has(b)) notes.push(`${nameA} is a fast move and ${nameB} is a slow reveal; the pace changes sharply inside one short clip, and the slow part may not register.`);
+  if (a !== b && ZOOMS.has(a) && ZOOMS.has(b) && !SAME_SHOT_REVERSALS.some(([x, y]) => (a === x && b === y) || (a === y && b === x))) notes.push(`Two zooms (${nameA}, ${nameB}) in one shot usually blend into a single zoom.`);
+  if ((ZOOMS.has(a) && DOLLIES.has(b)) || (DOLLIES.has(a) && ZOOMS.has(b))) notes.push(`A zoom together with a dolly (${nameA}, ${nameB}) can read as the dolly-zoom effect, a special effect where the background seems to stretch. Fine if you want it.`);
+  if (a !== b && SPEED_EFFECTS.has(a) && SPEED_EFFECTS.has(b)) notes.push(`${nameA} and ${nameB} both change the speed of time; models rarely show two of them in one clip.`);
+  for (const preset of [first, second]) {
+    if (preset.note && preset.id !== 'none') notes.push(`${preset.label} may not work: ${preset.note}`);
+  }
+  return notes;
+};

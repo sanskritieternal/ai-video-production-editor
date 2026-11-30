@@ -409,7 +409,7 @@ const plannedTransition = (fields: Record<string, string>): string | undefined =
 export const withoutPlannedStatus = (description: string): string =>
   description.split(/\r?\n/).filter((line) => !/^\s*STATUS:\s*Planned\b/i.test(line)).join('\n').trim();
 
-const SHOT_TEXT = ['shotLabel', 'sceneSlugline', 'prompt', 'description', 'keyMessage', 'cameraAngle', 'shotTypePresetId', 'lightingPresetId', 'cameraPresetId', 'lensPresetId', 'directorPersonaOverride', 'motionPrompt', 'cameraMovementPreset', 'voiceoverText'] as const;
+const SHOT_TEXT = ['shotLabel', 'sceneSlugline', 'prompt', 'description', 'keyMessage', 'cameraAngle', 'shotTypePresetId', 'lightingPresetId', 'cameraPresetId', 'lensPresetId', 'directorPersonaOverride', 'motionPrompt', 'cameraMovementPreset', 'cameraMovementPreset2', 'voiceoverText'] as const;
 
 const parseShots = (body: string, pkg: ParsedProjectPackage, registry: Registry) => {
   const lines = body.split('\n');

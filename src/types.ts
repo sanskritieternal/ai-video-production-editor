@@ -1686,6 +1686,8 @@ export type ShotPrompt = {
   directorPersonaOverride?: string;
   outfitSelections?: Record<string, string>;
   motionReferenceUrl?: string;
+  /** The movement that follows cameraMovementPreset in the same shot ("then ..."); empty or unset when the shot has one movement (APP-190). */
+  cameraMovementPreset2?: string;
   cameraMovementPreset?: string;
   motionControlMode?: 'std' | 'pro';
   motionControlOrientation?: 'image' | 'video';

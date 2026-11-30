@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cameraDirectionWarnings, type CameraLintShot } from './cameraLint.ts';
+import { cameraDirectionWarnings, movementPairWarnings, type CameraLintShot } from './cameraLint.ts';
 
 const shot = (sceneNumber: number, sceneShotNumber: number, cameraMovementPreset?: string, shotTypePresetId?: string): CameraLintShot => ({ sceneNumber, sceneShotNumber, cameraMovementPreset, shotTypePresetId });
 
@@ -55,4 +55,44 @@ test('shots without scene numbers use shotNumber and read as one group', () => {
   const warnings = cameraDirectionWarnings([{ shotNumber: 1, cameraMovementPreset: 'truck-left' }, { shotNumber: 2, cameraMovementPreset: 'truck-right' }]);
   assert.equal(warnings.length, 1);
   assert.equal(warnings[0].shot, 'Shot 2');
+});
+
+test('second movement: sensible pairs give no warning (APP-190)', () => {
+  assert.deepEqual(movementPairWarnings('dolly-in', 'pan-right'), []);
+  assert.deepEqual(movementPairWarnings('crane-up', 'tilt-down'), []);
+  assert.deepEqual(movementPairWarnings('aerial-rise', 'pull-back-reveal'), []);
+  assert.deepEqual(movementPairWarnings('dolly-in', undefined), []);
+  assert.deepEqual(movementPairWarnings('dolly-in', ''), []);
+  assert.deepEqual(movementPairWarnings('', 'pan-left'), []);
+});
+
+test('second movement: reversals are called a back-and-forth', () => {
+  for (const [a, b] of [['pan-left', 'pan-right'], ['dolly-in', 'dolly-out'], ['zoom-in', 'zoom-out'], ['crane-up', 'crane-down'], ['tilt-down', 'tilt-up']]) {
+    const notes = movementPairWarnings(a, b);
+    assert.ok(notes.some((note) => /back-and-forth/.test(note)), `${a} then ${b}`);
+  }
+});
+
+test('second movement: the same movement twice, none with another, and unknown (custom) ids', () => {
+  assert.match(movementPairWarnings('orbit', 'orbit')[0], /twice/);
+  assert.match(movementPairWarnings('none', 'pan-left')[0], /No Movement/);
+  assert.match(movementPairWarnings('pan-left', 'none')[0], /No Movement/);
+  assert.deepEqual(movementPairWarnings('custom-movement-a', 'pan-left'), []);
+  assert.match(movementPairWarnings('custom-movement-a', 'custom-movement-a')[0], /twice/);
+});
+
+test('second movement: fast move then slow reveal, two zooms, zoom with dolly, two speed effects', () => {
+  assert.ok(movementPairWarnings('whip-pan', 'tilt-reveal').some((note) => /fast move/.test(note)));
+  assert.ok(movementPairWarnings('crash-zoom', 'orbit-reveal').some((note) => /fast move/.test(note)));
+  assert.deepEqual(movementPairWarnings('tilt-reveal', 'whip-pan'), []);
+  assert.ok(movementPairWarnings('zoom-in', 'crash-zoom').some((note) => /Two zooms/.test(note)));
+  assert.ok(movementPairWarnings('zoom-in', 'dolly-out').some((note) => /dolly-zoom/.test(note)));
+  assert.ok(movementPairWarnings('dolly-in', 'snap-zoom').some((note) => /special effect/.test(note)));
+  assert.ok(movementPairWarnings('slow-motion', 'time-lapse').some((note) => /speed of time/.test(note)));
+});
+
+test('second movement: moves the live tests marked as not working are named', () => {
+  assert.ok(movementPairWarnings('dolly-in', 'crane-down').some((note) => /Crane Down may not work/.test(note)));
+  assert.ok(movementPairWarnings('speed-ramp', 'pan-left').some((note) => /Speed Ramp may not work/.test(note)));
+  assert.ok(movementPairWarnings('bullet-time', 'shoulder-follow').length >= 2);
 });
