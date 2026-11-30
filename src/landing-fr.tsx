@@ -4,7 +4,7 @@ import './landing.css';
 import LandingLayout from './landing/LandingLayout';
 import LandingNav from './landing/LandingNav';
 import LandingFooter from './landing/LandingFooter';
-import { PortfolioGrid, TrustStrip } from './landing/landingSections';
+import { PortfolioGrid, PricingComparisonTable, TrustStrip } from './landing/landingSections';
 
 const services = [
   {
@@ -43,13 +43,6 @@ const cases = [
     approach: 'Systeme de moodboard, casting AI et pipeline colorimetrique final.',
     result: 'Univers coherent pour web, social et presentations.',
   },
-];
-
-const pricingRows = [
-  { feature: 'Effort de setup', trial: 'Faible', byok: 'Moyen', hosted: 'Tres faible' },
-  { feature: 'Cout fixe', trial: '0 EUR', byok: 'Unique', hosted: 'Abonnement + usage' },
-  { feature: 'Scalabilite', trial: 'Limitee', byok: 'Elevee', hosted: 'Elevee' },
-  { feature: 'Ideal pour', trial: 'Evaluation', byok: 'Power users', hosted: 'Equipes en production' },
 ];
 
 const faqs = [
@@ -152,28 +145,7 @@ const LandingFr: React.FC = () => {
           <p>Choisissez le modele adapte a votre configuration de production.</p>
         </div>
         <div className="pricing-compare-head">Comparatif rapide</div>
-        <div className="pricing-table-wrap">
-          <table className="pricing-table" aria-label="Comparatif des offres">
-            <thead>
-              <tr>
-                <th>Comparatif</th>
-                <th>Trial</th>
-                <th>Lifetime BYOK</th>
-                <th>Hosted Credits</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pricingRows.map((row) => (
-                <tr key={row.feature}>
-                  <td>{row.feature}</td>
-                  <td>{row.trial}</td>
-                  <td>{row.byok}</td>
-                  <td>{row.hosted}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <PricingComparisonTable lang="fr" />
       </section>
 
       <section className="section faq-section reveal">

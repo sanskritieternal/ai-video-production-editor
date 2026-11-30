@@ -16,7 +16,7 @@ const PricingPage: React.FC = () => {
             <span className="chip">Pricing</span>
             <h1>Flexible access for every production stage.</h1>
             <p>
-              Start with a trial, go lifetime with BYOK, or scale with hosted credits.
+              Start free with the local app. Pay only for the external model providers or hosted services you choose.
               Pick the setup that fits your workflow.
             </p>
             <div className="hero-actions">

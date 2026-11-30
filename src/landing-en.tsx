@@ -4,7 +4,7 @@ import './landing.css';
 import LandingLayout from './landing/LandingLayout';
 import LandingNav from './landing/LandingNav';
 import LandingFooter from './landing/LandingFooter';
-import { PortfolioGrid, TrustStrip } from './landing/landingSections';
+import { PortfolioGrid, PricingComparisonTable, TrustStrip } from './landing/landingSections';
 
 const services = [
   {
@@ -43,13 +43,6 @@ const cases = [
     approach: 'Moodboard system, AI casting, and final color pipeline.',
     result: 'Unified campaign visuals for web, social, and pitch decks.',
   },
-];
-
-const pricingRows = [
-  { feature: 'Setup effort', trial: 'Low', byok: 'Medium', hosted: 'Very low' },
-  { feature: 'Fixed cost', trial: '$0', byok: 'One-time', hosted: 'Subscription + usage' },
-  { feature: 'Scalability', trial: 'Limited', byok: 'High', hosted: 'High' },
-  { feature: 'Best for', trial: 'Evaluation', byok: 'Power users', hosted: 'Operating teams' },
 ];
 
 const faqs = [
@@ -152,28 +145,7 @@ const LandingEn: React.FC = () => {
           <p>Choose the model that fits your production setup.</p>
         </div>
         <div className="pricing-compare-head">Quick Comparison</div>
-        <div className="pricing-table-wrap">
-          <table className="pricing-table" aria-label="Pricing comparison">
-            <thead>
-              <tr>
-                <th>Comparison</th>
-                <th>Trial</th>
-                <th>Lifetime BYOK</th>
-                <th>Hosted Credits</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pricingRows.map((row) => (
-                <tr key={row.feature}>
-                  <td>{row.feature}</td>
-                  <td>{row.trial}</td>
-                  <td>{row.byok}</td>
-                  <td>{row.hosted}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <PricingComparisonTable lang="en" />
       </section>
 
       <section className="section faq-section reveal">
