@@ -67,6 +67,10 @@ test('the render payload carries the bytes of every clip in order and no address
   assert.equal('music' in payload, false);
   const withMusic = await buildRenderPayload({ jobId: 'j2', track, look: 'bold-type', rtl: false, captionStyleId: null, suggestedName: 'T', music: { bytes: new Uint8Array([1]), level: 0.3 } }, fetchBytes);
   assert.equal(withMusic.music?.level, 0.3);
+  assert.equal('presenter' in payload, false);
+  const withPresenter = await buildRenderPayload({ jobId: 'j3', track, look: 'bold-type', rtl: false, captionStyleId: null, suggestedName: 'T', presenter: { bytes: new Uint8Array([7]), size: 'small', corner: 'top-left', shape: 'rounded' } }, fetchBytes);
+  assert.deepEqual({ ...withPresenter.presenter, bytes: [...(withPresenter.presenter?.bytes ?? [])] }, { bytes: [7], size: 'small', corner: 'top-left', shape: 'rounded' });
+  assert.equal('presenter' in await buildRenderPayload({ jobId: 'j4', track, look: 'bold-type', rtl: false, captionStyleId: null, suggestedName: 'T', presenter: null }, fetchBytes), false);
 });
 
 test('the media item and the file name', () => {
