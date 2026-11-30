@@ -75,6 +75,13 @@ contextBridge.exposeInMainWorld('electron', {
       return () => ipcRenderer.removeListener('reel:progress', handler);
     },
   },
+  voiceHistory: {
+    list: () => ipcRenderer.invoke('voiceHistory:list'),
+    save: (payload) => ipcRenderer.invoke('voiceHistory:save', payload),
+    read: (payload) => ipcRenderer.invoke('voiceHistory:read', payload),
+    remove: (payload) => ipcRenderer.invoke('voiceHistory:remove', payload),
+    clear: () => ipcRenderer.invoke('voiceHistory:clear'),
+  },
   edgeTts: {
     listVoices: (payload) => ipcRenderer.invoke('edgeTts:listVoices', payload),
     synthesize: (payload) => ipcRenderer.invoke('edgeTts:synthesize', payload),

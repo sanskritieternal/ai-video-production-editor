@@ -31,6 +31,14 @@ declare global {
                 presenterAudio: (payload: { track: unknown; clipBytes: Uint8Array[] }) => Promise<{ ok: boolean; bytes?: Uint8Array; mimeType?: string; seconds?: number; error?: string }>;
                 onProgress: (callback: (data: { jobId: string; fraction: number }) => void) => () => void;
             };
+            /** Voice history: the audio of every voice-over made, kept in the app's data folder (electron/voice-history.js). */
+            voiceHistory?: {
+                list: () => Promise<{ ok: boolean; entries?: import('./services/voiceHistory').VoiceHistoryEntry[]; totalBytes?: number; limits?: { maxEntries: number; maxBytes: number }; error?: string }>;
+                save: (payload: { entry: import('./services/voiceHistory').VoiceHistoryEntry; bytes: Uint8Array }) => Promise<{ ok: boolean; entry?: import('./services/voiceHistory').VoiceHistoryEntry; dropped?: string[]; error?: string }>;
+                read: (payload: { id: string }) => Promise<{ ok: boolean; bytes?: Uint8Array; mime?: string; entry?: import('./services/voiceHistory').VoiceHistoryEntry; error?: string }>;
+                remove: (payload: { id: string }) => Promise<{ ok: boolean }>;
+                clear: () => Promise<{ ok: boolean; removed?: number }>;
+            };
             edgeTts?: {
                 listVoices: (payload?: { refresh?: boolean }) => Promise<{ ok: boolean; voices?: import('./services/voiceStudio').EdgeVoice[]; error?: string }>;
                 synthesize: (payload: { text: string; voice: string; rate?: number; pitch?: number; volume?: number }) => Promise<{
