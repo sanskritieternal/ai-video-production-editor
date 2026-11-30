@@ -20,6 +20,16 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.140] - 2026-12-01
+
+### Changed
+
+- The note under Drone Top-Down now gives the VEO Studio result (APP-196): followed once. From a close eye-level frame the camera rose and tilted to a straight-down view of the street; the subject ended at the bottom edge of the frame, not centred under the camera. All eight movements of the sample have now been tested.
+
+### Checked and not checked
+
+- Checked: the movement-list tests and the typecheck pass. The movement was filmed once from one start frame, so the note is a sample, not proof. The note was not looked at on screen in the packaged build.
+
 ## [3.2.139] - 2026-11-30
 
 ### Changed

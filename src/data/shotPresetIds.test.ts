@@ -117,9 +117,9 @@ test('the 23 movements added in round 3 each have a group, a clear prompt and th
     assert.equal(preset.caveat, undefined, `${id}: no caveat without a test`);
     assert.doesNotMatch(preset.prompt, /\b(text|hud|timestamp|overlay|subtitle|caption|label)\b/i, `${id} asks for nothing on screen`);
   }
-  // The 2026-11-30 VEO Studio sample (APP-196): seven of the new movements were filmed once; the two that failed say so, drone-top-down is still untested.
+  // The 2026-11-30 VEO Studio sample (APP-196): all eight of the new movements were filmed once; the two that failed say so.
   for (const id of ['pov-walking', 'fpv-dive']) assert.match(byId.get(id)?.note ?? '', /not followed|only partly followed/, id);
-  assert.match(byId.get('drone-top-down')?.note ?? '', /^Not tested/);
+  assert.match(byId.get('drone-top-down')?.note ?? '', /^Tested with VEO Studio: followed/);
   const groupOf = (ids: string[]) => [...new Set(ids.map((id) => byId.get(id)?.group))];
   assert.deepEqual(groupOf(NEW_ORBITS), ['Side, arc and orbit']);
   assert.deepEqual(groupOf(NEW_POV), ['POV and subjective']);
