@@ -12,6 +12,7 @@ import { registerLiveCommands } from '../mcp/liveCommands';
 import { MediaItem, StoryBible, ProjectCollaboration, ProjectSyncConfig, ProjectCollaboratorRole, ProjectCollaborativeLock, ReferenceItem, ShotPrompt, ShotContinuityReview, ReviewFeedback, ScriptLength, CinematographyCritique, ScriptQualityReport, ScriptDoctorImprovement, RecentProject, CharacterOutfit, OutfitGarmentPiece, GarmentCategory, ProjectChatAttachment, ProjectMeetingProvider, ProjectStorageProvider, DirectorTreatment, DirectorSceneSelectionScope, DirectorStoryboardSnapshot, ExtraAsset, AngleMetadata, AnglePresetSelection, SceneWallState, SetDesignAsset } from '../types';
 import { PRODUCTION_FORMATS, getProductionFormat } from '../data/productionFormats';
 import { CAMERA_MOVEMENT_PRESETS } from '../data/shotPresetIds';
+import CinematicPresetPicker from '../components/CinematicPresetPicker';
 import { establishingShotOf, nextInScreenOrder, previousInScreenOrder, screenOrder, shotsBeforeInScreenOrder } from '../utils/shotOrder';
 import { buildVisualContinuityPrompt, cameraNoteForShot, toShotContinuityReview, type ContinuityImageRole } from '../utils/visualContinuity';
 import {
@@ -21426,6 +21427,18 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                 <div className="text-[10px] text-warn">Generating motion prompt...</div>
                                                                             )}
                                                                         </div>
+                                                                        <CinematicPresetPicker
+                                                                            shot={shot}
+                                                                            genre={storyBible.worldbuilding?.genre}
+                                                                            onApply={(patch) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? {
+                                                                                ...s,
+                                                                                ...patch,
+                                                                                filmingContinuityRefinedPrompt: undefined,
+                                                                                filmingContinuityRefinementSummary: undefined,
+                                                                                filmingContinuityRefinementPasses: undefined,
+                                                                                continuityReview: undefined,
+                                                                            } : s))}
+                                                                        />
                                                                         <div className="space-y-1">
                                                                             <span className="text-[10px] uppercase tracking-wider text-fg-subtle">Camera Movement Preset</span>
                                                                             <select
