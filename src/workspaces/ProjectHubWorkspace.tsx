@@ -12949,11 +12949,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const motionPrompt = await generateMotionPromptForShot(
                 storyBible.script,
                 shot.shot,
-                [buildShotMotionPromptContext(shot), movementHintForWriter(movementPreset), promptStyleGuide(videoModel, 'video')].filter(Boolean).join('\n\n'),
+                [buildShotMotionPromptContext(shot), movementHintForWriter(movementPreset, getCameraMovementPreset(shot.cameraMovementPreset2)), promptStyleGuide(videoModel, 'video')].filter(Boolean).join('\n\n'),
                 buildShotStylePrompt(shot),
                 buildFilmingAspectRatioGuidance(shot)
             );
-            let finalPrompt = applyCameraMovementToPrompt(motionPrompt.trim(), movementPreset?.prompt || '');
+            let finalPrompt = applyCameraMovementsToPrompt(motionPrompt.trim(), movementPreset?.prompt || '', getCameraMovementPreset(shot.cameraMovementPreset2)?.prompt || '');
             finalPrompt = applyCameraFeelToPrompt(finalPrompt, shot);
             finalPrompt = applyFilmingAspectRatioToPrompt(finalPrompt, shot);
             setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? {
@@ -13389,7 +13389,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 motionPrompt = await generateMotionPromptForShot(
                     storyBible.script,
                     shot.shot,
-                    [buildShotMotionPromptContext(shot), movementHintForWriter(movementPreset), promptStyleGuide(videoModel, 'video')].filter(Boolean).join('\n\n'),
+                    [buildShotMotionPromptContext(shot), movementHintForWriter(movementPreset, getCameraMovementPreset(shot.cameraMovementPreset2)), promptStyleGuide(videoModel, 'video')].filter(Boolean).join('\n\n'),
                     buildShotStylePrompt(shot),
                     buildFilmingAspectRatioGuidance(shot)
                 );
@@ -13399,7 +13399,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             }
             // A movement line left by an earlier preset choice (older projects) is replaced by the one chosen now; No Movement removes it (APP-183).
             if (movementPreset) {
-                motionPrompt = applyCameraMovementToPrompt(motionPrompt, movementPreset.prompt || '');
+                motionPrompt = applyCameraMovementsToPrompt(motionPrompt, movementPreset.prompt || '', getCameraMovementPreset(shot.cameraMovementPreset2)?.prompt || '');
             }
             motionPrompt = applyCameraFeelToPrompt(motionPrompt, shot);
             if (shot.endFrameUrl) {

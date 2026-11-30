@@ -96,3 +96,11 @@ test('second movement: moves the live tests marked as not working are named', ()
   assert.ok(movementPairWarnings('speed-ramp', 'pan-left').some((note) => /Speed Ramp may not work/.test(note)));
   assert.ok(movementPairWarnings('bullet-time', 'shoulder-follow').length >= 2);
 });
+
+test('orbit clockwise then counter-clockwise is flagged as opposite, and either alone is fine (3.2.137)', () => {
+  const warnings = cameraDirectionWarnings([shot(1, 1, 'orbit-clockwise', 'wide'), shot(1, 2, 'orbit-counter-clockwise', 'wide')]);
+  assert.equal(warnings.length, 1);
+  assert.equal(warnings[0].code, 'opposite-direction');
+  assert.equal(cameraDirectionWarnings([shot(1, 1, 'orbit-clockwise'), shot(1, 2, 'orbit-clockwise')]).length, 0);
+  assert.ok(movementPairWarnings('orbit-clockwise', 'orbit-counter-clockwise').length >= 1);
+});

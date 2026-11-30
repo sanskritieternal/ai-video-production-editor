@@ -40,6 +40,7 @@ const OPPOSITES: Array<[string, string]> = [
   ['jib-up', 'jib-down'],
   ['pedestal-up', 'pedestal-down'],
   ['crane-up', 'crane-down'],
+  ['orbit-clockwise', 'orbit-counter-clockwise'],
 ];
 
 const isOpposite = (a: string, b: string): boolean => OPPOSITES.some(([x, y]) => (a === x && b === y) || (a === y && b === x));
