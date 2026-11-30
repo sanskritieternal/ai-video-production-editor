@@ -10,9 +10,9 @@ export const de = {
   hero_keyword_2: "Lokale Projekte",
   hero_keyword_3: "BYOK Provider",
   hero_keyword_4: "Notarisierte Mac DMG",
-  hero_cta_primary: "Download newest version",
+  hero_cta_primary: "Neueste Version herunterladen",
   hero_cta_secondary: "Auf GitHub ansehen",
-  hero_visual_label: "Desktop Workflow Preview",
+  hero_visual_label: "Vorschau des Desktop-Workflows",
   hero_visual_link: "Auf YouTube ansehen",
   hero_proof_note: "Gebaut für lokale AI-Videoproduktion mit optionalen Provider-Integrationen.",
 
@@ -23,7 +23,7 @@ export const de = {
   services_desc: "Die fehlende Produktionsschicht zwischen Prompting, Editing, Review und Delivery.",
 
   cases_title: "Gemacht für echte Creative Workflows",
-  cases_desc: "Vom Rough Idea zum verwertbaren Video-Asset, ohne ständig zwischen getrennten Tools zu springen.",
+  cases_desc: "Von der Rohidee zum verwertbaren Video-Asset, ohne ständig zwischen getrennten Tools zu springen.",
 
   showreel_title: "Workflow ansehen",
   showreel_desc: "Ein schneller Blick auf das lokale Desktop-Studio und den AI-Video-Produktionsfluss.",
@@ -33,7 +33,7 @@ export const de = {
 
   studio_title: "Desktop-Studio statt geschlossenem Cloud-Account",
   studio_desc: "Nutze den Open-Source-Core lokal. Hosted Services kommen nur dazu, wenn sie deinem Workflow helfen.",
-  studio_cta: "Download newest version",
+  studio_cta: "Neueste Version herunterladen",
 
   pricing_title: "Open Core, klare Optionen",
   pricing_desc: "Starte kostenlos mit der lokalen App. Du zahlst nur externe Modell-Provider oder optionale Services, die du selbst auswählst.",
@@ -41,23 +41,23 @@ export const de = {
   pricing_table_label: "Preisvergleich",
   pricing_featured_badge: "Empfohlen",
   trust_strip_label: "Technologien im Einsatz",
-  pricing_cta: "Download newest version",
+  pricing_cta: "Neueste Version herunterladen",
 
   faq_title: "FAQ",
   faq_desc: "Kurze Antworten für Creator, Entwickler und Teams, die den Editor prüfen.",
 
   docs_title: "Dokumentation",
   docs_desc: "Setup-Guides, Architektur-Notizen und Contribution-Doku für das Open-Source-Projekt.",
-  docs_card_quick_title: "Quick Start",
+  docs_card_quick_title: "Schnellstart",
   docs_card_quick_1: "Notarisierten macOS Release laden",
   docs_card_quick_2: "Bevorzugte AI-Provider-Keys eintragen",
   docs_card_quick_3: "Lokales Projekt anlegen und produzieren",
   docs_card_prod_title: "Produktions-Guide",
   docs_card_prod_desc: "Vom Konzept über Storyboard, Generation, Schnitt, Review und Export in einem Flow.",
   docs_card_prod_cta: "Dokumentation lesen",
-  docs_card_app_title: "Desktop App",
+  docs_card_app_title: "Desktop-App",
   docs_card_app_desc: "Signierte und notarisierte macOS Builds sowie Windows EXE Installer werden über GitHub Releases veröffentlicht.",
-  docs_card_app_cta: "Download newest version",
+  docs_card_app_cta: "Neueste Version herunterladen",
 
   contact_title: "Hilf mit, den offenen AI Video Editor besser zu machen",
   contact_desc: "Star das Repo, öffne ein Issue, wünsche dir einen Model Adapter oder contribute eine fokussierte Verbesserung.",
@@ -66,7 +66,7 @@ export const de = {
   contact_location: "Standort",
   contact_response_time: "Antwortzeit",
   contact_inquiry: "Anfrage",
-  contact_commercial: "Open-Source- und Commercial-Anfragen",
+  contact_commercial: "Open-Source- und kommerzielle Anfragen",
   contact_company: "Projekt",
 
   footer_studio: "AI Video Production Editor",
@@ -106,17 +106,17 @@ export const de = {
   service_3_outcome: "Verwertbarer Video-Output statt nur generierter Dateien.",
 
   // Dynamic Data (Cases)
-  case_1_title: "Creator Short Film",
+  case_1_title: "Creator-Kurzfilm",
   case_1_project: "Storyboard zu generierten Clips",
   case_1_summary: "Baue eine visuelle Welt, generiere Shot-Optionen, vergleiche Outputs und erstelle lokal den ersten Schnitt.",
   case_1_result: "Von Idee zu Edit-Timeline",
 
-  case_2_title: "Model Adapter Testing",
+  case_2_title: "Modell-Adapter testen",
   case_2_project: "BYOK Provider Workflow",
   case_2_summary: "Füge Provider-Keys hinzu, teste Modell-Outputs und mache Kosten- und Qualitätsentscheidungen im Projekt sichtbar.",
   case_2_result: "Sauberere Multi-Model-Iteration",
 
-  case_3_title: "Production Handoff",
+  case_3_title: "Produktionsübergabe",
   case_3_project: "Timeline, VFX und Export",
   case_3_summary: "Bewege generierte Shots in Schnitt, Review, Color, Audio und Interchange-Workflows.",
   case_3_result: "Assets bereit fürs Finishing",
@@ -125,12 +125,12 @@ export const de = {
   pricing_1_title: "Open-Source Desktop",
   pricing_1_desc: "Nutze den lokalen Editor-Core aus dem öffentlichen Repository.",
   pricing_1_meta: "Kostenlos",
-  pricing_1_cta: "Download",
+  pricing_1_cta: "Herunterladen",
   pricing_1_bullet_1: "Lokaler Projekt-Workflow",
-  pricing_1_bullet_2: "Core Editor Workspaces",
-  pricing_1_bullet_3: "Community Contributions",
+  pricing_1_bullet_2: "Arbeitsbereiche des Editor-Cores",
+  pricing_1_bullet_3: "Beiträge der Community",
 
-  pricing_2_title: "Bring your own keys",
+  pricing_2_title: "Eigene Keys mitbringen",
   pricing_2_desc: "Verbinde die Provider, die du bereits nutzt, und behalte Modellkosten unter Kontrolle.",
   pricing_2_meta: "Nur Provider-Kosten",
   pricing_2_cta: "Docs ansehen",
@@ -143,7 +143,7 @@ export const de = {
   pricing_3_meta: "Optional",
   pricing_3_cta: "Mehr erfahren",
   pricing_3_bullet_1: "Team- und Cloud-Workflows",
-  pricing_3_bullet_2: "Managed Provider Access",
+  pricing_3_bullet_2: "Verwalteter Provider-Zugang",
   pricing_3_bullet_3: "Professioneller Support",
 
   // Dynamic Data (Pricing Table)
@@ -160,12 +160,12 @@ export const de = {
   table_row_2_feat: "App-Kosten",
   table_row_2_trial: "0 €",
   table_row_2_byok: "0 € App + Provider-Nutzung",
-  table_row_2_hosted: "Service Pricing",
+  table_row_2_hosted: "Service-Preise",
 
   table_row_3_feat: "Datenkontrolle",
   table_row_3_trial: "Lokal",
   table_row_3_byok: "Hoch",
-  table_row_3_hosted: "Team-managed",
+  table_row_3_hosted: "Vom Team verwaltet",
 
   table_row_4_feat: "Empfohlen für",
   table_row_4_trial: "Creator und Builder",
@@ -192,7 +192,7 @@ export const de = {
   faq_6_a: "Nein. Hosted Services sind optionale Convenience-Layer, keine Voraussetzung für den lokalen Editor.",
 
   // Dynamic Data (Process)
-  process_1_title: "1. Download",
+  process_1_title: "1. Herunterladen",
   process_1_desc: "Installiere den notarisierten macOS Build oder die Windows EXE aus GitHub Releases.",
 
   process_2_title: "2. Verbinden",
