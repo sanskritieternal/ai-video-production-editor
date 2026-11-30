@@ -35,6 +35,9 @@ const SAME_IN_FRENCH: Record<string, string> = {
   nav_open_source: 'Open Source is used as it is',
   hero_keyword_1: 'Open source is used as it is',
   portfolio_badge: 'Production is French too',
+  pricing_2_bullet_1: 'provider names',
+  table_head_byok: 'BYOK is an acronym',
+  table_row_3_trial: 'Local is French too',
 };
 
 const sameAsEnglish = (table: Record<string, string>) => Object.keys(en).filter((key) => table[key] === en[key] && /[A-Za-z]{4,}/.test(en[key]));
@@ -66,5 +69,5 @@ test('the download buttons of the German page are German, and the French hero te
   assert.equal(de.pricing_2_title, 'Eigene Keys mitbringen');
   assert.equal(fr.hero_chip, 'Éditeur vidéo IA open source pour macOS');
   assert.deepEqual(['hero_keyword_1', 'hero_keyword_2', 'hero_keyword_3', 'hero_keyword_4'].map((key) => fr[key]), ['Open source', 'Projets locaux', 'Fournisseurs BYOK', 'DMG Mac notarisé']);
-  assert.equal(fr.table_row_2_hosted, 'Abonnement + usage', 'was the German abbreviation "Abo"');
+  assert.deepEqual(Object.keys(fr).filter((key) => /\bAbo\b/.test(fr[key])), [], 'no German abbreviation "Abo" in the French text');
 });

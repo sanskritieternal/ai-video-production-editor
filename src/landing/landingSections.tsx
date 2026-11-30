@@ -391,8 +391,8 @@ export const PricingGrid: React.FC<{ lang?: Language }> = ({ lang }) => {
   );
 };
 
-export const PricingComparisonTable: React.FC = () => {
-  const { t } = useTranslation();
+export const PricingComparisonTable: React.FC<{ lang?: Language }> = ({ lang }) => {
+  const t = usePageTranslation(lang);
 
   const pricingRows = [
     { feature: t('table_row_1_feat'), trial: t('table_row_1_trial'), byok: t('table_row_1_byok'), hosted: t('table_row_1_hosted') },
