@@ -5,7 +5,8 @@
 /** The transition names the Timeline uses (the values of `TransitionType`). Kept as plain strings so this file needs no app imports. */
 export const TRANSITION_NAMES = {
   CROSS_FADE: 'Cross Fade', FADE_TO_BLACK: 'Fade to Black', FADE_TO_WHITE: 'Fade to White', DIP_TO_WHITE: 'Dip to White', ZOOM_IN: 'Zoom In',
-  SWIPE_LEFT: 'Swipe Left', GLITCH_CUT: 'Glitch Cut', WHIP_PAN: 'Whip Pan', LIGHTNING_FLASH: 'Lightning Flash', FILM_BURN: 'Film Burn',
+  SWIPE_LEFT: 'Swipe Left', GLITCH_CUT: 'Glitch Cut', WHIP_PAN: 'Whip Pan',
+  WHIP_PAN_LEFT: 'Whip Pan Left', WHIP_PAN_RIGHT: 'Whip Pan Right', PUSH_UP: 'Push Up', PUSH_DOWN: 'Push Down', LIGHTNING_FLASH: 'Lightning Flash', FILM_BURN: 'Film Burn',
 } as const;
 export type TransitionName = typeof TRANSITION_NAMES[keyof typeof TRANSITION_NAMES];
 const TransitionType = TRANSITION_NAMES;
@@ -25,6 +26,10 @@ const TRANSITION_WORDS: Array<[RegExp, TransitionName]> = [
   [/fade\s*to\s*white/i, TransitionType.FADE_TO_WHITE],
   [/fade\s*to\s*black|dip\s*to\s*black|fade\s*out/i, TransitionType.FADE_TO_BLACK],
   [/cross\s*[-_ ]?\s*(?:fade|dissolve)|dissolve/i, TransitionType.CROSS_FADE],
+  [/whip\s*[-_ ]?\s*(?:pan\s*[-_ ]?\s*)?left/i, TransitionType.WHIP_PAN_LEFT],
+  [/whip\s*[-_ ]?\s*(?:pan\s*[-_ ]?\s*)?right/i, TransitionType.WHIP_PAN_RIGHT],
+  [/push\s*[-_ ]?\s*up|slide\s*[-_ ]?\s*up/i, TransitionType.PUSH_UP],
+  [/push\s*[-_ ]?\s*down|slide\s*[-_ ]?\s*down/i, TransitionType.PUSH_DOWN],
   [/zoom/i, TransitionType.ZOOM_IN],
   [/swipe|wipe/i, TransitionType.SWIPE_LEFT],
   [/glitch/i, TransitionType.GLITCH_CUT],

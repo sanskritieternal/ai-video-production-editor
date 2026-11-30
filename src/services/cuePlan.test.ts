@@ -58,3 +58,12 @@ test('planned transitions skip the last shot and report words it cannot read', (
   assert.deepEqual(assignments, [{ shot: 1, type: TransitionType.CROSS_FADE, duration: 1 }]);
   assert.deepEqual(unreadable, ['Shot 2: "wobble"']);
 });
+
+test('directional transition words read as the new Whip Pan and Push types', () => {
+  assert.deepEqual(parseTransition('WHIP_PAN_LEFT 0.5'), { type: TransitionType.WHIP_PAN_LEFT, duration: 0.5 });
+  assert.deepEqual(parseTransition('whip pan right, 0.4 s'), { type: TransitionType.WHIP_PAN_RIGHT, duration: 0.4 });
+  assert.equal(parseTransition('push up')?.type, TransitionType.PUSH_UP);
+  assert.equal(parseTransition('PUSH_DOWN 1')?.type, TransitionType.PUSH_DOWN);
+  assert.equal(parseTransition('whip pan')?.type, TransitionType.WHIP_PAN);
+  assert.equal(parseTransition('swipe left')?.type, TransitionType.SWIPE_LEFT);
+});

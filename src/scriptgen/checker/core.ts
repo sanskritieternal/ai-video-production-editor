@@ -47,7 +47,7 @@ export const DNA: Record<string, Set<string>> = {
 const FORMATS = new Set(['feature', 'short', 'microdrama', 'commercial', 'music-video', 'documentary', 'social', 'explainer', 'audiobook',
   'animated-series', 'podcast', 'corporate', 'game-trailer']);
 const TRANSITIONS = new Set(['CROSS_FADE', 'FADE_TO_BLACK', 'FADE_TO_WHITE', 'DIP_TO_WHITE', 'ZOOM_IN', 'SWIPE_LEFT', 'GLITCH_CUT', 'WHIP_PAN',
-  'LIGHTNING_FLASH', 'FILM_BURN']);
+  'WHIP_PAN_LEFT', 'WHIP_PAN_RIGHT', 'PUSH_UP', 'PUSH_DOWN', 'LIGHTNING_FLASH', 'FILM_BURN']);
 const SHOT_FIELDS = ['shot', 'sceneNumber', 'sceneShotNumber', 'shotLabel', 'sceneSlugline', 'environment', 'characters', 'products', 'prompt',
   'description', 'keyMessage', 'cameraAngle', 'shotTypePresetId', 'lightingPresetId', 'cameraPresetId', 'lensPresetId', 'cameraYaw / cameraPitch',
   'visualTriggers', 'directorPersonaOverride', 'creativeDNAOverride', 'analysisNotes', 'motionPrompt', 'cameraMovementPreset', 'voiceoverText',

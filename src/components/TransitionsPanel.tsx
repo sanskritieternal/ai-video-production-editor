@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { TransitionType } from '../types';
 import { TRANSITIONS } from '../constants';
 import { SearchIcon } from './icons';
+import { slideFrame } from '../utils/slideTransitions';
 
 interface TransitionsPanelProps {
   onApplyTransition: (transitionType: TransitionType) => void;
@@ -29,12 +30,16 @@ const DESCRIPTIONS: Record<TransitionType, string> = {
   [TransitionType.SWIPE_LEFT]: 'Slide left to reveal the next shot.',
   [TransitionType.GLITCH_CUT]: 'Digital jump cut with RGB jitter.',
   [TransitionType.WHIP_PAN]: 'Fast pan blur for high-energy continuity.',
+  [TransitionType.WHIP_PAN_LEFT]: 'Camera whips left: the picture streaks right, the next shot arrives from the left.',
+  [TransitionType.WHIP_PAN_RIGHT]: 'Camera whips right: the picture streaks left, the next shot arrives from the right.',
+  [TransitionType.PUSH_UP]: 'The next shot pushes the old one up and off the top.',
+  [TransitionType.PUSH_DOWN]: 'The next shot pushes the old one down and off the bottom.',
   [TransitionType.LIGHTNING_FLASH]: 'Sharp flash cut with a strike feel.',
   [TransitionType.FILM_BURN]: 'Warm film-burn flash with analog texture.',
 };
 
 const CORE = new Set<TransitionType>([TransitionType.CROSS_FADE, TransitionType.FADE_TO_BLACK, TransitionType.FADE_TO_WHITE, TransitionType.DIP_TO_WHITE]);
-const DYNAMIC = new Set<TransitionType>([TransitionType.ZOOM_IN, TransitionType.SWIPE_LEFT, TransitionType.WHIP_PAN, TransitionType.GLITCH_CUT]);
+const DYNAMIC = new Set<TransitionType>([TransitionType.ZOOM_IN, TransitionType.SWIPE_LEFT, TransitionType.WHIP_PAN, TransitionType.GLITCH_CUT, TransitionType.WHIP_PAN_LEFT, TransitionType.WHIP_PAN_RIGHT, TransitionType.PUSH_UP, TransitionType.PUSH_DOWN]);
 const categoryOf = (type: TransitionType): TransitionCategory => (CORE.has(type) ? 'core' : DYNAMIC.has(type) ? 'dynamic' : 'cinematic');
 
 /** Frame of a transition at `progress` (0→1): styles for the outgoing / incoming plates plus overlays. */
@@ -71,6 +76,18 @@ const frameFor = (type: TransitionType, progress: number, tick: number) => {
     case TransitionType.WHIP_PAN:
       outgoing.transform = `translateX(${-progress * 130}%)`; outgoing.filter = 'blur(2px)';
       incoming.transform = `translateX(${(1 - progress) * 130}%)`; incoming.filter = 'blur(2px)'; incoming.opacity = 1; break;
+    case TransitionType.WHIP_PAN_LEFT:
+    case TransitionType.WHIP_PAN_RIGHT:
+    case TransitionType.PUSH_UP:
+    case TransitionType.PUSH_DOWN: {
+      const frame = slideFrame(type, progress);
+      if (!frame) break;
+      outgoing.transform = `translate(${frame.outgoing.x * 100}%, ${frame.outgoing.y * 100}%)`;
+      incoming.transform = `translate(${frame.incoming.x * 100}%, ${frame.incoming.y * 100}%)`;
+      incoming.opacity = 1;
+      if (frame.blur > 0) { outgoing.filter = `blur(${frame.blur * 3}px)`; incoming.filter = `blur(${frame.blur * 3}px)`; }
+      break;
+    }
     case TransitionType.LIGHTNING_FLASH:
       outgoing.opacity = progress < 0.58 ? 1 - progress * 1.3 : 0;
       incoming.opacity = progress > 0.36 ? (progress - 0.36) / 0.64 : 0;

@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { planTransitions, transitionKind, resolveTextFontFile, buildTextFilter, writeTextFiles } = require('./export-extras');
+const { planTransitions, transitionKind, transitionIsDrawn, buildMotionOffsets, buildMotionBlurFilters, resolveTextFontFile, buildTextFilter, writeTextFiles } = require('./export-extras');
 
 const entry = (id, start, end, transition) => ({ clip: { id, trackId: 'v1', transitionOut: transition }, start, end });
 
@@ -68,4 +68,42 @@ test('the words go into a text file untouched, apostrophes and accents included'
 test('a transition kind the export cannot draw is planned as a cross fade of the same length', () => {
     const [a, b] = planTransitions([entry('a', 0, 8, { type: 'Dip to White', duration: 1 }), entry('b', 8, 16)]);
     assert.deepEqual([a.holdAfter, b.holdBefore, b.fadeIn], [0.5, 0.5, 1]);
+});
+
+test('directional transitions are drawn by the export, as slides rather than fades', () => {
+    for (const name of ['Whip Pan Left', 'Whip Pan Right', 'Push Up', 'Push Down']) assert.equal(transitionIsDrawn(name), true, name);
+    assert.equal(transitionKind('whip pan left'), 'whip-pan-left');
+    assert.equal(transitionKind('PUSH DOWN'), 'push-down');
+    assert.equal(transitionIsDrawn('Whip Pan'), false);
+    const [a, b] = planTransitions([entry('a', 0, 8, { type: 'Push Up', duration: 1 }), entry('b', 8, 16)]);
+    // Same hold as a cross fade (half the length on each side of the cut), but no fade: both pictures stay opaque.
+    assert.deepEqual([a.holdAfter, b.holdBefore, b.fadeIn, a.fadeOut], [0.5, 0.5, 0, 0]);
+    assert.equal(a.motionOut.id, 'push-up');
+    assert.equal(a.motionOut.duration, 1);
+    assert.equal(b.motionIn.dy, -1);
+    assert.equal(a.motionIn, null);
+});
+
+test('slide offsets: the outgoing picture leaves its way and the incoming one arrives from the other side', () => {
+    const [a, b] = planTransitions([entry('a', 0, 8, { type: 'Whip Pan Left', duration: 1 }), entry('b', 8, 16)]);
+    const out = buildMotionOffsets(a, { start: 0, end: 8.5 });
+    assert.equal(out.y, '');
+    assert.match(out.x, /^1\*if\(lt\(clip\(\(t-7\.5\)\/1,0,1\),0\.5\)/);
+    const into = buildMotionOffsets(b, { start: 7.5, end: 16 });
+    assert.match(into.x, /^-1\*\(1-if\(lt\(clip\(\(t-7\.5\)\/1,0,1\),0\.5\)/);
+    const push = planTransitions([entry('a', 0, 8, { type: 'Push Down', duration: 2 }), entry('b', 8, 16)]);
+    assert.equal(buildMotionOffsets(push[0], { start: 0, end: 9 }).x, '');
+    assert.equal(buildMotionOffsets(push[0], { start: 0, end: 9 }).y, '1*(clip((t-7)/2,0,1)*clip((t-7)/2,0,1)*(3-2*clip((t-7)/2,0,1)))');
+    // A clip with no slide gets nothing, so ordinary overlays stay as they were.
+    assert.deepEqual(buildMotionOffsets(planTransitions([entry('c', 0, 4)])[0], { start: 0, end: 4 }), { x: '', y: '' });
+});
+
+test('only whips are blurred, along the move, for the middle of the slide', () => {
+    const [a, b] = planTransitions([entry('a', 0, 8, { type: 'Whip Pan Right', duration: 1 }), entry('b', 8, 16)]);
+    const outBlur = buildMotionBlurFilters(a, { visibleDuration: 8.5, width: 1920 });
+    assert.equal(outBlur.length, 1);
+    assert.match(outBlur[0], /gblur=sigma=30:sigmaV=0:steps=2:enable='between\(t,7\.65,8\.35\)'/);
+    assert.match(buildMotionBlurFilters(b, { visibleDuration: 8.5, width: 1920 })[0], /between\(t,0\.15,0\.85\)/);
+    const [p] = planTransitions([entry('p', 0, 8, { type: 'Push Up', duration: 1 }), entry('q', 8, 16)]);
+    assert.deepEqual(buildMotionBlurFilters(p, { visibleDuration: 8.5, width: 1920 }), []);
 });
