@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applyCameraMovementToPrompt, cameraMovementLine, movementHintForWriter, stripPresetMovementLines } from './cameraMovementPrompt.ts';
+import { applyCameraMovementToPrompt, applyCameraMovementsToPrompt, cameraMovementLine, movementHintForWriter, stripPresetMovementLines } from './cameraMovementPrompt.ts';
 import { CAMERA_MOVEMENT_PRESETS } from '../data/shotPresetIds.ts';
 
 const preset = (id: string) => CAMERA_MOVEMENT_PRESETS.find((item) => item.id === id)!;
@@ -78,4 +78,45 @@ ${cameraMovementLine(DOLLY)}`);
   } finally {
     delete (globalThis as any).localStorage;
   }
+});
+
+test('a second movement makes one "A, then B." line and replaces it as a whole (APP-190)', () => {
+  const TILT = preset('tilt-down').prompt;
+  const text = applyCameraMovementsToPrompt('A woman walks.', DOLLY, PAN);
+  assert.equal(text, `A woman walks.
+Camera movement: ${DOLLY}, then ${PAN}.`);
+  assert.equal(cameraMovementLine(DOLLY, PAN), `Camera movement: ${DOLLY}, then ${PAN}.`);
+  // changing the second, the first, or removing the second never leaves an old line behind
+  assert.equal(applyCameraMovementsToPrompt(text, DOLLY, TILT), `A woman walks.
+Camera movement: ${DOLLY}, then ${TILT}.`);
+  assert.equal(applyCameraMovementsToPrompt(text, PAN, TILT), `A woman walks.
+Camera movement: ${PAN}, then ${TILT}.`);
+  assert.equal(applyCameraMovementsToPrompt(text, DOLLY, ''), `A woman walks.
+${cameraMovementLine(DOLLY)}`);
+  assert.equal(applyCameraMovementsToPrompt(text, '', PAN), 'A woman walks.');
+  assert.equal(applyCameraMovementToPrompt(text, DOLLY), `A woman walks.
+${cameraMovementLine(DOLLY)}`);
+  assert.equal(applyCameraMovementToPrompt('A woman walks.', DOLLY, undefined, PAN), text);
+});
+
+test('the pair line is stripped only when both halves are known prompts, also ones that contain commas', () => {
+  const CRASH = preset('crash-zoom').prompt;
+  assert.ok(CRASH.includes(','));
+  const pair = `Camera movement: ${CRASH}, then ${DOLLY}.`;
+  assert.equal(stripPresetMovementLines(`Walks.
+${pair}`), 'Walks.');
+  assert.equal(stripPresetMovementLines(`Walks.
+Camera movement: ${DOLLY}, then ${CRASH}.`), 'Walks.');
+  const own = `Camera movement: ${DOLLY}, then the camera does a flip.`;
+  assert.equal(stripPresetMovementLines(`Walks.
+${own}`), `Walks.
+${own}`);
+  const custom = [{ id: 'custom-movement-x', label: 'X', prompt: 'my sweeping move' }];
+  assert.equal(stripPresetMovementLines(`Camera movement: my sweeping move, then ${PAN}.`, [...CAMERA_MOVEMENT_PRESETS, ...custom]), '');
+  assert.equal(stripPresetMovementLines(`Camera movement: my sweeping move, then ${PAN}.`), `Camera movement: my sweeping move, then ${PAN}.`);
+});
+
+test('the writer hint names both movements when there are two', () => {
+  assert.match(movementHintForWriter(preset('dolly-in'), preset('pan-left')), /"slow dolly in", then "smooth pan left"/);
+  assert.equal(movementHintForWriter(preset('none'), preset('pan-left')), '');
 });

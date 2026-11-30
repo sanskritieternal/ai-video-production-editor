@@ -72,7 +72,8 @@ import { getDefaultHubImageModel, getDefaultHubVideoModel, subscribeAiProviderDe
 import { defineModelCatalog, describeModelStatus, findModelCapability, isModelTaskSupported } from '../services/modelCapabilityRegistry';
 import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, getCustomVideoDurationConfig } from '../services/customVideoAdapter';
 import { adaptPromptForModel, promptStyleGuide } from '../services/promptStyle';
-import { applyCameraMovementToPrompt, movementHintForWriter } from '../services/cameraMovementPrompt';
+import { applyCameraMovementToPrompt, applyCameraMovementsToPrompt, movementHintForWriter } from '../services/cameraMovementPrompt';
+import { movementPairWarnings } from '../services/cameraLint';
 import { loadCustomMovements, mergedMovementPresets, resolveMovementPreset } from '../services/customMovements';
 import MyMovementsControl from '../components/MyMovementsControl';
 import CameraFeelControls from '../components/CameraFeelControls';
@@ -21457,10 +21458,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     setShotPrompts(prev => prev.map(s => {
                                                                                         if (s.shot !== shot.shot) return s;
                                                                                         // Replaces the line the earlier choice added; No Movement removes it (APP-183).
-                                                                                        const nextPrompt = applyCameraMovementToPrompt(s.motionPrompt || '', preset?.prompt || '', mergedMovementPresets(CAMERA_MOVEMENT_PRESETS, loadCustomMovements()));
+                                                                                        // A second movement ("then ...") stays with the new first one; without a first movement there is no second (APP-190).
+                                                                                        const keepSecond = presetId !== 'none' ? s.cameraMovementPreset2 : undefined;
+                                                                                        const nextPrompt = applyCameraMovementsToPrompt(s.motionPrompt || '', preset?.prompt || '', getCameraMovementPreset(keepSecond)?.prompt || '', mergedMovementPresets(CAMERA_MOVEMENT_PRESETS, loadCustomMovements()));
                                                                                         return {
                                                                                             ...s,
                                                                                             cameraMovementPreset: presetId,
+                                                                                            cameraMovementPreset2: keepSecond || undefined,
                                                                                             motionPrompt: nextPrompt,
                                                                                             filmingContinuityRefinedPrompt: undefined,
                                                                                             filmingContinuityRefinementSummary: undefined,
@@ -21481,8 +21485,44 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             </select>
                                                                             <MyMovementsControl
                                                                                 selectedId={shot.cameraMovementPreset}
-                                                                                onSelect={(presetId) => setShotPrompts(prev => prev.map(s => s.shot !== shot.shot ? s : { ...s, cameraMovementPreset: presetId, motionPrompt: applyCameraMovementToPrompt(s.motionPrompt || '', getCameraMovementPreset(presetId)?.prompt || '', mergedMovementPresets(CAMERA_MOVEMENT_PRESETS, loadCustomMovements())), filmingContinuityRefinedPrompt: undefined, filmingContinuityRefinementSummary: undefined, filmingContinuityRefinementPasses: undefined, continuityReview: undefined }))}
+                                                                                onSelect={(presetId) => setShotPrompts(prev => prev.map(s => s.shot !== shot.shot ? s : { ...s, cameraMovementPreset: presetId, cameraMovementPreset2: presetId !== 'none' ? s.cameraMovementPreset2 : undefined, motionPrompt: applyCameraMovementsToPrompt(s.motionPrompt || '', getCameraMovementPreset(presetId)?.prompt || '', presetId !== 'none' ? (getCameraMovementPreset(s.cameraMovementPreset2)?.prompt || '') : '', mergedMovementPresets(CAMERA_MOVEMENT_PRESETS, loadCustomMovements())), filmingContinuityRefinedPrompt: undefined, filmingContinuityRefinementSummary: undefined, filmingContinuityRefinementPasses: undefined, continuityReview: undefined }))}
                                                                             />
+                                                                            {shot.cameraMovementPreset && shot.cameraMovementPreset !== 'none' && getCameraMovementPreset(shot.cameraMovementPreset) && (
+                                                                                <div className="space-y-1">
+                                                                                    <span className="text-[10px] text-fg-subtle">Then...</span>
+                                                                                    <select
+                                                                                        value={getCameraMovementPreset(shot.cameraMovementPreset2) && shot.cameraMovementPreset2 !== 'none' ? (shot.cameraMovementPreset2 || '') : ''}
+                                                                                        onChange={(e) => {
+                                                                                            const secondId = e.target.value;
+                                                                                            setShotPrompts(prev => prev.map(s => {
+                                                                                                if (s.shot !== shot.shot) return s;
+                                                                                                return {
+                                                                                                    ...s,
+                                                                                                    cameraMovementPreset2: secondId || undefined,
+                                                                                                    motionPrompt: applyCameraMovementsToPrompt(s.motionPrompt || '', getCameraMovementPreset(s.cameraMovementPreset)?.prompt || '', getCameraMovementPreset(secondId)?.prompt || '', mergedMovementPresets(CAMERA_MOVEMENT_PRESETS, loadCustomMovements())),
+                                                                                                    filmingContinuityRefinedPrompt: undefined,
+                                                                                                    filmingContinuityRefinementSummary: undefined,
+                                                                                                    filmingContinuityRefinementPasses: undefined,
+                                                                                                    continuityReview: undefined,
+                                                                                                };
+                                                                                            }));
+                                                                                        }}
+                                                                                        className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
+                                                                                    >
+                                                                                        <option value="">No second movement</option>
+                                                                                        {[...new Set(mergedMovementPresets(CAMERA_MOVEMENT_PRESETS, loadCustomMovements()).filter(preset => preset.id !== 'none').map(preset => preset.group || 'Other'))].map(groupName => (
+                                                                                            <optgroup key={groupName} label={groupName}>
+                                                                                                {mergedMovementPresets(CAMERA_MOVEMENT_PRESETS, loadCustomMovements()).filter(preset => preset.id !== 'none' && (preset.group || 'Other') === groupName).map(preset => (
+                                                                                                    <option key={preset.id} value={preset.id} title={preset.note}>{preset.caveat ? `${preset.label} (${preset.caveat})` : preset.note ? `${preset.label} (may not work)` : preset.label}</option>
+                                                                                                ))}
+                                                                                            </optgroup>
+                                                                                        ))}
+                                                                                    </select>
+                                                                                    {movementPairWarnings(shot.cameraMovementPreset, shot.cameraMovementPreset2).map((note, noteIndex) => (
+                                                                                        <p key={noteIndex} className="text-[10px] text-fg-subtle">{note}</p>
+                                                                                    ))}
+                                                                                </div>
+                                                                            )}
                                                                         </div>
                                                                         <CameraFeelControls
                                                                             shot={shot}

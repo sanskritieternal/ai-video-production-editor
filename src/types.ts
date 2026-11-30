@@ -1686,6 +1686,8 @@ export type ShotPrompt = {
   directorPersonaOverride?: string;
   outfitSelections?: Record<string, string>;
   motionReferenceUrl?: string;
+  /** The movement that follows cameraMovementPreset in the same shot ("then ..."); empty or unset when the shot has one movement (APP-190). */
+  cameraMovementPreset2?: string;
   cameraMovementPreset?: string;
   /** Camera-feel controls (APP-187, APP-190): option ids from src/data/cameraFeel.ts; empty or 'none' is Auto. */
   focusStyle?: string;
