@@ -911,6 +911,12 @@ Camera movement (`cameraMovementPreset`):
 | `arc-left` | Arc Left |
 | `arc-right` | Arc Right |
 | `orbit-reveal` | Orbit Reveal |
+| `orbit-clockwise` | Orbit Clockwise |
+| `orbit-counter-clockwise` | Orbit Counter-Clockwise |
+| `orbit-quarter` | Orbit Quarter Circle |
+| `orbit-half` | Orbit Half Circle |
+| `spiral-up` | Spiral Up |
+| `spiral-in` | Spiral In |
 | `parallax` | Parallax |
 | `crane-up` | Crane Up |
 | `crane-down` | Crane Down |
@@ -920,8 +926,13 @@ Camera movement (`cameraMovementPreset`):
 | `pedestal-down` | Pedestal Down |
 | `aerial-rise` | Aerial Rise |
 | `aerial-descent` | Aerial Descent |
+| `drone-top-down` | Drone Top-Down Tracking |
+| `drone-flyover` | Drone Flyover |
 | `low-angle-rise` | Low-Angle Rise |
 | `fpv-drone` | FPV Drone |
+| `fpv-dive` | FPV Dive |
+| `fpv-gap-pass` | FPV Gap Pass |
+| `fpv-close-pass` | FPV Close Pass |
 | `shoulder-follow` | Shoulder Follow |
 | `snorricam` | Snorricam |
 | `side-tracking` | Side Tracking |
@@ -935,6 +946,18 @@ Camera movement (`cameraMovementPreset`):
 | `time-lapse` | Time-lapse |
 | `hyperlapse` | Hyperlapse |
 | `bullet-time` | Bullet Time |
+| `pov-hands` | POV Hands in Frame |
+| `pov-walking` | POV Walking |
+| `pov-driving` | POV Driving |
+| `pov-visor` | POV Through a Visor |
+| `pov-swimming` | POV Swimming |
+| `pov-handlebars` | POV Over the Handlebars |
+| `pov-peephole` | POV Peephole |
+| `pov-binoculars` | POV Binoculars |
+| `pov-night-vision` | Night-Vision Look |
+| `pov-thermal` | Thermal Look |
+| `pov-bodycam` | Bodycam |
+| `pov-dashcam` | Dashcam |
 
 Camera (`cameraPresetId`):
 
@@ -972,6 +995,7 @@ Lens (`lensPresetId`):
 | `tilt-shift-45` | 45mm Tilt-Shift |
 | `probe-24` | 24mm Probe Macro |
 | `vintage-58` | 58mm Vintage |
+| `fisheye-8` | 8mm Fisheye |
 
 Shot type (`shotTypePresetId`, id only):
 
