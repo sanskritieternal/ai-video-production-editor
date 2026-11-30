@@ -20,6 +20,30 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.136] - 2026-11-30
+
+Camera: a cinematic preset picker, your own saved movements, camera rules for the shot writers, and a better continuity check (APP-186, APP-188, APP-189).
+
+### Added
+
+- **Cinematic preset picker** on each Filming shot card (above "Camera Movement Preset"): 29 cinematic presets in 7 groups (portrait and emotion, power and hero, reveal and scale, follow and chase, nature and aerial, macro and detail, dialogue and calm) and 27 genre starters (the starters for your project's genre are listed first). One choice sets the shot type, the movement and, where the preset has one, the lens; it replaces what was set before. No preset uses a movement that tested as not followed.
+- **My movements:** under the movement dropdown you can save your own camera movement (a name and the prompt text) and pick it like a built-in one; it appears in the group "My movements". It is kept in this app on this computer, not in the project file, so a shared project shows a "movement removed" note on shots that use one. Saving, opening, importing and the agent tools keep a custom movement's id. Lenses are not done yet.
+- **Camera rules for the shot writers:** a short block of ten rules (180-degree rule and screen direction within a scene, at most two camera movements per shot, one lens or focal length stated, a reveal ends on what is revealed, a locked camera for text cards, and similar) is now part of the prompts that write shots: the script generator's shot drafting, the Director, and the motion-prompt writer.
+
+### Changed
+
+- **The continuity review is told what the neighbouring shots do.** The prompt now names the previous and next shot's camera movement and lens and asks the reviewer to judge the cut (screen direction continues; a change of lens or movement type is not an error by itself).
+- **The composition check no longer marks down a shot for what it asked for.** A centred or symmetrical frame, a profile, a top-down view or a text card is not penalised for ignoring the rule of thirds, and a big close-up or an insert is not penalised for little headroom.
+
+### Built but not shown yet
+
+- A table of 50 emotions with a camera recipe each, and a warning for opposite-direction movements on consecutive shots in one scene. Both exist as tested code and are not wired into the screens yet.
+
+### Checked and not checked
+
+- Checked: the type check and the full test suite (2,864 of 2,867 pass and 1 is skipped; the 2 failures are the known tests that read the generator folder on D:); the live check in the packaged 3.2.136 is in the git tag message.
+- Not checked: the continuity and composition prompts with the real Gemini review (the key has no quota); how a video model reacts to the preset prompts; the rules block in a real shot-writing run.
+
 ## [3.2.135] - 2026-11-30
 
 More shot types, camera angles, lenses and genre chips (APP-185, APP-191, APP-192).

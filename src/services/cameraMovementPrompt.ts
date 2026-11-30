@@ -4,6 +4,7 @@
 // Pure text, so it can be tested in plain Node. The line is only recognised when it is exactly one a preset would have written,
 // so words the user typed themselves are never removed.
 import { CAMERA_MOVEMENT_PRESETS } from '../data/shotPresetIds.ts';
+import { loadCustomMovements, mergedMovementPresets } from './customMovements.ts';
 
 type MovementPresetLike = { id: string; label: string; prompt?: string };
 
@@ -13,7 +14,8 @@ const normalize = (text: string) => text.trim().replace(/\s+/g, ' ').replace(/\.
 export const cameraMovementLine = (movementPrompt: string): string => `Camera movement: ${movementPrompt.trim()}.`;
 
 /** Removes the lines an earlier preset choice added. Everything else, including the user's own wording, stays. */
-export const stripPresetMovementLines = (prompt: string, presets: ReadonlyArray<MovementPresetLike> = CAMERA_MOVEMENT_PRESETS): string => {
+// Without a list, the built-in presets and the movements the user saved under "My movements" are both recognised (no saved movements, for example in tests, gives the built-in list only).
+export const stripPresetMovementLines = (prompt: string, presets: ReadonlyArray<MovementPresetLike> = mergedMovementPresets(CAMERA_MOVEMENT_PRESETS, loadCustomMovements())): string => {
   const known = new Set(presets.map((preset) => (preset.prompt || '').trim()).filter(Boolean).map((text) => normalize(`Camera movement: ${text}`)));
   if (known.size === 0) return prompt.trim();
   return prompt

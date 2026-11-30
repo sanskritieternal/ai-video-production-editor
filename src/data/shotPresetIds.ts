@@ -210,7 +210,9 @@ export const normalizeShotPresetFields = (input: Record<string, unknown>) => {
     const value = input[field];
     if (typeof value !== 'string' || !value.trim()) continue;
     const id = resolvePresetId(SHOT_PRESET_FIELDS[field], value);
-    if (id) patch[field] = id;
+    // "My movements" (APP-189): ids the user's own movements got are valid here, they live in the user's browser storage, not in this list.
+    if (!id && field === 'cameraMovementPreset' && /^custom-movement-\S+$/.test(value.trim())) patch[field] = value.trim();
+    else if (id) patch[field] = id;
     else unknown.push({ field, value: value.trim() });
   }
   return { patch, unknown };

@@ -62,3 +62,20 @@ test('the writer is told the chosen movement, and nothing when there is none', (
   assert.equal(movementHintForWriter(preset('none')), '');
   assert.equal(movementHintForWriter(undefined), '');
 });
+
+test('a saved custom movement line is replaced too (APP-189)', async () => {
+  const store = new Map<string, string>();
+  (globalThis as any).localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); }, removeItem: (k: string) => { store.delete(k); } };
+  try {
+    const { addCustomMovement } = await import('./customMovements.ts');
+    addCustomMovement('My slow drift', 'slow lateral drift past the subject');
+    const withCustom = applyCameraMovementToPrompt('A woman walks.', 'slow lateral drift past the subject');
+    assert.equal(withCustom, `A woman walks.
+${cameraMovementLine('slow lateral drift past the subject')}`);
+    assert.equal(applyCameraMovementToPrompt(withCustom, DOLLY), `A woman walks.
+${cameraMovementLine(DOLLY)}`);
+    assert.equal(applyCameraMovementToPrompt(withCustom, ''), 'A woman walks.');
+  } finally {
+    delete (globalThis as any).localStorage;
+  }
+});

@@ -9,6 +9,7 @@ import { checkProject, type CheckContext, type ProjectFiles } from './checker/in
 import {
   CAMERA_MOVEMENT_PRESETS, CAMERA_PRESET_OPTIONS, LENS_PRESET_OPTIONS, LIGHTING_PRESET_OPTIONS, SHOT_TYPE_PRESET_OPTIONS, resolvePresetId, type PresetOption,
 } from '../data/shotPresetIds.ts';
+import { CAMERA_RULES_BLOCK } from '../data/cameraRules.ts';
 import { researchOf, researchToText } from './research.ts';
 import { scriptOf, scriptToText, sceneCards, wordsPerSecond } from './script.ts';
 import type { Niche, Run, ScriptLine, ShotDraft, Shots } from './types.ts';
@@ -312,6 +313,7 @@ export const buildShotsPrompt = (run: Run, chapterIndex: number, context: ShotsA
     '', `Topic: ${run.brief.topic}`, `Look: ${bible.basics.selectedStyle || run.brief.visualStyle}. Tone: ${run.brief.tone}.`,
     context.niche && context.niche.sections.scriptAndShots.length ? `Niche (${context.niche.name}) rules for the script and shots — follow them:\n${context.niche.sections.scriptAndShots.map((i) => `- ${i}`).join('\n')}` : '',
     '', `Chapter ${chapterIndex + 1}: "${chapter?.title ?? ''}" — ${chapter?.summary ?? ''}`, '', 'The shots to write:', ...lines, '',
+    CAMERA_RULES_BLOCK, '',
     'For every shot write:',
     '- action: what is seen in this shot, in the present tense, one or two lines. No camera words.',
     '- prompt: the picture prompt, 40 words at most. Name the framing, the place and who is in frame, REPEAT the locked look of every character in frame word for word, end with the look of the film.',

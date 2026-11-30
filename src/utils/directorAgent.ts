@@ -4,7 +4,8 @@
  * project_director_* tools. Pure functions: no browser or React imports.
  */
 import type { ReferenceItem, ShotPrompt } from '../types';
-import { isSceneHeading, splitScriptIntoScenes, targetShotCount, type ScriptSceneBlock } from './directorScenes.ts';
+import { CAMERA_RULES_BLOCK } from '../data/cameraRules.ts';
+import { isSceneHeading,splitScriptIntoScenes, targetShotCount, type ScriptSceneBlock } from './directorScenes.ts';
 
 export const DIRECTOR_SHOT_TYPES = ['closeup', 'extreme_closeup', 'portrait', 'medium', 'full_body', 'wide', 'extreme_wide', 'low_angle', 'overhead', 'ots', 'b_roll', 'medium_closeup', 'two_shot', 'insert', 'reaction'] as const;
 export const DIRECTOR_LIGHTING = ['golden', 'studio', 'cinematic', 'neon', 'dramatic', 'fantasy', 'natural'] as const;
@@ -16,6 +17,8 @@ export const DIRECTOR_NAMES_RULE = '"characters", "environment" and "props": use
 export const DIRECTOR_PROMPT_RULE = '"prompt": one self-contained English image prompt for a single still frame: subject and action, framing and lens feel, composition, lighting, location details and mood. No camera moves, dialogue or shot numbers in it.';
 export const DIRECTOR_TEXT_RULE = '"description" and "rationale" are written in the language of the script. "rationale" says what the shot does for the story or the edit.';
 export const DIRECTOR_MOVE_RULE = `"cameraMovement": ${DIRECTOR_CAMERA_MOVES.join(', ')}.`;
+/** The shared camera rules block (data/cameraRules), added to the Director's rules. */
+export const DIRECTOR_CAMERA_RULES = CAMERA_RULES_BLOCK;
 
 /** Extra rules per production format (ids from data/productionFormats). */
 export const DIRECTOR_FORMAT_RULES: Record<string, string[]> = {
