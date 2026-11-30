@@ -7,6 +7,7 @@ const { execFile } = require('child_process');
 const { promisify } = require('util');
 const extras = require('./export-extras');
 const delivery = require('./export-settings');
+const speedRamp = require('./speed-ramp');
 const { resolveProjectPath } = require('./projectPaths');
 
 const execFileAsync = promisify(execFile);
@@ -882,7 +883,8 @@ const hasCustomLut = (clip) => Boolean(
 );
 
 const computeClipTiming = (clip, end, start) => {
-    const speed = Math.max(0.05, Number(clip.speed) || 1);
+    const ramp = speedRamp.normalizeSpeedRamp(clip.speedRamp);
+    const constantSpeed = Math.max(0.05, Number(clip.speed) || 1);
     const sourceIn = Math.max(0, Number(clip.sourceIn) || 0);
     const sourceOut = Math.max(
         sourceIn + 0.01,
@@ -890,6 +892,13 @@ const computeClipTiming = (clip, end, start) => {
     );
     const visibleDuration = Math.max(0.05, end - start);
     const sourceRange = Math.max(0.01, sourceOut - sourceIn);
+    if (ramp) {
+        // A ramped clip plays its source in a time worked out from the ramp, not from one speed. Keyframes and Ken Burns
+        // see the average speed, so they still run across the whole clip.
+        const playbackDuration = speedRamp.speedRampDuration(ramp, sourceRange);
+        return { speed: sourceRange / playbackDuration, speedRamp: ramp, sourceIn, sourceOut, visibleDuration, sourceRange, playbackDuration };
+    }
+    const speed = constantSpeed;
     const playbackDuration = sourceRange / speed;
     return { speed, sourceIn, sourceOut, visibleDuration, sourceRange, playbackDuration };
 };
@@ -1100,7 +1109,9 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
             }
             complexFilter.push(
                 `[${inputIndex}:v]trim=start=${formatNumber(sourceIn, 5)}:end=${formatNumber(sourceOut, 5)},`
-                + `setpts=(PTS-STARTPTS)/${formatNumber(speed, 5)},`
+                + (entry.speedRamp
+                    ? `setpts='${speedRamp.buildSpeedRampSetpts(entry.speedRamp, sourceRange)}',`
+                    : `setpts=(PTS-STARTPTS)/${formatNumber(speed, 5)},`)
                 + `fps=${fps},`
                 + `${durationFilters.length > 0 ? `${durationFilters.join(',')},` : ''}`
                 + `${fitFilter}[${currentLabel}]`,
@@ -1222,14 +1233,21 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
             stepCounter += 1;
         }
 
+        // Directional transitions (whip pans, pushes): blur along the move, then slide the picture across the canvas.
+        extras.buildMotionBlurFilters(entry, { visibleDuration, width }).forEach((filterBody) => {
+            currentLabel = addSimpleStep(currentLabel, filterBody, clipTag, stepCounter);
+            stepCounter += 1;
+        });
+        const motion = extras.buildMotionOffsets(entry, { start, end });
+
         currentLabel = addSimpleStep(currentLabel, `setpts=PTS-STARTPTS+${formatNumber(start, 5)}/TB`, clipTag, stepCounter);
         stepCounter += 1;
 
         const nextCanvas = `canvas${clipIndex + 1}`;
         complexFilter.push(
             `[${canvasLabel}][${currentLabel}]overlay=`
-            + `x='(main_w*(${xExpr})/100)-overlay_w/2':`
-            + `y='(main_h*(${yExpr})/100)-overlay_h/2':`
+            + `x='(main_w*(${xExpr})/100)-overlay_w/2${motion.x ? `+main_w*(${motion.x})` : ''}':`
+            + `y='(main_h*(${yExpr})/100)-overlay_h/2${motion.y ? `+main_h*(${motion.y})` : ''}':`
             + `enable='between(t,${formatNumber(start, 5)},${formatNumber(end, 5)})':`
             + `eof_action=pass[${nextCanvas}]`,
         );
@@ -1568,7 +1586,8 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
     const withAudioInfo = async (entries) => Promise.all(entries.map(async (entry) => {
         if (!options.audio.enabled || entry.mediaItem?.type !== 'video') return { ...entry, hasAudio: false };
         const info = await inspectVideoStream(entry.sourcePath);
-        return { ...entry, hasAudio: Boolean(info?.hasAudio) };
+        // The sound of a ramped clip is left out: atempo takes one fixed factor and cannot follow a changing speed.
+        return { ...entry, hasAudio: Boolean(info?.hasAudio) && !entry.speedRamp };
     }));
     const deliveryJob = {
         options,

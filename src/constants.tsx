@@ -268,6 +268,26 @@ export const TRANSITIONS: Transition[] = [
         duration: 0.45,
     },
     {
+        id: TransitionType.WHIP_PAN_LEFT,
+        name: 'Whip Pan Left',
+        duration: 0.45,
+    },
+    {
+        id: TransitionType.WHIP_PAN_RIGHT,
+        name: 'Whip Pan Right',
+        duration: 0.45,
+    },
+    {
+        id: TransitionType.PUSH_UP,
+        name: 'Push Up',
+        duration: 0.6,
+    },
+    {
+        id: TransitionType.PUSH_DOWN,
+        name: 'Push Down',
+        duration: 0.6,
+    },
+    {
         id: TransitionType.LIGHTNING_FLASH,
         name: 'Lightning Flash',
         duration: 0.5,

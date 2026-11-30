@@ -19,19 +19,36 @@ const SUPPORTED_TRANSITIONS = new Map([
     ['fade to black', 'fadeblack'],
 ]);
 
+/**
+ * Directional transitions the export draws itself: the outgoing picture slides out and the incoming one slides in
+ * over the same stretch of time as a cross fade (centred on the cut). `dx`/`dy` is the way the OUTGOING picture
+ * leaves, as a fraction of the canvas (+x right, +y down); the incoming picture arrives from the opposite side.
+ * "Whip Pan Left" is the camera whipping left, so the picture streaks to the right. Whips ease hard and blur
+ * along the move; pushes ease softly and stay sharp.
+ */
+const MOTION_TRANSITIONS = new Map([
+    ['whip pan left', { id: 'whip-pan-left', dx: 1, dy: 0, ease: 'whip', blur: 'horizontal' }],
+    ['whip pan right', { id: 'whip-pan-right', dx: -1, dy: 0, ease: 'whip', blur: 'horizontal' }],
+    ['push up', { id: 'push-up', dx: 0, dy: -1, ease: 'smooth', blur: null }],
+    ['push down', { id: 'push-down', dx: 0, dy: 1, ease: 'smooth', blur: null }],
+]);
+
+const motionTransitionOf = (type) => MOTION_TRANSITIONS.get(String(type || '').trim().toLowerCase()) || null;
+
 const NO_TRANSITION = /^(none|cut|hard cut)$/i;
 
 /** True when the export draws this kind itself; false when it is exported as a Cross Fade of the same length. */
-const transitionIsDrawn = (type) => SUPPORTED_TRANSITIONS.has(String(type || '').trim().toLowerCase());
+const transitionIsDrawn = (type) => SUPPORTED_TRANSITIONS.has(String(type || '').trim().toLowerCase()) || Boolean(motionTransitionOf(type));
 
 /**
  * How a transition is exported. Cross Fade and Fade to Black are drawn as named. Any other kind (Dip to White,
  * Whip Pan, ...) is exported as a Cross Fade of the same length, so one transition the export cannot draw never
- * stops the whole film. null means no transition.
+ * stops the whole film. null means no transition. The four directional kinds (Whip Pan Left/Right, Push Up/Down) come back as their own ids.
  */
 const transitionKind = (type) => {
     const key = String(type || '').trim().toLowerCase();
     if (!key || NO_TRANSITION.test(key)) return null;
+    if (MOTION_TRANSITIONS.has(key)) return MOTION_TRANSITIONS.get(key).id;
     return SUPPORTED_TRANSITIONS.get(key) || 'crossfade';
 };
 
@@ -43,7 +60,7 @@ const ADJACENT_SECONDS = 0.05;
  * supported transition. Entries are not reordered; the originals are not changed.
  */
 const planTransitions = (entries) => {
-    const result = entries.map((entry) => ({ ...entry, holdBefore: 0, holdAfter: 0, fadeIn: 0, fadeOut: 0 }));
+    const result = entries.map((entry) => ({ ...entry, holdBefore: 0, holdAfter: 0, fadeIn: 0, fadeOut: 0, motionIn: null, motionOut: null }));
     const byTrack = new Map();
     result.forEach((entry) => {
         const key = entry.clip?.trackId ?? '';
@@ -67,10 +84,69 @@ const planTransitions = (entries) => {
             if (d <= 0.04) return;
             entry.holdAfter = Math.max(entry.holdAfter, d / 2);
             next.holdBefore = Math.max(next.holdBefore, d / 2);
+            const motion = motionTransitionOf(entry.clip?.transitionOut?.type);
+            if (motion) {
+                // Slides instead of a fade: both pictures stay fully opaque and move across the canvas.
+                entry.motionOut = { ...motion, duration: d };
+                next.motionIn = { ...motion, duration: d };
+                return;
+            }
             next.fadeIn = Math.max(next.fadeIn, d);
         });
     }
     return result;
+};
+
+const motionNum = (value) => String(Math.round(Number(value) * 1e5) / 1e5);
+
+/** ffmpeg expression (0..1) for the eased progress of a slide that starts at timeline second `from` and lasts `duration`. */
+const motionProgressExpr = (ease, from, duration) => {
+    const p = `clip((t-${motionNum(from)})/${motionNum(duration)},0,1)`;
+    // whip: a quintic ease in and out (slow, then a fast streak across the middle); push: smoothstep.
+    return ease === 'whip'
+        ? `if(lt(${p},0.5),16*pow(${p},5),1-pow(2-2*${p},5)/2)`
+        : `(${p}*${p}*(3-2*${p}))`;
+};
+
+/**
+ * Extra overlay offsets (fractions of the canvas width and height, as ffmpeg expressions) for a clip that slides in
+ * and/or out. `picture` is where the clip's picture sits on the timeline, holds included: { start, end }.
+ * Returns { x, y } strings that are empty when the clip does not slide, so other clips are untouched.
+ */
+const buildMotionOffsets = (entry, picture) => {
+    const terms = { x: [], y: [] };
+    if (entry.motionIn) {
+        const m = entry.motionIn;
+        const e = motionProgressExpr(m.ease, picture.start, m.duration);
+        if (m.dx) terms.x.push(`${motionNum(-m.dx)}*(1-${e})`);
+        if (m.dy) terms.y.push(`${motionNum(-m.dy)}*(1-${e})`);
+    }
+    if (entry.motionOut) {
+        const m = entry.motionOut;
+        const e = motionProgressExpr(m.ease, picture.end - m.duration, m.duration);
+        if (m.dx) terms.x.push(`${motionNum(m.dx)}*${e}`);
+        if (m.dy) terms.y.push(`${motionNum(m.dy)}*${e}`);
+    }
+    return { x: terms.x.join('+'), y: terms.y.join('+') };
+};
+
+/**
+ * Motion-blur filters for a whip (clip-relative time, applied to the clip's own stream before it is placed on the
+ * canvas). Blurs along the direction of the move for the middle 70 percent of the slide.
+ */
+const buildMotionBlurFilters = (entry, { visibleDuration, width }) => {
+    const filters = [];
+    const sigma = Math.max(2, Math.round((Number(width) || 1920) / 64));
+    const add = (motion, from) => {
+        if (!motion?.blur) return;
+        const a = from + motion.duration * 0.15;
+        const b = from + motion.duration * 0.85;
+        const axis = motion.blur === 'horizontal' ? `sigma=${sigma}:sigmaV=0` : `sigma=0:sigmaV=${sigma}`;
+        filters.push(`format=rgba,gblur=${axis}:steps=2:enable='between(t,${motionNum(a)},${motionNum(b)})'`);
+    };
+    add(entry.motionIn, 0);
+    add(entry.motionOut, Math.max(0, visibleDuration - (entry.motionOut?.duration || 0)));
+    return filters;
 };
 
 const FONT_FILES = {
@@ -159,4 +235,4 @@ const writeTextFiles = (entries) => {
     return { dir, files, cleanup: () => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* temp folder: the OS clears it */ } } };
 };
 
-module.exports = { planTransitions, transitionKind, transitionIsDrawn, resolveTextFontFile, buildTextFilter, writeTextFiles, MAX_TRANSITION_SECONDS };
+module.exports = { planTransitions, transitionKind, transitionIsDrawn, motionTransitionOf, buildMotionOffsets, buildMotionBlurFilters, MOTION_TRANSITIONS, resolveTextFontFile, buildTextFilter, writeTextFiles, MAX_TRANSITION_SECONDS };

@@ -447,6 +447,12 @@ export type TimelineClip = {
   end: number;
   duration: number;
   speed: number;
+  /**
+   * Speed ramp (video clips): the speed changes from `from` to `to` across the clip's source, shaped by `ease`.
+   * When set it replaces `speed` for the picture; the sound of a ramped clip is muted (audio cannot follow a changing speed).
+   * See electron/speed-ramp.js and src/utils/speedRamp.ts.
+   */
+  speedRamp?: { from: number; to: number; ease: 'linear' | 'ease-in' | 'ease-out' };
   sourceIn?: number;
   sourceOut?: number;
   volume?: number;
@@ -582,6 +588,10 @@ export enum TransitionType {
   SWIPE_LEFT = 'Swipe Left',
   GLITCH_CUT = 'Glitch Cut',
   WHIP_PAN = 'Whip Pan',
+  WHIP_PAN_LEFT = 'Whip Pan Left',
+  WHIP_PAN_RIGHT = 'Whip Pan Right',
+  PUSH_UP = 'Push Up',
+  PUSH_DOWN = 'Push Down',
   LIGHTNING_FLASH = 'Lightning Flash',
   FILM_BURN = 'Film Burn',
 }
