@@ -20,6 +20,18 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.141] - 2026-12-01
+
+### Added
+
+- Pictures for the 13 shot types and 8 lenses that had none (APP-199). The shot type picker no longer shows "No Image" tiles for Medium Close-Up, Big Close-Up, Medium Long, Two-Shot, Group, Profile, Insert, Reaction, Environmental Portrait, Frame Within Frame, Dirty Single, Knee-Level and Waist-Level. The lens picker and the Project Hub lens chips show a picture of their own for 20, 28, 40, 65 and 70 mm, 100 mm macro, 200 mm and the 8 mm fisheye (the picker used the generic lens picture before).
+- A script that made them, `scripts/look-tools/generate-camera-pictures.mjs`, with the picture descriptions in `cameraPictureData.mjs` (not shipped in the app).
+
+### Checked and not checked
+
+- Checked: all 21 pictures were looked at one by one before they were wired in; the tests and the typecheck pass (two known tests that read the live generator folder still fail). The pictures are made by an image model and are examples of each shot, not exact: for instance the 28 mm picture shows readable shop signs, and the fisheye picture has an odd reflection under the circle.
+- Not checked: how the new pictures look in the pickers on screen in the packaged build.
+
 ## [3.2.140] - 2026-12-01
 
 ### Changed
