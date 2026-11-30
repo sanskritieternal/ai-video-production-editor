@@ -13,6 +13,9 @@ export const SLIDE_TRANSITIONS: Record<string, SlideKind> = {
   'Whip Pan Right': { dx: -1, dy: 0, ease: 'whip', blur: true },
   'Push Up': { dx: 0, dy: -1, ease: 'smooth', blur: false },
   'Push Down': { dx: 0, dy: 1, ease: 'smooth', blur: false },
+  // The older Swipe Left and Whip Pan (APP-197): both pictures slide to the left, as the preview already drew them; the export now draws them too.
+  'Swipe Left': { dx: -1, dy: 0, ease: 'smooth', blur: false },
+  'Whip Pan': { dx: -1, dy: 0, ease: 'whip', blur: true },
 };
 
 export const isSlideTransition = (type: string | undefined | null): boolean => Boolean(type && SLIDE_TRANSITIONS[type]);

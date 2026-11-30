@@ -62,6 +62,8 @@ const CASES = [
     { type: 'Whip Pan Right', blue: [40, 90], red: [280, 90] },
     { type: 'Push Up', blue: [160, 30], red: [160, 150] },
     { type: 'Push Down', blue: [160, 150], red: [160, 30] },
+    { type: 'Swipe Left', blue: [40, 90], red: [280, 90] },
+    { type: 'Whip Pan', blue: [40, 90], red: [280, 90] },
 ];
 
 for (const item of CASES) {

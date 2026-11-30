@@ -1283,6 +1283,8 @@ export type WorldbuildingState = {
 };
 
 export type StoryBible = {
+  /** The saved "My movements" and "My lenses" this project's shots use, so the project opens the same on another computer (APP-195). */
+  customCamera?: { movements: Array<{ id: string; label: string; prompt: string }>; lenses: Array<{ id: string; label: string; prompt: string }> };
   title?: string;
   logline: string;
   characters: Array<{ name: string; description: string }>;
@@ -1332,6 +1334,8 @@ export type StoryBible = {
   researchSources?: ResearchSourceLink[];
   /** Project template that sets aspect ratio, look and casting defaults everywhere. */
   productionFormat?: import('./data/productionFormats').ProductionFormatId;
+  /** Optional subject of a Commercial film (product, fashion, food, sports, automotive, real estate): adds one camera guide line to the Director's rules (APP-191). */
+  commercialSubject?: import('./data/commercialSubjects').CommercialSubjectId;
   /** Images that define the look for image generation (Midjourney --sref and friends). */
   styleReferences?: StyleReference[];
   /** Midjourney style weight (--sw, 0-1000). Undefined = model default. */

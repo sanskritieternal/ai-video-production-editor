@@ -20,6 +20,27 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.138] - 2026-11-30
+
+Camera follow-ups: advice on the Filming page, My lenses, a Commercial subject, and two more transitions drawn in the export (APP-191, APP-194, APP-195, APP-197, APP-198).
+
+### Added
+
+- **Camera advice on every Filming shot card.** When the shot's description names a feeling the editor knows (tension, hope, power, ...), a line shows the camera recipe for it (movement, shot type, lens) with a "Use movement" button that sets only the movement. When a shot moves in the opposite direction of the shot before it in the same scene (pan left then pan right), or a movement that needs a wide frame is used on a close shot, a warning appears on the later shot. Nothing is changed unless you press the button.
+- **My lenses.** Next to the lens chips of the storyboard, "+ Add my lens" saves a lens with a name and prompt text (like My movements); it appears in the lens chips and in each shot's lens list, and can be removed again.
+- **My movements and My lenses travel with the project.** The project keeps a copy of the saved movements and lenses its shots use; opening it on another computer adds the ones that computer does not have (it never overwrites one it already has).
+- **Commercial subject.** When the format is Commercial, an optional choice (Product, Fashion and beauty, Food and drink, Sports and fitness, Automotive, Real estate and interiors) adds one camera guide line to the Director's rules. "None" leaves Commercial as it was; other formats are untouched.
+- **Swipe Left and Whip Pan are drawn in the export** (as slides, like the other directional transitions); the preview now uses the same easing. The transition tiles for Fade to White, Dip to White, Zoom In, Glitch Cut, Lightning Flash and Film Burn now say that the exported video draws them as a cross fade.
+
+### Fixed
+
+- "Set clip length to ..." for a speed ramp no longer makes a clip run over the next clip on its track: the button is disabled and says how much room there is.
+
+### Checked and not checked
+
+- Checked: the type check and the full test suite (2,928 of 2,931 pass and 1 is skipped; the 2 failures are the known tests that read the generator folder on D:); in the packaged 3.2.138 a feeling in a shot description showed its camera recipe and the Use movement button set dolly in and wrote the prompt line; Commercial showed the subject picker (and Other formats did not) and the Director guide returned the Food line; My lens was added, shown as a chip, kept in the project file, and came back after the computer's copy was removed and the project reopened; real ffmpeg exports of Swipe Left and Whip Pan slide the two pictures across and keep the film length (6 transition export tests pass).
+- Not checked: the warning for opposite directions on a real screen (the test shots had no scene numbers, so it did not show; the rule is unit-tested); the tile notes in the transitions panel and the disabled speed-ramp button on a real screen (unit-tested or read in code only); My lenses on the Make Image page (not built); how a video model follows any of the 23 movements from 3.2.137 (the VEO Studio sample was tried again and its first video had not finished after about 40 minutes, so nothing was filmed).
+
 ## [3.2.137] - 2026-11-30
 
 Camera and Timeline: 23 new movements and a fisheye lens, Focus, stability and pace controls, a second movement, four new transitions and speed ramps (APP-187, APP-190).

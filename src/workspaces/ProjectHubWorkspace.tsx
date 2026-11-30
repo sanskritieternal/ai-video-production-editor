@@ -11,6 +11,7 @@ import { BURST_ASPECT_RATIOS, BURST_FRAME_SETTINGS, BURST_REFERENCE_VIDEO_MODELS
 import { registerLiveCommands } from '../mcp/liveCommands';
 import { MediaItem, StoryBible, ProjectCollaboration, ProjectSyncConfig, ProjectCollaboratorRole, ProjectCollaborativeLock, ReferenceItem, ShotPrompt, ShotContinuityReview, ReviewFeedback, ScriptLength, CinematographyCritique, ScriptQualityReport, ScriptDoctorImprovement, RecentProject, CharacterOutfit, OutfitGarmentPiece, GarmentCategory, ProjectChatAttachment, ProjectMeetingProvider, ProjectStorageProvider, DirectorTreatment, DirectorSceneSelectionScope, DirectorStoryboardSnapshot, ExtraAsset, AngleMetadata, AnglePresetSelection, SceneWallState, SetDesignAsset } from '../types';
 import { PRODUCTION_FORMATS, getProductionFormat } from '../data/productionFormats';
+import { COMMERCIAL_SUBJECTS, getCommercialSubject } from '../data/commercialSubjects';
 import { CAMERA_MOVEMENT_PRESETS } from '../data/shotPresetIds';
 import CinematicPresetPicker from '../components/CinematicPresetPicker';
 import { establishingShotOf, nextInScreenOrder, previousInScreenOrder, screenOrder, shotsBeforeInScreenOrder } from '../utils/shotOrder';
@@ -77,6 +78,10 @@ import { movementPairWarnings } from '../services/cameraLint';
 import { loadCustomMovements, mergedMovementPresets, resolveMovementPreset } from '../services/customMovements';
 import MyMovementsControl from '../components/MyMovementsControl';
 import CameraFeelControls from '../components/CameraFeelControls';
+import CameraAdviceNotes from '../components/CameraAdviceNotes';
+import MyLensesControl from '../components/MyLensesControl';
+import { loadCustomLenses, mergedLensPresets } from '../services/customLenses';
+import { importProjectCustomCamera, sameCustomCamera, usedCustomCamera } from '../services/projectCustomCamera';
 import { applyCameraFeelToPrompt } from '../services/cameraFeelPrompt';
 import { applyVoicePlan, modelSpeaksFromPrompt, planVoice, resolveVoiceSource, resolveVoiceType, shouldAskWhoSpeaks, VOICE_SOURCES, VOICE_SOURCE_HINTS, VOICE_SOURCE_LABELS, VOICE_TYPES, VOICE_TYPE_LABELS, type VoiceSource, type VoiceType } from '../services/videoNarrationPrompt';
 import type { BatchItem } from '../services/batchRun';
@@ -1357,7 +1362,7 @@ const CAMERA_PRESETS: CameraPreset[] = [
     { id: 'iphone-15', label: 'iPhone 15 Pro', prompt: 'shot on iPhone 15 Pro, handheld, modern mobile look', image: camIphone15 },
 ];
 
-const LENS_PRESETS: LensPreset[] = [
+const LENS_PRESETS_BUILT_IN: LensPreset[] = [
     { id: 'auto', label: 'Auto (No Lens Hint)', prompt: '' },
     { id: '14mm', label: '14mm Ultra Wide', prompt: '14mm ultra-wide lens, dramatic perspective', image: lens14mm },
     // Lenses without a picture of their own have no image: the chip shows only its name.
@@ -5012,6 +5017,17 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [personaPresetPersonaId, setPersonaPresetPersonaId] = useState(directorPersona || 'none');
     const [personaPresetCameraId, setPersonaPresetCameraId] = useState(cameraPresetId);
     const [personaPresetLensId, setPersonaPresetLensId] = useState(lensPresetId);
+    // "My lenses" (APP-195): the built-in lenses plus the ones saved on this computer; a project also keeps the ones its shots use.
+    const [customLensList, setCustomLensList] = useState(() => loadCustomLenses());
+    const LENS_PRESETS = useMemo(() => mergedLensPresets(LENS_PRESETS_BUILT_IN, customLensList) as LensPreset[], [customLensList]);
+    useEffect(() => {
+        if (importProjectCustomCamera(storyBible.customCamera)) setCustomLensList(loadCustomLenses());
+    }, [storyBible.customCamera]);
+    useEffect(() => {
+        const used = usedCustomCamera(shotPrompts, loadCustomMovements(), loadCustomLenses());
+        const kept = used.movements.length || used.lenses.length ? used : undefined;
+        if (!sameCustomCamera(kept, storyBible.customCamera)) setStoryBible(prev => ({ ...prev, customCamera: kept }));
+    }, [shotPrompts, storyBible.customCamera, customLensList, setStoryBible]);
     const [personaPresetLightingId, setPersonaPresetLightingId] = useState(LIGHTING_PRESETS[0]?.id || 'golden');
     const [activeInpaintShotId, setActiveInpaintShotId] = useState<number | null>(null);
     const [activeKlingPanelShotId, setActiveKlingPanelShotId] = useState<number | null>(null);
@@ -14210,6 +14226,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 references: moodboardRefs.length ? moodboardRefs : undefined,
                 aspectRatio: referenceAspectRatio,
                 productionFormat: storyBible.productionFormat,
+                commercialSubject: storyBible.commercialSubject,
             };
             const treatment = await generateViMaxStoryboardSceneByScene(
                 scriptForDirector,
@@ -15731,6 +15748,27 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 </select>
                                 <span className="project-hub__format-hint">{getProductionFormat(storyBible.productionFormat).tagline} — {getProductionFormat(storyBible.productionFormat).description}</span>
                             </label>
+
+                            {storyBible.productionFormat === 'commercial' && (
+                                <label className="project-hub__format">
+                                    <span className="project-hub-kicker">Commercial subject</span>
+                                    <select
+                                        className="app-select app-select--compact"
+                                        value={storyBible.commercialSubject || ''}
+                                        aria-label="Commercial subject"
+                                        onChange={(event) => {
+                                            const next = event.target.value as typeof COMMERCIAL_SUBJECTS[number]['id'] | '';
+                                            setStoryBible((prev) => ({ ...prev, commercialSubject: next || undefined }));
+                                        }}
+                                    >
+                                        <option value="">None (general commercial)</option>
+                                        {COMMERCIAL_SUBJECTS.map((subject) => (
+                                            <option key={subject.id} value={subject.id}>{subject.label}</option>
+                                        ))}
+                                    </select>
+                                    <span className="project-hub__format-hint">{getCommercialSubject(storyBible.commercialSubject)?.hint || 'Optional: adds a camera guide line for product, fashion, food, sports, car or property films.'}</span>
+                                </label>
+                            )}
 
                             {chatPanel && !teamMode && (
                                 <button
@@ -19519,6 +19557,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 </button>
                                             )}
                                         </div>
+                                        <MyLensesControl
+                                            selectedId={lensPresetId}
+                                            builtInLabels={LENS_PRESETS_BUILT_IN.map(preset => preset.label)}
+                                            onSelect={setLensPresetId}
+                                            onChanged={() => setCustomLensList(loadCustomLenses())}
+                                        />
                                         <div className="flex items-center gap-3 bg-card p-1.5 rounded-lg border border-line flex-wrap">
                                             <div className="flex items-center gap-2 pl-1">
                                                 <BrainIcon className="w-4 h-4 text-accent" />
@@ -21524,6 +21568,23 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                 </div>
                                                                             )}
                                                                         </div>
+                                                                        <CameraAdviceNotes
+                                                                            shot={shot}
+                                                                            allShots={shotPrompts}
+                                                                            onUseMovement={(presetId) => setShotPrompts(prev => prev.map(s => {
+                                                                                if (s.shot !== shot.shot) return s;
+                                                                                const keepSecond = s.cameraMovementPreset2;
+                                                                                return {
+                                                                                    ...s,
+                                                                                    cameraMovementPreset: presetId,
+                                                                                    motionPrompt: applyCameraMovementsToPrompt(s.motionPrompt || '', getCameraMovementPreset(presetId)?.prompt || '', getCameraMovementPreset(keepSecond)?.prompt || '', mergedMovementPresets(CAMERA_MOVEMENT_PRESETS, loadCustomMovements())),
+                                                                                    filmingContinuityRefinedPrompt: undefined,
+                                                                                    filmingContinuityRefinementSummary: undefined,
+                                                                                    filmingContinuityRefinementPasses: undefined,
+                                                                                    continuityReview: undefined,
+                                                                                };
+                                                                            }))}
+                                                                        />
                                                                         <CameraFeelControls
                                                                             shot={shot}
                                                                             genre={storyBible.worldbuilding?.genre}

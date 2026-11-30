@@ -9,6 +9,7 @@ import { FILM_LUTS, LOOK_PRESETS, normalizeFilters } from '../utils/colorGrading
 import { parseCubeLut } from '../utils/lut';
 import { notify } from '../services/appDialogs';
 import { normalizeSpeedRamp, speedRampDuration, SPEED_RAMP_EASES, type SpeedRampEase } from '../utils/speedRamp';
+import { checkClipEnd } from '../utils/clipRoom';
 import { getClipEffectLayers, normalizeEffectLayer, syncClipEffectsLegacyField } from '../utils/effects';
 
 interface InspectorPanelProps {
@@ -26,6 +27,8 @@ interface InspectorPanelProps {
     aiTools: FunctionDeclaration[];
     aiToolExecutor: { [key: string]: Function };
     playheadPosition: number;
+    /** Every clip of the timeline; the speed ramp button uses it to check that a longer clip does not cover the next one. */
+    timelineClips?: TimelineClip[];
 }
 
 type InspectorTab = 'PROPERTIES' | 'EFFECTS' | 'FX' | 'COLOR' | 'TRANSITIONS' | 'TEXT' | 'AI' | 'TRANSFORM' | 'MOTION' | 'KEYFRAMES';
@@ -88,12 +91,14 @@ const SliderRow: React.FC<{
 );
 
 /** Speed ramp for a video clip: start speed, end speed and shape. Sound is muted while a ramp is on. */
-const SpeedRampControl: React.FC<{ clip: TimelineClip; onUpdateClip: (clip: TimelineClip) => void }> = ({ clip, onUpdateClip }) => {
+const SpeedRampControl: React.FC<{ clip: TimelineClip; onUpdateClip: (clip: TimelineClip) => void; timelineClips?: TimelineClip[] }> = ({ clip, onUpdateClip, timelineClips }) => {
     const ramp = normalizeSpeedRamp(clip.speedRamp);
     const sourceSeconds = Math.max(0.01, (clip.sourceOut ?? ((clip.sourceIn ?? 0) + clip.duration)) - (clip.sourceIn ?? 0));
     const setRamp = (next: TimelineClip['speedRamp'] | undefined) => onUpdateClip({ ...clip, speedRamp: next });
     const rampSeconds = ramp ? speedRampDuration(ramp, sourceSeconds) : 0;
     const clipSeconds = clip.end - clip.start;
+    // Making the clip longer must not run into the next clip on its track (APP-198).
+    const endCheck = ramp ? checkClipEnd(clip, clip.start + rampSeconds, timelineClips ?? []) : ({ ok: true } as const);
     return (
         <div className="insp-speedramp">
             <label className="pk-field pk-field--check">
@@ -112,7 +117,10 @@ const SpeedRampControl: React.FC<{ clip: TimelineClip; onUpdateClip: (clip: Time
                     </label>
                     <p className="pk-hint">This clip's {sourceSeconds.toFixed(2)}s of picture plays in {rampSeconds.toFixed(2)}s; the clip on the Timeline is {clipSeconds.toFixed(2)}s long.</p>
                     {Math.abs(rampSeconds - clipSeconds) > 0.05 && (
-                        <button type="button" className="pk-btn" onClick={() => onUpdateClip({ ...clip, end: clip.start + rampSeconds })}>Set clip length to {rampSeconds.toFixed(2)}s</button>
+                        <button type="button" className="pk-btn" disabled={!endCheck.ok} onClick={() => onUpdateClip({ ...clip, end: clip.start + rampSeconds })}>Set clip length to {rampSeconds.toFixed(2)}s</button>
+                    )}
+                    {endCheck.ok === false && (
+                        <p className="pk-hint">The next clip on this track starts {endCheck.room.toFixed(2)}s after this one starts, so this clip cannot be made {rampSeconds.toFixed(2)}s long without covering it. Move the next clips later, or change the speeds so the ramp fits.</p>
                     )}
                     <p className="pk-hint">The sound of a clip with a speed ramp is muted, in the preview and in the export: audio cannot follow a changing speed. The preview shows the ramp, but slow parts pick single frames, so they can look steppy; the export does the same (no frame blending). Keyframes and Ken Burns run at the average speed.</p>
                 </>
@@ -517,7 +525,7 @@ const InspectorPanel: React.FC<InspectorPanelProps> = (props) => {
                         </div>
                         <div className="pk-card">
                             <SliderRow id="speed" label="Speed" value={selectedClip.speed} display={`${selectedClip.speed.toFixed(2)}×`} min={0.25} max={4} step={0.05} disabled={Boolean(selectedClip.speedRamp)} onChange={handleSpeedChange} onReset={() => handleSpeedChange(1)} />
-                            {selectedMedia.type === 'video' && <SpeedRampControl clip={selectedClip} onUpdateClip={onUpdateClip} />}
+                            {selectedMedia.type === 'video' && <SpeedRampControl clip={selectedClip} onUpdateClip={onUpdateClip} timelineClips={props.timelineClips} />}
                             <label className="pk-field">
                                 <span>Blend</span>
                                 <select id="blendMode" value={selectedClip.blendMode || 'normal'} onChange={handleBlendModeChange}>

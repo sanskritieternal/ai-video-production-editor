@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { TransitionType } from '../types';
 import { TRANSITIONS } from '../constants';
 import { SearchIcon } from './icons';
-import { slideFrame } from '../utils/slideTransitions';
+import { isSlideTransition, slideFrame } from '../utils/slideTransitions';
 
 interface TransitionsPanelProps {
   onApplyTransition: (transitionType: TransitionType) => void;
@@ -37,6 +37,9 @@ const DESCRIPTIONS: Record<TransitionType, string> = {
   [TransitionType.LIGHTNING_FLASH]: 'Sharp flash cut with a strike feel.',
   [TransitionType.FILM_BURN]: 'Warm film-burn flash with analog texture.',
 };
+
+/** What the exported video draws itself: both fades and the sliding transitions. The rest (white fades, zoom, glitch, flash, burn) are exported as a plain cross fade of the same length (APP-197), so the tile says so. */
+const exportNote = (type: TransitionType): string => (type === TransitionType.CROSS_FADE || type === TransitionType.FADE_TO_BLACK || isSlideTransition(type) ? '' : '\nThe preview shows this look, but the exported video draws it as a cross fade.');
 
 const CORE = new Set<TransitionType>([TransitionType.CROSS_FADE, TransitionType.FADE_TO_BLACK, TransitionType.FADE_TO_WHITE, TransitionType.DIP_TO_WHITE]);
 const DYNAMIC = new Set<TransitionType>([TransitionType.ZOOM_IN, TransitionType.SWIPE_LEFT, TransitionType.WHIP_PAN, TransitionType.GLITCH_CUT, TransitionType.WHIP_PAN_LEFT, TransitionType.WHIP_PAN_RIGHT, TransitionType.PUSH_UP, TransitionType.PUSH_DOWN]);
@@ -152,7 +155,7 @@ const TransitionsPanel: React.FC<TransitionsPanelProps> = ({ onApplyTransition, 
         key={transition.id}
         type="button"
         disabled={disabled}
-        title={`${transition.name}\n${DESCRIPTIONS[transition.id]}`}
+        title={`${transition.name}\n${DESCRIPTIONS[transition.id]}${exportNote(transition.id)}`}
         aria-label={transition.name}
         className={`fx-tile ${disabled ? 'fx-tile--disabled' : ''}`}
         onClick={() => { if (!disabled) onApplyTransition(transition.id); }}
