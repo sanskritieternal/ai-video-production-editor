@@ -1687,6 +1687,10 @@ export type ShotPrompt = {
   outfitSelections?: Record<string, string>;
   motionReferenceUrl?: string;
   cameraMovementPreset?: string;
+  /** Camera-feel controls (APP-187, APP-190): option ids from src/data/cameraFeel.ts; empty or 'none' is Auto. */
+  focusStyle?: string;
+  cameraStability?: string;
+  cameraPace?: string;
   motionControlMode?: 'std' | 'pro';
   motionControlOrientation?: 'image' | 'video';
   motionControlKeepSound?: boolean;

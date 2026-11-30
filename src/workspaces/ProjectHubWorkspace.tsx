@@ -75,6 +75,8 @@ import { adaptPromptForModel, promptStyleGuide } from '../services/promptStyle';
 import { applyCameraMovementToPrompt, movementHintForWriter } from '../services/cameraMovementPrompt';
 import { loadCustomMovements, mergedMovementPresets, resolveMovementPreset } from '../services/customMovements';
 import MyMovementsControl from '../components/MyMovementsControl';
+import CameraFeelControls from '../components/CameraFeelControls';
+import { applyCameraFeelToPrompt } from '../services/cameraFeelPrompt';
 import { applyVoicePlan, modelSpeaksFromPrompt, planVoice, resolveVoiceSource, resolveVoiceType, shouldAskWhoSpeaks, VOICE_SOURCES, VOICE_SOURCE_HINTS, VOICE_SOURCE_LABELS, VOICE_TYPES, VOICE_TYPE_LABELS, type VoiceSource, type VoiceType } from '../services/videoNarrationPrompt';
 import type { BatchItem } from '../services/batchRun';
 import { CuePlanPanel } from '../components/CuePlanPanel';
@@ -12950,6 +12952,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 buildFilmingAspectRatioGuidance(shot)
             );
             let finalPrompt = applyCameraMovementToPrompt(motionPrompt.trim(), movementPreset?.prompt || '');
+            finalPrompt = applyCameraFeelToPrompt(finalPrompt, shot);
             finalPrompt = applyFilmingAspectRatioToPrompt(finalPrompt, shot);
             setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? {
                 ...s,
@@ -13396,6 +13399,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             if (movementPreset) {
                 motionPrompt = applyCameraMovementToPrompt(motionPrompt, movementPreset.prompt || '');
             }
+            motionPrompt = applyCameraFeelToPrompt(motionPrompt, shot);
             if (shot.endFrameUrl) {
                 motionPrompt = `${motionPrompt}. End frame reference provided; match the final frame composition.`;
             }
@@ -21479,6 +21483,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                 onSelect={(presetId) => setShotPrompts(prev => prev.map(s => s.shot !== shot.shot ? s : { ...s, cameraMovementPreset: presetId, motionPrompt: applyCameraMovementToPrompt(s.motionPrompt || '', getCameraMovementPreset(presetId)?.prompt || '', mergedMovementPresets(CAMERA_MOVEMENT_PRESETS, loadCustomMovements())), filmingContinuityRefinedPrompt: undefined, filmingContinuityRefinementSummary: undefined, filmingContinuityRefinementPasses: undefined, continuityReview: undefined }))}
                                                                             />
                                                                         </div>
+                                                                        <CameraFeelControls
+                                                                            shot={shot}
+                                                                            genre={storyBible.worldbuilding?.genre}
+                                                                            onChange={(patch) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, ...patch } : s))}
+                                                                        />
                                                                         <div className="space-y-2">
                                                                             <div className="flex items-center justify-between">
                                                                                 <span className="text-[10px] uppercase tracking-wider text-fg-subtle">Frame Guides</span>
